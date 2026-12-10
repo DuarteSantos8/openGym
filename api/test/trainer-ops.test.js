@@ -2,7 +2,7 @@
 // reads, and the nutrition hook: the pure parts of the dashboard, without a server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError } from '../trainers/ops.js';
+import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, customCopy } from '../trainers/ops.js';
 import { summarize, project, streakWeeks, missedDays, weekOf } from '../trainers/projections.js';
 import { stampPut } from '../sync-stamps.js';
 import { nullSource, openNutritionSource, nutritionSourceFrom, cleanDay } from '../sources/nutrition.js';
@@ -113,6 +113,24 @@ test('assigning the same routine again replaces the copy, with its custom exerci
   const T = { ...base(), customEx: [{ id: 'c_x', name: 'Mine' }] };
   applyOps(T, ops, { by, t: 10 });
   assert.equal(T.customEx[0].name, 'Mine');
+});
+
+test('custom assignment only keeps validated media supplied by its internal resolver', () => {
+  const media = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 100, width: 3, height: 4, at: 1 };
+  const exercise = { id: 'c_x', name: 'Landmine', media, photo: 'legacy', _ts: 9 };
+  assert.deepEqual(customCopy(exercise), { id: 'c_x', name: 'Landmine', media });
+  assert.equal(customCopy({ ...exercise, media: { ...media, local: true } }).media, undefined);
+  assert.equal(customCopy({ ...exercise, media: { ...media, hash: 'bad' } }).media, undefined);
+  const ops = [{ op: 'custom.put', exercise: customCopy(exercise) }];
+  const preview = base();
+  applyOps(preview, ops, { by, t: 10 });
+  assert.equal(preview.customEx[0].media, undefined);
+  const S = base();
+  const recs = applyOps(S, ops, { by, t: 10, customMedia: e => e.media });
+  assert.deepEqual(S.customEx[0].media, media);
+  applyOps(S, ops, { by, t: 20, customMedia: () => { throw Error('must not touch existing exercise'); } });
+  applyRestores(S, recs.flatMap(r => r.inverse), { t: 30 });
+  assert.equal(S.customEx.length, 0);
 });
 
 test('workout.edit corrects sets in place, labelled, and the undo puts the workout back', () => {

@@ -3654,7 +3654,7 @@ const routes = {
     json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
     org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
     state: { read: uid => readStateCached(uid), write: writeStateAs },
-    media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
+    media: MEDIA_ON ? { file: MEDIA.file, adopt: MEDIA.adopt, dropFile: MEDIA.dropFile, send: sendMediaFile } : null
   }),
 
   /* ---------- the community library ---------- */

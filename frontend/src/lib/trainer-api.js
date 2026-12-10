@@ -121,6 +121,11 @@ export function assignResult(r) {
   if (r.applied) parts.push(t('{0} added directly', r.applied))
   if (r.suggested) parts.push(t('{0} sent as a suggestion', r.suggested))
   if (r.skipped) parts.push(t('{0} skipped', r.skipped))
+  for (const result of r.results || []) {
+    if (result.reason === 'media-quota' || result.reason === 'storage-full') {
+      parts.push(`${result.name}: ${trainerError({ data: { ...result, code: result.reason }, message: result.error })}`)
+    }
+  }
   return parts.join(', ') || t('Nothing to do.')
 }
 
@@ -137,6 +142,10 @@ export function trainerError(e) {
   if (code === 'changed-since') return t('You changed it since. Undo anyway?')
   if (code === 'expired' || code === 'not-open') return t('That one is not open any more.')
   if (code === 'no-user') return t('No account with that id.')
+  if (code === 'media-quota' && e.data?.usage) {
+    const mb = bytes => Math.round(bytes / 1048576 * 10) / 10
+    return t('Your photo and video space on the server is full ({0} of {1} MB).', mb(e.data.usage.bytes), mb(e.data.usage.quotaBytes))
+  }
   if (code === 'not-free') return t('They can’t train people privately on this server, so there’s nothing to keep.')
   return e?.message || t('Something went wrong.')
 }

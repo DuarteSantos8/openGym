@@ -800,7 +800,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       }
       return out;
     },
-    /** A file copied in from the shared library (an import): into the profile's own folder, against
+    /** A file copied in from the shared library or a trainer assignment: into the profile's own folder, against
      *  its quota, marked like a fresh upload until the state that names it arrives. A hash the
      *  profile already has is left as it is. */
     adopt(uid, hash, src, ext) {
@@ -813,8 +813,19 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       const dst = path.join(e.dir, `${hash}.${ext}`);
       const tmp = dst + '.adopt';
       try { fs.unlinkSync(tmp); } catch { /* none */ }
-      try { fs.linkSync(src, tmp); } catch { fs.copyFileSync(src, tmp); }
-      fs.renameSync(tmp, dst);
+      try {
+        try { fs.linkSync(src, tmp); }
+        catch {
+          const free = freeBytes(e.dir);
+          if (L.minFreeMB > 0 && free != null && free - size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
+          fs.copyFileSync(src, tmp);
+        }
+        fs.renameSync(tmp, dst);
+      } catch (err) {
+        try { fs.unlinkSync(tmp); } catch { /* none */ }
+        if (err.code === 'ENOSPC' || err.code === 'EDQUOT') throw new MediaError(507, 'storage-full');
+        throw err;
+      }
       syncDir(e.dir);
       forget(e, hash);
       e.hashes.set(hash, { ext, size });
@@ -823,8 +834,8 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, err.message); }
       return { existed: false, size };
     },
-    /** One file out of a profile's folder: only the library's admin removal asks, and only for a
-     *  file its import copied there. */
+    /** One file out of a profile's folder: library admin removal or rollback of a failed trainer
+     * assignment, only for files the corresponding operation actually created. */
     dropFile(uid, hash) {
       const e = entry(uid);
       const f = e.hashes.get(hash);

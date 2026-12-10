@@ -18,6 +18,7 @@
 import crypto from 'node:crypto';
 import { stampEntry } from '../sync-stamps.js';
 import { cleanOrigin } from '../origin.js';
+import { cleanRef } from '../library/clean.js';
 
 export class OpError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -42,7 +43,7 @@ const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007fâ
 const idOk = v => (typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(v)) || (Number.isInteger(v) && v >= 0);
 const finite = (v, lo, hi) => Number.isFinite(+v) && +v >= lo && +v <= hi;
 const bad = msg => new OpError(400, 'bad-op', msg);
-// Fields of a routine or custom exercise that point at media, which never travel to another profile.
+// Strip media from generic ops. Only the server's assignment path may adopt a custom exercise's media.
 const MEDIA_KEY = /photo|video|media|img|image|gif|sound|audio|avatar/i;
 const noMedia = o => { const out = {}; for (const [k, v] of Object.entries(o)) if (!MEDIA_KEY.test(k) && k !== '_f' && k !== '_u' && k !== '_ts') out[k] = v; return out; };
 
@@ -185,9 +186,10 @@ const newId = (prefix, rand) => prefix + rand(6).toString('hex');
 /**
  * Applies `ops` (from cleanOps) to `S`, labelled `by`. Returns one record per op:
  *   { op, cat, summary: { kind, name?, d?, isNew? }, inverse: [restores], touched: [{ list, key }] }
- * `ctx.copyFor(op)` may give a `routine.put` its copy of a trainer's own routine (assign).
+ * `customMedia(exercise)` may return a validated ref for a new custom exercise, after checking
+ * its files on the server. The default (including suggestion previews) strips media.
  */
-export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
+export function applyOps(S, ops, { by, t, rand = crypto.randomBytes, customMedia = () => null } = {}) {
   const label = by ? { kind: 'trainer', id: by.id, name: String(by.name || '').slice(0, 60), at: t } : null;
   const out = [];
   let lastRoutine = null;
@@ -255,7 +257,8 @@ export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
         // A custom exercise the member does not have yet; one they have keeps theirs.
         if (findIn(S, 'customEx', o.exercise.id) >= 0) { rec.summary = { kind: o.op, name: o.exercise.name, kept: true }; break; }
         rec.inverse.push({ list: 'customEx', key: o.exercise.id, value: null });
-        putEntry(S, 'customEx', o.exercise.id, { ...noMedia(o.exercise), ...(label ? { _by: label } : {}) }, t);
+        const media = customMedia(o.exercise);
+        putEntry(S, 'customEx', o.exercise.id, { ...noMedia(o.exercise), ...(media ? { media } : {}), ...(label ? { _by: label } : {}) }, t);
         rec.summary = { kind: o.op, name: o.exercise.name };
         rec.touched.push({ list: 'customEx', key: o.exercise.id });
         break;
@@ -335,7 +338,17 @@ export function applyRestores(S, restores, { t }) {
   }
 }
 
-/** A trainer's own custom exercise as it travels with an assigned routine: no media, no stamps. */
-export const customCopy = c => noMedia(c);
+/** A trainer's own custom exercise as it travels with an assigned routine: no stamps, and only
+ * a clean media ref. The assignment route still has to check ownership and adopt its files. */
+export function customCopy(c) {
+  const out = noMedia(c);
+  const m = c.media?.local === true ? null : cleanRef(c.media);
+  if (m && m.kind !== 'audio') {
+    if (m.codec && !['avc1', 'hvc1', 'av01', 'vp09', 'vp8', 'vp9', 'other'].includes(m.codec)) delete m.codec;
+    m.at = Number.isFinite(c.media.at) && c.media.at > 0 ? Math.round(c.media.at) : 0;
+    out.media = m;
+  }
+  return out;
+}
 /** A trainer's own routine as it travels to a member: the same cleaning a routine.put gets. */
 export const routineCopy = r => cleanRoutine(r);

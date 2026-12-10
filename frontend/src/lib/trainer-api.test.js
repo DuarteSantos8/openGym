@@ -51,6 +51,7 @@ describe('words', () => {
     expect(assignOutcome({ plans: 'suggest' })).toBe('suggested')
     expect(assignOutcome({ plans: 'view' })).toBe('skipped')
     expect(assignResult({ applied: 2, suggested: 1, skipped: 0 })).toBe('2 added directly, 1 sent as a suggestion')
+    expect(assignResult({ skipped: 1, results: [{ name: 'Lea', reason: 'media-quota', usage: { bytes: 100 * 1048576, quotaBytes: 100 * 1048576 } }] })).toBe('1 skipped, Lea: Your photo and video space on the server is full (100 of 100 MB).')
   })
   it('errors and initials', () => {
     expect(trainerError({ data: { code: 'not-shared' } })).toBe('They do not share that with you any more.')

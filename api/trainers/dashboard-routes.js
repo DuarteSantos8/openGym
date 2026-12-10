@@ -25,6 +25,7 @@ import { CATEGORY_IDS, cleanScopes, rank } from './scopes.js';
 import { summarize, project, customNames, progressPhotos } from './projections.js';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from './ops.js';
 import { originFor } from '../origin.js';
+import { MediaError, referencedHashes } from '../media.js';
 
 const DAY = 86400000;
 const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
@@ -64,10 +65,52 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
 
   /** Applies ops to a member's profile (the sync path) and keeps the Undo material. */
   function applyFor(member, ops, by, { accepted = false, grantId = null } = {}) {
-    const recs = state.write(member.id, (S, t) => {
-      const r = applyOps(S, ops, { by, t });
-      return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
-    });
+    // Only server-created custom.put ops can carry exercise media. For a suggestion the
+    // snapshot is in the inbox, but the trainer must still have that media on that exercise
+    // when it is accepted. Never look up a hash in a different profile.
+    const source = media && ops.some(o => o.op === 'custom.put' && o.exercise.media) && userById(by.id);
+    const own = source && !source.disabled ? state.read(source.id) : null;
+    const customs = Array.isArray(own?.customEx) ? own.customEx : [];
+    const files = new Map(), made = [];
+    const customMedia = exercise => {
+      const ref = customCopy(exercise).media;
+      const current = customs.find(c => c && String(c.id) === String(exercise.id));
+      const m = current && customCopy(current).media;
+      if (!ref || !m || ref.hash !== m.hash) return null;
+      const f = media.file(source.id, ref.hash);
+      if (!f || !(f.mime === ref.mime || (ref.kind === 'video' && ['video/mp4', 'video/quicktime'].includes(f.mime) && ['video/mp4', 'video/quicktime'].includes(ref.mime)))) return null;
+      if (f.size > 200 * 1024 * 1024) return null;
+      files.set(ref.hash, f);
+      const p = ref.poster;
+      const poster = p && p.hash === m.poster?.hash ? media.file(source.id, p.hash) : null;
+      if (poster && poster.mime === p.mime && poster.size <= 200 * 1024 * 1024) {
+        files.set(p.hash, poster);
+        ref.poster = { ...p, size: poster.size };
+      } else delete ref.poster;
+      return { ...ref, mime: f.mime, size: f.size };
+    };
+    let recs, beforeRefs;
+    try {
+      recs = state.write(member.id, (S, t) => {
+        beforeRefs = referencedHashes(S);
+        const r = applyOps(S, ops, { by, t, customMedia });
+        // Validate the whole assignment before adopting anything, and keep adoption inside
+        // the synchronous state write so no other request can see a half-applied assignment.
+        for (const [hash, f] of files) {
+          if (!media.adopt(member.id, hash, f.path, f.ext).existed) made.push(hash);
+        }
+        return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
+      });
+    } catch (e) {
+      // Never remove a file the member already had or a repaired file their old state needs.
+      // GC handles any unreferenced file that cannot be removed here.
+      for (const hash of made) {
+        if (!beforeRefs.has(hash)) {
+          try { media.dropFile(member.id, hash); } catch (err) { console.error('trainer media rollback', err); }
+        }
+      }
+      throw e;
+    }
     const cats = [...new Set(recs.recs.map(r => r.cat))];
     const undo = log.addUndo(member.id, {
       by, grantId, accepted, cats, summary: recs.recs.map(r => r.summary),
@@ -262,8 +305,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
             results.push({ memberId: mid, name, outcome: 'suggested' });
           }
         } catch (e) {
-          if (!(e instanceof OpError || e instanceof OrgError)) throw e;
-          results.push({ memberId: mid, name, outcome: 'skipped', reason: e.code });
+          if (!(e instanceof OpError || e instanceof OrgError || e instanceof MediaError)) throw e;
+          results.push({ memberId: mid, name, outcome: 'skipped', reason: e.code, ...(e instanceof MediaError ? { error: e.message, ...e.extra } : {}) });
         }
       }
       audit(req, 'trainer.assign', { user, msg: `${routine.name} → ${results.filter(r => r.outcome !== 'skipped').length}` });
