@@ -6058,4 +6058,7 @@ export default {
   "Google unlinked": "Đã hủy liên kết Google",
   "That Google account is already used by another account.": "Tài khoản Google đó đã được một tài khoản khác sử dụng.",
   "Google is already linked to this account.": "Google đã được liên kết với tài khoản này.",
+  "The Google window was closed before finishing.": "Cửa sổ Google đã bị đóng trước khi hoàn tất.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Trình duyệt đã chặn cửa sổ Google. Hãy cho phép cửa sổ bật lên cho trang này và thử lại.",
+  "That did not finish. Try again.": "Việc đó chưa hoàn tất. Hãy thử lại.",
 };

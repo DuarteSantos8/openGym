@@ -6096,4 +6096,7 @@ export default {
   "Google unlinked": "Google отвязан",
   "That Google account is already used by another account.": "Этот аккаунт Google уже используется другим аккаунтом.",
   "Google is already linked to this account.": "Google уже привязан к этому аккаунту.",
+  "The Google window was closed before finishing.": "Окно Google было закрыто до завершения.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Браузер заблокировал окно Google. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.",
+  "That did not finish. Try again.": "Это не завершилось. Попробуйте ещё раз.",
 }

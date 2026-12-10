@@ -6102,4 +6102,7 @@ export default {
   "Google unlinked": "Google scollegato",
   "That Google account is already used by another account.": "Quell'account Google è già usato da un altro account.",
   "Google is already linked to this account.": "Google è già collegato a questo account.",
+  "The Google window was closed before finishing.": "La finestra di Google è stata chiusa prima di finire.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Il browser ha bloccato la finestra di Google. Consenti i popup per questo sito e riprova.",
+  "That did not finish. Try again.": "Non è stato completato. Riprova.",
 }

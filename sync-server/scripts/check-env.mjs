@@ -6,6 +6,8 @@ const REQUIRED = [
   ['VITE_FB_API_KEY', 'apiKey from the firebaseConfig block of your web app'],
   ['VITE_FB_PROJECT_ID', 'projectId from the firebaseConfig block of your web app'],
   ['VITE_FB_APP_ID', 'appId from the firebaseConfig block of your web app'],
+  ['WEBAUTHN_RP_ID', 'your Vercel domain as a bare host, for example your-project.vercel.app'],
+  ['WEBAUTHN_ORIGIN', 'the same domain with https:// in front'],
 ]
 const missing = REQUIRED.filter(([name]) => !String(process.env[name] || '').trim())
 if (missing.length) {

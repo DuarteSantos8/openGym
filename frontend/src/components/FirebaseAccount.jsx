@@ -15,8 +15,14 @@ export function useFb() {
   const [auth, setAuth] = useState({ user: null, ready: false })
   useEffect(() => {
     let off = null
-    import('../lib/firestore-sync.js').then(m => { setMod(m); off = m.onFbAuthChange(setAuth) }).catch(() => {})
-    return () => { if (off) off() }
+    let disposed = false
+    import('../lib/firestore-sync.js').then(m => {
+      // Unmounted before the import landed: subscribing now would strand the
+      // callback in the module's listener set with no cleanup left to remove it.
+      if (disposed) return
+      setMod(m); off = m.onFbAuthChange(setAuth)
+    }).catch(() => {})
+    return () => { disposed = true; if (off) off() }
   }, [])
   return { mod, auth }
 }
@@ -44,14 +50,14 @@ export function FirebaseSignIn({ onSignedIn } = {}) {
   useEffect(() => {
     if (!mod?.fbSignInOutcome) return
     let live = true
-    mod.fbSignInOutcome().then(o => { if (live && o?.error) toast(accountErrorText(o) || t('Something went wrong')) }).catch(() => {})
+    mod.fbSignInOutcome().then(o => { if (live && o?.error) toast(accountErrorText(o) ? t(accountErrorText(o)) : t('Something went wrong')) }).catch(() => {})
     return () => { live = false }
   }, [mod])
   if (!mod) return null
   const run = async (fn, okMsg) => {
     setBusy(true)
     try { await fn(); if (okMsg) toast(okMsg); if (onSignedIn) onSignedIn() }
-    catch (e) { if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast(accountErrorText(e) || e?.message || t('Something went wrong')) }
+    catch (e) { if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast(accountErrorText(e) ? t(accountErrorText(e)) : (e?.message || t('Something went wrong'))) }
     finally { setBusy(false) }
   }
   if (auth.user) return (
@@ -83,7 +89,7 @@ export default function FirebaseAccount() {
   const run = async (fn, okMsg) => {
     setBusy(true)
     try { await fn(); if (okMsg) toast(okMsg) }
-    catch (e) { if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast(accountErrorText(e) || e?.message || t('Something went wrong')) }
+    catch (e) { if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast(accountErrorText(e) ? t(accountErrorText(e)) : (e?.message || t('Something went wrong'))) }
     finally { setBusy(false) }
   }
   return (

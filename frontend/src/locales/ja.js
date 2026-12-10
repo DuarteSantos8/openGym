@@ -6024,4 +6024,7 @@ export default {
   "Google unlinked": "Googleの連携を解除しました",
   "That Google account is already used by another account.": "そのGoogleアカウントは、すでに別のアカウントで使われています。",
   "Google is already linked to this account.": "Googleはすでにこのアカウントに連携されています。",
+  "The Google window was closed before finishing.": "Google のウィンドウが完了する前に閉じられました。",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "ブラウザが Google のウィンドウをブロックしました。このサイトのポップアップを許可して、もう一度お試しください。",
+  "That did not finish. Try again.": "完了しませんでした。もう一度お試しください。",
 }

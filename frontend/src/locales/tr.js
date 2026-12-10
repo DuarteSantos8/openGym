@@ -6092,4 +6092,7 @@ export default {
   "Google unlinked": "Google bağlantısı kaldırıldı",
   "That Google account is already used by another account.": "Bu Google hesabı zaten başka bir hesap tarafından kullanılıyor.",
   "Google is already linked to this account.": "Google zaten bu hesaba bağlı.",
+  "The Google window was closed before finishing.": "Google penceresi bitmeden kapatıldı.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Tarayıcı Google penceresini engelledi. Bu site için açılır pencerelere izin verip tekrar deneyin.",
+  "That did not finish. Try again.": "Bu tamamlanmadı. Tekrar deneyin.",
 }

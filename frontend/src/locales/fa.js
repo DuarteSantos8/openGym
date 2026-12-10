@@ -6058,4 +6058,7 @@ export default {
   "Google unlinked": "اتصال Google قطع شد",
   "That Google account is already used by another account.": "آن حساب Google قبلاً توسط حساب دیگری استفاده شده است.",
   "Google is already linked to this account.": "Google قبلاً به این حساب متصل شده است.",
+  "The Google window was closed before finishing.": "پنجره Google پیش از پایان بسته شد.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "مرورگر پنجره Google را مسدود کرد. پنجره‌های بازشو را برای این سایت مجاز کنید و دوباره تلاش کنید.",
+  "That did not finish. Try again.": "آن کار تمام نشد. دوباره تلاش کنید.",
 }

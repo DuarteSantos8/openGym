@@ -6089,4 +6089,7 @@ export default {
   "Google unlinked": "Google відв'язано",
   "That Google account is already used by another account.": "Цей обліковий запис Google вже використовується іншим обліковим записом.",
   "Google is already linked to this account.": "Google вже прив'язано до цього облікового запису.",
+  "The Google window was closed before finishing.": "Вікно Google було закрито до завершення.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Браузер заблокував вікно Google. Дозвольте спливаючі вікна для цього сайту й спробуйте ще раз.",
+  "That did not finish. Try again.": "Це не завершилося. Спробуйте ще раз.",
 }

@@ -6092,4 +6092,7 @@ export default {
   "Google unlinked": "已取消关联 Google",
   "That Google account is already used by another account.": "该 Google 账户已被另一个账户使用。",
   "Google is already linked to this account.": "Google 已关联到此账户。",
+  "The Google window was closed before finishing.": "Google 窗口在完成前已关闭。",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "浏览器拦截了 Google 窗口。请允许此站点的弹出窗口，然后重试。",
+  "That did not finish. Try again.": "未能完成。请重试。",
 }

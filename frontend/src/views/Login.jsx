@@ -4,7 +4,7 @@ import { webauthnOK, passkeyLogin, passkeyRegister, passkeyError, bio } from '..
 import { hasData } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
-import { FIREBASE_MODE } from '../lib/firebase-config.js'
+import { firebaseEnabled } from '../lib/firebase-config.js'
 import { FirebaseSignIn } from '../components/FirebaseAccount.jsx'
 import { guestAllowed } from '../lib/guest.js'
 import { useState, useRef, useEffect } from 'react'
@@ -127,7 +127,7 @@ export default function Login() {
   // this project's own /api/passkey/* functions and the session lives in Firebase Auth.
   // Entering the app is still the store's local guest door; the sync engine keys off the
   // Firebase session, not the store's user, so the two never fight.
-  if (FIREBASE_MODE) return (
+  if (firebaseEnabled) return (
     <div className="narrow" style={wrap}>
       {head}
       <div className="muted" style={{ marginBottom: 26 }}>{t('Your workouts. Your weights. Every device.')}</div>

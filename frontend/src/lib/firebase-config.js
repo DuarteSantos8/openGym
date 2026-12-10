@@ -13,7 +13,12 @@ export const FIREBASE_MODE = env.VITE_FIREBASE === '1'
 
 export const firebaseConfig = {
   apiKey: env.VITE_FB_API_KEY || '',
-  authDomain: env.VITE_FB_AUTH_DOMAIN || '',
+  // Derived from the project id when not configured: an empty authDomain makes
+  // Firebase Auth throw auth/auth-domain-config-required on the Google flow, so
+  // the documented setup (which never asks for this value) broke Google sign-in.
+  // An explicit VITE_FB_AUTH_DOMAIN (a custom auth domain) still wins.
+  authDomain: env.VITE_FB_AUTH_DOMAIN
+    || (env.VITE_FB_PROJECT_ID ? `${env.VITE_FB_PROJECT_ID}.firebaseapp.com` : ''),
   projectId: env.VITE_FB_PROJECT_ID || '',
   storageBucket: env.VITE_FB_STORAGE_BUCKET || '',
   messagingSenderId: env.VITE_FB_MESSAGING_SENDER_ID || '',

@@ -4500,6 +4500,9 @@ export const PT_BR_OVERRIDES = {
   "Google unlinked": "Google desvinculado",
   "That Google account is already used by another account.": "Essa conta do Google já é usada por outra conta.",
   "Google is already linked to this account.": "O Google já está vinculado a esta conta.",
+  "The Google window was closed before finishing.": "A janela do Google foi fechada antes de concluir.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.",
+  "That did not finish. Try again.": "Isso não foi concluído. Tente novamente.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

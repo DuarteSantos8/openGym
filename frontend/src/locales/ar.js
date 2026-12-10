@@ -6147,4 +6147,7 @@ export default {
   "Google unlinked": "تم إلغاء ربط Google",
   "That Google account is already used by another account.": "حساب Google هذا مستخدم بالفعل من قبل حساب آخر.",
   "Google is already linked to this account.": "Google مرتبط بالفعل بهذا الحساب.",
+  "The Google window was closed before finishing.": "أُغلقت نافذة Google قبل الانتهاء.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "حظر المتصفح نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.",
+  "That did not finish. Try again.": "لم يكتمل ذلك. حاول مرة أخرى.",
 }

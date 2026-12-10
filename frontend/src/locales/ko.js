@@ -6092,4 +6092,7 @@ export default {
   "Google unlinked": "Google 연결이 해제되었습니다",
   "That Google account is already used by another account.": "해당 Google 계정은 이미 다른 계정에서 사용 중입니다.",
   "Google is already linked to this account.": "Google이 이미 이 계정에 연결되어 있습니다.",
+  "The Google window was closed before finishing.": "Google 창이 완료되기 전에 닫혔습니다.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "브라우저가 Google 창을 차단했습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요.",
+  "That did not finish. Try again.": "완료되지 않았습니다. 다시 시도하세요.",
 }

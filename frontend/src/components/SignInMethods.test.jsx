@@ -10,7 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    what the server says the account has, offers link/add, and, the lockout guard,
    disables removing the account's last remaining way in. */
 const mocks = vi.hoisted(() => {
-  const state = { user: null, methods: null, sheets: [] }
+  const state = { user: null, methods: null, sheets: [], authListeners: new Set() }
   state.toast = vi.fn()
   state.fbSignInMethods = vi.fn(async () => state.methods)
   state.fbLinkGoogle = vi.fn(async () => ({ redirect: false }))
@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => {
   state.fbRemovePasskey = vi.fn(async () => ({ ok: true, passkeys: 0 }))
   state.fbLinkOutcome = vi.fn(async () => null)
   state.mod = {
-    onFbAuthChange: fn => { fn({ user: state.user, ready: true }); return () => {} },
+    onFbAuthChange: fn => { state.authListeners.add(fn); fn({ user: state.user, ready: true }); return () => state.authListeners.delete(fn) },
     fbSignInMethods: (...a) => state.fbSignInMethods(...a),
     fbLinkGoogle: (...a) => state.fbLinkGoogle(...a),
     fbUnlinkGoogle: (...a) => state.fbUnlinkGoogle(...a),
@@ -48,6 +48,7 @@ beforeEach(() => {
   mocks.user = null
   mocks.methods = null
   mocks.sheets = []
+  mocks.authListeners = new Set()
   mocks.fbSignInMethods.mockImplementation(async () => mocks.methods)
   mocks.fbLinkGoogle.mockImplementation(async () => ({ redirect: false }))
   host = document.createElement('div')
@@ -149,5 +150,23 @@ describe('SignInMethods', () => {
     expect(btn('Remove').disabled).toBe(false)
     expect(btn('Unlink').disabled).toBe(false)
     expect(host.textContent).not.toContain('only way in')
+  })
+})
+
+
+describe("SignInMethods account switch", () => {
+  it("never shows the previous account list after switching accounts in place", async () => {
+    mocks.user = passkeyUser
+    mocks.methods = { username: "Alex", providers: [], passkeys: [cred("cred-1"), cred("cred-2")] }
+    await render()
+    expect(btn("Remove")).toBeTruthy()
+    // Sign out and into another account without leaving Settings; its list load fails.
+    mocks.fbSignInMethods.mockImplementation(async () => { throw new Error("offline") })
+    await act(async () => {
+      for (const fn of [...mocks.authListeners]) fn({ user: googleUser, ready: true })
+    })
+    await act(async () => {})
+    expect(btn("Remove")).toBeFalsy()
+    expect(host.textContent).toContain("Try again")
   })
 })

@@ -6032,4 +6032,7 @@ export default {
   "Google unlinked": "Google frakoblet",
   "That Google account is already used by another account.": "Den Google-konto bruges allerede af en anden konto.",
   "Google is already linked to this account.": "Google er allerede tilknyttet denne konto.",
+  "The Google window was closed before finishing.": "Google-vinduet blev lukket, før det var færdigt.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Browseren blokerede Google-vinduet. Tillad pop op-vinduer for dette websted, og prøv igen.",
+  "That did not finish. Try again.": "Det blev ikke færdigt. Prøv igen.",
 }

@@ -65,6 +65,12 @@ WEBAUTHN_ORIGIN=           the same domain with https:// in front, set in Part 2
 The `VITE_FB_*` values are **not** secret: they just name your project. The
 service account JSON is the only secret, and it only ever goes into Vercel.
 
+One value is deliberately not in the list: the Firebase `authDomain`. The app
+derives it from your project id (`<projectId>.firebaseapp.com`), which is what
+Google sign-in needs. Only set `VITE_FB_AUTH_DOMAIN` if you use a custom auth
+domain; like the other `VITE_*` values it is read at build time, so redeploy
+after changing it.
+
 ### Optional: Google sign-in
 
 The passkey is the primary way in, but the sign-in screen also offers
@@ -123,6 +129,13 @@ live), and replace `YOUR_PROJECT_ID` with your `projectId` from Part 1.
 
 No CLI? Same thing in the console: Firebase console, Firestore Database, Rules
 tab, paste the contents of `firestore.rules`, Publish.
+
+While you are in the console, one cleanup step: passkey challenges are stored
+with an expiry timestamp, and a TTL policy lets Firestore sweep the abandoned
+ones (the sign-in endpoints are unauthenticated, so the collection otherwise
+only grows). In the console: Firestore Database, **TTL** tab, create a policy
+on the `passkeyChallenges` collection group, field `expiresAt`. It takes a few
+minutes to start deleting; nothing in the app depends on it.
 
 ## Part 4: First sign-in
 

@@ -6088,4 +6088,7 @@ export default {
   "Google unlinked": "Google atsieta",
   "That Google account is already used by another account.": "Tą Google paskyrą jau naudoja kita paskyra.",
   "Google is already linked to this account.": "Google jau susieta su šia paskyra.",
+  "The Google window was closed before finishing.": "„Google“ langas buvo uždarytas prieš baigiant.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Naršyklė užblokavo „Google“ langą. Leiskite iškylančiuosius langus šioje svetainėje ir bandykite dar kartą.",
+  "That did not finish. Try again.": "Tai nebuvo baigta. Bandykite dar kartą.",
 }

@@ -6103,4 +6103,7 @@ export default {
   "Google unlinked": "ยกเลิกการเชื่อมโยง Google แล้ว",
   "That Google account is already used by another account.": "บัญชี Google นั้นถูกใช้โดยบัญชีอื่นอยู่แล้ว",
   "Google is already linked to this account.": "Google เชื่อมโยงกับบัญชีนี้อยู่แล้ว",
+  "The Google window was closed before finishing.": "หน้าต่าง Google ถูกปิดก่อนเสร็จสิ้น",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "เบราว์เซอร์บล็อกหน้าต่าง Google โปรดอนุญาตป๊อปอัปสำหรับไซต์นี้แล้วลองอีกครั้ง",
+  "That did not finish. Try again.": "ดำเนินการไม่เสร็จ โปรดลองอีกครั้ง",
 }

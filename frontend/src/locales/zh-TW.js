@@ -6085,4 +6085,7 @@ export default {
   "Google unlinked": "已取消連結 Google",
   "That Google account is already used by another account.": "該 Google 帳戶已被另一個帳戶使用。",
   "Google is already linked to this account.": "Google 已連結到此帳戶。",
+  "The Google window was closed before finishing.": "Google 視窗在完成前已關閉。",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "瀏覽器封鎖了 Google 視窗。請允許此網站的彈出式視窗，然後再試一次。",
+  "That did not finish. Try again.": "未能完成。請再試一次。",
 }

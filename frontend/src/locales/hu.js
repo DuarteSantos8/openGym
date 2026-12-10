@@ -6095,4 +6095,7 @@ export default {
   "Google unlinked": "Google leválasztva",
   "That Google account is already used by another account.": "Azt a Google-fiókot már egy másik fiók használja.",
   "Google is already linked to this account.": "A Google már össze van kapcsolva ezzel a fiókkal.",
+  "The Google window was closed before finishing.": "A Google-ablak bezárult, mielőtt befejeződött volna.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "A böngésző letiltotta a Google-ablakot. Engedélyezd a felugró ablakokat ezen az oldalon, és próbáld újra.",
+  "That did not finish. Try again.": "Ez nem fejeződött be. Próbáld újra.",
 }

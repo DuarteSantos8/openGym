@@ -6057,4 +6057,7 @@ export default {
   "Google unlinked": "Google diputuskan",
   "That Google account is already used by another account.": "Akun Google itu sudah dipakai oleh akun lain.",
   "Google is already linked to this account.": "Google sudah terhubung ke akun ini.",
+  "The Google window was closed before finishing.": "Jendela Google ditutup sebelum selesai.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Browser memblokir jendela Google. Izinkan pop-up untuk situs ini dan coba lagi.",
+  "That did not finish. Try again.": "Itu tidak selesai. Coba lagi.",
 };

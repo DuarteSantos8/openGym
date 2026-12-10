@@ -6171,4 +6171,7 @@ export default {
   "Google unlinked": "Google সংযোগ বিচ্ছিন্ন হয়েছে",
   "That Google account is already used by another account.": "ঐ Google অ্যাকাউন্টটি ইতিমধ্যে অন্য একটি অ্যাকাউন্ট ব্যবহার করছে।",
   "Google is already linked to this account.": "Google ইতিমধ্যে এই অ্যাকাউন্টের সাথে সংযুক্ত আছে।",
+  "The Google window was closed before finishing.": "শেষ হওয়ার আগেই Google উইন্ডো বন্ধ হয়ে গেছে।",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "ব্রাউজার Google উইন্ডোটি ব্লক করেছে। এই সাইটের জন্য পপআপের অনুমতি দিয়ে আবার চেষ্টা করুন।",
+  "That did not finish. Try again.": "সেটি শেষ হয়নি। আবার চেষ্টা করুন।",
 }

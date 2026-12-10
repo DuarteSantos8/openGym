@@ -6139,4 +6139,7 @@ export default {
   "Google unlinked": "Länken till Google har tagits bort",
   "That Google account is already used by another account.": "Det Google-kontot används redan av ett annat konto.",
   "Google is already linked to this account.": "Google är redan länkat till det här kontot.",
+  "The Google window was closed before finishing.": "Google-fönstret stängdes innan det var klart.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Webbläsaren blockerade Google-fönstret. Tillåt popup-fönster för den här webbplatsen och försök igen.",
+  "That did not finish. Try again.": "Det slutfördes inte. Försök igen.",
 }

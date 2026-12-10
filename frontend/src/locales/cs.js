@@ -6058,4 +6058,7 @@ export default {
   "Google unlinked": "Propojení s Googlem zrušeno",
   "That Google account is already used by another account.": "Tento účet Google už používá jiný účet.",
   "Google is already linked to this account.": "Google už je s tímto účtem propojen.",
+  "The Google window was closed before finishing.": "Okno Google bylo zavřeno před dokončením.",
+  "The browser blocked the Google window. Allow popups for this site and try again.": "Prohlížeč okno Google zablokoval. Povolte pro tento web vyskakovací okna a zkuste to znovu.",
+  "That did not finish. Try again.": "To se nedokončilo. Zkuste to znovu.",
 }
