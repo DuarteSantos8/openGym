@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { splitState, joinDocs, splitHashes, docIdFor, keyForDocId } from './firestore-model.js'
+import { mergeStates } from './sync-merge.js'
 
 const S = {
   unit: 'kg', week: { 1: 'r1' }, dayPlan: {}, exWeights: { 'fx-x': { w: 32.5 } },
@@ -103,5 +104,61 @@ describe('splitState workout doc keys', () => {
     expect(plain.lists.workouts.size).toBe(2)
     expect(plain.lists.workouts.get('2026-10-20|18:00').note).toBe('crafted')
     expect([...plain.lists.workouts.values()].map(w => w.note).sort()).toEqual(['crafted', 'first'])
+  })
+})
+
+
+describe('duplicate workout identity across reconstruction and merge', () => {
+  it('the suffixed duplicate comes back with a stable identity the merge keeps', () => {
+    const local = { workouts: [noId('first'), noId('second')] }
+    const joined = joinDocs(splitState(local))
+    expect(joined.workouts).toHaveLength(2)
+    const [plain, dup] = joined.workouts
+    expect(plain.id).toBeUndefined() // the lone-key workout is untouched
+    expect(dup.id).toBe('fb-dup:2026-10-20|18:00#2')
+    // The merge that used to dedupe the twins into one (and delete the suffixed
+    // doc on the next push) now keeps both, from either side.
+    expect(mergeStates(joined, local).workouts).toHaveLength(2)
+    expect(mergeStates(local, joined).workouts).toHaveLength(2)
+  })
+
+  it('splitting the reconstructed profile lands on the same docs, id stripped', () => {
+    const joined = joinDocs(splitState({ workouts: [noId('first'), noId('second'), noId('third')] }))
+    const { lists } = splitState(joined)
+    expect([...lists.workouts.keys()].sort()).toEqual(
+      ['2026-10-20|18:00', '2026-10-20|18:00#2', '2026-10-20|18:00#3'])
+    for (const v of lists.workouts.values()) expect(v.id).toBeUndefined()
+    // And a second round-trip is a fixed point.
+    expect(joinDocs(splitState(joined)).workouts.map(w => w.id))
+      .toEqual(joined.workouts.map(w => w.id))
+  })
+
+  it('a lone legacy id-less workout gains no identity', () => {
+    const back = joinDocs(splitState({ workouts: [noId()] }))
+    expect(back.workouts[0].id).toBeUndefined()
+  })
+})
+
+describe('routine order', () => {
+  it('the user-set sequence survives split and join, whatever the doc order', () => {
+    const S = { routines: [{ id: 'b', name: 'B' }, { id: 'a', name: 'A' }, { id: 'c', name: 'C' }] }
+    const split = splitState(S)
+    expect(split.meta._fbRoutineOrder).toEqual(['b', 'a', 'c'])
+    // Firestore returns docs in id order, not the user's order.
+    const byId = new Map([...split.lists.routines.entries()].sort(([x], [y]) => x.localeCompare(y)))
+    const back = joinDocs({ meta: split.meta, lists: { ...split.lists, routines: byId } })
+    expect(back.routines.map(r => r.id)).toEqual(['b', 'a', 'c'])
+    expect(back._fbRoutineOrder).toBeUndefined()
+  })
+
+  it('reordering moves the meta hash, so the push carries it', () => {
+    const a = splitHashes(splitState({ routines: [{ id: 'a' }, { id: 'b' }] }))
+    const b = splitHashes(splitState({ routines: [{ id: 'b' }, { id: 'a' }] }))
+    expect(b.meta).not.toBe(a.meta)
+  })
+
+  it('a cloud copy from before the order field joins in doc order, unharmed', () => {
+    const back = joinDocs({ meta: {}, lists: { routines: new Map([['a', { id: 'a' }], ['b', { id: 'b' }]]) } })
+    expect(back.routines.map(r => r.id)).toEqual(['a', 'b'])
   })
 })

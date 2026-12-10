@@ -15,8 +15,20 @@
 //
 // One doc per item keeps every doc far under Firestore's 1 MiB ceiling no matter how long
 // the history grows, and lets a device write only the entries it actually changed.
+// A duplicate id-less workout (same day+start as another) lives in a suffixed doc
+// (`${d}|${start}#2`); joinDocs hands it back with this synthetic id so the merge
+// (sync-merge keys workouts by id, else day+start) keeps it distinct from its twin
+// instead of deduping the two into one and deleting the suffixed doc on the next
+// push. splitState maps the synthetic id back to the suffixed doc key and stores the
+// entry without it, so the cloud shape never changes. A lone id-less workout keeps
+// the plain key and no id, exactly as before.
+const DUP_ID_PREFIX = 'fb-dup:'
+const isDupId = id => typeof id === 'string' && id.startsWith(DUP_ID_PREFIX)
+
 export const FB_LISTS = [
-  { field: 'workouts', coll: 'workouts', key: w => (w?.id != null ? String(w.id) : `${w?.d}|${w?.start}`) },
+  { field: 'workouts', coll: 'workouts', key: w => (w?.id != null
+      ? (isDupId(w.id) ? w.id.slice(DUP_ID_PREFIX.length) : String(w.id))
+      : `${w?.d}|${w?.start}`) },
   { field: 'routines', coll: 'routines', key: r => String(r?.id) },
   { field: 'customEx', coll: 'exercises', key: e => String(e?.id) },
   { field: 'bodyweight', coll: 'bodyweight', key: e => String(e?.d) },
@@ -53,6 +65,13 @@ export function splitState(S) {
     const v = sanitize(S[k])
     if (v !== undefined) meta[k] = v
   }
+  // The routine sequence is user-set order (Plan moves entries in S.routines), but
+  // one doc per routine cannot carry it: [a, b] and [b, a] split to the same docs.
+  // The ordered id list rides in meta; joinDocs restores the sequence from it and
+  // keeps the field out of the profile. An older client just carries it through meta.
+  if (Array.isArray(S?.routines)) {
+    meta._fbRoutineOrder = S.routines.filter(r => r && r.id != null).map(r => String(r.id))
+  }
   const lists = {}
   for (const { field, coll, key } of FB_LISTS) {
     const m = new Map()
@@ -69,11 +88,11 @@ export function splitState(S) {
       // fallback case is suffixed: id-carrying entries keep the plain
       // overwrite-by-id behaviour, and a lone id-less workout's key (and doc)
       // is exactly what it was before.
-      if (m.has(k) && field === 'workouts' && x.id == null) {
+      if (m.has(k) && field === 'workouts' && (x.id == null || isDupId(x.id))) {
         let n = 2
         while (m.has(`${k}#${n}`)) n++
         k = `${k}#${n}`
-      } else if (field === 'workouts' && x.id != null && fallbackKeys.has(k)) {
+      } else if (field === 'workouts' && x.id != null && !isDupId(x.id) && fallbackKeys.has(k)) {
         // A real id that literally equals a key an id-less workout already
         // took: the id owns its key, so the id-less entry moves to its next
         // free occurrence suffix instead of being overwritten and lost.
@@ -86,8 +105,10 @@ export function splitState(S) {
         fallbackKeys.delete(k)
         fallbackKeys.add(`${base}#${n}`)
       }
-      m.set(k, sanitize(x))
-      if (field === 'workouts' && x.id == null) fallbackKeys.add(k)
+      const value = sanitize(x)
+      if (field === 'workouts' && isDupId(x.id)) delete value.id // synthetic: doc key carries it
+      m.set(k, value)
+      if (field === 'workouts' && (x.id == null || isDupId(x.id))) fallbackKeys.add(k)
     }
     lists[coll] = m
   }
@@ -98,9 +119,25 @@ export function splitState(S) {
 export function joinDocs({ meta = {}, lists = {} } = {}) {
   const S = { ...sanitize(meta) }
   delete S._fbUpdatedAt // the meta doc's bookkeeping field, not profile data
+  const routineOrder = Array.isArray(S._fbRoutineOrder) ? S._fbRoutineOrder : null
+  delete S._fbRoutineOrder // sync bookkeeping, restored below, not profile data
   for (const { field, coll } of FB_LISTS) {
     const m = lists[coll]
-    S[field] = m ? [...m.values()].map(sanitize) : []
+    S[field] = m ? [...m.entries()].map(([k, v]) => {
+      const e = sanitize(v)
+      // A suffixed duplicate doc (see DUP_ID_PREFIX) gets its stable synthetic id
+      // back, so reconstruction and merging keep it distinct from its twin.
+      if (field === 'workouts' && e && e.id == null && /#[2-9]\d*$/.test(k)) e.id = DUP_ID_PREFIX + k
+      return e
+    }) : []
+  }
+  if (routineOrder && S.routines.length > 1) {
+    const at = new Map(routineOrder.map((id, i) => [String(id), i]))
+    S.routines = S.routines
+      .map((r, i) => [r, i])
+      .sort((a, b) => (at.get(String(a[0]?.id)) ?? routineOrder.length + a[1])
+        - (at.get(String(b[0]?.id)) ?? routineOrder.length + b[1]))
+      .map(([r]) => r)
   }
   return S
 }
