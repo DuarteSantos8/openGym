@@ -6079,4 +6079,7 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "One more? Your next session will thank you.": "One more? Your next session will thank you.",
+  "You often add": "You often add",
+  "{0}\u00d7 as an extra": "{0}× as an extra",
 }

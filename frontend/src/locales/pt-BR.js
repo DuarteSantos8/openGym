@@ -4576,4 +4576,8 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+export default { ...pt, ...PT_BR_OVERRIDES
+  "One more? Your next session will thank you.": "Mais uma? O próximo treino agradece.",
+  "You often add": "Você costuma adicionar",
+  "{0}\u00d7 as an extra": "{0}× como extra",
+}

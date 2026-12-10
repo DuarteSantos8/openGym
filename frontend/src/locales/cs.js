@@ -6138,4 +6138,7 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  "One more? Your next session will thank you.": "Ještě jedno? Příští trénink ti poděkuje.",
+  "You often add": "Často přidáváš",
+  "{0}\u00d7 as an extra": "{0}× jako doplněk",
 }

@@ -6251,4 +6251,7 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "One more? Your next session will thank you.": "আরেকটি? পরের ওয়ার্কআউট তোমাকে ধন্যবাদ দেবে।",
+  "You often add": "তুমি প্রায়ই যোগ করো",
+  "{0}\u00d7 as an extra": "{0}× অতিরিক্ত হিসেবে",
 }

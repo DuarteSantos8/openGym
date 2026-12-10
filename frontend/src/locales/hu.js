@@ -6175,4 +6175,7 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  "One more? Your next session will thank you.": "Még egy? A következő edzés hálás lesz érte.",
+  "You often add": "Gyakran hozzáadsz",
+  "{0}\u00d7 as an extra": "{0}× pluszként",
 }

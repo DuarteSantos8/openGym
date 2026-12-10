@@ -6172,4 +6172,7 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  "One more? Your next session will thank you.": "Bir tane daha? Sonraki antrenman sana teşekkür eder.",
+  "You often add": "Sık eklediklerin",
+  "{0}\u00d7 as an extra": "{0}× ekstra olarak",
 }
