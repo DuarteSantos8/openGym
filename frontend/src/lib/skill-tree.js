@@ -17,7 +17,8 @@ import { SKILL_FAMILIES, SKILL_BRANCHES, SKILL_EXERCISE, SKILL_LOGGED, SKILL_NAM
 import { MUSCLES } from './muscles.ts'
 import { todayISO } from './format.ts'
 import { isPerSide } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
+import { EXIDX } from './exercises.ts'
 
 export { SKILL_FAMILIES }
 
@@ -114,14 +115,18 @@ for (const [name, x] of Object.entries(SKILL_EXERCISE)) if (!SKILL_OF_EXERCISE[x
 export const repsToHave = tier => (tier >= 3 ? 1 : 5)
 export const secondsToHave = tier => (tier === 1 ? 20 : 10)
 
-/** The skill a logged exercise shows, if any: a catalogue id, or one of `S.customEx` by its name (`n`). */
-export function skillOfExercise(S, exId) {
+/**
+ * The skill a logged exercise shows, if any: a catalogue id, or one of `S.customEx` by its name
+ * (`n`). `kept`: the name a session kept for it, read when the exercise was deleted since.
+ */
+export function skillOfExercise(S, exId, kept = '') {
   if (SKILL_OF_EXERCISE[exId]) return SKILL_OF_EXERCISE[exId]
   // The custom exercise a branch made for its skill (lib/skill-ladder.js): 'sk-' and the skill's id.
   if (typeof exId === 'string' && exId.startsWith('sk-') && SKILLS[exId.slice(3)]) return exId.slice(3)
   const own = (Array.isArray(S?.customEx) ? S.customEx : []).find(c => c?.id === exId)
-  if (!own) return null
-  const name = String(own.n || own.name || '')
+  // A kept name only for an exercise of the user's own: a catalogue one is known by its id.
+  const name = String(own ? own.n || own.name || '' : EXIDX[exId] ? '' : kept || '')
+  if (!name) return null
   // A skill's own name first ("Handstand", "L-Sit Pull Up"), then the patterns that also read
   // other wordings and languages, where a shorter skill's pattern could match a longer name.
   if (SKILLS[skillId(name)]) return skillId(name)
@@ -133,6 +138,14 @@ export function skillOfExercise(S, exId) {
 export function setShowsSkill(id, set, cfg) {
   if (!set?.done || isWarmupRow(set)) return false
   const tier = SKILLS[id].tier
+  // A per-side row as it was logged: both sides at the bar, whatever the exercise says now.
+  if (isSideSet(set)) {
+    const both = [set.sides.L, set.sides.R]
+    const reps = Math.min(...both.map(x => (x?.done ? Number(x.r) || 0 : 0)))
+    if (reps > 0) return reps >= repsToHave(tier)
+    return Math.min(...both.map(x => (x?.done ? Number(x.sec) || 0 : 0))) >= secondsToHave(tier)
+  }
+  // A flat total from before per-side rows: half of it a side when the exercise is per side.
   const reps = Number(set.r) || 0
   if (reps > 0) return (isPerSide(cfg) ? reps / 2 : reps) >= repsToHave(tier)
   return (Number(set.sec) || 0) >= secondsToHave(tier)
@@ -144,7 +157,7 @@ export function earnedSkills(S) {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const t = Number(w?.end) || Number(w?.start) || Date.parse(String(w?.d) + 'T12:00:00') || 0
     for (const e of Array.isArray(w?.entries) ? w.entries : []) {
-      const id = skillOfExercise(S, e?.id)
+      const id = skillOfExercise(S, e?.id, e?.n)
       if (!id || !SKILLS[id] || !(Array.isArray(e.sets) ? e.sets : []).some(s => setShowsSkill(id, s, e.target))) continue
       const o = out[id]
       if (!o) out[id] = { day: w.d, t }
