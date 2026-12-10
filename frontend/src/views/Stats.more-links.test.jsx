@@ -5,6 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
+import { cardLive, resetLive } from '../lib/card-live.js'
 import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES, STATS_LINKS } from '../lib/page-layout.js'
 
 const mocks = vi.hoisted(() => ({ S: null, charts: [] }))
@@ -77,6 +78,16 @@ describe('Stats More list', () => {
     mount(s)
     expect(host.querySelector('#stats-lifts')).toBeNull()
     expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Lifts')
+  })
+  it('reports unavailable cards to Customize even when Lifts is absent', () => {
+    resetLive()
+    const s = { workouts: [], routines: [] }
+    setCardState(s, 'stats', 'progress', 'hidden')
+    mount(s)
+    expect(host.querySelector('#stats-body')).toBeTruthy()
+    expect(host.querySelector('#stats-lifts')).toBeNull()
+    expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Lifts')
+    for (const id of ['muscles', 'strength', 'time']) expect(cardLive('stats', id)).toBe(false)
   })
   it('the list moves to Lifts with the Body module off, and Customize files it there', () => {
     const card = PAGES.stats.find(c => c.id === 'links')

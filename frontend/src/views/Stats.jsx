@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -12,6 +12,7 @@ import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import { arrange, groupHidden, linkShown } from '../lib/page-layout.js'
+import { reportCard } from '../lib/card-live.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -936,6 +937,13 @@ export default function Stats() {
     'progress', ...(musclesCard ? ['muscles'] : []), ...(strengthCard ? ['strength'] : []),
     ...(!effortOn && timeCard ? ['time'] : []), ...(!bodyOn && statsLinks ? ['links'] : []),
   ]).length > 0
+  // When Lifts is absent, its Arranged cannot report cards without data to Customize.
+  useLayoutEffect(() => {
+    if (hasLiftsSect) return
+    if (!musclesCard) reportCard('stats', 'muscles', false)
+    if (!strengthCard) reportCard('stats', 'strength', false)
+    if (!timeCard) reportCard('stats', 'time', false)
+  }, [hasLiftsSect, musclesCard, strengthCard, timeCard])
   const sections = [
     ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
     ...(hasBodySect ? [{ value: 'body', label: t('Body') }] : []),
