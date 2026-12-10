@@ -65,6 +65,16 @@ describe('a Garmin on the watch link', () => {
     stop()
   })
 
+  it('keeps the session note in the full snapshot but not the Garmin copy', async () => {
+    const b = bridge()
+    const note = 'Left shoulder tight'
+    const { stop } = await run(b, { ...S0, active: { ...active, note } })
+    const call = lastCall(b)
+    expect(JSON.parse(call.json).active.note).toBe(note)
+    expect(JSON.parse(call.garmin).active).not.toHaveProperty('note')
+    stop()
+  })
+
   it('pauses with the Watch module: told there is nothing, still linked', async () => {
     const b = bridge()
     const { stop } = await run(b, { ...S0, active, modules: { watch: false } })

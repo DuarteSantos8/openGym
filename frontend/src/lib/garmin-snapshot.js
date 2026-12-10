@@ -182,8 +182,8 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
   if (A && Array.isArray(A.entries)) {
     const win = garminWindow(A)
     const { progress, volume } = garminTotals(A)
-    // The Garmin watch has no Muscles page: the muscle weights and names would only cost bytes.
-    const { entries, muscleNames, ...rest } = A
+    // Garmin has neither a Muscles page nor session notes: leave these unused fields out.
+    const { entries, muscleNames, note, ...rest } = A
     out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
