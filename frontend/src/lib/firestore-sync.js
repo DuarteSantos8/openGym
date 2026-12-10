@@ -556,8 +556,15 @@ async function attachSession(useStore, uid) {
     if (!sess.ready) return
     // A superseded session never writes again — except detach()'s own flush,
     // which captured its state before teardown and is the last word for the
-    // account that just left (see flushPush below).
+    // account that just left (see flushPush below). One exception to the
+    // exception: if the SAME account has since signed back in, the newer
+    // session's attach already merged the local copy (this snapshot's edit
+    // included) and may have pushed newer edits since; the stale flush
+    // diffs against the old session's known and would write its older
+    // version back over them, so it is dropped. A different account (or
+    // signed out) still lets it land: nobody else merged that copy.
     if (session !== sess && !detachedFlush) return
+    if (detachedFlush && session && session !== sess && session.uid === sess.uid) return
     // The tour's sandbox copy is never uploaded: its sample routines and workouts
     // are a stand-in, and the real profile returns when the tour exits. A
     // detached flush checked the sandbox when it captured its state, so it is
@@ -581,8 +588,12 @@ async function attachSession(useStore, uid) {
     }
     if (!ops.length) { sess.known = hashes; return }
     for (let i = 0; i < ops.length; i += PUSH_CHUNK) {
-      // Another account attached mid-push: stop writing the old account's docs.
-      // (session === null is detach()'s own flush finishing; that one may land.)
+      // Superseded while queued or between chunks: stop before issuing the
+      // next commit (a commit already issued cannot be recalled, but no
+      // further chunk may follow it). A detached flush for a different
+      // account keeps its first chunk, as before; session === null is
+      // detach()'s own flush finishing, and that one may land.
+      if (session && session !== sess && (!detachedFlush || session.uid === sess.uid)) return
       if (i > 0 && session && session !== sess) return
       const batch = fs.writeBatch(db)
       for (const op of ops.slice(i, i + PUSH_CHUNK)) {

@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   authObj: { currentUser: null },
   hangCommits: false, // batch commits never resolve (offline, awaiting backend ack)
   commitGate: null, // when set, commits wait for this promise
+  commitGateOnce: null, // when set, only the next commit waits for this promise
   readGate: null, // when set, reads wait for this promise
 }))
 
@@ -74,8 +75,16 @@ vi.mock('firebase/firestore', () => {
         delete: r => ops.push(['del', r.path]),
         commit: async () => {
           if (h.hangCommits) return new Promise(() => {})
+          if (h.commitGateOnce) { const g = h.commitGateOnce; h.commitGateOnce = null; await g }
           if (h.commitGate) await h.commitGate
           if (!h.authedUid) throw new Error('permission-denied')
+          // The real rules are own-tree only: a batch touching another
+          // account's docs is refused whole, whoever is signed in now.
+          for (const [, p] of ops) {
+            if (p !== `users/${h.authedUid}` && !p.startsWith(`users/${h.authedUid}/`)) {
+              throw new Error('permission-denied')
+            }
+          }
           if (h.failCommits > 0) { h.failCommits--; throw new Error('commit failed') }
           if (ops.length > 500) throw new Error('batch over 500 operations')
           h.commits++
@@ -145,7 +154,7 @@ beforeEach(() => {
   h.docs = new Map(); h.commits = 0; h.batchSizes = []; h.authCb = null
   h.failCommits = 0; h.failReads = false; h.getDocCalls = 0; h.snapErrs = []; h.snapCbs = []
   h.authedUid = null; h.authObj.currentUser = null
-  h.hangCommits = false; h.commitGate = null; h.readGate = null
+  h.hangCommits = false; h.commitGate = null; h.commitGateOnce = null; h.readGate = null
 })
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
@@ -380,19 +389,26 @@ describe('fbUnlinkGoogle goes through the server', { timeout: 30000 }, () => {
 })
 
 describe('firestore-sync detach flush', { timeout: 60000 }, () => {
-  it('a pending edit reaches the cloud on a direct account switch, not just via fbSignOut', async () => {
+  it('a pending edit is preserved for its owner on a direct switch, and uploads when they return', async () => {
     await signIn(baseS(), 'uA')
     store.setS(baseS({ routines: [{ id: 'r-pending', name: 'Pending Edit' }] }))
-    // Switch inside the debounce window with no fbSignOut: detach() fires the
-    // flush, which queues on the push chain and runs after the session was
-    // nulled. It must still write A's edit to A's tree, and nothing to B's.
+    // Switch inside the debounce window with no fbSignOut: detach() fires
+    // the flush, but own-tree rules refuse it once B is the signed-in
+    // account, so it cannot land in A's tree from here. What preserves
+    // the edit is the stash isolation took at B's attach; it uploads
+    // when A returns. (This test used to assert the flush itself landed,
+    // which the fake allowed and production rules do not.)
     await attachAs('uB')
+    await flush(30)
+    expect(h.docs.has('users/uA/routines/r-pending')).toBe(false)
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-pending'])
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
+    await attachAs('uA')
     await waitFor(() => h.docs.has('users/uA/routines/r-pending'), 20000)
     expect(h.docs.get('users/uA/routines/r-pending')).toMatchObject({ name: 'Pending Edit' })
-    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
   }, 30000)
 
-  it('a flush queued behind an in-flight push writes its captured snapshot, not the next profile', async () => {
+  it('a flush queued behind an in-flight push captures its snapshot for the stash, not the next profile', async () => {
     await signIn(baseS(), 'uA')
     let release
     h.commitGate = new Promise(r => { release = r })
@@ -404,9 +420,16 @@ describe('firestore-sync detach flush', { timeout: 60000 }, () => {
     release()
     h.commitGate = null
     await switching
-    await waitFor(() => h.docs.has('users/uA/routines/r-second'), 20000)
+    await flush(30)
+    // Neither the parked push nor the flush can land under B's session
+    // (own-tree rules); the captured snapshot survives in A's stash,
+    // B's tree and store stay clean, and A uploads it on return.
+    expect(h.docs.has('users/uA/routines/r-second')).toBe(false)
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-first', 'r-second'])
     expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
     expect(store.state.S.routines).toEqual([]) // B's fresh profile, untouched by A's flush
+    await attachAs('uA')
+    await waitFor(() => h.docs.has('users/uA/routines/r-second'), 20000)
   }, 30000)
 })
 
@@ -622,5 +645,32 @@ describe('firestore-sync fresh placeholder across a failed first load', { timeou
     expect(ids).toContain('r-b-window') // window creation unions in
     expect(store.state.S._fbFreshBase).toBeUndefined() // flag spent
     expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-a'])
+  }, 40000)
+})
+
+describe('firestore-sync detached flush vs a newer same-account session', { timeout: 60000 }, () => {
+  it('the stale flush cannot overwrite the newer session push', async () => {
+    await signIn(baseS({ _ts: 100, routines: [{ id: 'r1', name: 'v1' }, { id: 'r-other', name: 'o1' }] }), 'uA')
+    let release
+    h.commitGateOnce = new Promise(r => { release = r })
+    // The in-flight push carries a different doc: a commit already issued
+    // cannot be recalled, so the window under test is the queued flush
+    // snapshot behind it, which can and must be dropped.
+    store.setS({ ...store.state.S, _ts: 200, routines: [{ id: 'r1', name: 'v1' }, { id: 'r-other', name: 'o2' }] })
+    await tick(1000) // debounce fired; that push is parked inside its commit
+    store.setS({ ...store.state.S, _ts: 300, routines: [{ id: 'r1', name: 'v3' }, { id: 'r-other', name: 'o2' }] })
+    h.authCb(null) // sign out: detach flush captures v3, queues behind the parked push
+    h.authedUid = null
+    await flush(10)
+    await attachAs('uA') // same account back in: attach merges v3 and pushes it
+    await waitFor(() => h.docs.get('users/uA/routines/r1')?.name === 'v3', 20000)
+    await flush(20)
+    store.setS({ ...store.state.S, _ts: 400, routines: [{ id: 'r1', name: 'v4' }, { id: 'r-other', name: 'o2' }] })
+    await waitFor(() => h.docs.get('users/uA/routines/r1')?.name === 'v4', 20000)
+    release() // the parked push and the stale flush now get their turn
+    await flush(30)
+    await tick(1000)
+    await flush(20)
+    expect(h.docs.get('users/uA/routines/r1').name).toBe('v4')
   }, 40000)
 })
