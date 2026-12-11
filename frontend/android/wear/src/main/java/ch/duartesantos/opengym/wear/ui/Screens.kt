@@ -627,7 +627,7 @@ fun LivePage(onScreen: Boolean) {
                 "hold" -> hold?.let { HoldView(it.startedAt, it.endsAt) }
                 "rest" -> rest?.let { RestView(it, onScreen) }
                 "set" -> SetPanel(onScreen)
-                else -> DonePanel(s)
+                else -> DonePanel(s, onScreen)
             }
         }
         // The set panel draws the chip in the Done bar's place; the others (all sets done, the rest) get it along the bottom, where
@@ -943,9 +943,10 @@ private fun FixEffort(kind: String, fix: Fix?, armed: Boolean, onArmed: (Boolean
 
 /** Past the last set, or an exercise with nothing left (picked on the Overview after it was done). */
 @Composable
-fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
+fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState, onScreen: Boolean) {
     val a = LocalAccent.current
     val e = WearStore.entry()
+    val effortArmed = remember(WearStore.lastLogged.collectAsState().value) { mutableStateOf(false) }
     val atEnd = Overview.atEnd(s)
     val left = e?.sets?.any { !it.done } ?: false
     // The last set of the workout can still be rated here before Finish (#1637).
@@ -963,7 +964,7 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
             textAlign = TextAlign.Center, color = Og.Text.copy(alpha = if (LocalAmbient.current) 0.8f else 1f), fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         if (rate && !LocalAmbient.current) {
-            EffortChips(this@BoxWithConstraints.maxHeight.value >= 260)
+            EffortChips(this@BoxWithConstraints.maxHeight.value >= 260, effortArmed, onScreen)
             Spacer(Modifier.height(8.dp))
         }
         if (atEnd) {
