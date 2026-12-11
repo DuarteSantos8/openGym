@@ -5513,6 +5513,16 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   #timer{background:var(--surface-raised)}
   #toast{background:var(--surface-2)}
 }
+/* The same, from Settings → Look & Home → Glass effect off (lib/display-prefs.js sets the attribute). */
+:root[data-reduce-transparency] :is(#tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,.gh .edge,body::before,.mback,.exmedia .gifhint,.exmedia .giftoggle){-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-reduce-transparency] .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
+:root[data-reduce-transparency] :is(.tr-bulk,#tabbar){background:var(--bg-el)}
+:root[data-theme="light"][data-reduce-transparency] #tabbar{background:#f9f9fb}
+:root[data-reduce-transparency] #timer{background:var(--surface-raised)}
+:root[data-reduce-transparency] #toast{background:var(--surface-2)}
+:root[data-reduce-transparency] :is(.conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before){background:var(--bg)}
+:root[data-reduce-transparency] .exmedia :is(.gifhint,.giftoggle){background:rgba(0,0,0,.8)}
+:root[data-reduce-transparency] .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
 /* The setting itself, read directly. The @supports fallback above only fires where backdrop-filter
    is missing; a browser that has it keeps the bars see-through even with Reduce Transparency on.
    Same opaque fills, on every translucent surface. */

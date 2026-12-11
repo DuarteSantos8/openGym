@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "جلوهٔ شیشه‌ای",
+  "See-through bars and sheets. Off, they are solid.": "نوارها و برگه‌های شفاف. خاموش که باشد، مات می‌شوند.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−۱۵ ث",
   "{0} past zero": "{0} بعد از صفر",

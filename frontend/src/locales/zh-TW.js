@@ -1,4 +1,7 @@
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "玻璃效果",
+  "See-through bars and sheets. Off, they are solid.": "半透明的列與面板。關閉後改為不透明。",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 秒",
   "{0} past zero": "超過零 {0}",

@@ -1,5 +1,8 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "เอฟเฟกต์กระจก",
+  "See-through bars and sheets. Off, they are solid.": "แถบและแผ่นแบบโปร่งแสง ปิดแล้วจะเป็นสีทึบ",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 วิ",
   "{0} past zero": "เลยศูนย์มา {0}",

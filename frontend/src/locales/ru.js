@@ -1,5 +1,8 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Эффект стекла",
+  "See-through bars and sheets. Off, they are solid.": "Прозрачные панели и листы. Если выключить, они станут сплошными.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 с",
   "{0} past zero": "{0} после нуля",

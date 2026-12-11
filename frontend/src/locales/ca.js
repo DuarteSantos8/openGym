@@ -6193,4 +6193,6 @@ export default {
   "−15 s": "−15 s",
   "{0} past zero": "{0} després del zero",
   "Rest over": "Descans acabat",
+  "Glass effect": "Efecte vidre",
+  "See-through bars and sheets. Off, they are solid.": "Barres i fulls transparents. Desactivat, són opacs.",
 }

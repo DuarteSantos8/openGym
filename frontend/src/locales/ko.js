@@ -1,5 +1,8 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "유리 효과",
+  "See-through bars and sheets. Off, they are solid.": "비치는 막대와 시트. 끄면 불투명해집니다.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15초",
   "{0} past zero": "0을 {0} 넘김",

@@ -6071,4 +6071,6 @@ export default {
   "−15 s": "−15 s",
   "{0} past zero": "{0} nollan jälkeen",
   "Rest over": "Tauko ohi",
+  "Glass effect": "Lasiefekti",
+  "See-through bars and sheets. Off, they are solid.": "Läpinäkyvät palkit ja arkit. Pois päältä ne ovat umpinaisia.",
 }

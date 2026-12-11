@@ -1,5 +1,8 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Efek kaca",
+  "See-through bars and sheets. Off, they are solid.": "Bilah dan lembar tembus pandang. Jika mati, semuanya padat.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 dtk",
   "{0} past zero": "{0} lewat nol",

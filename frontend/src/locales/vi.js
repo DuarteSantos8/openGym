@@ -1,5 +1,8 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Hiệu ứng kính",
+  "See-through bars and sheets. Off, they are solid.": "Thanh và bảng trong suốt. Khi tắt, chúng sẽ đặc.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 giây",
   "{0} past zero": "quá 0 được {0}",

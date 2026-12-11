@@ -1,5 +1,8 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Üveghatás",
+  "See-through bars and sheets. Off, they are solid.": "Áttetsző sávok és panelek. Kikapcsolva tömörek.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 mp",
   "{0} past zero": "{0} a nullán túl",

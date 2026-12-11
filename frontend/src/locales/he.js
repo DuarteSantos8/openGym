@@ -6071,4 +6071,6 @@ export default {
   "−15 s": "−15 s",
   "{0} past zero": "{0} אחרי אפס",
   "Rest over": "המנוחה הסתיימה",
+  "Glass effect": "אפקט זכוכית",
+  "See-through bars and sheets. Off, they are solid.": "סרגלים וגיליונות שקופים. כשהאפשרות כבויה, הם אטומים.",
 }

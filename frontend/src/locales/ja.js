@@ -1,5 +1,8 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "ガラス効果",
+  "See-through bars and sheets. Off, they are solid.": "バーやシートが透けて見えます。オフにすると不透明になります。",
   // --- Liquid Glass G2: rest timer in the tab bar ---
   "−15 s": "−15秒",
   "{0} past zero": "ゼロから{0}超過",

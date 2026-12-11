@@ -1,5 +1,8 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "تأثير الزجاج",
+  "See-through bars and sheets. Off, they are solid.": "أشرطة ونوافذ شفافة. عند الإيقاف تصبح معتمة.",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 ث",
   "{0} past zero": "{0} بعد الصفر",

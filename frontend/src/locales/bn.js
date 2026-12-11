@@ -1,5 +1,8 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "কাচের ইফেক্ট",
+  "See-through bars and sheets. Off, they are solid.": "স্বচ্ছ বার আর শিট। বন্ধ থাকলে এগুলো নিরেট।",
   // --- Liquid Glass G2: CodeRabbit review ---
   "−15 s": "−15 সে",
   "{0} past zero": "শূন্যের পর {0}",
