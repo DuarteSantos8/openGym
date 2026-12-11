@@ -4558,6 +4558,20 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  "Home gym": "Academia em casa",
+  "Delete folder and routines": "Excluir pasta e rotinas",
+  "Delete {0} and its {1}? Your past workouts stay in History.": "Excluir {0} e as {1} dela? Seus treinos anteriores ficam no Histórico.",
+  "{0} has routines on your schedule. Archive takes them off the schedule.": "{0} tem rotinas no seu horário. Arquivar tira as rotinas do horário.",
+  "{0} is on {1}. Archive takes it off the schedule.": "{0} está em {1}. Arquivar tira a rotina do horário.",
+  "“{0}” and its routines gone.": "“{0}” e as rotinas dela foram excluídas.",
+  "“{0}” archived.": "“{0}” arquivada.",
+  "“{0}” removed. Its routines are loose now.": "“{0}” removida. As rotinas dela ficam sem pasta.",
+  "Delete for good": "Excluir para sempre",
+  "Delete folder for good": "Excluir pasta para sempre",
+  "Delete all {0} for good": "Excluir todas as {0} para sempre",
+  "Delete {0} for good? Your past workouts stay in History.": "Excluir {0} para sempre? Seus treinos anteriores ficam no Histórico.",
+  "{0} deleted.": "{0} excluídas.",
+  "“{0}” restored.": "“{0}” restaurada.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

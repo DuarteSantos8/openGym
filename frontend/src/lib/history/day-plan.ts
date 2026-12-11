@@ -1,5 +1,6 @@
 // The day plan: which routines a date holds (the override, the coach week's next session, the
 // weekday's own routines), and the next day with something to train.
+import { isLive } from '../routine-folders.js'
 import { todayISO, isoOf } from '../format.ts'
 import { queueNext, pinState, queueLiveOn } from '../queue.ts'
 import { dayPick, dayPickList } from '../day-pick.ts'
@@ -35,13 +36,13 @@ export function effectiveRoutineIds(S: State, iso: ISODate, today: ISODate = tod
   if (ov === 'rest') return []
   const list = dayPickList(S, iso)
   if (list) {
-    const left = list.filter(id => S.routines.some(r => r.id === id) && pinState(S, id, today, iso) !== 'done')
+    const left = list.filter(id => S.routines.some(r => r.id === id && isLive(r)) && pinState(S, id, today, iso) !== 'done')
     if (left.length) return left
   }
   const pin = pinState(S, ov, today, iso)
-  if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
+  if (!pin && ov && S.routines.some(r => r.id === ov && isLive(r))) return [ov]
   const wd = new Date(iso + 'T12:00:00').getDay()
-  const weekday = ([] as string[]).concat(S.week![wd as Weekday] || []).filter(id => S.routines.some(r => r.id === id))
+  const weekday = ([] as string[]).concat(S.week![wd as Weekday] || []).filter(id => S.routines.some(r => r.id === id && isLive(r)))
   const q = pin === 'open' ? ov : queueNext(S, iso, today)
   // The planner's weekday pointers stay hidden on the queue's day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
@@ -58,7 +59,7 @@ export function dayOverridden(S: State, iso: ISODate, today: ISODate = todayISO(
   if (ov === undefined) return false
   if (ov === 'rest') return true
   // A combined pick counts by the routines it still holds; with none left, as its first id alone.
-  const held = dayPick(S, iso).filter(id => S.routines.some(r => r.id === id))
+  const held = dayPick(S, iso).filter(id => S.routines.some(r => r.id === id && isLive(r)))
   return (held.length > 1 ? held : [ov]).some(id => pinState(S, id, today, iso) !== 'done')
 }
 export function effectiveRoutines(S: State, iso: ISODate): Routine[] {
