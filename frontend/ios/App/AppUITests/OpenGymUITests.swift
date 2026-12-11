@@ -165,7 +165,9 @@ final class OpenGymUITests: XCTestCase {
         shot("1-home")
         // A retry (-retry-tests-on-failure) starts where the failed try stopped: the plan loaded
         // and a workout running. Pick up from there instead of looking for the empty home again.
-        let finish = app.buttons["Finish"]
+        // The iPhone header's Finish says how far you are ("Finish workout, 1:13, 1/16 sets",
+        // ScreenHeader on iOS); elsewhere it is plain "Finish". The comma keeps out "Finish workout early" at the bottom of the page.
+        let finish = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Finish", "Finish workout,")).firstMatch
         // The iPhone tab bar's middle button says "Resume workout, 3:10 elapsed" (TabBar.jsx); elsewhere plain "Resume".
         let resume = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Resume", "Resume workout")).firstMatch
         loadStarterPlanIfNeeded()
@@ -229,15 +231,17 @@ final class OpenGymUITests: XCTestCase {
     func test3ReminderAndNudgeArePendingNotifications() {
         app.launchArguments = ["-OpenGymUITestPending"]
         app.launch()
-        let finish = app.buttons["Finish"]
+        // The iPhone header's Finish says how far you are ("Finish workout, 1:13, 1/16 sets",
+        // ScreenHeader on iOS); elsewhere it is plain "Finish". The comma keeps out "Finish workout early" at the bottom of the page.
+        let finish = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Finish", "Finish workout,")).firstMatch
         // The iPhone tab bar's middle button says "Resume workout, 3:10 elapsed" (TabBar.jsx); elsewhere plain "Resume".
         let resume = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Resume", "Resume workout")).firstMatch
         let home = app.buttons["Log"].firstMatch
         let local = app.buttons["Use on this device"]
         // One query for any of the four, waited on, rather than four polled every second: on a busy
         // simulator each poll is a whole snapshot of the app, and they ran past XCTest's limit (CI 10-13).
-        // The same prefix as `resume` above, or a relaunch with only the tab bar's "Resume workout, …" waits it out.
-        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@ OR label BEGINSWITH %@", ["Finish", "Resume", "Log", "Use on this device"], "Resume workout")).firstMatch
+        // The same prefixes as `finish` and `resume` above, or a relaunch onto the workout (or the tab bar's "Resume workout, …") waits it out.
+        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", ["Finish", "Resume", "Log", "Use on this device"], "Resume workout", "Finish workout,")).firstMatch
         XCTAssertTrue(anyScreen.waitForExistence(timeout: 120), "the app never showed a screen")
         if local.exists { chooseLocal() }
         if !finish.exists && resume.exists { resume.tap() }
