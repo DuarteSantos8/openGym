@@ -6064,4 +6064,10 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  // Network log details (#1904)
+  "All hosts": "כל המארחים",
+  "Failed": "נכשל",
+  "Filtered": "מסונן",
+  "In flight…": "בתהליך…",
+  "Tap a host to filter the list below.": "הקש על מארח כדי לסנן את הרשימה שלמטה.",
 }

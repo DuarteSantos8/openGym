@@ -6186,4 +6186,10 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  // Network log details (#1904)
+  "All hosts": "Tots els hosts",
+  "Failed": "Ha fallat",
+  "Filtered": "Filtrat",
+  "In flight…": "En curs…",
+  "Tap a host to filter the list below.": "Toca un host per filtrar la llista de sota.",
 }
