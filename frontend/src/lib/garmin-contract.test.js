@@ -241,7 +241,7 @@ describe('the watch rests when there is no workout', () => {
   it('a workout discarded on the phone stops the recording and the sensor', () => {
     // a name with no letters (a routine or workout without one) is set as it is: lines() has no
     // line for it, and reaching for its last line crashed the summary and the start screen (#1294)
-    expect(has(mc('Ui.mc'), /function title\(dc, s, fonts, y, maxLines\) \{\s*if \(s\.length\(\) == 0\) \{\s*return \[fonts\[0\], \[s\]\];/)).toBe(true)
+    expect(has(mc('Ui.mc'), /function title\(dc, s, fonts, y, maxLines\) \{\s*if \(s\.length\(\) == 0\) \{\s*return \[fonts\[0\], \[s\], false\];/)).toBe(true)
     // the branch of onPhone (took) with no workout left and no summary: it ends what the watch had running
     expect(has(body(app, 'took'), /else if \(G\.state\["w"\] == null\) \{\s*if \(had != null\) \{\s*Workout\.end\(false\);\s*Workout\.hrTotals\(\);\s*\}\s*Actions\.reset\(\);/)).toBe(true)
     // Workout.end turns the sensor off when no workout is left

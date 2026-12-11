@@ -803,7 +803,7 @@ class SessionView extends WatchUi.View {
         var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], top + statusH, 1);
         // a small screen gives the top line to the name (what it had goes beside "Set 1 of 2")
         var pillOnTag = false;
-        if (tl[1][0].find("...") != null) {
+        if (tl[2]) {
             var minNum = Ui.hOf(dc, Graphics.FONT_NUMBER_MILD);
             var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
             var found = null;
@@ -814,9 +814,7 @@ class SessionView extends WatchUi.View {
                 }
                 for (var i = 0; i < 3 && found == null; i += 1) {
                     var t = Ui.title(dc, name, [fonts[i]], top + sh, 3);
-                    var l = t[1][t[1].size() - 1];
-                    var whole = l.length() < 3 || !l.substring(l.length() - 3, l.length()).equals("...");
-                    if (whole && dc.getFontHeight(fonts[i]) * t[1].size() + base + minNum <= avail + statusH - sh) {
+                    if (!t[2] && dc.getFontHeight(fonts[i]) * t[1].size() + base + minNum <= avail + statusH - sh) {
                         found = t;
                         if (pass == 1) {
                             avail += statusH;
@@ -1355,10 +1353,7 @@ class SessionView extends WatchUi.View {
         var sb = Ui.subscreen();
         // the time, big and yellow; it stands still while the phone has the workout paused
         var wk = Core.dictOf(s["w"]);
-        var start = wk == null ? null : Core.toMs(wk["start"]);
-        var paused = wk == null ? null : Core.toMs(wk["pausedAt"]);
-        var sec = start == null ? 0 : (((paused != null ? paused : Core.nowMs()) - start) / 1000l).toNumber();
-        var clk = Ui.clock(sec);
+        var clk = Ui.clock(Core.workSec(s));
         var bottom = bottomY(dc);
         var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, bottom - y - xh - (sh + xh) * 2 - gap * 2, [clk], Ui.widthAt(dc, h / 2) - (sb != null ? sb[2] : 0));
         var nh = Ui.hOf(dc, nf);
@@ -1743,7 +1738,7 @@ class SummaryView extends WatchUi.View {
         if (withTime) { left -= xh; }
         // the name's second line goes first when it is short of room
         if (left < 0 && nt[1].size() > 1) {
-            nt = [nt[0], [Ui.fit(dc, name, nt[0], Ui.widthAt(dc, top + xh * 2))]];
+            nt = [nt[0], [name], true];
             left += dc.getFontHeight(nt[0]);
         }
         var y = top + (left > 0 ? left / 2 : 0);

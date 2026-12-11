@@ -1138,6 +1138,20 @@ module Core {
     function refill(s, all) {
     }
 
+    //! The workout's time so far (s), standing still while the phone has it paused. Its start is on
+    //! the phone's clock once the phone has it (off() brings the watch's now onto that clock), on
+    //! the watch's while it is one started here the phone has not reported back (sh).
+    function workSec(s) {
+        var w = dictOf(s["w"]);
+        var start = w == null ? null : toMs(w["start"]);
+        if (start == null) { return 0; }
+        var paused = toMs(w["pausedAt"]);
+        var here = s["sh"] != null && same(strOf(w["id"]), strOf(s["sh"]));
+        var now = paused != null ? paused : (here ? nowMs() : nowMs() - off(s));
+        var sec = ((now - start) / 1000l).toNumber();
+        return sec < 0 ? 0 : sec;
+    }
+
     //! The last sign of life in a workout (ms): its newest set, the phone's last use, else its start.
     (:big)
     function lastSet(w) {
