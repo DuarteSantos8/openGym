@@ -668,6 +668,42 @@ module Rest {
     }
 }
 
+//! Lines too long for their width scroll (Ui.scroll): a faster timer only while one is on screen,
+//! waking the screen when one moves (each tick while it slides, else at the end of its pause).
+//! It stops once no line has asked for a while.
+module Scroll {
+    var timer = null;
+    var next = null;
+    var idle = 0;
+
+    //! A line on screen wants the screen drawn again at t (System.getTimer()).
+    function wake(t) {
+        if (next == null || t < next) {
+            next = t;
+        }
+        idle = 0;
+        if (timer == null) {
+            timer = new Timer.Timer();
+            timer.start(new Lang.Method(Scroll, :tick), Ui.smooth() ? 100 : 150, true);
+        }
+    }
+
+    function tick() as Void {
+        if (next == null) {
+            idle += 1;
+            if (idle > 10 && timer != null) {
+                timer.stop();
+                timer = null;
+            }
+            return;
+        }
+        if (System.getTimer() >= next - 50) {
+            next = null;
+            WatchUi.requestUpdate();
+        }
+    }
+}
+
 //! The 3-2-1 (the workout's, and a hold's): a faster tick while it runs, nothing otherwise. On a
 //! screen that stays on (AMOLED) the ring drains smoothly; on MIP and black-and-white screens it
 //! steps once a second (Ui.smooth), no animation there. The watches with the least memory have no

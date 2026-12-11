@@ -32,9 +32,9 @@ on some, MIP and black-and-white screens, and as little as 92 KB for the whole a
 
 | Screen | What you see | Buttons | Touch |
 | --- | --- | --- | --- |
-| Start | the time (and the sync pill), "Today", the routine's name big, "5 Exercises · 17 Sets", Start | START starts today's (or Quick start: the first routine), UP / DOWN / MENU list the routines, BACK leaves | tap Start, tap elsewhere for the list |
+| Start | the heart rate and the clock (and the sync pill), "Today", the routine's name big, "5 Exercises · 17 Sets", Start | START starts today's (or Quick start: the first routine), UP / DOWN / MENU list the routines, BACK leaves | tap Start, tap elsewhere for the list |
 | 3-2-1 | a ring that drains, 3, 2, 1, then Go! | START: go now, BACK: cancel | a tap: go now |
-| Set | the time, heart rate and sync pill, the exercise (a long name wraps), "Set 2 of 4" (warm-up, left / right), the superset partner ("+ Lateral Raise"), weight and reps in boxes, last time, Done | START logs the set, UP / DOWN change the outlined number by one step (the exercise's own plate step, 1 rep, 5 s for holds), BACK switches weight and reps, MENU (UP held): Previous set, Overview, Metrics, skip set, next exercise, finish, discard | tap a box to pick it, swipe down / up for more / less, tap Done, ‹ beside Done opens the last logged set, swipe left for Metrics, again for the Overview (swipe right is the watch's BACK: back to the set), touch and hold (or tap the name) for the menu |
+| Set | the heart rate, the workout's time, the clock and the sync pill, the exercise (a long name wraps), "Set 2 of 4" (warm-up, left / right), the superset partner ("+ Lateral Raise"), weight and reps in boxes, last time, Done | START logs the set, UP / DOWN change the outlined number by one step (the exercise's own plate step, 1 rep, 5 s for holds), BACK switches weight and reps, MENU (UP held): Previous set, Overview, Metrics, skip set, next exercise, finish, discard | tap a box to pick it, swipe down / up for more / less, tap Done, ‹ beside Done opens the last logged set, swipe left for Metrics, again for the Overview (swipe right is the watch's BACK: back to the set), touch and hold (or tap the name) for the menu |
 | Fixing a set | "Edit · Set 1 of 2", the logged numbers, Save; a rest keeps running at the top | START saves, UP / DOWN change, BACK switches the box (or leaves), MENU: Save, Previous set, Next set, Cancel | ‹ Save › |
 | Rest (on the set page) | a ring that empties (a bar on square screens), the time left, Up next with its numbers, the effort, −15 / Skip / +15 | START or BACK skips, UP +15 s, DOWN −15 s (at 15 s or less that is a Skip); MENU: "How hard was that set?" (RIR 0 / 1 / 2 / 3+ or RPE 10 / 9 / 8 / <8), Previous set | the effort chips, then a capsule ("RIR 2", tap to change); −15, Skip, +15 |
 | Hold (on the set page) | Start hold, its own 3-2-1, then the time left big, a teal bar that goes orange for the last 5 s (on black and white the number turns inverted), Stop | START or BACK stops and logs the seconds held; at zero it logs itself | a tap stops |
@@ -98,14 +98,41 @@ sunlight) or, on the Instinct, black and white. So, like the other watches but f
   watches get the other watches' grey boxes (#1c1c1e); MIP watches outlines; the Instinct builds
   (`(:mono)` in `source/Ui.mc`, picked per device in `monkey.jungle`) white outlines, and the box
   you are changing inverted. Numbers are the system's bold number fonts, as big as the screen
-  allows (Connect IQ has no rounded font on most watches).
+  allows (Connect IQ has no rounded font on most watches); on the Instinct with its round window
+  never bigger than its smallest number font (`Ui.numTop`), which suits its boxes better.
 - **Text that fits.** Every line is cut to the width the round screen really has at its height
-  (and left of the Instinct's sub-screen). Names and titles first wrap onto a second line and step
-  down a font size (`Ui.title`); only then is the end cut with "...".
-- **Sync you can see.** The status line at the top of each screen has the time, the heart rate and
-  an orange pill with an arrow and the number of sets still in the outbox (`Core.waiting`: the
-  `setDone` events the phone has not confirmed). The arrow is drawn, not a glyph: Garmin's bitmap
-  fonts have no arrows.
+  (and left of the Instinct's sub-screen, 14 px clear of it: the ring round the window hides
+  that band of the main screen). Names and titles first wrap onto a second line and step
+  down a font size (`Ui.title`); only then is the end cut with "...". A line cut like that scrolls
+  (`Ui.scroll`): after 1.5 s it slides slowly left (over 1.5 s at least, so a line with only a
+  letter hidden slides rather than jumps), "..." on its right until its end shows, which stays
+  1.5 s before it starts over. A faster timer (`Scroll` in `App.mc`) runs only while such a
+  line is on screen, and wakes the screen only when the line moves.
+- **Around the Crossover's hands.** The Instinct Crossover (MIP) has no sub-screen, and its
+  physical hands rest at 3 and 9 over the middle of the screen while an app is open (Garmin's
+  device data: a hub of radius 20 px, hands 18 and 20 px wide). It alone builds the `(:hands)`
+  screens (`monkey.jungle`; every other watch the `(:nohands)` ones, unchanged): the same pages
+  with their lines above and below a band kept clear across the middle (`Ui.band`, `Ui.halves`).
+  The set page has no room left for Done there (START logs the set, as on every button watch).
+  Its top line (`Ui.topLine`) has, always first, a heart and the heart rate, then in a workout
+  the workout's time (12:34, from an hour on 1:02:34), the clock and the sync pill; where they do
+  not all fit the clock gives way, then the heart rate. A name too long for one line takes the
+  top line's room, and the heart rate and the time go in front of "Set 1 of 3".
+- **The top line.** Every screen's top line (`Ui.status`) has, as on the Crossover, the heart rate
+  first, then in a workout the workout's time (12:34, from an hour on 1:02:34), the clock and the
+  sync pill; where they do not all fit the clock gives way first, then the heart rate. A round
+  screen is too narrow up there for all of them: its clock goes above the line, small and grey,
+  into the strip at the very top the screens leave free (`Ui.above`; the sync pill takes its place
+  there when the line has no room for it, and inside the rest's ring the line moves down a little
+  first). On the Instinct the space left of its round window holds about one item: the workout's
+  time goes there (with the sync pill where it fits), and in the window the clock (or the pill in
+  its place) over the heart rate; screens without a top line (waiting for the phone, the
+  summary) fill the window too (`Ui.window`). A long name that takes the top line's room puts the
+  heart rate and the time in front of "Set 1 of 3" (`Ui.tagLine`); on the Instinct it does not
+  take it.
+- **Sync you can see.** The sync pill on the top line is orange, with an arrow and the number of
+  sets still in the outbox (`Core.waiting`: the `setDone` events the phone has not confirmed). The
+  arrow is drawn, not a glyph: Garmin's bitmap fonts have no arrows.
 - **Motion only where it is cheap.** The 3-2-1 drains its ring smoothly on AMOLED (a 100 ms timer
   for its 3.7 s, `Motion` in `App.mc`) and steps once a second on MIP and black-and-white screens.
   Nothing else animates.

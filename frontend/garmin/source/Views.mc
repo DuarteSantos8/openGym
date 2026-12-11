@@ -194,6 +194,72 @@ class IdleView extends WatchUi.View {
         return others.size() > 0 ? Core.dictOf(others[0]) : null;
     }
 
+    //! The Instinct Crossover: the same screen around its hands, "Today" and the name above them,
+    //! the counts and Start below (the counts only as far as they leave room for Start).
+    (:hands)
+    function onUpdate(dc) {
+        Ui.clear(dc);
+        var s = G.state;
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var gap = (dc.getHeight() * 0.02).toNumber() + 1;
+        var top = topY(dc);
+        var y = top + Ui.topLine(dc, top);
+        var b = Ui.band(dc);
+        var rd = Core.dictOf(s["rd"]);
+        var today = rd == null ? null : Core.dictOf(rd["today"]);
+        var go = session();
+        var synced = Core.isTrue(s["sy"]);
+        startBox = null;
+        var sync = Ui.syncText(false);
+        var bottom = bottomY(dc) - (sync != null ? xh : 0);
+        var low = bottom - b[1] - 1;
+        var ph = Ui.pillH(dc);
+
+        if (!synced || go == null) {
+            // the heading above the hands (two lines of a smaller font where one will not do),
+            // the hint below them
+            var head = Ui.t(synced ? Rez.Strings.no_workout : Rez.Strings.not_synced);
+            var tl = Ui.title(dc, head, [Graphics.FONT_SMALL, Graphics.FONT_TINY, xt], y, 1);
+            if (Ui.isCut(tl)) {
+                tl = Ui.title(dc, head, [Graphics.FONT_TINY, xt], y, 2);
+            }
+            var bl = Ui.lines(dc, Ui.t(synced ? Rez.Strings.start_on_phone : Rez.Strings.open_phone_once), xt, b[1], low / xh);
+            var at = Ui.halves(dc, y, dc.getFontHeight(tl[0]) * tl[1].size(), bottom, xh * bl.size());
+            Ui.drawLines(dc, at[0], tl[0], tl[1], Ui.accent());
+            Ui.drawLines(dc, at[1], xt, bl, Graphics.COLOR_WHITE);
+        } else {
+            var name = Core.strOf(go["name"]);
+            var size = Core.planSize(Core.arrOf(go["entries"]));
+            var stats = size[0] > 0 ? [size[0] + " " + Ui.t(Rez.Strings.exercises), size[1] + " " + Ui.t(Rez.Strings.sets)] : null;
+            if (stats != null && dc.getTextWidthInPixels(stats[0] + " · " + stats[1], xt) <= Ui.widthAt(dc, b[1] + xh)) {
+                stats = [stats[0] + " · " + stats[1]];
+            }
+            var tl = Ui.title(dc, name, [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY], y + xh, 1);
+            var nameH = dc.getFontHeight(tl[0]);
+            var label = xh + nameH <= b[0] - y;
+            var n = stats == null ? 0 : stats.size();
+            while (n > 0 && xh * n + gap * 2 + ph > low) {
+                n -= 1;
+            }
+            var at = Ui.halves(dc, y, (label ? xh : 0) + nameH, bottom, xh * n + gap * 2 + ph);
+            var y2 = at[0];
+            if (label) {
+                Ui.line(dc, y2 + xh / 2, xt, Ui.t(today != null ? Rez.Strings.today : Rez.Strings.rest_day), Ui.accent());
+                y2 += xh;
+            }
+            Ui.drawLines(dc, y2, tl[0], tl[1], Graphics.COLOR_WHITE);
+            y2 = at[1];
+            if (n > 0) {
+                y2 += Ui.drawLines(dc, y2, xt, n < stats.size() ? [stats[0]] : stats, Ui.quiet());
+            }
+            y2 += gap * 2;
+            startBox = Ui.pill(dc, y2 + ph / 2, Ui.t(today != null ? Rez.Strings.start_workout : Rez.Strings.quick_start), true);
+        }
+        Ui.syncLine(dc, bottom + xh / 2, false);
+    }
+
+    (:nohands)
     function onUpdate(dc) {
         Ui.clear(dc);
         var s = G.state;
@@ -423,6 +489,87 @@ class SessionView extends WatchUi.View {
         return (c[1] == null || Core.isCardio(c[2])) ? :card : :set;
     }
 
+    //! The Instinct Crossover: the same pages, laid out above and below its hands (the set and
+    //! the rest in their own (:hands) set() and rest()).
+    (:hands)
+    function onUpdate(dc) {
+        Ui.clear(dc);
+        wBox = null; rBox = null; doneBox = null; prevBox = null; nextBox = null;
+        minusBox = null; plusBox = null; altBox = null; chipBoxes = []; rowBoxes = [];
+        var s = G.state;
+        if (s["w"] == null) {
+            return;
+        }
+        var m = mode();
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var b = Ui.band(dc);
+        var top = topY(dc);
+        var bottom = bottomY(dc);
+        var ph = Ui.pillH(dc);
+        if (m == :over) {
+            overview(dc);
+        } else if (m == :met) {
+            metrics(dc);
+        } else if (m == :wait) {
+            // the workout's name above the hands, why it waits below them
+            Ui.line(dc, (top + b[0]) / 2, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
+            Ui.wrap(dc, (b[1] + bottom) / 2, xt, Ui.t(Rez.Strings.waiting_phone), Ui.quiet(), (bottom - b[1]) / xh);
+        } else if (m == :ask) {
+            ask(dc);
+        } else if (m == :hcd) {
+            Ui.countdown(dc, G.hcd, Ui.t(Rez.Strings.start_hold));
+        } else if (m == :hold) {
+            hold(dc);
+        } else if (m == :rest) {
+            rest(dc);
+        } else if (m == :end) {
+            // above the hands what comes next, or that all is done and the sets; below them the
+            // sync and Finish
+            var y0 = top + Ui.topLine(dc, top);
+            var up = b[0] - y0;
+            var gap = (dc.getHeight() * 0.015).toNumber() + 1;
+            var more = Core.hasMore(s);
+            if (more) {
+                Ui.wrap(dc, (y0 + b[0]) / 2, xt, Ui.t(Rez.Strings.next_on_phone), Graphics.COLOR_WHITE, up / xh);
+            } else {
+                var ad = Ui.title(dc, Ui.t(Rez.Strings.all_sets_done), [Graphics.FONT_SMALL, xt], y0, 1);
+                var adH = dc.getFontHeight(ad[0]);
+                var withSets = adH + xh <= up;
+                var y = Ui.halves(dc, y0, adH + (withSets ? xh : 0), bottom, 0)[0];
+                Ui.drawLines(dc, y, ad[0], ad[1], Ui.accent());
+                if (withSets) {
+                    Ui.line(dc, y + adH + xh / 2, xt, Lang.format(Ui.t(Rez.Strings.sets_of), Core.progress(s)), Graphics.COLOR_WHITE);
+                }
+            }
+            var l = Ui.halves(dc, y0, 0, bottom, (more ? 0 : xh + gap) + ph)[1];
+            if (!more) {
+                Ui.syncLine(dc, l + xh / 2, true);
+                l += xh + gap;
+            }
+            doneBox = Ui.pill(dc, l + ph / 2, Ui.t(Rez.Strings.finish_workout), true);
+        } else if (m == :card) {
+            // the name and what to do above the hands (the time's line gives way where all three
+            // would not fit there), Next exercise below them
+            var c = Ed.cur();
+            var tl = Ui.title(dc, Core.strOf(c[2]["name"]), [Graphics.FONT_SMALL, Graphics.FONT_TINY, xt], top + xh, 1);
+            var nh = dc.getFontHeight(tl[0]);
+            var ml = Ui.lines(dc, Ui.t(Core.isCardio(c[2]) ? Rez.Strings.log_on_phone : Rez.Strings.all_sets_done), xt, top + xh + nh, 2);
+            var upH = nh + xh * ml.size();
+            var y = top;
+            if (upH <= b[0] - top - xh) {
+                y += Ui.topLine(dc, top);
+            }
+            var at = Ui.halves(dc, y, upH, bottom, ph);
+            y = at[0] + Ui.drawLines(dc, at[0], tl[0], tl[1], Graphics.COLOR_WHITE);
+            Ui.drawLines(dc, y, xt, ml, Ui.quiet());
+            doneBox = Ui.pill(dc, at[1] + ph / 2, Ui.t(Rez.Strings.next_exercise), false);
+        } else {
+            set(dc, Ed.cur());
+        }
+    }
+
+    (:nohands)
     function onUpdate(dc) {
         Ui.clear(dc);
         wBox = null; rBox = null; doneBox = null; prevBox = null; nextBox = null;
@@ -441,6 +588,7 @@ class SessionView extends WatchUi.View {
             metrics(dc);
         } else if (m == :wait) {
             // Started by name: the phone builds it and sends it back.
+            Ui.window(dc, true);
             Ui.line(dc, h * 0.3, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
             Ui.wrap(dc, h * 0.58, xt, Ui.t(Rez.Strings.waiting_phone), Ui.quiet(), 3);
         } else if (m == :ask) {
@@ -476,7 +624,8 @@ class SessionView extends WatchUi.View {
             var name = Core.strOf(c[2]["name"]);
             var top2 = topY(dc);
             var y = top2 + Ui.status(dc, top2, null);
-            var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], y + 4, 2);
+            // (one line on the Instinct, where the workout's time takes a line beside the window)
+            var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], y + 4, Ui.subscreen() != null ? 1 : 2);
             Ui.drawLines(dc, y + 4, tl[0], tl[1], Graphics.COLOR_WHITE);
             Ui.wrap(dc, h * 0.52, xt, Ui.t(Core.isCardio(c[2]) ? Rez.Strings.log_on_phone : Rez.Strings.all_sets_done), Ui.quiet(), 3);
             doneBox = Ui.pill(dc, h * 0.76, Ui.t(Rez.Strings.next_exercise), false);
@@ -487,6 +636,111 @@ class SessionView extends WatchUi.View {
 
     /* ---------- the set (and a set being fixed) ---------- */
 
+    //! The Instinct Crossover: the top line (the heart rate, the workout's time and the clock), the
+    //! name and "Set 2 of 4" above the hands; the numbers
+    //! below them, as big as leaves room for last time under them. There is no room left there for
+    //! Done: START logs the set as ever.
+    (:hands)
+    function set(dc, c) {
+        var s = G.state;
+        var w = dc.getWidth();
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var b = Ui.band(dc);
+        var top = topY(dc);
+        var e = c[2];
+        var row = c[3];
+        var fixing = c[5];
+        var warm = Core.isTrue(row["warmup"]);
+        var pl = Core.place(e, c[1]);
+        var tag = warm ? Ui.t(Rez.Strings.warmup) + " " + pl[0] + "/" + pl[1] : Lang.format(Ui.t(Rez.Strings.set_of), pl);
+        var tagW = Ui.widthAt(dc, b[0] - xh);
+        if (warm && dc.getTextWidthInPixels(tag, xt) > tagW) {
+            tag = Ui.t(Rez.Strings.warmup);
+        }
+        var side = c[4];
+        if (side != null) {
+            tag = tag + " · " + Ui.t(side.equals("L") ? Rez.Strings.left : Rez.Strings.right);
+        }
+        if (fixing) {
+            tag = Ui.t(Rez.Strings.edit) + " · " + tag;
+        }
+        // the superset's other exercise, beside the tag where it fits
+        var tag0 = tag;
+        var ps = Core.partners(s, c[0]);
+        if (ps.size() > 0) {
+            var partner = tag + "  + " + ps[0] + (ps.size() > 1 ? " +" + (ps.size() - 1) : "");
+            if (dc.getTextWidthInPixels(partner, xt) <= tagW) {
+                tag = partner;
+            }
+        }
+
+        // Above the hands: the top line, the name on one line, the tag. A name too long for one line
+        // gets two of a smaller font and the top line's room (its heart rate, time and sync pill go
+        // beside the tag).
+        var tl = Ui.title(dc, Core.strOf(e["name"]), [Graphics.FONT_SMALL, Graphics.FONT_TINY, xt], top + xh, 1);
+        var statusH = xh;
+        if (Ui.isCut(tl)) {
+            var t2 = Ui.title(dc, Core.strOf(e["name"]), [Graphics.FONT_TINY, xt], top, 2);
+            if (dc.getFontHeight(t2[0]) * t2[1].size() + xh <= b[0] - top) {
+                tl = t2;
+                statusH = 0;
+            }
+        }
+        if (statusH > 0) {
+            Ui.topLine(dc, top);
+        }
+        var y = Ui.halves(dc, top + statusH, dc.getFontHeight(tl[0]) * tl[1].size() + xh, 0, 0)[0];
+        y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
+        if (statusH == 0) {
+            // the name took the top line's room: the heart rate and the workout's time go in front
+            // of the tag, the sync pill after it (without the superset partner there)
+            Ui.row(dc, y + xh / 2, tag0, tagW, false);
+        } else {
+            Ui.line(dc, y + xh / 2, xt, tag, fixing ? Ui.accent() : (warm ? Ui.warm() : Ui.quiet()));
+        }
+
+        // Below the hands, from just under them (where the screen is widest): the boxes, then
+        // last time.
+        var two = Ed.hasWeight(e);
+        var timed = Core.isTimed(e);
+        var v1 = Ui.fmtW(Ed.w);
+        var v2 = timed ? Ui.clock(Ed.r == null ? 0 : Ed.r.toNumber()) : Ui.fmtN(Ed.r);
+        var texts = two ? [v1, v2] : [v2];
+        var st = Core.dictOf(s["set"]);
+        var show = st == null ? null : Core.dictOf(st["show"]);
+        var last = (!fixing && (show == null || !Core.isOff(show["last"])) && (e["last"] instanceof Lang.String)) ? e["last"] : null;
+        var room = bottomY(dc) - b[1] - 1 - xh - 6 - (last != null ? xh : 0);
+        var boxW = two ? (Ui.widthAt(dc, b[1] + xh) - 8) / 2 : (w * 0.55).toNumber();
+        if (two && boxW > w * 0.42) {
+            boxW = (w * 0.42).toNumber();
+        }
+        var nf = Ui.numFit(dc, room, texts, boxW - 10);
+        var boxH = Ui.hOf(dc, nf) + xh + 6;
+        // two boxes reach out to the sides: no wider than the screen at their bottom (the
+        // semi-octagon's corners are cut)
+        var bw2 = (Ui.widthAt(dc, b[1] + 1 + boxH) - 8) / 2;
+        if (two && bw2 < boxW) {
+            boxW = bw2;
+            nf = Ui.numFit(dc, room, texts, boxW - 10);
+            boxH = Ui.hOf(dc, nf) + xh + 6;
+        }
+        y = b[1] + 1;
+        var label2 = Ui.t(timed ? Rez.Strings.hold : Rez.Strings.reps);
+        if (two) {
+            var unit = Core.unitOf(s, e);
+            wBox = value(dc, w / 2 - 4 - boxW, y, boxW, boxH, nf, v1, Core.isTrue(e["bodyweight"]) ? "+" + unit : unit, Ed.focus == :w);
+            rBox = value(dc, w / 2 + 4, y, boxW, boxH, nf, v2, label2, Ed.focus == :r);
+        } else {
+            rBox = value(dc, (w - boxW) / 2, y, boxW, boxH, nf, v2, label2, true);
+        }
+        y += boxH;
+        if (last != null && y + xh <= bottomY(dc)) {
+            Ui.line(dc, y + xh / 2, xt, Lang.format(Ui.t(Rez.Strings.last_time), [last]), Ui.quiet());
+        }
+    }
+
+    (:nohands)
     function set(dc, c) {
         var s = G.state;
         var w = dc.getWidth();
@@ -532,8 +786,11 @@ class SessionView extends WatchUi.View {
         var rl = Rest.left();
         var top = topY(dc);
         var restTop = fixing && rl != null && rl > 0;
-        // (on the Instinct the time sits in its round window: no line for it)
-        var statusH = Ui.subscreen() == null || restTop ? xh : 0;
+        // the top line (on the Instinct the workout's time, left of its round window: a long name
+        // does not take it there, its window would go empty with it)
+        var first = restTop ? Ui.t(Rez.Strings.rest) + " " + Ui.clock(rl) : null;
+        var statusH = Ui.statusH(dc, top, first);
+        var keepTop = Ui.subscreen() != null;
         var bottom = bottomY(dc);
         var avail = bottom - top - statusH;
         // The name: whole on one line at the biggest font that takes it, else on two or three (a
@@ -544,22 +801,20 @@ class SessionView extends WatchUi.View {
         if (two && boxW > w * 0.42) { boxW = (w * 0.42).toNumber(); }
         var base = xh + gap * 2 + ph + gap + lh + 6;
         var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], top + statusH, 1);
-        // a small screen gives the time's line to the name (the sync pill moves beside "Set 1 of 2")
+        // a small screen gives the top line to the name (what it had goes beside "Set 1 of 2")
         var pillOnTag = false;
-        if (tl[1][0].find("...") != null) {
+        if (tl[2]) {
             var minNum = Ui.hOf(dc, Graphics.FONT_NUMBER_MILD);
             var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
             var found = null;
             for (var pass = 0; pass < 2 && found == null; pass += 1) {
                 var sh = pass == 0 ? statusH : 0;
-                if (pass == 1 && (statusH == 0 || restTop)) {
+                if (pass == 1 && (statusH == 0 || restTop || keepTop)) {
                     break;
                 }
                 for (var i = 0; i < 3 && found == null; i += 1) {
                     var t = Ui.title(dc, name, [fonts[i]], top + sh, 3);
-                    var l = t[1][t[1].size() - 1];
-                    var whole = l.length() < 3 || !l.substring(l.length() - 3, l.length()).equals("...");
-                    if (whole && dc.getFontHeight(fonts[i]) * t[1].size() + base + minNum <= avail + statusH - sh) {
+                    if (!t[2] && dc.getFontHeight(fonts[i]) * t[1].size() + base + minNum <= avail + statusH - sh) {
                         found = t;
                         if (pass == 1) {
                             avail += statusH;
@@ -573,7 +828,7 @@ class SessionView extends WatchUi.View {
                 // nothing shows it whole: two lines cut at a word beat one cut short, where they fit
                 found = Ui.title(dc, name, [Graphics.FONT_XTINY], top + statusH, 2);
                 var need2 = dc.getFontHeight(Graphics.FONT_XTINY) * found[1].size() + base + minNum;
-                if (need2 > avail && statusH > 0 && !restTop && need2 <= avail + statusH) {
+                if (need2 > avail && statusH > 0 && !restTop && !keepTop && need2 <= avail + statusH) {
                     avail += statusH;
                     statusH = 0;
                     pillOnTag = true;
@@ -588,7 +843,7 @@ class SessionView extends WatchUi.View {
         var nfh = dc.getFontHeight(nameF);
         var nameH = nfh * tl[1].size();
         var fixed = nameH + base - lh - 6;
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, avail - fixed - lh - 6, two ? [v1, v2] : [v2], boxW - 10);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_MEDIUM), avail - fixed - lh - 6, two ? [v1, v2] : [v2], boxW - 10);
         var nh = Ui.hOf(dc, nf);
         var boxH = nh + lh + 6;
         // the boxes stay clear of the Instinct's sub-screen (the lines above go beside it)
@@ -614,18 +869,18 @@ class SessionView extends WatchUi.View {
             room -= xh;
         }
 
+        var used = statusH;
         if (!pillOnTag) {
-            Ui.status(dc, top, restTop ? Ui.t(Rez.Strings.rest) + " " + Ui.clock(rl) : null);
+            // (a round screen's top line can come out lower than it was laid out for)
+            var sh2 = Ui.status(dc, top, first);
+            if (sh2 > used) {
+                used = sh2;
+            }
         }
-        var y = top + statusH + (room > gap * 4 ? gap * 2 : 0);
+        var y = top + used + (room > gap * 4 ? gap * 2 : 0);
         y += Ui.drawLines(dc, y, nameF, tl[1], Graphics.COLOR_WHITE);
-        var waiting = pillOnTag ? Core.waiting(s) : 0;
-        if (waiting > 0) {
-            var pw = Ui.syncPill(dc, 0, 0, waiting, false);
-            var tw = dc.getTextWidthInPixels(tag, xt);
-            dc.setColor(tagColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2 - (tw + pw + 6) / 2, y + xh / 2, xt, tag, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            Ui.syncPill(dc, w / 2 - (tw + pw + 6) / 2 + tw + 6, y + xh / 2, waiting, true);
+        if (pillOnTag) {
+            Ui.tagLine(dc, top, y + xh / 2, tag, tagColor);
         } else {
             Ui.line(dc, y + xh / 2, xt, tag, tagColor);
         }
@@ -701,6 +956,80 @@ class SessionView extends WatchUi.View {
 
     /* ---------- the rest ---------- */
 
+    //! The Instinct Crossover: the bar, and what comes next (or "Paused") above the hands; the
+    //! time left and Skip below them.
+    (:hands)
+    function rest(dc) {
+        var s = G.state;
+        var left = Rest.left();
+        if (left == null) { left = 0; }
+        if (Rest.total == null || left > Rest.total) {
+            Rest.total = left > 0 ? left : 1;
+        }
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var gap = (dc.getHeight() * 0.015).toNumber() + 1;
+        var ph = Ui.pillH(dc);
+        var b = Ui.band(dc);
+        var top = topY(dc);
+        var bottom = bottomY(dc);
+        var y0 = Ui.ring(dc, left.toFloat() / Rest.total, Ui.accent(), top + xh + 2);
+        Ui.topLine(dc, top);
+
+        // The lines, most wanted first: "Paused" (when it is), the next set, its numbers; else
+        // just "Rest".
+        var ls = [];
+        var cs = [];
+        if (Rest.paused()) {
+            ls.add(Ui.t(Rez.Strings.paused));
+            cs.add(Ui.quiet());
+        }
+        var st = Core.dictOf(s["set"]);
+        var show = st == null ? null : Core.dictOf(st["show"]);
+        if (show == null || !Core.isOff(show["next"])) {
+            var e = Core.entryAt(s, s["pos"]);
+            var si = Core.setIndex(s, s["pos"]);
+            if (e != null && si != null) {
+                ls.add(Lang.format(Ui.t(Rez.Strings.up_next_set), [Core.strOf(e["name"]), Core.place(e, si)[0]]));
+                cs.add(Graphics.COLOR_WHITE);
+                var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
+                var nums = null;
+                if (Core.isTimed(e)) {
+                    nums = Ui.clock(Core.toI(row["sec"], 0));
+                } else if (Core.toF(row["r"]) != null) {
+                    var ww = Core.toF(row["w"]);
+                    nums = (ww != null && ww > 0 ? Ui.fmtW(ww) + " " + Core.unitOf(s, e) + " × " : "") + Ui.fmtN(row["r"]) + " " + Ui.t(Rez.Strings.reps);
+                }
+                var sd = Core.sideUp(row);
+                if (sd != null) {
+                    nums = (nums == null ? "" : nums + " · ") + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right);
+                }
+                if (nums != null) {
+                    ls.add(nums);
+                    cs.add(Ui.quiet());
+                }
+            }
+        }
+        if (ls.size() == 0) {
+            ls.add(Ui.t(Rez.Strings.rest));
+            cs.add(Ui.quiet());
+        }
+        var n = (b[0] - y0) / xh;
+        if (n > ls.size()) {
+            n = ls.size();
+        }
+        // (3 px more between the hub and the big digits)
+        var nf = Ui.numFit(dc, bottom - b[1] - 4 - gap - ph, ["0:00", Ui.clock(left)], Ui.widthAt(dc, b[1] + xh));
+        var nh = Ui.hOf(dc, nf);
+        var at = Ui.halves(dc, y0, xh * n, bottom, 3 + nh + gap + ph);
+        for (var i = 0; i < n; i += 1) {
+            Ui.line(dc, at[0] + xh * i + xh / 2, xt, ls[i], cs[i]);
+        }
+        Ui.num(dc, at[1] + 3 + nh / 2, nf, Ui.clock(left), Graphics.COLOR_WHITE);
+        doneBox = Ui.pill(dc, at[1] + 3 + nh + gap + ph / 2, Ui.t(Rez.Strings.skip), false);
+    }
+
+    (:nohands)
     function rest(dc) {
         var s = G.state;
         var h = dc.getHeight();
@@ -755,7 +1084,7 @@ class SessionView extends WatchUi.View {
         var fixedH = xh + gap + btnH + gap + (chipH > 0 ? chipH + gap : 0);
         var nextH = next != null ? xh + (nums != null ? xh : 0) : 0;
         var maxW = Ui.widthAt(dc, h / 2);
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_HOT, bottom - y0 - fixedH - nextH, ["0:00", Ui.clock(left)], maxW);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_HOT), bottom - y0 - fixedH - nextH, ["0:00", Ui.clock(left)], maxW);
         var nh = Ui.hOf(dc, nf);
         var room = bottom - y0 - fixedH - nh;
         if (room < nextH && nums != null) { nums = null; nextH = xh; }
@@ -1024,10 +1353,7 @@ class SessionView extends WatchUi.View {
         var sb = Ui.subscreen();
         // the time, big and yellow; it stands still while the phone has the workout paused
         var wk = Core.dictOf(s["w"]);
-        var start = wk == null ? null : Core.toMs(wk["start"]);
-        var paused = wk == null ? null : Core.toMs(wk["pausedAt"]);
-        var sec = start == null ? 0 : (((paused != null ? paused : Core.nowMs()) - start) / 1000l).toNumber();
-        var clk = Ui.clock(sec);
+        var clk = Ui.clock(Core.workSec(s));
         var bottom = bottomY(dc);
         var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, bottom - y - xh - (sh + xh) * 2 - gap * 2, [clk], Ui.widthAt(dc, h / 2) - (sb != null ? sb[2] : 0));
         var nh = Ui.hOf(dc, nf);
@@ -1324,6 +1650,58 @@ class SummaryView extends WatchUi.View {
         Nav.shown();
     }
 
+    //! The Instinct Crossover: saved, the name and the time above the hands; the sets and volume,
+    //! and the sync (else the heart rate) below them.
+    (:hands)
+    function onUpdate(dc) {
+        Ui.clear(dc);
+        var sm = G.ended;
+        if (sm == null) {
+            return;
+        }
+        var w = dc.getWidth();
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var sh = dc.getFontHeight(Graphics.FONT_SMALL);
+        var b = Ui.band(dc);
+        var top = topY(dc);
+        var bottom = bottomY(dc);
+        var nt = Ui.title(dc, Core.strOf(sm["name"]), [Graphics.FONT_SMALL, Graphics.FONT_TINY, xt], top + xh, 1);
+        var nameH = dc.getFontHeight(nt[0]);
+        var dur = Ui.clock(sm["dur"]);
+        var nf = Ui.numFit(dc, b[0] - top - xh - nameH, [dur], w * 0.7);
+        var nh = Ui.hOf(dc, nf);
+        var y = Ui.halves(dc, top, xh + nameH + nh, 0, 0)[0];
+        Ui.line(dc, y + xh / 2, xt, Core.isTrue(sm["ended"]) ? Ui.t(Rez.Strings.ended_on_phone) : Ui.t(Rez.Strings.workout_saved), Ui.accent());
+        y += xh;
+        y += Ui.drawLines(dc, y, nt[0], nt[1], Graphics.COLOR_WHITE);
+        Ui.num(dc, y + nh / 2, nf, dur, Graphics.COLOR_WHITE);
+
+        // below: sets and volume side by side, then the sync while sets wait, else the heart rate,
+        // else "All synced"
+        var hr = sm["hr"];
+        var waiting = Core.waiting(G.state) > 0;
+        y = Ui.halves(dc, top, 0, bottom, sh + xh * 2)[1];
+        var vol = Ui.fmtN(sm["vol"]) + " " + Core.strOf(sm["unit"]);
+        var cw = Ui.widthAt(dc, y + sh) / 2 - 2;
+        var vf = Ui.textFont(dc, vol, cw);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2 - cw / 2, y + sh / 2, vf, sm["sets"].toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(w / 2 + cw / 2, y + sh / 2, vf, Ui.fit(dc, vol, vf, cw), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        y += sh;
+        cw = Ui.widthAt(dc, y + xh) / 2 - 2;
+        dc.setColor(Ui.quiet(), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2 - cw / 2, y + xh / 2, xt, Ui.fit(dc, Ui.t(Rez.Strings.sets), xt, cw), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(w / 2 + cw / 2, y + xh / 2, xt, Ui.fit(dc, Ui.t(Rez.Strings.volume), xt, cw), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        y += xh;
+        if (!waiting && hr != null) {
+            Ui.line(dc, y + xh / 2, xt, Lang.format(Ui.t(Rez.Strings.hr_avg_max), hr), Ui.heart());
+        } else {
+            Ui.syncLine(dc, y + xh / 2, true);
+        }
+    }
+
+    (:nohands)
     function onUpdate(dc) {
         Ui.clear(dc);
         var sm = G.ended;
@@ -1340,6 +1718,7 @@ class SummaryView extends WatchUi.View {
         var titleS = Core.isTrue(sm["ended"]) ? Ui.t(Rez.Strings.ended_on_phone) : Ui.t(Rez.Strings.workout_saved);
         var top = topY(dc);
         var bottom = bottomY(dc);
+        Ui.window(dc, false);
         // the title and the name wrap (two lines at most) before they get cut: "Workout s..." no more
         var tt = Ui.title(dc, titleS, [xt], top + xh / 2, 2);
         var name = Core.strOf(sm["name"]);
@@ -1348,7 +1727,7 @@ class SummaryView extends WatchUi.View {
         var hr = sm["hr"];
         var foot = hr != null ? Lang.format(Ui.t(Rez.Strings.hr_avg_max), hr) : null;
         var fixed = xh * tt[1].size() + dc.getFontHeight(nt[0]) * nt[1].size() + gap * 2 + sh + xh;
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, bottom - top - fixed - xh * 2, [dur], w * 0.7);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_MEDIUM), bottom - top - fixed - xh * 2, [dur], w * 0.7);
         var nh = Ui.hOf(dc, nf);
         var left = bottom - top - fixed - nh;
         var withSync = left >= xh;
@@ -1359,7 +1738,7 @@ class SummaryView extends WatchUi.View {
         if (withTime) { left -= xh; }
         // the name's second line goes first when it is short of room
         if (left < 0 && nt[1].size() > 1) {
-            nt = [nt[0], [Ui.fit(dc, name, nt[0], Ui.widthAt(dc, top + xh * 2))]];
+            nt = [nt[0], [name], true];
             left += dc.getFontHeight(nt[0]);
         }
         var y = top + (left > 0 ? left / 2 : 0);
