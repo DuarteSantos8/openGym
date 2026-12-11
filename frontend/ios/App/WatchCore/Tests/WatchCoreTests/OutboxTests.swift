@@ -135,4 +135,11 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(SyncState.away(3).count, 3)
         XCTAssertEqual(SyncState.synced.count, 0)
     }
+
+    func testASetOnItsWayForAMomentIsNotSaid() {
+        XCTAssertEqual(SyncState.of(waiting: 1, reachable: false, waitedMs: 300), .synced, "just logged: no crossed-out phone flashing")
+        XCTAssertEqual(SyncState.of(waiting: 1, reachable: true, waitedMs: 300), .synced)
+        XCTAssertEqual(SyncState.of(waiting: 1, reachable: false, waitedMs: SyncState.graceMs), .away(1), "still there after the grace: said")
+        XCTAssertEqual(SyncState.of(waiting: 2, reachable: true, waitedMs: 60_000), .waiting(2))
+    }
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { scheduleModeOf, queueRecovery, rotationIds, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from './rotation.js'
-import { queueNext, queueRemaining, queueView } from './queue.js'
-import { effectiveRoutineIds } from './history.js'
+import { queueNext, queueRemaining, queueView } from './queue.ts'
+import { effectiveRoutineIds } from './history.ts'
 
 const routines = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }, { id: 'own', name: 'Core' }]
 const TODAY = '2026-09-12'
@@ -356,7 +356,7 @@ describe('refilling a completed managed pass', () => {
 
 describe('the finished-workout boundary', () => {
   it('refills from the workout the finish screen actually writes', async () => {
-    const { buildCompletedWorkout } = await import('./finish-workout.js')
+    const { buildCompletedWorkout } = await import('./finish-workout.ts')
     const active = {
       id: 'w1', d: TODAY, start: NOW, routineIds: ['b'], name: 'B',
       entries: [{ id: '0025', sets: [{ w: 60, reps: 5, done: true }] }],

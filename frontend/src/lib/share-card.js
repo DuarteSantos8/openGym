@@ -10,19 +10,20 @@
 // GPS. Catalogue stills and animations never go on a card (licence, NOTICE.md): nothing here
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
-import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
-import { EXIDX } from './exercises.js'
-import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.js'
-import { bestSetOf } from './onerm.js'
+import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.ts'
+import { EXIDX } from './exercises.ts'
+import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
+import { bestSetOf } from './onerm.ts'
 import { sanitizeHr } from './heart-rate.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
-import { fmtDur, fmtNum, fmtVol, capWords } from './format.js'
-import { t, tn, exerciseNameClass } from './i18n-core.js'
+import { fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
+import { t, tn, exerciseNameClass } from './i18n-core.ts'
 import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.js'
 import { isoRun } from './bidi.js'
 import { workoutCardModel, wrapText, fitSize, mapColors, drawView, drawIcon, TROPHY, FLAME, FLAME_COLOR, CARD_FONT } from './workout-card.js'
 
-export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker']
+// 'full' (#1698): one long picture with every set, as tall as the workout (fullLayout below).
+export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker', 'full']
 export const SHARE_LOOKS = ['dark', 'light', 'accent']
 // Story keeps out of Instagram's own chrome: the top 250 px (the name and the progress bars) and
 // the bottom 340 px (the reply field) stay free of anything that has to be read.
@@ -242,7 +243,7 @@ function contrastOf(a, b) {
  */
 export function customPalette(base, { template = 'classic', bg = 'auto', ink = 'auto', hi = 'auto' } = {}, acc = BRAND.green) {
   const out = { ...base }
-  const own = template === 'classic' || template === 'lifts'
+  const own = template === 'classic' || template === 'lifts' || template === 'full'
   if (own && bg === 'clear') {
     out.bg = null
     out.surface = '#101010'
@@ -283,7 +284,7 @@ export function customPalette(base, { template = 'classic', bg = 'auto', ink = '
  * weight, size)` a width in px, `map` { aspect } of one body view or null, `photo` true when a
  * photo is behind the photo template. Returns { width, height, transparent, items }.
  */
-export function layoutShareCard(model, { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false }) {
+export function layoutShareCard(model, { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false, full = null }) {
   const tpl = SHARE_TEMPLATES.includes(template) ? template : 'classic'
   const F = SHARE_FORMATS[format] || SHARE_FORMATS.story
   const width = F.width
@@ -293,6 +294,7 @@ export function layoutShareCard(model, { template = 'classic', format = 'story',
   ctx.hasMap = !!(map && model.levels && show.map)
   ctx.aspect = map?.aspect || 1.76
   if (tpl === 'sticker') return stickerLayout(ctx)
+  if (tpl === 'full') return fullLayout({ ...ctx, small: false }, full || [])
   const height = F.height
   const items = []
   if (tpl === 'photo') {
@@ -660,6 +662,112 @@ function stickerLayout(ctx) {
   y = streakLine(ctx, items, y, 36)
   const height = Math.max(240, Math.round(y + pad - 16))
   return { width: ctx.width, height, rtl: ctx.rtl, transparent: true, items, left: [] }
+}
+
+// Full workout (#1698): the heading and the numbers as Lifts has them, then every exercise with
+// its sets, one row per set, as tall as that takes. `groups` from lib/share-full.ts. A superset's
+// members sit together behind an accent rail. A workout that would run past FULL_MAX_HEIGHT stops
+// at the last set that fits and says how many more there were ("and 3 more"), so a marathon
+// session still makes a picture a phone can open and a chat app does not refuse.
+export const FULL_MAX_HEIGHT = 6000
+export const FULL_MIN_HEIGHT = 1080
+const FULL_TOP = 120
+const FULL_BOTTOM = 96
+const EX_SIZE = 44
+const SET_SIZE = 34
+const SET_ROW = lh(SET_SIZE) + 12
+const NUM_COL = 72
+const RAIL = 28
+function fullLayout(ctx, groups) {
+  const { show, measure, rtl, dir, inner } = ctx
+  const items = [{ kind: 'bg', w: ctx.width, h: 0 }, { kind: 'glow', x: rtl ? ctx.width * 0.1 : ctx.width * 0.9, y: 0, r: ctx.width * 0.95 }]
+  let y = FULL_TOP
+  items.push({ kind: 'bar', x: ctx.start, y, w: 84 * dir, h: 10 })
+  y += 10 + 44
+  y = head(ctx, items, y, { title: 76, titleLines: 2, date: 38 })
+  if (ctx.stats.length) y = statRow(ctx, items, y + 36, 52)
+  y += 40
+  const footH = show.logo ? 40 + 76 + FULL_BOTTOM : FULL_BOTTOM
+  const moreH = lh(32) + 16
+  // Room for the sets: the cap less the footer and a line to say what did not fit.
+  const limit = FULL_MAX_HEIGHT - footH - moreH
+  const nameLines = (ex, indent) => wrapText(ex.name, inner - indent - (ex.pr ? Math.round(EX_SIZE * 1.05) + 14 : 0), s => measure(s, 700, EX_SIZE), 2)
+  const exHead = (ex, indent) => nameLines(ex, indent).length * lh(EX_SIZE) + 8
+  const total = groups.reduce((n, g) => n + g.exercises.length, 0)
+  let placed = 0, cut = false, sets = 0
+  groups.forEach((group, gi) => {
+    if (cut) return
+    const indent = group.superset ? RAIL : 0
+    if (gi > 0) {
+      if (y + 68 + exHead(group.exercises[0], indent) + SET_ROW > limit) { cut = true; return }
+      y += 34
+      items.push({ kind: 'sep', x: PAD, y, w: inner })
+      y += 34
+    }
+    let railTop = null
+    if (group.superset) {
+      y = textItem(ctx, items, t('Superset'), y, 28, 600, 'accText') + 10
+      railTop = y
+    }
+    group.exercises.forEach((ex, ei) => {
+      if (cut) return
+      if (ei > 0) y += 24
+      const hh = exHead(ex, indent)
+      if (y + hh + SET_ROW > limit) { cut = true; return }
+      let x = ctx.start + indent * dir
+      if (ex.pr) {
+        const ic = Math.round(EX_SIZE * 1.05)
+        items.push({ kind: 'trophy', x: rtl ? x - ic : x, y: y + Math.round(EX_SIZE * 0.08), size: ic })
+        x += (ic + 14) * dir
+      }
+      for (const line of nameLines(ex, indent)) {
+        items.push({ kind: 'text', text: line, x, y: y + EX_SIZE, size: EX_SIZE, weight: 700, color: 'label', track: -0.01 })
+        y += lh(EX_SIZE)
+      }
+      y += 8
+      const numX = ctx.start + indent * dir
+      const textX = numX + NUM_COL * dir
+      const room = inner - indent - NUM_COL - 56
+      let shown = 0
+      for (const set of ex.sets) {
+        if (y + SET_ROW > limit) break
+        const base = y + SET_SIZE
+        if (set.warmup) {
+          const ic = Math.round(SET_SIZE * 1.1)
+          items.push({ kind: 'flame', x: rtl ? numX - ic : numX, y: base - ic + 4, size: ic })
+        } else {
+          items.push({ kind: 'text', text: String(set.n), x: numX, y: base, size: SET_SIZE, weight: 600, color: 'label2', num: true })
+        }
+        const size = fitSize(set.text, room, measure, 500, SET_SIZE, 26)
+        const [label] = wrapText(set.text, room, s => measure(s, 500, size), 1)
+        items.push({ kind: 'text', text: label, x: textX, y: base, size, weight: 500, color: set.warmup ? 'label2' : set.pr ? 'accText' : 'label', num: true })
+        if (set.pr) {
+          const ic = Math.round(SET_SIZE * 1.0)
+          items.push({ kind: 'trophy', x: rtl ? ctx.end : ctx.end - ic, y: base - ic + 2, size: ic })
+        }
+        y += SET_ROW
+        shown++
+        sets++
+      }
+      placed++
+      if (shown < ex.sets.length) {
+        // Even one exercise can be longer than the picture: its last sets are counted instead.
+        y = textItem(ctx, items, t('and {0} more', ex.sets.length - shown), y, 30, 500, 'label2', { x: textX })
+        cut = true
+      }
+    })
+    if (railTop != null) items.push({ kind: 'bar', x: ctx.start, y: railTop, w: 6 * dir, h: Math.max(6, y - railTop - 12) })
+  })
+  const more = total - placed
+  if (more > 0) y = textItem(ctx, items, t('and {0} more', more), y + 16, 32, 500, 'label2')
+  const height = Math.min(FULL_MAX_HEIGHT, Math.max(FULL_MIN_HEIGHT, Math.round(y + footH)))
+  items[0].h = height
+  if (show.logo) {
+    const bottom = height - FULL_BOTTOM
+    items.push({ kind: 'sep', x: PAD, y: bottom - 76, w: inner })
+    items.push({ kind: 'brand', x: PAD, y: bottom, w: inner, size: 40 })
+  }
+  return { width: ctx.width, height, rtl, transparent: false, items, left: [], more, sets }
 }
 
 /* ---------------------------------------------------------------- drawing -- */

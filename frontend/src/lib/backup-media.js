@@ -25,7 +25,7 @@ import { sha256Hex } from './sha256.js'
 import { mediaStore } from './media-store.js'
 import { setVideosOf } from './set-videos.js'
 import { DEFAULT_LIMITS, MB } from './media-limits.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { sanitizeAvatar } from './avatar.js'
 
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).

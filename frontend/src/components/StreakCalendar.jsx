@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate } from '../lib/format.js'
+import { fmtDate } from '../lib/format.ts'
 import { explainWeek, explainMissedDay, freezeLine, ruleNote } from '../lib/streak-explain.js'
 import { streakRuleSheet } from './StreakRule.jsx'
 import { StreakFlame, Freezes, FreezeGlyph } from './Streak.jsx'

@@ -129,7 +129,9 @@ carries its gym's `plates`, `dumbbells`, `barDefaults` and `stackWeights` as ord
 (merged field by field like any other, and put back by the server when an older app leaves them
 out), and the top-level fields of the same names stay the active gym's copy, which every reader and
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
-change; its header says how and why.
+change; its header says how and why. An entry of a list, and a gym's bars, also say when they were
+edited and at which gym (`lib/gym-marker.js`), so a merge can tell what a switch only loaded from
+what was edited.
 
 The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coach/core/` directly,
 so the phone apps run the same prompts and validation as the server. That is why the web image

@@ -7,12 +7,12 @@
 //   { w: { v, t, i }, r: { v, t, i }, e: { v, t, i } }   v the stored values, t as shown, i the set's
 //
 // For effort, -1 stands for "not rated" (the lists are numbers only, for Swift and Java).
-import { fmtNum, cleanNum } from './format.js'
-import { modeOf, repStep, EFFORT, effortOf } from './history.js'
-import { weightIncrement, stepWeight } from './progression.js'
-import { ownedWeightsFor, stepOwned } from './dumbbells.js'
+import { fmtNum, cleanNum } from './format.ts'
+import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
+import { weightIncrement, stepWeight } from './progression.ts'
+import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { isSideSet, syncSideAggregate } from './workout-model.js'
+import { isSideSet, syncSideAggregate } from './workout-model.ts'
 
 export const LADDER = 12
 // The Lock Screen gets fewer steps either side: its update has to fit in 4 KB.

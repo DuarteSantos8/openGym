@@ -72,3 +72,28 @@ describe('Stats sections (P5)', () => {
     expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
   })
 })
+
+// #1833: the parts in the order Customize gave them; the index follows, and its first entry is the top.
+describe('Stats sections in your order', () => {
+  function mountOrdered(order) {
+    mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts: [workout], statsSectionOrder: order }
+    host = document.createElement('div'); document.body.appendChild(host)
+    root = createRoot(host)
+    act(() => root.render(<Stats />))
+  }
+  it('draws the parts and the index in the stored order', () => {
+    window.history.replaceState(null, '', '#/stats')
+    mountOrdered(['lifts', 'overview', 'body', 'effort'])
+    expect(index().map(b => b.textContent).slice(0, 3)).toEqual(['Lifts', 'Overview', 'Body'])
+    expect([...host.querySelectorAll('[data-stats-sect]')].map(x => x.dataset.statsSect).slice(0, 3)).toEqual(['lifts', 'overview', 'body'])
+    expect(index()[0].getAttribute('aria-pressed')).toBe('true')
+    // Overview is no longer the top: a tap scrolls to it and names it in the address
+    const into = vi.fn()
+    host.querySelector('#stats-overview').scrollIntoView = into
+    act(() => index()[1].click())
+    expect(into).toHaveBeenCalled()
+    expect(window.location.hash).toBe('#/stats?section=overview')
+    act(() => index()[0].click())
+    expect(window.location.hash).toBe('#/stats')
+  })
+})

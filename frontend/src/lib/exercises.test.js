@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { matchExercise, normalizeStr, byCategory, byCategories, byEquipment, togglePick } from './exercises.js'
-import { _setLangState } from './i18n-core.js'
+import { matchExercise, normalizeStr, byCategory, byCategories, byEquipment, togglePick } from './exercises.ts'
+import { _setLangState } from './i18n-core.ts'
 
 describe('normalizeStr', () => {
   it('handles null, undefined and empty strings', () => {
@@ -139,7 +139,7 @@ describe('the exercise dataset', () => {
 
 describe('search: the everyday version first', () => {
   it('"leg press" finds the 45° sled leg press before the Smith and one-leg versions', async () => {
-    const { EXDB, searchExercises } = await import('./exercises.js')
+    const { EXDB, searchExercises } = await import('./exercises.ts')
     expect(searchExercises(EXDB, 'leg press')[0].id).toBe('0739')
     expect(searchExercises(EXDB, 'smith leg press')[0].id).toBe('0760')
   })
@@ -181,7 +181,7 @@ describe('byCategories and byEquipment', () => {
 // finds the exercise on screen, with or without the accents, and the English still works.
 describe('search with the pt and sv exercise-name packs', async () => {
   const { EXDB } = await import('./exercises-data.js')
-  const { searchExercises } = await import('./exercises.js')
+  const { searchExercises } = await import('./exercises.ts')
   const pt = (await import('../exercise-names/pt.js')).default
   const sv = (await import('../exercise-names/sv.js')).default
   const ids = (q) => searchExercises(EXDB, q).map(e => e.id)

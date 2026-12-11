@@ -13,10 +13,10 @@
 // log date) is kept as that day, never shifted through UTC.
 
 import { parseCSV, parseImport, parseWorkoutRows, matchExercise, isNoMatch, importId, priorCustom, bpFromName, roundWeight } from './import-csv.js'
-import { EXIDX, canonicalExId } from './exercises.js'
-import { uid } from './format.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
+import { uid } from './format.ts'
 import { LIFTOSAUR_EXERCISES } from './liftosaur-exercises.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey } from './import-choices.js'
 
 const LB_TO_KG = 0.45359237
@@ -330,7 +330,7 @@ function routineResolver(source, customEx, toMatchName = () => '', matches) {
     let id = pick === undefined ? a : pick === null ? (mine ? mine.id : null) : pick
     if (id && EXIDX[id] && !EXIDX[id].custom) matched.add(id)
     if (!id) {
-      if (!created.has(ownId)) created.set(ownId, { id: ownId, n: n.toLowerCase(), custom: true, eq: 'custom', tg: '', desc: '', bp: bpFromName(n.toLowerCase()) || 'upper legs', _name: n })
+      if (!created.has(ownId)) created.set(ownId, { id: ownId, n: n.toLowerCase(), custom: true, eq: 'custom', tg: '', desc: '', bp: bpFromName(n.toLowerCase()) || null, _name: n })
       id = ownId
     }
     if (!names.has(nameKey(n))) names.set(nameKey(n), { key: nameKey(n), name: n, id, auto: a || ownId, sets: 0, workouts: 0 })

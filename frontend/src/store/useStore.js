@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { api, setRemoteAuth } from '../lib/api.js'
-import { localTZ } from '../lib/format.js'
+import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
-import { registerCustom, healCustomEx } from '../lib/exercises.js'
-import { syncGymInventory } from '../lib/gym-inventory.js'
+import { registerCustom, healCustomEx } from '../lib/exercises.ts'
+import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
@@ -13,7 +13,8 @@ import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJson
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
+import { markPutBack } from '../lib/gym-marker.ts'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
@@ -27,7 +28,7 @@ import { takeOidcReturn } from '../lib/oidc.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { initCoachSchedule } from '../lib/coach-schedule.js'
-import { RTL_LANGS } from '../lib/i18n-core.js'
+import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
@@ -767,12 +768,18 @@ export const useStore = create((set, get) => {
     // not enough there: the WebView writes it to disk on its own schedule, and an app killed within
     // that moment (or iOS ending it in the background before the page's timers run again) lost the
     // last set. A value typed into a set is not a move: it waits like any change (#1089).
-    const workoutMoved = MOBILE && workoutShape(get()?.S?.active) !== workoutShape(S.active)
+    const prev = get()?.S
+    const workoutMoved = MOBILE && workoutShape(prev?.active) !== workoutShape(S.active)
+    const entryDeleted = MOBILE && (
+      ['workouts', 'routines', 'customEx', 'bodyweight', 'measurements', 'gymCards', 'equipProfiles', 'favEx']
+        .some(k => (S[k]?.length || 0) < (prev?.[k]?.length || 0)) ||
+      (S.resetAt || 0) > (prev?.resetAt || 0)
+    )
     set({ S })
     // A copy that replaces the last one wholesale and keeps an older stamp — adopted from the
     // server — goes to the file at once. Until it does, the file holds the copy it replaced,
     // which looks newer, and a start in between would take that one back (restoreFromMirror).
-    if (MOBILE) nativePersist(!stamp || workoutMoved)
+    if (MOBILE) nativePersist(!stamp || workoutMoved || entryDeleted)
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
@@ -1006,6 +1013,7 @@ export const useStore = create((set, get) => {
     handedOver = true
     const user = get().user
     set({ ...(user && user.id !== owner ? { user: null } : {}), S })
+    stopTimers(true)
     // The copy in memory is no longer the one the requests in flight were made for.
     newSession()
     takeSaved()
@@ -1281,11 +1289,13 @@ export const useStore = create((set, get) => {
   // A sign-out ends the rest and the hold running on this device: the countdown must not go on
   // over the sign-in screen, or ring for an account that has left. Before the logout request,
   // while the session can still call the server push off. A hold hands back what it held first.
-  const stopTimers = async () => {
+  const stopTimers = async (discard = false) => {
     try {
       const ui = (await import('./useUI.js')).useUI.getState()
-      ui.abandonWork?.()
+      if (discard && ui.stopWork) ui.stopWork()
+      else ui.abandonWork?.()
       ui.stopRest?.()
+      ui.stopCountIn?.()
     } catch { /* no timers to stop */ }
   }
   // A signed-out browser must stop getting the account's reminders and rest alerts. Web only (the
@@ -1423,7 +1433,7 @@ export const useStore = create((set, get) => {
       releaseAdopt()
       const S = get().S
       const { base, owed } = metaOf()
-      if (!hasData(S) || (!owed && base && !localChanged(S))) {
+      if (!owed && !localChanged(S) && (!hasData(S) || base)) {
         takeServer()
         await applyStash()
         return { adopted: true, added: false, merged: false }
@@ -1449,10 +1459,15 @@ export const useStore = create((set, get) => {
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
       // The account's plan wins; a day it has nothing planned for takes the device's.
+      // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
+      // date the account has no pick for.
+      const planned = new Set(Object.keys(merged.dayPlan || {}))
       for (const f of ['week', 'dayPlan']) {
         const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
         merged[f] = { ...mine, ...(merged[f] || {}) }
       }
+      const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
+      if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
@@ -1614,12 +1629,13 @@ export const useStore = create((set, get) => {
       for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
       // Equipment per gym (#808): the active gym's plates, dumbbells, bars and stacks are kept in
       // step with its profile, whichever side this change (or a sync before it) touched.
-      syncGymInventory(S, prev)
+      const now = Math.max(Date.now(), highestStamp(prev) + 1)
+      syncGymInventory(S, prev, now)
       // What the change removed, and which routines, workouts, settings and plan days it touched,
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.js stampChange).
-      S._ts = stampChange(prev, S, Date.now())
+      S._ts = stampChange(prev, S, now)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
@@ -1735,6 +1751,7 @@ export const useStore = create((set, get) => {
       const server = read?.state || null
       const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
       const next = sanitizeAccent(Object.assign(clone(DEF), backup))
+      if (next.unit) next.unitSet = { at: now, convert: true }
       // A workout running here lives on this device only: no backup and no server copy holds it,
       // so the import keeps it (in the backup's unit). Only with none running does a backup taken
       // mid-workout bring its own session back. Both the replace and "Merge them in" dropped it.
@@ -1743,6 +1760,7 @@ export const useStore = create((set, get) => {
       if (mergeWith?.device && !uid) {
         const merged = keepReset(cur, Object.assign(clone(DEF), mergeStates(next, cur, { prefer: 'a' })))
         stampRestore(merged, [cur, next], now)
+        markPutBack(merged, [cur], now, next)
         merged._ts = now
         merged.active = carryActive({ unit: next.unit, active: running }, merged)
         persist(merged, false)
@@ -1764,6 +1782,8 @@ export const useStore = create((set, get) => {
       // holds stays, as it does on a replace.
       const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(next, others, { prefer: 'a' }))))
       stampRestore(merged, [cur, mergeWith.state, next], now)
+      // …and the equipment it put back is edited now, or the next merge takes it out again (#1723).
+      markPutBack(merged, [cur, mergeWith.state], now, next)
       merged._ts = now
       merged.active = carryActive({ unit: next.unit, active: running }, merged)
       persist(merged, true)
@@ -1859,6 +1879,7 @@ export const useStore = create((set, get) => {
           seenOwner = u.id
           persist(restartedState(get().S), false)
           setSync({ pending: false, lastSynced: 0, lastError: null })
+          stopTimers(true)
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is
         // about; whatever is logged later belongs to the account (runAdopt).
@@ -2267,10 +2288,10 @@ export const useStore = create((set, get) => {
         }
         const saved = await nativeLoad()
         const S = get().S
-        if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
+        if (saved && (!(S._ts > 0) || (saved._ts || 0) >= S._ts)) {
           persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)
-        } else if (hasData(S)) {
-          nativePersist(true)   // first run after an update from a file-less version: seed the mirror
+        } else if (hasData(S) || S._ts > 0) {
+          nativePersist(true)   // first run after an update from a file-less version, or localStorage ahead of the mirror
         }
         if (get().user) {
           // A phone that lost its pairing to a refused token under an earlier version: that boot

@@ -5,4 +5,14 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorAccent">@color/accent</item>
     </style>
+
+    <!-- The launch: the app icon on black (Wear App Quality "Branded launch", Google Play review
+         2026-12-05), then Theme.OpenGymWear. MainActivity calls installSplashScreen() first. The
+         system sizes the icon for a watch (48 dp); the mark sits in the icon's own dark circle. -->
+    <style name="Theme.OpenGymWear.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.OpenGymWear</item>
+    </style>
 </resources>
