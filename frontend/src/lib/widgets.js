@@ -39,6 +39,7 @@ import { accentPair, accentValue } from './accent.js'
 import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
+import { planLineTarget } from './session-start.js'
 import { buildLogger } from './widget-logger.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
@@ -73,10 +74,11 @@ function dayOf (S, iso, today) {
   }
   if (iso === today) {
     const speed = speedUnitOf(S)
-    day.exercises = routines.flatMap(r => r.ex || []).slice(0, WIDGET_EXERCISES_MAX).map(cfg => {
+    day.exercises = routines.flatMap(r => (r.ex || []).map(cfg => ({ cfg, r }))).slice(0, WIDGET_EXERCISES_MAX).map(({ cfg, r }) => {
       let line = ''
-      // In the exercise's own weight unit when it has one (#657).
-      try { line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)) } catch { line = '' }
+      // In the exercise's own weight unit when it has one (#657), at the weight today's session
+      // opens at rather than the one the routine was created with (session-start.js planLineTarget).
+      try { line = stripBidi(exLine(viewTarget(S, cfg.id, planLineTarget(S, cfg, r)), exUnitOf(S, cfg.id), speed)) } catch { line = '' }
       return { name: nameOfCfg(cfg), line }
     })
     // Logged already (as the Home screen's today row says it): every routine of the day covered
