@@ -11,11 +11,11 @@
  * What a day holds is the reminder's own rule (queue.js effectiveRoutineId): a per-date override,
  * then a coach week or rotation's next session, then the weekday plan with its combined routines.
  * A floating coach-week or rotation session has no day of its own past today, so after today
- * only pins, overrides and weekdays show. Planned days are all-day events (they have no time);
- * finished workouts are timed events in UTC.
+ * only pins, overrides and the weekdays of routines outside the loop show. Planned days are all-day
+ * events (they have no time); finished workouts are timed events in UTC.
  *
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
-import { effectiveRoutineId, queueLiveOn } from '../queue.js';
+import { effectiveRoutineId, loopIds, queueLiveOn } from '../queue.js';
 import { libraryName } from '../coach/core/library.js';
 import { workoutTime } from './events.js';
 
@@ -78,17 +78,18 @@ export function dayRoutines(S, iso, today) {
   const known = new Set(routines.map(r => r.id));
   const ov = S?.dayPlan?.[iso];
   if (ov === 'rest') return [];
+  const loop = loopIds(S);
   // A floating session is "today's" on every future day; it has no day of its own there.
   if (iso > today && queueLiveOn(S, iso) && !ov) {
     const wd = new Date(iso + 'T12:00:00').getDay();
     const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
-    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id));
+    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
   }
   const first = effectiveRoutineId(S, iso, today);
   if (!first) return [];
   // A plain weekday can combine routines; an override or a queue session is one.
   const wd = new Date(iso + 'T12:00:00').getDay();
-  const week = [].concat(S.week?.[wd] || []).filter(id => known.has(id));
+  const week = [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !loop.has(id));
   if (!ov && week.includes(first) && !queueLiveOn(S, iso)) return week;
   return [first];
 }

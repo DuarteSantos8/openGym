@@ -346,6 +346,35 @@ test('queue: a rotation pass hides only the weekdays it covers', () => {
   assert.equal(effectiveRoutineId(S, '2026-09-14'), 'r1');
 });
 
+// #1913: a loop with rest days runs as segments, and S.queue holds only the running one. The old
+// weekday plan of a routine in another segment came back on every weekday it was once on, and on a
+// rest day between segments the whole plan did.
+const loop = {
+  ...base,
+  week: { 1: ['r2'], 3: ['r1'], 5: ['own'] },
+  routines: [...routines, { id: 'own', name: 'Core' }],
+  scheduleMode: 'rotation',
+  rotation: { id: 'x', sequence: ['r1', 'rest', 'r2', 'rest'], label: '', at: 0 },
+  queue: { ids: ['r1'], since: 1000, startsOn: '2026-09-09', label: '', rotationId: 'x' },
+};
+test('rotation: the weekday plan of a routine in the loop is never a day of its own', () => {
+  assert.equal(effectiveRoutineId(loop, '2026-09-07'), null);        // Monday, waiting: r2 is another segment's
+  assert.equal(effectiveRoutineId(loop, '2026-09-09'), 'r1');        // the pass starts
+  assert.equal(effectiveRoutineId(loop, '2026-09-04'), 'own');       // not in the loop: still on its Friday
+  // the loop is chosen but no pass is running: its routines have no weekdays either
+  assert.equal(effectiveRoutineId({ ...loop, queue: null }, '2026-09-07'), null);
+  assert.equal(effectiveRoutineId({ ...loop, queue: null }, '2026-09-04'), 'own');
+});
+test('rotation: a saved loop that is not in charge leaves the weekday plan alone', () => {
+  assert.equal(effectiveRoutineId({ ...loop, queue: null, scheduleMode: 'week' }, '2026-09-07'), 'r2');
+  // a planner's week, waiting to start, beside a loop saved earlier
+  const planner = { ...loop, queue: { ids: ['r3'], since: 1000, startsOn: '2026-09-09', label: 'W1' } };
+  assert.equal(effectiveRoutineId(planner, '2026-09-07'), 'r2');
+  for (const rotation of [null, 7, {}, { id: 'x' }, { id: 'x', sequence: 'r2' }]) {
+    assert.equal(effectiveRoutineId({ ...loop, queue: null, rotation }, '2026-09-07'), 'r2');
+  }
+});
+
 test('queue: a strict pass (the app\'s "Start new pass") ignores a same-named workout from before since', () => {
   const early = { d: '2026-09-07', start: 500, routineIds: ['r1'], name: 'Push' };
   const loose = { ...base, workouts: [early], queue: { ids: ['r1', 'r2'], since: 1000, startsOn: '2026-09-07', label: 'R' } };

@@ -157,6 +157,18 @@ describe('Plan — the loop', () => {
     expect(host.querySelectorAll('.plan-day').length).toBe(0)
   })
 
+  it('the routine list names no weekday for a routine in the loop, and keeps it for one beside it (#1913)', () => {
+    const subs = () => [...host.querySelectorAll('.plan-routine .ss')].map(e => e.textContent)
+    const week = { 1: ['a', 'c'], 3: ['b'] }
+    localStorage.setItem('gym_plan_view', 'routines')
+    mount({ queue: live({ rotationId: 'r1' }), rotation: saved, week })
+    expect(subs().map(x => x.includes('·'))).toEqual([false, false, true])
+    remount()
+    mount({ rotation: saved, week })
+    remount()
+    expect(subs().map(x => x.includes('·'))).toEqual([true, true, true])
+  })
+
   it('a session done this round reads Done and moves Up next along', () => {
     const since = Date.now() - 86400000
     mount({
