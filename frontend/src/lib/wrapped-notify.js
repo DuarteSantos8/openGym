@@ -7,7 +7,7 @@
 // Settings → Notifications goes off.
 import { MOBILE } from './mobile.js'
 import { notificationPlan, wrappedOf, wrappedNow, NOTIFY_ID } from './wrapped.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { WRAPPED_PUSH } from './wrapped-copy.js'
 import { withoutAlarmPrompt } from './exact-alarm.js'
 

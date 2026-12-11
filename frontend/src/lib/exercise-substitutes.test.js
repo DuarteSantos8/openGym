@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXDB, EXIDX } from './exercises.js'
+import { EXDB, EXIDX } from './exercises.ts'
 import { eqAvailable } from './equipment.js'
 import { SUBSTITUTE_FAMILIES, suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes.js'
 

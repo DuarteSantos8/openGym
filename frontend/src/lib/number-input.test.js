@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState, DATE_LOCALES } from './i18n-core.js'
-import { fmtNum } from './format.js'
+import { _setLangState, DATE_LOCALES } from './i18n-core.ts'
+import { fmtNum } from './format.ts'
 import { canonicalNumber, decimalSeparator, localiseNumber, numberSeparators } from './number-input.js'
 
 afterEach(() => _setLangState('en', null, null, null))

@@ -16,9 +16,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
 
-import { startWatchSync, bindWatchActions, bindWatchAppActions, patchSetIn, applyRestStep, watchTickRest, restAtFor, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { startWatchSync, bindWatchActions, bindWatchAppActions, patchSetIn, applyRestStep, watchTickRest, restAtFor, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { buildCombinedEntries } from './session-merge.js'
-import { GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
+import { GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { GarminWatch, BATCH, MAX, HARD } from '../../garmin/test/watch-model.mjs'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -916,5 +916,36 @@ describe('one rest, the two clocks, set ids (protocol 2, docs/WATCH_SYNC.md)', (
     w.watch.tick(1, 1, 0, 10)
     await w.run(3)
     expect(w.watch.ptick).toBe(null)
+  })
+})
+
+// #1692 (test by @KristapsBerzins): the phone looked ahead, the watch went along (#1066), and a
+// set then ticked on the phone on the exercise being done left the watch on the one looked at.
+describe('looking ahead on the phone', () => {
+  it('a set ticked on the phone behind its cur still moves the watch to it', async () => {
+    const S = S0()
+    S.routines[0].ex = [{ id: '0025', sets: 3, reps: 8 }, { id: '0001', sets: 2, reps: 10 }, { id: '0003', sets: 2, reps: 12 }, { id: '0027', sets: 2, reps: 10 }, { id: '0043', sets: 2, reps: 10 }, { id: '0289', sets: 2, reps: 10 }]
+    const w = world(S)
+    await w.launch()
+    w.startOnPhone()
+    await w.run(2)
+    for (let i = 0; i < 5; i++) { w.watch.tickNext({ rest: 0 }); await w.run(1) }
+    await w.run(30)
+    const at = () => w.watch.entryAt(w.watch.s.pos)?.id
+    expect(at()).toBe('0003')
+    // the phone looks ahead to the last exercise: the watch follows (#1066)
+    w.update(s => { s.active.cur = 5 })
+    await w.run(5)
+    expect(at()).toBe('0289')
+    // a set of the third exercise ticked on the phone, its cur still on the last
+    w.update(s => { Object.assign(s.active.entries[2].sets[0], { done: true, at: Date.now() }) })
+    await w.run(5)
+    expect(at()).toBe('0003')
+    // and the watch's next Done lands on the exercise it shows
+    w.watch.tickNext({ rest: 0 })
+    await w.run(30)
+    expect(w.setDone.at(-1)).toBe('0003/1')
+    // done with it, the watch moves on to the next one, not to the one the phone looks at
+    expect(at()).toBe('0027')
   })
 })

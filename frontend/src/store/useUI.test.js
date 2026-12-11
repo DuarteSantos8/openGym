@@ -303,3 +303,37 @@ describe('addRest adjustments', () => {
   })
 })
 
+describe('clearing the active workout stops running timers', () => {
+  let original
+  beforeEach(() => {
+    vi.useFakeTimers()
+    original = useStore.getState().S
+    useStore.setState({ S: { ...original, active: { id: 'a', entries: [] } } })
+    useUI.setState({ timer: null, work: null, countIn: null })
+  })
+  afterEach(() => {
+    useUI.getState().stopRest()
+    useUI.getState().stopWork()
+    useUI.getState().stopCountIn()
+    useStore.setState({ S: original })
+    vi.useRealTimers()
+  })
+
+  it('stops a running rest timer immediately when S.active becomes null', () => {
+    useUI.getState().startRest(60, 0)
+    expect(useUI.getState().timer).not.toBeNull()
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    expect(useUI.getState().timer).toBeNull()
+  })
+
+  it('stops a running hold timer without calling its done callback when S.active becomes null', () => {
+    const done = vi.fn()
+    useUI.getState().startWork(30, 'Plank', done)
+    vi.advanceTimersByTime(5000)
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    expect(useUI.getState().work).toBeNull()
+    vi.advanceTimersByTime(30_000)
+    expect(done).not.toHaveBeenCalled()
+  })
+})
+

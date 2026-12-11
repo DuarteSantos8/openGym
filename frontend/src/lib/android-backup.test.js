@@ -30,10 +30,10 @@ describe('Android backup rules', () => {
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
     // Device transfer takes everything but the pairing, the gym reminder's places and the
-    // health file.
+    // health file (with its next copy, #1694).
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(3)
+    expect(transfer.match(/<exclude/g)).toHaveLength(4)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -53,10 +53,12 @@ describe('Android backup rules', () => {
   })
 
   it('what was read from Health Connect stays on this phone: out of every backup and transfer', () => {
-    const HEALTH = /<exclude\s+domain="file"\s+path="opengym-health\.json"\s*\/>/
-    expect(legacy).toMatch(HEALTH)
-    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(HEALTH)
-    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(HEALTH)
+    // and its next copy, which a save cut short leaves beside it (lib/mobile.js writeJsonFile, #1694)
+    for (const HEALTH of [/<exclude\s+domain="file"\s+path="opengym-health\.json"\s*\/>/, /<exclude\s+domain="file"\s+path="opengym-health\.next\.json"\s*\/>/]) {
+      expect(legacy).toMatch(HEALTH)
+      expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(HEALTH)
+      expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(HEALTH)
+    }
     // the file name the page writes
     const js = readFileSync(new URL('./health-sync.js', import.meta.url), 'utf8')
     expect(js).toMatch(/HEALTH_FILE = 'opengym-health\.json'/)

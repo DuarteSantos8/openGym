@@ -154,6 +154,43 @@ do, not with every release, and are uploaded once per change, separate from the 
 
 The full-quality files only ever travel from the release machine to Apple, like the IPA (licence).
 
+#### Natural voice pack (Background Assets)
+
+The Natural voice (iPhone, English) is one Apple-hosted asset pack, `voice-natural-en`, about
+90 MB, on demand. It changes only when the model does, not with every release. The model is
+Apache-2.0, so unlike the animations the licence does not limit where it lives. It is too big for
+the repo, so it is built on the release machine and uploaded here.
+
+1. Fetch `aufklarer/Kokoro-82M-CoreML-INT8` (the compressed model) at revision
+   `4ef656f55554ceb242ed11febbdbbffd60dd5938`
+   from Hugging Face into one folder. Take only what the app uses: `kokoro_5s.mlmodelc/`,
+   `G2PEncoder.mlmodelc/`, `G2PDecoder.mlmodelc/`, `us_gold.json`, `us_silver.json`,
+   `vocab_index.json`, `g2p_vocab.json`, and `voices/af_heart.json`,
+   `voices/am_michael.json`, `voices/bf_emma.json`.
+2. Add the British dictionaries from `hexgrad/misaki` (`misaki/data/`): `gb_gold.json` and
+   `gb_silver.json`, next to the US ones.
+3. `node scripts/voice/make-voice-pack.mjs <model-dir> <out>` refuses a folder with a missing
+   file. It writes `<model-dir>/files.json` (every file and its size, because the phone cannot
+   list a pack's files) and `<out>/manifest.json`.
+4. `xcrun ba-package package <out>/manifest.json -o voice-natural-en.aar`, with `<model-dir>` as
+   the `sourceRoot` (Xcode 26 or later).
+5. Upload it with the same App Store Connect calls as the animation packs above.
+
+#### Android Natural voice pack (`voice_natural_en`)
+
+On 64-bit Android builds (`play` and `sideload`, never `fdroid` or `offline`), the Natural voice
+runs Kokoro-82M quantized ONNX (`model_q8f16.onnx`) locally through ONNX Runtime:
+
+1. For Google Play AABs with Play Asset Delivery, gather the Apache-2.0 files (`model_q8f16.onnx`,
+   `tokenizer.json`, `us_gold.json`, `us_silver.json`, `gb_gold.json`, `gb_silver.json`, and
+   `voices/{af_heart,am_michael,bf_emma}.bin`) into one folder and run
+   `node scripts/voice/make-android-voice-pack.mjs <model-dir>` before building the bundle. It
+   writes `<model-dir>/files.json` (with byte sizes and SHA-256 checksums) and stages the
+   on-demand `voice_natural_en` module beside the animation packs. Remove it afterwards with
+   `--clean`.
+2. For sideloaded APKs (and Play builds created without bundled voice packs), `NaturalVoicePlugin`
+   downloads the verified release files directly over HTTPS when the user taps Download.
+
 ## One-time setup (owner)
 
 ### Google Play

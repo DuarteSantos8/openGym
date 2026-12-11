@@ -87,6 +87,20 @@ describe('the effort picker commits once', () => {
     expect(field(p.host).value).not.toBe('')     // the number moved on screen, though
   })
 
+  // #1841: + tapped quickly grew the sheet by a Done button, which slid the stepper up and put
+  // Done under the thumb. The buttons are there from the start and only switch on.
+  it('keeps the sheet the same height while + is tapped: Done is there from the start, off', () => {
+    const p = openPicker('rir', null, vi.fn())
+    const count = () => p.host.querySelectorAll('button').length
+    const before = count()
+    expect(buttonSaying(p.host, 'Done').disabled).toBe(true)
+    expect(buttonSaying(p.host, 'Clear rating').disabled).toBe(true)
+    tap(p.host.querySelector('.effcell-stp button:last-child'))
+    tap(p.host.querySelector('.effcell-stp button:last-child'))
+    expect(count()).toBe(before)
+    expect(buttonSaying(p.host, 'Done').disabled).toBe(false)
+  })
+
   it('Done logs the typed value once, and the unmount after it does not repeat', () => {
     const onPick = vi.fn()
     const p = openPicker('rir', null, onPick)

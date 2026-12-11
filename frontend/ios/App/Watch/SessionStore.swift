@@ -184,6 +184,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     override init() {
         super.init()
+        // Sets still on their way from before a relaunch may have waited for hours: no grace for those.
+        if !isDemo, OutboxCore.waitingSets(box) > 0 { unsentSince = .distantPast }
         if !isDemo, let d = try? Data(contentsOf: SessionStore.routinesURL) { routines = try? JSONDecoder().decode(RoutinesFile.self, from: d) }
         if isDemo {
             startDemo()
@@ -313,7 +315,25 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     var offline: Bool { queued > 0 && !reachable }
 
     /// Whether the sets logged here have reached the iPhone (WatchCore SyncState).
-    var sync: SyncState { SyncState.of(waiting: unsentSets, reachable: reachable) }
+    /// A set just logged is not said for a moment (SyncState.graceMs), so the pill does not flash.
+    var sync: SyncState {
+        let waited = unsentSince.map { Date().timeIntervalSince($0) * 1000 } ?? .infinity
+        return SyncState.of(waiting: unsentSets, reachable: reachable, waitedMs: waited)
+    }
+    /// When the oldest set still on its way started waiting; nil with none waiting (and on the demo
+    /// screens, which set the count by hand and show it at once), long ago for sets from before a relaunch.
+    private var unsentSince: Date?
+    /// Bumped once the grace is over, so the views read `sync` again.
+    @Published private var syncGraceOver = 0
+
+    private func noteUnsent(_ n: Int) {
+        if n == 0 { unsentSince = nil; return }
+        guard unsentSince == nil else { return }
+        unsentSince = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + SyncState.graceMs / 1000 + 0.1) { [weak self] in
+            self?.syncGraceOver += 1
+        }
+    }
 
     func isSkipped(entry ei: Int, _ si: Int) -> Bool { SessionCore.isSkipped(state, entry: ei, si) }
 
@@ -414,19 +434,25 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// ‹ is its last set.
     private func target(_ d: Int) -> SetRef? {
         if let ref = shownRef {
-            guard let e = shownEntry, let to = SetNav.step(e, from: ref.set, by: d) else { return nil }
-            return SetRef(entry: ref.entry, set: to)
+            guard let w = workout else { return nil }
+            return SetNav.cross(w.entries, from: ref, by: d)
         }
         guard let e = entry, !e.sets.isEmpty else { return nil }
         return d < 0 ? SetRef(entry: entryIndex, set: e.sets.count - 1) : nil
     }
 
-    func canStep(_ d: Int) -> Bool { target(d) != nil }
+    func canStep(_ d: Int) -> Bool { target(d) != nil || (d > 0 && viewing != nil) }
 
     func step(_ d: Int) {
-        guard let to = target(d) else { return }
-        lastStep = d < 0 ? -1 : 1
-        open(to)
+        if let to = target(d) {
+            lastStep = d < 0 ? -1 : 1
+            open(to)
+        } else if d > 0, viewing != nil {
+            // Past the last set in fix mode: exit back to the live rest or next set.
+            lastStep = 1
+            ackRestOver()
+            closeFix()
+        }
     }
 
     /// A set on the set page: a done one opens to be fixed, one still to do becomes the set up next.
@@ -545,14 +571,15 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             }
             if let e = entry, let si = setIndex {
                 let s = e.sets[si]
-                let added = s.w ?? 0
+                let (weight, reps) = s.activeNumbers
+                let added = weight ?? 0
                 let numbers: String = e.isTimed ? "\(formatNumber(s.sec ?? 0)) s"
                     : e.isCardio ? ""
-                    : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(s.r ?? 0))" : "× \(formatNumber(s.r ?? 0))")
-                    : "\(formatNumber(s.w ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(s.r ?? 0))"
-                let work = e.sets.filter { !$0.warmup }.count
+                    : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
+                    : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
+                let place = SetNav.place(e, si)
                 return WidgetState(mode: "set", title: e.name, detail: numbers, restEndsAt: nil, done: p.done, total: p.total,
-                                   setLabel: "\(min(si + 1, max(1, work)))/\(max(1, work))")
+                                   setLabel: "\(place.n)/\(place.of)")
             }
             return WidgetState(mode: "set", title: w.name, detail: "", restEndsAt: nil, done: p.done, total: p.total)
         }
@@ -606,39 +633,43 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // the session ends unsaved instead of carrying on as the next one. Remembered as run
             // here, so its sync id stays on the list of copies to take out of Apple Health should
             // one turn up after all (the phone names discarded workouts in healthGone).
-            let droppedThere = before.workout.map { $0.id != next.workout?.id && SessionCore.discarded($0.id, in: snap) } ?? false
-            if droppedThere {
-                self.health.end(save: false)
-                self.ran(before.workout?.id)
-            }
-            if let ended = before.workout, next.workout == nil {
-                // Ended on the phone: the session here ends too. Finished there, it is saved to Apple
-                // Health and the watch says so instead of quietly going back to the start screen.
-                if !droppedThere {
-                    if !self.isDemo {
+            // Finished there before the next workout started: save and end the prior Apple Health
+            // session and drop its clips before starting the new one.
+            let rollover = SessionCore.healthRollover(from: before.workout, to: next.workout, in: snap)
+            if let ended = before.workout, let end = rollover.end {
+                if end == .discard {
+                    self.health.end(save: false)
+                    self.ran(ended.id)
+                } else {
+                    if next.workout == nil && !self.isDemo {
                         self.summary = SessionCore.summary(ended, end: Date().timeIntervalSince1970 * 1000,
                                                            startedAt: self.workoutSeenAt.map { $0.timeIntervalSince1970 * 1000 }, endedOnPhone: true)
                     }
                     self.ran(ended.id)
-                    self.health.end(save: true) { totals in self.addTotals(totals) }
+                    self.health.end(save: true, totals: next.workout == nil ? { totals in self.addTotals(totals) } : nil)
                 }
                 self.dropClips()
                 self.stopHold()
                 self.skipRest()
-            } else if next.workout != nil && next.workout?.id != before.workout?.id {
+            }
+            if rollover.start, let started = next.workout {
                 // A workout this watch picks up (the app opened mid-workout, or the phone started one).
                 // The rest of the one before (the phone went straight to the next) is that one's (rule 2).
                 if before.workout != nil {
                     self.stopHold()
                     self.skipRest()
                 }
+                self.cancelCheckin()
+                self.cancelWeighIn()
+                self.stopCountdown()
                 self.setStartedAt = Date()
                 self.workoutSeenAt = Date()
                 self.picked = [:]
+                self.lastLogged = nil; self.lastRated = nil
                 self.tab = .set
                 self.viewing = nil
                 self.summary = nil
-                self.health.start(workoutId: next.workout?.id, type: next.workout?.healthType)
+                self.health.start(workoutId: started.id, type: started.healthType)
             }
             if next.workout != nil && next.workout != before.workout {
                 // Paused on the phone (#976): the sensor rests too, as in Apple's own Workout. Not
@@ -745,7 +776,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let (next, event0) = SessionCore.tick(state, entry: ei, set: si, side: side, w: tw, r: tr, sec: tsec,
                                               at: nowMs, id: UUID().uuidString, hr: hr, off: off)
         let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
-        let restFor = e.restSec ?? w.restSec
+        // The set's own rest first (a warm-up's, a pyramid step's, #1839), then the exercise's.
+        let restFor = e.sets[si].rest ?? e.restSec ?? w.restSec
         let rests = rest && restFor > 0 && to < (next.workout?.entries.count ?? 0)
         // Protocol 2: the rest this tick starts goes with it (0: none), so the phone runs the same one
         // even while its page sleeps; the watch's rest stamp moves to the tick (rule 4).
@@ -778,7 +810,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         lastStep = 1
         if to != ei { state.entryIndex = to }
         loadTargets()
-        overviewIfDone()
+        // The last set of the workout stays on the done panel to be rated (no rest follows it); Finish is there.
+        if !canRateLast { overviewIfDone() }
         // A hold with no rest after it (the other side, or the rest timer off): the next one counts in.
         if heldFor != nil && !rested { autoHoldIfDue() }
     }
@@ -799,6 +832,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             var ev: [String: Any] = [
                 "id": UUID().uuidString, "type": "setHr", "wid": wid, "exId": t.exId,
                 "entryIdx": t.entryIdx, "setIdx": t.setIdx, "hr": hr,
+                "at": at.timeIntervalSince1970 * 1000,
             ]
             if let sid = t.sid { ev["sid"] = sid }
             send(event: ev)
@@ -814,6 +848,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let ei = entryIndex
         state = SessionCore.skip(state, entry: ei, set: si)
         picked[ei] = nil
+        lastLogged = nil; lastRated = nil   // a skipped set ends the last one's rating (its chips would rate an older set)
         noteActivity()
         if setIndex == nil {
             let (to, _) = SessionCore.next(after: state, entry: ei, set: si)
@@ -835,7 +870,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The rest is over (or a hold ended with none after it): with the phone's "Timed holds start
     /// by themselves" on and a timed set up next, a 3-2-1 with a tap each second, then the hold.
     func autoHoldIfDue() {
-        guard state.settings.autoHolds == true, workout != nil, entry?.isTimed == true, let si = setIndex,
+        guard state.settings.autoHolds == true, workout != nil, viewing == nil, entry?.isTimed == true, let si = setIndex,
               holdEndsAt == nil, restEndsAt == nil, holdCountFrom == nil, seconds > 0 else { return }
         let from = Date()
         holdCountFrom = from
@@ -940,6 +975,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// `auto`: the count-in started it, so the touch lock after a rest does not hold it back.
     func startHold(auto: Bool = false) {
         guard auto || touchAllowed, entry?.isTimed == true, setIndex != nil, seconds > 0 else { return }
+        closeFix()
         stopHoldCount()
         ackRestOver()
         skipRest()
@@ -1062,7 +1098,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// Starts a ready session here, the phone asleep or not: first the daily check-in and the
     /// weigh-in, as on the phone, unless they are switched off there (Settings → Workout).
     func start(_ session: ReadySession, fromLink: Bool = false) {
-        guard fromLink || homeLock.allows(at: Date()) else { return }
+        guard workout == nil, fromLink || homeLock.allows(at: Date()) else { return }
         let today = DailyForm.day(Date())
         if !isDemo && DailyForm.due(on: state.settings.checkin, answeredDay: state.settings.checkinDay,
                                     askedDay: UserDefaults.standard.string(forKey: SessionStore.checkinAskedKey), today: today) {
@@ -1102,6 +1138,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     private func weighInOrCountIn(_ session: ReadySession) {
+        guard workout == nil else { return }
         if state.settings.weighIn != false && !isDemo {
             bodyWeight = state.settings.lastBw ?? (unit == "lb" ? 160 : 70)
             weighInFor = session
@@ -1133,6 +1170,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// With Apple Health on, a 3-2-1 first: the workout session is prepared meanwhile, so the heart
     /// rate sensor is warm by set 1. Without it there is nothing to wait for.
     private func countIn(_ session: ReadySession, bw: Double?) {
+        guard workout == nil else { return }
         guard health.enabled, !isDemo else { begin(session, bw: bw); return }
         countdownFor = (session, bw)
         let from = Date()
@@ -1184,11 +1222,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     private func begin(_ session: ReadySession, bw: Double?) {
+        guard workout == nil else { return }
         let now = Date()
         let (next, event) = SessionCore.start(state, session, wid: "watch-" + UUID().uuidString,
                                               at: now.timeIntervalSince1970 * 1000, id: UUID().uuidString, bw: bw)
         send(event: event)
         state = next
+        lastLogged = nil; lastRated = nil   // the last workout's set is not this one's to rate
         picked = [:]
         tab = .set
         viewing = nil
@@ -1414,6 +1454,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         restStartedAt = nil
         restShift = 0
         if state.restEnd != nil || state.restFrom != nil { state.restEnd = nil; state.restFrom = nil }
+        closeFix()
         if onTime { autoHoldIfDue() }
     }
 
@@ -1486,6 +1527,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         var ev: [String: Any] = [
             "id": UUID().uuidString, "type": "setHr", "wid": r.wid, "exId": r.exId,
             "entryIdx": r.entryIdx, "setIdx": r.setIdx, "restHr": hr,
+            "at": end.timeIntervalSince1970 * 1000,
         ]
         if let sid = r.sid { ev["sid"] = sid }
         send(event: ev)
@@ -1646,16 +1688,20 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     private func updateLink() {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
-        let o = box
-        let q = OutboxCore.waiting(o)
-        let sets = OutboxCore.waitingSets(o)
         DispatchQueue.main.async {
+            // The outbox too: one read on another thread can land after a newer one and undo it.
+            self.boxLock.lock()
+            let o = self.box
+            self.boxLock.unlock()
+            let q = OutboxCore.waiting(o)
+            let sets = OutboxCore.waitingSets(o)
             // Read here, not before the hop: updates queued out of order must not leave an old state on screen.
             let r = session.activationState == .activated && session.isReachable
             // The demo screens set reachability by hand (idle-away); a live link must not undo it.
             if !self.isDemo, self.reachable != r { self.reachable = r }
             if self.queued != q { self.queued = q }
             if self.unsentSets != sets { self.unsentSets = sets }
+            self.noteUnsent(sets)
         }
     }
 
@@ -1779,13 +1825,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard let json = payload["snapshot"] as? String else { return }
         let arrived = SessionStore.nowMs()
         let at = SnapshotOrder.stamp(payload)
+        let fresh = SnapshotOrder.isLive(payload, viaMessage: live)
         DispatchQueue.main.async {
             guard SnapshotOrder.accept(at, after: self.snapshotAt) else {
                 self.log("an older snapshot from the phone was skipped")
                 return
             }
             self.snapshotAt = SnapshotOrder.next(at, after: self.snapshotAt)
-            self.apply(json: json, arrived: arrived, live: live)
+            self.apply(json: json, arrived: arrived, live: fresh)
         }
     }
 
@@ -1871,6 +1918,25 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
                     self.state.workout = w
                 }
+            case "rest-last":
+                // Rest right after the last set of entry 0, with entry 1 up next (FixLastSetUITests).
+                if var w = self.state.workout {
+                    for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
+                    self.state.workout = w
+                    self.lastLogged = SetRef(entry: 0, set: w.entries[0].sets.count - 1)
+                }
+                self.state.entryIndex = 1
+            case "lastset":
+                // The last set of the workout just done: the done panel offers its effort ("-OpenGymWatchRpe": RPE; "-OpenGymWatchRated 2": already rated).
+                if var w = self.state.workout {
+                    for e in w.entries.indices { for i in w.entries[e].sets.indices { w.entries[e].sets[i].done = true; w.entries[e].sets[i].at = 1 } }
+                    self.state.workout = w
+                    self.state.entryIndex = w.entries.count
+                    self.state.settings.effort = ProcessInfo.processInfo.arguments.contains("-OpenGymWatchRpe") ? "rpe" : "rir"
+                    if ProcessInfo.processInfo.arguments.contains("-OpenGymWatchNoEffort") { self.state.settings.effort = nil }
+                    self.lastLogged = SetRef(entry: 0, set: w.entries[0].sets.count - 1)
+                    self.lastRated = SessionStore.argument("-OpenGymWatchRated").flatMap(Double.init)
+                }
             case "bodyweight": self.state.entryIndex = 2
             case "side": self.state.entryIndex = 3
             case "superset": self.state.entryIndex = 4
@@ -1897,7 +1963,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             self.loadTargets()
             // CI: "-OpenGymWatchRestSeconds 6" is a rest that ends within a test's wait.
             let restSeconds = SessionStore.argument("-OpenGymWatchRestSeconds").flatMap(Double.init) ?? 83
-            if screen == "rest" || screen == "effort" { self.startRest(until: Date().addingTimeInterval(restSeconds), notify: false) }
+            if screen == "rest" || screen == "effort" || screen == "rest-last" { self.startRest(until: Date().addingTimeInterval(restSeconds), notify: false) }
             // CI: the rest as it stands while the phone has it paused (protocol 2, restPaused).
             if screen == "rest", ProcessInfo.processInfo.arguments.contains("-OpenGymWatchRestPaused") {
                 self.pauseRest(left: 47)
@@ -1906,7 +1972,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 self.state.settings.effort = "rir"
                 self.lastLogged = SetRef(entry: 0, set: 1)
             }
-            if screen == "rest" || screen == "effort" {
+            if screen == "rest" || screen == "effort" || screen == "rest-last" {
                 self.health.setDemoHeartRate(128)
                 self.workoutSeenAt = Date().addingTimeInterval(-(24 * 60 + 10))
                 if let n = SessionStore.argument("-OpenGymWatchRated").flatMap(Double.init), screen == "effort" { self.lastRated = n }

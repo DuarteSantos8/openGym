@@ -27,7 +27,7 @@ import java.util.Set;
  * voices() lists them for the picker; a name the engine does not know is the default voice.
  */
 final class SpeechCue {
-    private static final AudioAttributes ATTRS = new AudioAttributes.Builder()
+    static final AudioAttributes ATTRS = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build();

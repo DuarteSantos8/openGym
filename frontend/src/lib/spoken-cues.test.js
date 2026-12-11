@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-vi.mock('./speech.js', () => ({ speak: vi.fn(() => Promise.resolve(true)), voiceOpts: S => ({ rate: S?.speechRate === 'fast' ? 1.25 : 1, pitch: 1, voice: '' }) }))
-const { speak } = await import('./speech.js')
+const h = vi.hoisted(() => ({ voice: '', S: null }))
+vi.mock('./speech.js', () => ({ speak: vi.fn(() => Promise.resolve(true)), hush: vi.fn(), speechRateNum: S => (S?.speechRate === 'fast' ? 1.25 : 1), voiceOpts: S => ({ rate: S?.speechRate === 'fast' ? 1.25 : 1, pitch: 1, voice: h.voice }) }))
+vi.mock('./rest-alert.js', () => ({ prepareNative: vi.fn(() => Promise.resolve(true)) }))
+const { speak, hush } = await import('./speech.js')
+const { useCaption } = await import('./voice-caption.js')
+const { prepareNative } = await import('./rest-alert.js')
 const { nextSetAfter, setCueText, restStartText, cues, bindCueState, cuesOn, sampleCue } = await import('./spoken-cues.js')
 
 const BENCH = '0025', SQUAT = '0043'
@@ -9,7 +13,7 @@ const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
 const entry = (id, sets, target = { mode: 'reps' }, extra = {}) => ({ id, target, sets, ...extra })
 const S = (entries, extra = {}) => ({ unit: 'kg', spokenCues: true, active: { cur: 0, entries }, ...extra })
 
-afterEach(() => { speak.mockClear(); bindCueState(null) })
+afterEach(() => { useCaption.getState().hide(); useCaption.setState({ last: '' }); hush.mockClear(); speak.mockClear(); prepareNative.mockClear(); h.voice = ''; bindCueState(null) })
 
 describe('what comes next after a rest', () => {
   test('the same exercise, then the next one down the list', () => {
@@ -160,6 +164,19 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     await vi.advanceTimersByTimeAsync(speechMs('Set 2, 80 kilos, 8 reps'))
     expect(played).toEqual(['c3'])
   })
+  test('a clip waiting its turn does not play once the voice is muted', async () => {
+    vi.useFakeTimers()
+    const played = []
+    _setClipPlayer(async clip => { played.push(clip.id); return true })
+    const m = { kind: 'audio', hash: 'd'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 1 }
+    let st = { ...two(), sounds: [{ id: 'c4', name: 'x', m, voice: 'restStart' }] }
+    bindCueState(() => st)
+    cues.restStarted(0)
+    st = { ...st, active: { ...st.active, voiceMuted: true } } // muted before the clip's turn
+    await vi.advanceTimersByTimeAsync(speechMs('Set 2, 80 kilos, 8 reps') + 10)
+    expect(played).toEqual([])
+    expect(speak).toHaveBeenCalledTimes(1) // only the set line said before the mute, no fallback line
+  })
 })
 
 // #1210: only a rest announced the next set, so the workout's first exercise (nothing precedes
@@ -192,5 +209,97 @@ describe('the first exercise and a circuit’s members (#1210)', () => {
     bindCueState(() => st)
     cues.movedOn(1)
     expect(speak.mock.calls.map(c => c[0])).toEqual([expect.stringMatching(/^.+\. Set 2, 80 kilos, 8 reps$/)])
+  })
+})
+
+describe('lines made ahead in the Natural voice', () => {
+  const st = (extra = {}) => S([entry(BENCH, [set(80, 8), set(80, 8)])], extra)
+  test('a workout beginning prepares the fixed lines once, the set announcement is left out', () => {
+    h.voice = 'natural:af_heart'
+    bindCueState(() => st({ cueStyle: 'calm' }))
+    cues.began()
+    expect(prepareNative).toHaveBeenCalledTimes(1)
+    const [texts, opts] = prepareNative.mock.calls[0]
+    expect(opts).toEqual({ voice: 'natural:af_heart', rate: 1 })
+    expect(texts).toEqual(expect.arrayContaining(['1', '2', '3', 'Go!', 'Ten seconds. Ease back in.', 'Whenever you’re ready. Now is good.', 'Breathe. You earned this break.', 'Last set. Make it a tidy one.', 'That’s a new record. Quietly brilliant.']))
+    expect(texts.some(x => /^Set \d/.test(x))).toBe(false)
+    expect(new Set(texts).size).toBe(texts.length)
+  })
+  test('lines with a placeholder are not prepared', () => {
+    h.voice = 'natural:af_heart'
+    bindCueState(() => st({ cueStyle: 'own', cueLines: { restStart: ['Set {0} next', 'Easy now'] } }))
+    cues.prepareFixed()
+    expect(prepareNative.mock.calls[0][0]).toContain('Easy now')
+    expect(prepareNative.mock.calls[0][0]).not.toContain('Set {0} next')
+  })
+  test('prepareFixed works with no workout running: the picker calls it', () => {
+    h.voice = 'natural:af_heart'
+    bindCueState(() => ({ unit: 'kg', spokenCues: true, active: null }))
+    cues.prepareFixed()
+    expect(prepareNative.mock.calls[0][0]).toEqual(expect.arrayContaining(['1', 'Go!']))
+  })
+  test('an Apple voice prepares nothing', () => {
+    bindCueState(() => st())
+    cues.began()
+    cues.prepareFixed()
+    expect(prepareNative).not.toHaveBeenCalled()
+  })
+})
+
+describe('the voice pill and the mute', () => {
+  const st = (active = {}) => S([entry(BENCH, [set(80, 8, true), set(80, 8)])], { active: { cur: 0, entries: [entry(BENCH, [set(80, 8, true), set(80, 8)])], ...active } })
+  const flush = () => new Promise(r => setTimeout(r, 0))
+  test('a spoken line shows, with the speech speed', () => {
+    bindCueState(() => ({ ...st(), speechRate: 'fast' }))
+    cues.restStarted(0)
+    expect(useCaption.getState()).toMatchObject({ text: 'Set 2, 80 kilos, 8 reps', silent: false, muted: false })
+  })
+  test.each([false, 'muted'])('a line that resolves %s shows again as silent', async r => {
+    speak.mockResolvedValueOnce(r)
+    bindCueState(() => st())
+    cues.restStarted(0)
+    await flush()
+    expect(useCaption.getState()).toMatchObject({ text: 'Set 2, 80 kilos, 8 reps', silent: true })
+  })
+  test('a replaced caption is not brought back', async () => {
+    speak.mockResolvedValueOnce(false)
+    bindCueState(() => st())
+    cues.restStarted(0)
+    useCaption.getState().show('Something newer')
+    await flush()
+    expect(useCaption.getState()).toMatchObject({ text: 'Something newer', silent: false })
+  })
+  test('the count and Go! are spoken but not shown', () => {
+    bindCueState(() => st())
+    cues.count(3); cues.go()
+    expect(speak).toHaveBeenCalledTimes(2)
+    expect(useCaption.getState().text).toBe('')
+  })
+  test('a muted workout speaks nothing and shows the line muted', () => {
+    bindCueState(() => st({ voiceMuted: true }))
+    cues.restStarted(0); cues.count(2)
+    expect(speak).not.toHaveBeenCalled()
+    expect(useCaption.getState()).toMatchObject({ text: 'Set 2, 80 kilos, 8 reps', muted: true })
+  })
+  test('mute sets and clears the flag, and stops speech', () => {
+    h.S = { active: {} }
+    bindCueState(null, mut => mut(h.S))
+    cues.mute(true)
+    expect(h.S.active.voiceMuted).toBe(true)
+    expect(hush).toHaveBeenCalledTimes(1)
+    cues.mute(false)
+    expect(h.S.active.voiceMuted).toBeUndefined()
+    expect(hush).toHaveBeenCalledTimes(1)
+  })
+  test('replay says the last line again, and honours the mute', () => {
+    bindCueState(() => st())
+    cues.restStarted(0)
+    speak.mockClear()
+    cues.replay()
+    expect(speak).toHaveBeenCalledWith('Set 2, 80 kilos, 8 reps', expect.anything())
+    bindCueState(() => st({ voiceMuted: true }))
+    cues.replay()
+    expect(speak).toHaveBeenCalledTimes(1)
+    expect(useCaption.getState().muted).toBe(true)
   })
 })

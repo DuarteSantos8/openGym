@@ -3,7 +3,7 @@
 // answered last; the watch's answers come back as a dailyForm event and are stored as the phone's own.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { watchCheckinOn, lastFormDay, withWatchForm, formOf, withForm, WATCH_FORM_KEYS, FORM_KEYS } from './daily-form.js'
-import { applyEvents, bindWatchAppActions, watchExtras, formFromWatch, _resetWatchSync } from './watch-sync.js'
+import { applyEvents, bindWatchAppActions, watchExtras, formFromWatch, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 

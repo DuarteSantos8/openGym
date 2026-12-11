@@ -3,7 +3,7 @@
 // throws must not block the queue for good, a late status must not undo a newer one, and a set for
 // a row the running workout does not have gets its row.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, ensureWatchSet, patchSetIn, _setWatchPluginForTest, _resetWatchSync, POISON_TRIES, RERUN_MS } from './watch-sync.js'
+import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, ensureWatchSet, patchSetIn, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS, POISON_TRIES, RERUN_MS } from './watch-sync.ts'
 import { readWatchStatus } from './watch-settings.js'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
@@ -232,5 +232,38 @@ describe('a workout from the watch that has to wait for the phone\'s own to end'
     await vi.advanceTimersByTimeAsync(RERUN_MS + 50)
     expect(queue).toEqual([])
     expect(S.active.entries[0].sets[0]).toMatchObject({ done: true, w: 60, r: 8 })
+  })
+
+  it('a setHr arriving before a watch workout start waits unacknowledged and applies once start lands', () => {
+    const t = 1_800_000_000_000
+    let S = { unit: 'kg', workouts: [], active: null }
+    const update = fn => { const next = JSON.parse(JSON.stringify(S)); fn(next); S = next }
+    const get = () => ({ S })
+    bindWatchAppActions({
+      start: (ids, { id, start }) => update(s => { s.active = { id, start, entries: active().entries } }),
+      patchSet: (where, fields, opts) => update(s => { patchSetIn(s, where, fields, null, opts) }),
+    })
+    bindWatchActions({
+      setDone: (ei, si, { w, r, at }) => update(s => { Object.assign(s.active.entries[ei].sets[si], { w, r, at, done: true }) }),
+      finish: vi.fn(), discard: vi.fn(),
+    })
+    const hrWithAt = { id: 'hr-1', seq: 3, type: 'setHr', wid: 'watch-HR', exId: '0025', entryIdx: 0, setIdx: 0, restHr: { avg: 112, max: 130 }, at: t + 90e3 }
+    const hrWithoutAt = { id: 'hr-2', seq: 5, type: 'setHr', wid: 'watch-HR', exId: '0025', entryIdx: 0, setIdx: 1, restHr: { avg: 118, max: 136 } }
+    // Drained before start arrives: both wait instead of being dropped and acked.
+    expect(applyEvents([hrWithAt, hrWithoutAt], get, t + 100e3)).toEqual([])
+    const startEv = { id: 'st', seq: 1, type: 'start', wid: 'watch-HR', at: t, routineIds: ['r1'] }
+    const s1 = { id: 's1', seq: 2, type: 'setDone', wid: 'watch-HR', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: t + 60e3 }
+    const s2 = { id: 's2', seq: 4, type: 'setDone', wid: 'watch-HR', exId: '0025', entryIdx: 0, setIdx: 1, w: 60, r: 8, at: t + 120e3 }
+    expect(applyEvents([hrWithAt, hrWithoutAt, startEv, s1, s2], get, t + 130e3)).toEqual(['st', 's1', 'hr-1', 's2', 'hr-2'])
+    expect(S.active.entries[0].sets[0].restHr).toEqual({ avg: 112, max: 130 })
+    expect(S.active.entries[0].sets[1].restHr).toEqual({ avg: 118, max: 136 })
+  })
+
+  it('a timestamped setHr older than DEFER_MAX_MS is not held forever when start never arrives', () => {
+    const now = 1_800_000_000_000
+    const S = { unit: 'kg', workouts: [], active: null }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn() })
+    const oldHr = { id: 'hr-old', type: 'setHr', wid: 'watch-OLD', exId: '0025', entryIdx: 0, setIdx: 0, restHr: { avg: 110, max: 125 }, at: now - DEFER_MAX_MS - 1000 }
+    expect(applyEvents([oldHr], () => ({ S }), now)).toEqual(['hr-old'])
   })
 })

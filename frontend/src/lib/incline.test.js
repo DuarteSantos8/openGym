@@ -2,8 +2,8 @@
 // set, offered where a grade means something, and carried everywhere a cardio set is read back.
 import { describe, it, expect } from 'vitest'
 import { INCLINE_MAX, clampIncline, inclineFits, hasIncline, inclineFrom, LEVEL_MAX, clampLevel, levelFits, levelFrom, cardioCol } from './incline.js'
-import { EXIDX } from './exercises.js'
-import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.js'
+import { EXIDX } from './exercises.ts'
+import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { workoutText } from './workout-text.js'
 import { finishCardio } from './finish-compare.js'

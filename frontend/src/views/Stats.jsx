@@ -4,14 +4,14 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
-import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
-import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.js'
-import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.js'
+import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
+import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.ts'
+import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
-import { groupHidden, linkShown } from '../lib/page-layout.js'
+import { groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -26,21 +26,22 @@ import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { wrappedYears } from '../lib/wrapped.js'
 import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
+import { useStatsPick } from '../lib/stats-pick.ts'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
-import { streakInfo } from '../lib/streak.js'
+import { streakInfo } from '../lib/streak.ts'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
-import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
-import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
+import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
+import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
-import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.js'
-import { currentDbLoad, workoutAs } from '../lib/dumbbells.js'
+import { e1rmSeries, best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
+import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
@@ -48,11 +49,12 @@ import { relativeSeries } from '../lib/relative-strength.js'
 import {
   hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, rirOf, readsRatingsOnly
-} from '../lib/effort.js'
-import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
-import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.jsx'
+} from '../lib/effort.ts'
+import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.ts'
+import { Button, Segmented, SelectRow, MultiSelectRow, Row, MenuButton } from '../components/ui.jsx'
+import { keyLiftsOf, keyLiftsFirst, toggleKeyLift, setKeyLifts, KEY_LIFTS_MAX } from '../lib/key-lifts.ts'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.js'
 import { activityStimuli } from '../lib/activities.js'
@@ -380,7 +382,7 @@ function MusclesCard({ S, planFocus = false }) {
             label={<>
               <span className="sbar-l1"><span className={EXIDX[row.id] ? exerciseNameClass(EXIDX[row.id]) : undefined}>{row.name}</span>
                 <span className="sbar-tag">{row.primary === sel ? t('primary') : t('secondary')}</span></span>
-              <span className="sbar-l2">{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit} · {fmtDate(row.estDate, true)}</span>
+              <span className="sbar-l2">{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit}{row.spread && <span className="e1-range"> ({isoRun(fmtNum(row.spread.low) + '–' + fmtNum(row.spread.high))})</span>} · {fmtDate(row.estDate, true)}</span>
             </>}
             value={<><b>{fmtNum(row.current)} {S.unit}</b><span className="sbar-of"> · {Math.round(row.decay * 100)}%</span></>}
             onClick={() => exerciseHistorySheet(row.id)} />
@@ -530,22 +532,25 @@ export function ExerciseTimeCard({ S }) {
 const sectionOfHash = () => (/[?&]section=([a-z]+)/.exec(typeof window === 'undefined' ? '' : window.location.hash || '') || [])[1] || ''
 export function StatsIndex({ sections }) {
   const asked = sectionOfHash()
-  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
+  // The first part is the top of the page, whichever it is (Customize can move them, #1833).
+  const first = sections[0]?.value
+  const orderKey = sections.map(x => x.value).join(',')
+  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : first)
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
     setCur(v)
     quietUntil.current = Date.now() + 900
     const behavior = smooth ? 'smooth' : 'auto'
     // The same way up as the back-to-top button: a glide WebKit drops is finished as a jump.
-    if (v === 'overview') { if (smooth) scrollToTop(); else window.scrollTo?.({ top: 0, behavior }) }
+    if (v === first) { if (smooth) scrollToTop(); else window.scrollTo?.({ top: 0, behavior }) }
     else document.getElementById('stats-' + v)?.scrollIntoView?.({ block: 'start', behavior })
     try {
       const base = (window.location.hash || '#/stats').split('?')[0]
-      window.history.replaceState(window.history.state, '', base + (v === 'overview' ? '' : '?section=' + v))
+      window.history.replaceState(window.history.state, '', base + (v === first ? '' : '?section=' + v))
     } catch { /* a sandboxed frame: the scroll is what matters */ }
   }
   useEffect(() => {
-    if (!asked || asked === 'overview' || !sections.some(x => x.value === asked)) return
+    if (!asked || asked === first || !sections.some(x => x.value === asked)) return
     // Once now, and once more when the cards above have drawn their charts and grown: the first
     // jump alone landed a screen short. Not again if the reader has started scrolling by then.
     const frame = window.requestAnimationFrame(() => go(asked, false))
@@ -567,7 +572,7 @@ export function StatsIndex({ sections }) {
       if (document.body.style.position === 'fixed') return
       const bar = document.querySelector('.stats-index')
       const line = (bar ? bar.getBoundingClientRect().bottom : 0) + 24
-      let on = 'overview'
+      let on = first
       for (const x of sections) {
         const el = document.getElementById('stats-' + x.value)
         if (el && el.getBoundingClientRect().top <= line) on = x.value
@@ -579,9 +584,9 @@ export function StatsIndex({ sections }) {
     const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(spy) }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
-  }, [sections.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
   return <nav className="stats-index" aria-label={t('Stats')}>
-    <Segmented className="stats-index-seg" value={cur} onChange={v => go(v)} options={sections} />
+    <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
   </nav>
 }
 
@@ -606,13 +611,20 @@ export default function Stats() {
     const frame = window.requestAnimationFrame(() => document.getElementById('weekly-volume')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
     return () => window.cancelAnimationFrame(frame)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [exId, setExId] = useState(null)
-  const [exMetric, setExMetric] = useState('top')
+  // Which exercise, chart and period the Exercise progress card shows. Held outside the screen
+  // (lib/stats-pick.ts) so they survive leaving Stats and coming back.
+  const exId = useStatsPick(s => s.id)
+  const exMetric = useStatsPick(s => s.metric)
   // What the Body weight view measures the lift by: 'e1rm' (default) or the heaviest set.
-  const [relBasis, setRelBasis] = useState('e1rm')
+  const relBasis = useStatsPick(s => s.basis)
   // Exercise progress over a date range (issue #511), All by default. Only the chart follows it:
   // "Best:" and the recent sessions under it stay all-time.
-  const [exRange, setExRange] = useState(0)
+  const exRange = useStatsPick(s => s.range)
+  const pickEx = useStatsPick(s => s.pick)
+  const setExId = id => pickEx({ id })
+  const setExMetric = metric => pickEx({ metric })
+  const setRelBasis = basis => pickEx({ basis })
+  const setExRange = range => pickEx({ range })
   const exFrom = useMemo(() => rangeStart(exRange), [exRange])
   const inExRange = p => p.t >= exFrom
   const now = Date.now()
@@ -706,7 +718,19 @@ export default function Stats() {
   const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
   const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
   exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
-  const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
+  // Your key lifts (lib/key-lifts.ts) lead the list and the card opens on the first of them;
+  // without any it opens on the heaviest, as it always did.
+  const keyLifts = keyLiftsOf(S).filter(id => exHist.includes(id))
+  const exOrder = keyLiftsFirst(exHist, keyLifts)
+  const curEx = exId && exHist.includes(exId) ? exId : exOrder[0] || null
+  const exLabel = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id))
+  const exSearch = {
+    placeholder: t('Search…'),
+    label: t('Search…'),
+    emptyLabel: t('No match'),
+    match: (option, query) => matchExercise(matcherOf(option.value), query),
+  }
+  const toggleKey = id => useStore.getState().update(s => { setKeyLifts(s, toggleKeyLift(keyLiftsOf(s), id)) })
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
@@ -769,6 +793,7 @@ export default function Stats() {
   )
   const e1ChartPts = useMemo(() => e1Pts.filter(p => p.t >= exFrom).map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts, exFrom])
   const e1Best = curEx && curMode === 'reps' ? best1RM(XS, curEx) : null
+  const e1Spread = e1rmSpread(e1Best, formulaOf(XS))
   const showE1 = e1Pts.length > 0
   // Effort on this exercise, per session. It rides on the top-set curve as well as having a
   // curve of its own, because the two only mean something together: the same weight moved
@@ -896,12 +921,14 @@ export default function Stats() {
   // their list of pages, so they stay).
   const gone = g => groupHidden(S, 'stats', g)
   const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
-  const sections = [
+  // In the order Customize gave the parts (#1833, lib/page-layout.js statsSectionOrder).
+  const sectionList = [
     ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
     ...(bodyOn && !gone('body') ? [{ value: 'body', label: t('Body') }] : []),
     { value: 'lifts', label: t('Lifts') },
     ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
   ]
+  const sections = sortSections(S, sectionList.map(x => x.value)).map(v => sectionList.find(x => x.value === v))
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const wrapped = motivationOn ? wrappedYears(S) : []
   // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
@@ -934,19 +961,9 @@ export default function Stats() {
     <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
   </div>
 
-  return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
-      <div className="row" style={{ gap: 8 }}>
-        <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
-        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
-      </div></div>
-
-    {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
-        that jumps to them and follows the scroll. It is still one page: every card is where a
-        scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
-    <StatsIndex sections={sections} />
-
-    {!gone('overview') && <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
+  // The parts of the page, drawn in the order of the index above them (#1833).
+  const parts = {
+    overview: <section key="overview" className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). The week streak is not a tile any
         more: it is the card right below, once. */}
@@ -991,9 +1008,8 @@ export default function Stats() {
     </div> },
     ]} />
 
-    </section>}
-
-    {bodyOn && !gone('body') && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+    </section>,
+    body: <section key="body" className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
       <h2 className="stats-sect-h" id="stats-h-body">{t('Body')}</h2>
     <Arranged page="stats" S={S} items={[{ id: 'bodyweight', node: <div className="card">
       <div className="row between bw-head" style={{ marginBottom: 8 }}>
@@ -1015,9 +1031,8 @@ export default function Stats() {
       <SeasonDeco spot="stats-web" />
     </div> },
       { id: 'links', node: statsLinks }]} />
-    </section>}
-
-    <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
+    </section>,
+    lifts: <section key="lifts" className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'progress', node: <div className="card" data-tour="stats-records">
@@ -1027,15 +1042,19 @@ export default function Stats() {
         {/* What to chart, as one grouped list: the exercise, then the chart of it. */}
         <div className="sect-b ex-pick">
           <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
-            options={exHist.map(id => ({ value: id, label: (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id)) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].shown ?? exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
-            search={{
-              placeholder: t('Search…'),
-              label: t('Search…'),
-              emptyLabel: t('No match'),
-              match: (option, query) => matchExercise(matcherOf(option.value), query),
-            }} />
+            options={exOrder.map(id => ({ value: id, label: exLabel(id) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].shown ?? exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
+            search={exSearch} />
           {exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
+          <MultiSelectRow title={t('Key lifts')} className="key-lifts-row" values={keyLifts} onToggle={toggleKey}
+            options={exOrder.map(id => ({ value: id, label: exLabel(id) }))} search={exSearch}
+            noneLabel={t('Heaviest first')} summary={String(keyLifts.length)} doneLabel={t('Done')} max={KEY_LIFTS_MAX}
+            hint={t('Pick up to {0} lifts you care about. The card opens on them, and they come first.', KEY_LIFTS_MAX)} />
         </div>
+        {/* The key lifts as chips, one tap from each other. */}
+        {keyLifts.length > 1 && <div className="chips key-lifts" role="group" aria-label={t('Key lifts')}>
+          {keyLifts.map(id => <button key={id} type="button" className={'chip nocap' + (id === curEx ? ' on' : '')} aria-pressed={id === curEx}
+            onClick={() => setExId(id)}>{exLabel(id)}</button>)}
+        </div>}
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
           {rangeTooShort
@@ -1055,7 +1074,9 @@ export default function Stats() {
           <span className="dim">{onSets ? (perSet.metric === 'reps' ? t('Reps in each working set, one line per set number') : t('Estimated 1RM of each working set, one line per set number')) : onRel ? (relUsed === 'top' ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')) : onMax ? t('Most reps in a Max set per workout') : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}</span>
           {onRel ? <> · {t('Best:')}{' '}<b>{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} % BW</b></>
             : onMax ? <> · {t('Best:')}{' '}<b>{maxBest} {t('reps')}</b></>
-            : onEff || onSets ? '' : <> · {t('Best:')}{' '}<b>{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? XS.unit : exUnit}</b></>}
+            : onEff || onSets ? '' : <> · {t('Best:')}{' '}<b>{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? XS.unit : exUnit}</b>
+              {/* How far the formulas disagree about it (onerm.ts estimate1RMRange), muted beside it. */}
+              {onE1 && e1Spread && <span className="dim e1-range"> ({isoRun(fmtNum(e1Spread.low) + '–' + fmtNum(e1Spread.high))})</span>}</>}
         </div>
         {onRel && !rangeTooShort && (() => {
           const inRange = relPts.filter(p => p.t >= exFrom)
@@ -1092,15 +1113,29 @@ export default function Stats() {
       { id: 'time', node: !effortOn && timeCard && <ExerciseTimeCard S={S} /> },
       { id: 'links', node: !bodyOn && statsLinks },
     ]} />
-    </section>
-
-    {hasEffortSect && <section className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
+    </section>,
+    effort: <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'effort', node: effortCard && <EffortCard S={S} /> },
       { id: 'time', node: timeCard && <ExerciseTimeCard S={S} /> },
     ]} />
-    </section>}
+    </section>,
+  }
+
+  return <>
+    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+      <div className="row" style={{ gap: 8 }}>
+        <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
+        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
+      </div></div>
+
+    {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
+        that jumps to them and follows the scroll. It is still one page: every card is where a
+        scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
+    <StatsIndex sections={sections} />
+
+    {sections.map(x => parts[x.value])}
     <CustomizeLink page="stats" />
   </>
 }

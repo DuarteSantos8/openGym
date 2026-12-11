@@ -8,8 +8,8 @@
 // Which exercises get the band chips: S.bandEx[exId] when the lifter said (true or false), else
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
-import { t } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { t } from './i18n-core.ts'
+import { EXIDX, isAssisted } from './exercises.ts'
 
 export const MAX_BANDS = 12
 export const MAX_SET_BANDS = 4
@@ -21,6 +21,20 @@ export const BAND_LEVEL_MAX = 16
 
 // The swatches the band editor offers, roughly how band makers colour them light to heavy.
 export const BAND_COLORS = ['#f2c94c', '#f2994a', '#eb5757', '#27ae60', '#2f80ed', '#9b51e0', '#333333', '#8d8d8d']
+
+// The editor's full palette (.cognative on Discord: three greens on one rack could not be told
+// apart): each hue light, as above, and dark, one column per hue. The middle row holds every
+// colour of BAND_COLORS, so a band picked from the old eight still shows as picked. Any other
+// colour comes from the editor's colour input. Stored as it always was, a #rrggbb in band.color:
+// an older app takes any such hex (cleanBand) and draws it as it is, no data-model change.
+export const BAND_PALETTE = [
+  // yellow,  orange,    red,       pink,      purple,    blue,      teal,      green,     grey
+  ['#fbe9a6', '#f9c89b', '#f5a3a3', '#f8b4d9', '#d4b0f2', '#a7c8f7', '#9fe3dc', '#a8e6b8', '#e0e0e0'],
+  ['#f2c94c', '#f2994a', '#eb5757', '#e85aa8', '#9b51e0', '#2f80ed', '#2bb5a8', '#27ae60', '#8d8d8d'],
+  ['#b8901a', '#b8621a', '#a82828', '#a3246b', '#6420a3', '#1a4f9c', '#16756c', '#145c32', '#333333'],
+]
+/** Whether `color` is one of the palette's swatches (else it came from the colour input). */
+export const inBandPalette = color => BAND_PALETTE.some(row => row.includes(String(color || '').toLowerCase()))
 
 /** The usual set of five, light to heavy, with typical resistances; names in the app's language. */
 export function starterBands() {
@@ -136,6 +150,37 @@ export function bandResistanceKg(ids, list = known) {
   }
   return Math.round(sum * 100) / 100
 }
+
+const LB_PER_KG = 2.2046226218
+
+/**
+ * The load a set's bands add, in `unit` (the weight unit the set's numbers are in), for the
+ * set-trend arrows and the volume (.cognative on Discord: a heavier band for fewer reps read as a
+ * red arrow, since only "Added (kg)" counted). Null when the set has no bands, or when any of them
+ * has no resistance set: then nothing is guessed and the set counts as it always did. On an
+ * assisted exercise the bands help, like the machine's weight, so the readers treat this as help.
+ */
+export function setBandLoad(set, unit = 'kg', list = known) {
+  const kg = bandResistanceKg(setBandsOf(set), list)
+  if (kg == null) return null
+  return unit === 'lb' ? Math.round(kg * LB_PER_KG * 100) / 100 : kg
+}
+
+/**
+ * Whether the bands help on this exercise instead of resisting: an assistance machine (the bands
+ * then add to the machine's help), or an exercise named "assisted", like the catalogue's band
+ * assisted pull-up, which is not a machine but where the band clearly takes weight off. `ex` is
+ * an entry, a slot or an id, as isAssisted reads it. Bands carry no type of their own: a band
+ * pulls the same either way, it is the exercise that says which way it works.
+ */
+export function bandsHelp(ex) {
+  if (isAssisted(ex)) return true
+  const id = typeof ex === 'string' ? ex : ex?.id
+  return /\bassist(ed)?\b/i.test(String(EXIDX[id]?.n || ''))
+}
+
+/** Whether a set names bands but at least one has no resistance, so its band load is unknown. */
+export const bandLoadUnknown = (set, list = known) => setBandsOf(set).length > 0 && bandResistanceKg(setBandsOf(set), list) == null
 
 /**
  * How hard a combination of bands is, for comparing sets (records, progression): their summed
