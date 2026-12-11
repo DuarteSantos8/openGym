@@ -29,7 +29,8 @@ function inline(s) {
     const next = m ? s[i + m.length] : undefined;
     const ok = m && next !== undefined && !WS.test(next)
       && (m.length === 2 || (next !== m && !WORD.test(s[i - 1] || '')));
-    const j = ok ? findCloser(s, i, m) : -1;
+    let j = ok ? findCloser(s, i, m) : -1;
+    if (j >= 0 && !/[^*_~\s]/.test(s.slice(i + m.length, j))) j = -1; // a pair around only markers stays literal
     if (j < 0) { buf += s[i++]; continue; }
     if (buf) out.push(buf);
     buf = '';

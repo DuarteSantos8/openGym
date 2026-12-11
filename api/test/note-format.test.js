@@ -33,6 +33,13 @@ test('parseNote: unmatched or ambiguous markers stay literal', () => {
   deepEqual(parseNote('*a\nb*'), [line('*a'), line('b*')]);
 });
 
+test('parseNote: a pair around nothing but markers stays literal', () => {
+  for (const s of ['Felt ***** today', 'Rating: *****', '~~~~~~~~~~', '**** ****', '**_**']) {
+    deepEqual(parseNote(s), [line(s)], s);
+    equal(plainNote(s), s);
+  }
+});
+
 test('parseNote: unicode and empty input', () => {
   deepEqual(parseNote('*привет* **左肩** _café_')[0].children.filter(c => typeof c !== 'string').map(c => c.type), ['i', 'b', 'i']);
   deepEqual(parseNote(''), []);
