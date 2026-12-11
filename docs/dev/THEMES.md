@@ -91,7 +91,7 @@ The shape, as tested (the builder may tune within the contrast tests):
 ## Approaches
 
 1. **Theme as data, drawn by a little shared CSS (picked).** One record per theme in
-   `lib/themes.ts`. A pure helper turns a record into CSS custom properties; `index.css` has one
+   `lib/skins.ts`. A pure helper turns a record into CSS custom properties; `index.css` has one
    set of rules that read them. The accent goes through the existing custom-accent path, which
    already fixes contrast for light and dark. Costs one new module and one test. Steps 2 and 3
    add fields to the record.
@@ -110,14 +110,14 @@ The shape, as tested (the builder may tune within the contrast tests):
 `S.theme` is light / dark and `lib/seasonal.js` already exports `THEMES`; people see "Theme".
 
 ```ts
-type Theme = {
+type Skin = {
   name: string                             // English locale key
   flag: { dark: string[]; light: string[] }     // the stripes, in order, for the glow
   series: { dark: string[]; light: string[] }   // chart colours, readable on each background
   alpha: { dark: number; light: number }        // glow strength, tuned per theme and mode
   accent: string                           // '#rrggbb', hand-picked; accent.js adapts it per mode
 }
-export const SKINS: Record<string, Theme>  // pride, trans, unity
+export const SKINS: Record<string, Skin>  // pride, trans, unity
 ```
 
 - Stored as one new synced setting, `S.skin`: a theme key, or absent for none. (`S.theme` is
@@ -170,13 +170,13 @@ export const SKINS: Record<string, Theme>  // pride, trans, unity
 | Theme | Dark | Light |
 |---|---|---|
 | Pride | `#ff453a #ff9f0a #ffd60a #30d158 #0a84ff #bf5af2` at .27 | the same at .10 |
-| Trans pride | `#5bcefa #f5a9b8 rgba(255,255,255,.75) #f5a9b8 #5bcefa` at .30 | `#38bdf8 #f472b6 #ffffff #f472b6 #38bdf8` at .14 |
+| Trans pride | `#5bcefa #f5a9b8 rgba(255,255,255,.77) #f5a9b8 #5bcefa` at .30 | `#38bdf8 #f472b6 #ffffff #f472b6 #38bdf8` at .14 |
 | Black unity | `#e31b23 #4a4a4e #00a651` at .40 | `#e31b23 #e31b23 rgba(0,0,0,.6) #00a651 #00a651` at .08 |
 
 These strengths were lowered from the first values tried in the app (.42/.40, .58/.50, .42/.40) so every stripe passes the contrast tests; Trans pride dark keeps .30 by softening only its white stripe.
 
 Strength is per theme and per mode; one number for all did not work (pale stripes vanish on the
-light canvas, and Trans pride was too faint in dark at .42). In light mode Black unity doubles
+light canvas, and Trans pride was too faint in dark at .42; the shipped strengths were later lowered for contrast, so a phone check is still needed). In light mode Black unity doubles
 its red and green so the black band falls behind the card, not behind the date line, where it
 made the grey date text unreadable. The glow is off under `prefers-contrast: more` and
 `prefers-reduced-transparency: reduce`, and cards are solid again there.

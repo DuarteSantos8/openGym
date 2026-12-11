@@ -16,13 +16,13 @@ export const SKINS: Record<string, Skin> = {
     name: 'Pride',
     flag: { dark: PRIDE, light: PRIDE },
     alpha: { dark: 0.27, light: 0.1 },
-    series: { dark: PRIDE, light: ['#e5271f', '#d97706', '#a88b00', '#1f9d3f', '#0a6fe0', '#9333ea'] },
+    series: { dark: PRIDE, light: ['#e5271f', '#d47004', '#a88b00', '#1f9d3f', '#0a6fe0', '#9333ea'] },
     accent: '#bf5af2',
   },
   trans: {
     name: 'Trans pride',
     // The white stripe is softened so the blue and pink keep .30; white alone allows only .23.
-    flag: { dark: ['#5bcefa', '#f5a9b8', 'rgba(255,255,255,.75)', '#f5a9b8', '#5bcefa'], light: ['#38bdf8', '#f472b6', '#ffffff', '#f472b6', '#38bdf8'] },
+    flag: { dark: ['#5bcefa', '#f5a9b8', 'rgba(255,255,255,.77)', '#f5a9b8', '#5bcefa'], light: ['#38bdf8', '#f472b6', '#ffffff', '#f472b6', '#38bdf8'] },
     alpha: { dark: 0.3, light: 0.14 },
     series: { dark: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'], light: ['#0284c7', '#ec4899', '#8e8e93', '#ec4899', '#0284c7'] },
     accent: '#5bcefa',
@@ -45,14 +45,15 @@ export function skinKey(S: unknown): string | null {
 
 export function skinAccent(S: unknown): string | null {
   const k = skinKey(S)
-  return k ? SKINS[k].accent : null
+  return k ? (SKINS[k]?.accent ?? null) : null
 }
 
 /** CSS custom properties for the glow and the week dots; a short series list repeats. */
 export function skinVars(key: string, mode: 'dark' | 'light'): Record<string, string> {
-  const s = SKINS[key]
+  const s = Object.hasOwn(SKINS, key) ? SKINS[key] : undefined
+  if (!s) return {}
   const series = s.series[mode]
   const v: Record<string, string> = { '--flag-stops': s.flag[mode].join(','), '--glow-a': String(s.alpha[mode]) }
-  for (let i = 0; i < 7; i++) v[`--series-${i + 1}`] = series[i % series.length]
+  for (let i = 0; i < 7; i++) v[`--series-${i + 1}`] = series[i % series.length] ?? ''
   return v
 }

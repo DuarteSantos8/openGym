@@ -5,15 +5,15 @@ import { SKINS, skinAccent, skinKey, skinVars } from './skins.ts'
 
 // Page, text and card fills as index.css and the spec's "How it looks" draw them.
 const MODES = {
-  dark: { bg: '#000000', label: '#ffffff', label2: 'rgba(235,235,245,.6)', card: 'rgba(36,36,39,.78)', series: '#1c1c1e' },
-  light: { bg: '#f2f2f7', label: '#000000', label2: 'rgba(60,60,67,.75)', card: 'rgba(255,255,255,.7)', series: '#ffffff' },
+  dark: { bg: '#000000', label: '#ffffff', label2: 'rgba(235,235,245,.6)', card: 'rgba(36,36,39,.78)' },
+  light: { bg: '#f2f2f7', label: '#000000', label2: 'rgba(60,60,67,.75)', card: 'rgba(255,255,255,.7)' },
 } as const
 const MODE_KEYS = ['dark', 'light'] as const
 
 // accent.js mixes hex only, so a see-through colour is laid over its backdrop first.
 const flat = (c: string, over: string) => {
   if (c[0] === '#') return c
-  const [r, g, b, a] = c.match(/[\d.]+/g)!.map(Number)
+  const [r = 0, g = 0, b = 0, a = 1] = c.match(/[\d.]+/g)!.map(Number)
   return mix(over, '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), a)
 }
 
@@ -27,7 +27,7 @@ test('skinKey knows only its own keys', () => {
 test('an unknown stored skin survives a sync merge and draws no skin', () => {
   const a = { skin: 'bi', _ts: 200 }, b = { _ts: 100 }
   for (const m of [mergeStates(a, b), mergeStates(b, a)]) {
-    expect(m.skin).toBe('bi')
+    expect(m?.skin).toBe('bi')
     expect(skinKey(m)).toBe(null)
   }
 })
@@ -66,15 +66,20 @@ describe('contrast over the glow', () => {
   }
 })
 
-test('week dots stand out on a card', () => {
-  for (const [key, s] of Object.entries(SKINS)) for (const m of MODE_KEYS)
-    for (const c of s.series[m]) expect(contrast(c, MODES[m].series), `${key} ${m} ${c}`).toBeGreaterThanOrEqual(3)
+// Under a skin the card is see-through and the dots sit in the first card, over the glow.
+test('week dots stand out on a card, plain or over any stripe', () => {
+  for (const [key, s] of Object.entries(SKINS)) for (const m of MODE_KEYS) {
+    const { bg, card } = MODES[m]
+    const cards = [flat(card, bg), ...s.flag[m].map(x => flat(card, mix(bg, flat(x, bg), s.alpha[m])))]
+    for (const c of s.series[m]) for (const cd of cards)
+      expect(contrast(c, cd), `${key} ${m} ${c} on ${cd}`).toBeGreaterThanOrEqual(3)
+  }
 })
 
 test('skinVars gives a gradient, an alpha and seven series colours', () => {
   const v = skinVars('unity', 'dark')
-  expect(v['--flag-stops']).toBe(SKINS.unity.flag.dark.join(','))
-  expect(v['--glow-a']).toBe(String(SKINS.unity.alpha.dark))
+  expect(v['--flag-stops']).toBe('#e31b23,#4a4a4e,#00a651')
+  expect(v['--glow-a']).toBe('0.4')
   expect(Object.keys(v).filter(k => k.startsWith('--series-'))).toHaveLength(7)
   expect(v['--series-3']).toBe(v['--series-1']) // two colours repeat
 })
