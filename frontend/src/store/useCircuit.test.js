@@ -95,6 +95,19 @@ describe('the circuit player\'s clock', () => {
     expect(A.entries[0].sets[0].sec).toBe(20)
   })
 
+  it('a run kept by an older app (no id) gets one when it comes back, for the watches to name', () => {
+    const cfg = { mode: 'intervals', work: 20, rest: 10, rounds: 3 }
+    seed(cfg, [entry('a', 'g', cfg, rows(3), { mode: 'time', sec: 20 })])
+    useCircuit.getState().openAt(0); useCircuit.getState().start()
+    const { id, ...old } = JSON.parse(localStorage.getItem('gym_circuit_v1'))
+    expect(Number.isFinite(id)).toBe(true)
+    useCircuit.setState({ run: null })
+    localStorage.setItem('gym_circuit_v1', JSON.stringify(old))
+    expect(restoreCircuit()).toBe(true)
+    expect(Number.isFinite(useCircuit.getState().run.id)).toBe(true)
+    expect(Number.isFinite(JSON.parse(localStorage.getItem('gym_circuit_v1')).id)).toBe(true)
+  })
+
   it('the Lock Screen and the watch count the circuit\'s rests', () => {
     const cfg = { mode: 'intervals', work: 20, rest: 10, rounds: 2 }
     seed(cfg, [entry('a', 'g', cfg, rows(2), { mode: 'time', sec: 20 })])

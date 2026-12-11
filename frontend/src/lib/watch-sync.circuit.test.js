@@ -9,7 +9,7 @@ import {
   CLOCK_START_MS, _setWatchPluginForTest, _resetWatchSync,
 } from './watch-sync.js'
 import { garminSnapshot } from './garmin-snapshot.js'
-import { startRun, tickRun, skipStep, pauseRun, stationsOf, circuitOf, runStep, stepEndsAt } from './circuit.js'
+import { startRun, tickRun, skipStep, doneStep, pauseRun, stationsOf, circuitOf, runStep, stepEndsAt } from './circuit.js'
 import { supersetUnits, modeOf } from './history.js'
 import { supersetMeta } from './superset-meta.js'
 
@@ -160,20 +160,23 @@ describe('a circuit on the watches', () => {
     let run = tickRun(runFor(S, T), T + 10_000).run
     const act = { skip: vi.fn(), done: vi.fn(), pause: vi.fn(), resume: vi.fn() }
     bindCircuitSource(() => run, act)
-    applyEvents([{ id: 'c1', type: 'circuit', wid: 'w1', act: 'skip', s: 1, at: T + 12_000 }], () => ({ S }), T + 12_000)
+    applyEvents([{ id: 'c1', type: 'circuit', wid: 'w1', act: 'skip', s: 1, run: run.id, at: T + 12_000 }], () => ({ S }), T + 12_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
     // A late one for a step that is over: nothing (it must not skip the next one).
     run = skipStep(run, T + 12_000).run
-    applyEvents([{ id: 'c2', type: 'circuit', wid: 'w1', act: 'skip', s: 1, at: T + 12_500 }], () => ({ S }), T + 13_000)
+    applyEvents([{ id: 'c2', type: 'circuit', wid: 'w1', act: 'skip', s: 1, run: run.id, at: T + 12_500 }], () => ({ S }), T + 13_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
-    applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_000)
+    applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_000)
     expect(act.pause).toHaveBeenCalledTimes(1)
     // Another workout's, or something no player knows: nothing.
-    applyEvents([{ id: 'c4', type: 'circuit', wid: 'w2', act: 'skip', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_000)
-    applyEvents([{ id: 'c5', type: 'circuit', wid: 'w1', act: 'restart', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_000)
+    applyEvents([{ id: 'c4', type: 'circuit', wid: 'w2', act: 'skip', s: 2, run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_000)
+    applyEvents([{ id: 'c5', type: 'circuit', wid: 'w1', act: 'restart', s: 2, run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
+    // One that names no run (it cannot tell this run from one stopped since): nothing.
+    applyEvents([{ id: 'c6', type: 'circuit', wid: 'w1', act: 'pause', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_000)
+    expect(act.pause).toHaveBeenCalledTimes(1)
     // The same event again (the watch had not heard it was applied): applied once.
-    applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_100)
+    applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_100)
     expect(act.pause).toHaveBeenCalledTimes(1)
   })
 
@@ -223,6 +226,21 @@ describe('a circuit on the watches', () => {
     expect(act.skip).not.toHaveBeenCalled()
     // One that names this step is tied to it, whatever its clock says.
     applyEvents([{ id: 'a3', type: 'rest', wid: 'w1', endsAt: null, s: run.i, run: run.id, at: T + 999_000 }], () => ({ S }), T + 112_000)
+    expect(act.skip).toHaveBeenCalledTimes(1)
+  })
+
+  it('Skip on a rest screen during an EMOM minute finished early starts the next one; not before Done', () => {
+    const S = saturday()
+    const st = { idx: 0, id: 'a', mode: 'reps', reps: 10, w: 0, sec: 0, m: 0, base: 0 }
+    let run = tickRun(startRun({ wid: 'w1', sg: 'x', unit: [0], cfg: { mode: 'emom', every: 60, count: 4 }, stations: [st] }, T), T + 10_000).run
+    const act = { skip: vi.fn(), tick: vi.fn() }
+    bindCircuitSource(() => run, act)
+    // still at work: the watch shows no rest, its Skip does nothing
+    applyEvents([{ id: 'e1', type: 'rest', wid: 'w1', endsAt: null, at: T + 15_001, off: 1 }], () => ({ S }), T + 15_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // Done at T + 20 s: the rest of the minute is rest on the watch, and its Skip goes on
+    run = doneStep(run, T + 20_000).run
+    applyEvents([{ id: 'e2', type: 'rest', wid: 'w1', endsAt: null, at: T + 25_001, off: 1 }], () => ({ S }), T + 25_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
   })
 

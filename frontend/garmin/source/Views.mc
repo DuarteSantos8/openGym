@@ -1259,7 +1259,14 @@ class SessionView extends WatchUi.View {
         var top = topY(dc);
         var y0 = Ui.ring(dc, iv[6], iv[7], top + dc.getFontHeight(Graphics.FONT_XTINY) + 2);
         Ui.topLine(dc, top);
-        clockPage(dc, y0, [iv[0], iv[4], iv[3]], [iv[1], Graphics.COLOR_WHITE, Ui.quiet()], iv[2], iv[5]);
+        // (a station without a clock: its reps target is in the exercise line, which then goes
+        // before the round, so it shows where only two lines fit)
+        var c = Core.circuitOf(G.state);
+        if (Core.same(c["k"], "work") && Core.circuitLeft(G.state, c) == null) {
+            clockPage(dc, y0, [iv[0], iv[3], iv[4]], [iv[1], Graphics.COLOR_WHITE, Ui.quiet()], iv[2], iv[5]);
+        } else {
+            clockPage(dc, y0, [iv[0], iv[4], iv[3]], [iv[1], Graphics.COLOR_WHITE, Ui.quiet()], iv[2], iv[5]);
+        }
     }
 
     //! The word, the time left big with the ring (or bar) draining, the exercise and its round, and

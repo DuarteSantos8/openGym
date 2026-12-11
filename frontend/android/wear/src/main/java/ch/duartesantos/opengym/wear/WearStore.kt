@@ -243,6 +243,7 @@ object WearStore {
         }
         val off = clockOff()
         val before = _state.value
+        val restBefore = _rest.value != null
         val after = SessionCore.applySnapshot(before, snap, off)
         val gone = before.workout
         // The phone ended the workout the watch had (finished or discarded there).
@@ -290,6 +291,9 @@ object WearStore {
             RestFollow.Legacy -> legacyRest(snap, after, phoneRest, echo)
         }
         commit(after)
+        // The phone's clock stopped during its rest: the rest's end above looked for a hold to count
+        // in while the clock still ran (autoHoldIfDue holds off then); now it has stopped, look again.
+        if (restBefore && before.workout?.circuit != null && after.workout?.circuit == null && _rest.value == null) autoHoldIfDue()
         // The phone's interval clock: a work over taps the wrist (the rest after it buzzes at its end
         // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
         // (only within the same workout: another workout's clock never buzzes for this one's work)
@@ -819,10 +823,12 @@ object WearStore {
     }
 
     /** Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the phone's clock does it. */
-    fun intervalAct(act: String) {
+    fun intervalAct(act: String, shown: CircuitStep? = null) {
         if (!touchAllowed()) return
         val w = _state.value.workout ?: return
-        val c = Intervals.step(w) ?: return
+        // The step on screen when it was tapped (a newer one may have come in since): the phone
+        // ignores the tap when that step is no longer the one running.
+        val c = shown ?: Intervals.step(w) ?: return
         ackRestOver()
         PhoneLink.send(app, Intervals.act(w.id ?: "", act, c, now(), UUID.randomUUID().toString()))
         if (act == "skip") Haptics.skip(app) else Haptics.tick(app)
@@ -948,7 +954,8 @@ object WearStore {
     private fun checkIdle() {
         val w = _state.value.workout
         if (w == null) { lowerIdle(); return }
-        val busy = _hold.value != null || _rest.value != null
+        // (the phone's interval clock running counts too: a long work step has no rest or hold here)
+        val busy = _hold.value != null || _rest.value != null || Intervals.step(w) != null
         if (!sensorsResting && SensorPlan.idle(w, maxOf(seenAt, activityAt).toDouble(), now().toDouble(), busy)) {
             sensorsResting = true
             WorkoutService.sync(app)

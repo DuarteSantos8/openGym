@@ -961,11 +961,12 @@ function applyEach (events, getState, now = Date.now()) {
         // on meanwhile) does nothing: it never skips the step after the one that was meant.
         // The clock is brought up to now first (a phone asleep has not ticked it): a step that ended
         // meanwhile is over, and the Skip meant for it does not skip the one after. The run's id
-        // (`run`) keeps a Skip for a run stopped since off the next one, whose steps count from 0 again.
+        // (`run`, required) keeps a Skip for a run stopped since off the next one, whose steps count from 0 again.
         circuitAct?.tick?.()
         const run = circuitRun()
         const act = ['skip', 'done', 'pause', 'resume'].includes(ev.act) ? ev.act : null
-        const sameRun = ev.run == null || run?.id == null || Number(ev.run) === run.id
+        // (every run has its id, restored ones too: restoreCircuit; a tap without one is not trusted)
+        const sameRun = ev.run != null && run?.id != null && Number(ev.run) === run.id
         if (act && run && !run.ended && sameRun && (run.wid == null || run.wid === A.id) && (ev.s == null || Number(ev.s) === run.i)) circuitAct?.[act]?.()
       } else if (ev.type === 'circuitStart' && ours) {
         // Start the clock on a watch's ready page: the phone's player starts the group of that
@@ -998,7 +999,8 @@ function applyEach (events, getState, now = Date.now()) {
         const meant = named
           ? (ev.run == null || run?.id == null || Number(ev.run) === run.id) && (ev.s == null || Number(ev.s) === run?.i)
           : off != null && Math.abs(off) <= MAX_OFF_MS && at != null && run?.at != null && at >= run.at
-        if (num(ev.endsAt) == null && step && step.k !== 'work' && run.paused == null && meant) circuitAct?.skip?.()
+        // (an EMOM minute finished early is a rest there, watchRestTimer: its Skip starts the next one)
+        if (num(ev.endsAt) == null && step && (step.k !== 'work' || (step.emom && run.split)) && run.paused == null && meant) circuitAct?.skip?.()
       } else if (ev.type === 'rest' && ours) {
         // +15, −15 or Skip on the watch (`endsAt` the rest's new end, null for Skip): the phone's
         // rest follows when this is newer than its own last change, through the timer's own

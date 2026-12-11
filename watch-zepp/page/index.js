@@ -112,6 +112,8 @@ function lockup (y, size = T.title) {
   add(widget.TEXT, { ...t1, x: tx + openW, w: gymW + u(8), text: 'Gym', color: C.brand })
 }
 
+// The interval screen as drawn: its step, and the name of its exercise (renamed on the phone mid-step).
+const intervalKey = (w, c) => S.stepKey(c) + '|' + ((w && w.entries[c.i] && w.entries[c.i].name) || '')
 // The ready page as drawn: its workout, its exercise (a station swapped for another is another
 // exercise at the same place) and its group. Sync redraws it when the phone changes any of them.
 const readyKey = (w, ei, plan) => {
@@ -206,7 +208,7 @@ Page(
       if (step || !s.workout || s.workout.id !== this.state.clockAskedFor) this.state.clockAsked = null
       if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
         // (an EMOM minute finished early turns to rest on the same step: what is shown decides)
-        if (this.state.screen !== 'interval' || this.shownStep !== S.stepKey(step)) this.go('interval')
+        if (this.state.screen !== 'interval' || this.shownStep !== intervalKey(s.workout, step)) this.go('interval')
         return
       }
       if (!step && this.state.screen === 'interval') return this.go('set')
@@ -601,7 +603,7 @@ Page(
       const w = s.workout
       const c = w && S.circuitStep(w)
       if (!c) return this.go('set')
-      this.shownStep = S.stepKey(c)
+      this.shownStep = intervalKey(w, c)
       this.state.clockAsked = null
       const color = c.paused ? C.quiet : c.k === 'prep' ? C.warm : c.k === 'rest' ? C.blue : C.lime
       const ringW = Math.min(W, H) - u(24)

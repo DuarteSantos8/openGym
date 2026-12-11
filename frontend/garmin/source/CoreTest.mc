@@ -1384,14 +1384,19 @@ module CoreTest {
     }
 
     //! Skip (or Done) of the interval clock waits in the outbox with the step it names, and leaves
-    //! it whole: `act` and `s` come back as they went.
+    //! it whole: `act`, `s` and `run` come back as they went.
     (:test)
     function intervalSkipKeepsItsStep(logger as Test.Logger) as Boolean {
-        var ev = { "id" => "k1", "type" => "circuit", "wid" => "w-1", "at" => 1761742900000l, "act" => "skip", "s" => 4 };
+        var ev = { "id" => "k1", "type" => "circuit", "wid" => "w-1", "at" => 1761742900000l, "act" => "skip", "s" => 4, "run" => 123456789 };
         var back = Core.unpack(Core.pack(ev));
         Test.assert(Core.same(back["type"], "circuit"));
         Test.assert(Core.same(back["act"], "skip"));
         Test.assertEqual(back["s"], 4);
+        Test.assertEqual(back["run"], 123456789);
+        // step 0 (a get ready) is a step too: kept, never taken for a missing one
+        var zero = Core.unpack(Core.pack({ "id" => "k2", "type" => "circuit", "wid" => "w-1", "at" => 1761742900000l, "act" => "skip", "s" => 0, "run" => 7 }));
+        Test.assertEqual(zero["s"], 0);
+        Test.assertEqual(zero["run"], 7);
         Test.assert(Core.same(back["wid"], "w-1"));
         // a rest's change lets go of the rests not sent yet, never of a Skip of the interval clock
         var st = Core.emptyState();

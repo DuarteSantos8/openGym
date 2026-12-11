@@ -763,7 +763,8 @@ module Ivl {
     function act() {
         var c = Core.circuitOf(G.state);
         var w = G.state["w"];
-        if (c == null || G.locked()) {
+        // (paused on the phone: Skip and Done wait for its Resume, as the phone's own buttons do)
+        if (c == null || G.locked() || Core.isTrue(c["paused"])) {
             return;
         }
         Link.send({ "id" => Core.newId(), "type" => "circuit", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),

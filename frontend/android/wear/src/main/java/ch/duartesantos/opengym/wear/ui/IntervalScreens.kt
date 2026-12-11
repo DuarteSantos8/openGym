@@ -104,13 +104,13 @@ fun IntervalView(step: CircuitStep) {
             // The clock's pause, then Done (Intervals.offersDone) and Skip. Always On hides them but keeps their place.
             Row(Modifier.fillMaxWidth().alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 EdgeButton(stringResource(if (paused) R.string.resume else R.string.pause), glyph = if (paused) G.PLAY else G.PAUSE, size = 40.dp, enabled = !dim) {
-                    WearStore.intervalAct(if (paused) "resume" else "pause")
+                    WearStore.intervalAct(if (paused) "resume" else "pause", step)
                 }
                 if (open) PrimaryButton(stringResource(R.string.done), Modifier.weight(1f).height(40.dp), icon = G.CHECK, iconWhenTight = true, enabled = !dim && !paused) {
-                    WearStore.intervalAct("done")
+                    WearStore.intervalAct("done", step)
                 }
                 RowButton(stringResource(R.string.skip), Modifier.weight(1f).height(40.dp), icon = G.NEXT, iconWhenTight = true, enabled = !dim && !paused) {
-                    WearStore.intervalAct("skip")
+                    WearStore.intervalAct("skip", step)
                 }
             }
             if (roomy) {

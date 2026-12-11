@@ -275,9 +275,12 @@ export const useCircuit = create((set, get) => ({
 
 // Back after a reload: the run of this workout picks up where the clock is.
 export function restoreCircuit() {
-  const run = load()
+  const loaded = load()
   const A = S()?.active
-  if (!run || !A || (run.wid != null && A.id !== run.wid)) { if (run) save(null); return false }
+  if (!loaded || !A || (loaded.wid != null && A.id !== loaded.wid)) { if (loaded) save(null); return false }
+  // A run kept by an older app has no id: it gets one, for a watch's taps to name (startRun).
+  const run = Number.isFinite(loaded.id) ? loaded : { ...loaded, id: Math.round(loaded.startedAt || Date.now()) % 1e9 }
+  if (run !== loaded) save(run)
   useCircuit.setState({ run })
   // It ended while the page was gone (the reps of the last station were never asked): keep what was done.
   if (run.ended) { useCircuit.getState().finish(0); return true }
