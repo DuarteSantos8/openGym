@@ -28,7 +28,7 @@ export const EN_OUT = join(ability, 'common', 'en.js')
 export const REGIONS = {
   en: ['en-US'], de: ['de-DE'], fr: ['fr-FR'], es: ['es-ES'], it: ['it-IT'], pt: ['pt-PT'], 'pt-BR': ['pt-BR'], pl: ['pl-PL'],
   hu: ['hu-HU'], tr: ['tr-TR'], ru: ['ru-RU'], uk: ['uk-UA'], ko: ['ko-KR'], sv: ['sv-SE'], zh: ['zh-CN'], 'zh-TW': ['zh-TW', 'zh-HK'],
-  cs: ['cs-CZ'], id: ['id-ID'], lt: ['lt-LT'], da: ['da-DK'], vi: ['vi-VN'],
+  cs: ['cs-CZ'], id: ['id-ID'], lt: ['lt-LT'], da: ['da-DK'], vi: ['vi-VN'], fi: ['fi-FI'],
 }
 
 // the app's language -> [Wear OS values folder, Garmin resources folder (or null)]
@@ -39,7 +39,7 @@ export const LANGS = {
   ar: ['values-ar', 'resources-ara'], hi: ['values-hi', null], bn: ['values-bn', null], th: ['values-th', 'resources-tha'],
   ko: ['values-ko', 'resources-kor'], sv: ['values-sv', 'resources-swe'], zh: ['values-zh', 'resources-zhs'], 'zh-TW': ['values-zh-rTW', 'resources-zht'],
   cs: ['values-cs', 'resources-ces'], id: ['values-id', 'resources-ind'], lt: ['values-lt', 'resources-lit'], da: ['values-da', 'resources-dan'],
-  vi: ['values-vi', 'resources-vie'], fa: ['values-fa', null],
+  vi: ['values-vi', 'resources-vie'], fa: ['values-fa', null], fi: ['values-fi', 'resources-fin'],
 }
 
 // What the screens say, in the order the table keeps them.
@@ -61,7 +61,7 @@ export const KEYS = FROM_WEAR.concat(Object.keys(FROM_APP), FROM_GARMIN, ['menu'
 const MENU = {
   en: 'Menu', de: 'Menü', fr: 'Menu', es: 'Menú', it: 'Menu', pt: 'Menu', 'pt-BR': 'Menu', pl: 'Menu', hu: 'Menü', tr: 'Menü', ru: 'Меню',
   uk: 'Меню', ar: 'القائمة', hi: 'मेन्यू', bn: 'মেনু', th: 'เมนู', ko: '메뉴', sv: 'Meny', zh: '菜单', 'zh-TW': '選單', cs: 'Nabídka',
-  id: 'Menu', lt: 'Meniu', da: 'Menu', vi: 'Menu', fa: 'منو',
+  id: 'Menu', lt: 'Meniu', da: 'Menu', vi: 'Menu', fa: 'منو', fi: 'Valikko',
 }
 // The page's one message when the stored workout cannot be read, and its button.
 const READ_FAILED = {
@@ -77,12 +77,13 @@ const READ_FAILED = {
   zh: '无法读取你的训练。没有任何改动。', 'zh-TW': '無法讀取你的訓練。沒有任何變更。', cs: 'Trénink se nepodařilo přečíst. Nic se nezměnilo.',
   id: 'Latihan tidak bisa dibaca. Tidak ada yang diubah.', lt: 'Nepavyko perskaityti treniruotės. Niekas nepakeista.',
   da: 'Kunne ikke læse træningen. Intet er ændret.', vi: 'Không đọc được buổi tập. Không có gì bị thay đổi.', fa: 'خواندن تمرین ممکن نشد. چیزی تغییر نکرد.',
+  fi: 'Treeniä ei voitu lukea. Mitään ei muutettu.',
 }
 const TRY_AGAIN = {
   en: 'Try again', de: 'Nochmal versuchen', fr: 'Réessayer', es: 'Reintentar', it: 'Riprova', pt: 'Tentar de novo', 'pt-BR': 'Tentar de novo',
   pl: 'Spróbuj ponownie', hu: 'Újra', tr: 'Tekrar dene', ru: 'Повторить', uk: 'Повторити', ar: 'حاول مجددًا', hi: 'फिर कोशिश करें',
   bn: 'আবার চেষ্টা করুন', th: 'ลองอีกครั้ง', ko: '다시 시도', sv: 'Försök igen', zh: '重试', 'zh-TW': '重試', cs: 'Zkusit znovu',
-  id: 'Coba lagi', lt: 'Bandyti dar kartą', da: 'Prøv igen', vi: 'Thử lại', fa: 'تلاش دوباره',
+  id: 'Coba lagi', lt: 'Bandyti dar kartą', da: 'Prøv igen', vi: 'Thử lại', fa: 'تلاش دوباره', fi: 'Yritä uudelleen',
 }
 // The Garmin's "open Settings, then Garmin" with Huawei in its place, where that reads right.
 const OPEN_OWN = {

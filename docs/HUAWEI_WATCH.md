@@ -5,7 +5,7 @@ the family around them), and the phone link for it in the Android app. It is the
 sibling (docs/GARMIN.md): the phone stays the source of truth, the watch follows the workout the
 phone runs, logs sets on it and can start today's routine by itself. Its events are the Garmin's, so
 the phone's page applies a set from a Huawei exactly like one from a Garmin. Its snapshot is the
-Garmin's (`frontend/src/lib/garmin-snapshot.js`): the watch app is cut to the Garmin's level, so it needs no
+Garmin's (`frontend/src/lib/garmin-snapshot.ts`): the watch app is cut to the Garmin's level, so it needs no
 more. Source: `watch-huawei` (the watch app),
 `frontend/android/app/src/hms` (the phone's end), Settings → Watches → Huawei watch (the page).
 
@@ -217,13 +217,13 @@ Compared with the Garmin app, and with Wear OS and the Apple Watch:
 The same protocol as the Garmin (docs/GARMIN.md, docs/WATCH_SYNC.md): `{ "events": [...] }` comes
 back, each event stays on the watch until a snapshot's `acked` names it, and the phone applies each
 event once, by its id, through the workout screen's own actions. The snapshot is the Garmin's
-(`lib/garmin-snapshot.js`, at most 3 KB, a window of the workout), made in JavaScript so Java does not
+(`lib/garmin-snapshot.ts`, at most 3 KB, a window of the workout), made in JavaScript so Java does not
 repeat it.
 
 - **`WatchBridge`**: `status()` says `garmin` for the Garmins alone and `huawei` for a Huawei watch
   with the app, each flag meaning the page makes that watch's snapshot; `sendSnapshot` takes a `garmin`
   and a `huawei` string and each goes to its own watches.
-- The phone names the applied events in `acked` per watch (`unnamed` in `watch-sync.js`), so the
+- The phone names the applied events in `acked` per watch (`unnamed` in `watch-sync.ts`), so the
   Huawei watch's ids are named without waiting for its second send. A review found that ids cut from
   `acked` for size can leave that list without having been named; the watch then sends them again and
   they are named the second time, so a set is delayed and never lost.
@@ -595,7 +595,7 @@ node huawei-strings.mjs           # regenerates common/en.js and i18n/ after the
 
 CI runs `npm test` in `watch-huawei` (job `huawei` in `.github/workflows/test.yml`) when
 `watch-huawei/**` changes or one of the files its tests import or read does: the Garmin snapshot code
-(`garmin-snapshot.js`), `watch-sync.js`, `watch-settings.js`, `daily-form.js` and the Garmin fixture
+(`garmin-snapshot.ts`), `watch-sync.ts`, `watch-settings.js`, `daily-form.js` and the Garmin fixture
 `frontend/garmin/test/snapshot.json`. The filter is in one place, the `huawei:` list of the `changes`
 job. **It leaves out the words on purpose**: the app's locale packs and the Wear OS and Garmin strings
 files do not start it, so a translation pull request never waits on this job. That is how the repo
@@ -611,7 +611,7 @@ taps and the data the HML binds to (and that each view file attaches every core 
 `metrics.test.js` the one Metrics page's numbers; `frames.test.js` and `HuaweiFramesTest` the same
 vectors; `radio.test.js` sending and receiving with a fake client; `store.test.js` saving with a
 torn write; `link.test.js` the whole wire with the phone's real snapshot code and a page that
-applies events as `watch-sync.js` does, over a radio that drops, fails or never answers;
+applies events as `watch-sync.ts` does, over a radio that drops, fails or never answers;
 `page.test.js` the page files run under Node with fake Huawei APIs, the page switches, and the heap
 rule; `strings.test.js` that `en.js` and `i18n/` are what the generator writes now and that every
 language has every word; `size.test.js` the size gate's check; `sim.test.js` the simulator script
@@ -866,7 +866,7 @@ sample code; "not verified" means a blog, a third-party project or a guess.
   ever spoken to it as having the app (`HuaweiLink`: "lean: unsure the SDK answers this for a lite
   watch").
 - **Known gaps from the phone review, not fixed when this was written.** The Huawei watch gets the
-  Garmin snapshot, so its cut order is the Garmin's (`lib/garmin-snapshot.js`); every hello makes the
+  Garmin snapshot, so its cut order is the Garmin's (`lib/garmin-snapshot.ts`); every hello makes the
   page resend to every link; and the page's `build` words are wrong for a Play or GitHub build
   without ids.
 - **Memory and size.** The 48 KB file limit is from Huawei's engine source, the heap size of a real

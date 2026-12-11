@@ -134,7 +134,7 @@ export function garminDoing (active: GarminActiveIn | null | undefined): number 
 }
 
 // A set's load times reps; a per-side set sums its sides (the row's w and r are the heavier weight and both reps).
-const sideVol = x => (num(x?.w) || 0) * (num(x?.r) || 0)
+const sideVol = (x: { w?: unknown; r?: unknown } | null | undefined): number => (num(x?.w) || 0) * (num(x?.r) || 0)
 
 /** Work sets done and in all, and the volume so far, over the whole workout. */
 export function garminTotals (active: GarminActiveIn | null | undefined): { progress: [number, number]; volume: number } {

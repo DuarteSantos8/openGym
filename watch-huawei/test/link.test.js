@@ -1,15 +1,15 @@
-// The wire protocol with both ends in code: the phone's real snapshot (frontend/src/lib/garmin-snapshot.js)
+// The wire protocol with both ends in code: the phone's real snapshot (frontend/src/lib/garmin-snapshot.ts)
 // and a small phone page that applies events the way lib/watch-sync.js does, against this watch's
 // core, over a fake radio that can drop messages, fail, or never call back.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { garminSnapshot, GARMIN_MAX_BYTES } from '../../frontend/src/lib/garmin-snapshot.js'
+import { garminSnapshot, GARMIN_MAX_BYTES } from '../../frontend/src/lib/garmin-snapshot.ts'
 import * as K from '../entry/src/main/js/MainAbility/common/core.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const T0 = Date.UTC(2026, 10, 11, 9, 0, 0)
-const syncSource = readFileSync(new URL('../../frontend/src/lib/watch-sync.js', import.meta.url), 'utf8')
+const syncSource = readFileSync(new URL('../../frontend/src/lib/watch-sync.ts', import.meta.url), 'utf8')
 const fixture = JSON.parse(readFileSync(new URL('../../frontend/garmin/test/snapshot.json', import.meta.url), 'utf8'))
 // GarminMessages.toMonkey: the bridge leaves nulls out
 const strip = v => (Array.isArray(v) ? v.filter(x => x != null).map(strip)

@@ -12,7 +12,7 @@ test('i18n/*.json and common/en.js are what the generator writes now, and nothin
 
 test('the regions are the spec\'s: the main one per language, none for the scripts the font may not draw', () => {
   const names = [].concat(...Object.values(REGIONS)).sort()
-  assert.deepEqual(names, ['cs-CZ', 'da-DK', 'de-DE', 'en-US', 'es-ES', 'fr-FR', 'hu-HU', 'id-ID', 'it-IT', 'ko-KR', 'lt-LT', 'pl-PL', 'pt-BR', 'pt-PT',
+  assert.deepEqual(names, ['cs-CZ', 'da-DK', 'de-DE', 'en-US', 'es-ES', 'fi-FI', 'fr-FR', 'hu-HU', 'id-ID', 'it-IT', 'ko-KR', 'lt-LT', 'pl-PL', 'pt-BR', 'pt-PT',
     'ru-RU', 'sv-SE', 'tr-TR', 'uk-UA', 'vi-VN', 'zh-CN', 'zh-HK', 'zh-TW'])
   assert.deepEqual(readdirSync(I18N).sort(), names.map(n => n + '.json'))
   ;['ar', 'bn', 'fa', 'hi', 'th'].forEach(l => assert.equal(REGIONS[l], undefined, l))
@@ -28,9 +28,9 @@ test('every i18n file has every key, as {strings}, and stays small (the framewor
 })
 
 test('every language the app has is in, with every key, none empty', async () => {
-  // Japanese is an app language, but the Wear OS watch (where these words come from) and the Garmin
-  // have no Japanese yet, so the watch shows English for it. When values-ja appears, add 'ja' to LANGS.
-  const noWear = ['ja']
+  // Catalan, Hebrew and Japanese are app languages, but the Wear OS watch (where these words come from) and the
+  // Garmin have none of them yet, so the watch shows English for them. When values-<lang> appears, add it to LANGS.
+  const noWear = ['ca', 'he', 'ja']
   noWear.forEach(l => assert.equal(existsSync(new URL('../../frontend/android/wear/src/main/res/values-' + l + '/strings.xml', import.meta.url)), false, l + ' now has Wear OS words: add it'))
   const packs = readdirSync(new URL('../../frontend/src/locales/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(l => noWear.indexOf(l) < 0)
   const rows = await build()
