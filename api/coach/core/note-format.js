@@ -57,7 +57,7 @@ function findCloser(s, i, m, link) {
   const one = m.length === 1;
   for (let j = i + m.length; j + m.length <= s.length; j++) {
     if (!s.startsWith(m, j)) {
-      const l = link && link(j, m);
+      const l = link && (s[j] === '[' || s[j] === 'h' || s[j] === 'H') && link(j, m);
       if (l) j = l.end - 1;
       continue;
     }
@@ -82,7 +82,6 @@ function inline(s, links = true) {
   const out = [];
   const memo = new Map();
   const link = links ? (j, m) => {
-    if (s[j] !== '[' && s[j] !== 'h' && s[j] !== 'H') return null; // a link can only start here
     const k = j + (m || '') + '|';
     if (!memo.has(k)) memo.set(k, linkAt(s, j, m));
     return memo.get(k);
@@ -90,7 +89,7 @@ function inline(s, links = true) {
   let buf = '';
   let i = 0;
   while (i < s.length) {
-    const l = link && link(i);
+    const l = link && (s[i] === '[' || s[i] === 'h' || s[i] === 'H') && link(i);
     const kids = l && (l.text === undefined ? [s.slice(i, l.end)] : inline(l.text, false));
     if (kids && !misleading(kids, l.href)) {
       if (buf) out.push(buf);
