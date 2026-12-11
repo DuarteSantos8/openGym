@@ -67,6 +67,11 @@ describe('the circuit player\'s clock', () => {
     vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 61_000)
     useCircuit.getState().tick()
     expect(useCircuit.getState().ask).toEqual({ m: 1 })
+    // Start the clock from a watch meanwhile: the score is asked first, nothing starts or is lost.
+    const ran = useCircuit.getState().run
+    expect(useCircuit.getState().startAt(0)).toBe(false)
+    expect(useCircuit.getState().run).toBe(ran)
+    expect(useCircuit.getState().ask).toEqual({ m: 1 })
     useCircuit.getState().finish(3)
     const A = useStore.getState().S.active
     expect(A.circuits[0]).toMatchObject({ rounds: 1, extra: 5 + 3 })

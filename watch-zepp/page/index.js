@@ -146,6 +146,7 @@ Page(
       discardArmed: false,
       crownAcc: 0,
       clockAsked: null,  // when Start the clock was pressed, until the phone's clock runs
+      clockAskedFor: null,  // and for which workout: another one never inherits it
     },
 
     onInit () {
@@ -202,7 +203,7 @@ Page(
       }
       // The phone's interval clock runs: its interval screen, redrawn when the step changes.
       const step = s.workout && S.circuitStep(s.workout)
-      if (step) this.state.clockAsked = null
+      if (step || !s.workout || s.workout.id !== this.state.clockAskedFor) this.state.clockAsked = null
       if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
         // (an EMOM minute finished early turns to rest on the same step: what is shown decides)
         if (this.state.screen !== 'interval' || this.shownStep !== S.stepKey(step)) this.go('interval')
@@ -622,7 +623,8 @@ Page(
       const tickStep = () => {
         const left = S.stepLeft(c, Date.now())
         try {
-          big.setProperty(prop.TEXT, left == null ? '' : clock(Math.ceil(left)))
+          // (an open station: its reps target, as the phone's player has it, where the time would be)
+          big.setProperty(prop.TEXT, left != null ? clock(Math.ceil(left)) : c.k === 'work' && c.reps > 0 ? '× ' + c.reps : '')
           if (left != null && c.total > 0) arc.setProperty(prop.MORE, { start_angle: -90, end_angle: -90 + Math.round(360 * Math.max(0, Math.min(1, left / c.total))) })
         } catch (err) { /* redrawn */ }
         // Over here: a work's end buzzes, and the phone is asked for the next step now, not at the next look.
@@ -652,8 +654,8 @@ Page(
       const s = this.store.state
       this.shownReady = readyKey(s.workout, ei, plan)
       const now = Date.now()
-      const waiting = S.clockWaiting(this.state.clockAsked, now)
-      const starting = S.clockStarting(this.state.clockAsked, now)
+      const waiting = S.clockWaiting(this.asked(), now)
+      const starting = S.clockStarting(this.asked(), now)
       if (s.settings.show.hr && this.hrNow) this.hrText = label(this.hrNow + ' bpm', cy - u(205), { size: T.label, color: C.red, h: u(30) })
       label(plan.title, cy - u(172), { size: T.label, color: C.lime, h: u(34) })
       const name = label(e.name, cy - u(138), { size: T.title, color: C.text, h: u(84), wrap: true })
@@ -670,17 +672,24 @@ Page(
       if (starting) {
         this.tickTm = setInterval(() => {
           const n = Date.now()
-          if (S.clockWaiting(this.state.clockAsked, n) !== waiting || !S.clockStarting(this.state.clockAsked, n)) this.go('set')
+          if (S.clockWaiting(this.asked(), n) !== waiting || !S.clockStarting(this.asked(), n)) this.go('set')
         }, 1000)
       }
+    },
+
+    // Start the clock pressed for the workout running now (one asked for a workout replaced since is not).
+    asked () {
+      const w = this.store.state.workout
+      return w && w.id === this.state.clockAskedFor ? this.state.clockAsked : null
     },
 
     startClock () {
       const s = this.store.state
       const [ei] = this.current()
       const now = Date.now()
-      if (!S.readyClock(s, ei) || S.clockStarting(this.state.clockAsked, now)) return
+      if (!S.readyClock(s, ei) || S.clockStarting(this.asked(), now)) return
       this.state.clockAsked = now
+      this.state.clockAskedFor = s.workout.id
       buzz(VIBRATOR_SCENE_SHORT_STRONG)
       this.commit(s, S.clockStartEvent(s.workout, ei, { at: now, id: S.makeId('ev', now) }))
       this.go('set')

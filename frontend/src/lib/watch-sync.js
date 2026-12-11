@@ -158,7 +158,9 @@ export function watchCircuit (run = circuitRun(), A = null, now = Date.now()) {
  */
 export function watchClocks (A) {
   const entries = Array.isArray(A?.entries) ? A.entries : []
-  if (!entries.length) return []
+  // A saved workout being edited, or a past one being logged, is no session to run a clock in
+  // (the phone does not open its player by itself there either, nor run rests).
+  if (!entries.length || A.editingWorkoutId || A.backfill) return []
   const out = []
   for (const unit of supersetUnits(entries)) {
     const cfg = circuitOf(entries, unit, { onTarget: true })

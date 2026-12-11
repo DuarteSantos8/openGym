@@ -57,7 +57,7 @@ const STEP_KINDS = ['prep', 'work', 'rest']
 function circuitOf (v) {
   if (!v || typeof v !== 'object' || !STEP_KINDS.includes(v.k) || !Number.isInteger(v.s) || !Number.isInteger(v.i)) return null
   const c = { s: v.s, k: v.k, i: v.i, r: Math.max(1, Math.floor(num(v.r) || 1)) }
-  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left', 'run']) if (num(v[f]) != null) c[f] = num(v[f])
+  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left', 'run', 'reps']) if (num(v[f]) != null) c[f] = num(v[f])
   if (['intervals', 'emom', 'amrap', 'circuit'].includes(v.mode)) c.mode = v.mode
   if (v.last === true) c.last = true
   if (v.paused === true) c.paused = true
@@ -447,7 +447,7 @@ export function circuitEvent (w, act, c, { at, id }) {
 }
 
 /** What the interval screen shows of a step: drawn again when this changes, not for every look. */
-export const stepKey = c => [c.s, c.run, c.k, !!c.paused, c.i, c.r, c.n, c.side, c.endsAt, c.left, c.rest, c.last].join('|')
+export const stepKey = c => [c.s, c.run, c.k, !!c.paused, c.i, c.r, c.n, c.side, c.endsAt, c.left, c.rest, c.last, c.reps].join('|')
 
 /** Start the clock on the ready page, for exercise `ei` (the phone starts the group it is in). */
 export function clockStartEvent (w, ei, { at, id }) {

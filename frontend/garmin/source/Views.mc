@@ -1235,12 +1235,20 @@ class SessionView extends WatchUi.View {
             Ui.t(paused ? Rez.Strings.paused : (work ? Rez.Strings.work : (rest ? Rez.Strings.rest : Rez.Strings.get_ready))),
             col,
             left == null ? "" : Ui.clock(left),
-            e == null ? "" : Core.strOf(e["name"]),
+            ivName(e, c, work && left == null),
             round,
             Ui.t(Core.same(Core.circuitAct(s, c), "done") ? Rez.Strings.done : Rez.Strings.skip),
             left == null || total == null || total <= 0 || left > total ? 1.0 : left / total,
             col,
         ];
+    }
+
+    //! The exercise's name; an open station's with its reps target first ("12 × Burpees", as the
+    //! phone's player has it): the big slot's number fonts have no "×", and no time goes there.
+    function ivName(e, c, open) {
+        var name = e == null ? "" : Core.strOf(e["name"]);
+        var reps = Core.toI(c["reps"], 0);
+        return open && reps > 0 ? reps.toString() + " × " + name : name;
     }
 
     //! The Instinct Crossover: the bar, the word and the round above the hands (the exercise too

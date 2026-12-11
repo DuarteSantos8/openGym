@@ -282,4 +282,8 @@ test('the interval screen names its run, offers Done where the phone ends work w
   // an EMOM minute finished early: the same step turns to rest, and the screen shows it
   assert.notEqual(C.stepKey(c), C.stepKey({ ...c, k: 'rest' }))
   assert.equal(C.stepKey(c), C.stepKey({ ...c }))
+  // a reps station's target comes along, and a change of it on the phone redraws
+  const open = C.parseSnapshot({ ...snap, active: { ...snap.active, circuit: { s: 2, run: 4242, k: 'work', mode: 'circuit', i: 0, r: 1, sec: 0, reps: 12 } } }).active.circuit
+  assert.equal(open.reps, 12)
+  assert.notEqual(C.stepKey(open), C.stepKey({ ...open, reps: 13 }))
 })

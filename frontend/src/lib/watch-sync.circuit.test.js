@@ -270,6 +270,9 @@ describe('a circuit on the watches', () => {
     expect(watchClocks(S.active)).toEqual([
       { at: [bike], mode: 'intervals', title: 'Intervals', plan: '0:15 on, 1:10 off × 5', time: '6:05 on the clock' },
     ])
+    // A saved workout being edited, or a past one logged: no clock to start from the wrist.
+    expect(watchClocks({ ...S.active, editingWorkoutId: 'old' })).toEqual([])
+    expect(watchClocks({ ...S.active, backfill: true })).toEqual([])
     const snap = buildSnapshot(S)
     expect(snap.active.clocks).toEqual(watchClocks(S.active))
     expect(snap.active.clocks.some(c => c.at.includes(sq))).toBe(false)

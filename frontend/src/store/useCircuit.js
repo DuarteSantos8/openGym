@@ -132,6 +132,9 @@ export const useCircuit = create((set, get) => ({
    */
   startAt(idx) {
     if (!circuitUnitAt(S()?.active, idx)) return false
+    // The run before still waits for its score (the reps of the station the cap caught you in):
+    // that is asked on the phone first, never thrown away by a tap on the watch.
+    if (get().ask) return false
     set({ pending: { idx }, open: true, ask: null, result: null })
     get().start()
     return true
@@ -298,7 +301,8 @@ export function wireCircuit() {
     resume: () => useCircuit.getState().resume(),
     start: idx => useCircuit.getState().startAt(idx),
   })
-  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
+  // (with the +/- on the player: a reps station's target goes to the watches, active.circuit.reps)
+  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}|${JSON.stringify(r.adj || {})}` : '')
   useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) circuitChanged() })
   useStore.subscribe((s, prev) => {
     const run = useCircuit.getState().run
