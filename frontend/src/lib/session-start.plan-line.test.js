@@ -9,6 +9,8 @@ import { planLineTarget } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { exLine } from './history.js'
 import { isWarmupRow } from './workout-model.js'
+import { planPrintHTML } from './plan-share.js'
+import { PLACEHOLDER_PICTURE } from './print-pictures.js'
 
 const SQUAT = '0043' // barbell squat, 2.5 kg step
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -114,5 +116,41 @@ describe('a routine\'s exercise line shows the weight you are working at now', (
     const r = routineOf(st, 'A')
     const broken = { ...st, workouts: null }
     expect(planLineTarget(broken, r.ex[0], r)).toBe(r.ex[0])
+  })
+})
+
+// Plan → a routine → Print / Save as PDF, and the whole plan's printout: the same line as the
+// screen, so the sheet taken to the gym reads the weight Start loads (planPrintHTML).
+describe('the printed plan reads the weight you are working at now', () => {
+  const text = html => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  const trainedSquat = () => {
+    const st = state([{ id: 'A', name: 'Legs', ex: [{ id: SQUAT, sets: 3, reps: 5, weight: 70 }] }], { week: { 1: ['A'] } })
+    train(st, 'A')
+    train(st, 'A')
+    train(st, 'A')
+    return st
+  }
+
+  it('one routine, as a list', () => {
+    const st = trainedSquat()
+    const w = opensAt(st, 'A')
+    expect(w).toBeGreaterThan(70)
+    const body = text(planPrintHTML(st, '', { routineId: 'A' }))
+    expect(body).toContain(`3 × 5 · ${w} kg`)
+    expect(body).not.toContain('3 × 5 · 70 kg')
+  })
+
+  it('the whole plan, and the grid with pictures', () => {
+    const st = trainedSquat()
+    const w = opensAt(st, 'A')
+    expect(text(planPrintHTML(st, ''))).toContain(`3 × 5 · ${w} kg`)
+    const grid = planPrintHTML(st, '', { routineId: 'A', pictures: { [SQUAT]: PLACEHOLDER_PICTURE } })
+    expect(grid).toContain('class="gc"')
+    expect(text(grid)).toContain(`3 × 5 · ${w} kg`)
+  })
+
+  it('a routine with nothing logged prints as it did', () => {
+    const st = state([{ id: 'A', name: 'Legs', ex: [{ id: SQUAT, sets: 3, reps: 5, weight: 70 }] }])
+    expect(text(planPrintHTML(st, '', { routineId: 'A' }))).toContain('3 × 5 · 70 kg')
   })
 })
