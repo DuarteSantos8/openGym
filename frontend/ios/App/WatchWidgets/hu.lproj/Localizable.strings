@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Úgy tűnik, elhagytad a termet";
 "Keep going" = "Folytatom";
 "Finish now" = "Befejezés most";
+"Workout" = "Edzés";
 "Back" = "Vissza";
 "Saved" = "Elmentve";
 "Hours" = "Órák";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "Az iPhone a közelben van";
 "No set for %lld min. Still at it?" = "%lld perce nincs sorozat. Még edzel?";
 "A skipped set is still waiting." = "Egy kihagyott sorozat még vár.";
+"Double tap now" = "Most dupla koppintás";
+"Today’s workout" = "A mai edzés";
+"Workout action" = "Edzésművelet";
+"Pause workout" = "Edzés szüneteltetése";
+"Resume workout" = "Edzés folytatása";
 "Active\nkcal" = "Aktív\nkcal";
 "Metrics" = "Mérések";
 "Zones" = "Zónák";

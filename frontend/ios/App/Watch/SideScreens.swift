@@ -379,7 +379,7 @@ struct EffortPage: View {
         GeometryReader { _ in VStack(alignment: .leading, spacing: 4) {
             if let kind = store.effortKind, !rows.isEmpty {
                 // The latest few: a page that scrolls would fight the Crown, which pages the stack.
-                ForEach(rows.suffix(type.isAccessibilitySize ? 2 : 4), id: \.id) { r in
+                ForEach(rows.suffix(type.isAccessibilitySize ? 2 : 4), id: \.rowId) { r in
                     let color = Effort.color(kind, r.value)
                     HStack(spacing: 6) {
                         Text(verbatim: r.name)
@@ -514,9 +514,11 @@ struct IdlePrompt: View {
                         .padding(.top, 4)
                     Button { store.keepGoing() } label: { Text("Keep going").frame(maxWidth: .infinity) }
                         .buttonStyle(RowButtonStyle())
+                        .doubleTapTarget(.keepGoing)
                 } else {
                     Button { store.keepGoing() } label: { Text("Keep going") }
                         .buttonStyle(PrimaryButtonStyle())
+                        .doubleTapTarget(.keepGoing)
                         .padding(.top, 4)
                     Button {
                         store.keepGoing()

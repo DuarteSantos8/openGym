@@ -19,6 +19,7 @@ const LANGS = {
   ru: 'ru', uk: 'uk', ar: 'ar', hi: 'hi', bn: 'bn', th: 'th', ko: 'ko', zh: 'zh-Hans', 'zh-TW': 'zh-Hant',
   cs: 'cs', fa: 'fa', id: 'id', lt: 'lt', sv: 'sv', vi: 'vi',
   da: 'da',
+  fi: 'fi',
 }
 
 // The watch's key (what the Swift source says) → the app's key, for words the app already has.
@@ -70,6 +71,8 @@ const FROM_APP = {
   'Looks like you left the gym': 'Looks like you left the gym',
   'Keep going': 'Keep going',
   'Finish now': 'Finish now',
+  // The Action Button's workout (ActionButton.swift).
+  'Workout': 'Workout',
   // watch-apple: the rest's ‹ (VoiceOver), the phone's word.
   'Back': 'Back',
   // The summary's medal (#1309): the status beside the clock, the time's unit, the records' legend.
@@ -288,6 +291,46 @@ const OWN = {
   'A skipped set is still waiting.': {
     de: 'Ein übersprungener Satz wartet noch.', fr: 'Une série passée attend encore.', es: 'Una serie saltada aún te espera.', it: 'Una serie saltata ti aspetta ancora.', 'pt-PT': 'Uma série saltada ainda está à espera.', 'pt-BR': 'Uma série pulada ainda está esperando.', pl: 'Pominięta seria wciąż czeka.', hu: 'Egy kihagyott sorozat még vár.', tr: 'Atlanan bir set hâlâ bekliyor.', ru: 'Пропущенный подход ещё ждёт.', uk: 'Пропущений підхід ще чекає.', ar: 'مجموعة متخطاة ما زالت تنتظر.', hi: 'छोड़ा गया एक सेट अभी बाकी है।', bn: 'বাদ দেওয়া একটি সেট এখনো বাকি।', th: 'ยังมีเซ็ตที่ข้ามไว้รออยู่', ko: '건너뛴 세트가 아직 남아 있어요.', 'zh-Hans': '还有一组跳过的在等你。', 'zh-Hant': '還有一組跳過的在等你。', cs: 'Přeskočená série pořád čeká.', fa: 'یک ست ردشده هنوز منتظر است.', id: 'Satu set yang dilewati masih menunggu.', lt: 'Praleista serija vis dar laukia.', sv: 'Ett överhoppat set väntar fortfarande.', vi: 'Vẫn còn một hiệp đã bỏ qua đang chờ.',
   },
+  // Double Tap and the Action Button (Watch/GestureViews.swift, ActionButton.swift).
+  'Double tap now': {
+    da: 'Dobbelttryk nu',
+    de: 'Jetzt doppeltippen', fr: 'Touche deux fois maintenant', es: 'Haz doble toque ahora', it: 'Fai doppio tocco ora',
+    'pt-PT': 'Faz toque duplo agora', 'pt-BR': 'Faça um toque duplo agora', pl: 'Zrób teraz podwójne stuknięcie', hu: 'Most dupla koppintás',
+    tr: 'Şimdi çift dokun', ru: 'Сделайте двойное касание', uk: 'Зроби подвійний дотик', ar: 'انقر مرتين الآن', hi: 'अब डबल टैप करें',
+    bn: 'এখন ডাবল ট্যাপ করুন', th: 'แตะสองครั้งเลย', ko: '지금 더블 탭 하세요', 'zh-Hans': '现在轻点两下', 'zh-Hant': '現在點兩下', cs: 'Teď klepni dvakrát',
+    fa: 'حالا دو بار ضربه بزنید', id: 'Ketuk dua kali sekarang', lt: 'Dabar bakstelėkite du kartus', sv: 'Dubbeltryck nu', vi: 'Chạm đúp ngay',
+  },
+  'Today’s workout': {
+    da: 'Dagens træning',
+    de: 'Heutiges Training', fr: 'Séance du jour', es: 'Entreno de hoy', it: 'Allenamento di oggi', 'pt-PT': 'Treino de hoje',
+    'pt-BR': 'Treino de hoje', pl: 'Dzisiejszy trening', hu: 'A mai edzés', tr: 'Bugünün antrenmanı', ru: 'Тренировка на сегодня',
+    uk: 'Тренування на сьогодні', ar: 'تمرين اليوم', hi: 'आज का वर्कआउट', bn: 'আজকের ওয়ার্কআউট', th: 'การฝึกวันนี้', ko: '오늘의 운동', 'zh-Hans': '今日训练',
+    'zh-Hant': '今日訓練', cs: 'Dnešní trénink', fa: 'تمرین امروز', id: 'Latihan hari ini', lt: 'Šiandienos treniruotė', sv: 'Dagens pass',
+    vi: 'Buổi tập hôm nay',
+  },
+  'Workout action': {
+    da: 'Træningshandling',
+    de: 'Training-Aktion', fr: 'Action de séance', es: 'Acción del entreno', it: 'Azione dell’allenamento', 'pt-PT': 'Ação do treino',
+    'pt-BR': 'Ação do treino', pl: 'Akcja treningu', hu: 'Edzésművelet', tr: 'Antrenman eylemi', ru: 'Действие тренировки', uk: 'Дія тренування',
+    ar: 'إجراء التمرين', hi: 'वर्कआउट कार्रवाई', bn: 'ওয়ার্কআউট অ্যাকশন', th: 'การทำงานระหว่างฝึก', ko: '운동 동작', 'zh-Hans': '训练操作', 'zh-Hant': '訓練動作',
+    cs: 'Akce tréninku', fa: 'اقدام تمرین', id: 'Aksi latihan', lt: 'Treniruotės veiksmas', sv: 'Passåtgärd', vi: 'Thao tác buổi tập',
+  },
+  'Pause workout': {
+    da: 'Sæt træning på pause',
+    de: 'Training pausieren', fr: 'Mettre la séance en pause', es: 'Pausar entreno', it: 'Metti in pausa l’allenamento', 'pt-PT': 'Pausar treino',
+    'pt-BR': 'Pausar treino', pl: 'Wstrzymaj trening', hu: 'Edzés szüneteltetése', tr: 'Antrenmanı duraklat', ru: 'Приостановить тренировку',
+    uk: 'Призупинити тренування', ar: 'إيقاف التمرين مؤقتًا', hi: 'वर्कआउट रोकें', bn: 'ওয়ার্কআউট বিরতি দিন', th: 'หยุดการฝึกชั่วคราว',
+    ko: '운동 일시 정지', 'zh-Hans': '暂停训练', 'zh-Hant': '暫停訓練', cs: 'Pozastavit trénink', fa: 'توقف موقت تمرین', id: 'Jeda latihan',
+    lt: 'Pristabdyti treniruotę', sv: 'Pausa passet', vi: 'Tạm dừng buổi tập',
+  },
+  'Resume workout': {
+    da: 'Genoptag træning',
+    de: 'Training fortsetzen', fr: 'Reprendre la séance', es: 'Reanudar entreno', it: 'Riprendi l’allenamento', 'pt-PT': 'Retomar treino',
+    'pt-BR': 'Retomar treino', pl: 'Wznów trening', hu: 'Edzés folytatása', tr: 'Antrenmana devam et', ru: 'Продолжить тренировку',
+    uk: 'Продовжити тренування', ar: 'استئناف التمرين', hi: 'वर्कआउट फिर शुरू करें', bn: 'ওয়ার্কআউট আবার শুরু করুন', th: 'ฝึกต่อ', ko: '운동 다시 시작',
+    'zh-Hans': '继续训练', 'zh-Hant': '繼續訓練', cs: 'Pokračovat v tréninku', fa: 'ادامهٔ تمرین', id: 'Lanjutkan latihan', lt: 'Tęsti treniruotę',
+    sv: 'Återuppta passet', vi: 'Tiếp tục buổi tập',
+  },
   // The summary's calories, as two small lines beside the number (Apple's "ACTIVE / CAL").
   'Active\nkcal': {
     de: 'Aktive\nkcal', fr: 'Kcal\nactives', es: 'Kcal\nactivas', it: 'Kcal\nattive', 'pt-PT': 'Kcal\nativas', 'pt-BR': 'Kcal\nativas', pl: 'Aktywne\nkcal', hu: 'Aktív\nkcal', tr: 'Aktif\nkcal', ru: 'Активные\nккал', uk: 'Активні\nккал', ar: 'سعرات\nنشطة', hi: 'सक्रिय\nkcal', bn: 'সক্রিয়\nkcal', th: 'แคลอรี\nที่ใช้งาน', ko: '활동\nkcal', 'zh-Hans': '活动\n千卡', 'zh-Hant': '活動\n大卡',
@@ -376,10 +419,18 @@ OWN['Archived routines stay on your iPhone.'] = {"ar":"تبقى الروتينا
 
 // Danish (#1039): the watch's own lines.
 OWN['Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.'].da = 'Slå Apple Sundhed til på din iPhone, så bliver openGym på skærmen under pauser og hold.'
+// Finnish for the lines 1.4.6 added.
+for (const [k, v] of Object.entries({"%@, set %lld/%lld": "%@, sarja %lld/%lld", "Phone away": "Puhelin poissa", "iPhone in reach": "iPhone lähellä", "On iPhone": "iPhonessa", "Archived routines stay on your iPhone.": "Arkistoidut ohjelmat jäävät iPhoneesi."})) OWN[k].fi = v
 for (const [k, v] of Object.entries({"No workout running": "Ingen træning i gang", "Not synced yet": "Ikke synkroniseret endnu", "Open openGym on your iPhone once and your routines show up here.": "Åbn openGym på din iPhone én gang, så dukker dine rutiner op her.", "Start one on your iPhone and it shows up here.": "Start en på din iPhone, så dukker den op her.", "All sets done": "Alle sæt klaret", "measuring": "måler …", "%@, set %lld": "%@, sæt %lld", "Calories": "Kalorier", "Heart rate": "Puls", "Hold": "Hold", "Stop": "Stop", "Start hold": "Start hold", "Workout saved": "Træning gemt", "Ended on your iPhone": "Afsluttet på din iPhone", "Log this one on your iPhone.": "Log den her på din iPhone.", "All done?": "Færdig?", "Lock": "Lås", "Skip this set?": "Spring dette sæt over?", "Turn the Digital Crown to change it.": "Drej på Digital Crown for at ændre det.", "%lld avg · %lld max": "snit %lld · maks %lld", "Set %lld of %lld": "Sæt %lld af %lld", "%lld of %lld sets": "%lld af %lld sæt", "Tap to change it.": "Tryk for at ændre det.", "Added weight": "Ekstra vægt", "Your rest, your next set, or today's workout.": "Din pause, dit næste sæt eller dagens træning.", "Opens openGym.": "Åbner openGym.", "Hold to finish": "Hold inde for at afslutte", "iPhone out of reach": "iPhone uden for rækkevidde", "No set for %lld min. Still at it?": "Intet sæt i %lld min. Er du stadig i gang?", "A skipped set is still waiting.": "Et sprunget sæt venter stadig.", "avg": "gns.", "No effort rated yet": "Ingen anstrengelse vurderet endnu", "max": "maks.", "min": "min.", "No sets yet": "Ingen sæt endnu", "+%lld more": "+%lld mere", "%@ sets": "%@ sæt"})) OWN[k].da = v
 for (const [k, v] of Object.entries({ 'Phone away': 'iPhone væk', 'iPhone in reach': 'iPhone inden for rækkevidde' })) OWN[k].da = v
 for (const [k, v] of Object.entries({"NSHealthShareUsageDescription": "openGym viser din puls under træningen og ved hvert sæt og bruger din fødselsdato til pulszonerne.", "NSHealthUpdateUsageDescription": "openGym gemmer dine træninger i Apple Sundhed, hvis du slår det til."})) PLIST[k].da = v
 
+// Finnish: the lines only this watch says (translated with Gemini, reviewed by a native speaker).
+for (const [k, v] of Object.entries({"No workout running":"Ei treeniä käynnissä","Not synced yet":"Ei vielä synkronoitu","Open openGym on your iPhone once and your routines show up here.":"Avaa openGym kerran iPhonella, niin ohjelmasi näkyvät täällä.","Start one on your iPhone and it shows up here.":"Aloita treeni iPhonella, niin se näkyy täällä.","All sets done":"Kaikki sarjat tehty","measuring":"mitataan","%@, set %lld":"%@, sarja %lld","Calories":"Kalorit","Heart rate":"Syke","Hold":"Pidä","Stop":"Pysäytä","Start hold":"Aloita pito","Workout saved":"Treeni tallennettu","Ended on your iPhone":"Lopetettu iPhonella","Log this one on your iPhone.":"Kirjaa tämä iPhonella.","All done?":"Kaikki valmista?","Lock":"Lukitse","Skip this set?":"Ohitetaanko tämä sarja?","Turn the Digital Crown to change it.":"Muuta kääntämällä Digital Crownia.","%lld avg · %lld max":"ka. %lld · max %lld","Set %lld of %lld":"Sarja %lld / %lld","%lld of %lld sets":"%lld / %lld sarjaa","Tap to change it.":"Muuta napauttamalla.","Added weight":"Lisäpaino","Your rest, your next set, or today's workout.":"Taukosi, seuraava sarja tai päivän treeni.","Opens openGym.":"Avaa openGymin.","Hold to finish":"Lopeta pitämällä","iPhone out of reach":"iPhone liian kaukana","No set for %lld min. Still at it?":"Ei sarjaa %lld min. Vieläkö jatkat?","A skipped set is still waiting.":"Ohitettu sarja odottaa vielä.","Active\nkcal":"Aktiiv.\nkcal","Metrics":"Mittarit","Zones":"Alueet","avg":"ka.","No effort rated yet":"Rasitusta ei vielä arvioitu","max":"max","min":"min","Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.":"Ota Apple Terveys käyttöön iPhonella, niin openGym pysyy näytöllä taukojen ja pitojen ajan.","No sets yet":"Ei vielä sarjoja","+%lld more":"+%lld lisää","%@ sets":"%@ sarjaa"})) OWN[k].fi = v
+for (const [k, v] of Object.entries({"NSHealthShareUsageDescription":"openGym näyttää sykkeesi treenin aikana ja sarjojen vieressä sekä määrittää sykealueesi syntymäaikasi avulla.","NSHealthUpdateUsageDescription":"openGym tallentaa treenisi Apple Terveyteen, kun otat sen käyttöön."})) PLIST[k].fi = v
+
+// Finnish for the Double Tap and Action Button lines.
+for (const [k, v] of Object.entries({ 'Double tap now': 'Napauta nyt kahdesti', 'Today’s workout': 'Päivän treeni', 'Workout action': 'Treenin toiminto', 'Pause workout': 'Keskeytä treeni', 'Resume workout': 'Jatka treeniä' })) OWN[k].fi = v
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
 let problems = 0
 for (const [pack, lproj] of Object.entries(LANGS)) {

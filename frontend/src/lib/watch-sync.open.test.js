@@ -10,7 +10,7 @@ vi.mock('./health-sync.js', () => ({
   onHealthChange: cb => { health.listeners.add(cb); return () => health.listeners.delete(cb) },
 }))
 
-import { shouldOpenOnWatch, startWatchSync, applyEvents, bindWatchAppActions, _setWatchPluginForTest, _resetWatchSync, OPEN_ON_WATCH_WINDOW_MS } from './watch-sync.js'
+import { shouldOpenOnWatch, startWatchSync, applyEvents, bindWatchAppActions, _setWatchPluginForTest, _resetWatchSync, OPEN_ON_WATCH_WINDOW_MS } from './watch-sync.ts'
 import { WATCH_DEFAULTS, writeWatchPrefs } from './watch-settings.js'
 
 const now = 1_800_000_000_000

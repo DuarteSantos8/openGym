@@ -1,25 +1,35 @@
-import { describe, expect, it } from 'vitest'
-import { cameraConstraints, portraitScreen } from './camera-capture.js'
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { frameToBlob } from './camera-capture.js'
 
-/* #1315: the progress-photo camera asked for a 1920 x 1920 frame and got a square. */
-describe('cameraConstraints', () => {
-  it('asks for a 16:9 frame the way the phone is held, never a square', () => {
-    const up = cameraConstraints('user', { portrait: true }).video
-    expect([up.width.ideal, up.height.ideal]).toEqual([1080, 1920])
-    const side = cameraConstraints('environment', { portrait: false }).video
-    expect([side.width.ideal, side.height.ideal]).toEqual([1920, 1080])
-    for (const v of [up, side]) expect(v.width.ideal).not.toBe(v.height.ideal)
+/* The frame of the camera as a picture (#951). happy-dom has no canvas, so a stand-in records what
+   is drawn on it. */
+const video = (w, h) => ({ videoWidth: w, videoHeight: h })
+const fakeCanvas = () => {
+  const calls = []
+  const ctx = { translate: (...a) => calls.push(['translate', ...a]), scale: (...a) => calls.push(['scale', ...a]), drawImage: (...a) => calls.push(['drawImage', ...a.slice(1)]) }
+  const canvas = { width: 0, height: 0, getContext: () => ctx, toBlob: (cb, type, q) => cb(Object.assign(new Blob(['x']), { asked: [type, q] })) }
+  vi.spyOn(document, 'createElement').mockImplementation(tag => (tag === 'canvas' ? canvas : document.createElement.wrappedMethod?.(tag)))
+  return { canvas, calls }
+}
+afterEach(() => vi.restoreAllMocks())
+
+describe('frameToBlob', () => {
+  it('draws the frame as it is, as a JPEG, at most 1600 px on its long side', async () => {
+    const { canvas, calls } = fakeCanvas()
+    const blob = await frameToBlob(video(4032, 3024))
+    expect([canvas.width, canvas.height]).toEqual([1600, 1200])
+    expect(calls).toEqual([['drawImage', 0, 0, 1600, 1200]])
+    expect(blob.asked).toEqual(['image/jpeg', 0.92])
   })
-  it('only as an ideal, so a camera without that mode still opens', () => {
-    const c = cameraConstraints('user', { portrait: true })
-    expect(c.audio).toBe(false)
-    expect(Object.keys(c.video.width)).toEqual(['ideal'])
-    expect(c.video.facingMode).toEqual({ ideal: 'user' })
-    expect(cameraConstraints('environment').video.facingMode).toEqual({ ideal: 'environment' })
+  it('flips it left to right first when the preview was mirrored', async () => {
+    const { calls } = fakeCanvas()
+    await frameToBlob(video(1280, 720), { mirror: true })
+    expect(calls).toEqual([['translate', 1280, 0], ['scale', -1, 1], ['drawImage', 0, 0, 1280, 720]])
   })
-  it('reads the screen: taller than wide is upright, unknown counts as upright', () => {
-    expect(portraitScreen({ innerWidth: 390, innerHeight: 844 })).toBe(true)
-    expect(portraitScreen({ innerWidth: 1280, innerHeight: 720 })).toBe(false)
-    expect(portraitScreen({})).toBe(true)
+  it('makes nothing of a camera that has no frame yet', async () => {
+    fakeCanvas()
+    expect(await frameToBlob(video(0, 0))).toBeNull()
+    expect(await frameToBlob(null)).toBeNull()
   })
 })

@@ -14,7 +14,7 @@
 //
 // In Arabic and Persian the inserted name is its own isolated run (lib/bidi.js), so a Latin
 // exercise name or "80 kg" does not turn the words around it; elsewhere it goes in untouched.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 
 /** A name as it goes into a template's placeholder: isolated in a right-to-left language. */

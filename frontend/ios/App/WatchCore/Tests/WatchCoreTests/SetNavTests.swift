@@ -18,11 +18,28 @@ final class SetNavTests: XCTestCase {
                       sets: [row(40, 10, warmup: true), row(60, 8), row(62.5, 8), row(62.5, 8)])
         XCTAssertEqual(SetNav.place(e, 0).n, 1)
         XCTAssertEqual(SetNav.place(e, 0).of, 1)
+        XCTAssertEqual(SetNav.place(e, 1).n, 1)
+        XCTAssertEqual(SetNav.place(e, 1).of, 3)
         XCTAssertEqual(SetNav.place(e, 2).n, 2)
         XCTAssertEqual(SetNav.place(e, 2).of, 3)
         XCTAssertEqual(SetNav.step(e, from: 0, by: -1), nil)
         XCTAssertEqual(SetNav.step(e, from: 0, by: 1), 1)
         XCTAssertEqual(SetNav.step(e, from: 3, by: 1), nil)
+    }
+
+    func testInASupersetTheArrowsCrossToThePartner() {
+        func ex(_ id: String, _ done: Bool, group: String?) -> Entry {
+            var e = Entry(id: id, name: id, mode: "reps", restSec: nil, last: nil, sets: (0..<3).map { _ in row(20, 10, done: done, at: 1) })
+            e.group = group
+            return e
+        }
+        let a = ex("a", true, group: "g"), b = ex("b", false, group: "g"), solo = ex("s", false, group: nil)
+        XCTAssertEqual(SetNav.cross([a, b], from: SetRef(entry: 1, set: 0), by: -1), SetRef(entry: 0, set: 2))
+        XCTAssertEqual(SetNav.cross([a, b], from: SetRef(entry: 0, set: 2), by: 1), SetRef(entry: 1, set: 0))
+        XCTAssertEqual(SetNav.cross([a, b], from: SetRef(entry: 0, set: 0), by: -1), nil, "the group's first set")
+        XCTAssertEqual(SetNav.cross([a, b], from: SetRef(entry: 1, set: 2), by: 1), nil, "the group's last set")
+        XCTAssertEqual(SetNav.cross([a, solo], from: SetRef(entry: 1, set: 0), by: -1), nil, "no superset, no crossing")
+        XCTAssertEqual(SetNav.cross([a, b], from: SetRef(entry: 0, set: 0), by: 1), SetRef(entry: 0, set: 1), "inside the exercise nothing changes")
     }
 
     func testAFixIsTheSameSetDoneAgainLaterWithoutHeartRate() throws {
@@ -42,6 +59,17 @@ final class SetNavTests: XCTestCase {
         XCTAssertEqual(s.workout?.entries[0].sets[0].done, true)
         XCTAssertEqual(s.pending[SessionCore.rowKey(sid: nil, entry: 0, exId: "b", set: 0)]?.id, "fix1", "kept until the phone has it")
         XCTAssertNil(event["restEnd"], "a fix starts no rest and moves none")
+    }
+
+    func testTheLastSetOfAWorkoutTakesAnEffortWithNoRestAfterIt() throws {
+        let e = Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row(60, 8, done: true, at: 5000)])
+        let (s, ev) = SetFix.correct(state(e), entry: 0, set: 0, side: nil, to: .init(w: 60, r: 8, sec: nil),
+                                     effort: Effort.Rating(kind: "rir", value: 2), now: 6000, id: "last")
+        let event = try XCTUnwrap(ev)
+        XCTAssertEqual(event["rir"] as? Double, 2)
+        XCTAssertNil(event["rpe"])
+        XCTAssertNil(event["restEnd"], "rating the last set starts no rest")
+        XCTAssertEqual(s.pending[SessionCore.rowKey(sid: nil, entry: 0, exId: "b", set: 0)]?.id, "last")
     }
 
     func testOnlyALoggedSetCanBeFixedAndNeverCardio() {
@@ -116,5 +144,20 @@ final class SetNavTests: XCTestCase {
         XCTAssertEqual(Array(hold.prefix(3)), [1, 5, 10]); XCTAssertTrue(hold.contains(45)); XCTAssertFalse(hold.contains(46))
         XCTAssertEqual(CrownWheel.choices(step: 1, range: 0...200, current: 201).last, 201, "a synced 201 opens on 201, not on 0")
         XCTAssertEqual(CrownWheel.choices(step: 1e-6, range: 0...700, current: 60), [60], "a bogus phone step builds no giant wheel")
+    }
+
+    func testActiveNumbersUsesTheSideUpOnPerSideSets() {
+        let plain = row(60, 8)
+        XCTAssertEqual(plain.activeNumbers.w, 60)
+        XCTAssertEqual(plain.activeNumbers.r, 8)
+
+        var split = row(20, 16)
+        split.sides = Sides(L: SideRow(w: 20, r: 8, done: false), R: SideRow(w: 18, r: 7, done: false))
+        XCTAssertEqual(split.activeNumbers.w, 20)
+        XCTAssertEqual(split.activeNumbers.r, 8)
+
+        split.sides?.L.done = true
+        XCTAssertEqual(split.activeNumbers.w, 18)
+        XCTAssertEqual(split.activeNumbers.r, 7)
     }
 }

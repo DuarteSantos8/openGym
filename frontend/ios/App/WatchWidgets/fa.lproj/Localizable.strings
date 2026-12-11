@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "به نظر می‌رسد باشگاه را ترک کرده‌ای";
 "Keep going" = "ادامه بده";
 "Finish now" = "الان تمام کن";
+"Workout" = "تمرین";
 "Back" = "برگشت";
 "Saved" = "ذخیره شد";
 "Hours" = "ساعت";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone در دسترس است";
 "No set for %lld min. Still at it?" = "%lld دقیقه است که ستی ثبت نشده. هنوز تمرین می‌کنید؟";
 "A skipped set is still waiting." = "یک ست ردشده هنوز منتظر است.";
+"Double tap now" = "حالا دو بار ضربه بزنید";
+"Today’s workout" = "تمرین امروز";
+"Workout action" = "اقدام تمرین";
+"Pause workout" = "توقف موقت تمرین";
+"Resume workout" = "ادامهٔ تمرین";
 "Active\nkcal" = "کالری\nفعال";
 "Metrics" = "معیارها";
 "Zones" = "ناحیه‌ها";

@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Hình như bạn đã rời phòng tập";
 "Keep going" = "Tiếp tục";
 "Finish now" = "Kết thúc ngay";
+"Workout" = "Buổi tập";
 "Back" = "Quay lại";
 "Saved" = "Đã lưu";
 "Hours" = "Giờ";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone trong tầm kết nối";
 "No set for %lld min. Still at it?" = "Đã %lld phút không có hiệp nào. Bạn còn tập không?";
 "A skipped set is still waiting." = "Vẫn còn một hiệp đã bỏ qua đang chờ.";
+"Double tap now" = "Chạm đúp ngay";
+"Today’s workout" = "Buổi tập hôm nay";
+"Workout action" = "Thao tác buổi tập";
+"Pause workout" = "Tạm dừng buổi tập";
+"Resume workout" = "Tiếp tục buổi tập";
 "Active\nkcal" = "Kcal\nhoạt động";
 "Metrics" = "Chỉ số";
 "Zones" = "Vùng";

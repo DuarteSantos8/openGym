@@ -8,11 +8,11 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({ health: { on: false }, link: { paired: true, installed: true } }))
 vi.mock('../lib/health-sync.js', () => ({ loadHealth: async () => mocks.health, onHealthChange: () => () => {}, initHealthSync: () => {} }))
-vi.mock('../lib/watch-sync.js', () => ({ watchStatus: async () => mocks.link }))
+vi.mock('../lib/watch-sync.ts', () => ({ watchStatus: async () => mocks.link }))
 
 import WatchSettingsPage from './WatchSettings.jsx'
 import { useStore } from '../store/useStore.js'
-import { readWatchPrefs, writeWatchStatus, watchLinkState, noteRoutinesSent } from '../lib/watch-settings.js'
+import { readWatchPrefs, writeWatchPrefs, writeWatchStatus, watchLinkState, noteRoutinesSent } from '../lib/watch-settings.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let where = null
@@ -157,6 +157,16 @@ describe('Settings → Apple Watch', () => {
       expect(pill(el)).toBe('connected')
       await act(async () => { document.body.replaceChildren() })
     } finally { vi.useRealTimers() }
+  })
+
+  it('shows what Double Tap and the Action Button do, and opens the Gestures page on the row’s tab', async () => {
+    writeWatchPrefs({ actionButton: 'skipRest' })
+    const el = await mount()
+    expect(row(el, 'Double Tap').querySelector('.lrow-v').textContent).toBe('Skip rest')
+    expect(row(el, 'Action Button').querySelector('.lrow-v').textContent).toBe('Skip rest')
+    await act(async () => { row(el, 'Action Button').click() })
+    expect(where.pathname).toBe('/settings/watch-gestures')
+    expect(where.state).toEqual({ input: 'actionButton' })
   })
 
   it('watchLinkState: the link still starting is not "no watch"', () => {

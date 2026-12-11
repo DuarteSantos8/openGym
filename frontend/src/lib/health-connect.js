@@ -6,13 +6,13 @@
 // carries a client id of its own (a workout's id, a weigh-in's day), so writing it again replaces
 // it instead of adding a second one, and anything openGym wrote can be found and removed again.
 import { workoutText } from './workout-text.js'
-import { modeForEntry, hasCompletedWork } from './workout-model.js'
-import { isoOf, weightDecimals } from './format.js'
+import { modeForEntry, hasCompletedWork } from './workout-model.ts'
+import { isoOf, weightDecimals } from './format.ts'
 import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
-import { getVersion } from './i18n-core.js'
+import { getVersion } from './i18n-core.ts'
 
 const LB_PER_KG = 2.2046226218
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).

@@ -9,7 +9,8 @@ import WatchKit
  * The set page is where the workout happens: the set up next, the rest after it, a hold while it
  * runs. Swipe right for the Overview: every exercise with its sets, a tap jumps there, and Finish
  * is a hold at its bottom, so a workout never ends on a stray tap. After the last set the Overview
- * comes up by itself. With the wrist down the screen goes back to the set page.
+ * comes up by itself, unless that set can still be rated: then it waits on the done panel. With
+ * the wrist down the screen goes back to the set page.
  */
 enum SessionTab: Hashable {
     case overview, set, metrics, music
@@ -180,22 +181,33 @@ struct LivePage: View {
 struct AllDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
-        VStack(spacing: 8) {
+        let rate = store.canRateLast
+        VStack(spacing: rate ? 4 : 8) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 40))
+                .font(.system(size: rate ? 28 : 40))
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text("All sets done")
                 .font(.system(.headline, design: .rounded))
                 .multilineTextAlignment(.center)
-            Button { store.tab = .overview } label: {
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            // No rest follows the last set, so its effort is rated here, with the rest's own chips.
+            if rate {
+                EffortChips(label: true, tall: false).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
+            }
+            Button { if store.touchAllowed { store.tab = .overview } } label: {
                 Label { Text("Finish workout") } icon: { Image(systemName: "flag.checkered") }
             }
             .buttonStyle(PrimaryButtonStyle())
+            .doubleTapTarget(.goToOverview)
         }
         .padding(.horizontal, 6)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
@@ -268,6 +280,7 @@ struct OverviewPage: View {
             Button("Discard workout", role: .destructive) { store.discard() }
             Button("Cancel", role: .cancel) {}
         }
+        .gestureOverlay(confirmDiscard)
     }
 
     private func isLastOfGroup(_ w: ActiveWorkout, _ i: Int) -> Bool {

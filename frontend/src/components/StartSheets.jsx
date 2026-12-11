@@ -5,17 +5,20 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
-import { setLabel } from '../lib/history.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
+import { setLabel } from '../lib/history.ts'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
+import { activitySheet } from './ActivitySheet.jsx'
+import { recoverySheet } from './RecoverySheet.jsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
@@ -56,7 +59,9 @@ function askLeftovers(left, ids) {
 // Which workout to start, straight from the Start button (a long press, or every tap with
 // Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
-// none), and a freestyle session last. One tap starts it, or opens its preview.
+// none), and a freestyle session last. One tap starts it, or opens its preview. Under it, a run
+// or a sauna for today (#1545): the day sheet's two rows, here too because a rotation shows no
+// week strip on Home to open that sheet from.
 function StartPicker({ close }) {
   const st = useStore(s => s.S)
   const today = todayISO()
@@ -98,6 +103,12 @@ function StartPicker({ close }) {
     <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startFlow([]) }} />
     </div>
+    <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
+      <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"
+        onClick={() => { close(); activitySheet({ day: today }) }} />
+      <Row icon="sparkles" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
+        onClick={() => { close(); recoverySheet({ day: today }) }} />
+    </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
@@ -122,7 +133,8 @@ function Preview({ ids, close }) {
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
-  const start = () => { close(); startFlow(built.routineIds) }
+  // A workout may have begun while the preview was open (the watch, another start): never replace it.
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>

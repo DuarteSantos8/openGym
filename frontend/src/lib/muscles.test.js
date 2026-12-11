@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { EXIDX, EXDB, smOf } from './exercises.js'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.js'
+import { EXIDX, EXDB, smOf } from './exercises.ts'
+import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
   loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
   musclesOf, muscleWeightsOf, rankOf
-} from './muscles.js'
+} from './muscles.ts'
 
 describe('multi-muscle exercise metadata', () => {
   it('normalizes legacy primary/secondary fields and removes duplicate groups', () => {
@@ -394,7 +394,7 @@ describe('remembered catalogue muscles', () => {
 describe('one-sided sets in the muscle count (2026-11-24)', () => {
   const side = (l, r) => ({ w: 10, r: 16, done: l && r, sides: { L: { w: 10, r: 8, done: l }, R: { w: 10, r: 8, done: r } } })
   it('both sides: one set; one side: half a set; none: nothing', async () => {
-    const { loadOfWorkouts, sessionLoad } = await import('./muscles.js')
+    const { loadOfWorkouts, sessionLoad } = await import('./muscles.ts')
     const w = { d: '2026-11-24', entries: [{ id: '0294', sets: [side(true, true), side(true, false), side(false, false)] }] }
     const load = loadOfWorkouts([w])
     expect(load.biceps).toBeCloseTo(1.5)

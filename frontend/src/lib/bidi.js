@@ -7,7 +7,7 @@
 // Strings carry the Unicode isolates (LRI/FSI … PDI), which the DOM, a canvas and a pasted text
 // all honour; React can use <Bidi> for the same as a <bdi>. In a left-to-right language every
 // helper here returns its input untouched, so nothing changes for anyone else.
-import { getLang, baseLang, RTL_LANGS } from './i18n-core.js'
+import { getLang, baseLang, RTL_LANGS } from './i18n-core.ts'
 
 export const LRI = '⁦'
 export const RLI = '⁧'

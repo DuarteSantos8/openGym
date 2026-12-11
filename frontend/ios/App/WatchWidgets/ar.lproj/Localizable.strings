@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "يبدو أنك غادرت النادي";
 "Keep going" = "استمر";
 "Finish now" = "إنهاء الآن";
+"Workout" = "التمرين";
 "Back" = "رجوع";
 "Saved" = "تم الحفظ";
 "Hours" = "الساعات";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone ضمن النطاق";
 "No set for %lld min. Still at it?" = "لا مجموعة منذ %lld دقيقة. ما زلت تتمرن؟";
 "A skipped set is still waiting." = "مجموعة متخطاة ما زالت تنتظر.";
+"Double tap now" = "انقر مرتين الآن";
+"Today’s workout" = "تمرين اليوم";
+"Workout action" = "إجراء التمرين";
+"Pause workout" = "إيقاف التمرين مؤقتًا";
+"Resume workout" = "استئناف التمرين";
 "Active\nkcal" = "سعرات\nنشطة";
 "Metrics" = "المقاييس";
 "Zones" = "المناطق";

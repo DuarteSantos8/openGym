@@ -528,6 +528,10 @@ h4.sec{
 .fold-h:active{transform:scale(var(--press-scale-card))}
 .fold-h .icn{color:var(--label-3);flex:none}
 .fold.open .fold-h{margin-bottom:6px}
+/* Open over a card, the line is that card's header: one rounded shape, square where the two meet,
+   as a .card-head inside its .card (#1831). Content that is no card keeps the line apart. */
+.fold.open:has(>.fold-b>.card:first-child) .fold-h{margin-bottom:0;border-end-start-radius:0;border-end-end-radius:0}
+.fold.open>.fold-b>.card:first-child{border-start-start-radius:0;border-start-end-radius:0}
 .fold-b>:last-child{margin-bottom:0}
 .fold-b[hidden]{display:none}
 .arr{display:contents}
@@ -999,9 +1003,9 @@ h4.sec{
    rows before that). So a strip never scrolls vertically (overflow-y:hidden), keeps its sideways
    overscroll to itself, and leaves both pan axes to the browser: a sideways swipe scrolls the
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
-.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
+.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row,.gw-car{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+:is(.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
@@ -1072,8 +1076,11 @@ body.chips-dragging *{cursor:inherit}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
-.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .bw-src{font-size:var(--fs-caption2);color:var(--pink)}
+.bw-src.mute{color:inherit}
+/* where a weigh-in came from and how long ago (#1647): one muted line under its date */
+.bw-src-line{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-caption2);color:var(--label-2)}
 .bw-day{padding:10px 2px 2px}
 .measure-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
 .measure-field{min-width:0}
@@ -1084,6 +1091,14 @@ body.chips-dragging *{cursor:inherit}
 .measure-select{margin-bottom:10px;background:var(--surface-2)}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
+/* Body measurements on Home (components/MeasurementsCard.jsx): two tiles a row, each a name, its
+   last reading and a line of how it went. The tiles let a tap through to the card's own button. */
+.measure-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.measure-home-tile{pointer-events:none;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.measure-home-name{font-size:var(--fs-caption);color:var(--label-2);overflow-wrap:anywhere}
+.measure-home-val{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.measure-home-val span{font-size:var(--fs-footnote);font-weight:400;color:var(--label-2);letter-spacing:0}
+.measure-home-spark{margin-top:6px}
 /* Body composition from the health hub (components/HealthBodyCard.jsx): two tiles a row. */
 .hc-body{margin-top:12px}
 .hc-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:10px}
@@ -1662,11 +1677,18 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wrow-media .icn{font-size:var(--fs-footnote)}
 /* The progress-photo gallery (#949): two add buttons, a line on top, the photo-days chart and one
    grid cut into months, each photo with its date on it. */
-.pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
 .pp-actions .btn{min-width:0}
-.pp-actions .pp-wide{grid-column:1 / -1}
-/* Picking photos to compare: the row stays under the top edge (and the status bar) while the grid scrolls (#1315). */
-.pp-stick{position:sticky;top:var(--sat);z-index:20;margin-inline:calc(-1 * var(--pad));padding:8px var(--pad);background:var(--bg)}
+.pp-actions .pp-wide{grid-column:1/-1}
+/* While picking photos to compare, Confirm and Cancel stay pinned under the top edge, at the offsets
+   of the pinned workout header (.whdr.stick). The strip above them, under the status bar, is covered
+   by .pp-cap, a fixed block of its own (a shadow painted up from the buttons was not drawn on iOS
+   Safari): the photos scrolling by read as under it. */
+.pp-actions.stick{
+  position:sticky;top:calc(var(--sat) + var(--conn) + 8px);z-index:20;
+  margin:0 calc(-1 * var(--pad)) 16px;padding:8px var(--pad);background:var(--bg);
+}
+.pp-cap{position:fixed;inset-inline:0;top:0;height:calc(var(--sat) + var(--conn) + 8px);background:var(--bg);z-index:19;pointer-events:none}
 .pp-nudge{display:flex;align-items:center;gap:8px;margin:0 2px 14px;font-size:var(--fs-footnote);color:var(--label-2);line-height:var(--lh-small)}
 .pp-nudge .icn{flex:none;color:var(--acc-ink)}
 .pp-nudge.done{color:var(--label)}
@@ -1707,39 +1729,41 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-slider .pp-img{object-fit:cover}
 .pcmp-slider .pp-pill{bottom:12px;font-size:var(--fs-caption)}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-.pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;justify-content:center}
+.pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pcmp-foot .seg{width:min(100%,320px)}
-/* The camera (#951): the frame shown whole, the earlier photo laid exactly over it. */
-.pc-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
-.pc-video,.pc-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-.pc-video.mirror{transform:scaleX(-1)}
-.pc-ghost{position:absolute;object-fit:cover;pointer-events:none;-webkit-user-select:none;user-select:none;transition:opacity var(--fast) linear}
-.pc-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:var(--fs-footnote)}
-.pc-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
-.pc-msg>.icn{font-size:2.125rem;opacity:.6}
-.pc-msg p{margin:0;max-width:30ch;line-height:var(--lh-small);color:rgba(255,255,255,.85)}
-.pc-controls{flex:none;padding:10px 16px 14px;display:flex;flex-direction:column;gap:10px}
-.pc-review{flex-direction:row}
-.pc-review .btn{flex:1}
-.pc-dark{color:#fff;background:rgba(255,255,255,.12)}
-.pc-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
-.pc-side{justify-self:start;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:8px 12px;
-  background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:var(--fs-footnote);cursor:pointer}
-.pc-side.on{background:#fff;color:#000}
-.pc-side:disabled{opacity:.4;cursor:default}
-.pc-spacer{visibility:hidden}
-.pc-shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000;
-  cursor:pointer;transition:transform var(--fast) var(--ease)}
-.pc-shutter:active{transform:scale(var(--press-scale-sm))}
-.pc-shutter:disabled{opacity:.4;cursor:default}
-.pc-opacity{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.8)}
-.pc-opacity input{flex:1;accent-color:#fff}
-.pc-picks{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;overscroll-behavior-x:contain}
-.pc-picks::-webkit-scrollbar{display:none}
-.pc-pick{flex:none;width:52px;height:68px;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;background:#1c1c1e;cursor:pointer;color:#fff;font:inherit;font-size:var(--fs-caption)}
-.pc-pick .thumb{width:100%;height:100%;object-fit:cover;border-radius:0;display:block}
-.pc-pick.on{border-color:#fff}
-@media (prefers-reduced-motion: reduce){.pp-flash{animation:none;outline:3px solid var(--acc)}.pp-tile,.pc-shutter{transition:none}}
+/* The progress-photo camera: the live view with the earlier photo over it (components/PhotoCamera.jsx). */
+.pp-cam-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;container-type:size}
+/* The frame has the shape of the video frame (--r, width over height), as large as fits the stage: the
+   video, the overlay and the picture taken all fill it, so the overlay has the proportions of the photo
+   that is kept. Without container units the frame takes the width and the shape sets the height. */
+.pp-cam-frame{position:relative;aspect-ratio:var(--r,.75);width:min(100cqw,calc(100cqh * var(--r,.75)))}
+/* Without container units (Safari before 16) the frame takes the stage's height and the shape sets the
+   width, held to the stage's width. */
+@supports not (width:1cqw){.pp-cam-frame{width:auto;height:100%;max-width:100%}}
+.pp-cam-frame video,.pp-cam-overlay,.pp-cam-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-select:none;user-select:none;pointer-events:none}
+.pp-cam-error{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;line-height:1.45;color:rgba(255,255,255,.8)}
+.pp-cam-controls{position:relative;flex:none;padding:10px 16px calc(14px + var(--sab))}
+.pp-cam-op{display:flex;align-items:center;gap:12px;font-size:13px;margin:0 0 10px}
+.pp-cam-op input{flex:1;min-width:0;accent-color:var(--acc)}
+.pp-cam-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.pp-cam-row .btn{justify-self:start;max-width:100%;white-space:nowrap}
+.pp-cam-actions{position:absolute;inset:10px 16px calc(14px + var(--sab));display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:center}
+.pp-shutter{width:68px;height:68px;border-radius:99px;border:4px solid #fff;padding:4px;background:none;display:flex}
+.pp-shutter span{flex:1;border-radius:99px;background:#fff}
+.pp-shutter:active span{transform:scale(.9)}
+.pp-shutter:disabled{opacity:.4}
+.pp-shutter.timing span{background:var(--red);transform:scale(.55)}
+.pp-cam-timer{justify-self:end;display:inline-flex;align-items:center;gap:4px;min-width:44px;height:44px;padding:0 10px;justify-content:center;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:var(--fs-footnote);font-weight:600;font-variant-numeric:tabular-nums}
+.pp-cam-timer.on{background:var(--acc);color:var(--on-acc,#000)}
+.pp-cam-timer:disabled{opacity:.4}
+.pp-cam-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(40cqw,160px);font-weight:700;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.6);pointer-events:none;font-variant-numeric:tabular-nums}
+.pp-cam-choose{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+.pp-cam-choose::-webkit-scrollbar{display:none}
+.pp-cam-none,.pp-cam-pick{position:relative;flex:none;width:64px;aspect-ratio:3/4;border:0;padding:0;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13px}
+.pp-cam-pick .thumb{width:100%;height:100%;border-radius:0;display:block;object-fit:cover}
+.pp-cam-date{position:absolute;inset-inline-start:3px;bottom:3px;padding:1px 5px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:600;line-height:1.3;pointer-events:none}
+.pp-cam-none.on,.pp-cam-pick.on{outline:2px solid var(--acc);outline-offset:-2px}
+@media (prefers-reduced-motion: reduce){.pp-flash{animation:none;outline:3px solid var(--acc)}.pp-tile{transition:none}}
 .mviewer{
   position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;
   padding:var(--sat) 0 var(--sab);animation:pop-fade .2s var(--ease);
@@ -2573,14 +2597,17 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* --------------------------------------------------------------- charts -- */
 .chart{width:100%;overflow:hidden}
 .chart svg{display:block;width:100%;height:auto}
-.chart-i{position:relative;touch-action:pan-y}
+/* Scrubbing a chart on touch must not trigger text selection or the iOS callout on the
+   tooltip or axis labels. */
+.chart-i{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* left/top are written by LineChart after measuring the label, so it can never be
    pushed under the `.chart` clip at either edge — hence no offset here. */
 .ctip{
   position:absolute;left:0;top:0;background:var(--surface-raised);
   border-radius:8px;padding:4px 10px;font-size:var(--fs-caption);font-weight:500;white-space:nowrap;
   max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;
-  pointer-events:none;box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 6px 18px -4px rgba(0,0,0,.4);
+  pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 6px 18px -4px rgba(0,0,0,.4);
 }
 
 /* --- activity heatmap --- */
@@ -2626,6 +2653,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   box-shadow:0 10px 30px rgba(0,0,0,.30),0 0 0 .5px var(--sep);background:var(--surface-2)}
 .sharew-stage.is-sticker .sharew-canvas{width:100%;max-height:40vh;object-fit:contain;
   background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
+/* Full workout (#1698): a tall picture, read by scrolling the preview rather than shrunk to a sliver. */
+.sharew-stage.is-full{display:block;max-height:52vh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px}
+.sharew-stage.is-full .sharew-canvas{width:100%;max-height:none}
 .sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
 .sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
 .sharew-tpl{margin-bottom:10px}
@@ -3148,6 +3178,15 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
 .exnote.gym-pin{color:var(--teal-ink)}
 .wk-gym-pin{margin:0 2px 10px}
+/* a routine's note at the top of its workout (#1742): name, then three lines, the rest a tap away */
+.wk-rnote{display:block;width:100%;box-sizing:border-box;border:0;text-align:start;font:inherit;font-size:var(--fs-subhead);color:var(--label-2);white-space:normal}
+button.wk-rnote{cursor:pointer}
+.wk-rnote-h{display:flex;align-items:center;gap:6px;margin-bottom:3px;color:var(--label);font-weight:600}
+.wk-rnote-h .icn{flex:none;font-size:var(--fs-footnote);color:var(--label-2)}
+.wk-rnote-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-rnote-b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.wk-rnote-b.open{display:block;overflow:visible}
+.routine-note{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;resize:vertical;line-height:1.4}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
 .rec-i{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.rec-i{background:var(--surface-3)}}
@@ -3439,6 +3478,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
+.today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--green) 16%,transparent)}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:rgba(48,209,88,.16)}}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
@@ -4073,6 +4114,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Exercise progress: what to chart as one inset group, the caption, a day a row. */
 .card .ex-pick{background:var(--surface-2);margin-bottom:10px}
 .ex-pick .lrow-stack-value .lrow-v{white-space:normal;overflow-wrap:break-word}
+/* the key lifts as chips under the picker (lib/key-lifts.ts), the strip running to the card's edge */
+.chips.key-lifts{margin:-4px -4px 6px}
 .ex-cap{margin-top:8px;line-height:var(--lh-small)}
 .ex-cap b{font-weight:600}
 .ex-note{margin-top:4px;line-height:var(--lh-small)}
@@ -4631,10 +4674,17 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .bandrow-main{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;min-width:0}
 .bandrow-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .bandedit{flex-basis:100%;display:grid;gap:10px;padding:4px 0 12px}
-.bandswatches{display:flex;flex-wrap:wrap;gap:10px}
-.bandswatch{width:32px;height:32px;border-radius:50%;background:var(--band);box-shadow:inset 0 0 0 1px var(--sep);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--label) 18%,transparent);transition:transform var(--fast) var(--ease)}
+/* Three rows (light, middle, dark), one column per hue; the swatches share the row's width. */
+.bandswatches{display:grid;grid-template-columns:repeat(9,minmax(0,36px));gap:8px 6px}
+.bandswatch{width:100%;max-width:36px;height:auto;aspect-ratio:1;border-radius:50%;background:var(--band);box-shadow:inset 0 0 0 1px var(--sep);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--label) 18%,transparent);transition:transform var(--fast) var(--ease)}
 .bandswatch:active{transform:scale(var(--press-scale))}
 .bandswatch.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--band)}
+.bandcustom{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--label)}
+.bandcustom .bandcustom-sw{width:32px;flex:none}
+.bandcustom.on .bandcustom-sw{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--band)}
+/* the real input covers the row, invisible, so a tap anywhere on it opens the system picker */
+.bandcustom-in{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.bandcustom:focus-within .bandcustom-sw{outline:2px solid var(--acc);outline-offset:3px}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.chip.band.on-band{background:var(--surface-3)}}
 /* ------------------------------------------------- the live widget (v1.4.5) -- */
 /* Settings > Workout > Live widget (components/LiveWidgetSettings.jsx) and its previews
@@ -4830,6 +4880,169 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .brand-lockup-gym{color:#a3e635}
 :root[data-theme="light"] .brand-lockup-open{color:#12151b}
 
+/* ===== Settings → Apple Watch → Gestures (views/WatchGestures.jsx, components/GestureWatch.jsx) =====
+   The watch is drawn at rest (the system's or the app's Reduce Motion: one still frame, the target
+   lit, a Before / After switch). Only with motion allowed does it loop, in opacity and transform. */
+.gw{padding-bottom:24px}
+.gw-seg button{min-height:44px;white-space:normal;line-height:1.15}
+.gw-note{margin:14px 0 0}
+.gw-hwrap{position:relative;margin-top:6px}
+.gw-mode{position:absolute;z-index:6;top:0;inset-inline-end:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;
+  background:var(--surface-raised);color:var(--label);box-shadow:inset 0 0 0 var(--hair) var(--raised-line)}
+.gw-mode:active{transform:scale(var(--press-scale-sm))}
+
+.gw-hero{position:relative;height:228px;--ac:var(--acc);--wg:var(--acc)}
+.gw-hero.off{--ac:transparent;--wg:transparent}
+.gw-hero::before{content:"";position:absolute;inset:-10px 0;pointer-events:none;
+  background:radial-gradient(ellipse 52% 56% at 50% 48%,var(--acc-line),transparent 72%);
+  background:radial-gradient(ellipse 52% 56% at 50% 48%,color-mix(in srgb,var(--ac) 40%,transparent),transparent 72%)}
+:root[data-theme="light"] .gw-hero::before{background:radial-gradient(ellipse 52% 56% at 50% 48%,var(--acc-soft),transparent 72%);background:radial-gradient(ellipse 52% 56% at 50% 48%,color-mix(in srgb,var(--ac) 24%,transparent),transparent 72%)}
+.gw-stage{position:absolute;left:50%;top:50%;width:200px;height:244px;margin:-122px 0 0 -100px;transform:translateY(-16px) scale(.78)}
+.gw-strap{position:absolute;left:50%;width:108px;margin-left:-54px;height:56px;background:linear-gradient(90deg,#4a4a4f,#7a7a80 45%,#47474c)}
+.gw-strap.t{top:-4px;border-radius:26px 26px 0 0;-webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%)}
+.gw-strap.b{bottom:-4px;border-radius:0 0 26px 26px;-webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent)}
+.gw-case{position:absolute;left:12px;top:16px;width:176px;height:212px;border-radius:52px;background:linear-gradient(150deg,#e8e8ec,#9a9ca3 40%,#d6d7dc 70%,#8c8e95);
+  box-shadow:0 18px 40px -12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
+.gw-case::before{content:"";position:absolute;inset:5px;border-radius:47px;background:#050506}
+.ultra .gw-case{border-radius:44px;background:linear-gradient(150deg,#c9cacd,#6f7178 42%,#b4b5ba 72%,#5f6168)}
+.ultra .gw-case::before{border-radius:39px}
+.gw-crown{position:absolute;right:-8px;top:46px;width:11px;height:34px;border-radius:4px;background:repeating-linear-gradient(0deg,#9d9fa6 0 2px,#c9cacf 2px 4px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.gw-side{position:absolute;right:-5px;top:118px;width:7px;height:42px;border-radius:3px;background:linear-gradient(90deg,#8f9198,#c3c4c9)}
+.ultra .gw-crown{right:-10px;width:12px}
+.ultra .gw-side{right:-6px}
+.gw-guard{display:none;position:absolute;right:-7px;top:38px;width:9px;height:50px;border-radius:5px;background:linear-gradient(90deg,#6a6c73,#a2a3a9);z-index:-1}
+.ultra .gw-guard{display:block}
+/* the physical button stays orange in every accent: it is the part of the watch the lifter looks for */
+.gw-abtn{display:none;position:absolute;left:-9px;top:126px;width:11px;height:50px;border-radius:4px;background:linear-gradient(90deg,#c25a00,var(--orange) 55%,#ffb340);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);transform:translateX(4px)}
+.ultra .gw-abtn{display:block}
+.gw-abtn::after{content:"";position:absolute;inset:-5px;border-radius:9px;box-shadow:0 0 0 0 var(--orange);opacity:0;pointer-events:none}
+.gw-screen{position:absolute;left:12px;top:15px;width:152px;height:182px;border-radius:40px;background:#000;overflow:hidden;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.ultra .gw-screen{border-radius:34px}
+.gw-face{position:absolute;inset:0}
+.gw-fr{position:absolute;inset:0;font-size:12px}
+.gw-fr.fb{opacity:0}
+.gw-in{position:absolute;inset:0;padding:20px 14px 14px;display:flex;flex-direction:column}
+.gw-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:rgba(255,255,255,.7);padding:0 6px 0 4px}
+.gw-top b{font-weight:600;color:#fff;font-size:13px}
+.gw-sub{font-size:11px;color:rgba(255,255,255,.65);padding:1px 4px 0}
+.gw-nums{display:flex;gap:8px;margin-top:12px}
+.gw-nums div{flex:1;border-radius:14px;background:rgba(255,255,255,.12);padding:6px 4px 5px;text-align:center}
+.gw-nums b{display:block;font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.gw-nums i{display:block;font-style:normal;font-size:10px;color:rgba(255,255,255,.65);margin-top:1px}
+.gw-btn{margin-top:auto;height:36px;border-radius:18px;display:grid;place-items:center;font-size:14px;font-weight:600;background:rgba(255,255,255,.18);color:#fff}
+.gw-btn.pri{background:var(--acc);color:var(--on-acc)}
+.gw-btn.sm{height:30px;font-size:12px;border-radius:15px;flex:1}
+.gw-row{display:flex;gap:5px;margin-top:auto}
+.gw-ring{position:relative;width:84px;height:84px;margin:6px auto 0;display:grid;place-items:center}
+.gw-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.gw-ring .rt{fill:none;stroke:rgba(255,255,255,.16);stroke-width:7}
+.gw-ring .rp{fill:none;stroke:var(--acc);stroke-width:7;stroke-linecap:round}
+.gw-ring b{font-size:24px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gw-tick{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font-size:26px;margin:10px auto 6px;--icon-stroke:2.6}
+.gw-ttl{text-align:center;font-size:13px;font-weight:600;margin-bottom:8px}
+.gw-big{text-align:center;font-size:44px;font-weight:600;letter-spacing:-.03em;margin:20px 0 2px;font-variant-numeric:tabular-nums}
+.gw-offmsg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:13px;font-weight:600;color:#fff}
+.gw-tgt,.tgt{position:relative}
+/* hardware: the ripple of two taps on the case, the wrist tap, and a caption (plain text, not glass) */
+.gw-rip{position:absolute;inset:-3px;border-radius:55px;border:2px solid var(--ac);opacity:0;pointer-events:none}
+.gw-hap{position:absolute;top:44px;width:16px;height:60px;opacity:0;color:var(--ac)}
+.gw-hap.l{left:-12px}.gw-hap.r{right:-20px}
+.gw-hap path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.ultra .gw-hap.l{display:none}
+.gw-tag{position:absolute;z-index:3;display:flex;align-items:center;gap:6px;font-size:var(--fs-footnote);font-weight:600;color:var(--label);white-space:nowrap}
+.gw-tag .icn{font-size:1.125rem}
+.gw-hero.dt .gw-tag{left:50%;bottom:0;transform:translateX(-50%);min-height:28px;padding:0 12px;border-radius:99px;background:var(--surface-2)}
+.gw-hero.ab .gw-tag{inset-inline-start:8px;top:133px;width:72px;transform:translateY(-50%);white-space:normal;line-height:1.15;justify-content:flex-end;text-align:end}
+.gw-hero.ab .gw-tag::after{content:"";position:absolute;inset-inline-start:calc(100% + 2px);top:50%;width:22px;height:2px;background:var(--orange)}
+
+/* still frame (Reduce Motion): the target lit, the button pressed, After shows the result */
+.gw-face:not(.b) .tgt{box-shadow:0 0 0 3px var(--wg)}
+.gw-face.b .fa{opacity:0}
+.gw-face.b .fb{opacity:1}
+.gw-fr{transition:opacity .2s linear}
+.gw-ba{display:flex;gap:2px;width:max-content;margin:6px auto 0;padding:3px;border-radius:99px;background:var(--surface-3)}
+.gw-ba button{min-height:44px;padding:0 16px;border-radius:99px;font-size:var(--fs-footnote);font-weight:500;color:var(--label-2)}
+.gw-ba button[aria-pressed=true]{background:var(--surface);color:var(--label);font-weight:600}
+:root[data-theme="light"] .gw-ba{background:rgba(118,118,128,.12)}
+.gw-glyph{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;flex:none;font-style:normal;
+  background:var(--acc);color:var(--on-acc);box-shadow:0 8px 18px -6px var(--acc-line);box-shadow:0 8px 18px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+.gw-glyph.off{background:var(--surface-3);color:var(--label);box-shadow:none}
+
+@media (prefers-reduced-motion:no-preference){
+  :root:not(.reduce-motion) .gw-ba{display:none}
+  :root:not(.reduce-motion) .gw-stage{transition:transform .5s var(--ease)}
+  :root:not(.reduce-motion) .gw-face:not(.smart) .fa{animation:gw-fa 4.2s linear infinite}
+  :root:not(.reduce-motion) .gw-face:not(.smart) .fb{animation:gw-fb 4.2s linear infinite}
+  :root:not(.reduce-motion) .gw-face:not(.smart) .fb.sl{animation-name:gw-fbs}
+  :root:not(.reduce-motion) .gw-face.smart .fa{animation:gw-fa8 8.4s linear infinite}
+  :root:not(.reduce-motion) .gw-face.smart .fb{animation:gw-fb8 8.4s linear infinite}
+  :root:not(.reduce-motion) .gw-hero.dt .tgt{animation:gw-tg 4.2s linear infinite}
+  :root:not(.reduce-motion) .gw-hero.ab .tgt{animation:gw-tgb 4.2s linear infinite}
+  :root:not(.reduce-motion) .gw-rip{animation:gw-rip 4.2s ease-out infinite}
+  :root:not(.reduce-motion) .gw-abtn{animation:gw-abp 4.2s ease-in-out infinite}
+  :root:not(.reduce-motion) .gw-abtn::after{animation:gw-abg 4.2s ease-out infinite}
+  :root:not(.reduce-motion) .gw-hero:not(.off) .gw-hap{animation:gw-hap 4.2s ease-out infinite}
+}
+@keyframes gw-fa{0%,56%{opacity:1}59%,96%{opacity:0}100%{opacity:1}}
+@keyframes gw-fb{0%,56%{opacity:0}59%,93%{opacity:1}98%,100%{opacity:0}}
+@keyframes gw-fbs{0%,55%{opacity:0;transform:translateX(30px)}63%,93%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes gw-fa8{0%,28%{opacity:1}30%,78%{opacity:0}80%,100%{opacity:1}}
+@keyframes gw-fb8{0%,28%{opacity:0}30%,78%{opacity:1}80%,100%{opacity:0}}
+@keyframes gw-tg{0%,40%{box-shadow:0 0 0 0 transparent;transform:scale(1)}46%{box-shadow:0 0 0 3px var(--wg),0 0 18px var(--wg);transform:scale(1)}52%{box-shadow:0 0 0 3px var(--wg),0 0 18px var(--wg);transform:scale(.95)}58%,100%{box-shadow:0 0 0 0 transparent;transform:scale(1)}}
+@keyframes gw-tgb{0%,42%{box-shadow:0 0 0 0 transparent;transform:scale(1)}46%{box-shadow:0 0 0 3px var(--wg),0 0 18px var(--wg);transform:scale(.95)}54%{box-shadow:0 0 0 3px var(--wg),0 0 18px var(--wg);transform:scale(.95)}60%,100%{box-shadow:0 0 0 0 transparent;transform:scale(1)}}
+@keyframes gw-rip{0%,20%{transform:scale(1);opacity:0}21%{transform:scale(1);opacity:.85}29%{transform:scale(1.1);opacity:0}30%{transform:scale(1);opacity:.85}38%,100%{transform:scale(1.1);opacity:0}}
+@keyframes gw-abp{0%,38%{transform:translateX(0)}42%,52%{transform:translateX(4px)}58%,100%{transform:translateX(0)}}
+@keyframes gw-abg{0%,38%{box-shadow:0 0 0 0 var(--orange);opacity:0}42%{box-shadow:0 0 0 0 var(--orange);opacity:.9}60%,100%{box-shadow:0 0 0 14px transparent;opacity:0}}
+@keyframes gw-hap{0%,56%{opacity:0;transform:scale(.8)}60%{opacity:.95;transform:scale(1)}74%,100%{opacity:0;transform:scale(1.25)}}
+
+/* the carousel: one action per page, snapping; the page leaving fades and shrinks (--d set in onScroll) */
+.gw-car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:6px;overscroll-behavior-x:contain;border-radius:var(--r)}
+.gw-car::-webkit-scrollbar{display:none}
+.gw-pg{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;text-align:center;padding:2px 20px 0;min-height:112px}
+.gw-pg>*{opacity:calc(1 - var(--d,0)*1.1);transform:scale(calc(1 - var(--d,0)*.12))}
+.gw-pg h2{margin:8px 0 0;font-size:var(--fs-title2);font-weight:700;letter-spacing:var(--ls-title);line-height:var(--lh-title)}
+.gw-pg p{margin:4px 0 0;font-size:var(--fs-subhead);color:var(--label-2);max-width:310px;line-height:1.33}
+.gw-ck{display:inline-block;vertical-align:-2px;margin-inline-start:6px;font-size:.9em;--icon-stroke:2.6;color:var(--acc-ink)}
+.gw-rec{font-size:var(--fs-caption);font-weight:700;letter-spacing:.02em;color:var(--label);background:var(--acc-soft);padding:2px 8px;border-radius:99px;margin-inline-start:8px;vertical-align:2px;white-space:nowrap}
+.gw-pager{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.gw-nb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:var(--surface-raised);color:var(--label);box-shadow:inset 0 0 0 var(--hair) var(--raised-line)}
+.gw-nb:disabled{opacity:.35}
+.gw-nb:not(:disabled):active{transform:scale(var(--press-scale-sm))}
+[dir="rtl"] .gw-nb .icn{transform:scaleX(-1)}
+.gw-dots{display:flex;gap:9px;align-items:center}
+.gw-dots i{width:7px;height:7px;border-radius:50%;background:var(--label-2);opacity:.75;transition:transform var(--fast) var(--ease)}
+.gw-dots i.on{opacity:1;background:var(--label);transform:scale(1.35)}
+.gw-list{margin-top:12px}
+/* the Recommended pill drops under the name when the text is large, instead of pushing the check off the row */
+.gw-list .lrow-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.gw-list .gw-rec{margin-inline-start:0;vertical-align:baseline}
+.gw-link{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:2px;color:var(--acc-ink);font-size:var(--fs-callout);font-weight:600}
+.gw-link:disabled{opacity:.55}
+.gw-testmsg{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;text-align:center;font-size:var(--fs-footnote);line-height:1.38;color:var(--label-2)}
+.gw-testmsg:empty{display:none}
+.gw-testmsg.ok{color:var(--acc-ink);font-weight:600}
+.gw-smart{margin-top:10px;background:var(--surface);border-radius:var(--r-card);padding:0 14px}
+.gw-smart summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-size:var(--fs-body);list-style:none;cursor:pointer}
+.gw-smart summary::-webkit-details-marker{display:none}
+.gw-smart summary::after{content:"";width:8px;height:8px;border-inline-end:2px solid var(--label-2);border-bottom:2px solid var(--label-2);transform:rotate(45deg) translateY(-2px);flex:none;transition:transform var(--fast) var(--ease)}
+.gw-smart[open] summary::after{transform:rotate(-135deg)}
+.gw-smart dl{margin:0;border-top:var(--hair) solid var(--sep)}
+.gw-smart dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;font-size:var(--fs-subhead);line-height:1.3}
+.gw-smart dl div+div{border-top:var(--hair) solid var(--sep)}
+.gw-smart dt{color:var(--label-2)}
+.gw-smart dd{margin:0;font-weight:600;text-align:end}
+.gw-smart p{margin:0;padding:0 0 12px;font-size:var(--fs-footnote);color:var(--label-2)}
+.gw-fine{display:flex;gap:8px;margin:14px 4px 0;font-size:var(--fs-footnote);line-height:1.38;color:var(--label-2)}
+.gw-fine .icn{font-size:1rem;margin-top:1px}
+.gw-sheet h3{margin-bottom:6px}
+.gw-sheet .btn{margin-top:8px}
+.gw-lead{margin:0 0 12px;font-size:var(--fs-subhead);color:var(--label-2);line-height:1.38}
+.gw-sheet ol{list-style:none;margin:0 0 8px;padding:0;counter-reset:gw}
+.gw-sheet li{counter-increment:gw;display:grid;grid-template-columns:28px 1fr;column-gap:12px;padding:10px 0}
+.gw-sheet li::before{content:counter(gw);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);font-weight:700;font-size:var(--fs-subhead)}
+.gw-sheet li b{font-size:var(--fs-body);font-weight:600;line-height:1.25}
+.gw-sheet li span{font-size:var(--fs-subhead);color:var(--label-2);line-height:1.35;margin-top:2px}
+.gw-why{margin:10px 2px 0;font-size:var(--fs-footnote);color:var(--label-2);line-height:1.38}
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
 
@@ -4869,8 +5082,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
-   notch. The button's own ::before already widens the hit area; min-height keeps it at 44 px. */
-.lang-chip{position:fixed;top:calc(var(--sat) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+   notch and any connection banner (--conn). The button's own ::before already widens the hit area;
+   min-height keeps it at 44 px. Qualified with .btn.sm so it beats `.btn.sm { position: relative }`. */
+.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */

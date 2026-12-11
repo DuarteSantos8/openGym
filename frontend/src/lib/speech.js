@@ -16,7 +16,7 @@
 // written, rounded to the nearest of the three, for those apps.
 import { MOBILE } from './mobile.js'
 import { speakNative, hushNative, voicesNative } from './rest-alert.js'
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n-core.ts'
 
 export const SPEECH_RATES = { slow: 0.8, normal: 1, fast: 1.25 }
 export const speechRateOf = S => (S?.speechRate in SPEECH_RATES ? S.speechRate : 'normal')

@@ -8,11 +8,12 @@ import { useNavigate } from 'react-router-dom'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, readWatchStatus, onWatchPrefs, watchLinkState, lastHeardAt, routinesSync, readRoutinesSent } from '../lib/watch-settings.js'
-import { watchStatus } from '../lib/watch-sync.js'
+import { watchStatus } from '../lib/watch-sync.ts'
 import { loadHealth, onHealthChange } from '../lib/health-sync.js'
 import { useStore } from '../store/useStore.js'
 import { isOn } from '../lib/modules.js'
 import Icon from '../components/Icon.jsx'
+import { gestureName } from '../lib/watch-gestures.js'
 import WatchPill from '../components/WatchPill.jsx'
 
 // The two rest screens as the watch draws them (simulator screenshots of the effort screen from #1100, in public/watch/).
@@ -122,6 +123,13 @@ export default function WatchSettingsPage() {
       </Section>
       <Section footer={healthLine}>
         <Row icon="heart" iconTint="var(--red)" title={t('Apple Health')} value={healthValue} accessory="chevron" onClick={openHealth} />
+      </Section>
+      {/* What a pinch or a press does in a workout: each row opens the Gestures page on its own tab. */}
+      <Section title={t('Gestures')} footer={t('Pick what a pinch or a press does in a workout. Double Tap needs Series 9 or later. The Action Button is on Apple Watch Ultra.')}>
+        <Row icon="pinch" iconTint="var(--indigo)" title={t('Double Tap')} value={gestureName(prefs.doubleTap, 'doubleTap')} accessory="chevron"
+          onClick={() => nav('/settings/watch-gestures', { state: { input: 'doubleTap' } })} />
+        <Row icon="actionButton" iconTint="var(--orange)" title={t('Action Button')} value={gestureName(prefs.actionButton, 'actionButton')} accessory="chevron"
+          onClick={() => nav('/settings/watch-gestures', { state: { input: 'actionButton' } })} />
       </Section>
       {/* What a workout screen shows on the watch: clean by default, the rest one switch away. */}
       <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>

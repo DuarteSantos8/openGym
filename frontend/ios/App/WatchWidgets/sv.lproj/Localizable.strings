@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Ser ut som att du har lämnat gymmet";
 "Keep going" = "Fortsätt";
 "Finish now" = "Avsluta nu";
+"Workout" = "Pass";
 "Back" = "Tillbaka";
 "Saved" = "Sparat";
 "Hours" = "Timmar";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone inom räckhåll";
 "No set for %lld min. Still at it?" = "Inget set på %lld min. Kör du fortfarande?";
 "A skipped set is still waiting." = "Ett överhoppat set väntar fortfarande.";
+"Double tap now" = "Dubbeltryck nu";
+"Today’s workout" = "Dagens pass";
+"Workout action" = "Passåtgärd";
+"Pause workout" = "Pausa passet";
+"Resume workout" = "Återuppta passet";
 "Active\nkcal" = "Aktiva\nkcal";
 "Metrics" = "Mätvärden";
 "Zones" = "Zoner";

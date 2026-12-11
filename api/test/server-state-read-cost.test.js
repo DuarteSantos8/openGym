@@ -179,3 +179,18 @@ test('the three hot-path state reads all go through readStateCached', () => {
   assert.match(handler('GET /api/data'), /readStateStrict\(user\.id\)/);
   assert.match(handler('PUT /api/data'), /readStateStrict\(user\.id\)/);
 });
+
+test('writeStateAs, commitState and removeAccount evict both stateCache and stateSummaries', () => {
+  const src = fs.readFileSync(path.join(API, 'server.js'), 'utf8');
+  const fnBody = sig => {
+    const at = src.indexOf(sig);
+    assert.notEqual(at, -1, `${sig} missing`);
+    const end = src.indexOf('\n}\n', at);
+    return src.slice(at, end === -1 ? undefined : end);
+  };
+  for (const sig of ['function writeStateAs(', 'function commitState(', 'function removeAccount(']) {
+    const body = fnBody(sig);
+    assert.match(body, /stateCache\.delete\(/, `${sig} should evict stateCache`);
+    assert.match(body, /stateSummaries\.delete\(/, `${sig} should evict stateSummaries`);
+  }
+});

@@ -6,7 +6,7 @@ import {
   recordDebrief, decisionBody, logEntry, lightBundle, changeValues, defaultTrainingDays,
   CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION
 } from './coach.js'
-import { registerCustom } from './exercises.js'
+import { registerCustom } from './exercises.ts'
 
 // The two runtimes share no build step, so the client's copy of the fingerprint logic is
 // checked against the server's actual source rather than against a transcribed expectation.
@@ -822,5 +822,27 @@ describe('defaultTrainingDays (the intake pre-selection, #620)', () => {
   it('hands out a copy, so editing one selection never changes the next default', () => {
     defaultTrainingDays(3).push(0)
     expect(defaultTrainingDays(3)).toEqual([1, 3, 5])
+  })
+})
+
+describe('added routines preserve exercise progression settings', () => {
+  it('copies prog, repsMin, and inc from an add-routine change', () => {
+    const out = apply(state(), proposal([change({
+      type: 'add-routine', target: {}, before: null,
+      after: {
+        name: 'Upper C',
+        prog: 'double',
+        ex: [
+          { id: '0025', sets: 3, mode: 'reps', reps: 8, repsMin: 8, repsMax: 12, prog: 'double', inc: 1.25 },
+          { id: '0001', sets: 3, mode: 'reps', reps: 10, prog: 'invalid', inc: -2 }
+        ]
+      }
+    })]), ['c1'])
+    const added = out.routines[2]
+    expect(added.prog).toBe('double')
+    expect(added.ex[0]).toMatchObject({ id: '0025', sets: 3, reps: 8, repsMin: 8, repsMax: 12, prog: 'double', inc: 1.25 })
+    expect(added.ex[1].prog).toBeUndefined()
+    expect(added.ex[1].inc).toBeUndefined()
+    expect(added.ex[1].repsMin).toBeUndefined()
   })
 })
