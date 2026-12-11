@@ -1308,8 +1308,10 @@ function strikeAddress(req, kind) {
 const FAIL_AUDIT = createWindow({ max: 10, windowMs: 60000 });
 const FAIL_AUDIT_ALL = createWindow({ max: 120, windowMs: 60000 });
 setInterval(() => { FAIL_AUDIT.sweep(); FAIL_AUDIT_ALL.sweep(); }, 60000).unref();
-function auditFail(req, ev, f) {
-  if (FAIL_AUDIT.take(ev + '|' + limitAddress(req)) || FAIL_AUDIT_ALL.take(ev)) return;
+function auditFail(req, ev, f, reason) {
+  // reason gives verified failures (credential-exists, invite-invalid) their own bucket so junk challenges cannot starve them.
+  const k = reason ? `${ev}:${reason}` : ev;
+  if (FAIL_AUDIT.take(k + '|' + limitAddress(req)) || FAIL_AUDIT_ALL.take(k)) return;
   audit(req, ev, f);
 }
 
@@ -2658,7 +2660,7 @@ const routes = {
     const code = text(body.code).trim().toUpperCase();
     if (INVITE_ONLY && !db.invites.some(i => i.code === code && !i.usedBy && !i.revoked)) {
       // The rejected code itself is never recorded — a near-miss guess in the log is a liability.
-      audit(req, 'auth.register.denied', { ok: false, name, msg: 'invite-rejected' });
+      auditFail(req, 'auth.register.denied', { ok: false, name, msg: 'invite-rejected' });
       return json(res, 403, { error: 'a valid invite code is required', code: 'invite' });
     }
     const uid = crypto.randomBytes(12).toString('base64url');
@@ -2700,7 +2702,7 @@ const routes = {
     }
     const { credential } = verification.registrationInfo;
     if (db.creds.find(x => x.id === credential.id)) {
-      audit(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'credential-exists' });
+      auditFail(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'credential-exists' }, 'credential-exists');
       return json(res, 409, { error: 'credential already registered' });
     }
     // Re-check the invite at the last moment (it may have been used/revoked since options), then burn it.
@@ -2708,7 +2710,7 @@ const routes = {
     if (INVITE_ONLY) {
       invite = db.invites.find(i => i.code === c.code && !i.usedBy && !i.revoked);
       if (!invite) {
-        audit(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'invite-invalid' });
+        auditFail(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'invite-invalid' }, 'invite-invalid');
         return json(res, 403, { error: 'invite code is no longer valid, ask for a new one', code: 'invite' });
       }
     }
