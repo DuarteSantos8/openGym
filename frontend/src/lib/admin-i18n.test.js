@@ -5,11 +5,14 @@ import { adminT } from './admin-i18n.js'
 
 afterEach(() => _setLangState('en', {}, null, null))
 
-describe('admin pilot locale', () => {
-  it('uses Italian only when Italian is selected and keeps the English fallback elsewhere', () => {
+describe('admin locale packs', () => {
+  it('uses the selected pack and keeps the English fallback elsewhere', () => {
     _setLangState('it', {}, null, null)
     expect(adminT('Users')).toBe('Utenti')
     expect(adminT('{0} min ago', 4)).toBe('4 min fa')
+    _setLangState('zh', {}, null, null)
+    expect(adminT('Users')).toBe('用户')
+    expect(adminT('{0} min ago', 4)).toBe('4 分钟前')
     _setLangState('fr', {}, null, null)
     expect(adminT('Users')).toBe('Users')
   })
@@ -18,17 +21,22 @@ describe('admin pilot locale', () => {
     _setLangState('it', {}, null, null)
     expect(adminT('COACH_DISABLED')).toBe('COACH_DISABLED')
     expect(adminT('Provider: {0}', 'fixture')).toBe('Provider: fixture')
+    _setLangState('zh', {}, null, null)
+    expect(adminT('COACH_DISABLED')).toBe('COACH_DISABLED')
   })
-  it.each(['en', 'it'])('inserts names literally in %s confirmations', lang => {
+  it.each(['en', 'it', 'zh'])('inserts names literally in %s confirmations', lang => {
     _setLangState(lang, {}, null, null)
     for (const name of ['$&', '$`', "$'", '$$', 'Alice $& Bob']) {
-      expect(adminT('Delete {0}?', name)).toBe(lang === 'it' ? `Eliminare ${name}?` : `Delete ${name}?`)
+      const expected = { it: `Eliminare ${name}?`, zh: `删除 ${name}？`, en: `Delete ${name}?` }[lang]
+      expect(adminT('Delete {0}?', name)).toBe(expected)
     }
   })
 
   it('translates the unnamed failed audit caller', () => {
     _setLangState('it', {}, null, null)
     expect(auditLine({ ev: 'auth.login.fail', ok: false }).sub).toBe('richiedente sconosciuto')
+    _setLangState('zh', {}, null, null)
+    expect(auditLine({ ev: 'auth.login.fail', ok: false }).sub).toBe('未知调用者')
   })
 
 })

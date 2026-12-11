@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
+import zhPack from '../admin-locales/zh.js'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
 import { _setLangState } from './i18n-core.js'
@@ -42,20 +43,22 @@ function renderedLiterals(node, technicalText, output) {
 }
 
 describe('admin localization coverage', () => {
-  it('has an Italian translation with matching placeholders for every literal adminT call', () => {
-    const keys = [...source.matchAll(/adminT\(\s*(['"`])([\s\S]*?)\1/g)].map(match => match[2])
-    const missing = [...new Set(keys.filter(key => !(key in itPack)))]
-    expect(missing).toEqual([])
+  for (const [lang, pack] of Object.entries({ Italian: itPack, Chinese: zhPack })) {
+    it(`has a ${lang} translation with matching placeholders for every literal adminT call`, () => {
+      const keys = [...source.matchAll(/adminT\(\s*(['"`])([\s\S]*?)\1/g)].map(match => match[2])
+      const missing = [...new Set(keys.filter(key => !(key in pack)))]
+      expect(missing).toEqual([])
 
-    const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
-    expect(mismatched).toEqual([])
+      const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
+      expect(mismatched).toEqual([])
 
-    const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
-    const missingDynamic = [...new Set(dynamic.filter(key => !(key in itPack)))]
-    expect(missingDynamic).toEqual([])
-    const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
-    expect(mismatchedDynamic).toEqual([])
-  })
+      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
+      const missingDynamic = [...new Set(dynamic.filter(key => !(key in pack)))]
+      expect(missingDynamic).toEqual([])
+      const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
+      expect(mismatchedDynamic).toEqual([])
+    })
+  }
 
   it('detects copy in concatenation and templates while allowing translated and technical values', () => {
     const ast = parse("<div>{count + ' users'}{`exercise ${index} of ${total}`}{active ? 'running' : adminT('Rest')}{adminT('User {0}', 'Alice')}{'/v1'}{active === 'internal' ? name : null}</div>", { sourceType: 'module', plugins: ['jsx'] })
