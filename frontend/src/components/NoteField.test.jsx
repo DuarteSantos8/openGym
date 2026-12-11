@@ -72,7 +72,7 @@ describe('NoteField', () => {
     const seen = []
     const ta = mount({ initial: 'see docs now', seen })
     ta.focus(); sel(ta, 4, 8)
-    press(btn('Link'))
+    press(btn('Insert link'))
     const field = btn('Link address')
     expect(field).toBeTruthy()
     expect(btn('Bold')).toBeNull()
@@ -89,7 +89,7 @@ describe('NoteField', () => {
   it('Escape in the link field cancels and restores the selection', () => {
     const ta = mount({ initial: 'see docs now' })
     ta.focus(); sel(ta, 4, 8)
-    press(btn('Link'))
+    press(btn('Insert link'))
     key(btn('Link address'), 'Escape')
     expect(document.activeElement).toBe(ta)
     expect([ta.selectionStart, ta.selectionEnd]).toEqual([4, 8])
@@ -100,7 +100,7 @@ describe('NoteField', () => {
     const seen = []
     const ta = mount({ initial: 'docs', seen })
     ta.focus(); sel(ta, 0, 4)
-    press(btn('Link'))
+    press(btn('Insert link'))
     const field = btn('Link address')
     const type = v => act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, v); field.dispatchEvent(new Event('input', { bubbles: true })) })
     type('nope'); key(field, 'Enter')
@@ -155,7 +155,7 @@ describe('NoteField', () => {
   it('a click back into the textarea leaves link mode', () => {
     const ta = mount({ initial: 'see docs now' })
     ta.focus(); sel(ta, 4, 8)
-    press(btn('Link'))
+    press(btn('Insert link'))
     expect(btn('Link address')).toBeTruthy()
     act(() => ta.focus())
     expect(btn('Link address')).toBeNull()
@@ -167,7 +167,7 @@ describe('NoteField', () => {
     const onBlur = vi.fn()
     const ta = mount({ initial: 'docs', onBlur })
     ta.focus(); sel(ta, 0, 4)
-    press(btn('Link'))
+    press(btn('Insert link'))
     expect(document.activeElement).toBe(btn('Link address'))
     expect(onBlur).not.toHaveBeenCalled()
   })
@@ -184,7 +184,7 @@ describe('NoteField', () => {
     mount({})
     const bar = host.querySelector('[role="toolbar"]')
     expect(bar.getAttribute('aria-label')).toBe('Format note')
-    for (const l of ['Bold', 'Italic', 'Strikethrough', 'Bulleted list', 'Link']) expect(btn(l)).toBeTruthy()
+    for (const l of ['Bold', 'Italic', 'Strikethrough', 'Bulleted list', 'Insert link']) expect(btn(l)).toBeTruthy()
   })
 
   it('desktop: every box has its bar without focus', () => {

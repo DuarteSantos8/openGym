@@ -6192,4 +6192,13 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+  // --- note formatting bar ---
+  "Format note": "Notiz formatieren",
+  "Bold": "Fett",
+  "Italic": "Kursiv",
+  "Strikethrough": "Durchgestrichen",
+  "Bulleted list": "Aufzählung",
+  "Cancel link": "Link abbrechen",
+  "Link address": "Link-Adresse",
+  "Insert link": "Link einfügen",
 }

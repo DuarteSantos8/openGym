@@ -6176,4 +6176,13 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  // --- note formatting bar ---
+  "Format note": "Форматирование заметки",
+  "Bold": "Полужирный",
+  "Italic": "Курсив",
+  "Strikethrough": "Зачёркнутый",
+  "Bulleted list": "Маркированный список",
+  "Cancel link": "Отменить ссылку",
+  "Link address": "Адрес ссылки",
+  "Insert link": "Вставить ссылку",
 }

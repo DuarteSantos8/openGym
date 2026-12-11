@@ -129,7 +129,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
             {btn(t('Strikethrough'), strike, <s>S</s>, { 'aria-pressed': marks.s })}
             <span className="note-sep" aria-hidden="true" />
             {btn(t('Bulleted list'), list, <Icon name="list" />)}
-            {btn(t('Link'), openLink, <Icon name="link" />)}
+            {btn(t('Insert link'), openLink, <Icon name="link" />)}
             {phone && onSave && <button type="button" className="btn primary" {...press(onSave)}>{saveLabel ?? t('Save')}</button>}
           </>}
     </div>

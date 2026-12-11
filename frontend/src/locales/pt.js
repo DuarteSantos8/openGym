@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vai à posição, mantém {0} s, volta ao repouso. No treino, um guia conta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fica na posição em cada repetição. 0 desliga.",
+  // --- note formatting bar ---
+  "Format note": "Formatar a nota",
+  "Bold": "Negrito",
+  "Italic": "Itálico",
+  "Strikethrough": "Riscado",
+  "Bulleted list": "Lista com marcadores",
+  "Cancel link": "Cancelar ligação",
+  "Link address": "Endereço da ligação",
+  "Insert link": "Inserir ligação",
 }
