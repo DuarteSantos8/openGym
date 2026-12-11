@@ -28,6 +28,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { sanitizeHr, cleanSamples } from './heart-rate.js'
 import { isSideSet } from './workout-model.ts'
 import { plannedType } from './health-connect.js'
+import { feedHeart } from './session-heart.js'
 
 /** A workout older than this when the page first sees it gets no fresh session (only a recovered one). */
 export const FRESH_START_MS = 10 * 60e3
@@ -252,6 +253,11 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     if (!run || !w) return
     let samples = []
     try { samples = (await p.PW.samples({ since: run.start }))?.samples || [] } catch { samples = [] }
+    // The curve under the progress bar too (components/HeartBand.jsx), as the watch's readings feed
+    // it: a live source (`source: 'phone'`), so the band shows with AirPods and no watch at all.
+    // Only while this session still runs for the workout on screen: an answer that comes back after
+    // the next workout started must not fill that one's curve with the last one's readings.
+    if (endedAt == null && samples.length && running === run && getS()?.active?.id === run.wid) feedHeart(run.wid, samples.map(r => [Number(r[0]), Number(r[1])]), { watch: true, source: 'phone' })
     const patches = liveHrPatches(w, samples, { rests, from: run.start, endedAt })
     if (patches.length) apply(patches)
   }
@@ -348,10 +354,15 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
   const sub = await Promise.resolve(p.PW.addListener('heartRate', e => {
     const bpm = Math.round(Number(e?.bpm)), at = Number(e?.at) || Date.now()
     if (!running || !(bpm >= 25 && bpm <= 250)) return
+    // iOS can hand a reading of the last session's query over after this one started, and the event
+    // names no workout: one measured before this session began was the last one's.
+    if (at < running.start) return
     // the device that measured it, when iOS names one ("AirPods Pro"): the device button draws earbuds
     const device = typeof e?.device === 'string' ? e.device.trim().slice(0, 60) : ''
     latest = device ? { bpm, at, device } : { bpm, at }
     tellLive()
+    // Only for the workout on screen, as in measure: a session still ending must not start a curve.
+    if (getS()?.active?.id === running.wid) feedHeart(running.wid, [[at, bpm]], { watch: true, source: 'phone' })
   })).catch(() => null)
   const onVisible = () => { if (document.visibilityState === 'visible') { evaluate(); settle() } }
   document.addEventListener('visibilitychange', onVisible)
