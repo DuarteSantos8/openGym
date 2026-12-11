@@ -123,4 +123,16 @@ describe('a link never sits inside the folded routine note button', () => {
     expect(cards()[0].textContent).toContain('https://x.y/a')
     expect(cards()[0].querySelector('a')).toBeNull()
   })
+
+  it('a short routine note keeps its link; the button variant does not', () => {
+    const short = { id: 's', name: 'Short', ex: [], note: 'See [form](https://x.y)' }
+    mount({ routines: [short], entries: [entry('0025', 's')] })
+    expect(cards()[0].tagName).toBe('DIV')
+    expect(cards()[0].querySelector('a.note-a')).not.toBeNull()
+    act(() => root.unmount()); container.remove()
+    const long = { id: 'l', name: 'Long', ex: [], note: '[form](https://x.y)\n- a\n- b\n- c\n- d' }
+    mount({ routines: [long], entries: [entry('0025', 'l')] })
+    expect(cards()[0].tagName).toBe('BUTTON')
+    expect(cards()[0].querySelector('a')).toBeNull()
+  })
 })
