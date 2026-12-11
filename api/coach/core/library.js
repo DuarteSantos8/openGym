@@ -168,7 +168,7 @@ const KIND_WORDS = [
   ['plyometrics', 'plyometric plyometrics plyo'],
   ['olympic', 'olympic'],
   ['isometric', 'isometric isometrics isometrisch isometrique'],
-  ['combat', 'boxing kickboxing'],
+  ['combat', 'combat boxing kickboxing'],
   ['rehab', 'rehab rehabilitation physio physiotherapy']
 ];
 const KIND_BY_WORD = new Map();

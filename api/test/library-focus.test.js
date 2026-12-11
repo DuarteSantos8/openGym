@@ -74,6 +74,13 @@ test('the exercise types a note names, in a few languages, whole words only', ()
   assert.equal(focusOf('more core work').kinds.size, 0);
 });
 
+test('every exercise type in the catalogue answers to its own name', () => {
+  // Strength and cardio are the lanes themselves, not types to ask for.
+  const types = new Set(payload.LIBRARY.map(e => e.c).filter(c => c && c !== 'cardio'));
+  assert.ok(types.has('combat'));
+  for (const c of types) assert.ok(focusOf(`Prepare a ${c} session`).kinds.has(c), c);
+});
+
 test('a question about yoga or pilates gets yoga and pilates exercises to pick from', () => {
   const S = sampleState();
   for (const [word, c] of [['yoga', 'yoga'], ['pilates', 'pilates']]) {
