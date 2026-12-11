@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import { checkLinks } from '../lib/device-link-live.js'
 import { closeThenNav } from '../lib/nav.js'
 import Icon from './Icon.jsx'

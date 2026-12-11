@@ -1,7 +1,14 @@
 package ch.duartesantos.opengym;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.view.HapticFeedbackConstants;
+import java.util.ArrayList;
+import java.util.List;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -61,6 +68,19 @@ public class RestAlertPlugin extends Plugin {
         instance.notifyListeners("rest", data);
     }
 
+    static void emitVoiceLine(JSObject data) {
+        if (instance == null || data == null) return;
+        instance.notifyListeners("voiceLine", data);
+    }
+
+    static void emitVoiceLoading(boolean on, boolean waiting) {
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("on", on);
+        data.put("waiting", waiting);
+        instance.notifyListeners("voiceLoading", data);
+    }
+
     @PluginMethod
     public void schedule(PluginCall call) {
         Context ctx = getContext();
@@ -83,6 +103,9 @@ public class RestAlertPlugin extends Plugin {
                 call.getString("plus", "+ 15s"),
                 call.getString("skip", "Skip")
         );
+        String cues = cuesOf(call);
+        JSObject lineObj = (cues == null || cues.length() <= 2) ? call.getObject("line") : null;
+        String lineJson = RestAlert.sanitizeLockedLine(lineObj != null ? lineObj.toString() : "");
         RestAlert.schedule(
                 ctx.getApplicationContext(),
                 at,
@@ -101,10 +124,25 @@ public class RestAlertPlugin extends Plugin {
                 number(call, "totalMs", 0),
                 // Timed holds that run themselves: the alerts after this one, and whether this one
                 // shows the rest's countdown card (a count-in or a hold does not).
-                cuesOf(call),
-                !Boolean.FALSE.equals(call.getBoolean("countdown", Boolean.TRUE))
+                cues,
+                !Boolean.FALSE.equals(call.getBoolean("countdown", Boolean.TRUE)),
+                lineJson
         );
         call.resolve();
+        if (!lineJson.isEmpty() && lineObj != null && NaturalVoiceSpeech.isSupported()) {
+            String lVoice = lineObj.optString("voice", "");
+            String lText = lineObj.optString("text", "").trim();
+            if (lVoice.startsWith("natural:") && !lText.isEmpty()) {
+                double rObj = lineObj.optDouble("rate", 1.0);
+                float lRate = Double.isFinite(rObj) ? (float) Math.max(0.5, Math.min(2.0, rObj)) : 1.0f;
+                NaturalVoiceSpeech.prepare(
+                    ctx.getApplicationContext(),
+                    java.util.Collections.singletonList(lText),
+                    lVoice.substring("natural:".length()),
+                    lRate
+                );
+            }
+        }
     }
 
     /**
@@ -157,8 +195,9 @@ public class RestAlertPlugin extends Plugin {
     }
 
     /**
-     * A spoken cue in the phone's voice (lib/spoken-cues.js): { text, lang, rate, flush }. Music
-     * ducks for it and comes back up (SpeechCue). Rejected when the phone has no voice to use.
+     * A spoken cue in the phone's voice (lib/spoken-cues.js): { text, lang, rate, pitch, voice,
+     * fallback, flush, patient }. Music ducks for it and comes back up. Routes `natural:` picks
+     * to NaturalVoiceSpeech when supported, falling back to SpeechCue on timeout/failure.
      */
     @PluginMethod
     public void speak(PluginCall call) {
@@ -168,18 +207,69 @@ public class RestAlertPlugin extends Plugin {
             call.reject("nothing to say");
             return;
         }
-        Double rate = call.getDouble("rate");
-        Double pitch = call.getDouble("pitch");
-        boolean ok = SpeechCue.speak(ctx, text, call.getString("lang", ""), rate == null ? 1f : rate.floatValue(),
-                pitch == null ? 1f : pitch.floatValue(), call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
-        if (ok) call.resolve();
-        else call.reject("no voice");
+        Double rateObj = call.getDouble("rate");
+        Double pitchObj = call.getDouble("pitch");
+        float rate = rateObj == null ? 1f : rateObj.floatValue();
+        float pitch = pitchObj == null ? 1f : pitchObj.floatValue();
+        String lang = call.getString("lang", "");
+        String voice = call.getString("voice", "");
+        String fallback = call.getString("fallback", "");
+        boolean flush = Boolean.TRUE.equals(call.getBoolean("flush", false));
+        boolean patient = Boolean.TRUE.equals(call.getBoolean("patient", false));
+
+        android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        boolean muted = am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0;
+
+        if (voice != null && voice.startsWith("natural:") && NaturalVoiceSpeech.isSupported()) {
+            String raw = voice.substring("natural:".length());
+            if (NaturalVoiceSpeech.speak(ctx.getApplicationContext(), text, raw, lang, rate, pitch, fallback, flush, patient)) {
+                JSObject res = new JSObject();
+                res.put("muted", muted);
+                call.resolve(res);
+                return;
+            }
+        }
+        if (flush) {
+            NaturalVoiceSpeech.hush();
+        }
+        String systemVoice = voice != null && voice.startsWith("natural:") ? fallback : voice;
+        boolean ok = SpeechCue.speak(ctx, text, lang, rate, pitch, systemVoice, flush);
+        if (ok) {
+            JSObject res = new JSObject();
+            res.put("muted", muted);
+            call.resolve(res);
+        } else call.reject("no voice");
+    }
+
+    /** Pre-renders fixed lines ahead in the Natural voice, resolving immediately. */
+    @PluginMethod
+    public void prepare(PluginCall call) {
+        Context ctx = getContext();
+        if (ctx == null) {
+            call.resolve();
+            return;
+        }
+        JSArray arr = call.getArray("texts");
+        List<String> texts = new ArrayList<>();
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                String s = arr.optString(i, "");
+                if (!s.isEmpty()) texts.add(s);
+            }
+        }
+        String voice = call.getString("voice", "");
+        String raw = voice != null && voice.startsWith("natural:") ? voice.substring("natural:".length()) : voice;
+        Double rateObj = call.getDouble("rate");
+        float rate = rateObj == null ? 1f : Math.max(0.5f, Math.min(2f, rateObj.floatValue()));
+        call.resolve();
+        if (!texts.isEmpty() && raw != null && !raw.isEmpty() && NaturalVoiceSpeech.isSupported()) {
+            NaturalVoiceSpeech.prepare(ctx.getApplicationContext(), texts, raw, rate);
+        }
     }
 
     /**
-     * The phone's voices for Settings → Timer alerts → Voice: { voices: [{ id, name, lang, online }] }.
-     * `id` is the voice's name, which speak({ voice }) takes back. Voices whose language data is not
-     * installed are left out: they would say nothing.
+     * The phone's voices for Settings → Timer alerts → Voice:
+     * { voices: [{ id, name, lang, online, quality? }] }.
      */
     @PluginMethod
     public void voices(PluginCall call) {
@@ -190,14 +280,17 @@ public class RestAlertPlugin extends Plugin {
         }
         SpeechCue.voices(ctx, list -> {
             JSArray out = new JSArray();
-            for (android.speech.tts.Voice v : list) {
+            for (Voice v : list) {
                 try {
-                    if (v.getFeatures() != null && v.getFeatures().contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
                     JSObject o = new JSObject();
                     o.put("id", v.getName());
                     o.put("name", v.getName());
                     o.put("lang", v.getLocale() == null ? "" : v.getLocale().toLanguageTag());
                     o.put("online", v.isNetworkConnectionRequired());
+                    int q = v.getQuality();
+                    if (q >= Voice.QUALITY_VERY_HIGH) o.put("quality", "premium");
+                    else if (q >= Voice.QUALITY_HIGH) o.put("quality", "enhanced");
                     out.put(o);
                 } catch (Exception ignored) { /* a voice that cannot describe itself */ }
             }
@@ -207,9 +300,40 @@ public class RestAlertPlugin extends Plugin {
         });
     }
 
+    /** Opens the phone's speech voice download screen, falling back to TTS or system settings. */
+    @PluginMethod
+    public void installVoices(PluginCall call) {
+        Context ctx = getContext();
+        if (ctx == null) {
+            call.reject("no context");
+            return;
+        }
+        Intent[] intents = new Intent[] {
+            new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            new Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        };
+        boolean opened = false;
+        for (Intent intent : intents) {
+            try {
+                ctx.startActivity(intent);
+                opened = true;
+                break;
+            } catch (ActivityNotFoundException ignored) {
+                // try next settings screen
+            } catch (Exception ignored) {
+                // try next settings screen
+            }
+        }
+        JSObject res = new JSObject();
+        res.put("opened", opened);
+        call.resolve(res);
+    }
+
     @PluginMethod
     public void hush(PluginCall call) {
         SpeechCue.hush();
+        NaturalVoiceSpeech.hush();
         call.resolve();
     }
 
@@ -237,12 +361,20 @@ public class RestAlertPlugin extends Plugin {
             return;
         }
         Context app = ctx.getApplicationContext();
+        RestAlert.clearLockedLine();
         RestAlert.cancelAlarmOnly(app, (int) number(call, "id", RestAlert.NOTIFICATION_ID));
         Intent i = new Intent(app, RestTimerService.class);
         i.setAction(RestAlert.ACTION_HOLD);
         i.putExtra("leftMs", number(call, "leftMs", 0));
         i.putExtra("totalMs", number(call, "totalMs", 0));
         try { app.startService(i); } catch (Exception ignored) { /* no countdown on screen to hold */ }
+        call.resolve();
+    }
+
+    /** A light tap for the long press on the orb. */
+    @PluginMethod
+    public void tick(PluginCall call) {
+        getActivity().runOnUiThread(() -> bridge.getWebView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK));
         call.resolve();
     }
 

@@ -118,8 +118,9 @@ export function libraryRoutes(deps) {
     if (!cfg.quotaMB) return true;
     const have = new Set();
     for (const it of store.all()) if (it.owner === user.id && it.id !== except && (it.status !== 'removed' && it.status !== 'withdrawn')) for (const h of it.media || []) have.add(h);
-    const extra = files.filter(f => !have.has(f.hash)).reduce((n, f) => n + f.size, 0);
-    return store.bytesOf(user.id) + extra <= cfg.quotaMB * MB;
+    let extra = 0;
+    for (const f of files) if (!have.has(f.hash)) { have.add(f.hash); extra += f.size; }
+    return store.bytesOf(user.id, except) + extra <= cfg.quotaMB * MB;
   }
   const startStatus = type => (PERSONAL_TYPES.includes(type) || cfg.review ? 'pending' : 'live');
 

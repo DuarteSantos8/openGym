@@ -1,0 +1,51 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { supersetSheet } from './sheets.jsx'
+import { useUI } from './store/useUI.js'
+
+const mounted = []
+function renderTop() {
+  const sheet = useUI.getState().sheets.at(-1)
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  mounted.push(root)
+  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  return host
+}
+const saveButton = host => [...host.querySelectorAll('button')].find(b => b.textContent === 'Save')
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  useUI.setState({ sheets: [] })
+})
+afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+
+describe('the superset sheet\'s rest between exercises (#1656)', () => {
+  it('is off by default and saved as 0', () => {
+    const onSave = vi.fn()
+    supersetSheet({ name: '', rest: 0 }, onSave)
+    const host = renderTop()
+    expect(host.textContent).toContain('Rest between exercises')
+    expect(host.textContent).toContain('Off')
+    act(() => saveButton(host).click())
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ gap: 0, rest: 0, circuit: null }))
+  })
+  it('keeps a gap the group has', () => {
+    const onSave = vi.fn()
+    supersetSheet({ name: 'Arms', rest: 90, gap: 15 }, onSave)
+    const host = renderTop()
+    act(() => saveButton(host).click())
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Arms', rest: 90, gap: 15 }))
+  })
+  it('a circuit has no such row, and saving one drops the gap', () => {
+    const onSave = vi.fn()
+    supersetSheet({ name: '', rest: 0, gap: 15, circuit: { mode: 'circuit', rounds: 3, gap: 10 } }, onSave)
+    const host = renderTop()
+    expect(host.textContent).not.toContain('Rest between exercises')
+    act(() => saveButton(host).click())
+    expect(onSave.mock.calls[0][0].gap).toBe(0)
+  })
+})

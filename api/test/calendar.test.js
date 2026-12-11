@@ -121,3 +121,18 @@ test('the feed: long lists of exercises, workouts and namings of a routine are e
   const icon = buildIcs(daily({ id: 'r', name: 'R', emoji: ';'.repeat(1 << 20) }, 60), { uid: 'u1', now: NOW, tz: 'UTC' });
   assert.ok(icon.length < 200000, 'the icon is cut like every other text');
 });
+
+test('modern routine glyph keys render as Unicode emojis while omitted icons stay empty', () => {
+  const G = {
+    routines: [
+      { id: 'a', name: 'Push', emoji: 'figureStrength', ex: [] },
+      { id: 'b', name: 'Run', emoji: 'figureRun', ex: [] },
+      { id: 'c', name: 'Old', emoji: 'trophy', ex: [] },
+      { id: 'd', name: 'Plain', ex: [] },
+    ],
+    week: { 3: ['a', 'b', 'c', 'd'] },
+  };
+  const wed = events(buildIcs(G, { uid: 'u1', now: NOW, tz: 'UTC' }))
+    .filter(e => e['DTSTART;VALUE=DATE'] === '20261104');
+  assert.deepEqual(wed.map(e => e.SUMMARY), ['🏋️ Push', '🏃 Run', '🏋️ Old', 'Plain']);
+});

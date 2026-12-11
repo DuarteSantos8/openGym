@@ -18,7 +18,7 @@
 // A kind spans equipment values but never kit: a Smith leg press is done in a Smith machine, so it
 // is "smith". "none" is an "assisted" row that needs no machine at all (a partner, a band, a towel);
 // it stays available under a refined profile, the way body weight does.
-import { t, tn } from './i18n-core.js'
+import { t, tn } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
 
 export const MACHINE_EQ = ['leverage machine', 'sled machine', 'smith machine', 'assisted']

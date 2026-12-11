@@ -5,7 +5,7 @@ import {
   AVATAR_EDGE, AVATAR_MAX_BYTES, ZOOM_MAX
 } from './avatar.js'
 import { referencedHashes, uploadableFiles, keptHashes } from './media-refs.js'
-import { stampEdits, mergeStates } from './sync-merge.js'
+import { stampEdits, mergeStates } from './sync-merge.ts'
 import { exportBackupZip, readBackupFile, storeBackupMedia } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'

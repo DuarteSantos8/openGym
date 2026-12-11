@@ -1,4 +1,4 @@
-import { getLang } from './i18n-core.js'
+import { getLang } from './i18n-core.ts'
 import it from '../admin-locales/it.js'
 
 export function adminT(source, ...args) {

@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { dayOverrideSheet } from './sheets.jsx'
-import { todayISO, isoOf, fmtDate, exCount } from './lib/format.js'
+import { todayISO, isoOf, fmtDate, exCount } from './lib/format.ts'
 
 const routines = [
   { id: 'd1', name: 'US W1 D1', emoji: null, ex: [{ id: '0025' }] },
@@ -131,6 +131,8 @@ describe('Day sheet list in a coach week', () => {
     const host = renderTop()
     act(() => rowOf(host, 'US W1 D2').click())
     expect(useStore.getState().S.dayPlan[friday]).toBe('d2')
+    // A tap toggles (a date can hold several, Discord 2026-12-06); Done closes and says so.
+    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(useUI.getState().toastMsg).toBe(`US W1 D2 planned for ${fmtDate(friday)}`)
   })

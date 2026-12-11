@@ -1,7 +1,7 @@
 // Sick and travel weeks (api/coach/core/streak.js): a missed week with a sick, travel or injured
 // day note keeps the streak without spending a freeze, up to a cap a year, the same on the server.
 import { describe, expect, it } from 'vitest'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 import { setExcuseCap, excuseCapOf, EXCUSE_DEFAULT } from './streak-rule.js'
 import { explainWeek, excuseLabel, excuseLine } from './streak-explain.js'
 import { streakWeeks } from './streak-explain.js'

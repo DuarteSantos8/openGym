@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { convertWeight, convertStateUnit } from './units.js'
-import { workoutVolume } from './history.js'
-import { inventoryFor, withPlatePairs } from './plates.js'
+import { workoutVolume } from './history.ts'
+import { inventoryFor, withPlatePairs } from './plates.ts'
 
 describe('convertWeight', () => {
   it('rounds lb to a half and kg to a quarter', () => {
@@ -142,5 +142,35 @@ describe('convertStateUnit: plate inventories', () => {
     const back = convertStateUnit(kg, 'lb')
     expect(back.plates.lb).toEqual(home)
     expect(back.plates.kg).toMatchObject({ 20: 1, _ts: 60 })
+  })
+})
+
+// A training max (lib/training-max.ts) is a load like any other, and its step a step.
+describe('convertStateUnit and a training max', () => {
+  const S = (unit, slot, target) => ({
+    unit, routines: [{ id: 'r', ex: [{ id: '0025', prog: 'wendler', ...slot }] }],
+    workouts: [{ d: '2026-03-01', entries: [{ id: '0025', target: { id: '0025', prog: 'wendler', ...target }, planned: { sets: 3, tm: slot.tm, ...(slot.tmU ? { tmU: slot.tmU } : {}) }, sets: [{ w: 65, r: 5, done: true }] }] }],
+  })
+  it('converts the TM, its step and the row weights, and moves the TM’s unit along', () => {
+    const out = convertStateUnit(S('kg', { tm: 100, tmU: 'kg', tmInc: 2.5 }, { tm: 102.5, tmU: 'kg', wk: 1, rowWeights: [70, 80, 90] }), 'lb')
+    expect(out.routines[0].ex[0]).toMatchObject({ tm: 220.5, tmU: 'lb', tmInc: 5 })
+    const e = out.workouts[0].entries[0]
+    expect(e.target).toMatchObject({ tm: 226, tmU: 'lb', wk: 1, rowWeights: [154.5, 176.5, 198.5] })
+    expect(e.planned).toMatchObject({ tm: 220.5, tmU: 'lb' })
+  })
+  it('a TM without a unit stays without one', () => {
+    const out = convertStateUnit(S('kg', { tm: 100 }, { tm: 100, wk: 0 }), 'lb')
+    expect(out.routines[0].ex[0].tm).toBe(220.5)
+    expect(out.routines[0].ex[0].tmU).toBeUndefined()
+  })
+  it('puts right a TM an older app left in the old unit before converting it', () => {
+    // An older app switched kg → lb and left tm: 100 and tmU: 'kg'. Switching back to kg finds it.
+    const out = convertStateUnit(S('lb', { tm: 100, tmU: 'kg', tmInc: 2.5 }, { tm: 100, tmU: 'kg', wk: 0 }), 'kg')
+    expect(out.routines[0].ex[0]).toMatchObject({ tm: 100, tmU: 'kg', tmInc: 2.5 })
+    expect(out.workouts[0].entries[0].target).toMatchObject({ tm: 100, tmU: 'kg' })
+  })
+  it('leaves every config without a TM exactly as before', () => {
+    const plain = { unit: 'kg', routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60 }] }], workouts: [] }
+    expect(convertStateUnit(plain, 'lb').routines[0].ex[0]).toEqual({ id: '0025', sets: 3, reps: 5, weight: 132.5 })
   })
 })

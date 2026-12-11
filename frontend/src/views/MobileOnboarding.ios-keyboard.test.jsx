@@ -11,7 +11,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useUI } from '../store/useUI.js'
-import { _setLangState } from '../lib/i18n-core.js'
+import { _setLangState } from '../lib/i18n-core.ts'
 import { ConnectSheet, CfAccessSheet, SHEET_SETTLE_MS } from './MobileOnboarding.jsx'
 
 let root, host, sheet, savedVV

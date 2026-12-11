@@ -43,6 +43,7 @@ public final class RestAlert {
     // The workout card changed (WorkoutNotification): the countdown draws its next-set line again.
     static final String ACTION_REFRESH = "ch.duartesantos.opengym.rest.REFRESH";
     private static final String LAST_PREFS = "opengym_rest_last";
+    static final String EXTRA_COUNTDOWN_TOKEN = "countdownToken";
     static final String CHANNEL_ID = "rest-over";
     /**
      * Settings → Vibrate off. Android keeps a channel's vibration as it was when the channel was
@@ -56,6 +57,10 @@ public final class RestAlert {
     private static boolean lastVibrate = true;
     private static boolean lastAlarmBuzz = false;
     private static String lastChannel = CHANNEL_ID;
+    // Whether the last* fields above hold the page's settings in this process. A process that was
+    // started by a notification button or the countdown (the page asleep or gone) has only the
+    // defaults, which ring the chime even with Sound off (#1709): loadLast reads them from disk.
+    private static boolean haveLast = false;
     private static String labPause = "Pause";
     private static String labResume = "Resume";
     private static String labMinus = "\u2212 15s";
@@ -64,6 +69,8 @@ public final class RestAlert {
     // Timed holds that run themselves (lib/auto-holds.js): the alerts after this one, as JSON
     // [{ dt, title }], each dt in ms after this alert's own time. Empty: a plain rest.
     private static String lastCues = "";
+    // Optional rest-over spoken line / clip JSON for screen-off playback (empty for none).
+    private static volatile String lastLine = "";
     private static int lastAccent = 0xFFA3E635;
     private static int lastInk = 0xFF0C0E12;
     static final int COUNTDOWN_ID = 41;
@@ -79,6 +86,11 @@ public final class RestAlert {
     // The end of the rest booked last (schedule, updateAlarm, chainNext): an alarm for another
     // end is a left-over one (#995). 0 after cancel, and after the process restarted.
     private static volatile long bookedAt;
+    // Ownership token for the active countdown service: an older alert finishing speech after a
+    // newer rest starts must not stop the newer rest's countdown.
+    private static final Object COUNTDOWN_LOCK = new Object();
+    private static long countdownSeq = Math.max(1L, System.currentTimeMillis() << 10);
+    private static long activeCountdownToken;
 
     private RestAlert() {}
 
@@ -104,8 +116,16 @@ public final class RestAlert {
     public static void schedule(Context ctx, long at, int id, String title, boolean sound, String tone, boolean vibrate,
                                 boolean alarmBuzz, String channelId, String visibility, String importance,
                                 boolean localOnly, String countdownTitle, long totalMs, String cues, boolean countdown) {
+        schedule(ctx, at, id, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance,
+                localOnly, countdownTitle, totalMs, cues, countdown, "");
+    }
+
+    public static void schedule(Context ctx, long at, int id, String title, boolean sound, String tone, boolean vibrate,
+                                boolean alarmBuzz, String channelId, String visibility, String importance,
+                                boolean localOnly, String countdownTitle, long totalMs, String cues, boolean countdown, String lineJson) {
         alarmBuzz = vibrate && alarmBuzz;
         channelId = channelFor(channelId, vibrate);
+        String safeLine = sanitizeLockedLine(lineJson);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", id);
         intent.putExtra("title", title == null ? "" : title);
@@ -119,6 +139,9 @@ public final class RestAlert {
         intent.putExtra("localOnly", localOnly);
         intent.putExtra("at", at);
         intent.putExtra("cues", cues == null ? "" : cues);
+        if (!safeLine.isEmpty()) intent.putExtra("line", safeLine);
+        long countdownToken = countdown ? claimCountdownToken() : 0L;
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         bookedAt = at;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, id, intent, FLAGS);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -143,8 +166,10 @@ public final class RestAlert {
         lastAlarmBuzz = alarmBuzz;
         lastChannel = channelId;
         lastCues = cues == null ? "" : cues;
+        haveLast = true;
+        lastLine = safeLine;
         remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
-        if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
+        if (countdown) startCountdown(ctx, at, totalMs, countdownTitle, countdownToken);
         else stopCountdown(ctx);
     }
 
@@ -175,6 +200,24 @@ public final class RestAlert {
             o.put("ink", lastInk);
             ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).edit().putString("last", o.toString()).apply();
         } catch (Exception ignored) { /* the defaults then */ }
+    }
+
+    /** The settings remember() kept, into the last* fields, when this process never got them. */
+    private static void loadLast(Context ctx) {
+        if (haveLast) return;
+        try {
+            String s = ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).getString("last", null);
+            if (s == null) return;
+            JSONObject o = new JSONObject(s);
+            String title = o.optString("title", "");
+            if (!title.isEmpty()) lastAlertTitle = title;
+            lastSound = o.optBoolean("sound", lastSound);
+            lastTone = o.optString("tone", lastTone);
+            lastVibrate = o.optBoolean("vibrate", lastVibrate);
+            lastAlarmBuzz = o.optBoolean("alarmBuzz", lastAlarmBuzz);
+            lastChannel = o.optString("channelId", lastChannel);
+            haveLast = true;
+        } catch (Exception ignored) { /* the defaults stay */ }
     }
 
     /**
@@ -281,8 +324,13 @@ public final class RestAlert {
         if (skip != null && !skip.isEmpty()) labSkip = skip;
     }
 
+    static void clearLockedLine() {
+        lastLine = "";
+    }
+
     public static void cancel(Context ctx, int id) {
         lastCues = "";
+        lastLine = "";
         bookedAt = 0;
         stopCountdown(ctx);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -299,7 +347,8 @@ public final class RestAlert {
      * (on an emulator it came 50 seconds after a 90-second rest), so the countdown sounds the end
      * and the alarm is only the fallback for a countdown that was not running.
      */
-    static void fireFromCountdown(Context ctx, long at) {
+    static void fireFromCountdown(Context ctx, long at, long countdownToken) {
+        loadLast(ctx);
         cancelAlarmOnly(ctx, NOTIFICATION_ID);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", NOTIFICATION_ID);
@@ -311,6 +360,8 @@ public final class RestAlert {
         intent.putExtra("channelId", lastChannel);
         intent.putExtra("at", at);
         intent.putExtra("cues", lastCues);
+        if (lastLine != null && !lastLine.isEmpty()) intent.putExtra("line", lastLine);
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         intent.putExtra("fromCountdown", true);
         new Thread(() -> fire(ctx, intent), "opengym-rest").start();
     }
@@ -348,11 +399,14 @@ public final class RestAlert {
             rebook(ctx, intent, at);
             return;
         }
+        long countdownToken = intent.getLongExtra(EXTRA_COUNTDOWN_TOKEN, 0);
+        String lineJson = intent.getStringExtra("line");
+        boolean hasLine = lineJson != null && !lineJson.isEmpty();
         PowerManager.WakeLock cpu = null;
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
             cpu = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "opengym:rest");
-            cpu.acquire(10_000 + RestCountdownPlan.WAIT_MAX_MS);
+            cpu.acquire((hasLine ? 22_000 : 10_000) + RestCountdownPlan.WAIT_MAX_MS);
         } catch (Exception ignored) { /* tone still attempts without the lock */ }
         try {
             // A few seconds early: wait for the end here rather than book an alarm that close.
@@ -375,7 +429,7 @@ public final class RestAlert {
             if (!claim(at, inFront)) {
                 // In front, or the page rang this end on screen: the card is all that is left.
                 // Otherwise the countdown and the alarm both reached it and the other one rings.
-                if (inFront || pageRang(at)) stopCountdown(ctx);
+                if (inFront || pageRang(at)) stopCountdownIf(ctx, countdownToken);
                 return;
             }
             if (lightScreen(ctx)) pokeScreen(ctx);
@@ -391,6 +445,7 @@ public final class RestAlert {
             // the same sound as Settings → Sound picks for the page (RestTone.render).
             boolean play = intent.getBooleanExtra("sound", true);
             if (play) playSound(ctx, toneOf(intent));
+            if (hasLine) playLockedLine(ctx, lineJson, play);
             // A chain of holds that run themselves goes on with the page asleep: its next alert.
             chainNext(ctx, intent);
             // The countdown card is the foreground-service notification. Drop it once the
@@ -398,7 +453,7 @@ public final class RestAlert {
             // frozen. Not before the tone: the service is what keeps this process in the
             // foreground, and a process that has just dropped out of it can be frozen or cut
             // off mid-tone with the screen off.
-            stopCountdown(ctx);
+            stopCountdownIf(ctx, countdownToken);
         } finally {
             if (cpu != null && cpu.isHeld()) cpu.release();
         }
@@ -580,11 +635,12 @@ public final class RestAlert {
         } catch (Exception ignored) { /* nothing else to fall back on here */ }
     }
 
-    static void updateAlarm(Context ctx, long at) {
+    static void updateAlarm(Context ctx, long at, long countdownToken) {
         if (at <= System.currentTimeMillis()) {
             cancelAlarmOnly(ctx, NOTIFICATION_ID);
             return;
         }
+        loadLast(ctx);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", NOTIFICATION_ID);
         intent.putExtra("title", lastAlertTitle);
@@ -600,6 +656,7 @@ public final class RestAlert {
         // The chain's alerts are relative to this end, so a rest paused or lengthened on the card
         // moves them with it.
         intent.putExtra("cues", lastCues);
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         bookedAt = at;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID, intent, FLAGS);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -617,27 +674,68 @@ public final class RestAlert {
         am.cancel(pi);
     }
 
-    static void startCountdown(Context ctx, long endsAt, long totalMs, String title) {
-        Intent i = new Intent(ctx, RestTimerService.class);
-        i.putExtra("endsAt", endsAt);
-        i.putExtra("totalMs", totalMs);
-        i.putExtra("title", title == null || title.isEmpty() ? "Rest" : title);
-        i.putExtra("pause", labPause);
-        i.putExtra("resume", labResume);
-        i.putExtra("minus", labMinus);
-        i.putExtra("plus", labPlus);
-        i.putExtra("skip", labSkip);
-        i.putExtra("accent", lastAccent);
-        i.putExtra("ink", lastInk);
-        try {
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
-            else ctx.startService(i);
-        } catch (Exception e) {
-            Log.w("openGym", "rest countdown not started", e);
+    static long claimCountdownToken() {
+        synchronized (COUNTDOWN_LOCK) {
+            activeCountdownToken = ++countdownSeq;
+            return activeCountdownToken;
+        }
+    }
+
+    static boolean releaseCountdownToken(long token) {
+        if (token <= 0) return false;
+        synchronized (COUNTDOWN_LOCK) {
+            if (activeCountdownToken != token) return false;
+            activeCountdownToken = 0;
+            return true;
+        }
+    }
+
+    static void clearCountdownToken() {
+        synchronized (COUNTDOWN_LOCK) {
+            activeCountdownToken = 0;
+        }
+    }
+
+    static void startCountdown(Context ctx, long endsAt, long totalMs, String title, long countdownToken) {
+        synchronized (COUNTDOWN_LOCK) {
+            if (countdownToken <= 0 || activeCountdownToken != countdownToken) return;
+            Intent i = new Intent(ctx, RestTimerService.class);
+            i.putExtra("endsAt", endsAt);
+            i.putExtra("totalMs", totalMs);
+            i.putExtra("title", title == null || title.isEmpty() ? "Rest" : title);
+            i.putExtra("pause", labPause);
+            i.putExtra("resume", labResume);
+            i.putExtra("minus", labMinus);
+            i.putExtra("plus", labPlus);
+            i.putExtra("skip", labSkip);
+            i.putExtra("accent", lastAccent);
+            i.putExtra("ink", lastInk);
+            i.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
+                else ctx.startService(i);
+            } catch (Exception e) {
+                Log.w("openGym", "rest countdown not started", e);
+            }
         }
     }
 
     static void stopCountdown(Context ctx) {
+        synchronized (COUNTDOWN_LOCK) {
+            clearCountdownToken();
+            stopCountdownService(ctx);
+        }
+    }
+
+    static boolean stopCountdownIf(Context ctx, long countdownToken) {
+        synchronized (COUNTDOWN_LOCK) {
+            if (!releaseCountdownToken(countdownToken)) return false;
+            stopCountdownService(ctx);
+            return true;
+        }
+    }
+
+    private static void stopCountdownService(Context ctx) {
         try {
             ctx.stopService(new Intent(ctx, RestTimerService.class));
         } catch (Exception ignored) { /* already gone */ }
@@ -918,6 +1016,110 @@ public final class RestAlert {
             if (Build.VERSION.SDK_INT >= 26 && focus instanceof AudioFocusRequest) am.abandonAudioFocusRequest((AudioFocusRequest) focus);
             else if (focus instanceof AudioManager.OnAudioFocusChangeListener) am.abandonAudioFocus((AudioManager.OnAudioFocusChangeListener) focus);
         } catch (Exception ignored) { /* the duck ends with the process anyway */ }
+    }
+
+    static final class LockedLine {
+        final String text;
+        final String lang;
+        final float rate;
+        final float pitch;
+        final String voice;
+        final String fallback;
+        final String clip;
+
+        LockedLine(String text, String lang, float rate, float pitch, String voice, String fallback, String clip) {
+            this.text = text;
+            this.lang = lang;
+            this.rate = rate;
+            this.pitch = pitch;
+            this.voice = voice;
+            this.fallback = fallback;
+            this.clip = clip;
+        }
+    }
+
+    /** Validates and normalises optional screen-off rest-over line JSON; empty string when invalid. */
+    static String sanitizeLockedLine(String rawJson) {
+        LockedLine parsed = parseLockedLine(rawJson);
+        if (parsed == null) return "";
+        try {
+            JSONObject o = new JSONObject();
+            if (!parsed.text.isEmpty()) o.put("text", parsed.text);
+            if (!parsed.lang.isEmpty()) o.put("lang", parsed.lang);
+            o.put("rate", parsed.rate);
+            o.put("pitch", parsed.pitch);
+            if (!parsed.voice.isEmpty()) o.put("voice", parsed.voice);
+            if (!parsed.fallback.isEmpty()) o.put("fallback", parsed.fallback);
+            if (parsed.clip != null) o.put("clip", parsed.clip);
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static LockedLine parseLockedLine(String rawJson) {
+        if (rawJson == null || rawJson.trim().isEmpty()) return null;
+        try {
+            JSONObject o = new JSONObject(rawJson);
+            String rawText = o.optString("text", "").trim();
+            if (rawText.length() > 500) rawText = rawText.substring(0, 500);
+            String rawClip = o.optString("clip", "").trim();
+            String validClip = RestTone.userHash("u:" + rawClip);
+            if (rawText.isEmpty() && validClip == null) return null;
+
+            double rVal = o.optDouble("rate", 1.0);
+            float rate = Double.isFinite(rVal) ? (float) Math.max(0.5, Math.min(2.0, rVal)) : 1.0f;
+            double pVal = o.optDouble("pitch", 1.0);
+            float pitch = Double.isFinite(pVal) ? (float) Math.max(0.5, Math.min(2.0, pVal)) : 1.0f;
+
+            String lang = o.optString("lang", "").trim();
+            if (lang.length() > 32) lang = lang.substring(0, 32);
+            String voice = o.optString("voice", "").trim();
+            if (voice.length() > 120) voice = voice.substring(0, 120);
+            String fallback = o.optString("fallback", "").trim();
+            if (fallback.length() > 120) fallback = fallback.substring(0, 120);
+
+            return new LockedLine(rawText, lang, rate, pitch, voice, fallback, validClip);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void playLockedLine(Context ctx, String lineJson, boolean afterTone) {
+        LockedLine parsed = parseLockedLine(lineJson);
+        if (parsed == null) return;
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return;
+            if (afterTone) Thread.sleep(180L);
+
+            if (parsed.clip != null) {
+                short[] own = RestTone.renderUser(ctx.getFilesDir(), "u:" + parsed.clip);
+                if (own != null && own.length > 0) {
+                    playClip(ctx, own);
+                    return;
+                }
+            }
+            if (parsed.text.isEmpty()) return;
+
+            if (parsed.voice.startsWith("natural:") && NaturalVoiceSpeech.isSupported()) {
+                String raw = parsed.voice.substring("natural:".length());
+                if (NaturalVoiceSpeech.speakBlocking(ctx, parsed.text, raw, parsed.rate, 3500L)) {
+                    return;
+                }
+            }
+            String sysVoice = parsed.voice.startsWith("natural:") ? parsed.fallback : parsed.voice;
+            if (SpeechCue.speak(ctx, parsed.text, parsed.lang, parsed.rate, parsed.pitch, sysVoice, true)) {
+                long cap = System.currentTimeMillis() + Math.min(7000L, CueLines.capMs(parsed.text, parsed.rate) + 500L);
+                while (System.currentTimeMillis() < cap && SpeechCue.isBusy()) {
+                    Thread.sleep(40L);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            Log.w("openGym", "locked rest line failed", e);
+        }
     }
 
     private static synchronized void stopCurrent() {

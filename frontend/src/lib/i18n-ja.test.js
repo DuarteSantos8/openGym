@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import ja from '../locales/ja.js'
 import jaExerciseNames from '../exercise-names/ja.js'
-import { DATE_LOCALES, LANGS } from './i18n-core.js'
+import { DATE_LOCALES, LANGS } from './i18n-core.ts'
 import { matchLocale } from './default-lang.js'
 
 describe('Japanese localization', () => {

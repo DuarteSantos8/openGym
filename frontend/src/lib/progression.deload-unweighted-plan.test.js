@@ -6,8 +6,8 @@
 // backing off while the misses go on. Kept as a guard so none of those settings ever stops it.
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { isWarmupRow } from './workout-model.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { isWarmupRow } from './workout-model.ts'
 
 const SQUAT = '0043'
 const work = e => e.sets.filter(s => !isWarmupRow(s))

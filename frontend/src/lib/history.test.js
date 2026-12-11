@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.js'
-import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
-import { EXDB } from './exercises.js'
-import { todayISO, isoOf } from './format.js'
+import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
+import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
+import { EXDB } from './exercises.ts'
+import { todayISO, isoOf } from './format.ts'
 
 // Real ids out of the shipped catalogue, so the body-part fallback is exercised for real.
 const CARDIO = EXDB.find(e => e.bp === 'cardio').id
@@ -479,6 +479,31 @@ describe('exLine', () => {
     expect(exLine({ id: LIFT, sets: 3, reps: 16, repsMin: 12, side: true }, 'kg')).toBe('3 × 12–16 · 6–8/side')
     // A bottom at or above the top is not a range.
     expect(exLine({ id: LIFT, sets: 2, reps: 10, repsMin: 10 }, 'kg')).toBe('2 × 10')
+  })
+  describe('pyramid with a weight per set', () => {
+    const py = (extra = {}) => ({ id: LIFT, sets: 4, pyramid: [12, 10, 8, 6], weight: 40, ...extra })
+    it('reads the per-set weight, not the old flat one', () => {
+      expect(exLine(py({ pyramidWeight: [25, 25, 25, 25] }), 'kg')).toBe('12 · 10 · 8 · 6 · 25 kg')
+    })
+    it('reads differing weights as a sequence', () => {
+      expect(exLine(py({ pyramidWeight: [20, 22.5, 25, 27.5] }), 'kg')).toBe('12 · 10 · 8 · 6 · 20 → 22.5 → 25 → 27.5 kg')
+    })
+    it('shows a dash for a set planned at 0', () => {
+      expect(exLine(py({ pyramidWeight: [25, 25, 0, 20] }), 'kg')).toBe('12 · 10 · 8 · 6 · 25 → 25 → – → 20 kg')
+    })
+    it('keeps the flat weight when no set has one', () => {
+      expect(exLine(py(), 'kg')).toBe('12 · 10 · 8 · 6 · 40 kg')
+      expect(exLine(py({ pyramidWeight: [0, 0, 0, 0] }), 'kg')).toBe('12 · 10 · 8 · 6 · 40 kg')
+    })
+    it('keeps the Max label', () => {
+      expect(exLine({ id: LIFT, sets: 3, pyramid: [12, 10, 'max'], pyramidWeight: [25, 25, 25] }, 'kg')).toBe('12 · 10 · Max · 25 kg')
+    })
+    it('prints the unit it is given', () => {
+      expect(exLine(py({ pyramidWeight: [55, 55, 60, 60] }), 'lb')).toBe('12 · 10 · 8 · 6 · 55 → 55 → 60 → 60 lb')
+    })
+    it('leaves a flat exercise and back-off sets alone', () => {
+      expect(exLine({ id: LIFT, sets: 3, reps: 10, weight: 30 }, 'kg')).toBe('3 × 10 · 30 kg')
+    })
   })
   it('gives the sets and reps alone for the workout card', () => {
     expect(setsRepsOf({ id: LIFT, sets: 2, reps: 10, weight: 60 })).toBe('2 × 10')

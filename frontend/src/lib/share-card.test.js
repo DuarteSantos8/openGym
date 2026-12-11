@@ -64,7 +64,8 @@ describe('layoutShareCard', () => {
   const m = shareCardModel(workout({ hr: { avg: 128, max: 171 } }), { unit: 'kg', nameOf, streak: 6 })
   m.levels = { chest: 4, triceps: 2 }
 
-  for (const template of SHARE_TEMPLATES) {
+  // 'full' has no fixed size: it grows with the workout (share-full.test.js).
+  for (const template of SHARE_TEMPLATES.filter(x => x !== 'full')) {
     for (const format of Object.keys(SHARE_FORMATS)) {
       it(`${template} ${format}: keeps everything inside the card and the safe area`, () => {
         const L = layoutShareCard(m, { template, format, show: allOn, measure, map: { aspect: 2 } })

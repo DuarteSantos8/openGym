@@ -8,8 +8,8 @@
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
 import { MOBILE } from './mobile.js'
-import { t } from './i18n-core.js'
-import { fmtClock } from './format.js'
+import { t } from './i18n-core.ts'
+import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.js'
 import {
   decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,

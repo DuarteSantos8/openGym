@@ -123,6 +123,27 @@ describe('a programme', () => {
     expect(mocks.S.programmes.P.weeks[1]).toEqual({ rpe: 7 })
   })
 
+  it('syncs the %1RM input when stepping from last week and keeps the target on blur', () => {
+    mocks.S.programmes = { P: { id: 'P', name: 'Block', at: 1, days: { 1: ['r1'] }, weeks: [{ t: { '0025': { pct: 75 } } }, {}] } }
+    mocks.params = { id: 'P' }
+    render(<ProgrammeEdit />)
+    click([...host.querySelectorAll('.lrow.tap')].find(r => r.textContent.startsWith('Week 2')))
+    const sheet = mocks.sheets.at(-1)
+    const close = vi.fn()
+    render(sheet(close))
+    const input = host.querySelector('.prog-pct input')
+    expect(input.value).toBe('')
+    click(button('Same as last week, a bit heavier'))
+    render(sheet(close))
+    expect(mocks.S.programmes.P.weeks[1].t['0025'].pct).toBe(77.5)
+    expect(input.value).toBe('77.5')
+    act(() => input.focus())
+    act(() => input.blur())
+    render(sheet(close))
+    expect(mocks.S.programmes.P.weeks[1].t['0025'].pct).toBe(77.5)
+    expect(input.value).toBe('77.5')
+  })
+
   it('delete asks first, and ends it when running', () => {
     seed()
     mocks.S.programme = { id: 'P', startedOn: '2026-10-19', cycle: 1, bump: 0, saved: { week: { 1: ['r1'] }, scheduleMode: null, rotation: null, pass: false } }

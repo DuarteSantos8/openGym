@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { DOOR_EXERCISES, DOOR_LIST, DOOR_STRINGS, SPECIAL, STRETCH, doorFor, finisherMinutes } from './advent-doors.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 describe('the doors', () => {
   it('deterministic: a day of a year always opens to the same thing', () => {

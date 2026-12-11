@@ -4,7 +4,7 @@ import {
   shownUnit, toShown, fromShown, suggestedShown, unitsOf,
 } from './cardio-goals.js'
 import { cardioWeeks, cardioGoalOf } from './lifetime.js'
-import { stampChange, mergeStates } from './sync-merge.js'
+import { stampChange, mergeStates } from './sync-merge.ts'
 
 const done = (o) => ({ ...o, done: true })
 

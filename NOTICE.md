@@ -6,11 +6,13 @@ openGym's own code is licensed under the **GNU AGPL v3.0** (see [LICENSE](LICENS
 ## App store exception
 
 As an additional permission under section 7 of the AGPL v3.0, the copyright holder permits
-distribution of the openGym mobile application through app store platforms (such as the
-Apple App Store and Google Play) whose terms of service would otherwise be incompatible
-with the AGPL, provided the corresponding source code remains available under the AGPL at
-the project repository. This permission applies to the distribution channel only and does
-not otherwise limit the license.
+distribution of the openGym mobile application through the Apple App Store and Google Play,
+whose terms of service would otherwise be incompatible with the AGPL, provided the
+corresponding source code remains available under the AGPL at the project repository. This
+permission covers only builds published by the copyright holder, Duarte Santos. It does not
+extend to forks, modified versions or builds published by anyone else, and it does not cover
+other app stores. It applies to the distribution channel only and does not otherwise limit
+the license.
 
 ## Body diagram geometry
 
@@ -186,3 +188,21 @@ store requires for a feature (such as Google Play services' Wearable Data Layer 
 system frameworks), without the Corresponding Source of those libraries. Everything else stays
 under the AGPL: openGym's own source, including the code that talks to these libraries, must
 remain available as the license requires.
+
+## Natural voice (iPhone and Android): speech-swift, Kokoro-82M, ONNX Runtime and misaki
+
+The iPhone, Google Play and sideloaded Android apps can speak workout cues with a Natural voice
+(excluded from F-Droid and openGym Offline). That code and model keep their own licences:
+
+- **speech-swift** (`github.com/soniqo/speech-swift`), the Kokoro Core ML sources vendored in
+  `frontend/ios/App/App/NaturalVoice/KokoroCoreML/`. Copyright 2025 Ivan Digital. Apache License
+  2.0; the licence text is `LICENSE-speech-swift` in that folder. openGym changed it: it trims
+  each chunk, adds an 80 ms gap between chunks, adds a gym lexicon and drops the download code.
+- **Kokoro-82M**, the voice model. By hexgrad, Apache License 2.0. The Core ML conversion for iPhone
+  (`aufklarer/Kokoro-82M-CoreML-INT8`) is by aufklarer, and the ONNX conversion for Android
+  (`onnx-community/Kokoro-82M-v1.0-ONNX`, `model_q8f16.onnx`) is by onnx-community. The phone
+  downloads it on request; it is not in the app or this repository.
+- **misaki**, the English pronunciation dictionaries (`us_gold`, `us_silver`, `gb_gold`,
+  `gb_silver`). By hexgrad, Apache License 2.0.
+- **ONNX Runtime Android** (`com.microsoft.onnxruntime:onnxruntime-android`), used on 64-bit Play
+  and sideload Android builds to run the voice model on-device. MIT License, Microsoft.
