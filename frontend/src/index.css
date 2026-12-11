@@ -1171,7 +1171,7 @@ body.chips-dragging *{cursor:inherit}
 .note-btn .icn{font-size:1.375rem}
 /* active: a neutral fill drawn 2 px inside the target, so two neighbours read as two pills */
 .note-btn::before{content:'';position:absolute;inset:2px;z-index:-1;border-radius:calc(var(--r) - 2px);background:transparent}
-.note-btn[aria-pressed="true"]::before{background:color-mix(in srgb,var(--label) 26%,transparent)}
+.note-btn[aria-pressed="true"]::before{background:var(--surface-3);background:color-mix(in srgb,var(--label) 26%,transparent)}
 .note-btn:active{transform:scale(var(--press-scale));background:var(--surface-3)}
 .note-btn:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:var(--r)}
 .note-sep{flex:none;width:.5px;height:20px;margin-inline:6px;background:var(--sep)}
