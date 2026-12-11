@@ -141,3 +141,20 @@ test('parseNote: links are linear on hostile input', () => {
   parseNote('https://x.y/'.repeat(160));
   ok(performance.now() - t0 < 100);
 });
+
+test('parseNote: a link text that shows another address stays literal', () => {
+  const lit = s => [{ type: 'line', children: [s] }];
+  for (const s of ['[https://paypal.com](https://evil.y)', '[www.paypal.com](https://evil.y)', '[HTTPS://PayPal.com](https://evil.y)'])
+    deepEqual(parseNote(s), lit(s), s);
+  deepEqual(parseNote('[https://x.y](https://x.y)')[0].children.map(c => c.type), ['a']);
+  deepEqual(parseNote('[HTTPS://x.y](https://x.y)')[0].children.map(c => c.type), ['a']);
+  deepEqual(parseNote('[my paypal](https://x.y)')[0].children.map(c => c.type), ['a']);
+  // whatever a hostile note parses to, no link shows an address that is not its own
+  const flatText = ns => ns.map(c => (typeof c === 'string' ? c : flatText(c.children))).join('');
+  const links = ns => ns.flatMap(c => (typeof c === 'string' ? [] : c.type === 'a' ? [c] : links(c.children)));
+  for (const s of ['[https://paypal.com](https://evil.y)', '[**https://paypal.com**](https://evil.y)', '[www.a.b](https://evil.y) https://paypal.com', '[a [https://p.q](https://e.v)](https://z.w)', '[ http://p.q](https://evil.y)', '[ https://paypal.com ](https://evil.y)'])
+    for (const l of links(parseNote(s).flatMap(b => b.children))) {
+      const t = flatText(l.children).trim();
+      ok(!/^(https?:\/\/|www\.)/i.test(t) || t.replace(/^https?/i, m => m.toLowerCase()) === l.href, `${s} -> ${t} vs ${l.href}`);
+    }
+});

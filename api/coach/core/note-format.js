@@ -43,7 +43,7 @@ function linkAt(s, i, m) {
     end = e;
   }
   if (!SCHEME.test(url) || BAD.test(url)) return null;
-  const href = url.replace(SCHEME, m => m.toLowerCase());
+  const href = lowerScheme(url);
   try { new URL(href); } catch { return null; }
   return { end, href, text };
 }
@@ -67,6 +67,14 @@ function findCloser(s, i, m, link) {
   return -1;
 }
 
+const flat = nodes => nodes.map(c => (typeof c === 'string' ? c : flat(c.children))).join('');
+const lowerScheme = t => t.replace(SCHEME, m => m.toLowerCase());
+// A link whose visible text is another address would send a reader somewhere else than it says.
+const misleading = (kids, href) => {
+  const t = flat(kids).trim();
+  return /^(https?:\/\/|www\.)/i.test(t) && lowerScheme(t) !== href;
+};
+
 // `links` is false inside a link's own text: no links in links.
 function inline(s, links = true) {
   const out = [];
@@ -80,10 +88,11 @@ function inline(s, links = true) {
   let i = 0;
   while (i < s.length) {
     const l = link && (s[i] === '[' || s[i] === 'h' || s[i] === 'H') && link(i);
-    if (l) {
+    const kids = l && (l.text === undefined ? [s.slice(i, l.end)] : inline(l.text, false));
+    if (kids && !misleading(kids, l.href)) {
       if (buf) out.push(buf);
       buf = '';
-      out.push({ type: 'a', href: l.href, children: l.text === undefined ? [s.slice(i, l.end)] : inline(l.text, false) });
+      out.push({ type: 'a', href: l.href, children: kids });
       i = l.end;
       continue;
     }
@@ -121,14 +130,14 @@ export function parseNote(text) {
   return blocks;
 }
 
-const flat = nodes => nodes.map(c => {
+const plain = nodes => nodes.map(c => {
   if (typeof c === 'string') return c;
-  const t = flat(c.children);
-  return c.type === 'a' && t.replace(/^https?/i, m => m.toLowerCase()) !== c.href ? `${t} (${c.href})` : t;
+  const t = plain(c.children);
+  return c.type === 'a' && lowerScheme(t) !== c.href ? `${t} (${c.href})` : t;
 }).join('');
 
 export function plainNote(text) {
   return parseNote(text)
-    .flatMap(b => (b.type === 'ul' ? b.items.map(it => '- ' + flat(it)) : [flat(b.children)]))
+    .flatMap(b => (b.type === 'ul' ? b.items.map(it => '- ' + plain(it)) : [plain(b.children)]))
     .join('\n');
 }
