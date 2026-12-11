@@ -158,3 +158,9 @@ test('parseNote: a link text that shows another address stays literal', () => {
       ok(!/^(https?:\/\/|www\.)/i.test(t) || t.replace(/^https?/i, m => m.toLowerCase()) === l.href, `${s} -> ${t} vs ${l.href}`);
     }
 });
+
+test('parseNote: a link text must show something', () => {
+  for (const s of ['[ ](https://x.y)', '[\u200b](https://x.y)', '[\u00a0](https://x.y)', '[\u2060](https://x.y)', '[ \u200b\u2060 ](https://x.y)', '[\u0001](https://x.y)'])
+    deepEqual(parseNote(s), [{ type: 'line', children: [s] }], JSON.stringify(s));
+  deepEqual(parseNote('[\u200ba](https://x.y)')[0].children.map(c => c.type), ['a']);
+});
