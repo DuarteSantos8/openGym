@@ -4558,6 +4558,10 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Uma cópia por dia no iCloud Drive ou em qualquer pasta do app Arquivos.",
+  "A full copy after each workout or routine edit, one file per day.": "Uma cópia completa após cada treino ou edição de rotina, um arquivo por dia.",
+  "The last 14 are kept in the folder you choose.": "As últimas 14 ficam na pasta que você escolher.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

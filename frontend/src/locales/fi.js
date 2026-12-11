@@ -6064,4 +6064,8 @@ export default {
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
+  "A copy every day in iCloud Drive or any folder in Files.": "Kopio joka päivä iCloud Driveen tai mihin tahansa Tiedostot-kansioon.",
+  "A full copy after each workout or routine edit, one file per day.": "Täysi kopio jokaisen treenin tai rutiinimuutoksen jälkeen, yksi tiedosto päivässä.",
+  "The last 14 are kept in the folder you choose.": "Viimeiset 14 säilyvät valitsemassasi kansiossa.",
+  "iCloud Drive": "iCloud Drive",
 }

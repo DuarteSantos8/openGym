@@ -6168,4 +6168,9 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "สำเนาทุกวันใน iCloud Drive หรือโฟลเดอร์ใดก็ได้ในแอปไฟล์",
+  "A full copy after each workout or routine edit, one file per day.": "สำเนาเต็มหลังทุกเวิร์กเอาต์หรือการแก้ไขรูทีน วันละหนึ่งไฟล์",
+  "The last 14 are kept in the folder you choose.": "เก็บสำเนา 14 ชุดล่าสุดไว้ในโฟลเดอร์ที่คุณเลือก",
+  "iCloud Drive": "iCloud Drive",
 }

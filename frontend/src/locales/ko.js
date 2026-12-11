@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "매일 iCloud Drive 또는 파일 앱의 아무 폴더에 사본을 저장합니다.",
+  "A full copy after each workout or routine edit, one file per day.": "운동을 마치거나 루틴을 편집할 때마다 전체 사본을 저장하며, 하루에 파일 하나입니다.",
+  "The last 14 are kept in the folder you choose.": "선택한 폴더에 최근 14개가 보관됩니다.",
+  "iCloud Drive": "iCloud Drive",
 }

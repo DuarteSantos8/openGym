@@ -6160,4 +6160,9 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Naponta egy másolat az iCloud Drive-on vagy a Fájlok bármelyik mappájában.",
+  "A full copy after each workout or routine edit, one file per day.": "Teljes másolat minden edzés vagy rutinszerkesztés után, naponta egy fájl.",
+  "The last 14 are kept in the folder you choose.": "Az utolsó 14 marad meg az általad választott mappában.",
+  "iCloud Drive": "iCloud Drive",
 }
