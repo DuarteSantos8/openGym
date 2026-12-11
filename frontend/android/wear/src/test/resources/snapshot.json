@@ -46,7 +46,9 @@
           "chest": 1,
           "front-delts": 0.4,
           "triceps": 0.4
-        }
+        },
+        "loadKind": "pairs",
+        "bar": 20
       },
       {
         "id": "0001",
@@ -76,7 +78,9 @@
           "abs": 1,
           "hip-flexors": 0.4,
           "lower-back": 0.4
-        }
+        },
+        "loadKind": "single",
+        "bar": 0
       }
     ],
     "muscleNames": {

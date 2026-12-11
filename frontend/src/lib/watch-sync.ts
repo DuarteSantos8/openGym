@@ -474,12 +474,12 @@ const muscleNames = (entries: { id: string }[] | null | undefined): { muscleName
 
 const WATCH_BP_NOTE_MAX = 140
 const WATCH_BP_CUE_MAX = 80
-const trimCodePoints = (str, max) => [...stripBidi(String(str || '')).trim()].slice(0, max).join('')
-const blueprintFor = (e, S) => {
+const trimCodePoints = (str: unknown, max: number) => [...stripBidi(String(str || '')).trim()].slice(0, max).join('')
+const blueprintFor = (e: { id?: string | null; target?: object | null } | null | undefined, S: WatchProfile | null | undefined): Pick<WatchEntry, 'note' | 'cues' | 'loadKind' | 'bar'> => {
   if (!S || !e || e.id == null) return {}
   const own = exConverted(S, e.id) ? exUnitOf(S, e.id) : null
   const V = own ? exView(S, e.id) : S
-  const out = {}
+  const out: Pick<WatchEntry, 'note' | 'cues' | 'loadKind' | 'bar'> = {}
   const rawNote = typeof S.exNotes?.[e.id] === 'string' ? trimCodePoints(S.exNotes[e.id], WATCH_BP_NOTE_MAX) : ''
   if (rawNote) out.note = rawNote
   const ex = EXIDX[e.id]
