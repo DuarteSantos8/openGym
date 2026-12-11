@@ -14,6 +14,7 @@ import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
+import { weekStartOf, weekKeyOf } from './streak.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
 
 export const CONTRACT = 1;
@@ -300,24 +301,41 @@ function programmeWeekOut(w) {
 export function programmesOut(S, now) {
   const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
   const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
-  return all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
-    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
-    .slice(0, MAX_PROGRAMMES)
-    .map(p => {
+  const sorted = all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+  const picked = sorted.slice(0, MAX_PROGRAMMES);
+  // The running block always makes the list, however many newer ones were saved after it.
+  const live = run && sorted.find(p => p.id === run.id);
+  if (live && !picked.includes(live)) picked[MAX_PROGRAMMES - 1] = live;
+  return picked.map(p => {
       const weeks = list(p.weeks).slice(0, 16).map(programmeWeekOut);
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
+      const n = weeks.length || 1;
+      const week = running ? runWeek(run, now, S) : 0;
+      const paused = running && Number.isFinite(Date.parse(day(run.pausedOn) ?? ''));
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
-        ...(running ? { running: { startedOn: day(run.startedOn), week: runWeek(run, now, weeks.length || 1), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
+        // Past its last week the block is over (the app's programmeStatus calls it done): `done`, so a final deload week is not read as current. Paused: the week is frozen at the pause, as in the app.
+        ...(running ? { running: { startedOn: day(run.startedOn), week: Math.min(week, n), ...(week > n ? { done: true } : {}), ...(paused ? { paused: true } : {}) } } : {})
       };
     });
 }
-// The week of the block a running programme is in today, by whole weeks since it started (the
-// app counts calendar weeks from the profile's week start; a week either way is close enough here).
-function runWeek(run, now, weeks) {
-  const start = Date.parse(String(run.startedOn).slice(0, 10) + 'T12:00:00Z');
-  if (!Number.isFinite(start)) return 1;
-  return Math.min(weeks, Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
+// The week of the block a running programme is in, as the app counts it (programmeStatus): calendar
+// weeks from the profile's week start, frozen at the day it was paused. Days are UTC dates here.
+function runWeek(run, now, S) {
+  const start = day(run.startedOn);
+  if (!start || !Number.isFinite(Date.parse(start))) return 1;
+  const at0 = new Date(Number.isFinite(now) ? now : Date.now());
+  // The user's own calendar date (their reminder zone, like the app); UTC without a usable zone.
+  let today = iso(at0);
+  try { if (S?.reminder?.tz) today = new Intl.DateTimeFormat('en-CA', { timeZone: S.reminder.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at0); } catch { /* bad zone: UTC */ }
+  // An impossible date ("2026-00-01") passes day() but would throw below: treat it as no pause.
+  const p = day(run.pausedOn);
+  const pausedOn = p && Number.isFinite(Date.parse(p)) ? p : null;
+  const at = pausedOn && pausedOn < today ? pausedOn : today;
+  const ws = weekStartOf(S);
+  const weeks = Math.round((Date.parse(weekKeyOf(at, ws) + 'T12:00:00Z') - Date.parse(weekKeyOf(start, ws) + 'T12:00:00Z')) / (7 * 86400000));
+  return Math.max(1, weeks + 1);
 }
 /**
  * The plan reduced to exactly the fields that decide whether it has *changed* — mode-aware,
@@ -534,17 +552,21 @@ function cleanWorkout(w, custom) {
     ...(w.rating ? { rating: typeof w.rating === 'number' ? w.rating : text(String(w.rating), 20) } : {}),
     ...(w.note ? { note: String(w.note).slice(0, NOTE_MAX) } : {}),
     prs: list(w.prs).length,
-    entries: entriesOf(w).map(en => ({
-      id: ident(en.id),
-      name: nameOf(en.id, custom),
-      target: targetOf(en),
-      // A set's own note rides along like the workout's note above (the app's set menu → Note).
-      sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
-        const o = cleanSet(s);
-        if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
-        return o;
-      })
-    }))
+    entries: entriesOf(w).map(en => {
+      const sg = typeof en.sg === 'string' && en.sg ? ident(en.sg) : null;
+      return {
+        id: ident(en.id),
+        name: nameOf(en.id, custom),
+        ...(sg ? { sg } : {}),
+        target: targetOf(en),
+        // A set's own note rides along like the workout's note above (the app's set menu → Note).
+        sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
+          const o = cleanSet(s);
+          if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
+          return o;
+        })
+      };
+    })
   };
 }
 const SET_NOTE_MAX = 140;

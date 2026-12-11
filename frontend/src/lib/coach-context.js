@@ -23,6 +23,7 @@ export function todayForCoach(S, now = Date.now()) {
     entries: a.entries.filter(Boolean).map(e => ({
       id: e.id,
       ...(e.extra === true ? { extra: true } : {}),
+      ...(typeof e.sg === 'string' && e.sg ? { sg: e.sg.slice(0, 64) } : {}),
       ...(e.target && typeof e.target === 'object' ? { target: { sets: e.target.sets, reps: e.target.reps, sec: e.target.sec, weight: e.target.weight } } : {}),
       sets: (Array.isArray(e.sets) ? e.sets : []).filter(Boolean).map(s => {
         const o = { done: s.done === true }

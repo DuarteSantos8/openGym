@@ -19,4 +19,17 @@ describe('the running session the Coach is given', () => {
     expect(todayForCoach({})).toBeNull()
     expect(todayForCoach({ active: { ...active, editingWorkoutId: 'w0' } })).toBeNull()
   })
+  it('preserves a bounded superset tag when paired and leaves standalone entries ungrouped', () => {
+    const today = todayForCoach({
+      active: {
+        ...active,
+        entries: [
+          { ...active.entries[0], sg: 's'.repeat(100) },
+          { id: '0294', target: { sets: 3, reps: 10 }, sets: [set(14, 10)] },
+        ],
+      },
+    }, 1 + 25 * 60000)
+    expect(today.entries[0].sg).toBe('s'.repeat(64))
+    expect('sg' in today.entries[1]).toBe(false)
+  })
 })
