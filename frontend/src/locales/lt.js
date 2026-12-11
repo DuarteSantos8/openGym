@@ -1,5 +1,8 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} po nulio",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programos pagal treniruočių maksimumą, kaip 5/3/1: pagrindinė serija, atstatymo serijos ir serijos iki nesėkmės, viskas apskaičiuota už tave.",
@@ -5611,6 +5614,7 @@ export default {
   "Saved to Photos": "Išsaugota nuotraukose",
   "Could not save the picture.": "Nepavyko išsaugoti vaizdo.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym negali pridėti vaizdų prie nuotraukų. Tai gali leisti telefono nustatymuose.",
+  "Rest over": "Poilsis baigtas",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Šablonas nustato kiekvieną vietą. Paskui keisk, ką nori.",
   "Add a button": "Pridėti mygtuką",
@@ -6153,4 +6157,8 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  "More sections": "Daugiau skyrių",
+  "Choose routine": "Pasirinkti rutiną",
+  "{0}, show all tabs": "{0}, rodyti visus skirtukus",
+  "Resume workout, {0} elapsed": "Tęsti treniruotę, praėjo {0}",
 }
