@@ -1394,7 +1394,13 @@ module Core {
         s["sk"] = [];
         s["pos"] = 0;
         s["rest"] = null; s["rh"] = null; s["ra"] = 0;
-        return { "id" => newId(), "type" => "start", "routineIds" => arrOf(session["routineIds"]), "wid" => wid, "at" => at };
+        var ev = { "id" => newId(), "type" => "start", "routineIds" => arrOf(session["routineIds"]), "wid" => wid, "at" => at };
+        // The offset too, as every event of this watch has it: the phone starts the workout at `at` on
+        // its own clock, and the start it sends back is the one workSec counts from (here stays on
+        // the watch's clock until then: sh). None on the watches with 128 KB or less.
+        var o = off(s);
+        if (o != 0) { ev["off"] = o; }
+        return ev;
     }
 
     //! The session finished here, or discarded here (the phone drops it unsaved). Returns the event.
