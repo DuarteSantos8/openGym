@@ -288,3 +288,16 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+describe('Focus view quick notes and inline rest chip', () => {
+  it('shows quick note button, grouped notes card, and inline rest chip when resting', () => {
+    useUI.setState({ timer: { left: 75, total: 90, endsAt: Date.now() + 75000 } })
+    mount({ id: '0025', note: 'Pins at hole 4', target: { sets: 3, reps: 8, note: 'Pause 1s' }, sets: [{ w: 80, r: 8, done: false }] })
+    expect(container.querySelector('.focus-card-header button[aria-label="Edit note"]')).not.toBeNull()
+    expect(container.querySelector('.focus-notes')).not.toBeNull()
+    expect(container.querySelector('.focus-notes').textContent).toContain('Pause 1s')
+    expect(container.querySelector('.focus-notes').textContent).toContain('Pins at hole 4')
+    expect(container.querySelector('.focus-rest-chip')?.textContent).toBe('Rest 1:15')
+    useUI.setState({ timer: null })
+  })
+})

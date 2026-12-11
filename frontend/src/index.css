@@ -84,6 +84,8 @@
 
   /* motion */
   --ease:cubic-bezier(.32,.72,0,1);
+  --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1); /* on-screen loops that swing both ways (the voice waveforms, the glow breathe) */
   --fast:140ms; --med:220ms;
   /* Pressed states (P13), one rule per tier, so a press feels the same wherever it lands:
      - rows (.item, .lrow.tap, .menu-item) fill with --press-fill and do not move: the iPhone's
@@ -328,6 +330,18 @@ body.resting #app{padding-bottom:calc(166px + var(--sab))}
 /* The workout screen has no tab bar (App.jsx): only the docked rest bar, when it is there. */
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
+/* The voice orb (components/VoiceOrb.jsx): --vp-b is where it sits (above Back to top, the floating
+   rest bar or the docked one: 12 px above it), --vp-h its measured height (the orb, or the bar and its open panel); the page scrolls clear of both. */
+body{--vp-b:calc(136px + var(--sab))}  /* above Back to top (80 px + 44 px + 12) */
+body.resting{--vp-b:calc(100px + var(--sab) + var(--vp-rb,80px))}  /* the floating rest bar, 12 px above it */
+body.no-tabbar{--vp-b:max(34px,var(--sab))}
+body.no-tabbar.resting{--vp-b:calc(var(--vp-rb,80px) + 10px)}  /* --vp-rb: the rest bar's measured height (VoiceOrb.jsx) */
+body.no-tabbar.resting.vpill-bar{--vp-b:var(--vp-rb,75px)}  /* Unified bottom dock: zero gap above #timer */
+body.vpill #app,body.vpill.resting #app,body.vpill.no-tabbar #app,body.vpill.no-tabbar.resting #app{padding-bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
+body.kb-open.no-tabbar #app,body.kb-open.no-tabbar.resting #app{padding-bottom:calc(96px + var(--kb-lift,0px))}
+body.kb-open.vpill.no-tabbar #app,body.kb-open.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--kb-lift,0px)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
+/* The page sits over the bar-mode edge glow (VoiceOrb.css, z 0) and under the orb's halo (z 2). Sheets and the rest bar are outside #app. */
+body.vpill #app{position:relative;z-index:1}
 .workout-end-spacer{height:0}
 /* The end of a workout (Workout.jsx, P3): Add exercise and the session note as one inset list. */
 .wk-end{margin-top:2px}
@@ -623,6 +637,7 @@ h4.sec{
   display:flex;align-items:center;justify-content:center;
   background:var(--tint,var(--acc));color:#fff;
 }
+.lrow-i[style*="yellow"]{color:#3a2400}
 /* A tile on the accent itself (no tint of its own, or the accent passed as one) takes the text
    colour made for the accent, and a green tile the one made for green: white on the brand's light
    green was 1.5:1. :where() keeps these as weak as .lrow-i, so a class that paints its own tile
@@ -1464,6 +1479,27 @@ body.chips-dragging *{cursor:inherit}
 /* The gym the session is at (#808): small, in the clock line, a tap switches it. */
 .whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;margin-top:1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.whdr-gym{color:var(--acc-ink);cursor:pointer}
+.whdr-voice{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;min-height:30px;max-width:96px;padding:4px 9px;border-radius:15px;border:1px solid var(--sep);background:var(--surface-2);color:var(--label);font-size:var(--fs-caption);font-weight:600;white-space:nowrap;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 140ms var(--ease-out),border-color 140ms var(--ease-out)}
+.whdr-voice::before{content:'';position:absolute;inset:-7px 0}
+.whdr-vo-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.whdr-voice:active{transform:scale(var(--press-scale))}
+.whdr-voice.coach{background:var(--acc-soft);border-color:var(--acc-line);color:var(--label)}
+.whdr-voice.coach .whdr-vo-eq{color:var(--acc-ink)}
+.whdr-voice.muted{color:var(--label-2)}
+.text-big .whdr-vo-lbl{display:none}
+.text-big .whdr-voice{padding:6px 10px}
+@media (max-width:360px){.whdr-vo-lbl{display:none}.whdr-voice{padding:6px 10px}}
+.whdr-vo-eq{display:inline-flex;align-items:center;gap:2px;height:12px}
+.whdr-vo-eq b{width:2px;height:100%;border-radius:1px;background:currentColor;transform:scaleY(.45)}
+.whdr-vo-eq b:nth-child(2){transform:scaleY(.85)}
+.whdr-voice.sp .whdr-vo-eq b{animation:whdr-eq 420ms var(--ease-in-out) infinite alternate}
+.whdr-voice.sp .whdr-vo-eq b:nth-child(2){animation-delay:120ms}
+.whdr-voice.sp .whdr-vo-eq b:nth-child(3){animation-delay:240ms}
+@keyframes whdr-eq{from{transform:scaleY(.32)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.whdr-voice.sp .whdr-vo-eq b{animation:none}.whdr-voice{transition:none}.whdr-voice:active{transform:none;opacity:.7}}
+:root.reduce-motion .whdr-voice.sp .whdr-vo-eq b{animation:none!important}
+:root.reduce-motion .whdr-voice{transition:none!important}
+:root.reduce-motion .whdr-voice:active{transform:none;opacity:.7}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
 .btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
@@ -2307,16 +2343,22 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   border-radius:var(--r-lg);padding:12px 12px 10px;overflow:hidden;
   display:flex;align-items:center;gap:10px;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 12px 34px -8px rgba(0,0,0,.55);
-  animation:slideup var(--med) var(--ease);
+  transition:transform 240ms var(--ease),opacity 180ms var(--ease-out),background-color 180ms var(--ease-out);
 }
-@keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@starting-style{#timer{transform:translateY(16px);opacity:0}}
+#timer.rest.ready{background:var(--surface-raised);background:color-mix(in srgb,var(--acc) 8%,var(--surface-raised))}
+#timer.rest.ready .t{color:var(--acc-ink)}
+#timer.rest.ready.autohide .lbl{width:auto;min-width:100%}
+#timer.rest.ready.autohide .bar i{animation:rest-autohide 3s linear forwards}
+@keyframes rest-autohide{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#timer .tclock{flex:none;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:2px 0;transition:transform 160ms var(--ease-out)}
+#timer .tclock:active{transform:scale(var(--press-scale))}
 #timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
 #timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
 [dir="rtl"] #timer .bar i{transform-origin:right center}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
    gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the
    clock fills the clock's width but does not widen it. */
-#timer .tclock{flex:none;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:2px 0}
 #timer .t{font-size:1.75rem;font-weight:600;line-height:1.1;letter-spacing:-.026em;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* The rest clock is as wide as the wider of its two faces, the time and Ready: the face not
    showing sits in a hidden zero-height line (data-alt), so turning Ready does not move the
@@ -2329,7 +2371,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 #timer .lbl .icn{font-size:.625rem;flex:none;opacity:.8}
 #timer .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0}
-#timer .acts .btn{padding-top:11px;padding-bottom:11px}   /* sweaty hands, mid-set */
+#timer .acts .btn{padding-top:11px;padding-bottom:11px;transition:transform 160ms var(--ease-out),background-color 140ms var(--ease-out)}   /* sweaty hands, mid-set */
+#timer .acts .btn:active{transform:scale(var(--press-scale))}
 #timer .acts .adj{padding-inline:9px;gap:2px}
 #timer .acts .btn.plain{background:var(--surface-2);color:var(--label)}
 #timer .acts .btn.plain:active{background:var(--surface-3)}
@@ -2366,6 +2409,33 @@ body.no-tabbar #timer{
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
+:root:not([data-native-kb]) body.no-tabbar.resting.vpill-bar:not(.kb-open) #timer{
+  border-radius:0;padding-top:10px;box-shadow:none;
+}
+:root[data-native-kb] body.no-tabbar #timer,body.kb-open.no-tabbar #timer{
+  bottom:max(var(--native-kb,0px),var(--kb-lift,0px));
+  padding-bottom:10px;
+}
+body.no-tabbar #timer.rest.ready{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
+:root:not([data-native-kb]) body.no-tabbar.resting.vpill-bar:not(.kb-open) #timer.rest.ready{box-shadow:none}
+.text-big #timer.rest{flex-wrap:wrap;row-gap:6px}
+.text-big #timer.rest .t{font-size:1.45rem}
+.text-big #timer.rest .acts{gap:4px}
+.text-big #timer.rest .acts .btn{padding-inline:7px;font-size:var(--fs-footnote)}
+@media (max-width:359px){
+  .text-big #timer.rest .acts{flex:1 0 100%;justify-content:space-between}
+  .text-big #timer.rest .acts .adj,.text-big #timer.rest .acts .pause{flex:1 1 auto}
+}
+@media (prefers-reduced-motion:reduce){
+  #timer{transition:opacity 150ms linear!important}
+  #timer.rest.ready.autohide .bar i{animation:none!important;transform:scaleX(1)}
+  #timer .tclock:active,#timer .acts .btn:active{transform:none;opacity:.7}
+  @starting-style{#timer{transform:none;opacity:0}}
+}
+:root.reduce-motion #timer{transition:opacity 150ms linear!important}
+:root.reduce-motion #timer.rest.ready.autohide .bar i{animation:none!important;transform:scaleX(1)}
+:root.reduce-motion #timer .tclock:active,:root.reduce-motion #timer .acts .btn:active{transform:none;opacity:.7}
+@starting-style{:root.reduce-motion #timer{transform:none;opacity:0}}
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
@@ -3108,6 +3178,10 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 #toast .toast-x .icn{font-size:var(--fs-subhead)}
 body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
+/* With the voice orb or its bar up, the toast sits above them (the bar says the same line, and the toast hid half of it). */
+body.vpill #toast,body.vpill.no-tabbar #toast,body.vpill.no-tabbar.resting #toast{bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
+:root[data-native-kb] body.no-tabbar #toast,body.kb-open.no-tabbar #toast{bottom:calc(max(var(--native-kb,0px),var(--kb-lift,0px)) + 16px)}
+:root[data-native-kb] body.no-tabbar.resting #toast,body.kb-open.no-tabbar.resting #toast{bottom:calc(max(var(--native-kb,0px),var(--kb-lift,0px)) + var(--vp-rb,75px) + 12px)}
 
 /* --- back to top (components/ScrollTopButton.jsx) --- */
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
@@ -3135,6 +3209,9 @@ body.resting #totop{bottom:calc(172px + var(--sab))}
    out from under it rather than sitting beneath it. */
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
 body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
+/* The voice pill's own padding has the same weight and comes earlier, so the larger of the two wins here. */
+body.vpill.totop-on #app{padding-bottom:max(calc(144px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
+body.vpill.totop-on.resting #app{padding-bottom:max(calc(232px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
 
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
@@ -3544,7 +3621,11 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   #totop,body.resting #totop{inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
+  body.vpill.totop-on #app{padding-bottom:max(calc(128px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
+  body.vpill.totop-on.resting #app{padding-bottom:max(calc(220px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
+  body.no-tabbar.resting.vpill-bar{--vp-b:calc(var(--vp-rb,75px) + 16px)}
+  :root:not([data-native-kb]) body.no-tabbar.resting.vpill-bar:not(.kb-open) #timer{border-radius:0 0 var(--r-xl) var(--r-xl)}
   .exmedia img,.exmedia video{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
@@ -4617,17 +4698,35 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Settings → Timer alerts → Voice (components/VoiceSettings.jsx): speed and pitch as a slider under
    the row's title, with its value beside the title and the two ends named under the track; a
    line of your own as a field with its play and bin buttons; the record row while it records. */
-.voice-sld{align-items:flex-start}
-.voice-sld .lrow-i{margin-top:1px}
-.voice-sld .lrow-m{gap:4px;min-width:0}
-.voice-sld-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.voice-sld-h .lrow-v{font-variant-numeric:tabular-nums;color:var(--label-2)}
-.voice-sld-ends{display:flex;justify-content:space-between;font-size:var(--fs-caption, 12px);color:var(--label-2)}
 .voice-line{gap:6px;padding-block:8px}
 .voice-line .field{flex:1;min-width:0;background:var(--surface-2)}
 .voice-rec .lrow-i{animation:voice-rec-pulse 1.2s var(--ease) infinite alternate}
+/* Choose a voice: the tier stays on one line and the name wraps under it (Dynamic Type, frames 13-14); cards stack and their buttons grow in height, not width. */
+.vp-voice .lrow-v{flex:none;max-width:none;white-space:nowrap;font-size:var(--fs-footnote)}
+.vp-card{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+.vp-hint{display:flex;gap:10px;align-items:flex-start;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.38}
+.vp-hint .icn{flex:none;margin-top:1px}
+.vp-hint>div,.vp-off{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vp-hint b,.vp-off b{color:var(--label);font-size:var(--fs-body);font-weight:600}
+.vp-off span{color:var(--label-2);font-size:var(--fs-footnote)}
+.vp-how{width:auto;align-self:flex-start;min-height:44px}
+.vp-note{display:flex;gap:8px;align-items:flex-start}
+.vp-note .icn{flex:none;margin-top:1px}
+.vp-steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:12px}
+.vp-steps li{display:flex;gap:12px;align-items:flex-start;font-size:var(--fs-body);line-height:1.3}
+.vp-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc-soft);color:var(--acc-ink);font-size:var(--fs-footnote);font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.vp-act{width:auto;flex:none;min-height:44px}
+.vp-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.vp-pill{background:var(--acc-soft);color:var(--acc-ink);border-radius:999px;padding:1px 8px;font-size:var(--fs-caption, 12px);font-weight:600;text-transform:none;letter-spacing:0;white-space:nowrap}
+.vp-bar{display:block;height:4px;margin-top:8px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.vp-bar i{display:block;width:100%;height:100%;background:var(--acc);transform:scaleX(var(--p,0));transform-origin:left;transition:transform 1s linear}
+[dir="rtl"] .vp-bar i{transform-origin:right}
+.vp-bad{color:var(--red)}
+:root[data-theme="light"] .vp-bad{color:#d70015}
+.vp-fade{animation:fade-only 120ms ease}
+.vp-dim .lrow-t{color:var(--label-2)}
 @keyframes voice-rec-pulse{from{opacity:1}to{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.voice-rec .lrow-i{animation:none}}
+@media (prefers-reduced-motion:reduce){.voice-rec .lrow-i{animation:none}.vp-bar i{transition:none}}
 
 /* Settings → Look & Home → Text size (components/DisplayRows.jsx): the preview over the choices,
    a set row's three lines in the app's own roles, so it grows exactly as the app does. */

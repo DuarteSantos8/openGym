@@ -26,6 +26,7 @@ import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
 import { failureSuffix } from '../lib/failure-selection.ts'
 import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapRest, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
+import { defaultRestFor } from '../lib/rest-prefs.js'
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
@@ -88,6 +89,9 @@ import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
+import { speechSupported } from '../lib/speech.js'
+import { useCaption, caption } from '../lib/voice-caption.js'
+import { useKeyboardOpen } from '../lib/kb-open.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.jsx'
 import { setNoteOf } from '../lib/set-notes.js'
@@ -610,7 +614,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // last, on its own.
   // The exercise's own rest, or the default it falls back to (lib/supersetFlow.js restSecFor).
   const ownRest = ownExerciseRest(entry.target)
-  const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
+  const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(defaultRestFor(S, entry.id)))
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
   // Form videos are a module (Settings → Modules): off, nothing offers to film; filmed ones stay.
   const videosOn = isOn(S, 'videos')
@@ -702,7 +706,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const setRestDefault = i => {
     const all = S.active?.entries || []
     const unit = supersetUnits(all).find(u => u.includes(entryIdx)) || [entryIdx]
-    const work = restSecFor(all, unit, S.restSec, { idx: entryIdx, sec: pyramidRestFor(entry.target, entry.sets, i) })
+    const work = restSecFor(all, unit, S.restSec, { idx: entryIdx, sec: pyramidRestFor(entry.target, entry.sets, i) }, S.compoundRestSec)
     return warmupRestSecFor(entry, i, work, S.warmupRestSec)
   }
   const openSetRest = i => {
@@ -2359,7 +2363,7 @@ function ActiveWorkout() {
     vibrate([40, 60, 40, 60, 120])
     if (recordSoundOn(st)) { beep(st.sound, 1320, 0.1, 0.14); beep(st.sound, 1760, 0.22, 0.26) }
     // Spoken cues (Settings → Timer alerts → Voice): the style's line for a record, or a clip.
-    cues.record()
+    cues.record(idx, i)
   }
   const toggle = (idx, i, side, { quiet = false, onFocusProgress } = {}) => {
     // Ticking a set ends the typing in that row: drop the keyboard before the rest timer, the
@@ -2436,7 +2440,7 @@ function ActiveWorkout() {
       // Resolved once here so every branch below times the same break.
       // A pyramid set may carry its own rest, standing in for the exercise's (pyramidRestFor).
       const setRest = { idx, sec: pyramidRestFor(fresh.entries[idx].target, fresh.entries[idx].sets, i) }
-      const restSec = restSecFor(fresh.entries, freshUnit || [idx], S.restSec, setRest)
+      const restSec = restSecFor(fresh.entries, freshUnit || [idx], S.restSec, setRest, S.compoundRestSec)
       // A warm-up ramp set may rest shorter than a work set (the exercise's warmupRestSec, else the
       // profile's); the last ramp set, into the first work set, still gets the working rest.
       // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.
@@ -2491,6 +2495,7 @@ function ActiveWorkout() {
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
         if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
+        else if (!(A.backfill || editing)) cues.restStarted(idx, i, 0) // the workout's last set: no rest, but the trainer still answers it (R118); a past workout stays silent like its rests
         onFocusProgress?.({ unitDone: freshUnitDone })
         return
       }
@@ -2499,6 +2504,7 @@ function ActiveWorkout() {
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
+        else if (!(A.backfill || editing)) cues.restStarted(idx, i, 0) // the last set of the workout (R118)
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
         // A round's rest announces what comes after it; between members there is no rest, so
@@ -2881,6 +2887,7 @@ function ActiveWorkout() {
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
+      {S.spokenCues === true && <HeaderVoiceChip muted={A.voiceMuted === true} />}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>
@@ -3132,6 +3139,27 @@ function RoutineNoteCard({ name, note }) {
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
+
+function HeaderVoiceChip({ muted }) {
+  const kbOpen = useKeyboardOpen()
+  const c = useCaption()
+  if (!kbOpen || !speechSupported()) return null
+  const isCoach = !!c.source && !muted && !c.silent
+  const speaking = !!c.speaking && !muted && !c.silent
+  const label = isCoach ? c.source : muted ? t('Muted') : t('Voice')
+  const toggle = () => {
+    cues.mute(!muted)
+    if (muted) caption.hide()
+    else useCaption.setState({ speaking: false })
+  }
+  return (
+    <button type="button" className={'whdr-voice' + (isCoach ? ' coach' : '') + (muted ? ' muted' : '') + (speaking ? ' sp' : '')}
+      aria-label={muted ? t('Unmute spoken cues') : t('Mute spoken cues')} onMouseDown={e => e.preventDefault()} onClick={toggle}>
+      <span className="whdr-vo-eq" aria-hidden="true"><b /><b /><b /></span>
+      <span className="whdr-vo-lbl">{label}</span>
+    </button>
+  )
+}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)

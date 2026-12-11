@@ -19,6 +19,7 @@ import {
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
+import { adjustRestSheet } from '../components/RestTimer.jsx'
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
@@ -36,6 +37,21 @@ import { openExternal } from '../components/CustomMedia.jsx'
 import { isOn } from '../lib/modules.js'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+
+const clock = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
+
+function FocusRestChip() {
+  const timer = useUI(s => s.timer)
+  if (!timer) return null
+  const label = timer.ready ? t('Ready') : `${t('Rest')} ${clock(timer.left)}`
+  return (
+    <button type="button" className={'focus-rest-chip' + (timer.ready ? ' ready' : '')} onClick={adjustRestSheet}
+      aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
+      <Icon name="timer" />
+      <span>{label}</span>
+    </button>
+  )
+}
 
 const firstIncomplete = entry => {
   const sets = entry?.sets || []
@@ -331,10 +347,13 @@ export default function FocusView({
       </div>}
       <header className="focus-card-header">
         <h2 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h2>
-        <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
+        <button type="button" className={'iconbtn' + (entry.note ? ' on-note' : '')}
+          aria-label={entry.note ? t('Edit note') : t('Add note')} title={entry.note ? t('Edit note') : t('Add note')}
+          onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>
+        <button type="button" className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
         {set && isWarmupRow(set) && <Glyph icon="flame" emoji="🔥" className="focus-warmup" label={t('Warm-up')} />}
         {set && isFailureSet(set) && <span className="focus-failure" role="img" aria-label={t('Taken to failure')}>{t('F')}</span>}
-        <button className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
+        <button type="button" className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
       </header>
 
       <div className="focus-context">
@@ -344,12 +363,17 @@ export default function FocusView({
           {mode === 'reps' && <TempoTag tempo={tempoOf(entry.target, set)} onClick={() => tempoGuideSheet({ tempo: tempoOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {(ex.tg || ex.bp) && <span className="tag">{t(ex.tg || ex.bp)}</span>}
           {ex.eq && <span className="tag">{t(ex.eq)}</span>}
+          <FocusRestChip />
         </div>
-        {entry.target?.note && <div className="focus-note">{entry.target.note}</div>}
-        {pinnedNote && <div className="focus-note pinned"><Icon name="flag" />{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</div>}
-        {entry.note && <div className="focus-note">{entry.note}</div>}
+        {(entry.target?.note || pinnedNote || entry.note) && <div className="focus-notes">
+          {entry.target?.note && <div className="focus-note"><Icon name="clipboard" /><span>{entry.target.note}</span></div>}
+          {pinnedNote && <div className="focus-note pinned"><Icon name="pin" /><span>{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</span></div>}
+          {entry.note && <button type="button" className="focus-note note-btn" aria-label={`${t('Edit note')}: ${entry.note}`} onClick={() => exerciseNoteSheet(entryIdx)}>
+            <Icon name="note" /><span>{entry.note}</span><Icon name="pencil" className="focus-note-edit" />
+          </button>}
+        </div>}
         {last && <div className="focus-last">{t('Last time')} · {fmtDate(last.d)}</div>}
-        {guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
+        {guidance && <button type="button" className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>
       <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec}>
         <PlanBadge entry={entry} mode={mode} unit={S.unit} />
@@ -407,8 +431,8 @@ export default function FocusView({
         {/* The bands this set is done with, as on the list (TestFlight 11-08: missing here). */}
         {mode === 'reps' && usesBands(S, entry.id, entry.target) && <BandChips className="focus-bands" value={setBandsOf(set)}
           label={t('Bands for set {0}', setIdx + 1)} onToggle={id => { if (!locked) onMutateSet(setIdx, row => toggleSetBand(row, id)) }} />}
-        {mode === 'reps' && effortField && (warmupEffortOn(S) || !isWarmupRow(set)) && <button className={'effcell focus-effort' + (effortValue == null ? ' is-empty' : '')}
-          style={effortTint ? { color: effortTint, borderColor: effortTint, background: `color-mix(in srgb, ${effortTint} 20%, var(--surface-2))` } : undefined}
+        {mode === 'reps' && effortField && (warmupEffortOn(S) || !isWarmupRow(set)) && <button className={'effcell focus-effort' + (effortValue == null ? ' is-empty' : '') + (effortTint ? ' has-tint' : '')}
+          style={effortTint ? { '--eff': effortTint } : undefined}
           aria-label={t(EFFORT[effort].hd)} disabled={readOnly} onClick={openEffort}>{effortValue == null ? t(EFFORT[effort].hd) : fmtNum(effortValue)}</button>}
         {/* Cardio: how hard it felt, on the card (Q5). Rated after the fact too, so a done set
             still takes it; only a set further down the list waits its turn. */}

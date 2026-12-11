@@ -3,6 +3,7 @@ package ch.duartesantos.opengym;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -52,13 +53,15 @@ final class SpeechCue {
         final String lang;
         final float rate;
         final float pitch;
+        final float volume;
         final String voice;
         final boolean flush;
-        Line(String text, String lang, float rate, float pitch, String voice, boolean flush) {
+        Line(String text, String lang, float rate, float pitch, float volume, String voice, boolean flush) {
             this.text = text;
             this.lang = lang;
             this.rate = rate;
             this.pitch = pitch;
+            this.volume = volume;
             this.voice = voice;
             this.flush = flush;
         }
@@ -67,12 +70,13 @@ final class SpeechCue {
     private SpeechCue() { }
 
     /**
-     * Says `text` in `lang` (a BCP 47 tag, empty for the phone's default) at `rate` and `pitch`
-     * (1 is normal), in the voice named `voice` (empty for the language's default).
+     * Says `text` in `lang` (a BCP 47 tag, empty for the phone's default) at `rate`, `pitch`
+     * (1 is normal) and `volume` (0.1 to 1, default 1), in the voice named `voice` (empty for the language's default).
      */
-    static synchronized boolean speak(Context ctx, String text, String lang, float rate, float pitch, String voice, boolean flush) {
+    static synchronized boolean speak(Context ctx, String text, String lang, float rate, float pitch, float volume, String voice, boolean flush) {
         if (failed || text == null || text.isEmpty()) return false;
-        Line line = new Line(text, lang == null ? "" : lang, rate > 0 ? rate : 1f, pitch > 0 ? pitch : 1f, voice == null ? "" : voice, flush);
+        float vol = Float.isFinite(volume) ? Math.max(0.1f, Math.min(1f, volume)) : 1f;
+        Line line = new Line(text, lang == null ? "" : lang, rate > 0 ? rate : 1f, pitch > 0 ? pitch : 1f, vol, voice == null ? "" : voice, flush);
         start(ctx);
         if (!ready) {
             if (flush) waiting.clear();
@@ -168,8 +172,10 @@ final class SpeechCue {
             }
             String id = "cue" + (++seq);
             open.start(id, line.text, line.rate, SystemClock.elapsedRealtime());
+            Bundle params = new Bundle();
+            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, line.volume);
             // A line the engine refused never calls back: it ends here, not never.
-            if (tts.speak(line.text, line.flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.ERROR) {
+            if (tts.speak(line.text, line.flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, params, id) == TextToSpeech.ERROR) {
                 finished(id);
                 return;
             }

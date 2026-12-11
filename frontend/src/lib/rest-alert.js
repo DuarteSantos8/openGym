@@ -48,7 +48,7 @@ export function buildCues(cues) {
     .map(c => ({ dt: Math.round(c.dt), title: c.title }))
 }
 
-export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, sound = true, classic = false, tone = null, vibrate = true, alarmBuzz = false, lightScreen = true, cues = null, countdown = true, now = Date.now() } = {}) {
+export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, sound = true, classic = false, tone = null, vibrate = true, alarmBuzz = false, lightScreen = true, cues = null, countdown = true, line = null, warn = null, muted = false, now = Date.now() } = {}) {
   if (typeof at !== 'number' || !(at > now)) return null
   // Settings → Sound (#306): one of lib/sound.js REST_SOUNDS; without one, `classic` decides, as before.
   // 'u:<hash>': a sound of one's own (lib/user-sounds.js), which the native side plays from its file.
@@ -87,6 +87,10 @@ export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, so
     importance: 'high',
     cues: buildCues(cues),
     countdown: countdown !== false,
+    // The rest-over line for a locked iPhone (spoken-cues.js restOverCue), or null.
+    line,
+    ...(warn ? { warn } : {}),
+    ...(muted ? { muted: true } : {}),
   }
 }
 
@@ -118,13 +122,15 @@ const restPlugin = () => pluginP || (pluginP = (async () => {
 export function armRestAlert(at, opts = {}) {
   if (!MOBILE) return Promise.resolve(false)
   const mine = ++token
-  const alert = buildRestAlert({ at, title: opts.title, countdownTitle: opts.countdownTitle, totalSec: opts.totalSec, accent: opts.accent, sound: opts.sound, classic: opts.classic === true, tone: opts.tone, vibrate: opts.vibrate !== false, alarmBuzz: !!opts.alarmBuzz, lightScreen: opts.lightScreen !== false, cues: opts.cues, countdown: opts.countdown !== false })
+  const alert = buildRestAlert({ at, title: opts.title, countdownTitle: opts.countdownTitle, totalSec: opts.totalSec, accent: opts.accent, sound: opts.sound, classic: opts.classic === true, tone: opts.tone, vibrate: opts.vibrate !== false, alarmBuzz: !!opts.alarmBuzz, lightScreen: opts.lightScreen !== false, cues: opts.cues, countdown: opts.countdown !== false, line: opts.line, warn: opts.warn, muted: opts.muted === true })
   if (!alert) return Promise.resolve(false)
   // Outside the chain and never awaited: the alarm, its tone and the alarm buzz do not need the
   // notification permission, and a dialog left open while the phone is put away must not hold
   // the alarm back until the rest is long over.
   askNotifPermissionOnce()
   return enqueue(async () => {
+    // A locked-audio change queued before this schedule lands first, so its native reset cannot wipe this rest's lines.
+    await lockedAudioChain
     let kind = 'failed'
     try { kind = await deliver(alert) } catch { kind = 'failed' }
     if (mine !== token) return false
@@ -201,11 +207,21 @@ export function toneNative(kind, { onSilent = false, at = 0 } = {}) {
 // use the page's own speechSynthesis instead. Never resolves with the plugin itself.
 // `flush`: cut off what is still being said first (a countdown number).
 // `voice`: a voice's id from voicesNative (Settings → Timer alerts → Voice), '' for the default;
-// `pitch` 0.5 to 2. An app from before v1.4.5's voice picker ignores both.
-export function speakNative(text, { lang = '', rate = 1, pitch = 1, voice = '', onSilent = false, flush = false } = {}) {
+// `pitch` 0.5 to 2; `fallback`: the Apple voice's id when `voice` is a natural one that is not ready in time. Resolves true, false, or 'muted' (the phone's volume is 0). An app from before v1.4.5's voice picker ignores both.
+// `patient`: a Settings sample waits for the natural voice (the model may still be loading) instead of the cue's 2 s cover.
+export function speakNative(text, { lang = '', rate = 1, pitch = 1, volume = 1, voice = '', fallback = '', onSilent = false, flush = false, patient = false } = {}) {
   if (!MOBILE || !text) return Promise.resolve(false)
+  const vol = Number.isFinite(volume) ? Math.min(1, Math.max(0.1, volume)) : 1
   return restPlugin()
-    .then(plugin => (plugin ? plugin.RestAlert.speak({ text: String(text), lang: String(lang || ''), rate: Number(rate) || 1, pitch: Number(pitch) || 1, voice: String(voice || ''), onSilent: onSilent === true, flush: flush === true }).then(() => true) : false))
+    .then(plugin => (plugin ? plugin.RestAlert.speak({ text: String(text), lang: String(lang || ''), rate: Number(rate) || 1, pitch: Number(pitch) || 1, volume: vol, voice: String(voice || ''), fallback: String(fallback || ''), onSilent: onSilent === true, flush: flush === true, patient: patient === true }).then(res => (res && res.muted === true ? 'muted' : true)) : false))
+    .catch(() => false)
+}
+
+/** Has the phone make these lines ahead in the Natural voice (iPhone only; an older app lacks the call). */
+export function prepareNative(texts, { voice = '', rate = 1 } = {}) {
+  if (!MOBILE || !Array.isArray(texts) || !texts.length) return Promise.resolve(false)
+  return restPlugin()
+    .then(plugin => (plugin ? plugin.RestAlert.prepare({ texts: texts.map(String), voice: String(voice || ''), rate: Number(rate) || 1 }).then(() => true) : false))
     .catch(() => false)
 }
 
@@ -222,12 +238,71 @@ export function voicesNative() {
     .catch(() => null)
 }
 
+/** The loudness of the Natural line that just started ({ text, levels, ms }). Returns the way to stop listening; nothing off the phones. */
+export function onVoiceLine(cb) {
+  if (!MOBILE) return () => {}
+  let off = false
+  let handle = null
+  restPlugin()
+    .then(p => p && p.RestAlert.addListener('voiceLine', ev => { if (!off) cb(ev) }))
+    .then(h => { handle = h; if (off && h) h.remove() })
+    .catch(() => {})
+  return () => { off = true; if (handle) handle.remove() }
+}
+
+/** The Natural model starts ({ on: true }) or finishes ({ on: false }) loading. Returns the way to stop listening; nothing off the phones. */
+export function onVoiceLoading(cb) {
+  if (!MOBILE) return () => {}
+  let off = false
+  let handle = null
+  restPlugin()
+    .then(p => p && p.RestAlert.addListener('voiceLoading', ev => { if (!off) cb(ev) }))
+    .then(h => { handle = h; if (off && h) h.remove() })
+    .catch(() => {})
+  return () => { off = true; if (handle) handle.remove() }
+}
+
+/** A light tap: the phone's own where there is one, else a short buzz. Never throws. */
+export function tickNative() {
+  const buzz = () => { try { navigator.vibrate?.(8) } catch { /* no haptics here */ } }
+  if (!MOBILE) return buzz()
+  restPlugin().then(p => (p ? p.RestAlert.tick() : buzz())).catch(buzz)
+}
+
 /** Stops whatever the phone is saying. */
 export function hushNative() {
   if (!MOBILE) return Promise.resolve(false)
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.hush().then(() => true) : false))
     .catch(() => false)
+}
+
+let lastLockedAudio = null
+let lockedAudioSeq = 0
+let lockedAudioPending = null
+let lockedAudioChain = Promise.resolve()
+/** Keeps the native audio session alive while a workout runs with locked-screen voice enabled. */
+export function setLockedAudioNative(active) {
+  const on = !!active
+  if (!MOBILE) return Promise.resolve(false)
+  if (!lockedAudioPending && lastLockedAudio === on) return Promise.resolve(true)
+  if (lockedAudioPending && lockedAudioPending.on === on) return lockedAudioPending.promise
+  const seq = ++lockedAudioSeq
+  const run = lockedAudioChain.then(async () => {
+    try {
+      const plugin = await restPlugin()
+      const ok = !!plugin?.RestAlert?.setLockedAudio && (await plugin.RestAlert.setLockedAudio({ active: on }))?.ok !== false
+      lastLockedAudio = ok ? on : null
+      return ok
+    } catch {
+      return false
+    } finally {
+      if (seq === lockedAudioSeq) lockedAudioPending = null
+    }
+  })
+  lockedAudioChain = run.then(() => {}, () => {})
+  lockedAudioPending = { on, promise: run }
+  return run
 }
 
 // The running countdown repaints with this swatch. No-op when no rest is on screen.
@@ -311,6 +386,9 @@ async function deliver(alert) {
     ink: alert.ink,
     cues: alert.cues,
     countdown: alert.countdown,
+    line: alert.line,
+    ...(alert.warn ? { warn: alert.warn } : {}),
+    ...(alert.muted ? { muted: true } : {}),
   })
   return 'native'
 }

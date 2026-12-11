@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
+import { restStepOf, restAutoHideOf } from '../lib/rest-prefs.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
 import { durationSheet } from './DurationWheel.jsx'
@@ -21,17 +23,18 @@ export function adjustRestSheet() {
   durationSheet({
     title: t('Time left'), value: opened, max: REST_MAX, off: t('Skip'),
     footer: t('Scroll to 0:00 to end the rest now.'),
-    onDone: v => applyRestLeft(v, opened),
+    // The owner is read now: the Ready timer can clear while the wheel is open.
+    onDone: v => applyRestLeft(v, opened, { forIdx: tm.forIdx, forSet: tm.forSet, rest: tm.rk }),
   })
 }
 
 // What the wheel's Done does to the rest as it is by then: a new time left, the rest ended at
 // 0:00, or a fresh rest when the old one has run out (Ready) or was skipped meanwhile.
-export function applyRestLeft(v, opened) {
+export function applyRestLeft(v, opened, owner) {
   if (opened !== undefined && v === opened) return
   const ui = useUI.getState()
   const now = ui.timer
-  if (!now) { if (v > 0) ui.startRest(v); return }
+  if (!now) { if (v > 0) ui.startRest(v, owner?.forIdx, { forSet: owner?.forSet, rest: owner?.rest }); return }
   if (v <= 0) { ui.skipRest(); return }
   if (now.ready) { ui.startRest(v, now.forIdx, { forSet: now.forSet, rest: now.rk }); return }
   if (v !== now.left) ui.addRest(v - now.left)
@@ -98,6 +101,18 @@ export default function RestTimer() {
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
+  const S = typeof useStore === 'function' ? useStore(s => s?.S) : null
+  const step = restStepOf(S)
+  const autoHide = !!(timer?.ready && restAutoHideOf(S))
+  const [readyLeft, setReadyLeft] = useState(3)
+  useEffect(() => {
+    if (!autoHide) { setReadyLeft(3); return undefined }
+    setReadyLeft(3)
+    const id = setInterval(() => setReadyLeft(n => Math.max(1, n - 1)), 1000)
+    // Hide switched on while Ready was already showing: the store only schedules this at Ready, so do it here too.
+    const hide = setTimeout(() => { const cur = useUI.getState().timer; if (cur?.ready && cur.endsAt === timer?.endsAt) useUI.getState().stopRest() }, 3000)
+    return () => { clearInterval(id); clearTimeout(hide) }
+  }, [autoHide, timer?.endsAt])
   const on = countIn || work || timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -156,13 +171,13 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
-  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
+  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : autoHide ? t('Hiding in {0}s', readyLeft) : t('Rest')
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
   const autoNext = !timer.ready && timer.autoNext
   return <>{say}
-    <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoNext ? ' auto' : '')}>
-      <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
+    <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoHide ? ' autohide' : '') + (autoNext ? ' auto' : '')}>
+      <div className="bar" aria-hidden="true"><i key={autoHide ? `hide-${timer.endsAt}` : 'run'} style={autoHide ? undefined : { transform: `scaleX(${pct / 100})` }} /></div>
       <SeasonDeco spot="rest-timer" workout />
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
@@ -170,8 +185,8 @@ export default function RestTimer() {
         <span className="lbl">{label}<Icon name="chevronDown" /></span>
       </button>
       <div className="acts" ref={actsRef}>
-        <Button size="sm" className="adj" icon="minus" aria-label={t('Less time') + ', ' + t('{0} seconds', 15)} onClick={() => addRest(-15)}>15s</Button>
-        <Button size="sm" className="adj" icon="plus" aria-label={t('More time') + ', ' + t('{0} seconds', 15)} disabled={!timer.ready && timer.left >= REST_MAX} onClick={() => addRest(15)}>15s</Button>
+        <Button size="sm" className="adj" icon="minus" aria-label={t('Less time') + ', ' + t('{0} seconds', step)} onClick={() => addRest(-step)}>{step}s</Button>
+        <Button size="sm" className="adj" icon="plus" aria-label={t('More time') + ', ' + t('{0} seconds', step)} disabled={!timer.ready && timer.left >= REST_MAX} onClick={() => addRest(step)}>{step}s</Button>
         {timer.ready
           ? <Button size="sm" className="pause-slot" icon="pause" disabled tabIndex={-1} aria-hidden="true" />
           : <Button size="sm" className="pause" icon={timer.paused ? 'play' : 'pause'}

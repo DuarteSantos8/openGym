@@ -2,6 +2,7 @@ package ch.duartesantos.opengym;
 
 import android.content.Context;
 import android.content.Intent;
+import android.view.HapticFeedbackConstants;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -19,7 +20,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   await RestAlert.schedule({ id, at, title, sound, tone, classic, vibrate, lightScreen, channelId, visibility, importance, localOnly });
  *   await RestAlert.cancel({ id });
  *   await RestAlert.buzz({ pattern: [200, 100, 200] });   // navigator.vibrate's shape, as an alarm
- *   await RestAlert.speak({ text, lang, rate, pitch, voice, flush });   // a spoken cue, music ducks (SpeechCue)
+ *   await RestAlert.speak({ text, lang, rate, pitch, volume, voice, flush });   // a spoken cue, music ducks (SpeechCue)
  *   await RestAlert.voices();                            // { voices: [{ id, name, lang, online }] }
  *   await RestAlert.hush();
  */
@@ -170,10 +171,17 @@ public class RestAlertPlugin extends Plugin {
         }
         Double rate = call.getDouble("rate");
         Double pitch = call.getDouble("pitch");
+        Double volume = call.getDouble("volume");
+        float vol = volume == null || !Double.isFinite(volume) ? 1f : Math.max(0.1f, Math.min(1f, volume.floatValue()));
         boolean ok = SpeechCue.speak(ctx, text, call.getString("lang", ""), rate == null ? 1f : rate.floatValue(),
-                pitch == null ? 1f : pitch.floatValue(), call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
-        if (ok) call.resolve();
-        else call.reject("no voice");
+                pitch == null ? 1f : pitch.floatValue(), vol, call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
+        if (ok) {
+            // SpeechCue's attributes (navigation guidance) play on the music stream.
+            android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            JSObject res = new JSObject();
+            res.put("muted", am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0);
+            call.resolve(res);
+        } else call.reject("no voice");
     }
 
     /**
@@ -243,6 +251,13 @@ public class RestAlertPlugin extends Plugin {
         i.putExtra("leftMs", number(call, "leftMs", 0));
         i.putExtra("totalMs", number(call, "totalMs", 0));
         try { app.startService(i); } catch (Exception ignored) { /* no countdown on screen to hold */ }
+        call.resolve();
+    }
+
+    /** A light tap for the long press on the orb. */
+    @PluginMethod
+    public void tick(PluginCall call) {
+        getActivity().runOnUiThread(() -> bridge.getWebView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK));
         call.resolve();
     }
 
