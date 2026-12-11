@@ -319,3 +319,70 @@ export function buildSessionEntries(st, r) {
   return withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
 }
 const TARGET_HELPERS = { modeOf, isPerSide }
+
+/**
+ * Where the weight on a routine's exercise line (Plan → a routine, the Today widget) comes from.
+ * 'next', the default: the weight the next session will open at, read off buildPlannedEntry, the
+ * same call Start makes (as the finish summary's "Next" is, finish-compare.js). 'last': the
+ * working weight of the last counting session. 'plan': the slot's own weight, as the line read
+ * before; it is also what every other source falls back to.
+ */
+export const PLAN_LINE_FROM = 'next'
+
+// The working weight of a list of work rows: the heaviest, or on an assistance machine the
+// lightest, since less help is the harder set. There 0 is a real weight (no help at all); on any
+// other lift it is a row with no load. null when no row has a weight.
+const topWeightOf = (cfg, rows) => {
+  const assisted = isAssisted(cfg)
+  // (an empty weight is no weight, not 0: Number(null) is 0, a machine's "no help")
+  const ws = (rows || []).filter(s => s && !isWarmupRow(s) && s.w != null && s.w !== '').map(s => Number(s.w))
+    .filter(w => Number.isFinite(w) && (assisted ? w >= 0 : w > 0))
+  return ws.length ? (assisted ? Math.min(...ws) : Math.max(...ws)) : null
+}
+
+/**
+ * A routine slot as its one-line summary shows it: the plan's sets and reps, with the weight you
+ * are working at now in place of the one the slot was created with.
+ *
+ * A slot's `weight` is only where the exercise started. Once it has history the progression
+ * decides the weight, and the slot keeps the number it was saved with (progression.js: "a routine
+ * whose weight nobody touched still carries the one it was created with"), so the line went on
+ * reading the first session's 70 kg while Start opened at 80. The weight here is the one Start
+ * would put on the bar, so the plan cannot show a number the workout won't.
+ *
+ * Only the weight changes, and only for a lift with a load: the sets and reps stay the plan's,
+ * a pyramid keeps its per-set weights, and a deload routine (which opens at its own numbers) is
+ * left alone. Anything the builder cannot read keeps the slot as it is. In the profile's unit,
+ * like the slot, so it goes through viewTarget as before.
+ */
+export function planLineTarget(stored, cfg, routine, from = PLAN_LINE_FROM) {
+  if (!cfg || from === 'plan' || modeOf(cfg) !== 'reps') return cfg
+  if (routine?.excludeFromProgression === true) return cfg
+  if (Array.isArray(cfg.pyramid) && cfg.pyramid.length) return cfg
+  let weight = null
+  try {
+    if (from === 'last') {
+      // Read in what a dumbbell weight means for this exercise now, as the progression reads it
+      // (lib/dumbbells.js): last time's "40 total" is 20 a hand once the exercise counts per bell.
+      weight = topWeightOf(cfg, lastEntryFor(historyAs(stored, cfg.id, dbLoadFor(stored, cfg)), cfg.id, routine?.id)?.sets)
+    } else {
+      const built = buildPlannedEntry(stored, cfg, routine)
+      // The rows Start puts on the screen: the prescription's, or the ones a coach or planner set
+      // for this routine today (lib/session-targets.js), which buildSessionEntries lays over them
+      // by the exercise's place in the routine.
+      let sets = built?.sets
+      const at = Array.isArray(routine?.ex) ? routine.ex.indexOf(cfg) : -1
+      if (at >= 0) {
+        const one = []
+        one[at] = built
+        sets = withSessionTarget(stored, routine, one, stored?.active?.d || todayISO(), TARGET_HELPERS)[at]?.sets || sets
+      }
+      weight = topWeightOf(cfg, sets)
+      // Rows with no weight on them (nothing typed yet) fall back to the target's.
+      if (weight == null && Number.isFinite(Number(built?.target?.weight))) weight = Number(built.target.weight)
+    }
+  } catch { return cfg }
+  if (weight == null || weight === cfg.weight) return cfg
+  // 0 is shown only where it is a weight of its own: an assistance machine down to no help.
+  return weight > 0 || (weight === 0 && isAssisted(cfg) && cfg.weight > 0) ? { ...cfg, weight } : cfg
+}
