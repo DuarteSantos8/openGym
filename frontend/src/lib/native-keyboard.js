@@ -41,8 +41,8 @@ function scrollsVertically(el, win) {
 /* Scroll the nearest scrollable ancestor (the sheet, most often; the page otherwise) just
    enough that `el` sits above the keyboard. Only that one scroller moves: scrollIntoView would
    walk every ancestor and, with the layout viewport still full height, think the field visible.
-   Returns the distance scrolled, 0 when the field was already clear. */
-export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? window : null) {
+   `footInset`: height of a sticky foot over the sheet's bottom edge, kept clear too. Returns the distance scrolled, 0 when the field was already clear. */
+export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? window : null, footInset = 0) {
   if (!el || !win || typeof el.getBoundingClientRect !== 'function') return 0
   const doc = win.document
   let scroller = el.parentElement
@@ -51,11 +51,11 @@ export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? wi
   }
   const page = !scroller || scroller === doc.body || scroller === doc.documentElement
   const r = el.getBoundingClientRect()
-  let bottom = visibleBottom(win) - MARGIN
+  let bottom = visibleBottom(win) - MARGIN - footInset
   let top = MARGIN
   if (!page) {
     const s = scroller.getBoundingClientRect()
-    bottom = Math.min(bottom, s.bottom - MARGIN)
+    bottom = Math.min(bottom, s.bottom - MARGIN - footInset)
     top = Math.max(top, s.top + MARGIN)
   }
   let delta = 0

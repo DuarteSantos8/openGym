@@ -1159,6 +1159,72 @@ body.chips-dragging *{cursor:inherit}
 .note-ul{margin:2px 0;padding-inline-start:1.25em;list-style:disc}
 .note-ul li::marker{color:var(--label-3)}
 
+/* --- note formatting bar (components/NoteField.jsx) --------------------------------------------
+   Phone: .note-foot, 54 px, sticky on the sheet's foot while a note box has focus. Desktop: .note-bar,
+   44 px on the bottom edge of the box inside .note-wrap, always there. One set of buttons for both. */
+.note-btn{
+  position:relative;isolation:isolate;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;
+  border-radius:var(--r);background:none;color:var(--label);font-size:var(--fs-body);font-weight:600;
+  transition:transform var(--fast) var(--ease),background var(--fast);
+}
+.note-btn b,.note-btn i,.note-btn s{font-weight:600}
+.note-btn .icn{font-size:1.375rem}
+/* active: a neutral fill drawn 2 px inside the target, so two neighbours read as two pills */
+.note-btn::before{content:'';position:absolute;inset:2px;z-index:-1;border-radius:calc(var(--r) - 2px);background:transparent}
+.note-btn[aria-pressed="true"]::before{background:color-mix(in srgb,var(--label) 26%,transparent)}
+.note-btn:active{transform:scale(var(--press-scale));background:var(--surface-3)}
+.note-btn:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:var(--r)}
+.note-sep{flex:none;width:.5px;height:20px;margin-inline:6px;background:var(--sep)}
+.note-foot,.note-bar{display:flex;align-items:center;box-sizing:border-box}
+.note-foot .input,.note-bar .input{flex:1 1 0;min-width:0;width:auto}
+.note-foot .input[aria-invalid="true"],.note-bar .input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--red)}
+.note-foot .input::placeholder,.note-bar .input::placeholder{color:var(--label-2)}
+:root[data-theme="light"] .note-foot .input::placeholder,:root[data-theme="light"] .note-bar .input::placeholder{color:rgba(60,60,67,.8)}
+[dir="rtl"] .note-foot [data-cancel] .icn,[dir="rtl"] .note-bar [data-cancel] .icn{transform:scaleX(-1)}
+/* the row swapping to the link field and back: 140 ms fade of the new buttons; reduced motion is instant (rules at the end of this file) */
+.note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:note-swap var(--fast) var(--ease) both}
+@keyframes note-swap{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:none}}
+.reduce-motion .note-foot[data-swap]>*,.reduce-motion .note-bar[data-swap]>*{animation:none}
+
+.note-foot{
+  position:sticky;bottom:0;z-index:3;height:54px;margin-inline:-18px;padding-inline:18px;
+  background:var(--bg-el);border-block-start:.5px solid var(--sep);
+}
+:root[data-theme="light"] .note-foot{background:var(--bg)}
+.note-foot .input{height:44px;padding-block:0;padding-inline:12px}
+.note-foot>.btn{width:auto;height:44px;padding:0 14px}
+.note-foot>.input+.btn{margin-inline-start:8px}
+.note-foot>.btn.note-save{margin-inline-start:auto}
+.note-save .icn{display:none}
+/* the word grows with the text size and the glyphs do not: Save becomes a 44 px check */
+@media (max-width:339px){.note-foot>.note-save{width:44px;padding:0}.note-save span{display:none}.note-save .icn{display:block}}
+.text-big .note-foot>.note-save{width:44px;padding:0}
+.text-big .note-save span{display:none}
+.text-big .note-save .icn{display:block}
+/* A sheet shows the foot's own Save instead of its full-width one (the sheets carry .note-sheet-save on theirs). */
+.sheet:has(.note-foot[data-has-save]) .note-sheet-save{display:none}
+/* The foot is the last thing in the sheet and stands on the keyboard: no bottom padding under it
+   (the lift itself is the .sheet:has(.note-foot) rule with the other keyboard sheets, further down). */
+.sheet:has(.note-foot){padding-bottom:0;scroll-padding-bottom:54px}
+:root[data-native-kb] .sheet:has(.note-foot){padding-bottom:0;scroll-padding-bottom:54px}
+/* Sticky alone would leave the foot under its own box while that box is on screen; as the last flex item it sits
+   at the sheet's foot, and stays on the scrollport's bottom edge once the sheet scrolls. */
+.sheet:has(.note-foot){display:flex;flex-direction:column}
+.sheet:has(.note-foot)>*{flex:none}
+.sheet:has(.note-foot)>.note-foot{order:1}
+
+.note-wrap{position:relative;border-radius:var(--r);background:var(--surface);overflow:hidden}
+.note-wrap>textarea{display:block;margin:0;background:transparent;border-radius:0;box-shadow:none}
+.note-wrap>textarea:focus{box-shadow:none}
+.note-wrap::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--acc);opacity:0;transition:opacity var(--fast)}
+.note-wrap:has(>textarea:focus)::after{opacity:1}
+.note-bar{height:44px;padding-inline:4px;background:var(--surface-2);box-shadow:inset 0 .5px 0 var(--sep)}
+.note-bar .note-btn{color:var(--label-2)}
+.note-wrap:has(>textarea:focus) .note-btn{color:var(--label)}
+.note-bar .input{height:32px;padding-block:0;padding-inline:10px;border-radius:var(--r-sm)}
+.note-bar>.btn{width:auto;height:32px;padding:0 12px;border-radius:var(--r-sm);margin-inline-start:8px}
+
 /* --- search field --- */
 .searchf{position:relative;display:flex;align-items:center}
 .searchf .lead{
@@ -2440,10 +2506,10 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   animation:sheetup .34s var(--ease);
   overscroll-behavior:contain;touch-action:pan-y;will-change:transform;
 }
-/* A sheet with a field (.picker-search) or marked .kb-lift (the connect sheet) stands on the
+/* A sheet with a field (.picker-search), marked .kb-lift (the connect sheet) or showing the note foot stands on the
    keyboard instead of letting the system scroll the pinned page to reach the field: see
    lib/use-sheet-keyboard.js for the two variables. */
-.sheet:has(.picker-search),.sheet:has(.kb-lift){
+.sheet:has(.picker-search),.sheet:has(.kb-lift),.sheet:has(.note-foot){
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
      under the notch, hence the inset here too */

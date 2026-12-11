@@ -1,7 +1,8 @@
-import React, { forwardRef, useRef, useState } from 'react'
+import React, { forwardRef, Fragment, useCallback, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { t } from '../lib/i18n.js'
 import { activeMarks, insertLink, linkOk, toggleList, toggleMark } from '../lib/note-edit.ts'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import Icon from './Icon.jsx'
 
 // A note box with a formatting bar. Desktop: the bar (.note-bar) sits under the box, always. Phone: the foot
@@ -12,10 +13,14 @@ import Icon from './Icon.jsx'
 // read once per mount; no resize listener
 const readPhone = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse), (hover: none)').matches
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
+const mod = () => (isApple() ? '\u2318' : 'Ctrl+')
+const shiftMod = () => (isApple() ? '\u21E7\u2318' : 'Ctrl+Shift+')
+const onlyMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => k.startsWith('margin')))
+const stripMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => !k.startsWith('margin')))
 const NONE = { b: false, i: false, s: false }
 const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
 
-const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, saveLabel, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, ...rest }, ref) {
+const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, saveLabel, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, style, ...rest }, ref) {
   const ta = useRef(null)
   const bar = useRef(null)
   const field = useRef(null)
@@ -28,6 +33,11 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const [url, setUrl] = useState('')
   const [marks, setMarks] = useState(NONE)
   const max = maxLength ?? Infinity
+  const swapped = useRef(false) // the link row swapped in or out: only then do the buttons fade (140 ms)
+  // The sheet stands on the keyboard while the foot shows (index.css .sheet:has(.note-foot)); the focused box is
+  // scrolled clear of the foot as well as the keys.
+  const footHeight = useCallback(() => bar.current?.offsetHeight || 0, [])
+  const syncKeyboard = useSheetKeyboard(ta, phone, { reveal: true, inset: footHeight })
 
   const setRef = el => { ta.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el }
   const sync = () => {
@@ -68,13 +78,15 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     saved.current = { start, end }
     flushSync(() => { setUrl(''); setLink(true) })
     field.current?.focus()
+    swapped.current = true
   }
-  const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end) }
+  const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end); swapped.current = true }
   const addLink = () => {
     const edit = insertLink(ta.current.value, saved.current.start, saved.current.end, url, max)
     if (!edit) return
     setLink(false)
     apply(edit)
+    swapped.current = true
   }
 
   const onShortcut = e => {
@@ -104,17 +116,18 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
   const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { setFocused(false); setLink(false) } }
 
-  const btn = (label, fn, children, extra) => (
-    <button type="button" className="note-btn" aria-label={label} {...extra} {...press(fn)}>{children}</button>
+  // desktop: the tooltip names the shortcut ("Bold  \u2318B")
+  const btn = (label, fn, children, extra, keys) => (
+    <button type="button" className="note-btn" aria-label={label} title={!phone && keys ? `${label}  ${keys}` : undefined} {...extra} {...press(fn)}>{children}</button>
   )
   const toolbar = (
-    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave}>
+    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave}>
       {link
-        ? <>
-            {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />)}
+        ? <Fragment key="link">
+            {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />, { 'data-cancel': '' })}
             <input
               ref={field} className="input" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-              aria-label={t('Link address')} aria-invalid={url !== '' && !linkOk(url)} value={url}
+              aria-label={t('Link address')} placeholder="https://" aria-invalid={url !== '' && !linkOk(url)} value={url}
               onChange={e => setUrl(e.target.value)}
               onKeyDown={e => {
                 if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
@@ -122,34 +135,34 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
               }}
             />
             <button type="button" className="btn primary" aria-label={t('Add')} disabled={!linkOk(url)} {...press(() => linkOk(url) && addLink())}>{t('Add')}</button>
-          </>
-        : <>
-            {btn(t('Bold'), bold, <b>B</b>, { 'aria-pressed': marks.b })}
-            {btn(t('Italic'), italic, <i>I</i>, { 'aria-pressed': marks.i })}
-            {btn(t('Strikethrough'), strike, <s>S</s>, { 'aria-pressed': marks.s })}
+          </Fragment>
+        : <Fragment key="marks">
+            {btn(t('Bold'), bold, <b>B</b>, { 'aria-pressed': marks.b }, mod() + 'B')}
+            {btn(t('Italic'), italic, <i>I</i>, { 'aria-pressed': marks.i }, mod() + 'I')}
+            {btn(t('Strikethrough'), strike, <s>S</s>, { 'aria-pressed': marks.s }, shiftMod() + 'X')}
             <span className="note-sep" aria-hidden="true" />
-            {btn(t('Bulleted list'), list, <Icon name="list" />)}
-            {btn(t('Insert link'), openLink, <Icon name="link" />)}
-            {phone && onSave && <button type="button" className="btn primary" {...press(onSave)}>{saveLabel ?? t('Save')}</button>}
-          </>}
+            {btn(t('Bulleted list'), list, <Icon name="list" />, undefined, shiftMod() + '8')}
+            {btn(t('Insert link'), openLink, <Icon name="link" />, undefined, mod() + 'K')}
+            {phone && onSave && <button type="button" className="btn primary note-save" aria-label={saveLabel ?? t('Save')} {...press(onSave)}><span>{saveLabel ?? t('Save')}</span><Icon name="check" /></button>}
+          </Fragment>}
     </div>
   )
 
-  return (
-    <>
-      <textarea
-        {...rest} ref={setRef} className={className} value={value} maxLength={maxLength}
-        onChange={e => { onChange?.(e); sync() }}
-        onFocus={e => { setFocused(true); setLink(false); onFocus?.(e) }}
-        onBlur={e => { if (!pressing.current && !inField(e.relatedTarget)) onBlur?.(e); leave(e) }}
-        onKeyDown={onShortcut}
-        onKeyUp={e => { onKeyUp?.(e); sync() }}
-        onSelect={e => { onSelect?.(e); sync() }}
-        onClick={e => { onClick?.(e); sync() }}
-      />
-      {(!phone || focused) && toolbar}
-    </>
+  const area = (
+    <textarea
+      {...rest} style={phone ? style : stripMargin(style)} ref={setRef} className={className} value={value} maxLength={maxLength}
+      onChange={e => { onChange?.(e); sync() }}
+      onFocus={e => { setFocused(true); setLink(false); swapped.current = false; syncKeyboard(); onFocus?.(e) }}
+      onBlur={e => { if (!pressing.current && !inField(e.relatedTarget)) onBlur?.(e); leave(e) }}
+      onKeyDown={onShortcut}
+      onKeyUp={e => { onKeyUp?.(e); sync() }}
+      onSelect={e => { onSelect?.(e); sync() }}
+      onClick={e => { onClick?.(e); sync() }}
+    />
   )
+  // Desktop: one frame holds box and bar, so the focus ring wraps both. Margins from the caller's style move to the frame.
+  if (!phone) return <div className="note-wrap" style={onlyMargin(style)}>{area}{toolbar}</div>
+  return <>{area}{focused && toolbar}</>
 })
 
 export default NoteField
