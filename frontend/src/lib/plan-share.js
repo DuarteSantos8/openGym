@@ -269,7 +269,7 @@ export function buildPlanBundle(S, name) {
   if (!unit) unitError()
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji,
-    ...(r.prog ? { prog: r.prog } : {}),
+    ...(r.prog ? { prog: r.prog } : {}), ...(r.percentageProgram ? { percentageProgram: r.percentageProgram } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
     ex: (r.ex || []).map(cleanEx)
   }))
@@ -416,7 +416,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       id: nid,
       name: r.name || t('Shared routine'),
       emoji: r.emoji,
-      ...(r.prog ? { prog: r.prog } : {}),
+      ...(r.prog ? { prog: r.prog } : {}), ...(r.percentageProgram ? { percentageProgram: r.percentageProgram } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })

@@ -165,7 +165,20 @@ export function convertStateUnit(S, to) {
   // switching back finds the old list as you left it. The dumbbell list (S.dumbbells) and your
   // bars (S.barDefaults) are kept per unit the same way. The load kinds (S.loadKind) and what a
   // dumbbell weight means (S.dbLoad) hold no weight.
-  if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({ ...r, ex: (r.ex || []).map(convTarget) }))
+  if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({
+    ...r,
+    ...(r.percentageProgram && typeof r.percentageProgram === 'object' ? {
+      percentageProgram: {
+        ...r.percentageProgram,
+        ...(r.percentageProgram.baseLifts && typeof r.percentageProgram.baseLifts === 'object' ? {
+          baseLifts: Object.fromEntries(
+            Object.entries(r.percentageProgram.baseLifts).map(([k, v]) => [k, Number(v) > 0 ? convOf(k)(v) : v])
+          ),
+        } : {}),
+      },
+    } : {}),
+    ex: (r.ex || []).map(convTarget),
+  }))
   if (Array.isArray(S.workouts)) out.workouts = S.workouts.map(convSession)
   if (S.active) out.active = convSession(S.active)
   return out

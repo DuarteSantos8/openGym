@@ -1,4 +1,5 @@
 import { snapWeight, weightIncrement } from './progression.js'
+import { modeOf } from './history.js'
 
 /**
  * Generic percentage-based periodized program engine.
@@ -150,7 +151,7 @@ export function applyPercentageWeekToRoutine(routine, config, unit = 'kg') {
 
   const nextEx = routine.ex.map(entry => {
     const isSelected = !Array.isArray(selectedIds) || selectedIds.includes(entry.id)
-    const isReps = !entry.mode || entry.mode === 'reps'
+    const isReps = modeOf(entry) === 'reps'
     const baseWeight = Number(baseLifts[entry.id]) || 0
     if (!isSelected || !isReps || baseWeight <= 0 || weekSets.length === 0) return entry
 
