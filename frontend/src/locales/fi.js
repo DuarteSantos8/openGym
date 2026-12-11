@@ -6064,4 +6064,11 @@ export default {
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
+  "More sections": "Lisää osioita",
+  "Choose routine": "Valitse rutiini",
+  "{0}, show all tabs": "{0}, näytä kaikki välilehdet",
+  "Resume workout, {0} elapsed": "Jatka treeniä, {0} kulunut",
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} nollan jälkeen",
+  "Rest over": "Tauko ohi",
 }
