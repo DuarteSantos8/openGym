@@ -194,16 +194,35 @@ describe('a circuit on the watches', () => {
     // Delivered only once the phone was on the next rest (T + 110 s on): tapped before it began.
     run = tickRun(run, T + 111_000).run
     expect(runStep(run).k).toBe('rest')
-    applyEvents([{ id: 'l1', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000 }], () => ({ S }), T + 111_000)
+    applyEvents([{ id: 'l1', type: 'rest', wid: 'w1', endsAt: null, at: T + 32_000, off: 2_000 }], () => ({ S }), T + 111_000)
     expect(act.skip).not.toHaveBeenCalled()
     // The clock stopped and started again: the old tap is older than the new get ready.
     run = runFor(S, T + 200_000)
-    applyEvents([{ id: 'l2', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000 }], () => ({ S }), T + 201_000)
+    applyEvents([{ id: 'l2', type: 'rest', wid: 'w1', endsAt: null, at: T + 32_000, off: 2_000 }], () => ({ S }), T + 201_000)
     expect(act.skip).not.toHaveBeenCalled()
     // One that names another run or step: nothing either. One tapped during this get ready: Skip.
     applyEvents([{ id: 'l3', type: 'rest', wid: 'w1', endsAt: null, s: 0, run: run.id + 1, at: T + 200_500 }], () => ({ S }), T + 201_000)
     expect(act.skip).not.toHaveBeenCalled()
-    applyEvents([{ id: 'l4', type: 'rest', wid: 'w1', endsAt: null, at: T + 200_500 }], () => ({ S }), T + 201_000)
+    applyEvents([{ id: 'l4', type: 'rest', wid: 'w1', endsAt: null, at: T + 202_500, off: 2_000 }], () => ({ S }), T + 201_000)
+    expect(act.skip).toHaveBeenCalledTimes(1)
+  })
+
+  it('a rest-screen Skip on the watch\'s own clock (no offset) is not trusted: a watch ahead of the phone never skips a later rest', () => {
+    const S = saturday()
+    let run = tickRun(runFor(S, T), T + 25_000).run
+    const act = { skip: vi.fn(), tick: vi.fn() }
+    bindCircuitSource(() => run, act)
+    // Tapped at T + 30 s on the phone's clock, on a watch 2 minutes ahead (a small Garmin measures
+    // no offset, so none comes): it reads T + 150 s, after the next rest began at T + 110 s.
+    run = tickRun(run, T + 111_000).run
+    expect(runStep(run).k).toBe('rest')
+    applyEvents([{ id: 'a1', type: 'rest', wid: 'w1', endsAt: null, at: T + 150_000 }], () => ({ S }), T + 160_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // Nor during the very rest it was meant for: its time cannot be told from the phone's.
+    applyEvents([{ id: 'a2', type: 'rest', wid: 'w1', endsAt: null, at: T + 112_000 }], () => ({ S }), T + 112_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // One that names this step is tied to it, whatever its clock says.
+    applyEvents([{ id: 'a3', type: 'rest', wid: 'w1', endsAt: null, s: run.i, run: run.id, at: T + 999_000 }], () => ({ S }), T + 112_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
   })
 
@@ -232,14 +251,14 @@ describe('a circuit on the watches', () => {
     expect(runStep(run).k).toBe('rest')
     const act = { skip: vi.fn() }
     bindCircuitSource(() => run, act)
-    applyEvents([{ id: 'r1', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000 }], () => ({ S }), T + 30_000)
+    applyEvents([{ id: 'r1', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000, off: 1 }], () => ({ S }), T + 30_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
     // ±15: a circuit's steps are fixed.
     applyEvents([{ id: 'r2', type: 'rest', wid: 'w1', endsAt: T + 110_000, at: T + 31_000 }], () => ({ S }), T + 31_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
     run = skipStep(run, T + 32_000).run
     expect(runStep(run).k).toBe('work')
-    applyEvents([{ id: 'r3', type: 'rest', wid: 'w1', endsAt: null, at: T + 33_000 }], () => ({ S }), T + 33_000)
+    applyEvents([{ id: 'r3', type: 'rest', wid: 'w1', endsAt: null, at: T + 33_000, off: 1 }], () => ({ S }), T + 33_000)
     expect(act.skip).toHaveBeenCalledTimes(1)
   })
 

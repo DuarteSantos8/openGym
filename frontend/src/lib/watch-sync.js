@@ -981,16 +981,21 @@ function applyEach (events, getState, now = Date.now()) {
         // the work. ±15 has no part in a circuit, whose steps are fixed.
         // Brought up to now first, as for the interval screen: a Skip for a rest that ran out
         // meanwhile must not skip the work after it.
-        // It must also be meant for the step running now: one that names its run and step (`run`,
-        // `s`) is checked by them; one that does not (an older watch) must have been tapped after
-        // this step began (`at`, on the phone's clock), so a late one never skips a later rest or
-        // the get ready of a clock started again since.
+        // It must also be meant for the step running now: one that names its run or step (`run`,
+        // `s`) is checked by them; one that does not (an older watch) only when its time is on the
+        // phone's clock (it came with the watch's `off`, phoneClock) and after this step began. A
+        // time on the watch's own clock (a small Garmin, which measures no offset) may run ahead of
+        // the phone's and pass for a newer tap, so that Skip does nothing: the rest runs out, or is
+        // skipped on the phone. A late one never skips a later rest or a restarted clock's get ready.
         circuitAct?.tick?.()
         const run = circuitRun()
         const step = run && !run.ended ? runStep(run) : null
         const at = num(ev.at)
-        const meant = (ev.run == null || run?.id == null || Number(ev.run) === run.id) && (ev.s == null || Number(ev.s) === run?.i) &&
-          (at == null || run?.at == null || at >= run.at)
+        const off = num(ev.off)
+        const named = ev.run != null || ev.s != null
+        const meant = named
+          ? (ev.run == null || run?.id == null || Number(ev.run) === run.id) && (ev.s == null || Number(ev.s) === run?.i)
+          : off != null && Math.abs(off) <= MAX_OFF_MS && at != null && run?.at != null && at >= run.at
         if (num(ev.endsAt) == null && step && step.k !== 'work' && run.paused == null && meant) circuitAct?.skip?.()
       } else if (ev.type === 'rest' && ours) {
         // +15, −15 or Skip on the watch (`endsAt` the rest's new end, null for Skip): the phone's

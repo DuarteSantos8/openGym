@@ -217,7 +217,10 @@ While the phone's circuit player runs for the workout, its get ready and its res
 | `reps` | a reps station's target as the player has it now (its +/- included): what Done logs |
 
 The watch's own holds do not start by themselves meanwhile (`settings.autoHolds` is left out), and a
-`rest` event's Skip from a watch without the interval screen skips the circuit's get ready or rest.
+`rest` event's Skip from a watch without the interval screen skips the circuit's get ready or rest, when
+it is meant for the step running now: it names that `run` and step `s`, or its `at` is on the phone's
+clock (it came with `off`) and after the step began. One with a time on the watch's own clock only
+(no `off`) does nothing, since a watch running ahead could make a late tap look new.
 
 ## A set's identity (#1162, protocol 2)
 
