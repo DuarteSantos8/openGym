@@ -53,6 +53,7 @@ import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.jsx'
 import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
+import ScreenHeader from '../components/ScreenHeader.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
@@ -142,7 +143,7 @@ function StartChooser() {
   const idSet = new Set(todayIds)
   const others = S.routines.filter(r => !idSet.has(r.id))
   return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div></div>
+    <ScreenHeader title={t('Start workout')} sub={<>{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</>} />
     {todayRoutines.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
       <h2 className="accent">{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
       <div className="row between" style={{ marginBottom: 12 }}>
@@ -1277,13 +1278,14 @@ export function removeActiveExercise(idx) {
 
 // Whether a set row sits wholly between the fixed bars at the top and at the bottom: the status bar
 // and the connection bar above (and `under`, the bottom of a header fixed over the page), the tab
-// bar and the rest or hold bar below. A row is short enough to be all in or all out.
+// bar and the rest or hold bar below (on the iPhone the docked row, .trow.dock). A row is short
+// enough to be all in or all out.
 const rowOnScreen = (el, under = 0) => {
   if (typeof window === 'undefined' || typeof el.getBoundingClientRect !== 'function') return false
   const r = el.getBoundingClientRect()
   let bottom = window.innerHeight
-  for (const id of ['timer', 'tabbar']) {
-    const bar = document.getElementById(id)
+  for (const sel of ['#timer', '#tabbar', '.trow.dock']) {
+    const bar = document.querySelector(sel)
     const top = bar && typeof bar.getBoundingClientRect === 'function' ? bar.getBoundingClientRect().top : null
     if (top != null && top < bottom) bottom = top
   }
