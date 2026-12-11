@@ -18,22 +18,28 @@ import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
 
+const THINKING_BY_TASK = { voice: 'minimal', ask: 'low', adapt: 'low', debrief: 'low' };
+
 /**
  * One attempt: prompt → provider → parse → validate.
  *
  * @returns {{ ok:true, nochange?:boolean, reading?:string, result?:object }
  *        | { ok:false, errorClass:string, detail?:string, repairable?:boolean, errors?:string[], raw?:string }}
  */
-export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {} }, repair) {
+export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, onProgress = null, invokeOpts = {} }, repair) {
   // HTTP providers get the rules/payload split (prefix caching, schema-constrained decoding);
   // the runtime-backed CLIs still get one flat prompt — they have no message roles to split over.
+  const progress = onProgress || invokeOpts.onProgress || null;
   const parts = buildPromptParts(kind, payload, repair);
   const split = adapter.spawns === false;
+  const thinking = invokeOpts.thinking !== undefined ? invokeOpts.thinking : (THINKING_BY_TASK[parts.task] || THINKING_BY_TASK[kind] || null);
   const r = await adapter.invoke({
     cfg,
     prompt: split ? parts.user : parts.system + '\n\n---\n\n' + parts.user,
     ...(split ? { system: parts.system, schema: SCHEMAS[parts.task] || null } : {}),
-    model: model || null, timeoutMs, ...invokeOpts
+    model: model || null, timeoutMs, ...invokeOpts,
+    ...(thinking ? { thinking } : {}),
+    ...(progress ? { onProgress: progress } : {})
   });
 
   if (r.timedOut) {
@@ -53,6 +59,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
     return { ok: false, errorClass: classifyFailure({ text }), detail: redact(text) };
   }
 
+  try { progress?.({ stage: 'checking' }); } catch {}
   const parsed = extractJSON(r.text);
   if (parsed.error) return { ok: false, repairable: !repair, errors: [parsed.error], raw: r.text, errorClass: 'unusable' };
   if (!contractOK(parsed.value)) {
@@ -109,10 +116,12 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
 
 /** The whole loop: one attempt, then one repair round if the answer was fixable (FR-48). */
 export async function runPipeline(opts) {
+  const progress = opts.onProgress || opts.invokeOpts?.onProgress || null;
   let attempt = await attemptOnce(opts, null);
   if (!attempt.ok && attempt.repairable) {
     // One repair round, then done. Two failures is a provider problem, not a prompting
     // problem, and a retry loop against a paid API is a bad way to find out.
+    try { progress?.({ stage: 'repairing' }); } catch {}
     attempt = await attemptOnce(opts, { previous: attempt.raw, errors: attempt.errors });
   }
   return attempt;

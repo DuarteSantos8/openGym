@@ -6,6 +6,15 @@ import { addSource } from './openai.js';
 
 const versionOf = m => { const v = /^gemini-(\d+)(?:\.(\d+))?/.exec(m); return v ? Number(v[1]) * 100 + Number(v[2] || 0) : 0; };
 
+/** Gemini thinking budget/level tuned per task (`minimal` for short slots, `low` for chat/adapt/debrief). */
+export function thinkingConfigFor(model, thinking) {
+  if (!thinking || !model) return null;
+  const v = versionOf(model);
+  if (v >= 300) return { thinkingLevel: thinking === 'minimal' ? 'MINIMAL' : 'LOW' };
+  if (v >= 205) return thinking === 'minimal' ? { thinkingBudget: /-pro\b/i.test(model) ? 128 : 0 } : { thinkingBudget: 1024 };
+  return null;
+}
+
 /* Keywords Gemini's `responseSchema` does not define.
  *
  * responseSchema is an OpenAPI 3.0 subset, not JSON Schema: a keyword outside it is not ignored,
@@ -72,8 +81,9 @@ export const geminiSpec = {
   // type and the validator instead of a guaranteed 400.
   // Web research is Grounding with Google Search. Older models refuse a JSON mime type next to a
   // tool, so a grounded request asks for JSON in the prompt alone and the parser and validator judge it.
-  body: ({ prompt, system, schema, maxTokens, web }) => {
+  body: ({ model, prompt, system, schema, maxTokens, web, thinking }) => {
     const responseSchema = schema && !web ? geminiSchema(schema) : null;
+    const thinkingConfig = thinkingConfigFor(model, thinking);
     return {
       systemInstruction: { parts: [{ text: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -81,6 +91,7 @@ export const geminiSpec = {
       generationConfig: {
         ...(web ? {} : { responseMimeType: 'application/json' }),
         ...(responseSchema ? { responseSchema } : {}),
+        ...(thinkingConfig ? { thinkingConfig } : {}),
         maxOutputTokens: maxTokens
       }
     };

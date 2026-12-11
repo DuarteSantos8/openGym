@@ -49,6 +49,8 @@ const HANDLE_LENGTH = 16
 let job = null
 let jobAbort = null
 let forgetSeq = 0
+let commit = null
+let committing = null
 let lastError = null
 let last = null   // how the most recent job ended — the same shape the server's status() reports
 // Reported to the screens through the same status shape the server answers with; a toast is
@@ -172,9 +174,11 @@ export async function localForget() {
   jobAbort = null
   forgetSeq++
   job = null
+  committing = null
   lastError = null
   last = null
   foregroundWaiters.splice(0).forEach(f => f())
+  await commit?.catch(() => {})
   await saveCoachDevice({ pending: null, daily: null, reviewedAt: null })
   return { ok: true }
 }
@@ -227,6 +231,23 @@ const DROPPED = new Set(['cutoff', 'unreachable'])
 
 /* ---------- running a job ---------- */
 
+export function localCancel(id) {
+  if (!job || committing === job.id || (id && job.id !== id)) return { ok: false }
+  const cur = job
+  job = null
+  try { jobAbort?.abort() } catch {}
+  jobAbort = null
+  last = { id: cur.id, kind: cur.kind, outcome: 'cancelled', errorClass: null, at: Date.now() }
+  return { ok: true }
+}
+
+const runCommit = (j, fn) => {
+  committing = j.id
+  const p = fn()
+  commit = p
+  return p.finally(() => { if (commit === p) commit = null })
+}
+
 async function start(S, kind, opts) {
   if (job) throw Object.assign(new Error(t('The Coach is already thinking about your training.')), { status: 409, code: 'busy' })
   if (!S?.coach?.consent?.agreedAt) throw Object.assign(new Error(t('The Coach needs your go-ahead first.')), { status: 403, code: 'consent' })
@@ -249,87 +270,102 @@ async function start(S, kind, opts) {
   lastError = null
   // Not awaited: the screens poll, exactly as they do against a server.
   run(S, kind, opts, d, adapter, myJob, seq, ctl.signal)
-    .catch(e => { if (seq === forgetSeq) lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
-    .finally(() => { if (job === myJob) job = null; if (jobAbort === ctl) jobAbort = null })
+    .catch(e => { if (seq === forgetSeq && !ctl.signal.aborted) lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
+    .finally(() => {
+      if (job?.id === myJob.id) job = null
+      if (jobAbort === ctl) jobAbort = null
+      if (committing === myJob.id) committing = null
+    })
   return { job: myJob }
 }
 
 async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
+  // Forgotten (localForget) or cancelled (localCancel): nothing this job found may land anywhere.
+  const gone = () => seq !== forgetSeq || signal.aborted
   const key = await getApiKey()
-  if (seq !== forgetSeq) return
+  if (gone()) return
+  const h = await handle()
+  if (gone()) return
   // Web research on a chat question, with a provider that can search and the person's switch on.
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
   const payload = payloadLib.build(S, {
-    handle: await handle(), kind, intake: opts.intake, note: opts.note, refine: opts.refine, previous: opts.previous, workoutId: opts.workoutId, today: opts.today, focus: opts.focus,
+    handle: h, kind, intake: opts.intake, note: opts.note, refine: opts.refine, previous: opts.previous, workoutId: opts.workoutId, today: opts.today, focus: opts.focus,
     vitals: opts.vitals || null, web: useWeb, routines: opts.routines || null,
     lang: getLang()   // what the app shows, which a profile that never picked a language does not store (#303)
   })
-  if (seq !== forgetSeq) return
+  if (gone()) return
   const model = d.model || HTTP_PROVIDERS[d.provider].defaultModel
   // What this endpoint and model needed last time (#804), so a gateway that only takes a
   // simpler request is asked that way first instead of paying for the same 400s every launch.
   const base = baseUrlFor(d.provider, cfgOf(d))
   if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  const providerLabel = HTTP_PROVIDERS[d.provider]?.label || d.provider
+  const onProgress = ev => {
+    if (gone() || job?.id !== myJob.id) return
+    job = { ...job, stage: { ...ev, provider: providerLabel, model: ev.model || model, at: Date.now() } }
+  }
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
+    onProgress,
     invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()
-  if (seq !== forgetSeq) return
+  if (gone()) return
   // Cut off because the app was in the background (#1290): once more, when it is back.
-  if (!attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
+  if (!gone() && !attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
     await backInForeground()
-    if (seq !== forgetSeq) return
+    if (gone()) return
     wentBackground = false
-    myJob.resumed = true
+    if (job?.id === myJob.id) job.resumed = true
     if (notify && !opts.scheduled) notify({ kind: 'resumed' })
     attempt = await ask()
-    if (seq !== forgetSeq) return
+    if (gone()) return
   }
+  if (gone()) return
   // The saved model was refused and another one answered (#758): keep that one, so the next
   // launch does not pay for the same 404 again. The setup screen shows the new name.
   const swapped = model && modelSubstitute(d.provider, cfgOf(d), model)
   if (swapped && swapped !== d.model) {
     await saveCoachDevice({ model: swapped })
-    if (seq !== forgetSeq) return
+    if (gone()) return
+    if (notify && !opts.scheduled) notify({ kind: 'swapped', from: model, to: swapped })
   }
   // …and the request shape that endpoint took, the same way. Only a job that got an answer
   // teaches anything: compatProfile is cleared when every fallback was refused.
   const used = swapped || model
   const steps = compatProfile(d.provider, cfgOf(d), used)
   const had = d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === used ? d.compat.steps : null
-  if (JSON.stringify(steps || null) !== JSON.stringify(had || null)) {
-    await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })
-    if (seq !== forgetSeq) return
-  }
+  if (JSON.stringify(steps || null) !== JSON.stringify(had || null)) await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })
+  if (gone()) return
   if (!attempt.ok) {
     // There is no admin card on a phone, so the reason has to reach the person holding it:
     // the provider's own words for a refusal, the validator's for an answer that did not fit.
     const detail = attempt.detail || (Array.isArray(attempt.errors) && attempt.errors.length
       ? attempt.errors.slice(0, 3).map(String).join(' · ').slice(0, 300)
       : null)
-    lastError = { errorClass: attempt.errorClass, detail }
-    last = { id: myJob.id, kind, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() }
     // A failure no retry fixes settles the round, as on the server (core/due.js); a passing one
     // waits a quarter of an hour before the schedule tries again, instead of every minute.
-    if (kind === 'review' && FINAL_FAILURES.has(attempt.errorClass)) await markReviewed()
-    else if (kind === 'review' && opts.scheduled) scheduledFailAt = Date.now()
-    if (seq !== forgetSeq) return
+    if (kind === 'review' && FINAL_FAILURES.has(attempt.errorClass)) await runCommit(myJob, markReviewed)
+    else { committing = myJob.id; if (kind === 'review' && opts.scheduled) scheduledFailAt = Date.now() }
+    if (gone()) return
+    lastError = { errorClass: attempt.errorClass, detail }
+    last = { id: myJob.id, kind, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() }
     if (notify) notify({ kind: 'failed', errorClass: attempt.errorClass, detail, scheduled: !!opts.scheduled })
     return
   }
   if (attempt.nochange) {
+    if (kind === 'review') await runCommit(myJob, markReviewed)
+    else committing = myJob.id
+    if (gone()) return
     last = { id: myJob.id, kind, outcome: 'nochange', errorClass: null, at: Date.now(), reading: attempt.reading }
-    if (kind === 'review') await markReviewed()
-    if (seq !== forgetSeq) return
     if (notify) notify({ kind: 'nochange', reading: attempt.reading, scheduled: !!opts.scheduled })
     return
   }
   // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
   const as = attempt.kind || kind
   const prev = as === 'ask' || as === 'adapt' ? waitingProposal((await loadCoachDevice()).pending) : undefined
-  if (seq !== forgetSeq) return
+  if (gone()) return
   const pending = {
     id: myJob.id, kind: as, createdAt: Date.now(), expiresAt: Date.now() + PENDING_DAYS * 86400000,
     planHash: planHash(S), iteration: opts.iteration || 1,
@@ -339,8 +375,8 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     ...(kind === 'adapt' ? { activeId: opts.activeId || null, focus: payload.focus } : {}),
     ...attempt.result
   }
-  await saveCoachDevice({ pending, ...(kind === 'review' ? { reviewedAt: Date.now() } : {}) })
-  if (seq !== forgetSeq) return
+  await runCommit(myJob, () => saveCoachDevice({ pending, ...(kind === 'review' ? { reviewedAt: Date.now() } : {}) }))
+  if (gone()) return
   last = { id: myJob.id, kind, outcome: 'ready', errorClass: null, at: Date.now() }
   if (notify) notify({ kind: 'ready', pending, scheduled: !!opts.scheduled })
 }
@@ -361,5 +397,5 @@ export function _resetLocal() {
   jobAbort?.abort()
   jobAbort = null
   forgetSeq++
-  job = null; lastError = null; last = null; inBackground = false; wentBackground = false; foregroundWaiters.length = 0
+  job = null; commit = null; committing = null; lastError = null; last = null; inBackground = false; wentBackground = false; foregroundWaiters.length = 0
 }

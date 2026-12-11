@@ -32,7 +32,7 @@ import {
 } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
-import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, agreeCadence, recheckCadence, isDeclined } from '../lib/coach-api.js'
+import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, cancelCoachJob, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, agreeCadence, recheckCadence, isDeclined } from '../lib/coach-api.js'
 import { AiConsentSection } from '../components/CoachConsentSheet.jsx'
 import { ActionCards, Sources } from '../components/CoachActions.jsx'
 import { CoachSeesSection } from '../components/CoachSees.jsx'
@@ -68,9 +68,11 @@ export default function CoachChat() {
   // The message box opened into a tall editor (components/ChatInput.jsx); closed again on send.
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const endRef = useRef(null)
   const prevJob = useRef(null)
   const coachMode = coachLocal?.mode
+  useEffect(() => { setCancelling(false) }, [job?.id])
 
   const ok = gate.ok
   const ready = ok && hasConsent(S) && !!S.coach?.profile
@@ -97,11 +99,19 @@ export default function CoachChat() {
     const mine = awaitedJob()
     const endedUnseen = !was && !!mine && last?.id === mine
     if (!was && !endedUnseen) return
-    settleAwaited(was ? was.id : mine)
+    const jobId = was ? was.id : mine
+    settleAwaited(jobId)
     const ms = was?.startedAt ? Date.now() - was.startedAt : 0
     update(s => {
-      // A run that ended unseen has no duration worth learning from.
-      if (was) recordTiming(s, ms)
+      const isCancelled = last?.outcome === 'cancelled' && (!last?.id || last.id === jobId)
+      // A run that ended unseen (or was cancelled) has no duration worth learning from.
+      if (was && !isCancelled) recordTiming(s, ms)
+      if (isCancelled) {
+        if (!(s.coach?.chat || []).some(m => m.kind === 'cancelled' && m.cid && m.cid === jobId)) {
+          appendChat(s, { role: 'coach', kind: 'cancelled', cid: jobId, text: t('Cancelled. Nothing changed.') })
+        }
+        return
+      }
       // A proposal already applied or discarded was settled on another device (#779): its reply is
       // in that device's thread, which syncs here. "Nothing I would change" would be wrong.
       const settled = last?.outcome === 'applied' || last?.outcome === 'dismissed' || last?.outcome === 'ready'
@@ -159,7 +169,7 @@ export default function CoachChat() {
 
   const send = async () => {
     const msg = text.trim()
-    if (!msg || busy) return
+    if (!msg || busy || !!job) return
     setBusy(true)
     try {
       // A message about a proposed plan refines it. With no plan at all — the first attempt
@@ -243,18 +253,32 @@ export default function CoachChat() {
     }
   })
 
-  const status = job || pending?.kind === 'ask' ? t('thinking…') : live ? t('has a suggestion for you') : t('here when you need it')
+  const canCancel = !!(job && MOBILE && coachMode === 'byok')
+  const handleCancel = async () => {
+    if (!canCancel || cancelling) return
+    setCancelling(true)
+    try {
+      const r = await cancelCoachJob(job.id)
+      if (r && r.ok === false) toast(t('Finishing up…'))
+    } finally {
+      await refresh()
+      setCancelling(false)
+    }
+  }
+
+  const retrying = job?.stage?.stage === 'retrying'
+  const status = job ? (retrying ? t('Retrying…') : t('Working…')) : pending?.kind === 'ask' ? t('Working…') : live ? t('has a suggestion for you') : t('here when you need it')
   const placeholder = live?.kind === 'create'
     ? t('What should change?')
-    : job ? t('Coach is thinking…') : t('Message the Coach…')
+    : t('Message the Coach…')
 
   return <div className="narrow chat">
     <div className="chat-hdr">
       <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div className="chat-av"><Icon name="sparkles" /></div>
+      <div className={'chat-av' + (job ? (retrying ? ' live warn' : ' live') : '')}><Icon name="sparkles" /></div>
       <div className="grow">
         <h1>{t('Coach')}</h1>
-        <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
+        <div className={'chat-st' + (job ? (retrying ? ' warn' : ' live') : '')}>{status}</div>
       </div>
       <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
     </div>
@@ -264,7 +288,7 @@ export default function CoachChat() {
 
       {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
 
-      {job && <Typing S={S} kind={job.kind} coachLocal={coachLocal} config={config} />}
+      {job && <Typing S={S} kind={job.kind} job={job} coachLocal={coachLocal} config={config} />}
 
       {live && !job && live.kind === 'adapt' && <div className="msg coach" style={{ maxWidth: '100%', width: '100%' }}>
         <AdaptProposal p={live} onDone={refresh} />
@@ -286,9 +310,11 @@ export default function CoachChat() {
         {community && <button className="qchip" onClick={showCohort}><Icon name="person" />{t('Compare')}</button>}
       </div>}
       <div className={'composer-in' + (expanded ? ' tall' : '')}>
-        <ChatInput value={text} onChange={setText} onSend={send} placeholder={placeholder} disabled={!!job}
+        <ChatInput value={text} onChange={setText} onSend={send} placeholder={placeholder} disabled={false}
           maxLength={maxMessageLen || 1000} expanded={expanded} setExpanded={setExpanded} />
-        <button className="send" onClick={send} disabled={!text.trim() || busy || !!job} aria-label={t('Send')}><Icon name="arrowUp" /></button>
+        {canCancel
+          ? <button className={'send stop' + (cancelling ? ' busy' : '')} onClick={handleCancel} aria-disabled={cancelling || undefined} aria-label={cancelling ? t('Stopping…') : t('Stop')}><span key="stop" className="send-ico"><span className="stop-sq" aria-hidden="true" /></span></button>
+          : <button className="send" onClick={send} disabled={!text.trim() || busy || !!job} aria-label={t('Send')}><span key="send" className="send-ico"><Icon name="arrowUp" /></span></button>}
       </div>
       {cap?.limit > 0 && <div className="composer-cap">{t('{0} of {1} Coach runs used today', cap.used, cap.limit)}</div>}
     </div>
@@ -329,33 +355,92 @@ function Message({ m, S, profile, openSheet }) {
       {m.at && <div className="msg-t">{fmtChatTimestamp(m.at)}</div>}
     </div>
   }
+  if (m.kind === 'cancelled') return <div className="msg-sys">{m.text}</div>
   if (m.kind === 'reverted' || m.kind === 'nochange' || m.kind === 'error' || m.kind === 'text') {
     return <Bubble role={m.role} kind={m.kind} at={m.at}>{m.text}</Bubble>
   }
   return null
 }
 
-function Typing({ S, kind, coachLocal, config }) {
+const fmtElapsed = sec => {
+  const s = Math.max(0, Math.floor(sec))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+function stageLabel(job, config, local, fallback) {
+  const st = job?.stage
+  const provider = st?.provider || config?.coach?.providerLabel || (local ? t('your local model') : t('the AI provider'))
+  if (st?.stage === 'retrying' && st.status) {
+    return t('{0} is busy. Retry {1} of {2}', provider, st.attempt, st.maxAttempts)
+  }
+  if (st?.stage === 'retrying' && st.reason === 'dropped') {
+    return t('Connection lost. Retry {0} of {1}', st.attempt, st.maxAttempts)
+  }
+  if (st?.stage === 'receiving') return t('Receiving answer…')
+  if (st?.stage === 'checking') return t('Checking answer…')
+  if (st?.stage === 'repairing') return t('Refining answer…')
+  if (st?.stage === 'sending') return t('Waiting on {0}', provider)
+  return fallback
+}
+
+function Typing({ S, kind, job, coachLocal, config }) {
+  const [sec, setSec] = useState(() => (job?.startedAt ? Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000)) : 0))
+  useEffect(() => {
+    if (!job?.startedAt) return
+    const tick = () => setSec(Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [job?.startedAt])
+
   const ms = estimateMs(S)
   // "Local" on either side: the phone's own OpenAI-compatible endpoint, or the server's —
   // /api/config names the provider, and a model on the owner's box is nothing like a cloud API.
   const local = (coachLocal?.mode === 'byok' && coachLocal?.provider === 'compatible') || config?.coach?.provider === 'compatible'
-  let eta
-  if (ms) {
+  const byok = MOBILE && coachLocal?.mode === 'byok'
+  const st = job?.stage
+  const retrying = st?.stage === 'retrying'
+  const model = st?.model || ''
+  const stageKey = `${st?.stage || 'idle'}:${st?.attempt || 0}`
+
+  let timing
+  if (retrying) {
+    timing = t('Trying again shortly')
+  } else if (ms && sec > Math.round(ms / 1000) * 1.25) {
+    timing = t('Taking longer than usual…')
+  } else if (ms) {
     const min = Math.round(ms / 60000)
-    eta = min < 1 ? t('Usually under a minute.') : t('Usually about {0} min.', min)
+    timing = min < 1 ? t('Usually under 1 min') : t('Usually ~{0} min', min)
   } else {
-    // Until a job has been measured, "a minute or two" is a cloud number — say nothing for a
-    // local model rather than something wrong; the next line already warns it takes longer.
-    eta = local ? '' : t('This usually takes a minute or two.')
+    // Until a job has been measured, "1 to 2 min" is a cloud number — say nothing for a
+    // local model rather than something wrong; the local note covers it.
+    timing = local ? t('Local models can take longer') : t('Usually 1 to 2 min')
   }
+
   const doing = kind === 'create' ? t('Building your plan…') : kind === 'debrief' ? t('Looking at that session…') : kind === 'ask' ? t('Thinking about your question…') : kind === 'adapt' ? t('Looking at your workout…') : t('Reading your training…')
-  return <div className="msg coach">
-    <div className="bub typing"><i /><i /><i /></div>
-    <div className="typing-eta">
-      {doing} {eta}
-      {local ? ' ' + t('A local model can take longer.') : ''}
-      {' ' + t('Feel free to leave, it keeps going.')}
+  const line = stageLabel(job, config, local, t('Starting…'))
+  const meta = [timing, byok ? t('Keep openGym open') : t('Safe to leave. Runs in the background.')]
+
+  return <div className="msg coach wait-card">
+    <div className={'cwait-shell' + (retrying ? ' warn' : '')}>
+      <span className="cwait-glow" aria-hidden="true" />
+      <span className="cwait-rim" aria-hidden="true" />
+      <div className={'cwait-card' + (retrying ? ' warn' : '')}>
+        <div className="cwait-top">
+          {retrying
+            ? <span className="cwait-warn-i" aria-hidden="true"><Icon name="warning" /></span>
+            : <span className="cwait-dot" aria-hidden="true" />}
+          <span className="cwait-title">{doing}</span>
+          {job?.startedAt ? <span className="cwait-clock" dir="ltr">{fmtElapsed(sec)}</span> : null}
+        </div>
+        <div className={'cwait-stage' + (retrying ? ' warn' : '')} role="status" aria-live="polite" aria-atomic="true">
+          <span key={stageKey} className="typing-stage">{line}</span>
+        </div>
+        {model ? <div className="cwait-model"><span dir="ltr">{model}</span></div> : null}
+        <div className="cwait-meta">
+          {meta.map((item, i) => <span key={i}>{item}</span>)}
+        </div>
+      </div>
     </div>
   </div>
 }

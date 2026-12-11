@@ -48,4 +48,12 @@ describe('native Coach transport timeouts', () => {
     expect(r.headers.get('x-none')).toBe(null)
     expect(r.url).toBe('https://gym.test/api/me')
   })
+
+  it('rejects an already-aborted signal with AbortError before dispatching CapacitorHttp.request', async () => {
+    const ac = new AbortController()
+    ac.abort()
+    await expect(nativeFetch('https://api.openai.com/v1/chat/completions', { method: 'POST', body: '{}', signal: ac.signal }))
+      .rejects.toMatchObject({ name: 'AbortError' })
+    expect(native.request).not.toHaveBeenCalled()
+  })
 })

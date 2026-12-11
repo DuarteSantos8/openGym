@@ -45,6 +45,7 @@ vi.mock('../lib/coach-api.js', () => ({
   askCoach: vi.fn(() => Promise.resolve({})),
   requestDebrief: vi.fn(() => Promise.resolve({})),
   requestPlan: vi.fn(() => Promise.resolve({})),
+  cancelCoachJob: vi.fn(() => Promise.resolve({ ok: true })),
   cohortStats: vi.fn(() => Promise.resolve({ ok: false })),
   setCohortShare: vi.fn(() => Promise.resolve({ ok: true })),
   jobErrorText: () => 'err',

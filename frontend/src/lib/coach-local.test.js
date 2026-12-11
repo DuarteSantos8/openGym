@@ -6,11 +6,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { todayISO } from './format.ts'
 
 // The device file and the secret store are in-memory here; nativeFetch is the script.
-const device = { data: null }
+const device = { data: null, onRead: null, onWrite: null }
 vi.mock('./mobile.js', () => ({
   MOBILE: true,
-  readJsonFile: async () => device.data,
-  writeJsonFile: async (_n, d) => { device.data = JSON.parse(JSON.stringify(d)) }
+  readJsonFile: async () => {
+    if (device.onRead) await device.onRead()
+    return device.data
+  },
+  writeJsonFile: async (_n, d) => {
+    if (device.onWrite) await device.onWrite(d)
+    device.data = JSON.parse(JSON.stringify(d))
+  }
 }))
 const secret = { key: 'sk-test-1' }
 vi.mock('./coach-secrets.js', () => ({ getApiKey: async () => secret.key, setApiKey: async v => { secret.key = v }, clearApiKey: async () => { secret.key = null } }))
@@ -55,6 +61,7 @@ describe('the Coach on a phone with its own key', () => {
   beforeEach(async () => {
     _resetCoachDevice(); local._resetLocal()
     device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    device.onRead = null; device.onWrite = null
     wire.calls = []; wire.answer = chat(JSON.stringify(review)); secret.key = 'sk-test-1'
   })
 
@@ -381,6 +388,112 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()
+  })
+
+  it('tracks live stage updates and lets localCancel abort an active job cleanly', async () => {
+    let release
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })
+    const { job } = await local.localReview(state())
+    for (let i = 0; i < 40 && wire.calls.length === 0; i++) await new Promise(r => setTimeout(r, 5))
+    const running = await local.localStatus()
+    expect(running.job?.id).toBe(job.id)
+    expect(running.job?.stage).toMatchObject({ stage: 'sending', provider: 'OpenAI API', model: 'gpt-t' })
+
+    expect(local.localCancel(job.id)).toEqual({ ok: true })
+    const after = await local.localStatus()
+    expect(after.job).toBeNull()
+    expect(after.lastError).toBeNull()
+    expect(after.last).toMatchObject({ id: job.id, outcome: 'cancelled' })
+    release?.()
+  })
+
+  it('notifies and saves the substitute model when the chosen Gemini model returns 404', async () => {
+    device.data = { mode: 'byok', provider: 'gemini', model: 'gemini-2.5-flash', baseUrl: null }
+    secret.key = 'AIza' + 'a'.repeat(35)
+    const seen = []
+    local.setNotifier(ev => seen.push(ev))
+    wire.answer = n => {
+      if (n === 1) return { status: 404, body: { error: { message: 'models/gemini-2.5-flash is not found' } } }
+      if (n === 2) return { status: 200, body: { models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }] } }
+      return { status: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify(review) }] }, finishReason: 'STOP' }] } }
+    }
+    await local.localReview(state())
+    await settle()
+    local.setNotifier(null)
+    expect((await loadCoachDevice()).model).toBe('gemini-3.8-flash')
+    expect(seen).toContainEqual({ kind: 'swapped', from: 'gemini-2.5-flash', to: 'gemini-3.8-flash' })
+  })
+
+  it('localForget aborts an in-flight job and prevents a late response from saving pending', async () => {
+    let release
+    const seen = []
+    local.setNotifier(ev => seen.push(ev))
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })
+    await local.localReview(state())
+    for (let i = 0; i < 40 && wire.calls.length === 0; i++) await new Promise(r => setTimeout(r, 5))
+
+    expect(await local.localForget()).toEqual({ ok: true })
+    expect((await local.localStatus()).job).toBeNull()
+    release?.()
+    await new Promise(r => setTimeout(r, 20))
+    const after = await local.localStatus()
+    expect(after.pending).toBeNull()
+    expect(after.last).toBeNull()
+    expect(seen).toEqual([])
+    local.setNotifier(null)
+  })
+
+  it('localCancel during ask pre-save await prevents saving pending or publishing ready', async () => {
+    const seen = []
+    local.setNotifier(ev => seen.push(ev))
+    let releaseAnswer
+    wire.answer = () => new Promise(resolve => { releaseAnswer = () => resolve(chat(JSON.stringify({ coach_contract: 1, answer: 'Keep pushing.' }))) })
+    const { job } = await local.localAsk(state(), 'how is my volume?', null)
+    for (let i = 0; i < 40 && !releaseAnswer; i++) await new Promise(r => setTimeout(r, 5))
+    let releaseRead
+    let paused = false
+    // Clear device cache so the pre-commit loadCoachDevice() for `prev` awaits readJsonFile.
+    _resetCoachDevice()
+    device.onRead = () => {
+      if (paused) return
+      paused = true
+      return new Promise(resolve => { releaseRead = resolve })
+    }
+    releaseAnswer()
+    for (let i = 0; i < 40 && !paused; i++) await new Promise(r => setTimeout(r, 5))
+    expect(paused).toBe(true)
+
+    expect(local.localCancel(job.id)).toEqual({ ok: true })
+    releaseRead?.()
+    await new Promise(r => setTimeout(r, 20))
+    const after = await local.localStatus()
+    expect(after.pending).toBeNull()
+    expect(after.last).toMatchObject({ id: job.id, outcome: 'cancelled' })
+    expect(seen).toEqual([])
+    local.setNotifier(null)
+  })
+
+  it('localCancel refuses once pending commit has started, so a proposal is never both cancelled and ready', async () => {
+    const seen = []
+    local.setNotifier(ev => seen.push(ev))
+    wire.answer = chat(JSON.stringify(review))
+    let releaseWrite
+    device.onWrite = d => {
+      if (!d.pending) return
+      return new Promise(resolve => { releaseWrite = resolve })
+    }
+    const { job } = await local.localReview(state())
+    for (let i = 0; i < 40 && !releaseWrite; i++) await new Promise(r => setTimeout(r, 5))
+    expect(releaseWrite).toBeTypeOf('function')
+
+    expect(local.localCancel(job.id)).toEqual({ ok: false })
+    releaseWrite()
+    const after = await settle()
+    expect(after.pending?.id).toBe(job.id)
+    expect(after.last).toMatchObject({ id: job.id, outcome: 'ready' })
+    expect(seen.map(e => e.kind)).toContain('ready')
+    local.setNotifier(null)
+    device.onWrite = null
   })
 })
 

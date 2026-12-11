@@ -17,6 +17,7 @@ export async function nativeFetch(url, init = {}) {
   let cap = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
+  if (init?.signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' })
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 

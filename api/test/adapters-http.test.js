@@ -14,9 +14,10 @@ const anthropic = (await import('../coach/core/adapters/anthropic.js')).default;
 const openai = (await import('../coach/core/adapters/openai.js')).default;
 const gemini = (await import('../coach/core/adapters/gemini.js')).default;
 const compatible = (await import('../coach/core/adapters/compatible.js')).default;
+const { thinkingConfigFor } = await import('../coach/core/adapters/gemini.js');
 const { attemptOnce } = await import('../coach/core/pipeline.js');
 const { HTTP_PROVIDERS, validateBaseUrl, validateHeaders, isPrivateHost, phoneMayCall } = await import('../coach/core/providers.js');
-const { modelSubstitute } = await import('../coach/core/adapters/http.js');
+const { modelSubstitute, _forgetThinkingRefusals } = await import('../coach/core/adapters/http.js');
 const { SYSTEM_PROMPT } = await import('../coach/core/system-prompt.js');
 const { REVIEW_SCHEMA, CREATE_SCHEMA } = await import('../coach/core/schemas.js');
 
@@ -1037,4 +1038,105 @@ test('an outer AbortSignal aborts an active stream read after response headers a
     fetch: async () => ({ ok: true, status: 200, text: () => new Promise(() => {}) })
   });
   assert.deepEqual(stalledModels, { ok: false, error: 'timed out', models: [] });
+});
+
+test('permanent 429 quota exhaustion fails without retrying, while transient 429 emits retrying progress', async () => {
+  const spent = fakeFetch([{ status: 429, body: { error: { message: 'You exceeded your current quota, please check your plan and billing details.' } } }]);
+  const rSpent = await gemini.invoke({ cfg: {}, prompt: 'P', env, fetch: spent, retryDelayMs: 0 });
+  assert.equal(rSpent.code, 1);
+  assert.equal(spent.calls.length, 1, 'quota exhaustion does not retry');
+
+  const insufficient = fakeFetch([{ status: 429, body: { error: { code: 'insufficient_quota', message: 'You exceeded your current quota. Please retry in 1s.' } } }]);
+  const rInsuff = await openai.invoke({ cfg: {}, prompt: 'P', env, fetch: insufficient, retryDelayMs: 0 });
+  assert.equal(rInsuff.code, 1);
+  assert.equal(insufficient.calls.length, 1, 'insufficient_quota never retries');
+  assert.match(rInsuff.stderr, /insufficient_quota/, 'the code survives into the message the failure class reads');
+
+  const longDelay = fakeFetch([{ status: 429, body: { error: { message: 'You exceeded your current quota. Please retry in 6m.' } } }]);
+  const rLong = await gemini.invoke({ cfg: {}, prompt: 'P', env, fetch: longDelay, retryDelayMs: 0 });
+  assert.equal(rLong.code, 1);
+  assert.equal(longDelay.calls.length, 1, 'delay over five minutes is terminal');
+
+  const shortText = fakeFetch([
+    { status: 429, body: { error: { message: 'You exceeded your current quota, please check your plan and billing details. Please retry in 900.2ms.' } } },
+    ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] })
+  ]);
+  const rShortText = await gemini.invoke({ cfg: {}, prompt: 'P', env, fetch: shortText, retryDelayMs: 0 });
+  assert.equal(rShortText.code, 0, rShortText.stderr);
+  assert.equal(shortText.calls.length, 2, 'Gemini 429 with quota wording and short text delay retries');
+
+  const shortRetryInfo = fakeFetch([
+    { status: 429, body: { error: { message: 'You exceeded your current quota, please check your plan and billing details.', details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '1.5s' }] } } },
+    ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] })
+  ]);
+  const rShortInfo = await gemini.invoke({ cfg: {}, prompt: 'P', env, fetch: shortRetryInfo, retryDelayMs: 0 });
+  assert.equal(rShortInfo.code, 0, rShortInfo.stderr);
+  assert.equal(shortRetryInfo.calls.length, 2, 'Gemini 429 with quota wording and short RetryInfo delay retries');
+
+  const events = [];
+  const f = fakeFetch([
+    { status: 503, body: { error: { message: 'overloaded' } } },
+    ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] })
+  ]);
+  const r = await attemptOnce({
+    adapter: openai, cfg: {}, kind: 'review', payload: { plan: { routines: [], week: {} } },
+    onProgress: ev => events.push(ev),
+    invokeOpts: { env, fetch: f, retryDelayMs: 0 }
+  }, null);
+  assert.equal(r.ok, true);
+  assert.deepEqual(events.map(e => e.stage), ['sending', 'retrying', 'sending', 'checking']);
+  assert.equal(events[1].status, 503);
+});
+
+test('Gemini: thinkingConfig lowers thinking for voice/ask, rebuilds on 404 swap, and strips on 400 refusal', async () => {
+  assert.deepEqual(thinkingConfigFor('gemini-3.8-flash', 'minimal'), { thinkingLevel: 'MINIMAL' });
+  assert.deepEqual(thinkingConfigFor('gemini-3.8-flash', 'low'), { thinkingLevel: 'LOW' });
+  assert.deepEqual(thinkingConfigFor('gemini-2.5-flash', 'minimal'), { thinkingBudget: 0 });
+  assert.deepEqual(thinkingConfigFor('gemini-2.5-pro', 'minimal'), { thinkingBudget: 128 });
+  assert.deepEqual(thinkingConfigFor('gemini-2.5-flash', 'low'), { thinkingBudget: 1024 });
+  assert.equal(thinkingConfigFor('gemini-2.0-flash', 'low'), null);
+  assert.equal(thinkingConfigFor('gemini-flash-latest', 'minimal'), null);
+
+  // Ask task sends LOW thinking on Gemini 3.x; create task keeps default thinking.
+  const askFetch = fakeFetch([ok({ candidates: [{ content: { parts: [{ text: '{}' }] }, finishReason: 'STOP' }] })]);
+  await attemptOnce({
+    adapter: gemini, cfg: {}, kind: 'ask', model: 'gemini-3.8-flash',
+    payload: { library: [] },
+    invokeOpts: { env, fetch: askFetch }
+  }, null);
+  assert.deepEqual(askFetch.calls[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'LOW' });
+
+  const createFetch = fakeFetch([ok({ candidates: [{ content: { parts: [{ text: '{}' }] }, finishReason: 'STOP' }] })]);
+  await attemptOnce({
+    adapter: gemini, cfg: {}, kind: 'create', model: 'gemini-3.8-flash',
+    payload: { coachProfile: {}, library: [] },
+    invokeOpts: { env, fetch: createFetch }
+  }, null);
+  assert.equal(createFetch.calls[0].body.generationConfig.thinkingConfig, undefined);
+
+  // 404 model swap from 2.5 -> 3.8 rebuilds thinkingConfig for the substitute model.
+  const swapFetch = fakeFetch([
+    { status: 404, body: { error: { message: 'models/gemini-2.5-flash is not found' } } },
+    { status: 200, body: { models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }] } },
+    ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] })
+  ]);
+  const rSwap = await gemini.invoke({ cfg: {}, prompt: 'P', env, model: 'gemini-2.5-flash', thinking: 'minimal', fetch: swapFetch });
+  assert.equal(rSwap.code, 0, rSwap.stderr);
+  assert.deepEqual(swapFetch.calls[0].body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  assert.deepEqual(swapFetch.calls[2].body.generationConfig.thinkingConfig, { thinkingLevel: 'MINIMAL' });
+
+  // 400 rejecting thinkingConfig strips it and remembers for that model/endpoint.
+  _forgetThinkingRefusals();
+  const rejectFetch = fakeFetch([
+    { status: 400, body: { error: { message: 'Unknown name "thinkingLevel" at generation_config.thinking_config' } } },
+    ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] }),
+    ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] })
+  ]);
+  const rRej = await gemini.invoke({ cfg: {}, prompt: 'P', env, model: 'gemini-3.9-custom', thinking: 'low', fetch: rejectFetch });
+  assert.equal(rRej.code, 0, rRej.stderr);
+  assert.deepEqual(rejectFetch.calls[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'LOW' });
+  assert.equal(rejectFetch.calls[1].body.generationConfig.thinkingConfig, undefined);
+  await gemini.invoke({ cfg: {}, prompt: 'P', env, model: 'gemini-3.9-custom', thinking: 'low', fetch: rejectFetch });
+  assert.equal(rejectFetch.calls[2].body.generationConfig.thinkingConfig, undefined);
+  _forgetThinkingRefusals();
 });
