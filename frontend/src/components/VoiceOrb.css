@@ -1,0 +1,169 @@
+/* The voice orb (VoiceOrb.jsx). Its place comes from --vp-b in index.css; the loop in the component writes the lines, body, halo and core per frame. */
+/* The orb, halo, ripples and edge glow take the app theme colour (--acc, --acc-2, ink --on-acc), not the voice tier. */
+.vo,.vo-fx{position:fixed;inset-inline:16px;bottom:var(--vp-b);height:56px;max-width:528px;margin-inline:auto;pointer-events:none}
+.vo{z-index:65;color:var(--label);--vo-tint:color-mix(in srgb,var(--label) 11%,transparent)}
+/* The halo and the ripples sit at z 2: over the page (#app is lifted to 1 while the orb shows, index.css), under the orb (65), the status-bar strip (30), the tab bar, the rest bar and the sheets. They never take a tap. The bar-mode edge glow below stays at z 0, behind the page controls. */
+.vo-fx{z-index:2;transition:opacity 200ms var(--ease-out)}
+.vo-halo{position:absolute;inset-inline-end:-50px;bottom:-50px;width:156px;height:156px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,var(--acc) 0,var(--acc-2) 34%,transparent 68%);transform:scale(.62);opacity:.14;
+  will-change:transform,opacity}
+/* Muted, silent or bar mode: no halo. The whole layer fades both ways; the loop's inline values on the halo stay untouched. */
+.vo-fx.off{opacity:0}
+/* One ring per word peak, spawned and removed by the component (WAAPI). */
+.vo-rp{position:absolute;inset-inline-end:0;bottom:0;width:56px;height:56px;border-radius:50%;border:1.5px solid var(--acc);opacity:0;pointer-events:none}
+
+/* Bar mode: the edge glow, 230 px of theme light along the screen's bottom edge, behind the page controls. */
+.vo-glow{position:fixed;inset-inline:-30px;bottom:0;height:230px;z-index:0;pointer-events:none;opacity:0;
+  transition:opacity 280ms var(--ease-out),transform 300ms var(--ease)}
+.vo-glow.on{opacity:.7}
+:root[data-theme="light"] .vo-glow.on{opacity:.6}
+@starting-style{.vo-glow.on{opacity:0}}
+.vo-glow.rest{transform:translateY(-72px)}
+.vo-glow i{position:absolute;inset:0;transform-origin:50% 100%;
+  background:radial-gradient(60% 100% at 50% 100%,var(--acc),transparent 70%),radial-gradient(45% 80% at 12% 100%,var(--acc-2),transparent 70%),radial-gradient(40% 70% at 92% 100%,var(--acc),transparent 70%);
+  animation:vo-breathe 2.6s var(--ease-in-out) infinite paused}
+/* Paused, not removed, when the voice stops: the glow fades out from the frame it was on. */
+.vo-glow.sp i{animation-play-state:running}
+@keyframes vo-breathe{0%,100%{opacity:.62;transform:scaleY(.86)}50%{opacity:1;transform:scaleY(1.08)}}
+.vo-gh{position:absolute;bottom:0;left:0;width:200px;height:150px;mix-blend-mode:screen;transform:translateX(-200px);
+  background:radial-gradient(50% 100% at 50% 100%,var(--acc-2),transparent 72%);animation:vo-sweep 4s var(--ease-in-out) 1 both paused}
+:root[data-theme="light"] .vo-gh{mix-blend-mode:normal}
+.vo-glow.sp .vo-gh{animation-play-state:running}
+@keyframes vo-sweep{to{transform:translateX(420px)}}
+.vo-ge{display:none;position:absolute;left:30px;right:30px;bottom:0;height:2px;opacity:.9;background:linear-gradient(90deg,transparent,var(--acc) 30%,var(--acc) 70%,transparent)}
+:root[data-theme="light"] .vo-ge{display:block}
+.vo-glow.mut .vo-ge{background:linear-gradient(90deg,transparent,rgba(150,150,160,.7) 30%,rgba(150,150,160,.7) 70%,transparent)}
+.vo-glow.mut i{animation:none;background:radial-gradient(70% 100% at 50% 100%,rgba(150,150,160,.5),transparent 72%)}
+
+/* The bar and its panel: glass, grown out of the orb. */
+.vo-stack{position:absolute;inset-inline:0;bottom:0}
+:where(.vo-stack) button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.vo-bar,.vo-panel,.vo-hint{
+  background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 90%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border:.5px solid var(--raised-line);box-shadow:0 8px 24px rgba(0,0,0,.3);transform-origin:100% 100%}
+[dir="rtl"] :is(.vo-bar,.vo-panel,.vo-hint){transform-origin:0 100%}
+/* Closed it is the orb's own 56 x 56 shape (scaleX 56 / width, scaleY stays 1); open it grows to the left. */
+.vo-bar{position:relative;display:flex;min-height:56px;border-radius:28px;
+  transform:scale(var(--vo-x,.157),1);opacity:0;pointer-events:none;transition:transform 200ms var(--ease-out),opacity 150ms var(--ease-out)}
+.vo-bar.on{transform:none;opacity:1;pointer-events:auto;transition:transform 260ms var(--ease),opacity 160ms var(--ease-out)}
+@starting-style{.vo-bar.on{transform:scale(var(--vo-x,.157),1);opacity:0}}
+.vo-cap{flex:1;min-width:0;display:flex;align-items:center;text-align:start;padding:8px 62px 8px 20px;font-size:.9375rem;font-weight:500;line-height:1.25;letter-spacing:-.01em;
+  transition:transform 160ms var(--ease-out)}
+[dir="rtl"] .vo-cap{padding:8px 20px 8px 62px}
+.vo-cap:active{transform:scale(var(--press-scale-card))}
+.vo-words{display:block;flex:1;min-width:0;opacity:0;transition:opacity 60ms var(--ease-out)}
+.vo-bar.on .vo-words{opacity:1;transition:opacity 180ms var(--ease-out) 70ms}
+.vo-tx{display:flex;flex-direction:column;min-width:0}
+.vo-meta{display:block;font-size:.75rem;line-height:1.3;color:var(--label-2);margin-top:1px}
+.vo-dim{color:var(--label-2)}
+.vo-c1,.vo-c2{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:2}
+.vo-c1{-webkit-line-clamp:1}
+/* Large text: up to four lines, growing upward (the bar is anchored to the orb at the bottom). */
+.text-big .vo-c1,.text-big .vo-c2{-webkit-line-clamp:4}
+/* A new line swaps in place: the old one up and out, the new one in, by transition (a countdown would restart a keyframe every second). */
+.vo-ln{display:grid}
+.vo-ln>span{grid-area:1/1;transition:opacity 160ms var(--ease-out),filter 160ms var(--ease-out),transform 160ms var(--ease-out)}
+.vo-ln>.out{opacity:0;filter:blur(2px);transform:translateY(-4px)}
+@starting-style{.vo-ln>span{opacity:0;filter:blur(2px);transform:translateY(4px)}}
+
+.vo-panel{position:absolute;inset-inline:0;bottom:calc(100% + 8px);border-radius:22px;overflow:hidden;
+  opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out)}
+.vo-panel.on{opacity:1;transform:none;pointer-events:auto;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+@starting-style{.vo-panel.on{opacity:0;transform:translateY(8px) scale(.98)}}
+.vo-acts{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px}
+.vo-acts button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;font-size:.8125rem;font-weight:600}
+.vo-acts i{width:34px;height:34px;border-radius:50%;background:var(--vo-tint);display:grid;place-items:center;font-size:1.125rem;font-style:normal}
+.vo-card{margin:0;padding:12px 16px 2px;font-size:1rem;line-height:1.3;font-weight:500}
+.vo-row{display:flex;gap:8px;padding:8px 10px 10px;align-items:center}
+.vo-btn{flex:1;min-height:48px;border-radius:14px;background:var(--vo-tint)!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9375rem;font-weight:600;text-align:center;line-height:1.15}
+.vo-round{flex:none;width:48px;height:48px;border-radius:50%;background:var(--vo-tint)!important;display:grid;place-items:center;font-size:1.125rem}
+.vo-acts button,.vo-btn,.vo-round{transition:transform 160ms var(--ease-out)}
+.vo-acts button:active,.vo-btn:active,.vo-round:active{transform:scale(var(--press-scale))}
+.vo-stack button:focus-visible,.vo-orb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* The orb: 56 px round, the theme colour's gradient, three rounded lines (scaleY only). */
+.vo-orb{position:absolute;inset-inline-end:0;bottom:0;width:56px;height:56px;padding:0;border:0;background:none;border-radius:50%;
+  pointer-events:auto;color:var(--on-acc);touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  transform:scale(var(--s,1));transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out)}
+.vo-orb *{pointer-events:none}
+.vo-orb.held{--s:var(--press-scale-sm);transition-duration:160ms}
+.vo-orb.muted{--s:.86}
+.vo-orb.muted.held{--s:.79}
+/* The orb's entrance: from .95 and clear, on its own transition. */
+@starting-style{.vo-orb{opacity:0;--s:.95}}
+.vo-body{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--acc),var(--acc-2));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -7px 12px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.28)}
+.vo-body i{position:absolute;inset:0;border-radius:50%}
+.vo-b1{background:radial-gradient(circle at 24% 28%,rgba(255,255,255,.4) 0,transparent 55%);animation:vo-spin 9s linear infinite paused}
+.vo-b2{background:radial-gradient(circle at 78% 72%,rgba(255,255,255,.28) 0,transparent 52%);animation:vo-spin 13s linear infinite reverse paused}
+.vo-orb.sp .vo-b1,.vo-orb.sp .vo-b2{animation-play-state:running}
+@keyframes vo-spin{to{transform:rotate(1turn)}}
+.vo-core{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 62%);opacity:.12}
+.vo-wash{background:#8e8e93;opacity:0}
+.vo-wash.go{animation:vo-wash 240ms var(--ease-out)}
+@keyframes vo-wash{0%{opacity:0}40%{opacity:.8}100%{opacity:0}}
+.vo-lines{position:absolute;inset:16px 18px;display:flex;gap:4px;align-items:center;justify-content:center}
+.vo-lines b{width:4px;height:24px;border-radius:2px;background:currentColor;transform:scaleY(.36);will-change:transform}
+.vo-lines b:nth-child(2){transform:scaleY(.5)}
+/* The shadow sits on each line's own layer, so a frame only moves layers (a filter on the parent repainted every frame). */
+.vo-orb:not(.muted):not(.sil) .vo-lines b{box-shadow:0 1px 1.5px rgba(0,0,0,.3)}
+.vo-orb.muted .vo-body{background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--raised-line)}
+.vo-orb.sil .vo-body{background:var(--surface-raised);box-shadow:inset 0 0 0 2px var(--label-2)}
+/* Muted or silent the loop has stopped: the swollen body eases back instead of snapping. */
+.vo-orb.muted .vo-body,.vo-orb.sil .vo-body{transition:transform 200ms var(--ease-out)}
+.vo-orb.muted .vo-body i:not(.vo-wash),.vo-orb.sil .vo-body i:not(.vo-wash){display:none}
+.vo-orb.muted .vo-lines,.vo-orb.sil .vo-lines{color:var(--label-2)}
+.vo-orb.loading .vo-lines b{transform:scaleY(.4);transition:transform 200ms var(--ease-out)}
+/* The model is loading: a thin ring round the orb, one bright arc turning over a faint track. */
+.vo-ring{position:absolute;inset:-4px;border-radius:50%;opacity:0;transition:opacity 150ms var(--ease-out)}
+.vo-ring::before,.vo-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--acc)}
+.vo-ring::before{opacity:.25}
+.vo-ring::after{border-color:transparent;border-top-color:var(--acc)}
+.vo-orb.loading .vo-ring{opacity:1}
+.vo-orb.loading .vo-ring::after{animation:vo-spin 1s linear infinite}
+.vo-orb.muted .vo-lines b,.vo-orb.sil .vo-lines b{transform:scaleY(.4);transition:transform 200ms var(--ease-out)}
+.vo-dot{display:none;position:absolute;inset-inline-end:1px;top:1px;width:14px;height:14px;border-radius:50%;background:var(--acc);border:2.5px solid var(--bg)}
+.vo-orb.dot .vo-dot{display:block;animation:vo-pop 160ms var(--ease-out) both}
+@keyframes vo-pop{from{transform:scale(.8);opacity:0}}
+
+/* "Hold to mute": a small glass pill above the orb, shown once. */
+.vo-hint{position:absolute;inset-inline-end:0;bottom:64px;height:32px;padding:0 12px;border-radius:16px;display:flex;align-items:center;white-space:nowrap;font-size:.8125rem;font-weight:600;
+  opacity:0;transform:translateY(6px);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.vo-hint.on{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  /* index.css turns every animation and transition off with !important. These are the voice UI's own gentle
+     reduced-motion fades (pill-orb.md), so they carry !important too and win by specificity. */
+  .vo-orb{transition:opacity 150ms linear!important}
+  .vo-orb.held,.vo-orb.muted.held{opacity:.8}
+  .vo-orb.held{--s:1}
+  .vo-orb.muted.held{--s:.86}
+  .vo-wash.go{animation:vo-wash 150ms var(--ease-out)!important}
+  .vo-b1,.vo-b2{animation:none}
+  .vo-fx{transition:opacity 150ms linear!important}
+  .vo-glow{transition:opacity 150ms linear!important}
+  .vo-glow i{animation:none}
+  .vo-gh{display:none}
+  .vo-bar,.vo-bar.on,.vo-panel,.vo-panel.on,.vo-hint{transform:none;transition:opacity 150ms linear!important}
+  .vo-words,.vo-bar.on .vo-words{transition:opacity 150ms linear!important}
+  .vo-ln>span{transition:opacity 150ms linear!important}
+  .vo-ln>.out{filter:none;transform:none}
+  .vo-cap,.vo-acts button,.vo-btn,.vo-round{transition:none}
+  /* No press scale: an instant dim says the press landed. */
+  .vo-cap:active,.vo-acts button:active,.vo-btn:active,.vo-round:active{transform:none;opacity:.6}
+  .vo-ring{transition:opacity 150ms linear!important}
+  .vo-orb.loading .vo-ring::after{animation:none!important}
+  .vo-orb.muted .vo-lines b,.vo-orb.sil .vo-lines b,.vo-orb.loading .vo-lines b{transition:none}
+  .vo-orb.dot .vo-dot{animation:vo-fade 160ms linear both!important}
+  @keyframes vo-fade{from{opacity:0}}
+  @starting-style{.vo-bar.on,.vo-panel.on{transform:none}.vo-ln>span{filter:none;transform:none}}
+}
+@media (prefers-reduced-transparency:reduce){
+  .vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised)}
+}
+/* Safari before 16.2 has no color-mix(): plain stand-ins (the minifier drops a same-rule twin). */
+@supports not (color: color-mix(in srgb, red 50%, blue)){.vo{--vo-tint:var(--label-4)}.vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised)}}

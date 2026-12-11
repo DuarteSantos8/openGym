@@ -25,7 +25,10 @@ import { fmtNum } from './format.ts'
 import { t, tn, tnf, exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
-import { speak, voiceOpts } from './speech.js'
+import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
+import { useCaption, caption } from './voice-caption.js'
+import { isNatural } from './natural-voice.js'
+import { prepareNative } from './rest-alert.js'
 import { pickLine, linesFor } from './voice-styles.js'
 import { pickClip, voiceClipsOf } from './voice-clips.js'
 import { MOBILE } from './mobile.js'
@@ -122,8 +125,9 @@ export function isLastSet(active, next) {
 /* ------------------------------ the moments useUI calls ------------------------------ */
 
 let readStore = null
-/** useUI hands over how to read the profile (it owns no copy of it). */
-export function bindCueState(get) { readStore = get }
+let writeStore = null
+/** useUI hands over how to read the profile and how to change it (it owns no copy of it). */
+export function bindCueState(get, update) { readStore = get; writeStore = update }
 
 const live = () => {
   const S = readStore?.()
@@ -142,18 +146,27 @@ export const VOICE_ON_SILENT = true
 let freeAt = 0      // when everything handed over so far should be done
 let clipUntil = 0   // until when a clip is playing: a line waits for it
 
+// `plain` keeps a line off the voice pill (the hold count). The pill shows first and learns after:
+// a line the phone could not say, or was muted for, shows again as silent (if still the caption).
+const voice = (S, text, { plain, ...opts } = {}) => {
+  const speed = speechRateNum(S)
+  if (!plain) caption.show(text, { speed })
+  Promise.resolve(speak(text, { ...voiceOpts(S), onSilent: VOICE_ON_SILENT, ...opts })).then(r => {
+    if (!plain && (r === false || r === 'muted') && useCaption.getState().text === text) caption.show(text, { silent: true, speed })
+  }).catch(() => {})
+}
 const sayNow = (S, text, opts = {}) => {
-  const o = voiceOpts(S)
-  speak(text, { ...o, onSilent: VOICE_ON_SILENT, ...opts }).catch?.(() => {})
-  freeAt = Math.max(freeAt, Date.now()) + speechMs(text, o.rate)
+  voice(S, text, opts)
+  freeAt = Math.max(freeAt, Date.now()) + speechMs(text, voiceOpts(S).rate)
 }
 const say = (S, text, opts = {}) => {
   if (!text) return
+  if (S.active?.voiceMuted === true) { if (!opts.plain) caption.show(text, { muted: true }); return }
   if (opts.queue === false) { clipUntil = 0; freeAt = Date.now(); sayNow(S, text, opts); return }
   const wait = clipUntil - Date.now()
   if (wait > 0) {
     freeAt = Math.max(freeAt, clipUntil) + speechMs(text, voiceOpts(S).rate)
-    setTimeout(() => { const now = readStore?.() || S; speak(text, { ...voiceOpts(now), onSilent: VOICE_ON_SILENT, ...opts }).catch?.(() => {}) }, wait)
+    setTimeout(() => voice(readStore?.() || S, text, opts), wait)
     return
   }
   sayNow(S, text, opts)
@@ -184,6 +197,9 @@ function playClip(S, clip, fallback) {
   const dur = Math.max(300, Math.round((Number(clip.m.dur) || 2) * 1000))
   clipUntil = freeAt = start + dur + GAP
   const go = () => {
+    // Muted (or the workout gone) while the clip waited its turn: it stays quiet, and so does its line.
+    const active = readStore?.()?.active
+    if (!active || active.voiceMuted === true) { clipUntil = 0; return }
     Promise.resolve().then(() => clipPlayer(clip)).then(ok => {
       if (ok) return
       clipUntil = 0
@@ -195,7 +211,7 @@ function playClip(S, clip, fallback) {
 
 /** A moment: a clip of one's own when it has one, else a line of the style ('' says nothing). */
 function moment(S, name) {
-  const clip = pickClip(S, name)
+  const clip = S.active?.voiceMuted === true ? null : pickClip(S, name)
   if (clip) { playClip(S, clip, pickLine(S, name)); return }
   say(S, pickLine(S, name))
 }
@@ -228,6 +244,17 @@ export const cues = {
     const ex = EXIDX[entry.id]
     const name = (ex ? exerciseNameFor(ex) : (entry.n || '')) || null
     say(S, setCueText(S, entry, i, { name }))
+    cues.prepareFixed()
+  },
+  /** Has the Natural voice make the lines that never change ahead (so they play at once): the
+   *  count, "Go!" and the style's lines without a number to fill in. Set announcements change per
+   *  set, so they are made when said. Called when a workout begins and when a voice is picked. */
+  prepareFixed() {
+    const S = readStore?.() // not live(): the picker calls this with no workout running
+    const o = S && voiceOpts(S)
+    if (!isNatural(o?.voice)) return
+    const lines = ['restOver', 'restStart', 'tenLeft', 'lastSet', 'record'].flatMap(m => linesFor(S, m)).filter(l => !/\{\d+\}/.test(l))
+    prepareNative([...new Set(['1', '2', '3', t('Go!'), ...lines])], { voice: o.voice, rate: o.rate })
   },
   /** The focus moved to another exercise with no rest between (a superset's next member,
    *  views/Workout.jsx): its next set, named. A rest is what announced the next set before, and
@@ -240,9 +267,16 @@ export const cues = {
     if (text) say(S, text)
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
-  count(n) { if (n >= 1 && n <= 3) { const S = live(); if (S) say(S, String(n), { queue: false }) } },
+  count(n) { if (n >= 1 && n <= 3) { const S = live(); if (S) say(S, String(n), { queue: false, plain: true }) } },
+  /** Mute the voice for this workout, or unmute: it goes with `S.active`. */
+  mute(on) {
+    writeStore?.(S => { if (S.active) S.active.voiceMuted = on ? true : undefined }, false)
+    if (on) hush()
+  },
+  /** Say the last pill line again (shows, speaks, respects mute). */
+  replay() { const S = live(); const text = useCaption.getState().last; if (S && text) say(S, text) },
   /** The count-in is over and the hold begins. */
-  go() { const S = live(); if (S) say(S, t('Go!'), { queue: false }) },
+  go() { const S = live(); if (S) say(S, t('Go!'), { queue: false, plain: true }) },
 }
 
 /** The line the Settings row says when tried: what a rest would announce. */

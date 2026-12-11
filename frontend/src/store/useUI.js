@@ -6,13 +6,19 @@ import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { deviceId } from '../lib/push.js'
-import { MOBILE } from '../lib/mobile.js'
-import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
+import { MOBILE, onAppActive } from '../lib/mobile.js'
+import { onVoiceLine, onVoiceLoading, armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
+import { refreshVoices } from '../lib/speech.js'
+import { refreshNatural, setNaturalAllowed, onNatural, naturalState } from '../lib/natural-voice.js'
+import { useVoiceLevel } from '../lib/voice-level.js'
+import { useCaption } from '../lib/voice-caption.js'
+import { isOn } from '../lib/modules.js'
+import { subscribeBuildCaps } from '../lib/build-caps.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
@@ -913,7 +919,45 @@ bindNativeRest(ev => {
 })
 
 // Spoken cues read the profile (on or off, the rate, the running workout) from the store.
-bindCueState(() => useStore.getState?.()?.S)
+bindCueState(() => useStore.getState?.()?.S, (mut, push) => useStore.getState().update(mut, push))
+
+// The phone's voice list for the automatic voice (#1390): at load, and again whenever the app
+// comes back (a voice may have been downloaded or deleted in iPhone Settings meanwhile).
+if (MOBILE) {
+  refreshVoices().catch(() => {})
+  // The first Natural model load after a restart or an update is slow (iOS prepares it for the chip):
+  // start it at launch by making the fixed lines, so a workout's first line is not left to the Apple voice.
+  const offWarm = onNatural(() => {
+    if (naturalState().state !== 'ready') return
+    offWarm()
+    if (useStore.getState().S?.spokenCues) cues.prepareFixed()
+  })
+  refreshNatural()
+  // Better voices off: the Natural voice stays on the phone but does not speak (the build flag can arrive after the store).
+  const allowNatural = () => setNaturalAllowed(isOn(useStore.getState().S, 'voices'))
+  allowNatural()
+  useStore.subscribe(allowNatural)
+  subscribeBuildCaps(allowNatural)
+  // The Natural voice says how loud and how long the line really is; the orb and the caption follow it.
+  // A cover (the Apple voice speaks a Natural line) carries no levels or length: the orb keeps its own look.
+  onVoiceLine(ev => {
+    if (ev.cover || ev.dropped) return
+    if (useStore.getState().S?.active?.voiceMuted === true) return
+    useCaption.getState().heard(ev.text, ev.ms, { workout: ev.workout === true })
+    useVoiceLevel.getState().fromNative(ev)
+  })
+  // A line waiting on a load that runs past 1.5 s: say so once per load, so a late voice is not read as broken.
+  // A quiet launch warm-up load (no line waiting) says nothing.
+  let loadingTm = null
+  let loadingToasted = false
+  onVoiceLoading(ev => {
+    if (!ev?.on) { clearTimeout(loadingTm); loadingTm = null; loadingToasted = false; return }
+    if (!ev.waiting) { clearTimeout(loadingTm); loadingTm = null; return } // the waiting line was cut off (hush, mute, flush)
+    if (loadingTm || loadingToasted) return
+    loadingTm = setTimeout(() => { loadingToasted = true; useUI.getState().toast(t('Getting the Natural voice ready. The first time after an update or a restart takes a little longer.')) }, 1500)
+  })
+  onAppActive(() => { refreshVoices().catch(() => {}); refreshNatural() })
+}
 
 // A workout that begins gets its first set announced (#1210): only a rest announced anything
 // before, so the first exercise went unsaid until its first set was done. The id already running
