@@ -1,0 +1,175 @@
+// Text edits behind the note formatting bar. Pure: text and a selection in, text and a new selection out.
+// A note stays the plain text a person could type by hand (**bold**, *italic*, ~~strike~~, [text](url), "- " lists),
+// and every result must read back the same through the parser in api/coach/core/note-format.js.
+// null means "nothing to do" or "the result would pass max": the caller leaves the text alone.
+
+import { parseNote } from '../../../api/coach/core/note-format.js'
+
+export interface Edit { value: string, start: number, end: number }
+export type Mark = '**' | '*' | '~~'
+
+interface Splice { from: number, to: number, text: string }
+type Node = string | { type: string, children?: Node[], items?: Node[][] }
+
+const WS = /\s/
+// these three mirror the parser: a link address carries no control character or lone surrogate, a link text shows something
+const BAD = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
+const SHOWN = /[^\s\p{Cc}\p{Z}\p{Cf}]/u
+const SCHEME = /^https?:\/\//i
+const lowerScheme = (t: string): string => t.replace(SCHEME, m => m.toLowerCase())
+
+const build = (value: string, sp: Splice[]): string => {
+  let out = ''
+  let p = 0
+  for (const s of sp) { out += value.slice(p, s.from) + s.text; p = s.to }
+  return out + value.slice(p)
+}
+
+// Where a position of the old text lands in the new one. An insertion exactly at an end position stays after it.
+const shift = (sp: Splice[], pos: number, isEnd: boolean): number => {
+  let d = 0
+  for (const s of sp) {
+    if (s.to < pos || (s.to === pos && !(isEnd && s.from === s.to))) d += s.text.length - (s.to - s.from)
+    else if (s.from < pos) d -= pos - s.from
+  }
+  return pos + d
+}
+
+// Trimmed [a, b) of each non-empty line of the selection; spaces and blank lines stay out.
+function segments (value: string, start: number, end: number): Array<[number, number]> {
+  const out: Array<[number, number]> = []
+  let p = start
+  for (const part of value.slice(start, end).split('\n')) {
+    let a = p
+    let b = p + part.length
+    while (a < b && WS.test(value[a] ?? '')) a++
+    while (b > a && WS.test(value[b - 1] ?? '')) b--
+    if (a < b) out.push([a, b])
+    p += part.length + 1
+  }
+  return out
+}
+
+export function toggleMark (value: string, start: number, end: number, mark: Mark, max: number): Edit | null {
+  const c = mark[0] ?? ''
+  const n = mark.length
+  // the stars on both sides: bold needs two, italic an odd number (so `***x***` is both)
+  const on = (l: number, r: number): boolean => { const m = Math.min(l, r); return n === 1 ? m % 2 === 1 : m >= 2 }
+  const spans: Array<[number, number]> = start === end ? [[start, start]] : segments(value, start, end)
+  if (!spans.length) return null
+  const info = spans.map(([a, b]) => {
+    let l = a
+    while (value[l - 1] === c) l--
+    let a2 = a // first content char past marks already inside the selection
+    while (a2 < b && value[a2] === c) a2++
+    let r = b
+    while (value[r] === c) r++
+    let b1 = b
+    while (b1 > a2 && value[b1 - 1] === c) b1--
+    return { a, b, a2, b1, marked: (a === b || b1 > a2) && on(a2 - l, r - b1) }
+  })
+  const remove = info.every(i => i.marked)
+  const sp: Splice[] = info.flatMap((i): Splice[] => {
+    if (remove) return [{ from: i.a2 - n, to: i.a2, text: '' }, { from: i.b1, to: i.b1 + n, text: '' }]
+    if (i.marked) return []
+    if (i.a === i.b) return [{ from: i.a, to: i.a, text: mark + mark }]
+    return [{ from: i.a, to: i.a, text: mark }, { from: i.b, to: i.b, text: mark }]
+  })
+  const next = build(value, sp)
+  if (next.length > max) return null
+  const first = info[0]
+  const last = info[info.length - 1]
+  if (!first || !last) return null
+  if (!remove && first.a === first.b) return { value: next, start: first.a + n, end: first.a + n }
+  return {
+    value: next,
+    start: shift(sp, remove ? first.a2 : first.a, false),
+    end: shift(sp, remove ? last.b1 : last.b, true)
+  }
+}
+
+export function toggleList (value: string, start: number, end: number, max: number): Edit | null {
+  const e = end > start && value[end - 1] === '\n' ? end - 1 : end // a selection ending at a line start leaves that line out
+  const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
+  const nl = value.indexOf('\n', e)
+  const lines: Array<[number, string]> = []
+  let p = from
+  for (const l of value.slice(from, nl < 0 ? value.length : nl).split('\n')) { lines.push([p, l]); p += l.length + 1 }
+  const touched = lines.length === 1 ? lines : lines.filter(([, l]) => l.trim() !== '')
+  if (!touched.length) return null
+  const isList = (l: string): boolean => /^[-*] \S/.test(l)
+  const remove = touched.every(([, l]) => isList(l))
+  const sp: Splice[] = touched.flatMap(([q, l]): Splice[] =>
+    remove ? [{ from: q, to: q + 2, text: '' }] : isList(l) ? [] : [{ from: q, to: q, text: '- ' }])
+  const next = build(value, sp)
+  if (next.length > max) return null
+  return { value: next, start: shift(sp, start, false), end: shift(sp, end, false) }
+}
+
+export function linkOk (url: string): boolean {
+  if (!SCHEME.test(url) || /\s/.test(url) || BAD.test(url)) return false
+  let depth = 0
+  for (const ch of url) {
+    if (ch === '(') depth++
+    else if (ch === ')' && depth-- === 0) return false
+  }
+  if (depth !== 0) return false
+  try { new URL(lowerScheme(url)) } catch { return false }
+  return true
+}
+
+export function insertLink (value: string, start: number, end: number, url: string, max: number): Edit | null {
+  if (!linkOk(url)) return null
+  let a = start
+  let b = end
+  while (a < b && WS.test(value[a] ?? '')) a++
+  while (b > a && WS.test(value[b - 1] ?? '')) b--
+  const text = value.slice(a, b)
+  let ins: string
+  let pad: [string, string] = ['', '']
+  if (text) {
+    // the parser leaves these literal: a text with ] or a line break, nothing visible, or another address than the link's
+    if (/[\]\n]/.test(text) || !SHOWN.test(text)) return null
+    if (/^(https?:\/\/|www\.)/i.test(text) && lowerScheme(text) !== lowerScheme(url)) return null
+    ins = `[${text}](${url})`
+  } else {
+    a = b = start
+    // a bare address links only after a space or at the start, and the parser trims closing punctuation
+    ins = /[.,;:!?]$/.test(url) ? `[${url}](${url})` : url
+    pad = [a > 0 && !WS.test(value[a - 1] ?? '') ? ' ' : '', b < value.length && !WS.test(value[b] ?? '') ? ' ' : '']
+  }
+  const next = value.slice(0, a) + pad[0] + ins + pad[1] + value.slice(b)
+  if (next.length > max) return null
+  const caret = a + pad[0].length + ins.length
+  return { value: next, start: caret, end: caret }
+}
+
+// Sentinels (private-use characters) go into the line at the selection; the parse tree then tells which marks wrap them.
+const OPEN = ''
+const CLOSE = ''
+const pathTo = (nodes: Node[], ch: string, acc: string[]): string[] | null => {
+  for (const nd of nodes) {
+    if (typeof nd === 'string') { if (nd.includes(ch)) return acc } else {
+      const r = pathTo(nd.children ?? [], ch, [...acc, nd.type])
+      if (r) return r
+    }
+  }
+  return null
+}
+
+export function activeMarks (value: string, start: number, end: number): { b: boolean, i: boolean, s: boolean } {
+  const none = { b: false, i: false, s: false }
+  if (value.slice(start, end).includes('\n')) return none
+  const ls = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
+  const nl = value.indexOf('\n', end)
+  const line = value.slice(ls, nl < 0 ? value.length : nl)
+  const s = start - ls
+  const e = end - ls
+  const block = (parseNote(line.slice(0, s) + OPEN + line.slice(s, e) + CLOSE + line.slice(e)) as unknown as Array<{ type: string, children?: Node[], items?: Node[][] }>)[0]
+  const kids = block?.type === 'ul' ? block.items?.[0] : block?.children
+  const p1 = pathTo(kids ?? [], OPEN, [])
+  const p2 = pathTo(kids ?? [], CLOSE, [])
+  if (!p1 || !p2) return none
+  const both = (t: string): boolean => p1.includes(t) && p2.includes(t)
+  return { b: both('b'), i: both('i'), s: both('s') }
+}
