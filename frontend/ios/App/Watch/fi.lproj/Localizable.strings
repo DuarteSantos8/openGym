@@ -4,6 +4,8 @@
 "Start workout" = "Aloita treeni";
 "Done" = "Valmis";
 "Warm-up" = "Lämmittely";
+"Remove" = "Poista";
+"Undo" = "Kumoa";
 "Reps" = "Toistot";
 "Rest" = "Tauko";
 "Skip" = "Ohita";
@@ -46,6 +48,9 @@
 "Looks like you left the gym" = "Näyttää siltä, että lähdit salilta";
 "Keep going" = "Jatka";
 "Finish now" = "Lopeta nyt";
+"Taken to failure" = "Tehty uupumukseen";
+"Drop set" = "Pudotussarja";
+"More" = "Lisää";
 "Back" = "Takaisin";
 "Saved" = "Tallennettu";
 "Hours" = "Tunnit";
@@ -64,6 +69,9 @@
 "Skip for today" = "Ohita tänään";
 "Continue" = "Jatka";
 "New record" = "Uusi ennätys";
+"Set %lld" = "Sarja %lld";
+"Add set" = "Lisää";
+"Warm-up disc" = "Lämmittely";
 "Last time: %@" = "Viimeksi: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Ei kirjauksia hetkeen. Jos olet valmis, treeni päättyy itsestään klo %@ ja tallentuu päättyneeksi viimeiseen sarjaasi.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Lopetetaanko treeni nyt? Muuten se päättyy itsestään klo %@.";
@@ -113,4 +121,14 @@
 "+%lld more" = "+%lld lisää";
 "On iPhone" = "iPhonessa";
 "%@ sets" = "%@ sarjaa";
+"Failure" = "Uupumus";
+"Drop" = "Pudotus";
+"Set %lld added" = "Sarja %lld lisätty";
+"Hold 1 s to remove" = "Poista pitämällä 1 s painettuna";
+"Set %lld · %@ is lost" = "Sarja %lld · %@ menetetään";
+"Set %lld removed" = "Sarja %lld poistettu";
+"at the end" = "lopussa";
 "Archived routines stay on your iPhone." = "Arkistoidut ohjelmat jäävät iPhoneesi.";
+"Crown: half steps" = "Digital Crown: puolikkaat askeleet";
+"Highest" = "Korkein";
+"Lowest" = "Matalin";
