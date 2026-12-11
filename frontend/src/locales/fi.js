@@ -5328,7 +5328,7 @@ export default {
   "Your check-in is due. A few numbers, two minutes, then on with your day.": "Tilannekatsaus odottaa. Muutama luku, kaksi minuuttia, ja sitten päivä jatkuu.",
   "+ Mini-set": "+ Minisarja",
   "A classic for {0}": "Klassikko: {0}",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "Päivän muistiinpano sairaudesta, matkasta tai vammasta pitää putken elossa näin monta viikkoa vuodessa.",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "Kuinka monta viikkoa vuodessa sairaus-, matka- tai loukkaantumismerkintä voi pelastaa putkesi.",
   "A ladder needs at least two rungs.": "Tikkaissa on oltava vähintään kaksi askelmaa.",
   "A lighter week might do more than a harder one.": "Kevyempi viikko voi tehdä enemmän kuin rankempi.",
   "A lighter week on a rhythm, no programme needed.": "Kevyempi viikko säännöllisessä rytmissä, treenijaksoa ei tarvita.",

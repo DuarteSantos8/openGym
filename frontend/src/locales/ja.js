@@ -5340,7 +5340,7 @@ export default {
   "Your check-in is due. A few numbers, two minutes, then on with your day.": "チェックインの時間です。数値をいくつか入力するだけ、2分で終わります。",
   "+ Mini-set": "+ ミニセット",
   "A classic for {0}": "{0}の定番",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "体調不良、移動、けがのメモを残すと、年にこの週数まで連続記録が途切れません。",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "体調不良、移動、けがの日のメモで、年に何週まで連続記録を守れるか。",
   "A ladder needs at least two rungs.": "ラダーには少なくとも2段が必要です。",
   "A lighter week might do more than a harder one.": "軽めの週のほうが、ハードな週より効果的なこともあります。",
   "A lighter week on a rhythm, no programme needed.": "プログラム不要で、リズムに合わせて軽めの週を。",
