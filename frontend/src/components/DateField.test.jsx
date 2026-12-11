@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { setLang } from '../lib/i18n.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import DateField from './DateField.jsx'
 import { pickDate, dateValue } from './DateField.test-util.js'
 

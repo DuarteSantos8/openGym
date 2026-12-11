@@ -1,0 +1,264 @@
+2026-08-31 start: Good morning. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 2 kilos over 4 weeks.
+2026-08-31 brief: Barbell bench press. Last time, 79 kilos for 8 reps. Today, 81.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-08-31 set: 2.5 kilos more than last time.
+2026-08-31 brief: Overhead press. Last time, 35 kilos for 8 reps. Today, 37.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-08-31 set: 2.5 kilos more than last time.
+2026-08-31 brief: Incline dumbbell press. Last time, 22 kilos for 10 reps. Today, 24.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-08-31 set: 2.5 kilos more than last time.
+2026-08-31 brief: Lateral raise. Last time, 7 kilos for 15 reps. Today, 8 kilos. Then 4 sets of 12 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-08-31 finish: Done in 38 minutes. 21 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-02 start: Good afternoon. Welcome to Pull A, workout 2 of 4 this week.
+2026-09-02 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. 2 warm-up sets, building up to 35 kilos. Then 4 sets of 8 reps.
+2026-09-02 set: 2.5 kilos more than last time.
+2026-09-02 brief: Lat pulldown. Last time, 50 kilos for 10 reps. Today, 52.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-02 set: 2.5 kilos more than last time.
+2026-09-02 brief: Curl. Last time, 14 kilos for 12 reps. Today, 15 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-02 set: 1 kilo more than last time.
+2026-09-02 brief: Calf raise. 4 sets of 12 reps at 57.5 kilos.
+2026-09-02 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-04 start: Good evening. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Calf raise is up 4 kilos over 4 weeks.
+2026-09-04 brief: Barbell full squat. Last time, 70 kilos for 8 reps. Today, 75 kilos. 2 warm-up sets, building up to 55 kilos. Then 4 sets of 8 reps.
+2026-09-04 set: 5 kilos more than last time.
+2026-09-04 brief: Romanian deadlift. Last time, 70 kilos for 8 reps. Today, 72.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-04 set: 2.5 kilos more than last time.
+2026-09-04 brief: Leg press. Last time, 110 kilos for 10 reps. Today, 112.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-04 set: 2.5 kilos more than last time.
+2026-09-04 brief: Calf raise. Last time, 55 kilos for 12 reps. Today, 57.5 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-04 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-09-05 start: A late one. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Barbell bench press is up 4 kilos over 4 weeks.
+2026-09-05 brief: Barbell bench press. Last time, 79.5 kilos for 8 reps. Today, 82 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-05 set: 2.5 kilos more than last time.
+2026-09-05 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-05 set: 2.5 kilos more than last time.
+2026-09-05 brief: Lat pulldown. Last time, 50 kilos for 10 reps. Today, 52.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-05 set: 2.5 kilos more than last time.
+2026-09-05 brief: Curl. Last time, 14 kilos for 12 reps. Today, 15 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-05 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-07 start: Good morning. Welcome to Push, workout 1 of 4 this week. Your estimated max on Overhead press is up 3 kilos over 4 weeks.
+2026-09-07 brief: Barbell bench press. Last time, 81.5 kilos for 8 reps. Today, 84 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-07 set: 2.5 kilos more than last time.
+2026-09-07 brief: Overhead press. Last time, 37.5 kilos for 8 reps. Today, 40 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-07 set: 2.5 kilos more than last time.
+2026-09-07 brief: Incline dumbbell press. Last time, 24.5 kilos for 10 reps. Today, 27 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-07 set: 2.5 kilos more than last time.
+2026-09-07 brief: Lateral raise. Last time, 8 kilos for 12 reps. Then 4 sets of 13 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-07 finish: Done in 38 minutes. About 5.5 tonnes lifted this week, more than at this point last week. 22 weeks in a row. Tomorrow is a rest day. Good work.
+2026-09-09 start: Good afternoon. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
+2026-09-09 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 4 sets of 8 reps.
+2026-09-09 set: 2.5 kilos more than last time.
+2026-09-09 brief: Lat pulldown. Last time, 52.5 kilos for 10 reps. Today, 55 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-09 set: 2.5 kilos more than last time.
+2026-09-09 brief: Curl. Last time, 15 kilos for 10 reps. Then 4 sets of 11 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-09 set: 1 rep more than last time.
+2026-09-09 brief: Calf raise. 4 sets of 12 reps at 60 kilos.
+2026-09-09 finish: Done in 29 minutes. About 13 tonnes lifted this week, more than at this point last week. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-12 start: Good evening. Welcome to Upper, workout 3 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-09-12 brief: Barbell bench press. Last time, 82 kilos for 8 reps. Today, 84.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-12 set: 2.5 kilos more than last time.
+2026-09-12 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-12 set: 2.5 kilos more than last time.
+2026-09-12 brief: Lat pulldown. Last time, 52.5 kilos for 10 reps. Today, 55 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-12 set: 2.5 kilos more than last time.
+2026-09-12 brief: Curl. Last time, 15 kilos for 10 reps. Then 4 sets of 11 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-12 finish: Done in 36 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-14 start: Good morning. Welcome to Push, workout 1 of 4 this week. Your estimated max on Incline dumbbell press is up 3 kilos over 4 weeks.
+2026-09-14 brief: Barbell bench press. Last time, 84 kilos for 8 reps. Today, 86.5 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 4 sets of 8 reps.
+2026-09-14 set: 2.5 kilos more than last time.
+2026-09-14 brief: Overhead press. Last time, 40 kilos for 8 reps. Today, 42.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-14 set: 2.5 kilos more than last time.
+2026-09-14 brief: Incline dumbbell press. Last time, 27 kilos for 10 reps. Today, 29.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-14 set: 2.5 kilos more than last time.
+2026-09-14 brief: Lateral raise. Last time, 8 kilos for 13 reps. Then 4 sets of 14 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-14 finish: Done in 38 minutes. 23 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-16 start: Good morning. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Lat pulldown is up 3 kilos over 4 weeks.
+2026-09-16 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 4 sets of 8 reps.
+2026-09-16 set: 2.5 kilos more than last time.
+2026-09-16 brief: Lat pulldown. Last time, 55 kilos for 10 reps. Today, 57.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-16 set: 2.5 kilos more than last time.
+2026-09-16 brief: Curl. Last time, 15 kilos for 11 reps. Then 4 sets of 12 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-16 set: 1 rep more than last time.
+2026-09-16 brief: Calf raise. 4 sets of 12 reps at 62.5 kilos.
+2026-09-16 finish: Done in 29 minutes. Tomorrow is a rest day. Good work.
+2026-09-18 start: Good afternoon. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Calf raise is up 7 kilos over 4 weeks.
+2026-09-18 brief: Barbell full squat. Last time, 75 kilos for 8 reps. Today, 80 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-18 set: 5 kilos more than last time.
+2026-09-18 brief: Romanian deadlift. Last time, 72.5 kilos for 8 reps. Today, 75 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-18 set: 2.5 kilos more than last time.
+2026-09-18 brief: Leg press. Last time, 112.5 kilos for 10 reps. Today, 115 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-18 set: 2.5 kilos more than last time.
+2026-09-18 brief: Calf raise. Last time, 57.5 kilos for 12 reps. Today, 60 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-18 finish: Done in 41 minutes. Last week at this point, it was 2 workouts. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-09-21 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 3 kilos over 4 weeks.
+2026-09-21 brief: Barbell bench press. Last time, 86.5 kilos for 8 reps. Today, 89 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-09-21 set: That’s a new best on Barbell bench press.
+2026-09-21 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-21 brief: Incline dumbbell press. Last time, 29.5 kilos for 10 reps. Today, 32 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-21 set: 2.5 kilos more than last time.
+2026-09-21 brief: Lateral raise. Last time, 8 kilos for 14 reps. Then 4 sets of 15 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-21 finish: Done in 38 minutes. A new best on Barbell bench press today. 24 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. A day for the record books. Good work.
+2026-09-23 start: A late one. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Curl is up 1 kilo over 4 weeks.
+2026-09-23 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. 2 warm-up sets, building up to 40 kilos. Then 4 sets of 8 reps.
+2026-09-23 set: 2.5 kilos more than last time.
+2026-09-23 brief: Lat pulldown. Last time, 57.5 kilos for 10 reps. Today, 60 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-23 set: 2.5 kilos more than last time.
+2026-09-23 brief: Curl. Last time, 15 kilos for 12 reps. Today, 16 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-23 set: 1 kilo more than last time.
+2026-09-23 brief: Calf raise. 4 sets of 12 reps at 65 kilos.
+2026-09-23 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-25 start: Good morning. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Barbell full squat is up 6 kilos over 4 weeks.
+2026-09-25 brief: Barbell full squat. Last time, 80 kilos for 8 reps. Today, 85 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-25 set: 5 kilos more than last time.
+2026-09-25 brief: Romanian deadlift. Last time, 75 kilos for 8 reps. Today, 77.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-25 set: 2.5 kilos more than last time.
+2026-09-25 brief: Leg press. Last time, 115 kilos for 10 reps. Today, 117.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-25 set: 2.5 kilos more than last time.
+2026-09-25 brief: Calf raise. Last time, 60 kilos for 12 reps. Today, 62.5 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-25 finish: Done in 41 minutes. Tomorrow: Upper. Good work.
+2026-09-26 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-09-26 brief: Barbell bench press. Last time, 84.5 kilos for 8 reps. Today, 87 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 4 sets of 8 reps.
+2026-09-26 set: 2.5 kilos more than last time.
+2026-09-26 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-26 set: 2.5 kilos more than last time.
+2026-09-26 brief: Lat pulldown. Last time, 55 kilos for 10 reps. Today, 57.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-26 set: 2.5 kilos more than last time.
+2026-09-26 brief: Curl. Last time, 15 kilos for 11 reps. Then 4 sets of 12 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-26 finish: Done in 36 minutes. Last week at this point, it was 3 workouts. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-28 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Incline dumbbell press is up 3 kilos over 4 weeks.
+2026-09-28 brief: Barbell bench press. Last time, 89 kilos for 8 reps. Today, 91.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-09-28 set: 2.5 kilos more than last time.
+2026-09-28 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-28 brief: Incline dumbbell press. Last time, 32 kilos for 10 reps. Today, 34.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-28 set: 2.5 kilos more than last time.
+2026-09-28 brief: Lateral raise. Last time, 8 kilos for 15 reps. Today, 9 kilos. Then 4 sets of 12 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-28 finish: Done in 38 minutes. 25 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-02 start: Good morning. Welcome to Legs A, workout 2 of 4 this week. Your estimated max on Romanian deadlift is up 3 kilos over 4 weeks.
+2026-10-02 brief: Barbell full squat. Last time, 85 kilos for 8 reps. Today, 90 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-10-02 set: 5 kilos more than last time.
+2026-10-02 brief: Romanian deadlift. Last time, 77.5 kilos for 8 reps. Today, 80 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-02 set: 2.5 kilos more than last time.
+2026-10-02 brief: Leg press. Last time, 117.5 kilos for 10 reps. Today, 120 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-02 set: 2.5 kilos more than last time.
+2026-10-02 brief: Calf raise. Last time, 62.5 kilos for 12 reps. Today, 65 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-02 finish: Done in 41 minutes. 2 more to hit your week. Tomorrow: Upper. Good work.
+2026-10-03 start: Good morning. Welcome to Upper, workout 3 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
+2026-10-03 brief: Barbell bench press. Last time, 87 kilos for 8 reps. Today, 89.5 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-10-03 set: 2.5 kilos more than last time.
+2026-10-03 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-03 set: 2.5 kilos more than last time.
+2026-10-03 brief: Lat pulldown. Last time, 57.5 kilos for 10 reps. Today, 60 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-03 set: 2.5 kilos more than last time.
+2026-10-03 brief: Curl. Last time, 15 kilos for 12 reps. Today, 16 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-03 finish: Done in 36 minutes. Tomorrow is a rest day. Good work.
+2026-10-19 start: Good afternoon. Welcome to Push, workout 1 of 4 this week.
+2026-10-19 brief: Barbell bench press. Last time, 91.5 kilos for 8 reps. Today, 94 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-19 set: 2.5 kilos more than last time.
+2026-10-19 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Today, 45 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-19 set: 2.5 kilos more than last time.
+2026-10-19 brief: Incline dumbbell press. Last time, 34.5 kilos for 10 reps. Today, 37 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-19 set: 2.5 kilos more than last time.
+2026-10-19 brief: Lateral raise. Last time, 9 kilos for 12 reps. Then 4 sets of 13 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-19 finish: Done in 38 minutes. 26 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-20 start: Good evening. Workout 2 of 4 this week. Your estimated max on Overhead press is up 3 kilos over 4 weeks.
+2026-10-20 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos.
+2026-10-20 set: 1 rep more than last time.
+2026-10-20 brief: Overhead press. 4 sets of 8 reps at 47.5 kilos.
+2026-10-20 finish: Done in 13 minutes. 2 more to hit your week. Tomorrow: Pull A. Good work.
+2026-10-21 start: A late one. Welcome to Pull A, workout 3 of 4 this week. Your estimated max on Curl is up 1 kilo over 4 weeks.
+2026-10-21 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. 2 warm-up sets, building up to 42.5 kilos. Then 4 sets of 8 reps.
+2026-10-21 set: 2.5 kilos more than last time.
+2026-10-21 brief: Lat pulldown. Last time, 60 kilos for 10 reps. Today, 62.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-21 set: 2.5 kilos more than last time.
+2026-10-21 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-21 set: 1 rep more than last time.
+2026-10-21 brief: Calf raise. 4 sets of 12 reps at 67.5 kilos.
+2026-10-21 finish: Done in 29 minutes. Workout number 100. 1 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-23 start: Good morning. Welcome to Legs A, workout 4 of 4 this week. Your estimated max on Calf raise is up 4 kilos over 4 weeks.
+2026-10-23 brief: Barbell full squat. Last time, 90 kilos for 8 reps. Today, 95 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-10-23 set: 5 kilos more than last time.
+2026-10-23 brief: Romanian deadlift. Last time, 80 kilos for 8 reps. Today, 82.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-23 set: 2.5 kilos more than last time.
+2026-10-23 brief: Leg press. Last time, 120 kilos for 10 reps. Today, 122.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-23 set: 2.5 kilos more than last time.
+2026-10-23 brief: Calf raise. Last time, 65 kilos for 12 reps. Today, 67.5 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-23 finish: Done in 41 minutes. That’s your week done. Tomorrow: Upper. Good work.
+2026-10-24 start: Good afternoon. Workout 5 this week. Your estimated max on Barbell bench press is up 3 kilos over 4 weeks.
+2026-10-24 brief: Barbell bench press. Last time, 89.5 kilos for 8 reps. Today, 92 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-24 set: 2.5 kilos more than last time.
+2026-10-24 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-24 set: 2.5 kilos more than last time.
+2026-10-24 brief: Lat pulldown. Last time, 60 kilos for 10 reps. Today, 62.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-24 set: 2.5 kilos more than last time.
+2026-10-24 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-24 finish: Done in 36 minutes. Tomorrow is a rest day. Good work.
+2026-10-26 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-10-26 brief: Barbell bench press. Last time, 94 kilos for 8 reps. Today, 96.5 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-10-26 set: 2.5 kilos more than last time.
+2026-10-26 brief: Overhead press. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-26 set: 2.5 kilos more than last time.
+2026-10-26 brief: Incline dumbbell press. Last time, 37 kilos for 10 reps. Today, 39.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-26 set: 2.5 kilos more than last time.
+2026-10-26 brief: Lateral raise. Last time, 9 kilos for 13 reps. Then 4 sets of 14 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-26 finish: Done in 38 minutes. 27 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-28 start: Good morning. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
+2026-10-28 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. 2 warm-up sets, building up to 45 kilos. Then 4 sets of 8 reps.
+2026-10-28 set: 2.5 kilos more than last time.
+2026-10-28 brief: Lat pulldown. Last time, 62.5 kilos for 10 reps. Today, 65 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-28 set: 2.5 kilos more than last time.
+2026-10-28 brief: Curl. Last time, 16 kilos for 11 reps. Then 4 sets of 12 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-28 set: 1 rep more than last time.
+2026-10-28 brief: Calf raise. 4 sets of 12 reps at 70 kilos.
+2026-10-28 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-30 start: Good morning. Welcome to Legs A, workout 3 of 4 this week.
+2026-10-30 brief: Barbell full squat. Last time, 95 kilos for 8 reps. Today, 100 kilos. 2 warm-up sets, building up to 75 kilos. Then 4 sets of 8 reps.
+2026-10-30 set: 5 kilos more than last time.
+2026-10-30 brief: Romanian deadlift. Last time, 82.5 kilos for 8 reps. Today, 85 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-30 set: 2.5 kilos more than last time.
+2026-10-30 brief: Leg press. Last time, 122.5 kilos for 10 reps. Today, 125 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-30 set: 2.5 kilos more than last time.
+2026-10-30 brief: Calf raise. Last time, 67.5 kilos for 12 reps. Today, 70 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-30 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-10-31 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week.
+2026-10-31 brief: Barbell bench press. Last time, 92 kilos for 8 reps. Today, 94.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-31 set: 2.5 kilos more than last time.
+2026-10-31 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-31 set: 2.5 kilos more than last time.
+2026-10-31 brief: Lat pulldown. Last time, 62.5 kilos for 10 reps. Today, 65 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-31 set: 2.5 kilos more than last time.
+2026-10-31 brief: Curl. Last time, 16 kilos for 11 reps. Then 4 sets of 12 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-31 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-11-02 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Overhead press is up 3 kilos over 4 weeks.
+2026-11-02 brief: Barbell bench press. Last time, 96.5 kilos for 8 reps. Today, 99 kilos. 2 warm-up sets, building up to 72.5 kilos. Then 4 sets of 8 reps.
+2026-11-02 set: That’s a new best on Barbell bench press.
+2026-11-02 brief: Overhead press. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-02 set: 2.5 kilos more than last time.
+2026-11-02 brief: Incline dumbbell press. Last time, 39.5 kilos for 10 reps. Today, 42 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-11-02 set: 2.5 kilos more than last time.
+2026-11-02 brief: Lateral raise. Last time, 9 kilos for 14 reps. Then 4 sets of 15 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-02 finish: Done in 38 minutes. A new best on Barbell bench press today. 28 weeks in a row. Tomorrow is a rest day. A day for the record books. Good work.
+2026-11-04 start: A late one. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Lat pulldown is up 3 kilos over 4 weeks.
+2026-11-04 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. 2 warm-up sets, building up to 45 kilos. Then 4 sets of 8 reps.
+2026-11-04 set: 2.5 kilos more than last time.
+2026-11-04 brief: Lat pulldown. Last time, 65 kilos for 10 reps. Today, 67.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-04 set: 2.5 kilos more than last time.
+2026-11-04 brief: Curl. Last time, 16 kilos for 12 reps. Today, 17 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-04 set: 1 kilo more than last time.
+2026-11-04 brief: Calf raise. 4 sets of 12 reps at 72.5 kilos.
+2026-11-04 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-11-06 start: Good morning. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Barbell full squat is up 6 kilos over 4 weeks.
+2026-11-06 brief: Barbell full squat. Last time, 100 kilos for 8 reps. Today, 105 kilos. 2 warm-up sets, building up to 75 kilos. Then 4 sets of 8 reps.
+2026-11-06 set: 5 kilos more than last time.
+2026-11-06 brief: Romanian deadlift. Last time, 85 kilos for 8 reps. Today, 87.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-06 set: 2.5 kilos more than last time.
+2026-11-06 brief: Leg press. Last time, 125 kilos for 10 reps. Today, 127.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-11-06 set: 2.5 kilos more than last time.
+2026-11-06 brief: Calf raise. Last time, 70 kilos for 12 reps. Today, 72.5 kilos. Then 4 sets of 12 reps. You have 2 minutes to rest. Get everything ready.
+2026-11-06 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-11-07 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Row is up 6 kilos over 4 weeks.
+2026-11-07 brief: Barbell bench press. Last time, 94.5 kilos for 8 reps. Today, 97 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-11-07 set: 2.5 kilos more than last time.
+2026-11-07 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-07 set: 2.5 kilos more than last time.
+2026-11-07 brief: Lat pulldown. Last time, 65 kilos for 10 reps. Today, 67.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-07 set: 2.5 kilos more than last time.
+2026-11-07 brief: Curl. Last time, 16 kilos for 12 reps. Today, 17 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-07 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.

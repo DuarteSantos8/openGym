@@ -6,7 +6,7 @@ import { t } from '../lib/i18n.js'
 import { Button, Segmented } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { FORM_KEYS, isRough, sleepRatingOf } from '../lib/daily-form.js'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 
 // Each row: its icon, its question, and the words at both ends of the scale.
 export const FORM_ROWS = {

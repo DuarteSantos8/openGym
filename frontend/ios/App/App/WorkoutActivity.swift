@@ -576,6 +576,7 @@ struct LiveQueueIntent: LiveActivityIntent {
 @available(iOS 17.0, *)
 enum LiveActivityTick {
     static let restRequestId = "opengym.rest"   // RestAlertPlugin.requestId: the page's own replaces it
+    static let restCueIds: [String] = (1...16).map { "\(restRequestId).c\($0)" }
 
     /// A tap for the page to apply, except on Settings' "Try it" preview (attributes `pv`): its
     /// buttons move the preview along right here and never reach the history.
@@ -620,10 +621,17 @@ enum LiveActivityTick {
             let end = now.addingTimeInterval(TimeInterval(cur.restAfter))
             next.restEndsAt = end.timeIntervalSince1970 * 1000
             next.restTotal = Double(cur.restAfter)
-            if activity.attributes.pv != true { bookRestOver(at: end, title: activity.attributes.labels.restOver) }
+            if activity.attributes.pv != true { bookRestOver(at: end, title: activity.attributes.labels.restOver, sameRest: false) }
         } else {
             next.restEndsAt = nil
             next.restTotal = nil
+            if state.resting, activity.attributes.pv != true {
+                let ids = [restRequestId] + restCueIds
+                let center = UNUserNotificationCenter.current()
+                center.removePendingNotificationRequests(withIdentifiers: ids)
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+                NotificationCenter.default.post(name: LiveActivityQueue.restSkipped, object: nil, userInfo: ["clear": true])
+            }
         }
         tap.willUpdate()
         await activity.update(ActivityContent(state: next, staleDate: nil))
@@ -776,7 +784,7 @@ enum LiveActivityTick {
             next.restEndsAt = until
             next.restTotal = (state.restTotal.flatMap { $0.isFinite ? $0 : nil } ?? 0) + more
             // Before the redraw, as in tick.
-            if activity.attributes.pv != true { bookRestOver(at: Date(timeIntervalSince1970: until / 1000), title: activity.attributes.labels.restOver) }
+            if activity.attributes.pv != true { bookRestOver(at: Date(timeIntervalSince1970: until / 1000), title: activity.attributes.labels.restOver, sameRest: true) }
         } else if let left = state.restLeft, left.isFinite {
             next.restLeft = left + more
         }
@@ -871,14 +879,19 @@ enum LiveActivityTick {
         return "timeout"
     }
 
-    private static func bookRestOver(at: Date, title: String) {
+    private static func bookRestOver(at: Date, title: String, sameRest: Bool) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.sound = .default
         content.interruptionLevel = .active
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: LiveNumbers.triggerSeconds(at.timeIntervalSinceNow), repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: restRequestId, content: content, trigger: trigger))
-        NotificationCenter.default.post(name: LiveActivityQueue.restBooked, object: nil, userInfo: ["end": at.timeIntervalSince1970 * 1000, "at": Date().timeIntervalSince1970 * 1000])
+        NotificationCenter.default.post(name: LiveActivityQueue.restBooked, object: nil, userInfo: [
+            "end": at.timeIntervalSince1970 * 1000,
+            "at": Date().timeIntervalSince1970 * 1000,
+            "sameRest": sameRest,
+            "title": title,
+        ])
     }
 }
 

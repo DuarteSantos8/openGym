@@ -166,11 +166,18 @@ export function measurementValue(entry, key) {
   return valid(row?.value, unitOf(row))
 }
 
+// The built-in keys switched on: the profile's own list, or the defaults while it has none (a
+// profile that never chose). The screen, the logging form and the switches of "Choose
+// measurements" all read this one, so the switches show on what the screen shows, and turning one
+// off starts from the defaults instead of from nothing.
+export const enabledMeasurementKeys = state =>
+  Array.isArray(state?.measurementEnabled) ? state.measurementEnabled : DEFAULT_MEASUREMENT_KEYS
+
 // Order comes from MEASUREMENT_FIELDS, not from measurementEnabled: that array is a set the
 // toggles append to, so reading it in stored order would move a field to the end of the logging
 // form the moment you switched it off and on again, interleaving the Torso/Arms/Legs groups.
 export function enabledMeasurementFields(state) {
-  const enabled = new Set(state.measurementEnabled || DEFAULT_MEASUREMENT_KEYS)
+  const enabled = new Set(enabledMeasurementKeys(state))
   const builtins = MEASUREMENT_FIELDS.filter(f => enabled.has(f.key))
   const custom = (state.customMeasurements || []).filter(c => c.enabled !== false)
     .map(c => ({ key: 'other:' + c.id, label: c.name, group: 'Other', custom: true, ...withUnit(c) }))

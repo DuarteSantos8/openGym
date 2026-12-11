@@ -106,7 +106,7 @@ if you want to try it before installing anything.
   everything as one JSON file, or your workouts and body data as a spreadsheet (CSV).
 - Share a plan as a small file or print it as a PDF.
 - Optional admin dashboard with invite-only signup and an activity log.
-- 26 languages, including right-to-left Arabic and Persian, and Traditional Chinese. Exercise names and
+- 27 languages, including right-to-left Arabic, Persian and Hebrew, and Traditional Chinese. Exercise names and
   instructions are translated for most of them.
 
 **On the phone and the wrist**

@@ -45,6 +45,20 @@ describe('set vs last time in the workout (#907)', () => {
     expect(nums[1].getAttribute('aria-label')).toBe('Set 1, 2.5 kg more than last time, Barbell Bench Press')
     expect(nums[2].getAttribute('aria-label')).toBe('Set 2, 2 reps fewer than last time, Barbell Bench Press')
   })
+  // .cognative on Discord: a heavier band for fewer reps read as a red arrow (only "Added" counted).
+  it('counts the bands when every one has a resistance', () => {
+    const bands = [{ id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 }, { id: 'b-blue', name: 'Blue', color: '#2f80ed', kg: 20 }]
+    mount({ bands, bandEx: { [BENCH]: true } })
+    act(() => useStore.setState(st => {
+      const S = clone(st.S)
+      S.workouts[0].entries[0].sets = [{ w: 0, r: 12, done: true, bands: ['b-red'] }]
+      S.active.entries[0].sets = [{ w: 0, r: 8, done: true, bands: ['b-blue'] }]
+      return { S }
+    }))
+    const n = container.querySelector('.setrow .n')
+    expect(n.querySelector('.settrend')?.textContent).toBe('↑')
+    expect(n.getAttribute('aria-label')).toBe('Set 1, Better estimated 1RM than last time, Barbell Bench Press')
+  })
   it('the switch in Settings hides them', () => {
     mount({ setTrend: false })
     expect(container.querySelectorAll('.settrend')).toHaveLength(0)

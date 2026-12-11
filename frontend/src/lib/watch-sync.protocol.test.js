@@ -5,7 +5,7 @@
 // the same on both. A small phone is played here: its workout screen's actions as plain functions
 // over a state, finishing as the real Finish does (an exercise without a set done is not saved).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, inWatchOrder, ackedIds, startWatchSync, markDiscarded, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS } from './watch-sync.js'
+import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, inWatchOrder, ackedIds, startWatchSync, markDiscarded, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS } from './watch-sync.ts'
 
 const NOW = 1_800_000_000_000
 
@@ -268,7 +268,8 @@ describe('a watch that comes into reach mid-workout gets the running workout at 
     const bridge = readFileSync(resolve('ios/App/App/WatchBridgePlugin.swift'), 'utf8')
     const fn = bridge.slice(bridge.indexOf('func sessionReachabilityDidChange'))
     expect(fn).toMatch(/^func sessionReachabilityDidChange\(_ session: WCSession\) \{\s+guard session\.isReachable else \{ return \}\s+tell\("watchState"/)
-    expect(fn.slice(0, 400)).toMatch(/let last = session\.applicationContext[\s\S]*session\.sendMessage\(last, replyHandler: nil/)
+    // The replay is marked cached (and sent with a reply handler) so the watch never reads its age as clock skew (#1754).
+    expect(fn.slice(0, 700)).toMatch(/var last = session\.applicationContext[\s\S]*last\["cached"\] = true[\s\S]*session\.sendMessage\(last, replyHandler:/)
   })
 })
 
@@ -296,7 +297,7 @@ describe('the Apple Watch never applies an older snapshot over a newer one', () 
 // a 47 s pause at 0:01 (47 / 1000 s).
 describe('the Apple Watch reads a paused rest in the phone\'s unit', () => {
   it('the phone sends seconds and the watch takes them as seconds', async () => {
-    const { buildSnapshot } = await import('./watch-sync.js')
+    const { buildSnapshot } = await import('./watch-sync.ts')
     const S = { unit: 'kg', restSec: 90, active: { id: 'w1', name: 'A', entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: false }] }] } }
     const snap = buildSnapshot(S, { timer: { paused: true, left: 47, total: 90, endsAt: 0 }, restAt: 5 })
     expect(snap.active).toMatchObject({ restPaused: true, restLeft: 47, rest: null })

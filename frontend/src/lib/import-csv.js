@@ -23,18 +23,18 @@
 
 import { normalizeTempo } from './tempo.js'
 import { cleanBands, bandsFromCell } from './bands.js'
-import { EXDB, EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
-import { uid } from './format.js'
+import { EXDB, EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.ts'
+import { uid } from './format.ts'
 import { addWeighIn, readingsOf, hashId } from './weigh-ins.js'
 import { activitiesFromHealthExport, activitiesFromStravaExport, isStravaExport, splitSportWorkouts, mergeImportedActivities } from './activities.js'
 import {
   MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinCsvColumn, parseCustomCsvColumn, fromCsvUnit, sameMeasurementKind,
   emptyMeasurement, measurementEntryHasValues, normalizeMeasurementEntry, normalizeMeasurementsState,
 } from './measurements.js'
-import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.ts'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { clampIncline, inclineFrom, clampLevel, levelFrom } from './incline.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, inRange } from './import-choices.js'
 import { SET_TAGS } from './set-tags.js'
 import { SET_NOTE_MAX } from './set-notes.js'
@@ -106,6 +106,8 @@ const COLUMNS = [
   ['rir', ['rir', 'reps in reserve']],
   ['distanceKm', ['distance km']],
   ['distanceM', ['distance meters', 'distance m', 'distance metres']],
+  // Hevy writes distance_miles for an account set to imperial units.
+  ['distanceMi', ['distance miles', 'distance mi']],
   ['distance', ['distance']],
   ['distanceUnit', ['distance unit']],
   // gravl writes a treadmill's grade per set; "Incline (%)" normalises to the same name.
@@ -767,7 +769,9 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       ? num(cell(r, 'distanceKm'))
       : map.distanceM !== undefined && cell(r, 'distanceM')
         ? toKm(cell(r, 'distanceM'), 'm')
-        : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
+        : map.distanceMi !== undefined && cell(r, 'distanceMi')
+          ? toKm(cell(r, 'distanceMi'), 'mi')
+          : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
     if (!w && !reps && !mins && !km) { skipped++; continue }
     // Nobody lifts a negative weight or 2 t, nor does 1,000 reps in a set; a cell like that is
     // broken, and kept it would show as an infinite PR or a NaN chart. Skip the row, say so.
@@ -823,7 +827,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
             // Seconds with nothing else is a hold when the name says what it is (a plank is
             // core work); a name that says nothing keeps being read as cardio, as before.
             || (mins && !reps ? (secs > 0 ? bpFromName(name.toLowerCase()) : null) || 'cardio' : null)
-            || bpFromName(name.toLowerCase()) || 'upper legs',
+            || bpFromName(name.toLowerCase()),
         }
         created.set(key, c)
         unmatched.add(name)
@@ -895,7 +899,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const sessionKey = sessionKeyOf(when, r)
     let day = byDate.get(sessionKey)
     if (!day) {
-      day = { d: when.d, ex: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', notes: new Map(), sg: new Map(), groups: new Map() }
+      day = { d: when.d, entries: [], at: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', groups: new Map() }
       byDate.set(sessionKey, day)
     }
     if (!day.name) day.name = cell(r, 'workoutName') || ''
@@ -911,11 +915,31 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         : toMinutes(cell(r, 'workoutDuration'))
       if (len > 0) day.end = (day.start ?? 18 * 3600000) + Math.round(len * 60000)
     }
-    if (!day.ex.has(id)) day.ex.set(id, [])
-    const list = day.ex.get(id)
-    const prev = list[list.length - 1]
     const side = own ? cell(r, 'side').toUpperCase() : ''
     const setNo = cell(r, 'setNo')
+    const ss = cell(r, 'superset')
+    // One entry per exercise and superset tag, so the same lift done in two supersets stays two
+    // entries with their own sets and notes (#1689). Hevy and ours also number the sets of each
+    // entry from the start, so a number that does not go up begins the exercise again further on.
+    const entryKey = id + '|' + ss
+    const no = /^\d+$/.test(setNo) ? Number(setNo) : null
+    let entry = day.at.get(entryKey)
+    if (entry && no != null && entry.no != null && (source === 'Hevy' || own) && (
+      no < entry.no || (no === entry.no && (source === 'Hevy' || !(
+        /^drop$/i.test(cell(r, 'setType')) || ((side === 'L' || side === 'R') && !entry.sides.includes(side))
+      ))))) entry = null
+    if (!entry) {
+      entry = { id, sets: [], notes: [], sg: null, no: null, sides: [] }
+      day.at.set(entryKey, entry)
+      day.entries.push(entry)
+    }
+    if (no != null) {
+      if (no !== entry.no) entry.sides = []
+      entry.no = no
+      if (side === 'L' || side === 'R') entry.sides.push(side)
+    }
+    const list = entry.sets
+    const prev = list[list.length - 1]
     // A drop is a row of its own in our file, under the set it belongs to (and its side).
     if (own && /^drop$/i.test(cell(r, 'setType')) && prev && !isCardio && !timed) {
       const into = (side === 'L' || side === 'R') && prev.sides ? prev.sides[side] : prev
@@ -928,29 +952,29 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       // The other side of the set the previous row started: same set number, side not yet filled.
       if (prev && prev._sides && prev._no === setNo && !prev._sides.includes(side)) {
         prev.sides[side] = half
+        if (set.bands && !prev.bands) prev.bands = set.bands
         prev._sides.push(side)
         continue
       }
       const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
       row.sides[side] = half
       if (set.tempo) row.tempo = set.tempo
+      if (set.bands) row.bands = set.bands
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true
       if (set.tag) row.tag = set.tag
       if (set.note) row.note = set.note
       list.push(row)
-    } else list.push(set)
+    } else {
+      if (own && timed && (side === 'L' || side === 'R')) set.side = side
+      list.push(set)
+    }
     // A note written against a set belongs to the exercise that day; the app keeps one per entry.
     if (setNoteRaw) notesSeen++
-    if (setNote) {
-      const list = day.notes.get(id) || []
-      if (!list.includes(setNote)) list.push(setNote)
-      day.notes.set(id, list)
-    }
-    const ss = cell(r, 'superset')
-    if (ss && !day.sg.has(id)) {
+    if (setNote && !entry.notes.includes(setNote)) entry.notes.push(setNote)
+    if (ss && !entry.sg) {
       if (!day.groups.has(ss)) day.groups.set(ss, importId('is', sessionKey + '|' + ss))
-      day.sg.set(id, day.groups.get(ss))
+      entry.sg = day.groups.get(ss)
     }
     sets++
   }
@@ -963,11 +987,15 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const exNotes = new Map()
     for (const [exact, key, text] of list) {
       const id = resolved.get(exact) || created.get(key)?.id
-      if (!id || !day.ex.has(id)) continue
+      if (!id || !day.entries.some(e => e.id === id)) continue
       if (!exNotes.has(id)) exNotes.set(id, [])
       if (!exNotes.get(id).includes(text)) exNotes.get(id).push(text)
     }
-    for (const [id, texts] of exNotes) day.notes.set(id, [...texts, ...(day.notes.get(id) || []).filter(n => !texts.includes(n))])
+    // Strong's note row names the exercise, not which time it came up: the first one gets it.
+    for (const [id, texts] of exNotes) {
+      const e = day.entries.find(x => x.id === id)
+      e.notes = [...texts, ...e.notes.filter(n => !texts.includes(n))]
+    }
   }
 
   // lb -> kg only where a row disagrees with the profile. The app never converts units on
@@ -993,7 +1021,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   const dates = days.map(day => day.d)
   const workouts = days.map(day => {
     const d = day.d
-    const entries = [...day.ex.entries()].map(([id, ss]) => {
+    const entries = day.entries.map(({ id, sets: ss, notes, sg }) => {
       // Drops and sides are in the row's unit too. Per-side rows get their summary from the sides.
       const conv2 = ss.map(({ u, _no, _sides, ...s }) => {
         if (s.w === undefined && !s.sides) return s
@@ -1006,8 +1034,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         return { ...s, w: c(s.w), ...drops(s.drops) }
       })
       const mx = Math.max(0, ...conv2.filter(s => !isWarmupRow(s)).map(s => s.w || 0))
-      const note = (day.notes.get(id) || []).join(' · ').slice(0, NOTE_MAX)
-      return { id, sets: conv2, topW: mx || null, ...(day.sg.has(id) ? { sg: day.sg.get(id) } : {}), ...(note ? { note } : {}) }
+      const note = notes.join(' · ').slice(0, NOTE_MAX)
+      return { id, sets: conv2, topW: mx || null, ...(sg ? { sg } : {}), ...(note ? { note } : {}) }
     })
     // A superset is exercises next to each other; one left without a neighbour sharing its
     // tag is not a superset (the same rule history.js's cleanupSg applies).
@@ -1117,11 +1145,18 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
       }
       return finishBodyweight(out, unit, source)
     }
-    // a weight-only CSV: whichever weight column it has
+    // A wide body CSV: whichever weight column it has, plus any recognised measurements.
     const wCol = map.weightKg ?? map.weightLb ?? map.weight
     const dCol = map.date ?? map.startTime
     if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
-    measurements = bodyCsvMeasurements(rows)
+    const head = rows[0].map(h => h.trim())
+    // In pounds openGym writes weight_lb, not weight_lbs. Headers with kg can have the same
+    // column names, including custom ones. Hevy quotes every header cell; openGym's CSV writer
+    // leaves these names unquoted. Treat a header without Hevy's exact signature as native.
+    const hevy = head[0]?.toLowerCase() === 'date' && head[2] === 'fat_percent' &&
+      (head[1] === 'weight_lbs' || HEVY_KG_HEADERS.has(s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0]))
+    if (hevy) source = 'Hevy'
+    measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
     else if (map.weightLb !== undefined) fileUnit = 'lb'
     for (let i = 1; i < rows.length; i++) {
@@ -1135,15 +1170,29 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
   return finishBodyweight(out, unit, source, fileUnit, measurements, activities)
 }
 
-// Our own body CSV (lib/export-csv.js bodyCSV) carries the measurements too (#718): a column per
-// built-in field (`waist_cm`) and per custom field ("Muscle ratio (%)", lib/measurements.js). Only
-// a file with our header is read this way, so another app's Notes column never turns into a
-// measurement. Values stay in their column's unit here; mergeImport files them.
-function bodyCsvMeasurements(rows) {
-  const head = rows[0].map(h => String(h ?? '').trim())
-  if (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || '')) return []
-  const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), f.key]))
-  const cols = head.slice(2).map((h, i) => builtin.has(h) ? { i: i + 2, key: builtin.get(h) } : { i: i + 2, ...parseCustomCsvColumn(h) })
+const HEVY_LENGTH_FIELDS = {
+  neck: 'neck', shoulder: 'shoulders', chest: 'chest', left_bicep: 'upperArmLeft', right_bicep: 'upperArmRight',
+  left_forearm: 'forearmLeft', right_forearm: 'forearmRight', abdomen: 'abdomen', waist: 'waist', hips: 'hips',
+  left_thigh: 'thighLeft', right_thigh: 'thighRight', left_calf: 'calfLeft', right_calf: 'calfRight',
+}
+const HEVY_KG_HEADERS = new Set(['cm', 'in'].map(unit => {
+  const columns = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_${unit}`)]
+  return columns.map(name => `"${name}"`).join(',')
+}))
+
+// The openGym and Hevy body CSVs have a column per measurement. Built-in lengths use cm in state.
+// Custom values keep their column's unit here; mergeImport converts them when storing them.
+function bodyCsvMeasurements(rows, head, hevy) {
+  if (!hevy && (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || ''))) return []
+  const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), { key: f.key }]))
+  if (hevy) {
+    builtin.set('fat_percent', { key: 'bodyFat' })
+    for (const [site, key] of Object.entries(HEVY_LENGTH_FIELDS)) {
+      builtin.set(`${site}_cm`, { key })
+      builtin.set(`${site}_in`, { key, unit: 'in' })
+    }
+  }
+  const cols = head.slice(2).map((h, i) => ({ i: i + 2, ...(builtin.get(h) || parseCustomCsvColumn(h)) }))
     .filter(c => c.key || c.name)
   const days = []
   for (const r of rows.slice(1)) {
@@ -1154,7 +1203,7 @@ function bodyCsvMeasurements(rows) {
       const raw = String(r[c.i] ?? '').trim()
       const v = parseFloat(raw.replace(',', '.'))
       if (raw === '' || !Number.isFinite(v)) continue
-      if (c.key) values[c.key] = v; else other.push({ name: c.name, unit: c.unit, value: v })
+      if (c.key) values[c.key] = fromCsvUnit(v, c.unit); else other.push({ name: c.name, unit: c.unit, value: v })
     }
     if (Object.keys(values).length || other.length) days.push({ d: when.d, values, other })
   }
@@ -1166,7 +1215,7 @@ function bodyCsvMeasurements(rows) {
 function finishBodyweight(out, unit, source, fileUnit = '', measurements = [], activities = []) {
   if (!out.size && !measurements.length && !activities.length) return { error: 'unrecognised' }
   const units = new Set([...out.values()].flat().map(b => b.unit || fileUnit).filter(Boolean))
-  fileUnit = [...units].sort().join(' / ')
+  const unitLabel = [...units].sort().join(' / ')
   const converted = [...units].some(sourceUnit => sourceUnit !== unit)
   const conv = b => {
     const sourceUnit = b.unit || fileUnit
@@ -1185,7 +1234,7 @@ function finishBodyweight(out, unit, source, fileUnit = '', measurements = [], a
       .map(b => ({ d, w: conv(b), t: b.t || new Date(d).getTime(), ...(b.at ? { at: b.at } : {}) }))),
     ...(measurements.length ? { measurements } : {}),
     ...(activities.length ? { activities } : {}),
-    fileUnit, converted, from: all[0], to: all[all.length - 1],
+    fileUnit: unitLabel, converted, from: all[0], to: all[all.length - 1],
   }
 }
 

@@ -9,9 +9,9 @@ import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
-import { EXIDX } from './lib/exercises.js'
-import { loadKindFor, baseWeightFor } from './lib/plates.js'
-import { barWeightFor } from './lib/bar.js'
+import { EXIDX } from './lib/exercises.ts'
+import { loadKindFor, baseWeightFor } from './lib/plates.ts'
+import { barWeightFor } from './lib/bar.ts'
 
 const SQUAT = '0043'      // barbell
 const COCOONS = '0260'    // body weight

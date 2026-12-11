@@ -9,7 +9,7 @@ const SRC = join(process.cwd(), 'src')
 const files = dir => readdirSync(dir).flatMap(n => {
   const p = join(dir, n)
   if (statSync(p).isDirectory()) return ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
-  return /\.(js|jsx)$/.test(n) && !/\.test\./.test(n) ? [p] : []
+  return /\.(js|jsx|ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : []
 })
 
 describe('empty-value placeholders', () => {

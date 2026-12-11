@@ -17,7 +17,7 @@
 // Sleep from several sources overlaps (a watch and a phone both track it), so it is merged as a
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
 // 15:00 (a night's sleep, not an afternoon nap).
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 
 export const VITALS_KEEP_DAYS = 120
 const NAP_FROM_HOUR = 15

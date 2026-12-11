@@ -27,10 +27,10 @@
 //                part of the app records them; this file only reads what the hook hands back.
 // With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
-import { weekKey, weekStartOf, todayISO } from './format.js'
-import { estimate1RM } from './onerm.js'
-import { isWarmupRow, isSideSet } from './workout-model.js'
-import { isAssisted } from './exercises.js'
+import { weekKey, weekStartOf, todayISO } from './format.ts'
+import { estimate1RM } from './onerm.ts'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
+import { isAssisted } from './exercises.ts'
 
 export const EVERY_CHOICES = [0, 4, 5, 6, 8]
 export const EVERY_MIN = 3

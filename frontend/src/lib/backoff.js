@@ -9,8 +9,8 @@
 // reads every planned set: one back-off set short of its reps holds the whole sequence.
 //
 // Imports nothing from history.js or progression.js — both import this module.
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
-import { defaultIncrement, isAssisted } from './exercises.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { defaultIncrement, isAssisted } from './exercises.ts'
 
 const round1 = v => Math.round(v * 10) / 10
 
@@ -47,6 +47,39 @@ export function backoffStepOf(cfg, unit) {
   return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
 }
 
+// Top set, then % back-off (giulioleuci's engine v2, #823 to #825): every back-off set at
+// `backoffPct` % of the top set, "100 → 90 → 90 → 90", optionally at reps of their own
+// (`backoffReps`). Both are optional slot fields: a plan without them steps down by the step as
+// above, and an app from before them reads such a plan that way too.
+export const BACKOFF_PCT_MIN = 30
+export const BACKOFF_PCT_MAX = 99
+/** A plan's back-off share in percent, or 0 for none (then the sets step down by the step). */
+export function backoffPctOf(cfg) {
+  if (!isBackoff(cfg) || isAssisted(cfg)) return 0
+  const p = Number(cfg.backoffPct)
+  return Number.isFinite(p) && p >= BACKOFF_PCT_MIN && p <= BACKOFF_PCT_MAX ? p : 0
+}
+/** A plan's back-off reps, or 0 when the back-off sets keep the top set's reps. */
+export function backoffRepsOf(cfg) {
+  if (!backoffPctOf(cfg)) return 0
+  const r = Number(cfg.backoffReps)
+  return Number.isInteger(r) && r >= 1 && r <= 100 ? r : 0
+}
+/**
+ * A back-off set's weight at `pct` % of a top set of `top`, on the step's grid when the top set is
+ * on it (the rule backoffAt uses), else to a tenth. Never below one step, never above the top set.
+ */
+export function backoffPctAt(top, pct, step) {
+  const t = Number(top) || 0
+  const s = Number(step) || 0
+  const p = Number(pct) || 0
+  if (!(t > 0) || !(p > 0)) return t
+  const raw = t * p / 100
+  const onGrid = s > 0 && Math.abs(t - Math.round(t / s) * s) <= 0.1
+  const v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
+  return Math.min(t, Math.max(s > 0 ? Math.min(t, s) : 0, v))
+}
+
 /** The planned weights for `n` work sets: "26 → 24 → 22". */
 export function backoffWeights(top, n, step) {
   return Array.from({ length: Math.max(0, n) }, (_, k) => backoffAt(top, k, step))
@@ -57,7 +90,7 @@ export function backoffWeights(top, n, step) {
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
  * row steps both limbs.
  */
-export function applyBackoff(rows, step) {
+export function applyBackoff(rows, step, pct = 0) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -67,11 +100,27 @@ export function applyBackoff(rows, step) {
     if (isWarmupRow(row)) return row
     k++
     if (k === 0) return row
-    const w = backoffAt(top, k, step)
+    const w = pct > 0 ? backoffPctAt(top, pct, step) : backoffAt(top, k, step)
     if (isSideSet(row)) {
       const side = s => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
     }
     return row.done ? row : { ...row, w }
+  })
+}
+
+/** The open back-off rows (every work row after the first) at `reps`; a per-side row splits them. */
+export function applyBackoffReps(rows, reps) {
+  if (!(reps > 0)) return rows
+  let k = -1
+  return rows.map(row => {
+    if (isWarmupRow(row)) return row
+    k++
+    if (k === 0) return row
+    if (isSideSet(row)) {
+      const side = s => (s.done ? s : { ...s, r: reps / 2 })
+      return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
+    }
+    return row.done ? row : { ...row, r: reps }
   })
 }

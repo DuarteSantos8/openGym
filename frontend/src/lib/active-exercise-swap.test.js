@@ -31,7 +31,8 @@ describe('safe active exercise swap', () => {
       ...next,
       occurrenceId: 'bench#2',
       provenance: { routineIndex: 4 },
-      sg: 'pair'
+      sg: 'pair',
+      swapFrom: ['bench']
     })
     expect(active.cur).toBe(1)
   })
@@ -84,5 +85,40 @@ describe('safe active exercise swap', () => {
     expect(active.entries.includes(partner)).toBe(true)
     expect(active.entries.at(-1)).toBe(unrelated)
     expect(active.cur).toBe(cursor)
+  })
+
+  it('treats a half-finished unilateral set (L done, R open) as logged work', () => {
+    const halfDone = entry('lunge', {
+      target: { mode: 'reps', sets: 2, reps: 16, weight: 20, side: true },
+      sets: [{
+        w: 20, r: 16, done: false,
+        sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: false } },
+      }],
+    })
+    const active = { cur: 0, entries: [halfDone, entry('row')] }
+
+    expect(swapActiveExercise(active, 0, replacement())).toEqual({ needsConfirmation: true, grouped: false, index: 0 })
+    expect(active.entries[0]).toBe(halfDone)
+
+    expect(swapActiveExercise(active, 0, replacement(), { loggedConfirmed: true })).toEqual({ inserted: true, index: 1 })
+    expect(active.entries[0]).toBe(halfDone)
+    expect(active.entries[0].sets[0].sides.L.done).toBe(true)
+    expect(active.entries[1].id).toBe('incline')
+    expect(active.cur).toBe(1)
+  })
+
+  it('remembers what the slot was, across a chain of swaps', () => {
+    const active = { cur: 0, entries: [entry('bench')] }
+    swapActiveExercise(active, 0, entry('incline'))
+    expect(active.entries[0].swapFrom).toEqual(['bench'])
+    swapActiveExercise(active, 0, entry('fly'))
+    expect(active.entries[0].swapFrom).toEqual(['bench', 'incline'])
+  })
+
+  it('does not mark the inserted replacement as replacing a logged original, which stays in the workout', () => {
+    const active = { cur: 0, entries: [entry('bench', { sets: [{ w: 40, r: 5, done: true }] })] }
+    swapActiveExercise(active, 0, entry('incline'), { loggedConfirmed: true })
+    expect(active.entries.map(e => e.id)).toEqual(['bench', 'incline'])
+    expect(active.entries[1].swapFrom).toBeUndefined()
   })
 })

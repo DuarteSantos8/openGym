@@ -11,7 +11,7 @@ import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
 import Library from './views/Library.jsx'
 import { registerExerciseAliases } from './lib/exercise-aliases.js'
-import { EXDB, searchExercises } from './lib/exercises.js'
+import { EXDB, searchExercises } from './lib/exercises.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mounted = []

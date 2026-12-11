@@ -10,20 +10,30 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
-} from '../../frontend/src/lib/history.js'
-import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
-import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.js'
+  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
+} from '../../frontend/src/lib/history.ts'
+import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
+import { dayPick } from '../../frontend/src/lib/day-pick.ts'
+import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
+import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
-  bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
-} from '../../frontend/src/lib/onerm.js'
-import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
-import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+  bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
+} from '../../frontend/src/lib/onerm.ts'
+import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.ts'
+import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
+import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
+import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
+import { convertStep } from '../../frontend/src/lib/units.js'
+import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
+import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
+import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
+import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
+import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
+import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -86,13 +96,23 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
-      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
+      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {}),
+      // When the set was ticked, ms since epoch (#1837): the one timestamp the app keeps per set,
+      // which places it inside the session. Absent on sets logged before the app stored it.
+      ...(Number(s.at) > 0 ? { at: Number(s.at) } : {}),
+      // Its heart rate, { avg, max } bpm, from the watch or the phone's health hub, dropped when
+      // implausible the way the app's own label drops it (heart-rate.js sanitizeHr).
+      ...(sanitizeHr(s.hr) ? { hr: sanitizeHr(s.hr) } : {})
     })),
+    // The note written on the exercise that day ("swapped for the plate-loaded row"), and
+    // whether it is pinned: a pinned note shows again the next time the exercise comes up.
+    ...(noteOf(e.note) ? { note: noteOf(e.note), ...(e.notePin ? { note_pinned: true } : {}) } : {}),
     // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
     // videos themselves, their files and their refs never reach a client of this server.
     ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
   }
 }
+const noteOf = v => (typeof v === 'string' ? v.trim() : '')
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -104,6 +124,14 @@ const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + se
 // An assistance machine is left out the same way (issue #232): the load is the help you were given.
 // Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.js): a heavy ramp row is not a
 // record. Without this the coach's PR and the athlete's PR silently disagree for the same exercise.
+// The spread of the estimate (onerm.ts estimate1RMRange): what the other models make of the same
+// set, as low and high around `est`. A single is a measurement, so low = high = est.
+function rangeOf(best, formula) {
+  const range = estimate1RMRange(best.w, best.r, formula)
+  if (!range) return { low: best.est, high: best.est }
+  return { low: Math.min(range.low, best.est), high: Math.max(range.high, best.est) }
+}
+
 function prTable(S, formula) {
   const byId = new Map()
   for (const w of (S.workouts || [])) {
@@ -115,11 +143,39 @@ function prTable(S, formula) {
         const ex = exerciseOf(e.id, S)
         // exId as well as exName: the consumer needs an id, not a name — exOr() treats any
         // string as both, so passing exName where exId belongs would silently "work" wrong.
-        byId.set(e.id, { exId: e.id, exName: ex.n, bp: ex.bp || null, est: best.est, w: best.w, r: best.r, date: w.d })
+        byId.set(e.id, { exId: e.id, exName: ex.n, bp: ex.bp || null, est: best.est, ...rangeOf(best, formula), w: best.w, r: best.r, date: w.d })
       }
     }
   }
   return [...byId.values()].sort((a, b) => b.est - a.est)
+}
+
+// Each routine's folder as Plan shows it (#1740): folders match without case and take the spelling
+// of the first routine in them, so "abf" reads as "ABF" beside it. → r => the name, or null.
+const shownFolders = S => {
+  const names = new Map(foldersOf(S.routines).map(f => [f.toLowerCase(), f]))
+  return r => names.get(folderOf(r).toLowerCase()) ?? null
+}
+
+// A slot's warm-ups (#1631) in the shape create_routine and update_routine take them: 'own' rows
+// are percents of the work weight, `about` that percent of the planned weight in the profile's unit.
+// 'count' is the older ramp-set number, 'setting' a slot that follows Settings → Warm-ups.
+function warmupsOf(S, cfg, mode) {
+  if (mode !== 'reps') return undefined
+  const own = warmupModeOf(cfg)
+  if (own === 'own') {
+    const rows = ownRowsOf(cfg)
+    if (!rows.length) return { mode: 'none' }
+    const work = Number(cfg.weight) || 0
+    return {
+      mode: 'own',
+      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      summary: ownRowsLine(rows),
+    }
+  }
+  if (own === 'auto' || own === 'none') return { mode: own }
+  if ((Math.round(cfg.warmupSets) || 0) > 0) return { mode: 'count', count: Math.round(cfg.warmupSets) }
+  return { mode: 'setting', setting: warmupAutoOf(S) }
 }
 
 /* ---------- the 8 tools ---------- */
@@ -132,13 +188,17 @@ export const listRoutines = {
   handler: () => {
     const S = getState()
     if (!S) return noState()
+    const folder = shownFolders(S)
     return {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
       revision: typeof S._rev === 'number' ? S._rev : null,
+      // The folders in use, in the order Plan lists them.
+      folders: foldersOf(S.routines),
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
+        folder: folder(r),
         emoji: r.emoji || null,
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
@@ -147,6 +207,36 @@ export const listRoutines = {
       }))
     }
   }
+}
+
+// What create_routine / update_routine take for the training-max rules, % back-off and sets to
+// failure, read back from a slot under the same names. Weights are in the profile's unit (a TM an
+// older app left in the other unit is converted, as the session builder converts it); the
+// accumulation numbers are the ones the rule runs on, defaults included. Absent when not set.
+function ruleFieldsOf(cfg, policy, mode, unit) {
+  const out = {}
+  if (mode === 'reps' && isTmPolicy(policy)) {
+    const tm = tmIn(cfg.tm, cfg.tmU, unit)
+    if (tm != null) out.training_max = Math.round(tm * 10) / 10
+    const inc = Number(cfg.tmInc)
+    if (inc > 0) out.training_max_increment = (cfg.tmU === 'kg' || cfg.tmU === 'lb') && cfg.tmU !== unit ? Number(convertStep(inc, cfg.tmU, unit)) : inc
+    if (policy === 'accumulation') {
+      const p = tmParams(cfg)
+      Object.assign(out, { accumulation_percent: p.accPct, intensification_sets: p.intSets, intensification_reps: p.intReps, intensification_percent: p.intPct, intensification_sessions: p.intWins })
+    }
+  }
+  if (isBackoff(cfg)) {
+    out.back_off = true
+    const pct = backoffPctOf(cfg)
+    if (pct) out.back_off_percent = pct
+    const reps = backoffRepsOf(cfg)
+    if (reps) out.back_off_reps = reps
+  }
+  if (mode === 'reps' || mode === 'time') {
+    const sel = failureSetsOf(cfg)
+    if (typeof sel === 'string' || sel.length) out.sets_to_failure = sel
+  }
+  return out
 }
 
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
@@ -159,9 +249,12 @@ export const getRoutine = {
     if (!S) return noState()
     const r = (S.routines || []).find(x => x.id === routine_id)
     if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
-    return {
+    return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
+      folder: shownFolders(S)(r),
+      // The note for the whole routine (#1742), null when it has none.
+      note: routineNoteOf(r) || null,
       emoji: r.emoji || null,
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
@@ -198,18 +291,25 @@ export const getRoutine = {
           speed_unit: mode === 'cardio' ? 'kmh' : undefined,
           incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
           weight: cfg.weight != null ? cfg.weight : undefined,
+          // Per side (#1614): `reps` (and reps_min) are the total of both sides, as the app logs
+          // them; a hold is done once per side. Bodyweight: `weight` is the load added.
+          side: (mode === 'reps' || mode === 'time') && isPerSide(cfg) ? true : undefined,
+          reps_per_side: mode === 'reps' && isPerSide(cfg) ? (cfg.reps || 0) / 2 : undefined,
+          bodyweight: mode === 'reps' || mode === 'time' ? isBw(cfg) : undefined,
           increment: cfg.inc != null ? cfg.inc : undefined,
           deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+          warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
+          ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
           summary: exLine(cfg, S.unit || 'kg')
         }
       })
-    }
+    }))
   }
 }
 
@@ -235,6 +335,10 @@ export const getWeekPlan = {
     const plannedBy = (iso, ids) => {
       const ov = S.dayPlan?.[iso]
       if (ov === 'rest') return 'rest_override'
+      // A date given several routines in the app (dayPlanIds, frontend lib/day-pick.ts): the
+      // routines its pick still trains, pinned when a coach-week session is among them.
+      const pick = dayPick(S, iso)
+      if (pick.length > 1 && ids.length && ids.every(id => pick.includes(id))) return pick.some(id => pinState(S, id, isoToday, iso) === 'open') ? 'pinned' : 'override'
       const pin = pinState(S, ov, isoToday, iso)
       if (pin === 'open') return 'pinned'
       if (!pin && ov && routines.some(x => x.id === ov)) return 'override'
@@ -305,7 +409,7 @@ export const listWorkouts = {
       return true
     })
     const filtered = matching.slice(0, lim)
-    return {
+    return withCustomsIndexed(S, () => ({
       unit: S.unit || 'kg',
       // total_count is all-time and predates the filter — kept as it is, since callers read it
       // that way. matching_count is how many are in the from/to range, and truncated says the
@@ -335,12 +439,20 @@ export const listWorkouts = {
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
         gym: gymOf(w)
       }))
-    }
+    }))
   }
 }
 
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = w => (w && w.gym && typeof w.gym === 'object' && String(w.gym.name || '').trim()) || null
+
+// A finished workout's heart rate: { avg, max } as the app shows it, plus where it came from
+// ('watch', 'hc' Health Connect, 'ah' Apple Health) and how many samples it was worked out from.
+const sessionHr = v => {
+  const hr = sanitizeHr(v)
+  if (!hr) return null
+  return { ...hr, ...(typeof v.src === 'string' && v.src ? { src: v.src } : {}), ...(Number(v.n) > 0 ? { n: Math.round(Number(v.n)) } : {}) }
+}
 
 /** get_workout — full entry/set breakdown for one date. */
 export const getWorkout = {
@@ -354,53 +466,65 @@ export const getWorkout = {
     const S = getState()
     if (!S) return noState()
     const workouts = S.workouts || []
-    let w
-    if (workout_id) {
-      w = workouts.find(x => x.id === workout_id)
-      if (!w) { const e = new Error(t('no_workout_id', { id: workout_id })); e.code = 'ENOENT'; throw e }
-    } else if (date) {
-      const sameDay = workouts.filter(x => x.d === date)
-      if (!sameDay.length) { const e = new Error(t('no_workout_date', { date })); e.code = 'ENOENT'; throw e }
-      // Answering with the first of two is how a question about the evening run gets the
-      // morning's lifting numbers, stated with total confidence. Say there are two instead.
-      if (sameDay.length > 1) {
-        return {
-          ambiguous: true,
-          date,
-          message: t('ambiguous_workouts', { count: sameDay.length, date }),
-          workouts: sameDay.map(x => ({
-            id: x.id || null,
-            routine_name: x.name || null,
-            sets_done: setsDone(x),
-            volume: workoutVolume(x),
-            duration: x.end && x.start ? friendlyDuration(x.end - x.start) : null
-          }))
+    return withCustomsIndexed(S, () => {
+      let w
+      if (workout_id) {
+        w = workouts.find(x => x.id === workout_id)
+        if (!w) { const e = new Error(t('no_workout_id', { id: workout_id })); e.code = 'ENOENT'; throw e }
+      } else if (date) {
+        const sameDay = workouts.filter(x => x.d === date)
+        if (!sameDay.length) { const e = new Error(t('no_workout_date', { date })); e.code = 'ENOENT'; throw e }
+        // Answering with the first of two is how a question about the evening run gets the
+        // morning's lifting numbers, stated with total confidence. Say there are two instead.
+        if (sameDay.length > 1) {
+          return {
+            ambiguous: true,
+            date,
+            message: t('ambiguous_workouts', { count: sameDay.length, date }),
+            workouts: sameDay.map(x => ({
+              id: x.id || null,
+              routine_name: x.name || null,
+              sets_done: setsDone(x),
+              volume: workoutVolume(x),
+              duration: x.end && x.start ? friendlyDuration(x.end - x.start) : null
+            }))
+          }
         }
+        w = sameDay[0]
+      } else {
+        const e = new Error(t('need_workout_selector')); e.code = 'EINVAL'; throw e
       }
-      w = sameDay[0]
-    } else {
-      const e = new Error(t('need_workout_selector')); e.code = 'EINVAL'; throw e
-    }
-    return {
-      id: w.id || null,
-      date: w.d,
-      routine_id: w.routineId || null,
-      routine_name: w.name || null,
-      unit: S.unit || 'kg',
-      bodyweight_at_workout: w.bw || null,
-      gym: gymOf(w),
-      volume: workoutVolume(w),
-      sets_done: setsDone(w),
-      sets_planned: setUnitsTotal(w.entries),
-      duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
-      prs: (w.prs || []).map(id => {
-        const ex = exerciseOf(id, S)
-        return ex.missing ? id : ex.n
-      }),
-      entries: (w.entries || []).map(e => entryView(e, S)),
-      // The number of sets filmed that day (form videos), nothing about the videos themselves.
-      ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {})
-    }
+      return {
+        id: w.id || null,
+        date: w.d,
+        routine_id: w.routineId || null,
+        routine_name: w.name || null,
+        unit: S.unit || 'kg',
+        bodyweight_at_workout: w.bw || null,
+        gym: gymOf(w),
+        volume: workoutVolume(w),
+        sets_done: setsDone(w),
+        sets_planned: setUnitsTotal(w.entries),
+        duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
+        // The session's window, ms since epoch: with each set's `at`, where in it the work sat.
+        ...(Number(w.start) > 0 ? { started_at: Number(w.start) } : {}),
+        ...(Number(w.end) > 0 ? { finished_at: Number(w.end) } : {}),
+        // The session's own heart rate, kept even when no single set got one.
+        ...(sessionHr(w.hr) ? { hr: sessionHr(w.hr) } : {}),
+        prs: (w.prs || []).map(id => {
+          const ex = exerciseOf(id, S)
+          return ex.missing ? id : ex.n
+        }),
+        // The note on the whole session, when it has one.
+        ...(noteOf(w.note) ? { note: noteOf(w.note) } : {}),
+        entries: (w.entries || []).map(e => entryView(e, S)),
+        // The number of sets filmed that day (form videos), nothing about the videos themselves.
+        ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {}),
+        // How many photos and videos are attached to the workout (#1585), counted as the app
+        // shows them (workoutMediaOf). A count only: no hash, no kind, nothing to fetch them by.
+        ...(workoutMediaOf(w).length ? { attached_media: workoutMediaOf(w).length } : {})
+      }
+    })
   }
 }
 
@@ -523,46 +647,49 @@ export const estimate1rm = {
     // .min(1): an empty string is falsy, so it used to fall through to "no exercise_id given" and
     // answer a question about one exercise with the whole PR table.
     exercise_id: z.string().min(1).optional().describe(t('arg_estimate_exercise')),
-    formula: z.enum(['epley', 'brzycki', 'lombardi']).optional().describe(t('arg_formula', { formula: DEFAULT_FORMULA }))
+    formula: z.enum([...Object.keys(FORMULAS), 'weighted']).optional().describe(t('arg_formula', { formula: DEFAULT_FORMULA }))
   },
   handler: ({ exercise_id, formula }) => {
     const S = getState()
     if (!S) return noState()
-    const f = formula || DEFAULT_FORMULA
-    if (exercise_id) {
-      const ex = exerciseOf(exercise_id, S)
-      const best = best1RM(S, exercise_id, f)
-      const series = e1rmSeries(S, exercise_id, f)
-      // A null best has two very different causes: never trained, or trained only above the
-      // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
-      // records for calf raise" — a confident statement about the opposite of the truth.
-      const trainedAtAll = (S.workouts || []).some(w =>
-        (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(s => s.done)))
-      // exOr's miss is a placeholder named "Unknown exercise", not null. A typo'd or made-up id
-      // therefore came back as "No completed sets logged for this exercise" — a statement about
-      // the athlete's training, when the truth is that no such exercise exists. A deleted custom
-      // is unknown to the catalogue too, but it has logged sets, so it keeps the real answer.
-      const unknown = !!ex.missing && !trainedAtAll
-      // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.
+    // The formula the user picked in Settings, unless the call names one.
+    const f = formula || formulaOf(S)
+    return withCustomsIndexed(S, () => {
+      if (exercise_id) {
+        const ex = exerciseOf(exercise_id, S)
+        const best = best1RM(S, exercise_id, f)
+        const series = e1rmSeries(S, exercise_id, f)
+        // A null best has two very different causes: never trained, or trained only above the
+        // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
+        // records for calf raise" — a confident statement about the opposite of the truth.
+        const trainedAtAll = (S.workouts || []).some(w =>
+          (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(s => s.done)))
+        // exOr's miss is a placeholder named "Unknown exercise", not null. A typo'd or made-up id
+        // therefore came back as "No completed sets logged for this exercise" — a statement about
+        // the athlete's training, when the truth is that no such exercise exists. A deleted custom
+        // is unknown to the catalogue too, but it has logged sets, so it keeps the real answer.
+        const unknown = !!ex.missing && !trainedAtAll
+        // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.
+        return {
+          exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },
+          formula: f,
+          formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
+          best: best ? { est: best.est, ...rangeOf(best, f), w: best.w, r: best.r, date: best.d } : null,
+          no_estimate_reason: best ? null
+            : trainedAtAll
+              ? t('no_qualifying_sets', { cap: REP_CAP })
+              : unknown
+                ? t('unknown_exercise', { id: JSON.stringify(exercise_id) })
+                : t('no_completed_sets'),
+          trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r }))
+        }
+      }
       return {
-        exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },
         formula: f,
         formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
-        best: best ? { est: best.est, w: best.w, r: best.r, date: best.d } : null,
-        no_estimate_reason: best ? null
-          : trainedAtAll
-            ? t('no_qualifying_sets', { cap: REP_CAP })
-            : unknown
-              ? t('unknown_exercise', { id: JSON.stringify(exercise_id) })
-              : t('no_completed_sets'),
-        trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r }))
+        pr_table: prTable(S, f)
       }
-    }
-    return {
-      formula: f,
-      formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
-      pr_table: prTable(S, f)
-    }
+    })
   }
 }
 
@@ -690,79 +817,82 @@ export const previewSession = {
     }
 
     const unit = S.unit || 'kg'
+    const speedUnit = speedUnitOf(S)
     // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
-    const built = withCustomsIndexed(S, () => buildSessionEntries(S, r))
-    const exercises = (r.ex || []).map((cfg, i) => {
-      const ex = exerciseOf(cfg.id, S)
-      const mode = modeOf({ ...cfg, id: cfg.id })
-      const plan = built[i].plan
-      const rows = built[i].sets
-      const work = rows.filter(s => !isWarmupRow(s))
-      const openW = work.length ? (work[0].w || 0) : 0
-      const openR = work.length ? (work[0].r || 0) : 0
-      const openSec = work.length ? (work[0].sec || 0) : 0
-      const openMin = work.length ? (work[0].min || 0) : 0
-      const wSrc = sourceOf(S, cfg, plan, 'weight', r)
-      const rSrc = sourceOf(S, cfg, plan, 'reps', r)
-      return {
-        position: i + 1,
-        id: cfg.id,
-        name: ex.n,
-        mode,
-        policy: plan.policy,
-        policy_name: policyName(plan.policy),
-        planned: {
-          sets: cfg.sets || 1,
-          reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
-          sec: mode === 'time' ? (cfg.sec || 0) : undefined,
-          min: mode === 'cardio' ? (cfg.min || 0) : undefined,
-          weight: cfg.weight != null ? cfg.weight : undefined,
-          summary: exLine(cfg, unit)
-        },
-        prescription: {
-          kind: plan.kind,
-          weight: plan.weight != null ? plan.weight : undefined,
-          reps: plan.reps != null ? plan.reps : undefined,
-          sets: plan.sets != null ? plan.sets : undefined,
-          // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
-          row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
-          sec: plan.sec != null ? plan.sec : undefined,
-          why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
-          // This week's target of a running programme, when it speaks to this exercise.
-          programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
-        },
-        opening_sets: rows.map(s => ({
-          phase: isWarmupRow(s) ? 'warmup' : 'work',
-          type: s.type || 'straight',
-          ...(isFailureSet(s) ? { failure: true } : {}),
-          label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }),
-          w: Number(s.w) || 0,
-          r: Number(s.r) || 0,
-          sec: Number(s.sec) || 0,
-          min: Number(s.min) || 0,
-          speed: Number(s.speed) || 0
-        })),
-        weight_source: wSrc,
-        weight_source_text: SOURCE_TEXT[wSrc],
-        reps_source: mode === 'reps' ? rSrc : undefined,
-        reps_source_text: mode === 'reps' ? SOURCE_TEXT[rSrc] : undefined,
-        // The headline: did editing the routine change anything the user will see? Tracked per
-        // dimension — a bodyweight exercise whose weight is 0 either way still counts when the
-        // rep target moved, and saying which one moved saves the caller diffing it themselves.
-        changed: [
-          ...(mode === 'reps' && cfg.weight != null && openW !== cfg.weight ? ['weight'] : []),
-          ...(mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps ? ['reps'] : []),
-          ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
-          ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : [])
-        ],
-        differs_from_plan:
-          (mode === 'reps' && cfg.weight != null && openW !== cfg.weight) ||
-          (mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps) ||
-          (mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec) ||
-          (mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min)
-      }
+    const exercises = withCustomsIndexed(S, () => {
+      const built = buildSessionEntries(S, r)
+      return (r.ex || []).map((cfg, i) => {
+        const ex = exerciseOf(cfg.id, S)
+        const mode = modeOf({ ...cfg, id: cfg.id })
+        const plan = built[i].plan
+        const rows = built[i].sets
+        const work = rows.filter(s => !isWarmupRow(s))
+        const openW = work.length ? (work[0].w || 0) : 0
+        const openR = work.length ? (work[0].r || 0) : 0
+        const openSec = work.length ? (work[0].sec || 0) : 0
+        const openMin = work.length ? (work[0].min || 0) : 0
+        const wSrc = sourceOf(S, cfg, plan, 'weight', r)
+        const rSrc = sourceOf(S, cfg, plan, 'reps', r)
+        return {
+          position: i + 1,
+          id: cfg.id,
+          name: ex.n,
+          mode,
+          policy: plan.policy,
+          policy_name: policyName(plan.policy),
+          planned: {
+            sets: cfg.sets || 1,
+            reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
+            sec: mode === 'time' ? (cfg.sec || 0) : undefined,
+            min: mode === 'cardio' ? (cfg.min || 0) : undefined,
+            weight: cfg.weight != null ? cfg.weight : undefined,
+            summary: exLine(cfg, unit, speedUnit)
+          },
+          prescription: {
+            kind: plan.kind,
+            weight: plan.weight != null ? plan.weight : undefined,
+            reps: plan.reps != null ? plan.reps : undefined,
+            sets: plan.sets != null ? plan.sets : undefined,
+            // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
+            row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
+            sec: plan.sec != null ? plan.sec : undefined,
+            why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
+            // This week's target of a running programme, when it speaks to this exercise.
+            programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
+          },
+          opening_sets: rows.map(s => ({
+            phase: isWarmupRow(s) ? 'warmup' : 'work',
+            type: s.type || 'straight',
+            ...(isFailureSet(s) ? { failure: true } : {}),
+            label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit),
+            w: Number(s.w) || 0,
+            r: Number(s.r) || 0,
+            sec: Number(s.sec) || 0,
+            min: Number(s.min) || 0,
+            speed: Number(s.speed) || 0
+          })),
+          weight_source: wSrc,
+          weight_source_text: SOURCE_TEXT[wSrc],
+          reps_source: mode === 'reps' ? rSrc : undefined,
+          reps_source_text: mode === 'reps' ? SOURCE_TEXT[rSrc] : undefined,
+          // The headline: did editing the routine change anything the user will see? Tracked per
+          // dimension — a bodyweight exercise whose weight is 0 either way still counts when the
+          // rep target moved, and saying which one moved saves the caller diffing it themselves.
+          changed: [
+            ...(mode === 'reps' && cfg.weight != null && openW !== cfg.weight ? ['weight'] : []),
+            ...(mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps ? ['reps'] : []),
+            ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
+            ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : [])
+          ],
+          differs_from_plan:
+            (mode === 'reps' && cfg.weight != null && openW !== cfg.weight) ||
+            (mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps) ||
+            (mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec) ||
+            (mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min)
+        }
+      })
     })
 
     const differing = exercises.filter(e => e.differs_from_plan)

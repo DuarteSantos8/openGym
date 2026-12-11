@@ -18,6 +18,13 @@ const DAY_MS = 24 * 3600 * 1000
 /** The top changes of a version, as { icon, text } rows. Functions, so t() reads the language
  *  at the moment the sheet opens. */
 export const NOTES = {
+  '1.4.7': () => [
+    { icon: 'target', text: t('Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.') },
+    { icon: 'repeat', text: t('Workout went off script? At the end, tick what to keep and your routine catches up.') },
+    { icon: 'calendar', text: t('One date, several routines. Legs in the morning, a run at night, both on the plan.') },
+    { icon: 'share', text: t('The new All sets share picture puts every set of your workout on one long image.') },
+    { icon: 'history', text: t('Forgot to log a workout? Tap any past day and add it there.') },
+  ],
   '1.4.6': () => [
     { icon: 'snowflake', text: t('Shake your phone in December and the snow goes wild, like a snow globe.') },
     { icon: 'dumbbell', text: t('Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.') },

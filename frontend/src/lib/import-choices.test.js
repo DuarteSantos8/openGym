@@ -3,7 +3,7 @@ import { parseWorkoutCSV, mergeImport, matchExercise } from './import-csv.js'
 import { parseImportFile } from './import-apps.js'
 import { parseHevyWorkouts, parseHevyRoutines, parseHevyAccount } from './import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, nameKey, pickFor, rememberPicks } from './import-choices.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 // #931 (check each exercise's match before importing, remember the pick) and #849 (choose what
 // comes along: exercises, dates, notes, effort). Every parser reads the same options.
