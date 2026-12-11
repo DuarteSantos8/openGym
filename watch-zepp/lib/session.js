@@ -101,6 +101,8 @@ export function parseSnapshot (json) {
   const s = o.settings && typeof o.settings === 'object' ? o.settings : {}
   return {
     v: num(o.v) || 1,
+    // the phone's clock as it made this: when what it says happened there (workEnded)
+    ...(num(o.now) > 0 ? { now: num(o.now) } : {}),
     unit,
     restSec: num(o.restSec),
     active: active(o.active, unit),
@@ -155,7 +157,7 @@ const copyRow = r => ({ ...r, ...(r.sides ? { sides: { L: { ...r.sides.L }, R: {
 
 /** A snapshot from the phone (parsed), over what the watch has. */
 export function applySnapshot (s0, snap, now = 0) {
-  let s = { ...s0, ready: snap.ready, synced: true, syncedAt: now || s0.syncedAt }
+  let s = { ...s0, ready: snap.ready, synced: true, syncedAt: now || s0.syncedAt, phoneAt: snap.now || null }
   if (snap.unit) s.unit = snap.unit
   if (snap.restSec > 0) s.restSec = snap.restSec
   if (snap.settings) s.settings = snap.settings
@@ -450,6 +452,8 @@ export function circuitEvent (w, act, c, { at, id }) {
  * Whether the clock moved on from work `was` to `now` (the step before and after a snapshot): to a
  * later step of the same run, or to rest on the same step (an EMOM minute finished early), or gone
  * (or another run) as its time ran out at `at`. Not a stop part-way, a pause, or the same step again.
+ * `at` is best the snapshot's own time (state.phoneAt): one that comes through the relay seconds
+ * late would take a stop made before the end for a time up.
  */
 export function workEnded (was, now, at) {
   if (!was || was.k !== 'work') return false

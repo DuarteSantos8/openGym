@@ -298,3 +298,13 @@ test('a work the phone moved on from is over: to its rest, the next work, an EMO
   assert.equal(C.workEnded(work, null, 60000), false, 'stopped part-way')
   assert.equal(C.workEnded({ ...work, k: 'rest' }, null, 100200), false)
 })
+
+test('a snapshot keeps the phone\'s time, so a stop that arrives late is not a time up', () => {
+  const snap = C.parseSnapshot({ v: 1, unit: 'kg', now: 60000, active: null })
+  assert.equal(snap.now, 60000)
+  const s = C.applySnapshot(C.emptyState(), snap, 130000)
+  assert.equal(s.phoneAt, 60000)
+  const work = { s: 3, run: 7, k: 'work', i: 0, r: 1, endsAt: 100000 }
+  assert.equal(C.workEnded(work, null, s.phoneAt), false, 'stopped at 60 s, heard at 130 s')
+  assert.equal(C.workEnded(work, null, 100100), true)
+})

@@ -207,7 +207,7 @@ Page(
       const step = s.workout && S.circuitStep(s.workout)
       // A work the phone moved on from (before this watch's own timer reached its end, or with none):
       // its buzz, here, before a redraw would take the timer that was to give it.
-      if (before && s.workout && before.id === s.workout.id && S.workEnded(S.circuitStep(before), step, Date.now())) this.workEnd(S.circuitStep(before))
+      if (before && s.workout && before.id === s.workout.id && S.workEnded(S.circuitStep(before), step, s.phoneAt || Date.now())) this.workEnd(S.circuitStep(before))
       if (step || !s.workout || s.workout.id !== this.state.clockAskedFor) this.state.clockAsked = null
       if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
         // (an EMOM minute finished early turns to rest on the same step: what is shown decides)
