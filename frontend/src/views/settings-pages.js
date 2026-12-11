@@ -301,6 +301,7 @@ export const SEARCH = [
   { page: 'themes', title: 'Shake for a snow globe', icon: 'snowflake', tint: 'var(--blue)', kw: 'christmas shake snow globe snowglobe snowfall motion sensor wobble phone seasonal december', when: () => available('christmas') && hasMotion() },
   { page: 'themes', title: 'Advent calendar', icon: 'tree', tint: 'var(--green)', kw: 'advent calendar doors open tree christmas countdown december present surprise', when: () => adventOpenable() },
   { page: 'look', title: 'Motion', icon: 'sparkles', tint: 'var(--teal)', kw: 'reduce motion animation animations accessibility calm still vestibular', opts: ['Like the phone', 'Less'] },
+  { page: 'look', title: 'Glass effect', icon: 'layout', tint: 'var(--indigo)', kw: 'glass liquid glass transparency transparent see-through blur frosted solid bars sheets look ios 26', when: c => c.ios },
   { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
   // Data & backup

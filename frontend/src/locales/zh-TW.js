@@ -1,4 +1,10 @@
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "玻璃效果",
+  "See-through bars and sheets. Off, they are solid.": "半透明的列與面板。關閉後改為不透明。",
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 秒",
+  "{0} past zero": "超過零 {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等以訓練最大重量為基礎的課表：頂組、遞減組和力竭組，全都幫你算好。",
@@ -5608,6 +5614,7 @@ export default {
   "Saved to Photos": "已儲存到照片",
   "Could not save the picture.": "無法儲存圖片。",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym 沒有將圖片加入照片的權限。你可以在手機設定中允許。",
+  "Rest over": "休息結束",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "預設會一次設好所有位置。然後隨你改。",
   "Add a button": "新增按鈕",
@@ -6150,4 +6157,8 @@ export default {
   "Sets {0} to failure": "第 {0} 組做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一張長圖，列出每一組。訓練越多，圖越長。",
+  "More sections": "更多區段",
+  "Choose routine": "選擇課表",
+  "{0}, show all tabs": "{0}，顯示所有分頁",
+  "Resume workout, {0} elapsed": "繼續訓練，已進行 {0}",
 }

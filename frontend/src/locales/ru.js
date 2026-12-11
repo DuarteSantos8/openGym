@@ -1,5 +1,11 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Эффект стекла",
+  "See-through bars and sheets. Off, they are solid.": "Прозрачные панели и листы. Если выключить, они станут сплошными.",
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 с",
+  "{0} past zero": "{0} после нуля",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Новое в {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Программы на тренировочном максимуме, как 5/3/1: топ-сет, подходы со снижением веса и подходы до отказа, всё рассчитано за вас.",
@@ -5619,6 +5625,7 @@ export default {
   "Saved to Photos": "Сохранено в Фото",
   "Could not save the picture.": "Не удалось сохранить изображение.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym не может добавлять изображения в Фото. Это можно разрешить в настройках телефона.",
+  "Rest over": "Отдых окончен",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Шаблон настраивает все места сразу. Потом меняй что хочешь.",
   "Add a button": "Добавить кнопку",
@@ -6161,4 +6168,8 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
+  "More sections": "Другие разделы",
+  "Choose routine": "Выбрать программу",
+  "{0}, show all tabs": "{0}, показать все вкладки",
+  "Resume workout, {0} elapsed": "Продолжить тренировку, прошло {0}",
 }

@@ -1,5 +1,11 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "काँच इफ़ेक्ट",
+  "See-through bars and sheets. Off, they are solid.": "पारदर्शी बार और शीट। बंद होने पर ये ठोस रहते हैं।",
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 से",
+  "{0} past zero": "शून्य के बाद {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} में नया",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 जैसे ट्रेनिंग मैक्स वाले प्रोग्राम: टॉप सेट, बैक-ऑफ़ सेट और फ़ेलियर तक सेट, सब आपके लिए गिना हुआ।",
@@ -5615,6 +5621,7 @@ export default {
   "Saved to Photos": "फ़ोटो में सेव हो गई",
   "Could not save the picture.": "इमेज सेव नहीं हो सकी।",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym को फ़ोटो में इमेज जोड़ने की अनुमति नहीं है। आप फ़ोन की सेटिंग में इसकी अनुमति दे सकते हैं।",
+  "Rest over": "आराम खत्म",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "एक प्रीसेट हर जगह सेट कर देता है। फिर जो चाहो बदलो।",
   "Add a button": "बटन जोड़ें",
@@ -6157,4 +6164,8 @@ export default {
   "Sets {0} to failure": "सेट {0} फेलियर तक",
   "The formulas say {0}.": "फ़ॉर्मूले कहते हैं {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "हर सेट के साथ एक लंबी तस्वीर। वर्कआउट जितना बड़ा, तस्वीर उतनी लंबी।",
+  "More sections": "और अनुभाग",
+  "Choose routine": "रूटीन चुनें",
+  "{0}, show all tabs": "{0}, सभी टैब दिखाएँ",
+  "Resume workout, {0} elapsed": "वर्कआउट फिर शुरू करें, {0} बीत चुके",
 }

@@ -1,5 +1,11 @@
 // Spanish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "Efecto cristal",
+  "See-through bars and sheets. Off, they are solid.": "Barras y hojas translúcidas. Si lo apagas, son opacas.",
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} pasado de cero",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novedades de la {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Planes con training max como el 5/3/1: serie principal, series back-off y series al fallo, todo calculado para ti.",
@@ -5615,6 +5621,7 @@ export default {
   "Saved to Photos": "Guardada en Fotos",
   "Could not save the picture.": "No se pudo guardar la imagen.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym no puede añadir imágenes a Fotos. Puedes permitirlo en los ajustes del móvil.",
+  "Rest over": "Se acabó el descanso",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Una plantilla ajusta cada superficie. Luego cambia lo que quieras.",
   "Add a button": "Añadir un botón",
@@ -6157,4 +6164,8 @@ export default {
   "Sets {0} to failure": "Series {0} al fallo",
   "The formulas say {0}.": "Las fórmulas dicen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imagen larga con todas las series. Cuanto más grande el entreno, más larga sale.",
+  "More sections": "Más secciones",
+  "Choose routine": "Elegir rutina",
+  "{0}, show all tabs": "{0}, mostrar todas las pestañas",
+  "Resume workout, {0} elapsed": "Reanudar entreno, {0} transcurridos",
 }
