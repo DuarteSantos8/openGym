@@ -293,9 +293,7 @@ object WearStore {
         commit(after)
         // The phone's clock stopped during its rest: the rest's end above looked for a hold to count
         // in while the clock still ran (autoHoldIfDue holds off then); now it has stopped, look again.
-        // (the same workout only: a new one never counts a hold in just because another's clock stopped)
-        if (restBefore && before.workout?.id != null && before.workout?.id == after.workout?.id &&
-            before.workout?.circuit != null && after.workout?.circuit == null && _rest.value == null) autoHoldIfDue()
+        if (Intervals.holdAgain(before.workout, after.workout, restBefore, _rest.value != null)) autoHoldIfDue()
         // The phone's interval clock: a work over taps the wrist (the rest after it buzzes at its end
         // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
         // (only within the same workout: another workout's clock never buzzes for this one's work)

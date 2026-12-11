@@ -175,6 +175,9 @@ describe('a circuit on the watches', () => {
     // One that names no run (it cannot tell this run from one stopped since): nothing.
     applyEvents([{ id: 'c6', type: 'circuit', wid: 'w1', act: 'pause', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_000)
     expect(act.pause).toHaveBeenCalledTimes(1)
+    // Nor one that names the run but no step (it could be any step of it).
+    applyEvents([{ id: 'c7', type: 'circuit', wid: 'w1', act: 'pause', run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_000)
+    expect(act.pause).toHaveBeenCalledTimes(1)
     // The same event again (the watch had not heard it was applied): applied once.
     applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, run: run.id, at: T + 13_000 }], () => ({ S }), T + 13_100)
     expect(act.pause).toHaveBeenCalledTimes(1)
@@ -223,6 +226,10 @@ describe('a circuit on the watches', () => {
     expect(act.skip).not.toHaveBeenCalled()
     // Nor during the very rest it was meant for: its time cannot be told from the phone's.
     applyEvents([{ id: 'a2', type: 'rest', wid: 'w1', endsAt: null, at: T + 112_000 }], () => ({ S }), T + 112_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // Half a name is no name: a step alone could be another run's, a run alone any of its steps.
+    applyEvents([{ id: 'a4', type: 'rest', wid: 'w1', endsAt: null, s: run.i, at: T + 999_000 }], () => ({ S }), T + 112_000)
+    applyEvents([{ id: 'a5', type: 'rest', wid: 'w1', endsAt: null, run: run.id, at: T + 999_000 }], () => ({ S }), T + 112_000)
     expect(act.skip).not.toHaveBeenCalled()
     // One that names this step is tied to it, whatever its clock says.
     applyEvents([{ id: 'a3', type: 'rest', wid: 'w1', endsAt: null, s: run.i, run: run.id, at: T + 999_000 }], () => ({ S }), T + 112_000)

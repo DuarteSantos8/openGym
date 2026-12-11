@@ -72,6 +72,14 @@ object Intervals {
         return at >= end - 1_500
     }
 
+    /**
+     * The phone's clock stopped during its rest, in the same workout, and no rest runs now: the
+     * watch looks again for a hold to count in (the rest's end looked while the clock still ran,
+     * when there is none). Never for a workout that replaced another (same, non-null id only).
+     */
+    fun holdAgain(before: ActiveWorkout?, after: ActiveWorkout?, restBefore: Boolean, restNow: Boolean): Boolean =
+        restBefore && !restNow && before?.id != null && before.id == after?.id && before.circuit != null && after?.circuit == null
+
     /** Done on the interval screen: work the phone ends with Done, logged as done (an open station, an AMRAP's or EMOM's work under its clock). */
     fun offersDone(c: CircuitStep): Boolean = c.k == "work" && (c.endsAt == null || c.mode == "amrap" || c.mode == "emom")
 

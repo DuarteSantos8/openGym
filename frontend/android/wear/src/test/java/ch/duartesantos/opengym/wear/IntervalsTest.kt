@@ -103,4 +103,15 @@ class IntervalsTest {
         assertFalse("a fixed interval: Skip", Intervals.offersDone(CircuitStep(s = 1, k = "work", mode = "intervals", i = 1, endsAt = 1_000.0)))
         assertFalse("a rest: Skip", Intervals.offersDone(CircuitStep(s = 2, k = "rest", mode = "amrap", i = 1, endsAt = 1_000.0)))
     }
+
+    @Test fun aClockStoppedInItsRestLooksAgainForAHoldOnlyInTheSameWorkout() {
+        val running = workout(CircuitStep(s = 2, run = 7L, k = "rest", i = 1, r = 1))
+        val stopped = workout()
+        assertTrue("stopped in the same workout", Intervals.holdAgain(running, stopped, restBefore = true, restNow = false))
+        assertFalse("a workout that replaced it", Intervals.holdAgain(running, stopped.copy(id = "w2"), restBefore = true, restNow = false))
+        assertFalse("no id to tell them apart", Intervals.holdAgain(running.copy(id = null), stopped.copy(id = null), restBefore = true, restNow = false))
+        assertFalse("still running", Intervals.holdAgain(running, running, restBefore = true, restNow = false))
+        assertFalse("no rest ran", Intervals.holdAgain(running, stopped, restBefore = false, restNow = false))
+        assertFalse("a rest runs still", Intervals.holdAgain(running, stopped, restBefore = true, restNow = true))
+    }
 }
