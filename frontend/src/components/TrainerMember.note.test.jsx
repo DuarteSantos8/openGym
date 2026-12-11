@@ -21,3 +21,11 @@ it('shows bold and a list in the member workout note', () => {
     'DIV Shoulder <strong class="note-b">tight</strong><ul class="note-ul"><li>warm up</li></ul>',
   ])
 })
+
+it('shows bold in the day notes tab', () => {
+  const d = { member: { id: 'm', name: 'Ana' }, shared: ['workouts', 'notes'], workouts: { list: [] }, comments: [], notes: { days: { '2026-09-15': { text: 'Slept **badly**' }, '2026-09-14': { tag: 'sick' } } } }
+  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  act(() => root.render(<TrainerMember d={d} />))
+  act(() => { [...host.querySelectorAll('button')].find(b => b.textContent === 'Notes').click() })
+  expect([...host.querySelectorAll('.tr-line-v')].map(v => v.innerHTML)).toEqual(['Slept <strong class="note-b">badly</strong>', 'sick'])
+})

@@ -197,7 +197,7 @@ function Notes({ d }) {
   const days = Object.entries(d.notes?.days || {}).sort((a, b) => (a[0] < b[0] ? 1 : -1))
   if (!days.length) return <p className="tr-empty">{t('No notes in the last 90 days.')}</p>
   return <div className="tr-card">{days.map(([day, n]) => <div key={day} className="tr-line">
-    <span className="tr-line-t">{fmtDate(day)}</span><span className="tr-line-v">{n.text || n.tag}</span>
+    <span className="tr-line-t">{fmtDate(day)}</span><span className="tr-line-v">{n.text ? <NoteText inline text={n.text} /> : n.tag}</span>
   </div>)}</div>
 }
 
