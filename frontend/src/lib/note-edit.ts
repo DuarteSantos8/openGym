@@ -81,7 +81,8 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
     return { a, b, a2, b1, marked: (a === b || b1 > a2) && on(a2 - l, r - b1) && !(a < b && new RegExp(own).test(value.slice(a2, b1))) }
   })
   const remove = info.every(i => i.marked)
-  if (!remove && start === end && activeMarks(value, start, end)[mark === '**' ? 'b' : mark === '*' ? 'i' : 's']) return null
+  const kind = mark === '**' ? 'b' : mark === '*' ? 'i' : 's'
+  if (!remove && start === end && activeMarks(value, start, end)[kind]) return unwrap(value, start, mark, kind)
   // the parser shows an italic star literally when it touches a letter or digit on the outside
   if (!remove && mark === '*' && info.some(i => wordBefore(value, i.a) || wordAfter(value, i.b))) return null
   const sp: Splice[] = info.flatMap((i): Splice[] => {
@@ -105,6 +106,28 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
     start: shift(sp, remove ? first.a2 : first.a, false),
     end: shift(sp, remove ? last.b1 : last.b, true)
   }
+}
+
+// A caret inside a marked run: take off that run's own pair, nearest first, and keep the caret on its character.
+// A pair counts when the words read back the same and the mark is gone at the caret. null when none does.
+function unwrap (value: string, pos: number, mark: Mark, kind: 'b' | 'i' | 's'): Edit | null {
+  const n = mark.length
+  const ls = pos === 0 ? 0 : value.lastIndexOf('\n', pos - 1) + 1
+  const nl = value.indexOf('\n', pos)
+  const le = nl < 0 ? value.length : nl
+  const plain = plainNote(value)
+  let tries = 0
+  for (let j = pos - n; j >= ls; j--) {
+    if (!value.startsWith(mark, j)) continue
+    for (let k = pos; k + n <= le; k++) {
+      if (!value.startsWith(mark, k) || ++tries > 200) continue
+      const sp: Splice[] = [{ from: j, to: j + n, text: '' }, { from: k, to: k + n, text: '' }]
+      const next = build(value, sp)
+      const caret = shift(sp, pos, false)
+      if (plainNote(next) === plain && !activeMarks(next, caret, caret)[kind]) return { value: next, start: caret, end: caret }
+    }
+  }
+  return null
 }
 
 export function toggleList (value: string, start: number, end: number, max: number): Edit | null {

@@ -138,13 +138,21 @@ describe('fix round 1', () => {
     expect(toggleMark('hello', 1, 3, '**', 140).value).toBe('h**el**lo')
     expect(toggleMark('hello', 1, 3, '~~', 140).value).toBe('h~~el~~lo')
   })
-  test('a caret press inside or at the edge of a marked run does nothing', () => {
+  test('a caret press inside a marked run takes that run\'s marks off and keeps the caret on its character', () => {
+    expect(mark('**ab|c**', '**')).toBe('ab|c')
+    expect(mark('**a *b|c* d**', '*')).toBe('**a b|c d**')
+    expect(mark('**a *b|c* d**', '**')).toBe('a *b|c* d')
+    expect(mark('~~ab|c~~', '~~')).toBe('ab|c')
+    expect(mark('*ab|c*', '*')).toBe('ab|c')
+    // the run's inner edges
     for (const m of ['**', '*', '~~']) {
-      const v = m + 'ab' + m
-      for (const c of [m.length, m.length + 1, m.length + 2]) expect(toggleMark(v, c, c, m, 140), m + c).toBeNull()
+      expect(mark(m + '|ab' + m, m), m).toBe('|ab')
+      expect(mark(m + 'ab|' + m, m), m).toBe('ab|')
     }
+    // the same press again on plain text opens an empty pair, so the two toggle each other
     expect(mark('ab|', '**')).toBe('ab**|**')
     expect(mark('ab |', '*')).toBe('ab *|*')
+    expect(mark('ab**|**', '**')).toBe('ab|')
   })
   test('a selection edge inside a surrogate pair moves to the code point start', () => {
     const v = 'a\u{1F600}b'
