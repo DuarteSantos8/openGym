@@ -75,20 +75,24 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     sync()
   }
   const sel = () => [ta.current.selectionStart, ta.current.selectionEnd]
-  // false when the press does nothing only because the result would pass maxLength: the caller shows a "no"
-  const run = fn => {
+  // 'cap': the result would pass maxLength; 'no': the text refuses it. Both shake; only 'cap' also speaks.
+  // No answer when there is nothing to act on (white space only, a caret on a blank list line): that is not a refusal.
+  const run = (fn, marks = true) => {
     const [a, b] = sel()
-    const edit = fn(ta.current.value, a, b, max)
+    const v = ta.current.value
+    const edit = fn(v, a, b, max)
     if (edit) { apply(edit); return }
-    return !(max < Infinity && fn(ta.current.value, a, b, Infinity))
+    if (max < Infinity && fn(v, a, b, Infinity)) return 'cap'
+    return (a < b ? v.slice(a, b).trim() : marks) ? 'no' : undefined
   }
   const bold = () => run((v, a, b, m) => toggleMark(v, a, b, '**', m))
   const italic = () => run((v, a, b, m) => toggleMark(v, a, b, '*', m))
   const strike = () => run((v, a, b, m) => toggleMark(v, a, b, '~~', m))
-  const list = () => run((v, a, b, m) => toggleList(v, a, b, m))
+  const list = () => run((v, a, b, m) => toggleList(v, a, b, m), false)
   // one 180 ms shake of the pressed button (data-denied, cleared on animationend) and a line for screen readers
-  const deny = el => {
+  const deny = (el, why) => {
     if (el && !el.hasAttribute('data-denied')) el.setAttribute('data-denied', '')
+    if (why !== 'cap') return
     setSaid(t('No room left in this note'))
     clearTimeout(saidTimer.current)
     saidTimer.current = setTimeout(() => setSaid(''), 2000)
@@ -103,7 +107,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end); swapped.current = true }
   const addLink = () => {
     const edit = insertLink(ta.current.value, saved.current.start, saved.current.end, url, max)
-    if (!edit) return max < Infinity && insertLink(ta.current.value, saved.current.start, saved.current.end, url, Infinity) ? false : undefined
+    if (!edit) return max < Infinity && insertLink(ta.current.value, saved.current.start, saved.current.end, url, Infinity) ? 'cap' : 'no'
     setLink(false)
     apply(edit)
     swapped.current = true
@@ -132,7 +136,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     onTouchStart: start,
     onPointerUp: stop,
     onPointerCancel: stop,
-    onClick: e => { stop(); if (fn() === false) deny(e.currentTarget) },
+    onClick: e => { stop(); const why = fn(); if (why) deny(e.currentTarget, why) },
     onAnimationEnd: e => e.currentTarget.removeAttribute('data-denied')
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))

@@ -80,6 +80,16 @@ describe('NoteField', () => {
     expect(bold.hasAttribute('data-denied')).toBe(false)
   })
 
+  it('a press the text refuses for another reason shakes too, with no line and no change', () => {
+    const seen = []
+    const ta = mount({ initial: '**ab** cd', seen })
+    ta.focus(); sel(ta, 0, 9)
+    press(btn('Italic'))
+    expect(ta.value).toBe('**ab** cd')
+    expect(btn('Italic').hasAttribute('data-denied')).toBe(true)
+    expect(host.querySelector('[aria-live="polite"]').textContent).toBe('')
+  })
+
   it('a press that does nothing for another reason is not refused', () => {
     const ta = mount({ initial: '', maxLength: 5 })
     ta.focus()

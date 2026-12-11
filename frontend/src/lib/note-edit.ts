@@ -60,6 +60,17 @@ function segments (value: string, start: number, end: number): Array<[number, nu
 export function toggleMark (value: string, start: number, end: number, mark: Mark, max: number): Edit | null {
   start = whole(value, start)
   end = whole(value, end)
+  // a caret in or against a word (not inside a run of this mark) marks the whole word and stays on its character
+  if (start === end && !activeMarks(value, start, end)[mark === '**' ? 'b' : mark === '*' ? 'i' : 's']) {
+    let l = start
+    let r = start
+    while (l > 0 && wordBefore(value, l)) l -= ([...value.slice(Math.max(0, l - 2), l)].pop() ?? ' ').length
+    while (r < value.length && wordAfter(value, r)) r += String.fromCodePoint(value.codePointAt(r) ?? 32).length
+    if (l < r) {
+      const e = toggleMark(value, l, r, mark, max)
+      return e && { value: e.value, start: start + mark.length, end: start + mark.length }
+    }
+  }
   const c = mark[0] ?? ''
   const n = mark.length
   // the stars on both sides: bold needs two, italic an odd number (so `***x***` is both)

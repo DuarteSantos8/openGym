@@ -36,8 +36,8 @@ describe('toggleMark', () => {
     expect(mark('a [**bc**] d', '**')).toBe('a [bc] d')
   })
   test('a caret gets an empty pair, and the empty pair goes away', () => {
-    expect(mark('ab|', '**')).toBe('ab**|**')
-    expect(mark('ab**|**', '**')).toBe('ab|')
+    expect(mark('ab |', '**')).toBe('ab **|**')
+    expect(mark('ab **|**', '**')).toBe('ab |')
   })
   test('outer spaces stay outside the marks', () => {
     expect(mark('a[ bc ]d', '**')).toBe('a **[bc]** d')
@@ -150,9 +150,9 @@ describe('fix round 1', () => {
       expect(mark(m + 'ab|' + m, m), m).toBe('ab|')
     }
     // the same press again on plain text opens an empty pair, so the two toggle each other
-    expect(mark('ab|', '**')).toBe('ab**|**')
+    expect(mark('ab |', '**')).toBe('ab **|**')
     expect(mark('ab |', '*')).toBe('ab *|*')
-    expect(mark('ab**|**', '**')).toBe('ab|')
+    expect(mark('ab **|**', '**')).toBe('ab |')
   })
   test('a selection edge inside a surrogate pair moves to the code point start', () => {
     const v = 'a\u{1F600}b'
@@ -284,11 +284,40 @@ describe('toggleMark on list lines', () => {
   })
 })
 describe('toggleMark caret italic', () => {
-  test('does nothing against a word', () => {
-    expect(val('abc|', '*')).toBeNull()
-    expect(val('a|bc', '*')).toBeNull()
-    expect(val('|abc', '*')).toBeNull()
+  test('against a word it wraps the word; in white space it opens an empty pair', () => {
+    expect(val('abc|', '*')).toBe('*abc*')
+    expect(val('a|bc', '*')).toBe('*abc*')
+    expect(val('|abc', '*')).toBe('*abc*')
     expect(val('abc |', '*')).toBe('abc **')
+  })
+})
+
+describe('toggleMark caret in a run that cannot be taken apart', () => {
+  test('does nothing rather than guess (stars from other marks tangled around the caret)', () => {
+    expect(activeMarks('**~~(***b]*', 4, 4).b).toBe(true)
+    expect(toggleMark('**~~(***b]*', 4, 4, '**', 140)).toBeNull()
+  })
+})
+describe('toggleMark caret on a word', () => {
+  test('wraps the whole word and keeps the caret on its character', () => {
+    expect(mark('left sho|ulder', '**')).toBe('left **sho|ulder**')
+    expect(mark('shoulder|', '*')).toBe('*shoulder|*')
+    expect(mark('|shoulder x', '~~')).toBe('~~|shoulder~~ x')
+    expect(mark('über 12|3 x', '**')).toBe('über **12|3** x')
+  })
+  test('white space or an empty line still gets an empty pair, and a word typed inside it comes out marked', () => {
+    expect(mark('a |', '**')).toBe('a **|**')
+    expect(mark('|', '*')).toBe('*|*')
+    expect(mark('a |\nb', '~~')).toBe('a ~~|~~\nb')
+    for (const [m, type] of [['**', 'b'], ['*', 'i'], ['~~', 's']]) {
+      const e = toggleMark('a ', 2, 2, m, 140)
+      const typed = e.value.slice(0, e.start) + 'x' + e.value.slice(e.end)
+      expect(kinds(parseNote(typed)), m).toContain(type)
+    }
+  })
+  test('a wrap that would pass max does nothing', () => {
+    expect(toggleMark('shoulder', 3, 3, '**', 11)).toBeNull()
+    expect(toggleMark('shoulder', 3, 3, '**', 12)?.value).toBe('**shoulder**')
   })
 })
 
