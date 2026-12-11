@@ -1,5 +1,12 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- The live workout bar above the tab bar ---
+  "{0} of {1} sets done": "{1}セット中{0}セット完了",
+  "No watch linked": "ウォッチ未接続",
+  "Opens the workout": "トレーニングを開きます",
+  "Watch connected": "ウォッチ接続中",
+  "Watch reconnecting": "ウォッチ再接続中",
+  "Workout in progress": "トレーニング中",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 などトレーニングマックスのプログラム。トップセット、バックオフセット、限界までのセットを自動で計算します。",

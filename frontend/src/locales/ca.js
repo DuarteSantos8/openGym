@@ -6186,4 +6186,10 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  "Workout in progress": "Entrenament en curs",
+  "Opens the workout": "Obre l'entrenament",
+  "{0} of {1} sets done": "{0} de {1} sèries fetes",
+  "Watch connected": "Rellotge connectat",
+  "Watch reconnecting": "El rellotge es torna a connectar",
+  "No watch linked": "Cap rellotge vinculat",
 }

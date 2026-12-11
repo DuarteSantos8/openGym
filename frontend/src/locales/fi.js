@@ -6064,4 +6064,10 @@ export default {
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
+  "Workout in progress": "Treeni käynnissä",
+  "Opens the workout": "Avaa treenin",
+  "{0} of {1} sets done": "{0} / {1} sarjaa tehty",
+  "Watch connected": "Kello yhdistetty",
+  "Watch reconnecting": "Kello yhdistyy uudelleen",
+  "No watch linked": "Ei yhdistettyä kelloa",
 }

@@ -4417,6 +4417,12 @@ export const PT_BR_OVERRIDES = {
   "Add a watch or connect a server in Settings": "Adicione um relógio ou conecte um servidor em Configurações",
   "Open Settings": "Abrir Configurações",
 
+  "Workout in progress": "Treino em andamento",
+  "Opens the workout": "Abre o treino",
+  "{0} of {1} sets done": "{0} de {1} séries feitas",
+  "Watch connected": "Relógio conectado",
+  "Watch reconnecting": "Reconectando o relógio",
+  "No watch linked": "Nenhum relógio conectado",
   // Arrange your own Home and Stats (#1119)
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Mostre o que você usa, recolha o que abre raramente e oculte o resto. Toque e segure um cartão para movê-lo.",
   "Shows up when there is something to show": "Aparece quando houver algo para mostrar",

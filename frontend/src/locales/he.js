@@ -6064,4 +6064,10 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "Workout in progress": "אימון בעיצומו",
+  "Opens the workout": "פותח את האימון",
+  "{0} of {1} sets done": "{0} מתוך {1} סטים הושלמו",
+  "Watch connected": "השעון מחובר",
+  "Watch reconnecting": "השעון מתחבר מחדש",
+  "No watch linked": "אין שעון מקושר",
 }
