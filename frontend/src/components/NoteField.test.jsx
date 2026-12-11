@@ -134,17 +134,50 @@ describe('NoteField', () => {
     expect(e3.defaultPrevented).toBe(false)
   })
 
-  it('a bar press fires no blur and does not take focus', () => {
+  it('a bar press is prevented and a blur with no related target mid-press changes nothing', () => {
+    phone(true)
     const onBlur = vi.fn()
     const ta = mount({ initial: 'hello', onBlur })
-    ta.focus(); sel(ta, 0, 5)
-    const b = btn('Bold')
+    act(() => ta.focus()); sel(ta, 0, 5)
     const e = new Event('pointerdown', { bubbles: true, cancelable: true })
-    act(() => { b.dispatchEvent(e) })
+    act(() => { btn('Italic').dispatchEvent(e) })
     expect(e.defaultPrevented).toBe(true)
-    press(btn('Bold'))
+    fire(btn('Bold'), 'pointerdown')
+    act(() => ta.blur()) // iOS: blur with relatedTarget null while a button is pressed
     expect(onBlur).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(ta)
+    expect(host.querySelector('.note-foot')).toBeTruthy()
+    fire(btn('Bold'), 'pointerup')
+    act(() => ta.focus()); act(() => ta.blur())
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('.note-foot')).toBeNull()
+  })
+
+  it('a click back into the textarea leaves link mode', () => {
+    const ta = mount({ initial: 'see docs now' })
+    ta.focus(); sel(ta, 4, 8)
+    press(btn('Link'))
+    expect(btn('Link address')).toBeTruthy()
+    act(() => ta.focus())
+    expect(btn('Link address')).toBeNull()
+    expect(btn('Add')).toBeNull()
+    expect(btn('Bold')).toBeTruthy()
+  })
+
+  it('entering link mode does not fire the consumer onBlur', () => {
+    const onBlur = vi.fn()
+    const ta = mount({ initial: 'docs', onBlur })
+    ta.focus(); sel(ta, 0, 4)
+    press(btn('Link'))
+    expect(document.activeElement).toBe(btn('Link address'))
+    expect(onBlur).not.toHaveBeenCalled()
+  })
+
+  it('shortcuts fall back to the key position on non-latin layouts', () => {
+    const seen = []
+    const ta = mount({ initial: 'hello', seen })
+    ta.focus(); sel(ta, 0, 5)
+    key(ta, 'и', { ctrlKey: true, code: 'KeyB' })
+    expect(seen.at(-1)).toBe('**hello**')
   })
 
   it('toolbar and buttons are labelled', () => {

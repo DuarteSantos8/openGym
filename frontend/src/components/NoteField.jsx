@@ -20,6 +20,8 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const bar = useRef(null)
   const field = useRef(null)
   const saved = useRef({ start: 0, end: 0 })
+  const pressing = useRef(false) // a bar press is under way: an iOS blur with no relatedTarget is not a real leave
+  const timer = useRef(0)
   const [phone] = useState(readPhone)
   const [focused, setFocused] = useState(false)
   const [link, setLink] = useState(false)
@@ -40,14 +42,15 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     const el = ta.current
     el.focus()
     const old = el.value
+    if (edit.value === old) { el.setSelectionRange(edit.start, edit.end); sync(); return }
     let p = 0
     while (p < old.length && p < edit.value.length && old[p] === edit.value[p]) p++
     let s = 0
     while (s < old.length - p && s < edit.value.length - p && old[old.length - 1 - s] === edit.value[edit.value.length - 1 - s]) s++
     const text = edit.value.slice(p, edit.value.length - s)
     el.setSelectionRange(p, old.length - s)
-    const done = typeof document.execCommand === 'function' && (text ? document.execCommand('insertText', false, text) : document.execCommand('delete'))
-    if (!done || el.value !== edit.value) {
+    if (typeof document.execCommand === 'function') text ? document.execCommand('insertText', false, text) : document.execCommand('delete')
+    if (el.value !== edit.value) {
       setValue.call(el, edit.value)
       el.dispatchEvent(new Event('input', { bubbles: true }))
     }
@@ -78,21 +81,28 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     onKeyDown?.(e)
     const n = e.nativeEvent
     if (e.defaultPrevented || n.isComposing || n.keyCode === 229 || e.altKey || !(isApple() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return
+    // a latin letter matches by key (Dvorak); any other layout (Cyrillic, Greek, Arabic) by key position
     const k = e.key.toLowerCase()
+    const is = (ch, code) => (/^[a-z]$/.test(k) ? k === ch : e.code === code)
     const fn = e.shiftKey
-      ? (k === 'x' ? strike : (e.code === 'Digit8' || k === '*') ? list : null)
-      : (k === 'b' ? bold : k === 'i' ? italic : k === 'k' ? openLink : null)
+      ? (is('x', 'KeyX') ? strike : (e.code === 'Digit8' || k === '*') ? list : null)
+      : (is('b', 'KeyB') ? bold : is('i', 'KeyI') ? italic : is('k', 'KeyK') ? openLink : null)
     if (fn) { e.preventDefault(); fn() }
   }
 
   // Pointer press acts and keeps focus and selection in the box; a keyboard press arrives as a click with detail 0.
+  const start = () => { pressing.current = true; clearTimeout(timer.current); timer.current = setTimeout(stop, 400) }
+  const stop = () => { pressing.current = false; clearTimeout(timer.current) }
   const press = fn => ({
-    onPointerDown: e => { if (e.button > 0) return; e.preventDefault(); fn() },
-    onMouseDown: e => e.preventDefault(),
-    onClick: e => { if (e.detail === 0) fn() }
+    onPointerDown: e => { start(); if (e.button > 0) return; e.preventDefault(); fn() },
+    onMouseDown: e => { start(); e.preventDefault() },
+    onTouchStart: start,
+    onPointerUp: stop,
+    onPointerCancel: stop,
+    onClick: e => { stop(); if (e.detail === 0) fn() }
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
-  const leave = e => { if (!inField(e.relatedTarget)) { setFocused(false); setLink(false) } }
+  const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { setFocused(false); setLink(false) } }
 
   const btn = (label, fn, children, extra) => (
     <button type="button" className="note-btn" aria-label={label} {...extra} {...press(fn)}>{children}</button>
@@ -130,8 +140,8 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
       <textarea
         {...rest} ref={setRef} className={className} value={value} maxLength={maxLength}
         onChange={e => { onChange?.(e); sync() }}
-        onFocus={e => { setFocused(true); onFocus?.(e) }}
-        onBlur={e => { onBlur?.(e); leave(e) }}
+        onFocus={e => { setFocused(true); setLink(false); onFocus?.(e) }}
+        onBlur={e => { if (!pressing.current && !inField(e.relatedTarget)) onBlur?.(e); leave(e) }}
         onKeyDown={onShortcut}
         onKeyUp={e => { onKeyUp?.(e); sync() }}
         onSelect={e => { onSelect?.(e); sync() }}
