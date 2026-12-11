@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from './delete-workouts.js'
-import { stampDeletions } from './sync-merge.js'
+import { stampDeletions } from './sync-merge.ts'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { buildReminderNotifications } from './mobile.js'
 
 const push = { id: 'push', name: 'Push' }

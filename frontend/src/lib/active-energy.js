@@ -6,7 +6,7 @@
 // Active energy leaves out what the body burns at rest anyway (Apple Health adds that as resting
 // energy on its own), so each MET counts minus the 1 MET of sitting still.
 import { exerciseType, sessionType } from './health-connect.js'
-import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.js'
+import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.ts'
 import { bodyweightAt } from './relative-strength.js'
 
 const LB_PER_KG = 2.2046226218

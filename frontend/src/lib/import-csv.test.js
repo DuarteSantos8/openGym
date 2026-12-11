@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { workoutVolume } from './history.js'
+import { workoutVolume } from './history.ts'
 import { parseWhen, parseWorkoutCSV, parseBodyweight, mergeImport } from './import-csv.js'
+import { muscleWeightsOf } from './muscles.ts'
 
 const CSV = [
   'Date,Exercise,Weight,Reps,Set Type',
@@ -98,6 +99,14 @@ describe('Hevy notes and converted weights', () => {
     expect(w.entries[0].note).toBe('a\\nb')
   })
 
+  it('reads distance_miles from an imperial Hevy export', () => {
+    const head = HEVY_HEAD.replace('weight_kg', 'weight_lbs').replace('distance_km', 'distance_miles')
+    const run = '"Run","25 Nov 2026, 07:05","25 Nov 2026, 08:00","","Running",,"",0,normal,,,3.1,1800,'
+    const p = parseWorkoutCSV([head, run].join('\n'), { unit: 'lb' })
+    expect(p.skipped).toBe(0)
+    expect(p.workouts[0].entries[0].sets[0]).toMatchObject({ min: 30, speed: 10 })
+  })
+
   it('keeps a converted weight to the hundredth', () => {
     const p = parseWorkoutCSV('Date,Exercise,Weight,Weight Unit,Reps\n2025-03-03,Squat,45,lbs,5', { unit: 'kg' })
     expect(p.workouts[0].entries[0].sets[0].w).toBe(20.41)
@@ -108,6 +117,31 @@ describe('Hevy notes and converted weights', () => {
 
 describe('mergeImport and custom exercises', () => {
   const fresh = () => ({ workouts: [], customEx: [], exWeights: {}, bodyweight: [] })
+
+  it('keeps an unknown exercise and its sets without guessing a muscle group', () => {
+    const S = fresh()
+    mergeImport(S, parseWorkoutCSV(EXPORT_A, { unit: 'kg' }))
+
+    const [zorb] = S.customEx
+    expect(zorb.bp).toBeNull()
+    expect(muscleWeightsOf(zorb)).toEqual({})
+    expect(S.workouts[0].entries[0]).toMatchObject({
+      id: zorb.id,
+      sets: [{ w: 49, r: 8, done: true }],
+    })
+    expect(S.workouts[0].entries[1].id).toBe('0025')
+  })
+
+  it('still uses the category in the file or a recognised word in the exercise name', () => {
+    const csv = [
+      'Date,Exercise,Weight,Reps,Category',
+      '2025-03-02,Zorb Roller,49,8,Shoulders',
+      '2025-03-02,Zorb Neck Pulley,5,10,',
+    ].join('\n')
+
+    const { customEx } = parseWorkoutCSV(csv, { unit: 'kg' })
+    expect(customEx.map(ex => ex.bp)).toEqual(['shoulders', 'neck'])
+  })
 
   it('reuses the custom exercise an earlier import created for the same name', () => {
     const S = fresh()
@@ -127,6 +161,7 @@ describe('mergeImport and custom exercises', () => {
     S.customEx.push({ id: 'mine', n: 'Zorb  Roller ', bp: 'waist', custom: true })
     mergeImport(S, parseWorkoutCSV(EXPORT_A, { unit: 'kg' }))
     expect(S.customEx).toHaveLength(1)
+    expect(S.customEx[0].bp).toBe('waist')
     expect(S.workouts[0].entries.map(e => e.id)).toEqual(['mine', '0025'])
   })
 })

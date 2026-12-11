@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { plateStack, plateDelta, rowLoad, PLATE_SIZES } from './plates.js'
+import { plateStack, plateDelta, rowLoad, PLATE_SIZES } from './plates.ts'
 
 const RUNS = { numRuns: Number(process.env.PROPERTY_RUNS) || 300 }
 const sum = a => a.reduce((s, x) => s + x, 0)

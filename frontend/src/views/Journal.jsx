@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
-import { exOr } from '../lib/exercises.js'
-import { fmtDate, todayISO, isoOf, uid } from '../lib/format.js'
+import { exOr } from '../lib/exercises.ts'
+import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import {
   collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder,
   withGymNote, gymNoteText, NOTE_KINDS, NOTE_KIND_LABEL, NOTE_KIND_ICON, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX,
 } from '../lib/journal.js'
-import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.js'
+import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'

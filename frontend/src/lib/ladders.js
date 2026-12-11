@@ -11,7 +11,7 @@
 // (lib/sync-merge.js: the last change wins whole), at most OWN_MAX chains of STEPS_MAX rungs. An
 // exercise in one of your chains follows yours first, so you can reorder a built-in one by making
 // your own copy.
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 export const STEPS_MAX = 12
 export const OWN_MAX = 24

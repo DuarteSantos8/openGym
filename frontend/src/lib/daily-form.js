@@ -2,7 +2,7 @@
 // the day is a rough one. Optional on every level:
 //
 //   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
-//     asks once (Turn it on / Not for me), and Settings → Workout → Before and during switches it
+//     asks once (Turn it on / Not for me), and Settings → Workout → Starting switches it
 //     either way. Starting a workout is never held up by the question. Nothing asks with the Health
 //     module off.
 //   - every row is optional, and Skip starts the workout as planned;
@@ -23,7 +23,7 @@
 // (lib/session-noprog.js), so an easy day neither moves the next targets up nor counts as a miss.
 // The header's "Don't count for progression" shows it and can turn it back on.
 import { applyAdapt } from './coach-adapt.js'
-import { isWarmupRow, hasCompletedWork } from './workout-model.js'
+import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { setSessionNoProg } from './session-noprog.js'
 import { isOn } from './modules.js'
 import { setDailyFormSource } from './deload-cycle.js'

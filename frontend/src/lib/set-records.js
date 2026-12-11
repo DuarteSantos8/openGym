@@ -16,11 +16,11 @@
 //
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
-import { isWarmupRow, isSideSet } from './workout-model.js'
-import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.js'
-import { isAssisted, beatsWeight } from './exercises.js'
-import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.js'
-import { historyAs } from './dumbbells.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
+import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
+import { isAssisted, beatsWeight } from './exercises.ts'
+import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
+import { historyAs } from './dumbbells.ts'
 import { t, tn } from './i18n.js'
 
 export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']

@@ -1,7 +1,7 @@
 // #886: a gym's own plate sizes. 1, 2, 3, 4, 5, 10, 15 and 20 kg, no 1.25 or 1.5: the list takes
 // sizes the usual set lacks, drops them again, and the loader only ever reaches for what is there.
 import { describe, expect, it } from 'vitest'
-import { plateSizesFor, isPlateSize, withoutPlateSize, withPlatePairs, inventoryFor, rowLoad, ownsPlates } from './plates.js'
+import { plateSizesFor, isPlateSize, withoutPlateSize, withPlatePairs, inventoryFor, rowLoad, ownsPlates } from './plates.ts'
 
 const gym = { unit: 'kg', plates: { kg: { 20: 4, 15: 2, 10: 2, 5: 2, 4: 1, 3: 1, 2: 1, 1: 1, _ts: 1 } } }
 

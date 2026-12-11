@@ -8,7 +8,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { planImportSheet } from './sheets.jsx'
 import { parsePlan } from './lib/plan-share.js'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter(e => e.bp !== 'cardio').slice(0, 2).map(e => e.id)

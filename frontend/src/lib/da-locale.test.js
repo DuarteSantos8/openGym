@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import da from '../locales/da.js'
-import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.js'
+import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.ts'
 import { matchLocale } from './default-lang.js'
 
 // #1039: Danish, started by a native speaker, the rest filled in at merge time.

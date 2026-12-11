@@ -2,7 +2,7 @@
 // that says "volume" counts the done warm-ups too. The saved `vol` never changes, so the switch
 // can go back and forth without touching history. Records and progression never read warm-ups.
 import { describe, expect, it } from 'vitest'
-import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.js'
+import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.ts'
 import { totalsOf, reportData } from './report.js'
 import { exerciseHistory } from './exercise-history.js'
 import { insightsFor, sessionInsights } from './coach-insights.js'

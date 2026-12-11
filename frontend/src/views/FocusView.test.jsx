@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { editCompletedSession } from '../lib/session-edit.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -196,6 +197,58 @@ describe('Focus workout view', () => {
     act(() => item.click())
 
     expect(useStore.getState().S.active.entries[0].sets[0].clusters[0].restSec).toBe(7)
+  })
+
+  it('renders an empty state with Add set when an exercise has zero sets', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [] })
+    expect(container.querySelector('[data-testid="focus-view"]')).toBeTruthy()
+    expect(container.querySelector('[data-testid="focus-set"]')).toBeNull()
+    expect(container.querySelector('.focus-progress')).toBeNull()
+    expect(container.querySelector('.focus-pager')).toBeNull()
+    expect(container.textContent).toContain('0 sets')
+
+    const add = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add set')
+    expect(add).toBeTruthy()
+    act(() => add.click())
+
+    expect(useStore.getState().S.active.entries[0].sets).toHaveLength(1)
+    expect(container.querySelector('[data-testid="focus-set"]')).toBeTruthy()
+    expect(container.querySelector('.focus-progress').textContent).toBe('1/1')
+  })
+
+  it('survives deleting the sole L/R timed set pair in saved-workout edit mode', () => {
+    const S = clone(DEF)
+    S.workoutView = 'focus'
+    S.workouts = [{
+      id: 'saved', d: '2026-09-22', start: 1000, end: 2000, routineIds: [], name: 'Core', prs: [],
+      entries: [{
+        id: '1002',
+        target: { sets: 1, sec: 30, mode: 'time', side: true },
+        sets: [{ sec: 30, w: 0, done: true, side: 'L' }, { sec: 30, w: 0, done: true, side: 'R' }],
+      }],
+    }]
+    editCompletedSession(S, 'saved')
+    useStore.setState({ S, user: null })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
+
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+
+    const del = [...sheetContainer.querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === 'Delete set')
+    expect(del).toBeTruthy()
+    act(() => del.click())
+
+    expect(useStore.getState().S.active.entries[0].sets).toHaveLength(0)
+    expect(container.querySelector('[data-testid="focus-set"]')).toBeNull()
+    expect(container.textContent).toContain('0 sets')
+    expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add set')).toBe(true)
   })
 })
 

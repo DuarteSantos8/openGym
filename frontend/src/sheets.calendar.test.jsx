@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { todayISO } from './lib/format.js'
+import { todayISO } from './lib/format.ts'
 import { calendarSheet } from './sheets.jsx'
 
 const mounted = []

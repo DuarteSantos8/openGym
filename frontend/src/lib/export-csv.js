@@ -13,12 +13,12 @@
 
 import { readingsOf } from './weigh-ins.js'
 import { tempoOf } from './tempo.js'
-import { EXIDX } from './exercises.js'
-import { capWords } from './format.js'
+import { EXIDX } from './exercises.ts'
+import { capWords } from './format.ts'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
-import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.js'
+import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
 import { bandsCell, bandsOf } from './bands.js'
-import { workoutDay } from './history.js'
+import { workoutDay } from './history.ts'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
@@ -102,7 +102,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0, noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
+      // The entry's note rides on its first row only: the importer keeps one note per entry.
       // A set's own note (lib/set-notes.js) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
@@ -135,7 +135,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
           for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
         }
         if (isSideSet(s)) { one(s.sides.L, 'L'); one(s.sides.R, 'R') }
-        else one(s, '')
+        else one(s, s.side === 'L' || s.side === 'R' ? s.side : '')
       }
     }
   }

@@ -17,7 +17,7 @@ vi.mock('./ServerSync.jsx', () => ({
 }))
 
 import { DevicesSheet } from './DevicesSheet.jsx'
-import { _setLangState } from '../lib/i18n-core.js'
+import { _setLangState } from '../lib/i18n-core.ts'
 
 const row = (id, kind, state, over = {}) => ({ id, kind, state, speed: null, lastHeard: null, warn: false, fix: null, ...over })
 let host, root

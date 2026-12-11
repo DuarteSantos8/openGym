@@ -42,6 +42,37 @@ describe('design review 1.4.5: text inks', () => {
   })
 })
 
+describe('Home Done badge contrast', () => {
+  it('uses the same readable badge for all three completed-workout branches', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/views/Home.jsx'), 'utf8')
+    expect(home.match(/className="tag today-done-tag">\{t\('Done'\)\}/g)).toHaveLength(3)
+  })
+
+  it('reaches 4.5:1 over normal, hovered and pressed rows in either theme', () => {
+    const badge = rule('.today-row .today-done-tag')
+    const ink = token(badge, 'color').match(/^var\((--[\w-]+)\)$/)[1]
+    const tint = token(badge, 'background').match(/^color-mix\(in srgb,var\((--[\w-]+)\) (\d+)%,transparent\)$/)
+    expect(rule('.today-row')).toMatch(/background:var\(--surface-2\)/)
+    expect(rule('.today-row:active')).toMatch(/background:var\(--surface-3\)/)
+    for (const theme of ['dark', 'light']) {
+      const themeDecls = theme === 'light' ? light : dark
+      const hover = rule(theme === 'light' ? ':root[data-theme="light"] .today-row:hover' : '.today-row:hover')
+      const hoverPct = Number(hover.match(/var\(--surface-3\) (\d+)%\)/)[1]) / 100
+      for (const accent of ['brand', 'orange']) {
+        const accentDecls = rule(`:root[data-accent="${accent}"]`)
+        const exactDecls = theme === 'light' ? rule(`:root[data-theme="light"][data-accent="${accent}"]`) : ''
+        const value = name => [exactDecls, accentDecls, themeDecls, dark].map(r => token(r, name)).find(Boolean)
+        const normal = hex(value('--surface-2')), pressed = hex(value('--surface-3'))
+        const hovered = over({ rgb: pressed, a: hoverPct }, normal)
+        for (const background of [normal, pressed, hovered]) {
+          const fill = over({ rgb: hex(value(tint[1])), a: Number(tint[2]) / 100 }, background)
+          expect(on(value(ink), fill), `${theme}/${accent}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+})
+
 // The shared rules the review fixed, each one a bug that showed on several screens.
 describe('design review 1.4.5: shared rules', () => {
   it('raises the chosen segment in the dark theme (lighter than its track)', () => {

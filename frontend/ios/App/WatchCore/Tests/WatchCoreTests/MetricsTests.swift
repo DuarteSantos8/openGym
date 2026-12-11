@@ -111,4 +111,19 @@ final class MetricsTests: XCTestCase {
         XCTAssertEqual(rows[0].value, 8.5)
         XCTAssertNil(SessionCore.finish(s, at: 5, id: "f").0.efforts, "a finished workout leaves no ratings")
     }
+
+    func testEffortGivesDuplicateExerciseIdsDistinctEntryAndRowIds() {
+        let set = SetRow(w: 60, r: 8, sec: nil, done: false, warmup: false, at: nil)
+        let e0 = Entry(id: "bench", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [set])
+        let e1 = Entry(id: "row", name: "Row", mode: "reps", restSec: nil, last: nil, sets: [set])
+        let e2 = Entry(id: "bench", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [set])
+        var s = SessionState()
+        s.workout = ActiveWorkout(id: "w", name: "Push", unit: "kg", cur: 0, restSec: 90, rest: nil, entries: [e0, e1, e2])
+        s = SessionCore.tick(s, entry: 0, set: 0, w: 80, r: 5, at: 1, id: "1", effort: Effort.Rating(kind: "rpe", value: 8)).0
+        s = SessionCore.tick(s, entry: 2, set: 0, w: 60, r: 10, at: 2, id: "2", effort: Effort.Rating(kind: "rpe", value: 9)).0
+        let rows = Metrics.effort(s)
+        XCTAssertEqual(rows.map(\.entry), [0, 2])
+        XCTAssertEqual(rows.map(\.value), [8, 9])
+        XCTAssertEqual(Set(rows.map(\.rowId)).count, 2)
+    }
 }

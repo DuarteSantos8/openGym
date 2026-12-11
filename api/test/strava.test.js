@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { createIntegrations, OAUTH_STATE_MS } = await import('../integrations/index.js');
-const { activityFor, sportOf, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL } = await import('../integrations/providers/strava.js');
+const { activityFor, sportOf, localTime, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL } = await import('../integrations/providers/strava.js');
 const { workoutPayload } = await import('../integrations/events.js');
 
 const SECRET = 'b'.repeat(64);
@@ -181,4 +181,16 @@ test('Send test checks the sign-in without posting an activity', async () => {
   const r = await h.test('u1', connection.id);
   assert.equal(r.ok, true);
   assert.equal(s.activities.length, 0);
+});
+
+test('the start is the wall clock of the device that finished it, without an offset (#1594)', () => {
+  assert.equal(localTime(Date.parse('2026-11-27T07:07:46Z'), 'Europe/Vilnius'), '2026-11-27T09:07:46');
+  assert.equal(localTime(Date.parse('2026-12-03T18:15:59Z'), 'America/Sao_Paulo'), '2026-12-03T15:15:59');
+  const at = new Date('2026-11-27T07:07:46Z').getTime();
+  const w = { ...cardio, start: at, end: at + 35 * 60000 };
+  assert.equal(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, doc).timeZone, 'Europe/Vilnius');
+  assert.equal(workoutPayload({ ...w, tz: 'Not/AZone' }, doc).timeZone, undefined, 'an unknown zone is dropped');
+  assert.equal(activityFor(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, doc)).start_date_local, '2026-11-27T09:07:46');
+  const old = activityFor(workoutPayload(w, doc)).start_date_local;
+  assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
 });
