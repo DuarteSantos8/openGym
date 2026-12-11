@@ -2183,14 +2183,20 @@ const passkeyRoutes = {
       return json(res, 400, LINK_INVALID);
     }
     const recovery = link.kind === 'recovery';
-    // Recovery on a full profile: the passkey used longest ago goes, to make room for this one.
+    // Recovery on a full profile: the passkey used longest ago goes, to make room for this one,
+    // once we know the new credential is not already registered elsewhere.
     let dropped = null;
-    if (recovery && passkeyCount(user) >= MAX_PASSKEYS) {
+    const dup = (db.creds || []).some(c => c.id === cred.id);
+    if (!dup && recovery && passkeyCount(user) >= MAX_PASSKEYS) {
       const oldest = listPasskeys(db, user.id).slice().sort((a, b) => String(a.lastUsed || a.created || '').localeCompare(String(b.lastUsed || b.created || '')))[0];
-      if (oldest && !removePasskeyRecord(db, user.id, oldest.id, 1).error) dropped = oldest;
+      const rm = oldest && removePasskeyRecord(db, user.id, oldest.id, 1);
+      if (rm && !rm.error) dropped = rm.row;
     }
     const added = addPasskeyRecord(db, user.id, cred);
     if (added.error) {
+      // Put the evicted row back if addPasskeyRecord refuses anyway (e.g. a hand-edited db over
+      // MAX_PASSKEYS), since 409 returns without saveDb() and would leave live memory out of sync.
+      if (dropped) db.creds.push(dropped);
       audit(req, 'auth.link.fail', { ok: false, user, msg: added.code });
       return json(res, 409, { error: added.error, code: added.code });
     }
