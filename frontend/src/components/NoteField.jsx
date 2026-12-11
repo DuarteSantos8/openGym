@@ -1,6 +1,7 @@
 import React, { forwardRef, Fragment, useCallback, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { t } from '../lib/i18n.js'
+import { SCHEME } from '../../../api/coach/core/note-format.js'
 import { activeMarks, insertLink, linkOk, toggleList, toggleMark } from '../lib/note-edit.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import Icon from './Icon.jsx'
@@ -17,7 +18,6 @@ const mod = () => (isApple() ? '\u2318' : 'Ctrl+')
 const shiftMod = () => (isApple() ? '\u21E7\u2318' : 'Ctrl+Shift+')
 // the text can no longer grow into a link: it has a space, or neither leads toward nor starts with http:// or https://
 const linkDead = u => u !== '' && (/\s/.test(u) || !(SCHEME.test(u) || 'https://'.startsWith(u.toLowerCase()) || 'http://'.startsWith(u.toLowerCase())))
-const SCHEME = /^https?:\/\//i
 // when a foot last went away: a foot that mounts right after (focus moved to another box) skips its fade, so it hands over without a flash
 let footGone = 0
 const NONE = { b: false, i: false, s: false }

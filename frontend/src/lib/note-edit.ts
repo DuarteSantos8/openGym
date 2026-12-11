@@ -3,7 +3,7 @@
 // and every result must read back the same through the parser in api/coach/core/note-format.js.
 // null means "nothing to do" or "the result would pass max": the caller leaves the text alone.
 
-import { parseNote, plainNote } from '../../../api/coach/core/note-format.js'
+import { lowerScheme, parseNote, plainNote, SHOWN } from '../../../api/coach/core/note-format.js'
 
 export interface Edit { value: string, start: number, end: number }
 export type Mark = '**' | '*' | '~~'
@@ -12,16 +12,11 @@ interface Splice { from: number, to: number, text: string }
 type Node = string | { type: string, children?: Node[], items?: Node[][] }
 
 const WS = /\s/
-// these three mirror the parser: a link address carries no control character or lone surrogate, a link text shows something
-const BAD = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
-const SHOWN = /[^\s\p{Cc}\p{Z}\p{Cf}]/u
-const SCHEME = /^https?:\/\//i
 const WORD = /[\p{L}\p{N}]/u
 // an edge that falls inside a surrogate pair moves back to the start of that code point
 const whole = (v: string, i: number): number => (i > 0 && i < v.length && /[\udc00-\udfff]/.test(v[i] ?? '') && /[\ud800-\udbff]/.test(v[i - 1] ?? '') ? i - 1 : i)
 const wordBefore = (v: string, i: number): boolean => WORD.test([...v.slice(Math.max(0, i - 2), i)].pop() ?? '')
 const wordAfter = (v: string, i: number): boolean => WORD.test(String.fromCodePoint(v.codePointAt(i) ?? 32))
-const lowerScheme = (t: string): string => t.replace(SCHEME, m => m.toLowerCase())
 
 const build = (value: string, sp: Splice[]): string => {
   let out = ''
@@ -161,16 +156,11 @@ export function toggleList (value: string, start: number, end: number, max: numb
   return { value: next, start: shift(sp, start, false), end: shift(sp, end, false) }
 }
 
+// What the parser would link: `[x](url)` reads back as one link to this address.
 export function linkOk (url: string): boolean {
-  if (!SCHEME.test(url) || /\s/.test(url) || BAD.test(url)) return false
-  let depth = 0
-  for (const ch of url) {
-    if (ch === '(') depth++
-    else if (ch === ')' && depth-- === 0) return false
-  }
-  if (depth !== 0) return false
-  try { new URL(lowerScheme(url)) } catch { return false }
-  return true
+  const [b, ...rest] = parseNote('[x](' + url + ')') as unknown as Array<{ children?: Array<string | { type: string, href?: string }> }>
+  const [a, ...more] = b?.children ?? []
+  return !rest.length && !more.length && typeof a === 'object' && a.type === 'a' && a.href === lowerScheme(url)
 }
 
 export function insertLink (value: string, start: number, end: number, url: string, max: number): Edit | null {

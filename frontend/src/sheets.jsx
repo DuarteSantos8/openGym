@@ -3828,7 +3828,7 @@ function DayNote({ iso, close }) {
       {DAY_NOTE_TAGS.map(k => <button key={k} className={'chip nocap ichip' + (tag === k ? ' on' : '')} aria-pressed={tag === k}
         onClick={() => setTag(tag === k ? null : k)}><Icon name={DAY_NOTE_ICON[k]} />{t(DAY_NOTE_LABEL[k])}</button>)}
     </div>
-    <NoteField ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
+    <NoteField ref={noteRef} rows={3} maxLength={NOTE_MAX} value={text}
       placeholder={t('Anything else? (optional)')}
       onFocus={onNoteFocus} onChange={e => setText(e.target.value)} onSave={save} />
     <div style={{ height: 18 }} />
@@ -4163,7 +4163,7 @@ function WorkoutDetail({ w, close, again }) {
     {/* Progress photos and form-check videos: added and removed right here, on the saved record. */}
     <WorkoutMediaSection w={w} />
     <div className="small muted" style={{ margin: '4px 0 6px' }}>{t('Session note')}</div>
-    <NoteField ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note} data-tour="wd-note"
+    <NoteField ref={noteRef} rows={2} maxLength={NOTE_MAX} value={note} data-tour="wd-note"
       placeholder={t('How the session went as a whole.')}
       onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onBlur={saveNote} />
     <div style={{ height: 14 }} />
@@ -4686,7 +4686,7 @@ function ExerciseNote({ entryIdx, close }) {
   return <>
     <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
     <div className="small muted" style={{ marginBottom: 6 }}>{t('This session')}</div>
-    <NoteField ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={note}
+    <NoteField ref={noteRef} rows={3} maxLength={NOTE_MAX} value={note}
       placeholder={t('How it went, what to change. Saved with today’s workout.')}
       onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onSave={save} />
     <div style={{ height: 10 }} />
@@ -4699,14 +4699,14 @@ function ExerciseNote({ entryIdx, close }) {
     {!editing && <>
       <div style={{ height: 18 }} />
       <div className="small muted" style={{ marginBottom: 6 }}>{t('Always for this exercise')}</div>
-      <NoteField className="input" rows={2} maxLength={NOTE_MAX} value={standing}
+      <NoteField rows={2} maxLength={NOTE_MAX} value={standing}
         placeholder={t('Seat height, pin position, a form cue. Shown every session.')}
         onChange={e => setStanding(e.target.value)} onSave={save} />
     </>}
     {gym && <>
       <div style={{ height: 18 }} />
       <div className="small muted" style={{ marginBottom: 6 }}><Icon name="mapPin" style={{ marginInlineEnd: 4, verticalAlign: '-2px' }} />{t('Only at {0}', gymLabel(gym))}</div>
-      <NoteField className="input" rows={2} maxLength={NOTE_MAX} value={atGym}
+      <NoteField rows={2} maxLength={NOTE_MAX} value={atGym}
         placeholder={t('The machine here, the rack you like. Shown when you train at this gym.')}
         onChange={e => setAtGym(e.target.value)} onSave={save} />
     </>}
@@ -4740,7 +4740,7 @@ function SetNote({ entryIdx, setIdx, title, close }) {
 
   return <>
     <h3>{title || t('Set note')}</h3>
-    <NoteField ref={noteRef} className="input" rows={2} maxLength={SET_NOTE_MAX} value={note}
+    <NoteField ref={noteRef} rows={2} maxLength={SET_NOTE_MAX} value={note}
       placeholder={t('Grip slipped, a little twinge, felt easy…')} aria-label={t('Set note')}
       onFocus={onNoteFocus} onChange={event => setNote(event.target.value)} onSave={() => save(note)} />
     <div style={{ height: 18 }} />
@@ -4775,7 +4775,7 @@ function SessionNote({ close }) {
 
   return <>
     <h3>{t('Session note')}</h3>
-    <NoteField ref={noteRef} className="input" rows={4} maxLength={NOTE_MAX} value={note}
+    <NoteField ref={noteRef} rows={4} maxLength={NOTE_MAX} value={note}
       placeholder={t('How the session went as a whole.')}
       onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onSave={save} />
     <div style={{ height: 18 }} />

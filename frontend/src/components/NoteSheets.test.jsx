@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { activitySheet } from './ActivitySheet.jsx'
+import { recoverySheet } from './RecoverySheet.jsx'
+import { setField } from './note-test-helpers.js'
 
 const mounted = []
 beforeEach(() => {
@@ -16,19 +18,18 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
-it('saves the typed note', () => {
-  activitySheet()
+it.each([
+  ['activity', activitySheet, 'activities'],
+  ['recovery', recoverySheet, 'recoverySessions']
+])('%s sheet saves the typed note', (_, open, key) => {
+  open()
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const ta = host.querySelector('textarea')
-  act(() => {
-    Object.getOwnPropertyDescriptor(ta.constructor.prototype, 'value').set.call(ta, '**cold** plunge')
-    ta.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+  act(() => setField(host.querySelector('textarea'), '**cold** plunge'))
   act(() => { [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click() })
-  expect(Object.values(useStore.getState().S.activities).map(r => r.note)).toEqual(['**cold** plunge'])
+  expect(Object.values(useStore.getState().S[key]).map(r => r.note)).toEqual(['**cold** plunge'])
 })

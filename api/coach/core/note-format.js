@@ -10,8 +10,8 @@ const TYPES = { '**': 'b', '~~': 's', '*': 'i', _: 'i' };
 // control characters and lone surrogates: new URL would strip them, so the raw address must never carry them
 const BAD = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 // a link text needs one character a reader can see: not space, control or invisible format characters
-const SHOWN = /[^\s\p{Cc}\p{Z}\p{Cf}]/u;
-const SCHEME = /^https?:\/\//i;
+export const SHOWN = /[^\s\p{Cc}\p{Z}\p{Cf}]/u;
+export const SCHEME = /^https?:\/\//i;
 
 // A link atom starting at `i`: explicit [text](url) or a bare address. Returns { end, node } or null.
 // Only http(s) ever links; the scheme is lower-cased in href, the rest stays as typed.
@@ -70,7 +70,7 @@ function findCloser(s, i, m, link) {
 }
 
 const flat = nodes => nodes.map(c => (typeof c === 'string' ? c : flat(c.children))).join('');
-const lowerScheme = t => t.replace(SCHEME, m => m.toLowerCase());
+export const lowerScheme = t => t.replace(SCHEME, m => m.toLowerCase());
 // A link whose visible text is another address would send a reader somewhere else than it says.
 const misleading = (kids, href) => {
   const t = flat(kids).trim();
@@ -116,7 +116,7 @@ function inline(s, links = true) {
 }
 
 // A line this long is left as plain text: bounds the parse time on the server and in the app.
-const LONG_LINE = 4000;
+export const LONG_LINE = 4000;
 const parseLine = l => (l.length > LONG_LINE ? [l] : inline(l));
 
 export function parseNote(text) {

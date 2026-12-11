@@ -70,7 +70,7 @@ function ActivityLog({ id = null, day = null, close }) {
       <span>{t('Date')}</span>
       <DateField value={d} max={todayISO()} onChange={setD} label={t('Date')} />
     </label>
-    <NoteField ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
+    <NoteField ref={noteRef} rows={2} maxLength={NOTE_MAX} value={note}
       placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onSave={min >= 1 ? save : undefined} />
     <div style={{ height: 16 }} />
     <Button variant="primary" className="note-sheet-save" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>

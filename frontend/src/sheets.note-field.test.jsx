@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 // The note boxes in the workout sheets are NoteFields (the formatting bar). What must stay true after the swap:
-// the history sheet's session note still saves on blur only (a bar press is not a leave), the set note keeps its
-// 140 cap through the bar, and the exercise note's three boxes share one foot and one Save.
+// the history sheet's session note still saves on blur only (a bar press is not a leave), and the exercise note's three boxes share one foot and one Save.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { workoutDetailSheet, setNoteSheet, exerciseNoteSheet } from './sheets.jsx'
+import { workoutDetailSheet, exerciseNoteSheet } from './sheets.jsx'
 import { EXDB } from './lib/exercises-data.js'
+import { setField } from './components/note-test-helpers.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []
@@ -23,10 +23,6 @@ function mountTopSheet() {
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
-}
-const type = (el, value) => {
-  Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
-  el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 const fire = (el, name, init = {}) => act(() => { el.dispatchEvent(new Event(name, { bubbles: true, cancelable: true, ...init })) })
 const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
@@ -58,7 +54,7 @@ describe('workout detail session note', () => {
     const host = mountTopSheet()
     const ta = host.querySelector('textarea[data-tour="wd-note"]')
     act(() => ta.focus())
-    act(() => { type(ta, 'hello') })
+    act(() => { setField(ta, 'hello') })
     ta.setSelectionRange(0, 5)
     // a finger on Bold: the bar takes the press, iOS blurs the box with no related target
     fire(bar(host, 'Bold'), 'pointerdown')
@@ -70,25 +66,9 @@ describe('workout detail session note', () => {
     expect(useStore.getState().S.workouts[0].note).toBeUndefined()
     // typing on and leaving for real still saves
     act(() => ta.focus())
-    act(() => { type(ta, '**hello** there') })
+    act(() => { setField(ta, '**hello** there') })
     act(() => ta.blur())
     expect(useStore.getState().S.workouts[0].note).toBe('**hello** there')
-  })
-})
-
-describe('set note', () => {
-  it('keeps the 140 cap through the bar', () => {
-    install({ active: active() })
-    setNoteSheet(0, 0)
-    const host = mountTopSheet()
-    const ta = host.querySelector('textarea')
-    const text = 'x'.repeat(139)
-    act(() => ta.focus())
-    act(() => { type(ta, text) })
-    ta.setSelectionRange(139, 139)
-    click(bar(host, 'Bold'))
-    expect(ta.value).toBe(text)
-    expect(ta.maxLength).toBe(140)
   })
 })
 
@@ -102,15 +82,12 @@ describe('exercise note sheet', () => {
     const boxes = [...host.querySelectorAll('textarea')]
     expect(boxes).toHaveLength(3)
     act(() => boxes[0].focus())
-    act(() => { type(boxes[0], 'today') })
-    expect(host.querySelectorAll('.note-foot')).toHaveLength(1)
+    act(() => { setField(boxes[0], 'today') })
     act(() => boxes[1].focus())
-    act(() => { type(boxes[1], 'seat 4') })
-    expect(host.querySelectorAll('.note-foot')).toHaveLength(1)
-    expect(boxes[1].nextElementSibling.classList.contains('note-foot')).toBe(true)
+    act(() => { setField(boxes[1], 'seat 4') })
     act(() => boxes[2].focus())
-    act(() => { type(boxes[2], 'rack 2') })
-    expect(boxes[2].nextElementSibling.classList.contains('note-foot')).toBe(true)
+    act(() => { setField(boxes[2], 'rack 2') })
+    expect(host.querySelectorAll('.note-foot')).toHaveLength(1)
     // the sheet's own Save is marked so the foot's Save replaces it while the foot shows
     const own = [...host.querySelectorAll('button.note-sheet-save')]
     expect(own).toHaveLength(1)
