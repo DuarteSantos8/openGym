@@ -6089,4 +6089,11 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "hold {0} s": "{0}秒キープ",
+  "Hold {0} s": "{0}秒キープ",
+  "Hold {0} s each rep": "各レップ{0}秒キープ",
+  "Hold {0} s each rep, start the guide": "各レップ{0}秒キープ、ガイドを開始",
+  "Hold each rep (s)": "各レップのキープ（秒）",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
 }

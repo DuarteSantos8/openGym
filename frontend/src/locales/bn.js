@@ -6236,4 +6236,11 @@ export default {
   "Sets {0} to failure": "সেট {0} ফেইলিউর পর্যন্ত",
   "The formulas say {0}.": "ফর্মুলাগুলো বলছে {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "প্রতিটি সেট সহ একটি লম্বা ছবি। ওয়ার্কআউট যত বড়, ছবি তত লম্বা।",
+  "hold {0} s": "{0} সেকেন্ড হোল্ড",
+  "Hold {0} s": "{0} সেকেন্ড হোল্ড",
+  "Hold {0} s each rep": "প্রতি রেপে {0} সেকেন্ড ধরে রাখুন",
+  "Hold {0} s each rep, start the guide": "প্রতি রেপে {0} সেকেন্ড ধরে রাখুন, গাইড শুরু করুন",
+  "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
 }

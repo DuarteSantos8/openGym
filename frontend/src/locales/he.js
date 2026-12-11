@@ -6064,4 +6064,11 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "hold {0} s": "החזקה {0} ש׳",
+  "Hold {0} s": "החזקה {0} ש׳",
+  "Hold {0} s each rep": "החזק {0} ש׳ בכל חזרה",
+  "Hold {0} s each rep, start the guide": "החזק {0} ש׳ בכל חזרה, הפעל את המדריך",
+  "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
 }

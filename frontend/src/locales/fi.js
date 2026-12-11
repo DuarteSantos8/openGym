@@ -6064,4 +6064,11 @@ export default {
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
+  "hold {0} s": "pito {0} s",
+  "Hold {0} s": "Pito {0} s",
+  "Hold {0} s each rep": "Pidä {0} s joka toistossa",
+  "Hold {0} s each rep, start the guide": "Pidä {0} s joka toistossa, käynnistä opas",
+  "Hold each rep (s)": "Pito joka toistossa (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
 }

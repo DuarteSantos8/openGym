@@ -5,7 +5,7 @@ import { fmtSpeed } from '../speed.js'
 import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
 import { hasIncline, hasLevel } from '../incline.js'
-import { isFailureSet, isSideSet, dropsOf, clustersOf } from '../workout-model.ts'
+import { isFailureSet, isSideSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
 import { backoffStepOf, backoffWeights } from '../backoff.js'
 import { dbLoadOf, bellsIn } from '../dumbbells.ts'
 // i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
@@ -20,6 +20,7 @@ import { modeOf, isBw, isPerSide, sideReps, fmtMetres, fmtSec, repStep } from '.
 import { WENDLER_CYCLE, tmParams } from '../training-max.ts'
 import { normalizeRepRange } from '../rep-range.js'
 import { effortTail } from './effort.ts'
+import { repHoldOf } from '../rep-hold.ts'
 import type { SetRow } from '../../types/model.ts'
 import type { ExerciseCfg } from '../../types/training.ts'
 
@@ -61,6 +62,9 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
   // the history, the text export and the set menu all read it from here.
   const fail = isFailureSet(s) ? ' ' + t('F') : ''
+  // Hold each rep (lib/rep-hold.ts): " · hold 5 s" after a rep set done with one, the set's own
+  // or the plan's it was logged under. A warm-up is not held; a set without a hold reads as before.
+  const hold = mode === 'reps' && !isWarmupRow(s) ? holdTail(repHoldOf(cfg, s)) : ''
   const amount = (w: number): string => fmtNum(w) + (wUnit ? ' ' + wUnit : '')
   if (mode === 'time') return fmtSec(s.sec) + (s.w! > 0 ? ` · ${amount(s.w!)}` : '') + fail
   // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
@@ -109,17 +113,22 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
     return (['L', 'R'] as const).map(key => {
       const side = s.sides[key]
       return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
-    }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail
+    }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail + hold
   }
   // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
   if (bands.length && !isSideSet(s)) {
     const names = bandText(bands)
-    return (Number(s.w) > 0 && !bw ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s)
+    return (Number(s.w) > 0 && !bw ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s) + hold
   }
   // Bodyweight reads as what you did — "12", or "+10 × 12" once there is a belt involved —
   // rather than "0×12", which says a set was performed with no weight and means nothing.
-  return oneSide(s) + fail + effortTail(s)
+  return oneSide(s) + fail + effortTail(s) + hold
+}
+
+/** " · hold 5 s" for a hold of that many seconds, '' for none. */
+export function holdTail(sec: number): string {
+  return sec > 0 ? ' · ' + t('hold {0} s', sec) : ''
 }
 
 // A double-progression range is stored as its top (`reps`) and its bottom (`repsMin`), and
@@ -244,5 +253,6 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const split = !isPerSide(cfg) ? ''
     : rule ? (rule.side != null ? ' · ' + t('{0}/side', rule.side) : '')
       : ' · ' + t('{0}/side', repsOf(cfg, v => fmtNum(sideReps(v))))
-  return `${target}${load}${split}`
+  // Hold each rep (lib/rep-hold.ts) comes last, "3 × 10 · hold 5 s": a line without one is as it was.
+  return `${target}${load}${split}${holdTail(repHoldOf(cfg))}`
 }

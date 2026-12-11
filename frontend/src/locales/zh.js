@@ -6157,4 +6157,11 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
+  "hold {0} s": "保持 {0} 秒",
+  "Hold {0} s": "保持 {0} 秒",
+  "Hold {0} s each rep": "每次保持 {0} 秒",
+  "Hold {0} s each rep, start the guide": "每次保持 {0} 秒，开始引导",
+  "Hold each rep (s)": "每次保持（秒）",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
 }

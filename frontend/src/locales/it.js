@@ -6167,4 +6167,11 @@ export default {
   "Sets {0} to failure": "Serie {0} a cedimento",
   "The formulas say {0}.": "Secondo le formule: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Un’immagine lunga con ogni serie. Più è grande l’allenamento, più si allunga.",
+  "hold {0} s": "tenuta {0} s",
+  "Hold {0} s": "Tenuta {0} s",
+  "Hold {0} s each rep": "Tieni {0} s ogni ripetizione",
+  "Hold {0} s each rep, start the guide": "Tieni {0} s ogni ripetizione, avvia la guida",
+  "Hold each rep (s)": "Tenuta per ripetizione (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Ogni ripetizione: in posizione, tieni {0} s, torna a riposo. Durante l’allenamento una guida conta per te.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Per riabilitazione e lavoro controllato: fermati in posizione a ogni ripetizione. 0 è spento.",
 }

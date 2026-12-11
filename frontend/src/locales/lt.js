@@ -6153,4 +6153,11 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  "hold {0} s": "išlaikyti {0} s",
+  "Hold {0} s": "Išlaikyti {0} s",
+  "Hold {0} s each rep": "Išlaikyk {0} s kiekviename pakartojime",
+  "Hold {0} s each rep, start the guide": "Išlaikyk {0} s kiekviename pakartojime, paleisti vedlį",
+  "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
 }

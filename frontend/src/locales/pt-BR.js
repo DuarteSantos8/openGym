@@ -4558,6 +4558,14 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  // --- Hold each rep ---
+  "hold {0} s": "manter {0} s",
+  "Hold {0} s": "Manter {0} s",
+  "Hold {0} s each rep": "Mantenha {0} s em cada repetição",
+  "Hold {0} s each rep, start the guide": "Mantenha {0} s em cada repetição, iniciar o guia",
+  "Hold each rep (s)": "Manter cada repetição (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

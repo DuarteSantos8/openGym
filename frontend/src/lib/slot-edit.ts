@@ -9,7 +9,7 @@
 export const EDITOR_KEYS: readonly string[] = [
   // what is planned
   'sets', 'reps', 'repsMin', 'repsMax', 'setsMax', 'sec', 'm', 'min', 'speed', 'incline', 'level',
-  'weight', 'mode', 'bodyweight', 'side', 'dbLoad', 'bands', 'tempo',
+  'weight', 'mode', 'bodyweight', 'side', 'dbLoad', 'bands', 'tempo', 'repHold',
   'pyramid', 'pyramidRest', 'pyramidWeight', 'pyramidDraft', 'intensifier', 'backoff', 'lastToFailure',
   // progression
   'prog', 'inc', 'deloadFactor', 'restMin',

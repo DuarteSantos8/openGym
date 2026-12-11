@@ -6168,4 +6168,11 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  "hold {0} s": "ค้าง {0} วิ",
+  "Hold {0} s": "ค้าง {0} วิ",
+  "Hold {0} s each rep": "ค้าง {0} วิ ทุกครั้ง",
+  "Hold {0} s each rep, start the guide": "ค้าง {0} วิ ทุกครั้ง เริ่มตัวช่วย",
+  "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
 }

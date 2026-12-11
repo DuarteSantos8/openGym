@@ -6157,4 +6157,11 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  "hold {0} s": "{0}초 유지",
+  "Hold {0} s": "{0}초 유지",
+  "Hold {0} s each rep": "매 반복 {0}초 유지",
+  "Hold {0} s each rep, start the guide": "매 반복 {0}초 유지, 가이드 시작",
+  "Hold each rep (s)": "매 반복 유지 (초)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
 }
