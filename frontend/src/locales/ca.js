@@ -6191,4 +6191,6 @@ export default {
   "Workout screen": "Pantalla d'entrenament",
   "Training rules": "Regles d'entrenament",
   "Timed sets": "Sèries amb temps",
+  // Settings: Look and units pages (#1126)
+  "Units": "Unitats",
 }

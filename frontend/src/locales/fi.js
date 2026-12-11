@@ -6069,4 +6069,6 @@ export default {
   "Workout screen": "Treeninäkymä",
   "Training rules": "Treenisäännöt",
   "Timed sets": "Ajastetut sarjat",
+  // Settings: Look and units pages (#1126)
+  "Units": "Yksiköt",
 }

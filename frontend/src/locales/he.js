@@ -6069,4 +6069,6 @@ export default {
   "Workout screen": "מסך האימון",
   "Training rules": "כללי אימון",
   "Timed sets": "סטים עם טיימר",
+  // Settings: Look and units pages (#1126)
+  "Units": "יחידות",
 }

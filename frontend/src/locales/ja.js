@@ -1,5 +1,7 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings tidy: Units & language ---
+  "Units": "単位",
   // --- Settings tidy: Workout headings ---
   "Starting": "開始",
   "Workout screen": "トレーニング画面",
