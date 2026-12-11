@@ -43,6 +43,30 @@ test('localizes every server-generated notification in id', () => {
   });
 });
 
+test('localizes every server-generated notification in eu', () => {
+  assert.deepEqual(restTimerPush('eu'), {
+    title: 'Atsedenaldia amaitu da 💪',
+    body: 'Hurrengo seriea egiteko ordua da.',
+    tag: 'rest-timer',
+  });
+  assert.deepEqual(testPush('eu'), {
+    title: 'openGym',
+    body: 'Probako jakinarazpena ✅ Horrela agertzen dira abisuak.',
+    tag: 'test',
+  });
+  assert.deepEqual(dayReminderPush('eu', { name: 'A entrenamendua', emoji: '💪' }), {
+    title: '💪 A entrenamendua gaur',
+    body: 'Zure planean dago. Ekin! 💪',
+    tag: 'day-reminder',
+  });
+  assert.deepEqual(dayReminderPush('eu', null), {
+    title: 'Gaur entrenamendua duzu',
+    body: 'Zure planean dago. Ekin! 💪',
+    tag: 'day-reminder',
+  });
+});
+
+
 test('keeps the existing English copy as the fallback', () => {
   assert.deepEqual(restTimerPush('fr'), restTimerPush('en'));
   assert.equal(dayReminderPush('unknown', null).title, 'Workout planned today');
