@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−۱۵ ث",
+  "{0} past zero": "{0} بعد از صفر",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",
@@ -5581,6 +5584,7 @@ export default {
   "Saved to Photos": "در عکس‌ها ذخیره شد",
   "Could not save the picture.": "ذخیرهٔ تصویر ممکن نشد.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym اجازهٔ افزودن تصویر به عکس‌ها را ندارد. می‌توانی در تنظیمات گوشی اجازه بدهی.",
+  "Rest over": "استراحت تمام شد",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "یک الگو همه جاها را تنظیم می‌کند. بعد هرچه خواستی عوض کن.",
   "Add a button": "افزودن دکمه",
@@ -6123,4 +6127,8 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "More sections": "بخش‌های بیشتر",
+  "Choose routine": "انتخاب برنامه",
+  "{0}, show all tabs": "{0}، نمایش همهٔ زبانه‌ها",
+  "Resume workout, {0} elapsed": "ادامهٔ تمرین، {0} گذشته است",
 }

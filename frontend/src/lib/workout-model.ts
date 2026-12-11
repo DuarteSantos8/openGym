@@ -436,3 +436,7 @@ export function modeForEntry(entry: unknown, fallback: unknown = null): SetMode 
   if (targetMode) return targetMode
   return fallback == null ? modeForSet(source, target) : normalizeMode(fallback)
 }
+
+/** Would ticking set `i` (or one `side` of it) finish its exercise? The same test toggle() uses for "exercise done": every other set is done. */
+export const isLastSetOfExercise = (sets: readonly (SetRow & { sides?: Partial<Record<Side, SetRow>> })[], i: number, side?: Side) =>
+  sets.every((x, j) => j !== i ? x.done : !side || !!x.sides?.[side === 'L' ? 'R' : 'L']?.done)
