@@ -3,6 +3,8 @@
 <resources>
     <string name="add_birth_year">Lisää syntymävuotesi puhelimessa</string>
     <string name="add_session_note">Lisää treenikerran muistiinpano</string>
+    <string name="add_set">Lisää sarja</string>
+    <string name="add_short">Lisää</string>
     <string name="added_weight">Lisäpaino</string>
     <string name="all_done_q">Kaikki valmista?</string>
     <string name="all_sets_done">Kaikki sarjat tehty</string>
@@ -36,11 +38,14 @@
     <string name="discard_workout">Hylkää treeni</string>
     <string name="discard_workout_q">Hylätäänkö treeni?</string>
     <string name="done">Valmis</string>
+    <string name="drop_set">Pudotussarja</string>
+    <string name="drop_tag">Pudotus</string>
     <string name="edit">Muokkaa</string>
     <string name="edit_session_note">Muokkaa treenikerran muistiinpanoa</string>
     <string name="effort">Rasitus</string>
     <string name="ended_on_phone">Lopetettu puhelimella</string>
     <string name="exercises">Liikkeet</string>
+    <string name="failure_tag">Uupumus</string>
     <string name="finish_and_save">Lopeta ja tallenna</string>
     <string name="finish_now">Lopeta nyt</string>
     <string name="finish_workout">Lopeta treeni</string>
@@ -103,6 +108,9 @@
     <string name="quick_checkin">Pikapunnitus</string>
     <string name="quick_start">Pika-aloitus</string>
     <string name="records">Ennätykset</string>
+    <string name="remove_set">Poista sarja</string>
+    <string name="remove_short">Poista</string>
+    <string name="removed">Poistettu</string>
     <string name="reps">Toistot</string>
     <string name="rest">Tauko</string>
     <string name="rest_day">Ei suunnitelmaa. Sinä päätät.</string>
@@ -112,7 +120,9 @@
     <string name="save">Tallenna</string>
     <string name="save_and_start">Tallenna ja aloita treeni</string>
     <string name="saved">Tallennettu</string>
+    <string name="set_menu">Sarjavalikko</string>
     <string name="set_of">Sarja %1$d / %2$d</string>
+    <string name="set_of_tags">Sarja %1$d / %2$d, %3$s</string>
     <string name="sets">Sarjat</string>
     <string name="sets_of">%1$d / %2$d sarjaa</string>
     <string name="skip">Ohita</string>
@@ -129,7 +139,9 @@
     <string name="tap_to_change">Muuta napauttamalla.</string>
     <string name="tile_desc">Putkesi ja päivän suunnitelma.</string>
     <string name="time">Aika</string>
+    <string name="to_failure">Tehty uupumukseen</string>
     <string name="today">Tänään</string>
+    <string name="undo">Kumoa</string>
     <string name="up_next">Seuraavaksi</string>
     <string name="up_next_set">%1$s, sarja %2$d/%3$d</string>
     <string name="volume">Volyymi</string>
