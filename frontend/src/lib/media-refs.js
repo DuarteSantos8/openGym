@@ -280,6 +280,13 @@ function plausibleHost(host) {
 // "Open link". Only the wording changes — nothing is fetched or embedded either way.
 const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'vimeo.com', 'tiktok.com', 'instagram.com']
 
+/** Opens a link after a tap: sanitised again here, since plan files and backups can bring any
+ *  string in, and in a new browsing context with no opener and no Referer. */
+export function openExternal(url) {
+  const u = cleanUrl(url)
+  if (u) window.open(u, '_blank', 'noopener,noreferrer')
+}
+
 /** 'video' for a link to a video site, 'link' for anything else, null for no usable link. */
 export function linkKind(url) {
   const u = cleanUrl(url)

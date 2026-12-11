@@ -1,7 +1,13 @@
+// @vitest-environment happy-dom
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { createRoot } from 'react-dom/client'
+import { act } from 'react'
 import NoteText from './NoteText.jsx'
+import { openExternal } from '../lib/media-refs.js'
+
+vi.mock('../lib/media-refs.js', () => ({ openExternal: vi.fn() }))
 
 const html = (el) => renderToStaticMarkup(el)
 
@@ -24,5 +30,36 @@ describe('NoteText', () => {
   it('inline renders nothing for blank text', () => {
     expect(html(<NoteText inline text={'  \n \t'} />)).toBe('')
     expect(html(<NoteText inline text="" />)).toBe('')
+  })
+
+  describe('links', () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    const T = 'see [form](https://x.y) now'
+    it('block: an anchor', () =>
+      expect(html(<NoteText text={T} />)).toBe('see <a class="note-a" href="https://x.y" target="_blank" rel="noopener noreferrer">form</a> now'))
+    it('inline and links={false}: plain text', () => {
+      expect(html(<NoteText inline text={T} />)).toBe('see form now')
+      expect(html(<NoteText links={false} text={T} />)).toBe('see form now')
+    })
+    it('never an anchor for javascript:', () => {
+      const bad = '[x](javascript:alert(1))'
+      expect(html(<NoteText text={bad} />)).not.toContain('<a')
+      expect(html(<NoteText inline text={bad} />)).not.toContain('<a')
+    })
+    it('a click opens it once, is prevented and does not bubble', () => {
+      const outer = document.createElement('div')
+      const host = document.createElement('div')
+      outer.appendChild(host)
+      document.body.appendChild(outer)
+      const parent = vi.fn()
+      outer.addEventListener('click', parent)
+      act(() => createRoot(host).render(<NoteText text={T} />))
+      const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+      host.querySelector('a').dispatchEvent(ev)
+      expect(openExternal).toHaveBeenCalledTimes(1)
+      expect(openExternal).toHaveBeenCalledWith('https://x.y')
+      expect(ev.defaultPrevented).toBe(true)
+      expect(parent).not.toHaveBeenCalled()
+    })
   })
 })

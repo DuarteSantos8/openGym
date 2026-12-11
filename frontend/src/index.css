@@ -1154,7 +1154,8 @@ body.chips-dragging *{cursor:inherit}
 }
 .note-b{font-weight:600;color:var(--label)}
 /* A tinted pin (yellow carries an inline style, so match that; no class in the JSX) keeps its colour in bold. */
-.exnote[style*="--yellow"] .note-b,.exnote.gym-pin .note-b{color:inherit}
+.exnote[style*="--yellow"] .note-b,.exnote.gym-pin .note-b,.exnote[style*="--yellow"] .note-a,.exnote.gym-pin .note-a{color:inherit}
+.note-a{color:var(--acc-ink);text-decoration:underline;text-decoration-thickness:.5px;text-underline-offset:2px;overflow-wrap:anywhere}
 .note-ul{margin:2px 0;padding-inline-start:1.25em;list-style:disc}
 .note-ul li::marker{color:var(--label-3)}
 
