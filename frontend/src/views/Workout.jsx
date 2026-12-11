@@ -4,6 +4,7 @@ import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import NoteText from '../components/NoteText.jsx'
+import { plainNote } from '../../../api/coach/core/note-format.js'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -641,7 +642,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     titleClass: exerciseNameClass(ex),
     sections: [
       { items: [
-        { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), sub: entry.note || undefined, onClick: () => exerciseNoteSheet(entryIdx) },
+        { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), sub: entry.note ? <NoteText inline text={entry.note} /> : undefined, onClick: () => exerciseNoteSheet(entryIdx) },
         onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
         // The slot's planned backups (#649), one tap each: the machine is taken, the plan says what next.
         ...(onSwapBackup ? backups.map(b => ({ icon: 'swap', label: t('Swap to {0}', exerciseNameText(b)), sub: entry.target?.subCfg?.[b.id] ? t('Planned backup, with its own plan') : t('Planned backup, same sets and reps'), onClick: () => onSwapBackup(b.id), disabled: busy })) : []),
@@ -782,7 +783,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             ? { icon: 'play', label: t('Watch your video'), sub: video.dur != null ? fmtClip(video.dur) : undefined, onClick: () => setVideoAt(spanStart) }
             : { icon: 'camera', label: t('Film this set'), sub: t('Check your form later'), onClick: () => filmSet(i) },
           // A word about this one set (lib/set-notes.js), kept with the workout.
-          { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere || t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) },
+          { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere ? <NoteText inline text={noteHere} /> : t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) },
           // A colour of your own for this set (lib/set-tags.js): up here once the set has one, under
           // More until then, so the menu stays as it was for everyone who never uses it.
           tagHere && tagItem,
@@ -1117,9 +1118,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
           {!pairTail && recordLine(i)}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
-          {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + setNoteOf(s)}
+          {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + plainNote(setNoteOf(s))}
             onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>
-            <Icon name="note" /><span>{setNoteOf(s)}</span>
+            <Icon name="note" /><span><NoteText inline text={setNoteOf(s)} /></span>
           </button>}
           {/* The set's own form video: a badge, and the player right under the row on a tap. */}
           {!pairTail && setVideoOf(s) && <>
@@ -3093,7 +3094,7 @@ function ActiveWorkout() {
         <Icon name="note" className="wk-end-i" />
         <span className="lrow-m">
           <span className="lrow-t">{A.note ? t('Edit session note') : t('Add session note')}</span>
-          {A.note && <span className="lrow-s wk-end-note">{A.note}</span>}
+          {A.note && <span className="lrow-s wk-end-note"><NoteText inline text={A.note} /></span>}
         </span>
         <Icon name="chevronRight" className="lrow-c" />
       </button>

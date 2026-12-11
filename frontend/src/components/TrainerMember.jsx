@@ -112,7 +112,7 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {w.entries.map((e, i) => { const b = bestSet(e); return <div key={i} className="tr-line">
         <span className="tr-line-t">{exName(e.id, d.customEx)}{w.prs?.includes(String(e.id)) && <Icon name="trophy" className="tr-pr" />}</span>
         <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{t('{0} sets', e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
-        {e.note && <span className="tr-note">{e.note}</span>}
+        {e.note && <span className="tr-note"><NoteText inline text={e.note} /></span>}
       </div> })}
       {w.note && <div className="tr-note"><NoteText text={w.note} /></div>}
     </div>}

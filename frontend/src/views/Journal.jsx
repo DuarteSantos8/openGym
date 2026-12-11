@@ -73,7 +73,7 @@ export function pinAtGym(n) {
   menuSheet({
     title: t('Pin at a gym'),
     subtitle: exId === ANY_EX ? t('Shows at the top of every workout there.') : t('Shows on {0} when you train there.', exName(exId)),
-    items: gyms.map(g => ({ icon: 'mapPin', label: gymLabel(g), sub: gymNoteText(S, g.id, exId) || undefined, on: activeGym(S)?.id === g.id ? true : undefined, onClick: () => pin(g) })),
+    items: gyms.map(g => ({ icon: 'mapPin', label: gymLabel(g), sub: gymNoteText(S, g.id, exId) ? <NoteText inline text={gymNoteText(S, g.id, exId)} /> : undefined, on: activeGym(S)?.id === g.id ? true : undefined, onClick: () => pin(g) })),
   })
 }
 
