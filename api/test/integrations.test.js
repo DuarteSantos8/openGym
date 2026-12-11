@@ -488,3 +488,9 @@ test('the webhook payload carries the session note as plain text, without marker
   const { workout } = eventData(ev, next);
   assert.equal(workout.note, 'left side\n- a');
 });
+
+test('the webhook payload writes a link as text and address', () => {
+  const next = { unit: 'kg', workouts: [W('n2', 60000, { note: 'see [form](https://youtu.be/x), then https://x.y/a.' })], bodyweight: [] };
+  const [ev] = detectEvents({ workouts: [], bodyweight: [] }, next, { now: NOW });
+  assert.equal(eventData(ev, next).workout.note, 'see form (https://youtu.be/x), then https://x.y/a.');
+});

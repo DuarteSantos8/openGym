@@ -109,6 +109,26 @@ test('parseNote: a link inside link text stays out', () => {
   deepEqual(parseNote('[**[a](https://q.r)**](https://z.w)'), [{ type: 'line', children: [{ type: 'a', href: 'https://q.r', children: ['**[a'] }, '**](https://z.w)'] }]);
 });
 
+test('parseNote: link scans stay bounded on hostile input', () => {
+  for (const s of ['*x[a]('.repeat(333), '_x[a]('.repeat(333), '*x[a](https://'.repeat(150)]) {
+    const t0 = performance.now();
+    parseNote(s);
+    const dt = performance.now() - t0;
+    ok(dt < 100, `${s.slice(0, 14)} x${s.length} took ${dt.toFixed(0)} ms`);
+  }
+});
+
+test('parseNote: a very long line is not parsed, and plainNote returns it unchanged', () => {
+  for (const s of ['*x[a]('.repeat(16000), 'a **b** '.repeat(12500), '- ' + '*x[a]('.repeat(16000)]) {
+    const t0 = performance.now();
+    const out = plainNote(s);
+    ok(performance.now() - t0 < 100);
+    equal(out, s);
+  }
+  deepEqual(parseNote('**b** ' + 'x'.repeat(4000)).length, 1);
+  equal(parseNote('**b** ' + 'x'.repeat(4000))[0].children.length, 1);
+});
+
 test('plainNote: links', () => {
   equal(plainNote('see [form video](https://youtu.be/xk3Qz), then https://x.y/a.'), 'see form video (https://youtu.be/xk3Qz), then https://x.y/a.');
   equal(plainNote('[https://x.y](https://x.y)'), 'https://x.y');

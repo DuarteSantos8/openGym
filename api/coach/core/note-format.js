@@ -48,13 +48,14 @@ function linkAt(s, i, m) {
   return { end, href, text };
 }
 
-// lean: worst case quadratic; fine while notes are capped at NOTE_MAX (2000). Rework if the cap is lifted.
-// Index of the closer for the opener at `i`, or -1. Link addresses are skipped whole.
-function findCloser(s, i, m, links) {
+// lean: each opener rescans its line (quadratic) and link lookups are memoised per position, so a line costs O(n^2);
+// parseNote skips lines over LONG_LINE. Rework if that cap is lifted.
+// Index of the closer for the opener at `i`, or -1. Link addresses are skipped whole; `link` is the memoised linkAt, or null.
+function findCloser(s, i, m, link) {
   const one = m.length === 1;
   for (let j = i + m.length; j + m.length <= s.length; j++) {
     if (!s.startsWith(m, j)) {
-      const l = links && (s[j] === '[' || s[j] === 'h' || s[j] === 'H') && linkAt(s, j, m);
+      const l = link && (s[j] === '[' || s[j] === 'h' || s[j] === 'H') && link(j, m);
       if (l) j = l.end - 1;
       continue;
     }
@@ -69,10 +70,16 @@ function findCloser(s, i, m, links) {
 // `links` is false inside a link's own text: no links in links.
 function inline(s, links = true) {
   const out = [];
+  const memo = new Map();
+  const link = links ? (j, m) => {
+    const k = j + (m || '') + '|';
+    if (!memo.has(k)) memo.set(k, linkAt(s, j, m));
+    return memo.get(k);
+  } : null;
   let buf = '';
   let i = 0;
   while (i < s.length) {
-    const l = links && (s[i] === '[' || s[i] === 'h' || s[i] === 'H') && linkAt(s, i);
+    const l = link && (s[i] === '[' || s[i] === 'h' || s[i] === 'H') && link(i);
     if (l) {
       if (buf) out.push(buf);
       buf = '';
@@ -84,7 +91,7 @@ function inline(s, links = true) {
     const next = m ? s[i + m.length] : undefined;
     const ok = m && next !== undefined && !WS.test(next)
       && (m.length === 2 || (next !== m && !WORD.test(s[i - 1] || '')));
-    let j = ok ? findCloser(s, i, m, links) : -1;
+    let j = ok ? findCloser(s, i, m, link) : -1;
     if (j >= 0 && !/[^*_~\s]/.test(s.slice(i + m.length, j))) j = -1; // a pair around only markers stays literal
     if (j < 0) { buf += s[i++]; continue; }
     if (buf) out.push(buf);
@@ -96,16 +103,20 @@ function inline(s, links = true) {
   return out;
 }
 
+// A line this long is left as plain text: bounds the parse time on the server and in the app.
+const LONG_LINE = 4000;
+const parseLine = l => (l.length > LONG_LINE ? [l] : inline(l));
+
 export function parseNote(text) {
   if (typeof text !== 'string' || !text) return [];
   const blocks = [];
   for (const l of text.split(/\r?\n/)) {
     if (/^[-*] \S/.test(l)) {
       const last = blocks[blocks.length - 1];
-      const item = inline(l.slice(2));
+      const item = parseLine(l.slice(2));
       if (last?.type === 'ul') last.items.push(item);
       else blocks.push({ type: 'ul', items: [item] });
-    } else blocks.push({ type: 'line', children: inline(l) });
+    } else blocks.push({ type: 'line', children: parseLine(l) });
   }
   return blocks;
 }
