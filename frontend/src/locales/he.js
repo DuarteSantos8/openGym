@@ -6304,4 +6304,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. היום מתמקדים בסטי עבודה נקיים.",
   "New best on {exercise}. Earned with patience.": "שיא חדש ב{exercise}. הושג בסבלנות.",
   "Solid session today. Rest well.": "אימון מוצק היום. תנוחו טוב.",
+  "Muted": "מושתק",
 }

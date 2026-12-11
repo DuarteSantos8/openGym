@@ -6426,4 +6426,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Avui centra't a fer bones sèries de treball.",
   "New best on {exercise}. Earned with patience.": "Nou millor registre a {exercise}. Guanyat amb paciència.",
   "Solid session today. Rest well.": "Bona sessió avui. Descansa bé.",
+  "Muted": "Silenciat",
 }

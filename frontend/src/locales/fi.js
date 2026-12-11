@@ -6304,4 +6304,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Keskity tänään tarkkoihin työsarjoihin.",
   "New best on {exercise}. Earned with patience.": "Uusi ennätys liikkeessä {exercise}. Ansaittu kärsivällisyydellä.",
   "Solid session today. Rest well.": "Vahva treeni tänään. Lepää hyvin.",
+  "Muted": "Mykistetty",
 }
