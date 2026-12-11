@@ -222,3 +222,38 @@ describe('triple progression in the plan around it', () => {
     expect(ex).toMatchObject({ prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 8 })
   })
 })
+
+describe('triple progression on unilateral rep aims', () => {
+  it('keeps unilateral rep aims even after an asymmetric set', () => {
+    const sideCfg = { ...cfg, reps: 24, repsMin: 16, side: true }
+    const r = { id: 'r', name: 'A', ex: [sideCfg] }
+    const st = {
+      unit: 'kg', exWeights: {}, routines: [r],
+      workouts: [{
+        d: '2026-03-01', routineId: 'r',
+        entries: [{
+          id: LIFT, rid: 'r', planned: plannedOf(sideCfg),
+          target: { ...sideCfg, sets: 3, reps: 16, rowReps: [16, 16, 16] },
+          sets: [17, 18, 18].map(reps => ({ w: 20, r: reps, done: true })),
+        }],
+      }],
+    }
+    const p = nextPrescription(st, sideCfg, r)
+    expect(p).toMatchObject({ kind: 'hold', reps: 18, rowReps: [18, 18, 18] })
+
+    const fourthCfg = { ...sideCfg, sets: 3, setsMax: 4 }
+    const st4 = {
+      unit: 'kg', exWeights: {}, routines: [r],
+      workouts: [{
+        d: '2026-03-02', routineId: 'r',
+        entries: [{
+          id: LIFT, rid: 'r', planned: plannedOf(fourthCfg),
+          target: { ...fourthCfg, sets: 4, reps: 16, rowReps: [24, 24, 24, 16] },
+          sets: [24, 24, 24, 17].map(reps => ({ w: 20, r: reps, done: true })),
+        }],
+      }],
+    }
+    const p4 = nextPrescription(st4, fourthCfg, r)
+    expect(p4).toMatchObject({ kind: 'hold', sets: 4, rowReps: [24, 24, 24, 18] })
+  })
+})
