@@ -8,6 +8,7 @@ import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { SPORTS, SPORT_LABEL, SPORT_ICON, SPORT_PRESETS, ACTIVITY_MIN_MAX, activitiesOf, withActivity, activityName } from '../lib/activities.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import NoteField from './NoteField.jsx'
 import NoteText from './NoteText.jsx'
 import { Button, Stepper } from './ui.jsx'
 
@@ -69,10 +70,10 @@ function ActivityLog({ id = null, day = null, close }) {
       <span>{t('Date')}</span>
       <DateField value={d} max={todayISO()} onChange={setD} label={t('Date')} />
     </label>
-    <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
-      placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
+    <NoteField ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
+      placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onSave={save} />
     <div style={{ height: 16 }} />
-    <Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
+    <Button variant="primary" className="note-sheet-save" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove')}</Button></>}
   </>
 }
