@@ -3320,7 +3320,7 @@ button.cal-wk:active{background:var(--press-fill)}
 /* Settings → Theme: the chip is the 44 px tap itself; a hairline keeps its edge on the card. */
 .skin-chip{width:44px;height:44px;box-shadow:inset 0 0 0 1px var(--sep)}
 .skin-chip::before{display:none}
-.skin-none{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--label-2)}
+.skin-none{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--label-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--label) 45%,transparent)}
 /* Settings → App icon: the previews in the shape of a home-screen icon, the chosen one ringed like a swatch. */
 .app-icons{flex-basis:100%;padding-inline-start:41px;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:12px}
 .app-icon{position:relative;aspect-ratio:1;max-width:60px;border-radius:23%;padding:0;transition:transform var(--fast)}

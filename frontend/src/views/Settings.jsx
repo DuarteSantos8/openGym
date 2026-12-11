@@ -1931,7 +1931,7 @@ function SkinChips({ S, update }) {
       onClick={() => pick(null)} aria-label={t('None')}><Icon name="xmark" /></button>
     {Object.entries(SKINS).map(([k, sk]) => (
       <button key={k} role="radio" aria-checked={on === k} className={'swatch skin-chip' + (on === k ? ' on' : '')}
-        style={{ background: stripes(sk.flag.dark) }} onClick={() => pick(k)} aria-label={t(sk.name)} />
+        style={{ background: stripes(sk.chip || sk.flag.dark) }} onClick={() => pick(k)} aria-label={t(sk.name)} />
     ))}
   </div>
 }

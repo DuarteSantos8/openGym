@@ -7,6 +7,7 @@ export type Skin = {
   alpha: { dark: number; light: number } // glow strength
   series: { dark: string[]; light: string[] } // week-dot colours, readable on a card
   accent: string
+  chip?: string[] // the Settings chip, where the glow's stripes are not the flag's own
 }
 
 // Source of the --label-2 / --label-dim values under :root[data-skin] in index.css; keep the two together.
@@ -37,6 +38,7 @@ export const SKINS: Record<string, Skin> = {
     flag: { dark: ['#e31b23', '#4a4a4e', '#00a651'], light: ['#e31b23', '#e31b23', 'rgba(0,0,0,.6)', '#00a651', '#00a651'] },
     alpha: { dark: 0.42, light: 0.38 },
     series: { dark: ['#e31b23', '#00a651'], light: ['#e31b23', '#008f44'] },
+    chip: ['#e31b23', '#000000', '#00a651'],
     accent: '#30d158',
   },
 }
