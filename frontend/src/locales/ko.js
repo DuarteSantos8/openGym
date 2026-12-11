@@ -6157,4 +6157,8 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  "More sections": "더 많은 섹션",
+  "Choose routine": "루틴 선택",
+  "{0}, show all tabs": "{0}, 모든 탭 보기",
+  "Resume workout, {0} elapsed": "운동 이어가기, {0} 경과",
 }

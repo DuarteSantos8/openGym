@@ -6064,4 +6064,8 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "More sections": "עוד מדורים",
+  "Choose routine": "בחירת שגרה",
+  "{0}, show all tabs": "{0}, הצג את כל הלשוניות",
+  "Resume workout, {0} elapsed": "המשך אימון, חלפו {0}",
 }

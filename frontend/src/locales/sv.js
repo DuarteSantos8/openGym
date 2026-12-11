@@ -6204,4 +6204,8 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  "More sections": "Fler avsnitt",
+  "Choose routine": "Välj rutin",
+  "{0}, show all tabs": "{0}, visa alla flikar",
+  "Resume workout, {0} elapsed": "Fortsätt passet, {0} har gått",
 }

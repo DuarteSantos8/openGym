@@ -6122,4 +6122,8 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "More sections": "Bagian lainnya",
+  "Choose routine": "Pilih rutinitas",
+  "{0}, show all tabs": "{0}, tampilkan semua tab",
+  "Resume workout, {0} elapsed": "Lanjutkan latihan, {0} berlalu",
 };

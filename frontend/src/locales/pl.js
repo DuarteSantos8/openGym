@@ -6157,4 +6157,8 @@ export default {
   "Sets {0} to failure": "Serie {0} do upadku",
   "The formulas say {0}.": "Według wzorów: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden długi obrazek z każdą serią. Im większy trening, tym dłuższy obrazek.",
+  "More sections": "Więcej sekcji",
+  "Choose routine": "Wybierz rutynę",
+  "{0}, show all tabs": "{0}, pokaż wszystkie karty",
+  "Resume workout, {0} elapsed": "Wznów trening, upłynęło {0}",
 }

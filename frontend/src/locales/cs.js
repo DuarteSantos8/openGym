@@ -6123,4 +6123,8 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "More sections": "Další sekce",
+  "Choose routine": "Vybrat rutinu",
+  "{0}, show all tabs": "{0}, zobrazit všechny karty",
+  "Resume workout, {0} elapsed": "Pokračovat v tréninku, uplynulo {0}",
 }

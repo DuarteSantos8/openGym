@@ -6150,4 +6150,8 @@ export default {
   "Sets {0} to failure": "第 {0} 組做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一張長圖，列出每一組。訓練越多，圖越長。",
+  "More sections": "更多區段",
+  "Choose routine": "選擇課表",
+  "{0}, show all tabs": "{0}，顯示所有分頁",
+  "Resume workout, {0} elapsed": "繼續訓練，已進行 {0}",
 }

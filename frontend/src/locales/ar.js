@@ -6212,4 +6212,8 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  "More sections": "المزيد من الأقسام",
+  "Choose routine": "اختر روتينًا",
+  "{0}, show all tabs": "{0}، إظهار كل التبويبات",
+  "Resume workout, {0} elapsed": "استئناف التمرين، مرّ {0}",
 }
