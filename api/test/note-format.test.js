@@ -28,7 +28,7 @@ test('parseNote: lists and lines', () => {
 });
 
 test('parseNote: unmatched or ambiguous markers stay literal', () => {
-  for (const s of ['3*10', '5 x 5 * 2', '2*3*4', 'a_b_c', 'snake_case_name', '**', '****', '* ', '** open', 'close **', '** spaced **', '~', '*a', '[form](https://x.y)', 'https://x.y'])
+  for (const s of ['3*10', '5 x 5 * 2', '2*3*4', 'a_b_c', 'snake_case_name', '**', '****', '* ', '** open', 'close **', '** spaced **', '~', '*a'])
     deepEqual(parseNote(s), [line(s)], s);
   deepEqual(parseNote('*a\nb*'), [line('*a'), line('b*')]);
 });
@@ -71,4 +71,43 @@ const best = fn => Math.min(...[0, 1, 2].map(() => { const t0 = performance.now(
 
 test('parseNote is linear on hostile input', () => {
   ok(best(() => { parseNote('*'.repeat(2000)); parseNote('**a '.repeat(500)); }) < 250);
+});
+
+test('parseNote: links', () => {
+  const a = (href, ...children) => ({ type: 'a', href, children });
+  deepEqual(parseNote('see [form video](https://youtu.be/xk3Qz) now'), [{ type: 'line', children: ['see ', a('https://youtu.be/xk3Qz', 'form video'), ' now'] }]);
+  deepEqual(parseNote('[**big** cue](HTTPS://X.y/a)')[0].children, [a('https://X.y/a', { type: 'b', children: ['big'] }, ' cue')]);
+  deepEqual(parseNote('see https://x.y/a. ok')[0].children, ['see ', a('https://x.y/a', 'https://x.y/a'), '. ok']);
+  deepEqual(parseNote('(https://x.y)')[0].children, ['(', a('https://x.y', 'https://x.y'), ')']);
+  deepEqual(parseNote('https://x.y/a_(b)')[0].children, [a('https://x.y/a_(b)', 'https://x.y/a_(b)')]);
+  deepEqual(parseNote('https://x.y/a_b_c*d*e~~f~~')[0].children, [a('https://x.y/a_b_c*d*e~~f~~', 'https://x.y/a_b_c*d*e~~f~~')]);
+  deepEqual(parseNote('**[a](https://x.y)** and [b](http://z.w)')[0].children, [{ type: 'b', children: [a('https://x.y', 'a')] }, ' and ', a('http://z.w', 'b')]);
+  deepEqual(parseNote('- watch https://x.y'), [{ type: 'ul', items: [['watch ', a('https://x.y', 'https://x.y')]] }]);
+  for (const s of ['[x](javascript:alert(1))', '[x](data:text/html,x)', '[x](//x.y)', '[x](www.x.y)', '[x](https://a b)', '[](https://x.y)', '[x](https://)', 'javascript:alert(1)', 'www.x.y', 'https://', 'xhttps://x.y', '[a]'])
+    deepEqual(parseNote(s), [{ type: 'line', children: [s] }]);
+});
+
+test('parseNote: a ( right after ] starts no bare address; closing markers after one', () => {
+  const a = (href, ...children) => ({ type: 'a', href, children });
+  const L = (...children) => [{ type: 'line', children }];
+  deepEqual(parseNote('[a] (https://x.y)'), L('[a] (', a('https://x.y', 'https://x.y'), ')'));
+  deepEqual(parseNote('**see https://x.y**'), L(n('b', 'see ', a('https://x.y', 'https://x.y'))));
+  deepEqual(parseNote('*see https://x.y*'), L(n('i', 'see ', a('https://x.y', 'https://x.y'))));
+  deepEqual(parseNote('~~old https://x.y~~'), L(n('s', 'old ', a('https://x.y', 'https://x.y'))));
+  deepEqual(parseNote('see https://x.y/a_'), L('see ', a('https://x.y/a_', 'https://x.y/a_')));
+  deepEqual(parseNote('see https://x.y/a**'), L('see ', a('https://x.y/a**', 'https://x.y/a**')));
+  deepEqual(parseNote('**https://x.y**'), L(n('b', a('https://x.y', 'https://x.y'))));
+});
+
+test('plainNote: links', () => {
+  equal(plainNote('see [form video](https://youtu.be/xk3Qz), then https://x.y/a.'), 'see form video (https://youtu.be/xk3Qz), then https://x.y/a.');
+  equal(plainNote('[https://x.y](https://x.y)'), 'https://x.y');
+  equal(plainNote('HTTPS://x.y'), 'HTTPS://x.y');
+});
+
+test('parseNote: links are linear on hostile input', () => {
+  const t0 = performance.now();
+  parseNote('[a]('.repeat(500));
+  parseNote('https://x.y/'.repeat(160));
+  ok(performance.now() - t0 < 100);
 });
