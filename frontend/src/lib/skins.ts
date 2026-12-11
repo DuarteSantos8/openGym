@@ -9,6 +9,7 @@ export type Skin = {
   accent: string
 }
 
+// Source of the --label-2 / --label-dim values under :root[data-skin] in index.css; keep the two together.
 // Secondary text under a skin: the default --label-2 has no room left over a glow at the tested strengths.
 export const SKIN_LABEL2 = { dark: 'rgba(235,235,245,.86)', light: 'rgba(60,60,67,.92)' }
 
@@ -59,4 +60,15 @@ export function skinVars(key: string, mode: 'dark' | 'light'): Record<string, st
   const v: Record<string, string> = { '--flag-stops': s.flag[mode].join(','), '--glow-a': String(s.alpha[mode]) }
   for (let i = 0; i < 7; i++) v[`--series-${i + 1}`] = series[i % series.length] ?? ''
   return v
+}
+
+/** Draws a skin on an element (the page root): data-skin plus the inline properties, or clears every one it can set. */
+export function applySkin(el: HTMLElement, key: string | null, mode: 'dark' | 'light'): void {
+  const vars = key ? skinVars(key, mode) : {}
+  for (const name of Object.keys(skinVars('pride', 'dark'))) {
+    if (name in vars) el.style.setProperty(name, vars[name] ?? '')
+    else el.style.removeProperty(name)
+  }
+  if (key && Object.keys(vars).length) el.dataset.skin = key
+  else delete el.dataset.skin
 }

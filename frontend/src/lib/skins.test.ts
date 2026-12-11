@@ -1,7 +1,8 @@
+// @vitest-environment happy-dom
 import { describe, expect, test } from 'vitest'
-import { contrast, mix } from './accent.js'
+import { accentValue, contrast, mix } from './accent.js'
 import { mergeStates } from './sync-merge.ts'
-import { SKIN_LABEL2, SKINS, skinAccent, skinKey, skinVars } from './skins.ts'
+import { SKIN_LABEL2, SKINS, applySkin, skinAccent, skinKey, skinVars } from './skins.ts'
 
 // Page, text and card fills as index.css and the spec's "How it looks" draw them.
 const MODES = {
@@ -83,4 +84,18 @@ test('skinVars gives a gradient, an alpha and seven series colours', () => {
   expect(v['--glow-a']).toBe('0.42')
   expect(Object.keys(v).filter(k => k.startsWith('--series-'))).toHaveLength(7)
   expect(v['--series-3']).toBe(v['--series-1']) // two colours repeat
+})
+
+test('applySkin sets and fully clears', () => {
+  const el = document.createElement('div')
+  applySkin(el, 'pride', 'dark')
+  expect(el.dataset.skin).toBe('pride')
+  expect(el.style.getPropertyValue('--series-7')).not.toBe('')
+  applySkin(el, null, 'dark')
+  expect(el.dataset.skin).toBeUndefined()
+  expect(el.getAttribute('style') || '').not.toMatch(/--(flag-stops|glow-a|series-)/)
+})
+
+test('accentValue does not know about skins', () => {
+  expect(accentValue({ accent: 'sky', skin: 'pride' })).toBe('sky')
 })
