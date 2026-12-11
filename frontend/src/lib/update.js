@@ -9,7 +9,7 @@
 // github.com's download redirect has no CORS headers for a WebView fetch anyway), checked
 // against its SHA-256 by the native Install plugin and handed to the system installer.
 
-import { logRequest } from './net-log.js'
+import { finishRequest, logRequest } from './net-log.js'
 import { MOBILE } from './mobile.js'
 import { APK_VARIANTS, APK_VARIANT } from './apk-variant.js'
 
@@ -98,7 +98,7 @@ export { APK_VARIANTS, APK_VARIANT }
 const tagged = (name, tag) => new RegExp(`(^|[-_.])${tag}([-_.]|$)`, 'i').test(name)
 /** Which kind an APK file name is: 'hd', 'plus' or 'standard'. */
 export const apkKind = name => tagged(name, 'hd') ? 'hd' : tagged(name, 'plus') ? 'plus' : 'standard'
-// APKs no phone updates to: the Wear OS watch app (same applicationId, higher versionCode, so it
+// APKs no phone updates to: the Wear OS watch app (same applicationId; up to 1.4.6 a higher versionCode, so it
 // would replace the phone app, #1359), openGym Offline and the F-Droid build. Their names read as
 // Standard otherwise, and only the order GitHub lists them in kept the phone off them.
 const NOT_A_PHONE_UPDATE = /(^|[-_.])(offline|fdroid|wear|wearos)([-_.]|$)/i
@@ -155,8 +155,14 @@ async function downloadText(url, headers) {
   if (!url) return null
   if (MOBILE) {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    logRequest(url, { via: 'native' })
-    await Filesystem.downloadFile({ url, path: 'opengym-update.apk.sha256', directory: Directory.Cache, ...(headers && { headers }) })
+    const reqId = logRequest(url, { via: 'native', track: true })
+    try {
+      await Filesystem.downloadFile({ url, path: 'opengym-update.apk.sha256', directory: Directory.Cache, ...(headers && { headers }) })
+      finishRequest(reqId, { ok: true })
+    } catch (e) {
+      finishRequest(reqId, { ok: false, error: e?.message || 'failed' })
+      throw e
+    }
     return (await Filesystem.readFile({ path: 'opengym-update.apk.sha256', directory: Directory.Cache, encoding: Encoding.UTF8 })).data
   }
   const res = await (headers ? fetch(url, { headers }) : fetch(url))
@@ -235,9 +241,13 @@ export async function downloadAndInstall(url, expectedHash, onProgress = null, a
     const listener = onProgress
       ? await Filesystem.addListener('progress', p => onProgress(p.bytes, p.contentLength))
       : null
+    const reqId = logRequest(from, { via: 'native', track: true })
     try {
-      logRequest(from, { via: 'native' })
       await Filesystem.downloadFile({ url: from, path: UPDATE_FILE, directory: Directory.Cache, progress: !!onProgress, ...(headers && { headers }) })
+      finishRequest(reqId, { ok: true })
+    } catch (e) {
+      finishRequest(reqId, { ok: false, error: e?.message || 'failed' })
+      throw e
     } finally {
       await listener?.remove()
     }

@@ -11,23 +11,26 @@
 import { cleanCircuit } from './circuit.js'
 import { normalizeTempo } from './tempo.js'
 import { warmupModeOf, ownRowsOf } from './warmup-ramp.js'
-import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.js'
+import { routineNoteOf } from './routine-note.ts'
+import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.ts'
 import { cleanBackups } from './routine-backups.js'
 import { cleanUrl } from './media-refs.js'
-import { modeOf, exLine, MAX_PLANNED_WARMUPS } from './history.js'
+import { modeOf, exLine, MAX_PLANNED_WARMUPS } from './history.ts'
 import { deriveSessionName } from './session-merge.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight } from './pyramid.js'
-import { isBackoff } from './backoff.js'
-import { dbLoadOf } from './dumbbells.js'
-import { MAX_TRIPLE_SETS } from './progression.js'
-import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.js'
-import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
+import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
+import { tmIn, tmParams } from './training-max.ts'
+import { failureSetsOf } from './failure-selection.ts'
+import { dbLoadOf } from './dumbbells.ts'
+import { MAX_TRIPLE_SETS } from './progression.ts'
+import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
+import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
 import { exUnitPin, withExUnit, viewTarget, exUnitOf } from './ex-unit.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, hasIncline, clampLevel, hasLevel } from './incline.js'
-import { MUSCLES, MUSCLE_MODEL, inMuscleOrder } from './muscles.js'
-import { SG_NAME_MAX } from './superset-meta.js'
+import { MUSCLES, MUSCLE_MODEL, inMuscleOrder } from './muscles.ts'
+import { SG_NAME_MAX, cleanSgGap } from './superset-meta.js'
 import { esc, printShell, printDocument, probeMarks } from './print-doc.js'
 import { MEDIA_CREDIT, isPrintPicture, loadPrintPictures } from './print-pictures.js'
 import { normalizeAliases } from './exercise-aliases.js'
@@ -64,7 +67,44 @@ function convertedExercise(e, sourceUnit, destinationUnit) {
   // A timed increment is seconds, not a load. Rep-mode increments are load overrides.
   if (modeOf(out) === 'reps' && out.inc > 0) out.inc = convertStep(out.inc, sourceUnit, destinationUnit, 2)
   if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map(w => (w > 0 ? convertWeight(w, sourceUnit, destinationUnit) : w))
+  // A training max and its cycle step are loads too; the TM's unit goes along (cleanTmFields).
+  if (out.tm > 0) {
+    out.tm = convertWeight(out.tm, sourceUnit, destinationUnit)
+    out.tmU = destinationUnit
+  }
+  if (out.tmInc > 0) out.tmInc = convertStep(out.tmInc, sourceUnit, destinationUnit, 2)
   return out
+}
+
+// The training-max rules' numbers (lib/training-max.ts) and the % back-off (lib/backoff.js), cleaned
+// the same way out and in: only valid values, rep work only. A TM is written in the file's `unit`,
+// with `tmU` saying so, whatever unit the slot kept it in.
+const roundTm = v => Math.round(v * 1000) / 1000
+function cleanTmFields(e, mode, unit) {
+  if (mode !== 'reps') return {}
+  const o = {}
+  const tm = tmIn(e.tm, e.tmU, unit)
+  if (tm > 0) { o.tm = roundTm(tm); o.tmU = unit }
+  const tmInc = Number(e.tmInc)
+  if (Number.isFinite(tmInc) && tmInc > 0) o.tmInc = (e.tmU === 'kg' || e.tmU === 'lb') && e.tmU !== unit ? convertStep(tmInc, e.tmU, unit, 2) : tmInc
+  const params = tmParams(e)
+  for (const key of ['accPct', 'intSets', 'intReps', 'intPct', 'intWins']) if (e[key] != null && Number(e[key]) === params[key]) o[key] = params[key]
+  const pct = backoffPctOf({ ...e, mode })
+  if (pct) {
+    o.backoffPct = pct
+    const reps = backoffRepsOf({ ...e, mode })
+    if (reps) o.backoffReps = reps
+  }
+  return o
+}
+// The sets planned to failure beyond "last" (lib/failure-selection.ts), never on cardio. A stray
+// 'last' in the list field becomes the flag every version reads.
+function cleanFailureSets(e, mode) {
+  if (mode === 'cardio' || e.failureSets == null) return {}
+  const sel = failureSetsOf({ failureSets: e.failureSets })
+  if (sel === 'last') return { lastToFailure: true }
+  if (sel === 'all') return { failureSets: 'all' }
+  return sel.length ? { failureSets: sel } : {}
 }
 
 function convertedBundle(bundle, destinationUnit) {
@@ -81,7 +121,7 @@ function convertedBundle(bundle, destinationUnit) {
 }
 
 // Keep only the meaningful config fields, so the file stays small and readable.
-function cleanEx(e) {
+function cleanEx(e, unit) {
   const o = { id: e.id, sets: e.sets }
   const mode = modeOf(e)
   if (mode === 'cardio') {
@@ -129,6 +169,8 @@ function cleanEx(e) {
   if (isBackoff(e)) o.backoff = true
   // "Last set to failure" is how the exercise is prescribed too; only when on, never on cardio.
   if (e.lastToFailure === true && mode !== 'cardio') o.lastToFailure = true
+  // All sets or the ones picked, and the training-max and % back-off numbers.
+  Object.assign(o, cleanFailureSets(e, mode), cleanTmFields(e, mode, unit))
   // Epley deload factor is a per-occurrence progression setting. Omit the default so older
   // exports remain compact and importing them preserves the default 90% behaviour.
   if (e.deloadFactor != null && Number(e.deloadFactor) !== 0.9) o.deloadFactor = e.deloadFactor
@@ -146,6 +188,8 @@ function cleanEx(e) {
   // timer in charge. parsePlan and mergePlan carry it through by spread.
   if (e.restSec > 0) o.restSec = e.restSec
   else if (e.restOff === true) o.restOff = true   // "No timer" for this exercise
+  // The break into the next exercise is separate from the rest between sets.
+  Object.assign(o, cleanNextRest(e))
   if (e.warmupRestSec > 0) o.warmupRestSec = e.warmupRestSec   // the ramp's own rest travels with the work rest
   // The warm-ups' "no timer" and the break between sides travel the same way, only when set.
   // Planned substitutes (lib/routine-backups.js): the catalogue's only, since the other end may
@@ -162,6 +206,9 @@ function cleanEx(e) {
     const name = cleanSgName(e.sgName), rest = cleanRestSec(e.sgRest)
     if (name) o.sgName = name
     if (rest) o.sgRest = rest
+    // The short rest between its members (#1656) is how the superset is done too.
+    const gap = cleanSgGap(e.sgGap)
+    if (gap) o.sgGap = gap
     // A circuit, AMRAP, EMOM or intervals (lib/circuit.js) is how the group is done, so it travels too.
     const circuit = cleanCircuit(e.sgCircuit)
     if (circuit) o.sgCircuit = circuit
@@ -204,6 +251,15 @@ function cleanRestSec(v) {
   return n > 0 ? n : 0
 }
 
+// Keep duration/Off precedence consistent with transitionRestFor. Only finite numeric
+// values travel; malformed imports must not become a timer override through coercion.
+function cleanNextRest(e) {
+  const value = e.nextRestSec
+  const n = typeof value === 'number' || typeof value === 'string' ? Number(value) : 0
+  const seconds = Number.isFinite(n) ? Math.round(n) : 0
+  return seconds > 0 ? { nextRestSec: seconds } : e.nextRestOff === true ? { nextRestOff: true } : {}
+}
+
 /** A superset name as setSupersetMeta writes it: a trimmed string of at most SG_NAME_MAX, or nothing. */
 function cleanSgName(v) {
   return typeof v === 'string' ? v.trim().slice(0, SG_NAME_MAX) : ''
@@ -230,6 +286,10 @@ function cleanIntensifier(x) {
 // The whole shoulder ('deltoids') still travels: an exercise nobody split into heads yet (#638).
 const CUSTOM_MUSCLES = new Set([...MUSCLES, 'deltoids', 'cardiovascular system'])
 const muscleList = v => inMuscleOrder([...new Set((Array.isArray(v) ? v : []).filter(m => CUSTOM_MUSCLES.has(m)))])
+
+// Equipment uses stored identifiers, not translated labels. Legacy missing/empty
+// equipment and the importers' 'custom' marker mean unspecified, not a conflict.
+const customEquipment = c => typeof c.eq === 'string' && c.eq !== 'custom' ? c.eq : ''
 
 /** A custom exercise with its own metadata — equipment, muscles, description — in the shape
  *  CustomExForm writes, minus the recipient-side `custom`/`sm` fields mergePlan adds. The bundle
@@ -271,7 +331,8 @@ export function buildPlanBundle(S, name) {
     id: r.id, name: r.name, emoji: r.emoji,
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
-    ex: (r.ex || []).map(cleanEx)
+    ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
+    ex: (r.ex || []).map(e => cleanEx(e, unit))
   }))
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
@@ -349,15 +410,18 @@ export function parsePlan(raw, destinationUnit = 'kg') {
       // Superset meta only means something on a member of a superset; on a lone exercise it is dropped.
       const sgName = e.sg ? cleanSgName(e.sgName) : ''
       const sgRest = e.sg ? cleanRestSec(e.sgRest) : 0
+      const sgGap = e.sg ? cleanSgGap(e.sgGap) : 0
       const sgCircuit = e.sg ? cleanCircuit(e.sgCircuit) : null
       const pyramid = normalizePyramid(e.pyramid)
       const pyramidRest = pyramid.length ? normalizePyramidRest(e.pyramidRest, pyramid.length) : []
       const pyramidWeight = pyramid.length ? normalizePyramidWeight(e.pyramidWeight, pyramid.length) : []
       const warmChoice = cleanWarmupChoice(e)
       const inc = Number(e.inc)   // a string step passed "> 0" and then reached the weight sums as one
-      const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, inc: _inc, ...passthrough } = e
+      const engine = { ...cleanFailureSets(e, modeOf(e)), ...cleanTmFields(e, modeOf(e), sourceUnit || destination) }
+      const { tm: _tm, tmU: _tmU, tmInc: _tmInc, accPct: _accPct, intSets: _intSets, intReps: _intReps, intPct: _intPct, intWins: _intWins, backoffPct: _backoffPct, backoffReps: _backoffReps, failureSets: _failureSets, ...e2 } = e
+      const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, nextRestSec: _nextRestSec, nextRestOff: _nextRestOff, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgGap: _sgGap, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, inc: _inc, ...passthrough } = e2
       if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
-      return convertedExercise({ ...passthrough, ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}) }, sourceUnit || destination, destination)
+      return convertedExercise({ ...passthrough, ...engine, ...cleanNextRest(e), ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgGap ? { sgGap } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}) }, sourceUnit || destination, destination)
     })
   }))
   // Exercise units (#657): only kg or lb, and only for exercises the plan still holds.
@@ -388,7 +452,7 @@ export function parsePlan(raw, destinationUnit = 'kg') {
 
 /**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
- *  - customs: reuse one you already have with the same name + body part, else add it fresh
+ *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
  *  - routines: always added as NEW routines (fresh ids) — never overwrites yours
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
@@ -400,7 +464,12 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   s.customEx = s.customEx || []
   const exIdMap = {}
   ;(source.customEx || []).forEach(c => {
-    const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    const candidates = s.customEx.filter(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    const equipment = customEquipment(c)
+    // Prefer exact equipment even when an unknown candidate appears earlier. Retain
+    // legacy reuse when one side is unspecified, without overwriting its definition.
+    const same = candidates.find(x => customEquipment(x) === equipment)
+      || (equipment ? candidates.find(x => !customEquipment(x)) : candidates[0])
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid
@@ -419,6 +488,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
+      ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })
   })
@@ -467,8 +537,23 @@ function schemeParts(e, unit, speedUnit) {
     return [sets > 1 ? `${sets} × ${body}` : body]
   }
   const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit)
-  const extras = [intensifierLine(e.intensifier), e.lastToFailure === true ? t('Last set to failure') : ''].filter(Boolean)
+  const extras = [intensifierLine(e.intensifier), backoffLine(e), failureLine(e)].filter(Boolean)
   return [line, ...extras]
+}
+// Top set, then % back-off (lib/backoff.js), named on paper: the rows otherwise read as straight sets.
+function backoffLine(e) {
+  const pct = backoffPctOf(e)
+  if (!pct) return ''
+  const reps = backoffRepsOf(e)
+  return reps ? t('Back-off sets at {0} % of the top set, {1} reps', pct, reps) : t('Back-off sets at {0} % of the top set', pct)
+}
+// The sets planned to failure (lib/failure-selection.ts).
+function failureLine(e) {
+  if (modeOf(e) === 'cardio') return ''
+  const sel = failureSetsOf(e)
+  if (sel === 'last') return t('Last set to failure')
+  if (sel === 'all') return t('All sets to failure')
+  return sel.length ? t('Sets {0} to failure', sel.join(', ')) : ''
 }
 // The extra lines keep their " · " in the text (hidden on paper), so copied text reads as one line.
 const schemeHTML = parts => parts.map((p, i) => i === 0
@@ -534,6 +619,9 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
 // The routine's heading (and, for the first routine, the section heading above it) travels inside
 // the first block, so it can never be stranded at the bottom of a page with its exercises overleaf.
 // The routine itself may run over a page: holding all of it together left whole pages blank.
+// The routine's own note (#1742), under its heading, as written.
+const noteHTML = r => (routineNoteOf(r) ? `<div class="r-note">${esc(routineNoteOf(r))}</div>` : '')
+
 function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '', m, key, state }) {
   let n = 0
   const list = units(r.ex)
@@ -544,11 +632,11 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
       : items
     const id = `${key}-${bi}`
     const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`) + noteHTML(r)
       : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!blocks.length) blocks.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!blocks.length) blocks.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}${noteHTML(r)}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
   return `<section class="routine">${blocks.join('')}</section>`
 }
 
@@ -569,6 +657,7 @@ const PLAN_CSS = `
   .r-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10pt; margin: 14pt 0 2pt; padding-bottom: 4pt; border-bottom: 1.5px solid var(--ink); }
   .r-head h2 { font-size: 13pt; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
   .r-count { font-size: 8pt; color: var(--muted); white-space: nowrap; }
+  .r-note { white-space: pre-wrap; font-size: 9pt; color: var(--muted); margin: 4pt 0 6pt; overflow-wrap: anywhere; }
 
   .ex { display: flex; align-items: flex-start; gap: 8pt; padding: 6pt 0; border-bottom: 1px solid var(--rule-soft); }
   .ex-num { flex: none; width: 14pt; height: 14pt; margin-top: 1pt; border-radius: 50%; background: var(--tint); color: var(--muted);
@@ -581,7 +670,7 @@ const PLAN_CSS = `
   .ex-en { color: var(--faint); font-size: 8pt; text-transform: capitalize; overflow-wrap: anywhere; }
   .ex-note { color: var(--ink-2); font-size: 8.5pt; margin-top: 2pt; font-style: italic; }
   .ex-s { flex: none; max-width: 46%; text-align: end; color: var(--ink-2); font-weight: 500; }
-  .ex-s .s-main { display: block; white-space: nowrap; }
+  .ex-s .s-main { display: block; white-space: normal; }
   .ex-s .s-x { display: block; font-size: 8pt; font-weight: 400; color: var(--muted); }
   .ex-s .sep { display: none; }
   .ticks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3pt; margin-top: 4pt; }
@@ -650,11 +739,11 @@ function routineGridHTML(r, unit, { bare = false, speedUnit, ticks = false, lead
   const html = blocks.map((body, bi) => {
     const id = `${key}-${bi}`
     const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`) + noteHTML(r)
       : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!html.length) html.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!html.length) html.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}${noteHTML(r)}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
   return `<section class="routine grid">${html.join('')}</section>`
 }
 

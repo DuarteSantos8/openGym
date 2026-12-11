@@ -11,14 +11,14 @@
 //
 // Only the subset the adapters use is implemented: method, headers, a JSON body, an abort
 // signal, and a response with ok/status/text()/json().
-import { logRequest } from './net-log.js'
+import { finishRequest, logRequest } from './net-log.js'
 
 export async function nativeFetch(url, init = {}) {
   let cap = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
-  logRequest(url, { method: init.method || 'GET', via: 'native' })
+  const reqId = logRequest(url, { method: init.method || 'GET', via: 'native', track: true })
 
   const headers = { ...(init.headers || {}) }
   let data = init.body
@@ -36,13 +36,21 @@ export async function nativeFetch(url, init = {}) {
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
     responseType: 'text', connectTimeout, readTimeout
   })
-  const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
+  let res
+  try {
+    res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
+  } catch (e) {
+    finishRequest(reqId, { ok: false, error: e?.name === 'AbortError' ? 'aborted' : (e?.message || 'failed') })
+    throw e
+  }
+  const ok = res.status >= 200 && res.status < 300
+  finishRequest(reqId, { status: res.status, ok })
   const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : JSON.stringify(res.data)
   // Headers and the final URL as well: lib/api.js tells a Cloudflare Access refusal by them (#1529).
   const hdrs = {}
   for (const [k, v] of Object.entries(res.headers || {})) hdrs[k.toLowerCase()] = String(v)
   return {
-    ok: res.status >= 200 && res.status < 300,
+    ok,
     status: res.status,
     url: res.url || url,
     headers: { get: k => (hdrs[String(k).toLowerCase()] ?? null) },

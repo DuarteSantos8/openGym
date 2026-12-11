@@ -1,7 +1,7 @@
 // Away from the gym (1.4.5): starter plans for no kit, dumbbells, bands and a hotel room.
 import { describe, expect, it } from 'vitest'
 import { AWAY_PLANS, buildStarterPlan, starterPlanOptions } from './starter.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { eqAvailable } from './equipment.js'
 
 const NEEDS = { 'home-bw': [], hotel: [], dumbbells: ['dumbbell'], bands: ['band'] }

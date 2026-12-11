@@ -1,5 +1,5 @@
-import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.js'
-import { dateLocale } from './i18n-core.js'
+import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
+import { dateLocale } from './i18n-core.ts'
 
 /**
  * Select the consumer-facing fatigue state for one numeric recovery value.

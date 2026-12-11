@@ -413,6 +413,11 @@ describe('the API asset link as a fallback on the phone', () => {
     })
     expect(await mod.fetchChecksum('https://github.com/d/a.apk.sha256', API + '2')).toBe(HEX)
     expect(m.downloadFile).toHaveBeenLastCalledWith(expect.objectContaining({ url: API + '2', headers: ACCEPT }))
+    const { netLog } = await import('./net-log.js')
+    expect(netLog().entries.map(e => ({ ok: e.ok, pending: e.pending, error: e.error }))).toEqual([
+      { ok: false, pending: false, error: 'HTTP 504' },
+      { ok: true, pending: false, error: null },
+    ])
   })
 
   it('checksum: an error page written to the file falls back to the API link', async () => {
@@ -437,6 +442,11 @@ describe('the API asset link as a fallback on the phone', () => {
     await mod.downloadAndInstall('https://github.com/d/a.apk', HEX, null, API + '1')
     expect(m.calls).toEqual(['install', 'download https://github.com/d/a.apk', 'download ' + API + '1', 'install'])
     expect(m.downloadFile).toHaveBeenLastCalledWith(expect.objectContaining({ url: API + '1', headers: ACCEPT, path: 'opengym-update.apk' }))
+    const { netLog } = await import('./net-log.js')
+    expect(netLog().entries.map(e => ({ ok: e.ok, pending: e.pending, error: e.error }))).toEqual([
+      { ok: false, pending: false, error: 'HTTP 504' },
+      { ok: true, pending: false, error: null },
+    ])
   })
 
   it('APK: a file the Install plugin refuses is downloaded once from the API link and installed again', async () => {

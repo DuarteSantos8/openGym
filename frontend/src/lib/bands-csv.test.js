@@ -30,4 +30,27 @@ describe('bands in the CSV', () => {
     expect(into.bands.map(b => b.name)).toEqual(['Red', 'Yellow'])
     expect(into.workouts[0].entries[0].sets[0].bands).toEqual(into.bands.map(b => b.id))
   })
+
+  it('keeps bands on rebuilt per-side rep sets across a round trip', () => {
+    const sided = {
+      unit: 'kg',
+      bands: BANDS,
+      workouts: [{
+        id: 'w2', d: '2026-11-02', start: 0, end: 0, name: 'Arms',
+        entries: [{
+          id: '0294',
+          target: { mode: 'reps', side: true },
+          sets: [{
+            done: true, w: 10, r: 20, bands: ['r', 'y'],
+            sides: { L: { w: 10, r: 10, done: true }, R: { w: 10, r: 10, done: true } },
+          }],
+        }],
+      }],
+    }
+    const back = parseWorkoutCSV(workoutsCSV(sided), { unit: 'kg', bands: BANDS })
+    expect(back.workouts[0].entries[0].sets).toHaveLength(1)
+    expect(back.workouts[0].entries[0].sets[0].bands).toEqual(['r', 'y'])
+    expect(back.workouts[0].entries[0].sets[0].sides.L).toMatchObject({ w: 10, r: 10, done: true })
+    expect(back.workouts[0].entries[0].sets[0].sides.R).toMatchObject({ w: 10, r: 10, done: true })
+  })
 })

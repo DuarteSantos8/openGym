@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, searchExercises } from './exercises.js'
+import { CATALOGUE, searchExercises } from './exercises.ts'
 import { brandHits, brandIndex, searchWithBrands } from './brand-search.js'
 
 const find = re => CATALOGUE.find(e => re.test(e.n))

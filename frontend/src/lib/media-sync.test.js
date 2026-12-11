@@ -6,7 +6,7 @@ import { sha256Hex } from './sha256.js'
 import { _resetMediaOwed, getMediaStatus } from './media-owed.js'
 import { jpeg, png } from './media-samples.test-util.js'
 import { installedApp, prefetchAllowed } from './media-prefetch.js'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 
 const MB = 1024 * 1024
 const hex = c => c.repeat(64)

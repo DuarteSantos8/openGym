@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { autoRungs, rungRows, warmupSource, warmupBlock, isCompoundEx, ownRowsFromSession, cleanOwnRow, ownRowsOf, withWarmupBlock, warmupAutoOf, rampOf } from './warmup-ramp.js'
 import { snapDown, rungWeight } from './warmup-snap.js'
-import { liveReramp, rerampWarmups } from './history.js'
+import { liveReramp, rerampWarmups } from './history.ts'
 import { buildPlannedEntry, buildSessionEntries, buildSessionEntry } from './session-start.js'
-import { isWarmupRow } from './workout-model.js'
-import { dropGrid } from './plates.js'
+import { isWarmupRow } from './workout-model.ts'
+import { dropGrid } from './plates.ts'
 
 const SQUAT = '0043', BENCH = '0025', CURL = '0294', RAISE = '0334', PULLUP = '0652', WPULL = '0841', LEGEXT = '0585', ASSISTED = '0017', LUNGE = '0336'
 const warm = rows => rows.filter(isWarmupRow)

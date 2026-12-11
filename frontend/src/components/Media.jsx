@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.js'
+import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf, mediaSourceOf } from '../lib/exercises.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
-import { exerciseNameText } from '../lib/format.js'
+import { exerciseNameText } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
 import { youtubeId, youtubeLinks } from '../lib/youtube.js'
@@ -24,7 +24,9 @@ function useOwnMedia(ex) {
 // An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its own
 // photo, GIF, video or link, from the local media store — and never through imgSrc/gifSrc, which
 // name files of the shipped dataset (a stray img/gif on a custom exercise, written by a fork, is
-// ignored). The split is by component, not by branch, so each side keeps its own hooks in order.
+// ignored). The one exception is a copy of a catalogue exercise with no picture of its own: it
+// names that exercise in `mediaFrom` and shows the shipped files of that exercise as they are
+// (lib/exercises.ts mediaSourceOf). The split is by component, not by branch, so each side keeps its own hooks in order.
 export default function Media(p) {
   const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
@@ -32,8 +34,11 @@ export default function Media(p) {
   const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
   // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
+  // A custom copy of a catalogue exercise (lib/exercise-copy.ts) shows that exercise's animation.
+  const borrowed = custom ? mediaSourceOf(p.ex) : null
   return <>
-    {custom ? <CustomMedia {...p} />
+    {borrowed ? <BuiltinMedia {...p} ex={borrowed} sayAs={p.sayAs || exerciseNameText(p.ex)} />
+      : custom ? <CustomMedia {...p} />
       : own && (own.show === 'own' || !p.ex?.gif)
         ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
         : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
@@ -225,7 +230,9 @@ export function autoplayClip(el) {
 export function Thumb(p) {
   const own = useOwnMedia(p.ex)
   if (own && own.show === 'own') return <CustomThumb ex={{ custom: true, media: own.m }} />
-  return isCustomEx(p.ex) ? <CustomThumb {...p} /> : <BuiltinThumb {...p} />
+  if (!isCustomEx(p.ex)) return <BuiltinThumb {...p} />
+  const borrowed = mediaSourceOf(p.ex)
+  return borrowed ? <BuiltinThumb {...p} ex={borrowed} /> : <CustomThumb {...p} />
 }
 function BuiltinThumb({ ex }) {
   const body = useStore(s => figureOf(s.S))
