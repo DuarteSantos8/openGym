@@ -334,7 +334,8 @@ export const PLAN_LINE_FROM = 'next'
 // other lift it is a row with no load. null when no row has a weight.
 const topWeightOf = (cfg, rows) => {
   const assisted = isAssisted(cfg)
-  const ws = (rows || []).filter(s => s && !isWarmupRow(s)).map(s => Number(s.w))
+  // (an empty weight is no weight, not 0: Number(null) is 0, a machine's "no help")
+  const ws = (rows || []).filter(s => s && !isWarmupRow(s) && s.w != null && s.w !== '').map(s => Number(s.w))
     .filter(w => Number.isFinite(w) && (assisted ? w >= 0 : w > 0))
   return ws.length ? (assisted ? Math.min(...ws) : Math.max(...ws)) : null
 }

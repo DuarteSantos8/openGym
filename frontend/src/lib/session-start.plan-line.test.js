@@ -179,6 +179,22 @@ describe('the line agrees with Start in the edge cases', () => {
     expect(line(st, 'A')).not.toMatch(/5 kg/)
   })
 
+  it('with "Your last session", a row left without a weight is not an assistance machine\'s "no help"', () => {
+    const ASSISTED = '0017'
+    const st = state([{ id: 'A', name: 'Back', ex: [{ id: ASSISTED, sets: 2, reps: 8, weight: 25, prog: 'off' }] }])
+    st.workouts.push({ id: 'w', d: '2026-09-01', start: 1, end: 2, routineIds: ['A'], entries: [
+      { id: ASSISTED, rid: 'A', target: { id: ASSISTED, sets: 2, reps: 8, weight: 25 }, sets: [{ w: 20, r: 8, done: true }, { w: null, r: 8, done: true }] }] })
+    const r = routineOf(st, 'A')
+    expect(planLineTarget(st, r.ex[0], r, 'last').weight).toBe(20)
+    // and what Start opens with from your last session: 20 and an empty row, so 20
+    st.startFrom = 'last'
+    expect(start(st, ['A'])[0].sets.map(s => s.w)).toEqual([20, null])
+    expect(planLineTarget(st, r.ex[0], r).weight).toBe(20)
+    // a real 0 (no help at all) still counts
+    st.workouts[0].entries[0].sets[1].w = 0
+    expect(planLineTarget(st, r.ex[0], r, 'last').weight).toBe(0)
+  })
+
   it('with "Your last session", reads a dumbbell lift in the meaning the slot uses', () => {
     const BENCH = '0289' // dumbbell bench press, two bells
     const st = state([{ id: 'A', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 20, dbLoad: 'each', prog: 'off' }] }])
