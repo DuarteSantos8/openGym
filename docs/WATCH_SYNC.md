@@ -214,6 +214,7 @@ While the phone's circuit player runs for the workout, its get ready and its res
 | `endsAt`, `total` | when the step ends (ms, phone clock) and its length (s); none for an open station without a cap |
 | `paused`, `left` | the phone paused the clock, `left` s standing |
 | `side` | `L` or `R` for a per-side hold |
+| `reps` | a reps station's target as the player has it now (its +/- included): what Done logs |
 
 The watch's own holds do not start by themselves meanwhile (`settings.autoHolds` is left out), and a
 `rest` event's Skip from a watch without the interval screen skips the circuit's get ready or rest.

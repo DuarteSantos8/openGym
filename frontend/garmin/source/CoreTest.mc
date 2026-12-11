@@ -1392,6 +1392,8 @@ module CoreTest {
     function readyPageForTheClocksGroup(logger as Test.Logger) as Boolean {
         var s = Core.emptyState();
         var sn = coreSnap2(Core.nowMs(), 1000l);
+        // (its warm-up done: a warm-up to do stays a set, intervalScreenFollowsTheRunAndItsStations)
+        sn["active"]["entries"][1]["sets"][0]["done"] = true;
         sn["active"]["clocks"] = [{ "at" => [1], "mode" => "intervals", "title" => "Intervals", "plan" => "0:15 on, 1:10 off x 5", "time" => "6:05 on the clock" }];
         Core.applySnapshot(s, sn);
         s["pos"] = 0;

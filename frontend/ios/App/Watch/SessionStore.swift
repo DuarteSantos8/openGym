@@ -676,9 +676,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             self.state = next
             // The phone's interval clock ended a work: the tap Done gives here. Its rest running out
             // taps by itself (the rest followed here, restOver), so the work's start needs none.
-            // (An EMOM minute finished early turns to rest on the same step: that counts too.)
-            if let was = before.workout?.circuit, let now = next.workout?.circuit,
-               was.k == "work", now.k == "rest", self.restHaptics { Haptics.done() }
+            // (CircuitStep.workEnded: on to its rest or the next work, an EMOM minute finished early,
+            // or the last interval as its time ran out; only within the same workout.)
+            if before.workout?.id == next.workout?.id, self.restHaptics,
+               CircuitStep.workEnded(was: before.workout?.circuit, now: next.workout?.circuit,
+                                     nowMs: SessionStore.nowMs(), off: self.off) { Haptics.done() }
             // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the
             // phone's own stop when its clock starts (it would log a set of another exercise later).
             if before.workout?.circuit == nil, next.workout?.circuit != nil,

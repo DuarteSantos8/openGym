@@ -177,6 +177,14 @@ describe('a circuit on the watches', () => {
     expect(act.pause).toHaveBeenCalledTimes(1)
   })
 
+  it('a reps station carries its target as the player has it now, for the watch to show what Done logs', () => {
+    const st = { idx: 0, id: 'a', mode: 'reps', reps: 10, w: 0, sec: 0, m: 0, base: 0 }
+    let run = startRun({ wid: 'w1', sg: 'x', unit: [0], cfg: { mode: 'amrap', cap: 600 }, stations: [st] }, T)
+    run = { ...tickRun(run, T + 10_000).run, adj: { 0: { reps: 12 } } }
+    const c = watchCircuit(run, null, T + 10_000)
+    expect(c).toMatchObject({ k: 'work', mode: 'amrap', reps: 12 })
+  })
+
   it('a Skip names its run, and the clock is brought up to now before it counts', () => {
     const S = saturday()
     let run = tickRun(runFor(S, T), T + 10_000).run

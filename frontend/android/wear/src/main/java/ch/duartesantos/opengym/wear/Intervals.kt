@@ -53,10 +53,22 @@ object Intervals {
     /** Whether exercise `ei` is the phone's clock's (it runs, or it would): never a hold of the watch's own. */
     fun onClock(w: ActiveWorkout?, ei: Int): Boolean = w?.clocks?.any { ei in it.at } == true
 
-    /** The work just ended and its rest began (a step on, from work to rest): the wrist hears it. */
-    fun workEnded(was: CircuitStep?, now: CircuitStep?): Boolean =
-        // (an EMOM minute finished early turns to rest on the same step: that counts too)
-        was != null && now != null && was.k == "work" && now.k == "rest"
+    /**
+     * A work just ended, for the wrist to hear: the clock moved on from it within the same run (to
+     * its rest, or straight to the next work), an EMOM minute finished early turned to rest on the
+     * same step, or the clock ended with it as its time ran out (the last interval). Not a stop
+     * part-way, another workout's clock, or the same step again. `at` and `off`: this watch's now
+     * and its clock minus the phone's.
+     */
+    fun workEnded(was: CircuitStep?, now: CircuitStep?, at: Long = 0, off: Long = 0): Boolean {
+        if (was?.k != "work") return false
+        if (now != null && (was.run == null || now.run == null || was.run == now.run)) {
+            return if (now.s == was.s) now.k == "rest" else now.s > was.s
+        }
+        if (was.paused == true) return false
+        val end = endsAt(was, off) ?: return false
+        return at >= end - 1_500
+    }
 
     /** Done on the interval screen: work the phone ends with Done, logged as done (an open station, an AMRAP's or EMOM's work under its clock). */
     fun offersDone(c: CircuitStep): Boolean = c.k == "work" && (c.endsAt == null || c.mode == "amrap" || c.mode == "emom")

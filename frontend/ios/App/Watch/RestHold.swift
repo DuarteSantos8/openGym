@@ -135,6 +135,13 @@ struct RestView: View {
         }
     }
 
+    /// A reps station's target: the phone's player's (`step.reps`), else the set's (an older phone).
+    private var shownReps: Double? {
+        if let r = step.reps { return r }
+        guard let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si) else { return nil }
+        return e.sets[si].r
+    }
+
     /// The time left, counting down; standing still while the phone has the rest paused.
     @ViewBuilder private var countdown: some View {
         if let paused = store.restPausedAt {
@@ -531,6 +538,13 @@ struct IntervalView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
+    /// A reps station's target: the phone's player's (`step.reps`), else the set's (an older phone).
+    private var shownReps: Double? {
+        if let r = step.reps { return r }
+        guard let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si) else { return nil }
+        return e.sets[si].r
+    }
+
     /// The time left, counting down; standing while the phone's clock is paused. An open station
     /// (reps, no clock) shows its reps instead, and Done ends it.
     @ViewBuilder private func countdown(end: Date?) -> some View {
@@ -542,8 +556,8 @@ struct IntervalView: View {
         } else if let end = end, !paused {
             Text(timerInterval: SafeNum.timerRange(min(Date(), end), end), countsDown: true)
                 .accessibilityLabel(word)
-        } else if let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si),
-                  let reps = e.sets[si].r, reps > 0 {
+        } else if let reps = shownReps, reps > 0 {
+            // (the phone's player's target, its +/- included: what Done logs)
             Text(verbatim: "× \(SafeNum.rounded(reps))")
         } else {
             Image(systemName: "figure.strengthtraining.traditional").accessibilityLabel(word)

@@ -78,7 +78,8 @@ fun IntervalView(step: CircuitStep) {
     // Done where the phone ends the work with it (Intervals.offersDone); an open station (reps, no
     // clock) shows its reps where the time would be.
     val open = Intervals.offersDone(step)
-    val reps = e?.sets?.getOrNull(WearStore.setIndex(step.i) ?: -1)?.r?.takeIf { it > 0 }
+    // (the target the phone's player has, its +/- included: what Done logs; an older phone's: the set's)
+    val reps = (step.reps ?: e?.sets?.getOrNull(WearStore.setIndex(step.i) ?: -1)?.r)?.takeIf { it > 0 }
     val big = when {
         left != null -> clock(kotlin.math.ceil(left).toLong())
         reps != null -> "× " + fmt(reps)

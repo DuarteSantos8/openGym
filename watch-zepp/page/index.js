@@ -112,8 +112,12 @@ function lockup (y, size = T.title) {
   add(widget.TEXT, { ...t1, x: tx + openW, w: gymW + u(8), text: 'Gym', color: C.brand })
 }
 
-// The ready page as drawn: its exercise and group (sync redraws it when the phone changes either).
-const readyKey = (ei, plan) => [ei, plan.title, plan.plan, plan.time].join('|')
+// The ready page as drawn: its workout, its exercise (a station swapped for another is another
+// exercise at the same place) and its group. Sync redraws it when the phone changes any of them.
+const readyKey = (w, ei, plan) => {
+  const e = (w && w.entries && w.entries[ei]) || {}
+  return [w && w.id, ei, e.id, e.name, plan.title, plan.plan, plan.time].join('|')
+}
 function tap (w, fn) { try { w.addEventListener(event.CLICK_UP, fn) } catch (e) { /* not tappable */ } }
 
 /* ---------- haptics ---------- */
@@ -211,7 +215,7 @@ Page(
         // clock must start the one shown.
         const [ei] = this.current()
         const plan = S.readyClock(s, ei)
-        if (!plan || this.shownReady !== readyKey(ei, plan)) this.go('set')
+        if (!plan || this.shownReady !== readyKey(s.workout, ei, plan)) this.go('set')
         return
       }
       if (this.state.screen === 'set' && s.workout && r === 'ok') {
@@ -646,7 +650,7 @@ Page(
     // away): what to do about it, in lime, until the phone would no longer take the tap.
     drawReady (e, plan, ei) {
       const s = this.store.state
-      this.shownReady = readyKey(ei, plan)
+      this.shownReady = readyKey(s.workout, ei, plan)
       const now = Date.now()
       const waiting = S.clockWaiting(this.state.clockAsked, now)
       const starting = S.clockStarting(this.state.clockAsked, now)

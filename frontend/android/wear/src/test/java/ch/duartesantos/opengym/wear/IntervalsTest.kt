@@ -83,6 +83,13 @@ class IntervalsTest {
         assertFalse(Intervals.workEnded(rest, rest.copy(s = 5, k = "work")))
         assertFalse("the same step again", Intervals.workEnded(work, work))
         assertTrue("an EMOM minute finished early: rest on the same step", Intervals.workEnded(work, work.copy(k = "rest")))
+        assertTrue("straight on to the next work", Intervals.workEnded(work, work.copy(s = 4, r = 3)))
+        assertFalse("a step back is no end", Intervals.workEnded(work, work.copy(s = 2)))
+        val timed = work.copy(run = 7L, endsAt = 100_000.0)
+        assertTrue("the last interval: the clock ends as its time runs out", Intervals.workEnded(timed, null, at = 100_200, off = 0))
+        assertFalse("stopped part-way", Intervals.workEnded(timed, null, at = 60_000, off = 0))
+        assertFalse("paused, then stopped", Intervals.workEnded(timed.copy(paused = true, left = 30.0), null, at = 100_200, off = 0))
+        assertFalse("another run on the same step number, stopped part-way", Intervals.workEnded(timed, timed.copy(run = 8L, k = "rest"), at = 60_000, off = 0))
         assertFalse(Intervals.workEnded(null, rest))
         assertFalse(Intervals.workEnded(work, null))
     }

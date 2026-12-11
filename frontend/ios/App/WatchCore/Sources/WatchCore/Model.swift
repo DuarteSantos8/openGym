@@ -147,6 +147,21 @@ struct CircuitStep: Codable, Equatable {
     var left: Double? = nil
     /// "L" or "R": a per-side hold's side.
     var side: String? = nil
+    /// A reps station's target as the phone's player has it now (its +/- included): what Done logs.
+    var reps: Double? = nil
+
+    /// A work just ended, for the wrist to hear: the clock moved on from it within the same run (to
+    /// its rest, or straight to the next work), an EMOM minute finished early turned to rest on the
+    /// same step, or the clock ended with it as its time ran out (the last interval). Not a stop
+    /// part-way or the same step again. `nowMs` is this watch's clock, `off` its clock minus the phone's.
+    static func workEnded(was: CircuitStep?, now: CircuitStep?, nowMs: Double, off: Double) -> Bool {
+        guard let was = was, was.k == "work" else { return false }
+        if let now = now, was.run == nil || now.run == nil || was.run == now.run {
+            return now.s == was.s ? now.k == "rest" : now.s > was.s
+        }
+        guard was.paused != true, let end = was.endsAt, end > 0 else { return false }
+        return nowMs >= end + off - 1_500
+    }
 
     /// The interval screen offers Done: work the phone ends with Done, logged as done (a station
     /// without a clock, an AMRAP's or an EMOM's work under its clock). Skip is there besides.

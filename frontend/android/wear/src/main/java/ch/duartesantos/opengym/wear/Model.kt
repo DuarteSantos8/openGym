@@ -132,6 +132,8 @@ data class CircuitStep(
     /** The phone paused its clock, `left` seconds standing. */
     val paused: Boolean? = null,
     val left: Double? = null,
+    /** A reps station's target as the phone's player has it now: what Done logs. */
+    val reps: Double? = null,
     /** "L" or "R": a per-side hold's side. */
     val side: String? = null,
 )

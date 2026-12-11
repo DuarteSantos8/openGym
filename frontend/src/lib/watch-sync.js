@@ -57,7 +57,7 @@ import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.js'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
-import { circuitClock, runStep, stepAt, nextWorkAfter, circuitOf, stationsOf, plannedLength, PREP_SEC } from './circuit.js'
+import { circuitClock, runStep, stepAt, nextWorkAfter, circuitOf, stationsOf, plannedLength, PREP_SEC, stationNow } from './circuit.js'
 import { modeName, circuitPlan, fmtClock } from './circuit-copy.js'
 import { supersetMeta } from './superset-meta.js'
 import { routinesFile } from './watch-routines-file.js'
@@ -110,6 +110,7 @@ export function watchRestTimer (timer, run = circuitRun()) {
  *           open station without a cap
  *   paused, left    the phone paused the clock, `left` seconds standing
  *   side    'L' or 'R': a per-side hold's side
+ *   reps    a reps station's target as the player has it now (its +/- included): what Done logs
  */
 export function watchCircuit (run = circuitRun(), A = null, now = Date.now()) {
   if (!run || run.ended) return null
@@ -139,6 +140,7 @@ export function watchCircuit (run = circuitRun(), A = null, now = Date.now()) {
     ...(clock ? { endsAt: clock.endsAt, total: clock.total } : {}),
     ...(run.paused != null ? { paused: true, ...(clock ? { left: clock.left } : {}) } : {}),
     ...(st.side ? { side: st.side } : {}),
+    ...(st.mode === 'reps' ? { reps: stationNow(run, shown.m)?.reps ?? st.reps ?? 0 } : {}),
   }
 }
 

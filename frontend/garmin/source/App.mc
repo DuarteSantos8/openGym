@@ -166,6 +166,7 @@ class OpenGymApp extends Application.AppBase {
         G.awayAt = null;
         var had = G.state["w"];
         var r0 = G.state["rest"];
+        var c0 = Core.circuitOf(G.state);
         var ended = Core.applySnapshot(G.state, data);
         if (ended != null) {
             Workout.end(true);
@@ -187,6 +188,14 @@ class OpenGymApp extends Application.AppBase {
             Rest.followed(r0);
             Actions.followTick();
         }
+        // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged (it would log
+        // a set of another exercise later), as the phone's own stops when its clock starts.
+        var c1 = Core.circuitOf(G.state);
+        if (c0 == null && c1 != null && (G.hold != null || G.hcd != null)) {
+            Actions.holdCancel();
+        }
+        // An EMOM minute finished early on the phone: its work ended with no timer here to say so.
+        Ivl.split(c0, c1);
         // The clock Start the clock asked for runs (or the workout is gone): no more waiting.
         // So is one asked for another workout (this one was replaced on the phone meanwhile).
         var nw = G.state["w"];
@@ -697,8 +706,10 @@ module Ivl {
         if (w == null || Core.clockOf(G.state) == null || G.locked() || starting()) {
             return;
         }
+        // (its time on this watch's clock, with the offset the phone takes off, as for a set)
+        var o = Core.off(G.state);
         Link.send({ "id" => Core.newId(), "type" => "circuitStart", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
-            "entryIdx" => Core.entryIdx(G.state, G.state["pos"]) });
+            "entryIdx" => Core.entryIdx(G.state, G.state["pos"]), "off" => o == 0 ? null : o });
         asked = System.getTimer();
         askedWid = Core.strOf(w["id"]);
         G.lock = asked + 1000;
@@ -722,10 +733,26 @@ module Ivl {
             return;
         }
         var l = Core.circuitLeft(G.state, c);
+        if (l != null && l == 0) {
+            workEnd(c);
+        }
+    }
+
+    //! The work of step c is over: one buzz for it, however many ticks or snapshots say so.
+    function workEnd(c) {
         var st = Core.toI(c["run"], 0).toString() + ":" + Core.toI(c["s"], -1);
-        if (l != null && l == 0 && !st.equals(buzzed)) {
+        if (!st.equals(buzzed)) {
             buzzed = st;
             Rest.buzz([[100, 700]]);
+        }
+    }
+
+    //! From work to rest on the same step of the same run (an EMOM minute finished early): the
+    //! work's end, which no timer here reached.
+    function split(c0, c1) {
+        if (c0 != null && c1 != null && Core.same(c0["k"], "work") && Core.same(c1["k"], "rest")
+            && Core.toI(c0["s"], -1) == Core.toI(c1["s"], -2) && Core.toI(c0["run"], 0) == Core.toI(c1["run"], 0)) {
+            workEnd(c0);
         }
     }
 

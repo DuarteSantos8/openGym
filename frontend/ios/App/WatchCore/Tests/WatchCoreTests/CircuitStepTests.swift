@@ -88,4 +88,20 @@ final class CircuitStepTests: XCTestCase {
         XCTAssertFalse(CircuitStep(s: 1, k: "work", mode: "intervals", i: 0, r: 1, endsAt: 1000).offersDone)
         XCTAssertFalse(CircuitStep(s: 2, k: "rest", mode: "amrap", i: 0, r: 1, endsAt: 1000).offersDone)
     }
+
+    /// The wrist hears a work end: on to its rest or the next work, an EMOM minute finished early,
+    /// the last interval as its time ran out; never a stop part-way or the same step again.
+    func testAWorkEndIsHeardHoweverTheClockMovesOn() throws {
+        let work = CircuitStep(s: 3, run: 7, k: "work", mode: "intervals", i: 1, r: 2, endsAt: 100_000)
+        XCTAssertTrue(CircuitStep.workEnded(was: work, now: CircuitStep(s: 4, run: 7, k: "rest", i: 1, r: 3), nowMs: 0, off: 0))
+        XCTAssertTrue(CircuitStep.workEnded(was: work, now: CircuitStep(s: 4, run: 7, k: "work", i: 0, r: 2), nowMs: 0, off: 0), "straight on to the next work")
+        var split = work; split.k = "rest"
+        XCTAssertTrue(CircuitStep.workEnded(was: work, now: split, nowMs: 0, off: 0), "an EMOM minute finished early")
+        XCTAssertFalse(CircuitStep.workEnded(was: work, now: work, nowMs: 0, off: 0), "the same step again")
+        XCTAssertTrue(CircuitStep.workEnded(was: work, now: nil, nowMs: 100_200, off: 0), "the last interval, its time up")
+        XCTAssertFalse(CircuitStep.workEnded(was: work, now: nil, nowMs: 60_000, off: 0), "stopped part-way")
+        XCTAssertFalse(CircuitStep.workEnded(was: CircuitStep(s: 2, k: "rest", i: 1, r: 2), now: work, nowMs: 0, off: 0))
+        let json = #"{"s":1,"k":"work","mode":"amrap","i":0,"r":1,"reps":12}"#
+        XCTAssertEqual(try JSONDecoder().decode(CircuitStep.self, from: Data(json.utf8)).reps, 12)
+    }
 }
