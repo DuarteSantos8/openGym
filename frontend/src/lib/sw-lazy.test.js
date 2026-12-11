@@ -2,7 +2,10 @@
  * local Coach) was cached only once the page had needed it with a network. The first photo added
  * offline after an update had no ingest to run. The build now lists those chunks into sw.js and
  * the install fetches them, best effort, leaving the big language packs to load as they always did. */
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
@@ -81,4 +84,31 @@ describe('the worker keeps the on-demand code too', () => {
     expect(sw).toContain("const CACHE = 'opengym-rt-abc'")
     expect(sw).not.toContain('__LAZY__')
   })
+
+  it('skips empty JS facade chunks (such as a dynamically imported stylesheet) while keeping the CSS asset', () => {
+    const bundle = {
+      'assets/leaflet-css-facade.js': { type: 'chunk', code: '', moduleIds: ['/app/frontend/node_modules/leaflet/dist/leaflet.css'] },
+      'assets/leaflet-style.css': { type: 'asset' },
+      'assets/leaflet-src.js': { type: 'chunk', code: 'export default {}', moduleIds: ['/app/frontend/node_modules/leaflet/dist/leaflet-src.js'] },
+    }
+    expect(lazyAssets(bundle)).toEqual(['./assets/leaflet-src.js', './assets/leaflet-style.css'])
+  })
+
+  it('every stamped lazy asset in a real production build exists on disk (#1962)', () => {
+    const frontend = fileURLToPath(new URL('../..', import.meta.url))
+    const out = mkdtempSync(join(tmpdir(), 'og-sw-lazy-'))
+    try {
+      execFileSync(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
+        { cwd: frontend, stdio: 'pipe', env: { ...process.env, NODE_ENV: 'production' } })
+      const sw = readFileSync(join(out, 'sw.js'), 'utf8')
+      const m = sw.match(/const LAZY = (.+)/)
+      expect(m).toBeTruthy()
+      const lazy = JSON.parse(JSON.parse(m[1]))
+      expect(lazy.length).toBeGreaterThan(0)
+      const missing = lazy.filter(u => !existsSync(join(out, u)))
+      expect(missing).toEqual([])
+      expect(lazy.some(u => /^\.\/assets\/leaflet-src-.*\.js$/.test(u))).toBe(true)
+      expect(lazy.some(u => /^\.\/assets\/leaflet-.*\.css$/.test(u))).toBe(true)
+    } finally { rmSync(out, { recursive: true, force: true }) }
+  }, 180_000)
 })
