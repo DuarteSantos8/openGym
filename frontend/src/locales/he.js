@@ -5328,7 +5328,7 @@ export default {
   "Your check-in is due. A few numbers, two minutes, then on with your day.": "הגיע הזמן לצ׳ק-אין. כמה מספרים, שתי דקות, ואז ממשיכים ביום.",
   "+ Mini-set": "+ מיני-סט",
   "A classic for {0}": "קלאסיקה ל-{0}",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "הערת יום על מחלה, נסיעה או פציעה שומרת על הרצף, עד מספר השבועות הזה בשנה.",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "כמה שבועות בשנה הערת יום על מחלה, נסיעה או פציעה יכולה להציל את הרצף שלך.",
   "A ladder needs at least two rungs.": "סולם צריך לפחות שני שלבים.",
   "A lighter week might do more than a harder one.": "שבוע קל יותר עשוי להועיל יותר משבוע קשה יותר.",
   "A lighter week on a rhythm, no programme needed.": "שבוע קל במחזוריות קבועה, בלי צורך בתוכנית.",
@@ -6064,4 +6064,11 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  // Settings pages (#1123)
+  "Starting": "התחלה",
+  "Workout screen": "מסך האימון",
+  "Training rules": "כללי אימון",
+  "Timed sets": "סטים עם טיימר",
+  // Settings: Look and units pages (#1126)
+  "Units": "יחידות",
 }

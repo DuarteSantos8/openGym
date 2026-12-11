@@ -3768,7 +3768,7 @@ export default {
   "Your check-in is due. A few numbers, two minutes, then on with your day.": "Toca fer el registre diari. Uns quants valors, dos minuts i a continuar el dia.",
   "+ Mini-set": "+ Minisèrie",
   "A classic for {0}": "Un clàssic per a {0}",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "Una nota del dia indicant malaltia, viatge o lesió manté la ratxa activa aquest nombre de setmanes a l'any.",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "Quantes setmanes a l'any una nota del dia de malaltia, viatge o lesió pot salvar la teva ratxa.",
   "A ladder needs at least two rungs.": "Una escala necessita com a mínim dos esglaons.",
   "A lighter week might do more than a harder one.": "Una setmana més suau pot aportar més que una d'exigent.",
   "A lighter week on a rhythm, no programme needed.": "Una setmana més lleugera de manera periòdica, sense necessitat de programa.",
@@ -6186,4 +6186,11 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  // Settings pages (#1123)
+  "Starting": "Començar",
+  "Workout screen": "Pantalla d'entrenament",
+  "Training rules": "Regles d'entrenament",
+  "Timed sets": "Sèries amb temps",
+  // Settings: Look and units pages (#1126)
+  "Units": "Unitats",
 }
