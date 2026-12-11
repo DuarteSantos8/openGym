@@ -48,6 +48,12 @@ test('plainNote', () => {
   equal(plainNote(null), '');
 });
 
+test('parseNote: triple stars nest, double underscores stay literal', () => {
+  deepEqual(parseNote('**a**'), [line(n('b', 'a'))]);
+  deepEqual(parseNote('***a***'), [line(n('b', n('i', 'a')))]);
+  deepEqual(parseNote('__a__'), [line('__a__')]);
+});
+
 test('parseNote is linear on hostile input', () => {
   const t0 = performance.now();
   parseNote('*'.repeat(2000));

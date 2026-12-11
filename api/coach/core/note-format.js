@@ -7,11 +7,13 @@ const WS = /\s/;
 const WORD = /[\p{L}\p{N}]/u;
 const TYPES = { '**': 'b', '~~': 's', '*': 'i', _: 'i' };
 
+// lean: worst case quadratic; fine while notes are capped at NOTE_MAX (2000). Rework if the cap is lifted.
 // Index of the closer for the opener at `i`, or -1.
 function findCloser(s, i, m) {
   const one = m.length === 1;
   for (let j = i + m.length + 1; j + m.length <= s.length; j++) {
     if (!s.startsWith(m, j) || WS.test(s[j - 1])) continue;
+    if (!one && s[j + 2] === m[0]) continue; // in a run of 3+, close on the last two so *** nests
     if (one && (s[j - 1] === m || s[j + 1] === m || WORD.test(s[j + 1] || ''))) continue;
     return j;
   }
