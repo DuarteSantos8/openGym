@@ -3,6 +3,8 @@
 "Today" = "Tänään";
 "Start workout" = "Aloita treeni";
 "Done" = "Valmis";
+"Next" = "Seuraava";
+"Finish" = "Lopeta";
 "Warm-up" = "Lämmittely";
 "Remove" = "Poista";
 "Undo" = "Kumoa";
@@ -108,7 +110,6 @@
 "Phone away" = "Puhelin poissa";
 "iPhone in reach" = "iPhone lähellä";
 "No set for %lld min. Still at it?" = "Ei sarjaa %lld min. Vieläkö jatkat?";
-"A skipped set is still waiting." = "Ohitettu sarja odottaa vielä.";
 "Active\nkcal" = "Aktiiv.\nkcal";
 "Metrics" = "Mittarit";
 "Zones" = "Alueet";
@@ -129,3 +130,8 @@
 "Set %lld removed" = "Sarja %lld poistettu";
 "at the end" = "lopussa";
 "Archived routines stay on your iPhone." = "Arkistoidut ohjelmat jäävät iPhoneesi.";
+"Do set %lld" = "Tee sarja %lld";
+"Skipped, set %lld of %lld" = "Ohitettu, sarja %lld/%lld";
+"Skipped, warm-up" = "Lämmittely ohitettu";
+"Sets: %lld of %lld" = "Sarjat: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Liikkeet: %lld/%lld, sarjat: %lld";
