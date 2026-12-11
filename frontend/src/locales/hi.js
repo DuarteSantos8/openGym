@@ -6157,4 +6157,11 @@ export default {
   "Sets {0} to failure": "सेट {0} फेलियर तक",
   "The formulas say {0}.": "फ़ॉर्मूले कहते हैं {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "हर सेट के साथ एक लंबी तस्वीर। वर्कआउट जितना बड़ा, तस्वीर उतनी लंबी।",
+  "hold {0} s": "{0} सेकंड होल्ड",
+  "Hold {0} s": "{0} सेकंड होल्ड",
+  "Hold {0} s each rep": "हर रेप में {0} सेकंड होल्ड",
+  "Hold {0} s each rep, start the guide": "हर रेप में {0} सेकंड होल्ड, गाइड शुरू करें",
+  "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
 }

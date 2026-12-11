@@ -6123,4 +6123,11 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
+  "hold {0} s": "giữ {0} giây",
+  "Hold {0} s": "Giữ {0} giây",
+  "Hold {0} s each rep": "Giữ {0} giây mỗi lần lặp",
+  "Hold {0} s each rep, start the guide": "Giữ {0} giây mỗi lần lặp, bắt đầu hướng dẫn",
+  "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
 };

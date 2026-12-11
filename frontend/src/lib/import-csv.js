@@ -22,6 +22,7 @@
 // building a DOM.
 
 import { normalizeTempo } from './tempo.js'
+import { cleanRepHold } from './rep-hold.ts'
 import { cleanBands, bandsFromCell } from './bands.js'
 import { EXDB, EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.ts'
 import { uid } from './format.ts'
@@ -140,6 +141,8 @@ const COLUMNS = [
   ['note', ['comment', 'comments', 'notes', 'note', 'exercise notes']],
   // The lifting tempo of a set, "3-1-1-0" (ours writes it, #572).
   ['tempo', ['tempo']],
+  // Hold each rep, in seconds (ours writes it, lib/rep-hold.ts).
+  ['repHold', ['rep hold sec']],
   // The bands of a set, by name (ours writes it, lib/bands.js).
   ['bands', ['bands']],
   // A set's own note and its colour tag (ours writes them: lib/set-notes.js, lib/set-tags.js).
@@ -863,6 +866,9 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     const tempo = !timed && !isCardio ? normalizeTempo(cell(r, 'tempo')) : null
     if (tempo) set.tempo = tempo
+    // On the set itself: an imported entry has no plan to carry it (lib/rep-hold.ts repHoldOf).
+    const repHold = own && !timed && !isCardio && !warmup ? cleanRepHold(num(cell(r, 'repHold'))) : 0
+    if (repHold) set.repHold = repHold
     if (own && !timed && !isCardio && map.bands !== undefined && cell(r, 'bands')) {
       const b = bandsFromCell(cell(r, 'bands'), bandList, 1_700_000_000_000 + addedBands.length * 100)
       if (b.ids.length) set.bands = b.ids
@@ -959,6 +965,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
       row.sides[side] = half
       if (set.tempo) row.tempo = set.tempo
+      if (set.repHold) row.repHold = set.repHold
       if (set.bands) row.bands = set.bands
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true

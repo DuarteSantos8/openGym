@@ -6157,4 +6157,11 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  "hold {0} s": "{0} sn tut",
+  "Hold {0} s": "{0} sn tut",
+  "Hold {0} s each rep": "Her tekrarda {0} sn tut",
+  "Hold {0} s each rep, start the guide": "Her tekrarda {0} sn tut, rehberi başlat",
+  "Hold each rep (s)": "Her tekrarda tutma (sn)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
 }

@@ -6160,4 +6160,11 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  "hold {0} s": "tartás {0} mp",
+  "Hold {0} s": "Tartás {0} mp",
+  "Hold {0} s each rep": "Tartsd {0} mp-ig minden ismétlésnél",
+  "Hold {0} s each rep, start the guide": "Tartsd {0} mp-ig minden ismétlésnél, útmutató indítása",
+  "Hold each rep (s)": "Tartás ismétlésenként (mp)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
 }

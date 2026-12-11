@@ -6204,4 +6204,11 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  "hold {0} s": "håll {0} s",
+  "Hold {0} s": "Håll {0} s",
+  "Hold {0} s each rep": "Håll {0} s varje rep",
+  "Hold {0} s each rep, start the guide": "Håll {0} s varje rep, starta guiden",
+  "Hold each rep (s)": "Håll varje rep (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
 }

@@ -6122,4 +6122,11 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "hold {0} s": "tahan {0} dtk",
+  "Hold {0} s": "Tahan {0} dtk",
+  "Hold {0} s each rep": "Tahan {0} dtk tiap repetisi",
+  "Hold {0} s each rep, start the guide": "Tahan {0} dtk tiap repetisi, mulai panduan",
+  "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
 };

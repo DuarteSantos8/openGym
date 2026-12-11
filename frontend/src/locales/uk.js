@@ -6154,4 +6154,11 @@ export default {
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
+  "hold {0} s": "утримання {0} с",
+  "Hold {0} s": "Утримання {0} с",
+  "Hold {0} s each rep": "Утримуй {0} с у кожному повторі",
+  "Hold {0} s each rep, start the guide": "Утримуй {0} с у кожному повторі, запустити підказку",
+  "Hold each rep (s)": "Утримання в кожному повторі (с)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
 }

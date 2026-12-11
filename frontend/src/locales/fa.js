@@ -6123,4 +6123,11 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "hold {0} s": "نگه‌داشتن {0} ث",
+  "Hold {0} s": "نگه‌داشتن {0} ث",
+  "Hold {0} s each rep": "هر تکرار {0} ث نگه دار",
+  "Hold {0} s each rep, start the guide": "هر تکرار {0} ث نگه دار، شروع راهنما",
+  "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
 }

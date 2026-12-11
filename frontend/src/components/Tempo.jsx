@@ -4,6 +4,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { queueTones, unlock, vibrate } from '../lib/sound.js'
 import { normalizeTempo, parseTempo, tempoSteps, stepAt, tutSec, PHASES, PHASE_LABEL, PHASE_FREQ } from '../lib/tempo.js'
+import { repHoldSteps } from '../lib/rep-hold.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -14,6 +15,9 @@ import Icon from './Icon.jsx'
 const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0']
 const DIGIT_LABEL = { down: 'Lower (s)', bottom: 'Pause at the bottom (s)', up: 'Lift (s)', top: 'Squeeze at the top (s)' }
 const COUNT_IN = 3
+// Hold each rep (lib/rep-hold.ts) runs through the same guide: a hold, then back to rest.
+const LABEL = { ...PHASE_LABEL, hold: 'Hold', back: 'Rest' }
+const FREQ = { ...PHASE_FREQ, hold: 880, back: 523 }
 
 /** The tempo picker. `onDone(tempo | null)`: null takes the tempo away. */
 export function tempoSheet({ title, value, onDone, clearLabel, footer }) {
@@ -58,7 +62,13 @@ export function tempoGuideSheet({ tempo, reps, name, onTick }) {
     onTick={onTick ? () => { close(); onTick() } : null} />)
 }
 
-export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
+/** The same guide for a set whose every rep is held `hold` seconds (lib/rep-hold.ts). */
+export function repHoldGuideSheet({ hold, reps, name, onTick }) {
+  useUI.getState().openSheet(close => <TempoGuide hold={hold} reps={reps} name={name} close={close}
+    onTick={onTick ? () => { close(); onTick() } : null} />)
+}
+
+export function TempoGuide({ tempo, hold = 0, reps: planned, name, close, onTick }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const soundOn = S.tempoSound !== false
@@ -68,7 +78,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
   const [now, setNow] = useState(Date.now())
   const timers = useRef([])
   const silence = useRef(() => {})
-  const steps = tempoSteps(tempo, reps)
+  const steps = hold > 0 ? repHoldSteps(hold, reps) : tempoSteps(tempo, reps)
   const clear = () => { for (const id of timers.current) clearTimeout(id); timers.current = []; silence.current(); silence.current = () => {} }
   useEffect(() => clear, [])
   useEffect(() => {
@@ -86,11 +96,11 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
     const end = steps.length ? steps[steps.length - 1].at + steps[steps.length - 1].sec : 0
     silence.current = queueTones(soundOn, [
       ...Array.from({ length: COUNT_IN }, (_, i) => [440, 0.08, i]),
-      ...steps.map(s => [PHASE_FREQ[s.phase], s.phase === 'up' || s.phase === 'down' ? 0.14 : 0.09, COUNT_IN + s.at]),
+      ...steps.map(s => [FREQ[s.phase], s.phase === 'up' || s.phase === 'down' || s.phase === 'hold' ? 0.14 : 0.09, COUNT_IN + s.at]),
       [1047, 0.3, COUNT_IN + end],
     ])
     if (buzzOn) {
-      for (const s of steps) timers.current.push(setTimeout(() => vibrate(s.phase === 'up' ? [40, 60, 40] : 40), COUNT_IN * 1000 + s.at * 1000))
+      for (const s of steps) timers.current.push(setTimeout(() => vibrate(s.phase === 'up' || s.phase === 'hold' ? [40, 60, 40] : 40), COUNT_IN * 1000 + s.at * 1000))
     }
     setT0(at0)
     setNow(Date.now())
@@ -100,9 +110,9 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
   const elapsed = t0 == null ? -1 : (now - t0) / 1000
   const where = t0 == null ? null : elapsed < 0 ? { countIn: Math.ceil(-elapsed) } : stepAt(steps, elapsed)
   const done = where?.done === true
-  const tut = tutSec(tempo, reps)
+  const tut = hold > 0 ? hold * reps : tutSec(tempo, reps)
   return <>
-    <h3>{t('Tempo {0}', tempo)}</h3>
+    <h3>{hold > 0 ? t('Hold {0} s each rep', hold) : t('Tempo {0}', tempo)}</h3>
     {name && <div className="muted small" style={{ marginBottom: 10 }}>{name}</div>}
     <div className={'tempo-stage' + (where?.step ? ' ph-' + where.step.phase : '')} role="timer" aria-live="polite">
       {t0 == null && <>
@@ -114,7 +124,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
         <div className="tempo-sub">{t('Get set')}</div>
       </>}
       {where?.step && <>
-        <div className="tempo-phase">{t(PHASE_LABEL[where.step.phase])}</div>
+        <div className="tempo-phase">{t(LABEL[where.step.phase])}</div>
         <div className="tempo-count">{where.left}</div>
         <div className="tempo-sub">{t('Rep {0} of {1}', where.step.rep, reps)}</div>
       </>}
@@ -148,5 +158,13 @@ export function TempoTag({ tempo, onClick }) {
   if (!tempo) return null
   return <button type="button" className="tag acc nocap tempo-tag" onClick={onClick} aria-label={t('Tempo {0}, start the guide', tempo)}>
     <Icon name="stopwatch" />{t('Tempo {0}', tempo)}
+  </button>
+}
+
+/** The tag on a rep exercise held on every rep (lib/rep-hold.ts), one tap from its guide. */
+export function RepHoldTag({ hold, onClick }) {
+  if (!(hold > 0)) return null
+  return <button type="button" className="tag acc nocap tempo-tag" onClick={onClick} aria-label={t('Hold {0} s each rep, start the guide', hold)}>
+    <Icon name="stopwatch" />{t('Hold {0} s', hold)}
   </button>
 }

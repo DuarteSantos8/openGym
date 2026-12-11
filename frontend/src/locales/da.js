@@ -6097,4 +6097,11 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "hold {0} s": "hold {0} sek.",
+  "Hold {0} s": "Hold {0} sek.",
+  "Hold {0} s each rep": "Hold {0} sek. i hver gentagelse",
+  "Hold {0} s each rep, start the guide": "Hold {0} sek. i hver gentagelse, start guiden",
+  "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
 }

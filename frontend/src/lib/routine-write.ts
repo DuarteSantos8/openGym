@@ -27,6 +27,7 @@ import { failureFieldsOf } from './failure-selection.ts'
 import type { FailureSelection } from './failure-selection.ts'
 import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
 import { convertStep } from './units.js'
+import { cleanRepHold, REP_HOLD_MAX } from './rep-hold.ts'
 import type { LogProfile, CustomExercise } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
 
@@ -40,6 +41,8 @@ export interface PlanSlot extends RoutineSlot {
   inc?: number
   bands?: string[]
   restSec?: number
+  /** Hold each rep, seconds (lib/rep-hold.ts). */
+  repHold?: number
   min?: number
   speed?: number
   incline?: number | null
@@ -95,6 +98,7 @@ export interface RoutineExerciseInput {
   bands?: unknown
   weight?: unknown
   rest_sec?: unknown
+  hold_sec?: unknown
   minutes?: unknown
   speed?: unknown
   incline?: unknown
@@ -299,6 +303,13 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   }
   const rest = check('rest_sec', ex?.rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
   if (rest != null) { if (rest > 0) slot.restSec = Math.round(rest); else delete slot.restSec }
+  // Hold each rep (lib/rep-hold.ts), the exercise sheet's stepper: seconds, 0 takes it away.
+  const hold = check('hold_sec', ex?.hold_sec, 0, REP_HOLD_MAX)
+  if (hold != null) {
+    if (hold > 0 && mode !== 'reps') problems.push({ field: `${at}.hold_sec`, problem: 'a hold on every rep is for an exercise done in reps' })
+    else if (cleanRepHold(hold)) slot.repHold = cleanRepHold(hold)
+    else delete slot.repHold
+  }
   if (cardio) {
     const minutes = check('minutes', ex?.minutes, 1, 360)
     if (minutes != null) {

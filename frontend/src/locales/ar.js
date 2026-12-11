@@ -6212,4 +6212,11 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  "hold {0} s": "ثبات {0} ث",
+  "Hold {0} s": "ثبات {0} ث",
+  "Hold {0} s each rep": "اثبت {0} ث في كل تكرار",
+  "Hold {0} s each rep, start the guide": "اثبت {0} ث في كل تكرار، ابدأ الدليل",
+  "Hold each rep (s)": "الثبات في كل تكرار (ث)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
 }

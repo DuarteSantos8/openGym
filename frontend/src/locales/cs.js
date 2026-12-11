@@ -6123,4 +6123,11 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "hold {0} s": "výdrž {0} s",
+  "Hold {0} s": "Výdrž {0} s",
+  "Hold {0} s each rep": "Výdrž {0} s v každém opakování",
+  "Hold {0} s each rep, start the guide": "Výdrž {0} s v každém opakování, spustit průvodce",
+  "Hold each rep (s)": "Výdrž v každém opakování (s)",
+  "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
+  "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
 }
