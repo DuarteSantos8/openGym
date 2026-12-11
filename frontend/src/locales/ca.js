@@ -6186,4 +6186,11 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  "More sections": "Més seccions",
+  "Choose routine": "Tria una rutina",
+  "{0}, show all tabs": "{0}, mostra totes les pestanyes",
+  "Resume workout, {0} elapsed": "Reprèn l'entrenament, han passat {0}",
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} després del zero",
+  "Rest over": "Descans acabat",
 }
