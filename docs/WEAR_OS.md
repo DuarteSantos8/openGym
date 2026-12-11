@@ -113,7 +113,7 @@ and numbers only):
 
 ```bash
 adb shell am start -n ch.duartesantos.opengym.test/ch.duartesantos.opengym.wear.MainActivity --es demo rest
-# start, rest, overview, metrics, media, fix, hold, summary (also summary-steel, -back, -records, -end), weighin, checkin, countdown, go, idle; --es ambient 1 for Always On
+# start, rest, done (an exercise with nothing left), last-set (the last set rated before Finish), overview, metrics, media, fix, hold, summary (also summary-steel, -back, -records, -end), weighin, checkin, countdown, go, idle; --es ambient 1 for Always On
 ```
 
 ## Installing
@@ -220,10 +220,17 @@ phone image that has one. Neither receiver exists in a release build.
 
 ### Versions
 
-The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode + 10000**
-(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Google Play keeps
-one versionCode space per app for every form factor, so the phone (30 for 1.4.4) and the watch
-(10030) never collide, and each release's watch build is newer than the last one's.
+The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode - 10000**
+(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Since 1.4.7 the
+phone counts from 20000 (20059 for 1.4.7, watch 10059). Google Play keeps one versionCode space per
+app for every form factor, so the two never collide, and each release's watch build is newer than
+the last one's.
+
+Up to 1.4.6 it was the other way round (phone 57, watch 10057): the watch APK installed on a phone
+replaced the phone app, and the phone APK was then refused as a downgrade (#1359, #1687). With the
+phone always above the watch, a phone now refuses the watch APK, and anyone who got the watch app
+on their phone before gets the phone app back by installing the normal phone APK, data kept.
+Never lower the phone's code below 20000 again.
 
 ## Google Play
 
@@ -238,4 +245,14 @@ The watch app goes into the phone app's listing (same package), as its own bundl
 4. Data safety: unchanged in kind (heart rate stays on the device and goes only to the user's own
    phone app), but add "Health info: heart rate" as collected, not shared, if the review asks.
 5. Send it for review. Wear OS apps get their own quality review (round layout, no cut-off text,
-   works with the phone app).
+   works with the phone app). What the review of 1.4.5 (10046) rejected on 2026-12-05, and what
+   keeps it from coming back:
+   - **Scroll indicator** on every scrolling screen: lists are `OgList` (`ui/OgList.kt`, a
+     `ScreenScaffold` around the `TransformingLazyColumn`), never a bare `TransformingLazyColumn`;
+     the summary medal draws its own indicator at the right edge.
+   - **Branded launch**: the app icon on black while it starts (`Theme.OpenGymWear.Starting`,
+     `installSplashScreen()` in `MainActivity`).
+   - **Round screens**: rows shrink at the top and bottom edge (`OgList`), a black fade under the
+     clock once a list is scrolled, long titles inset and ellipsized at the narrow top.
+   - **Listing**: the full description must name the **tile** and the **complication** (the
+     "ON YOUR WATCH (WEAR OS)" block of the Play listing, every language).

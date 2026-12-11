@@ -1,0 +1,1748 @@
+2026-08-31 07:05:00 start: Good morning. Push, workout 1 of 4 this week. Barbell bench press moves up to 81.5 kilos today.
+2026-08-31 07:05:00 brief: Barbell bench press. Last time, 79 kilos for 8 reps. Today, 81.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-08-31 07:06:50 call [Barbell bench press warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-08-31 07:07:00 go [Barbell bench press warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-08-31 07:07:32 rest [Barbell bench press warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-08-31 07:08:20 call [Barbell bench press warm-up 2/2 60x8/8 rest 60]: 81.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:08:30 go [Barbell bench press warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-08-31 07:09:02 rest [Barbell bench press set 1/4 81.5x8/8 rest 150]: 8. 3 sets left.
+2026-08-31 07:11:20 call [Barbell bench press set 1/4 81.5x8/8 rest 150]: 81.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:11:30 go [Barbell bench press set 1/4 81.5x8/8 rest 150]: When you’re ready.
+2026-08-31 07:12:02 rest [Barbell bench press set 2/4 81.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-08-31 07:14:20 call [Barbell bench press set 2/4 81.5x8/8 rest 150]: 81.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:14:30 go [Barbell bench press set 2/4 81.5x8/8 rest 150]: When you’re ready.
+2026-08-31 07:15:02 rest [Barbell bench press set 3/4 81.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 84 kilos.
+2026-08-31 07:17:20 call [Barbell bench press set 3/4 81.5x8/8 rest 150]: 81.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:17:30 go [Barbell bench press set 3/4 81.5x8/8 rest 150]: When you’re ready.
+2026-08-31 07:18:02 rest [Barbell bench press set 4/4 81.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 84 kilos next time.
+2026-08-31 07:18:02 brief: Overhead press. Last time, 35 kilos for 8 reps. Today, 37.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-08-31 07:20:20 call [Barbell bench press set 4/4 81.5x8/8 rest 150]: 37.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:20:30 go [Barbell bench press set 4/4 81.5x8/8 rest 150]: When you’re ready.
+2026-08-31 07:21:02 rest [Overhead press set 1/4 37.5x8/8 rest 120]: 8. 3 sets left.
+2026-08-31 07:22:50 call [Overhead press set 1/4 37.5x8/8 rest 120]: 37.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:23:00 go [Overhead press set 1/4 37.5x8/8 rest 120]: When you’re ready.
+2026-08-31 07:23:32 rest [Overhead press set 2/4 37.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-08-31 07:25:20 call [Overhead press set 2/4 37.5x8/8 rest 120]: 37.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:25:30 go [Overhead press set 2/4 37.5x8/8 rest 120]: When you’re ready.
+2026-08-31 07:26:02 rest [Overhead press set 3/4 37.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 40 kilos.
+2026-08-31 07:27:50 call [Overhead press set 3/4 37.5x8/8 rest 120]: 37.5 kilos for 8 reps. 10 seconds.
+2026-08-31 07:28:00 go [Overhead press set 3/4 37.5x8/8 rest 120]: When you’re ready.
+2026-08-31 07:28:32 rest [Overhead press set 4/4 37.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 40 kilos next time.
+2026-08-31 07:28:32 brief: Incline dumbbell press. Last time, 22 kilos for 10 reps. Today, 24.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-08-31 07:30:20 call [Overhead press set 4/4 37.5x8/8 rest 120]: 24.5 kilos for 10 reps. 10 seconds.
+2026-08-31 07:30:30 go [Overhead press set 4/4 37.5x8/8 rest 120]: When you’re ready.
+2026-08-31 07:31:02 rest [Incline dumbbell press set 1/4 24.5x10/10 rest 90]: 10. 3 sets left.
+2026-08-31 07:32:20 call [Incline dumbbell press set 1/4 24.5x10/10 rest 90]: 24.5 kilos for 10 reps. 10 seconds.
+2026-08-31 07:32:30 go [Incline dumbbell press set 1/4 24.5x10/10 rest 90]: When you’re ready.
+2026-08-31 07:33:02 rest [Incline dumbbell press set 2/4 24.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-08-31 07:34:20 call [Incline dumbbell press set 2/4 24.5x10/10 rest 90]: 24.5 kilos for 10 reps. 10 seconds.
+2026-08-31 07:34:30 go [Incline dumbbell press set 2/4 24.5x10/10 rest 90]: When you’re ready.
+2026-08-31 07:35:02 rest [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 27 kilos.
+2026-08-31 07:36:20 call [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: 24.5 kilos for 10 reps. 10 seconds.
+2026-08-31 07:36:30 go [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: When you’re ready.
+2026-08-31 07:37:02 rest [Incline dumbbell press set 4/4 24.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 27 kilos next time.
+2026-08-31 07:37:02 brief: Lateral raise. Last time, 7 kilos for 15 reps. Today, 8 kilos. Then 4 sets of 12 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-08-31 07:38:20 call [Incline dumbbell press set 4/4 24.5x10/10 rest 90]: 8 kilos for 12 reps. 10 seconds.
+2026-08-31 07:38:30 go [Incline dumbbell press set 4/4 24.5x10/10 rest 90]: When you’re ready.
+2026-08-31 07:39:02 rest [Lateral raise set 1/4 8x12/12 rest 40]: 12. 3 sets left.
+2026-08-31 07:39:02 rest [Lateral raise set 1/4 8x12/12 rest 40]: 8 kilos for 12 reps.
+2026-08-31 07:39:30 call [Lateral raise set 1/4 8x12/12 rest 40]: 10 seconds
+2026-08-31 07:39:40 go [Lateral raise set 1/4 8x12/12 rest 40]: When you’re ready.
+2026-08-31 07:40:12 rest [Lateral raise set 2/4 8x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-08-31 07:40:12 rest [Lateral raise set 2/4 8x12/12 rest 40]: 8 kilos for 12 reps.
+2026-08-31 07:40:40 call [Lateral raise set 2/4 8x12/12 rest 40]: 10 seconds
+2026-08-31 07:40:50 go [Lateral raise set 2/4 8x12/12 rest 40]: When you’re ready.
+2026-08-31 07:41:22 rest [Lateral raise set 3/4 8x12/12 rest 40]: 12, 12 and 12. 1 set left.
+2026-08-31 07:41:22 rest [Lateral raise set 3/4 8x12/12 rest 40]: 8 kilos for 12 reps.
+2026-08-31 07:41:50 call [Lateral raise set 3/4 8x12/12 rest 40]: 10 seconds
+2026-08-31 07:42:00 go [Lateral raise set 3/4 8x12/12 rest 40]: When you’re ready.
+2026-08-31 07:42:31 rest [Lateral raise set 4/4 8x12/12 rest 40]: 12.
+2026-08-31 07:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 84 kilos next time. 21 weeks in a row. Tomorrow is a rest day. Good work.
+2026-09-02 12:05:00 start: Good afternoon. Pull A, workout 2 of 4 this week. Row moves up to 47.5 kilos today.
+2026-09-02 12:05:00 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. 2 warm-up sets, building up to 35 kilos. Then 4 sets of 8 reps.
+2026-09-02 12:06:50 call [Row warm-up 1/2 22.5x8/8 rest 60]: 35 kilos for 8 reps. 10 seconds.
+2026-09-02 12:07:00 go [Row warm-up 1/2 22.5x8/8 rest 60]: When you’re ready.
+2026-09-02 12:07:32 rest [Row warm-up 2/2 35x8/8 rest 60]: Work sets now.
+2026-09-02 12:08:20 call [Row warm-up 2/2 35x8/8 rest 60]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-02 12:08:30 go [Row warm-up 2/2 35x8/8 rest 60]: When you’re ready.
+2026-09-02 12:09:02 rest [Row set 1/4 47.5x8/8 rest 90]: 8. 3 sets left.
+2026-09-02 12:10:20 call [Row set 1/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-02 12:10:30 go [Row set 1/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-02 12:11:02 rest [Row set 2/4 47.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-02 12:12:20 call [Row set 2/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-02 12:12:30 go [Row set 2/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-02 12:13:02 rest [Row set 3/4 47.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
+2026-09-02 12:14:20 call [Row set 3/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-02 12:14:30 go [Row set 3/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-02 12:15:02 rest [Row set 4/4 47.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 50 kilos next time.
+2026-09-02 12:15:02 brief: Lat pulldown. Last time, 50 kilos for 10 reps. Today, 52.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-02 12:16:20 call [Row set 4/4 47.5x8/8 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-02 12:16:30 go [Row set 4/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-02 12:17:02 rest [Lat pulldown set 1/4 52.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-02 12:18:20 call [Lat pulldown set 1/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-02 12:18:30 go [Lat pulldown set 1/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-02 12:19:02 rest [Lat pulldown set 2/4 52.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-02 12:20:20 call [Lat pulldown set 2/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-02 12:20:30 go [Lat pulldown set 2/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-02 12:21:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 55 kilos.
+2026-09-02 12:22:20 call [Lat pulldown set 3/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-02 12:22:30 go [Lat pulldown set 3/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-02 12:23:02 rest [Lat pulldown set 4/4 52.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 55 kilos next time.
+2026-09-02 12:23:02 brief: Curl. Last time, 14 kilos for 12 reps. Today, 15 kilos. Then 4 sets of 10 reps.
+2026-09-02 12:24:20 call [Lat pulldown set 4/4 52.5x10/10 rest 90]: 15 kilos for 10 reps. 10 seconds.
+2026-09-02 12:24:30 go [Lat pulldown set 4/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-02 12:25:02 rest [Curl set 1/4 15x10/10 rest 40]: 10. 3 sets left.
+2026-09-02 12:25:02 rest [Curl set 1/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-02 12:25:30 call [Curl set 1/4 15x10/10 rest 40]: 10 seconds
+2026-09-02 12:25:40 go [Curl set 1/4 15x10/10 rest 40]: When you’re ready.
+2026-09-02 12:26:12 rest [Curl set 2/4 15x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-09-02 12:26:12 rest [Curl set 2/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-02 12:26:40 call [Curl set 2/4 15x10/10 rest 40]: 10 seconds
+2026-09-02 12:26:50 go [Curl set 2/4 15x10/10 rest 40]: When you’re ready.
+2026-09-02 12:27:22 rest [Curl set 3/4 15x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-09-02 12:27:22 rest [Curl set 3/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-02 12:27:50 call [Curl set 3/4 15x10/10 rest 40]: 10 seconds
+2026-09-02 12:28:00 go [Curl set 3/4 15x10/10 rest 40]: When you’re ready.
+2026-09-02 12:28:32 rest [Curl set 4/4 15x10/10 rest 40]: 10.
+2026-09-02 12:28:32 brief: Calf raise. 4 sets of 12 reps at 57.5 kilos.
+2026-09-02 12:29:00 call [Curl set 4/4 15x10/10 rest 40]: 10 seconds
+2026-09-02 12:29:10 go [Curl set 4/4 15x10/10 rest 40]: When you’re ready.
+2026-09-02 12:29:42 rest [Calf raise set 1/4 57.5x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-09-02 12:30:30 call [Calf raise set 1/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-02 12:30:40 go [Calf raise set 1/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-02 12:31:12 rest [Calf raise set 2/4 57.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-02 12:32:00 call [Calf raise set 2/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-02 12:32:10 go [Calf raise set 2/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-02 12:32:42 rest [Calf raise set 3/4 57.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 60 kilos.
+2026-09-02 12:33:30 call [Calf raise set 3/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-02 12:33:40 go [Calf raise set 3/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-02 12:34:11 rest [Calf raise set 4/4 57.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 60 kilos next time.
+2026-09-02 12:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 50 kilos next time. 2 more to hit your week. Tomorrow is a rest day. Well done today.
+2026-09-04 18:05:00 start: Good evening. Legs A, workout 3 of 4 this week. Barbell full squat moves up to 75 kilos today.
+2026-09-04 18:05:00 brief: Barbell full squat. Last time, 70 kilos for 8 reps. Today, 75 kilos. 2 warm-up sets, building up to 55 kilos. Then 4 sets of 8 reps.
+2026-09-04 18:06:50 call [Barbell full squat warm-up 1/2 35x8/8 rest 60]: 55 kilos for 8 reps. 10 seconds.
+2026-09-04 18:07:00 go [Barbell full squat warm-up 1/2 35x8/8 rest 60]: When you’re ready.
+2026-09-04 18:07:32 rest [Barbell full squat warm-up 2/2 55x8/8 rest 60]: Work sets now.
+2026-09-04 18:08:20 call [Barbell full squat warm-up 2/2 55x8/8 rest 60]: 75 kilos for 8 reps. 10 seconds.
+2026-09-04 18:08:30 go [Barbell full squat warm-up 2/2 55x8/8 rest 60]: When you’re ready.
+2026-09-04 18:09:02 rest [Barbell full squat set 1/4 75x8/8 rest 150]: 8. 3 sets left.
+2026-09-04 18:11:20 call [Barbell full squat set 1/4 75x8/8 rest 150]: 75 kilos for 8 reps. 10 seconds.
+2026-09-04 18:11:30 go [Barbell full squat set 1/4 75x8/8 rest 150]: When you’re ready.
+2026-09-04 18:12:02 rest [Barbell full squat set 2/4 75x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-04 18:14:20 call [Barbell full squat set 2/4 75x8/8 rest 150]: 75 kilos for 8 reps. 10 seconds.
+2026-09-04 18:14:30 go [Barbell full squat set 2/4 75x8/8 rest 150]: When you’re ready.
+2026-09-04 18:15:02 rest [Barbell full squat set 3/4 75x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 80 kilos.
+2026-09-04 18:17:20 call [Barbell full squat set 3/4 75x8/8 rest 150]: 75 kilos for 8 reps. 10 seconds.
+2026-09-04 18:17:30 go [Barbell full squat set 3/4 75x8/8 rest 150]: When you’re ready.
+2026-09-04 18:18:02 rest [Barbell full squat set 4/4 75x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 80 kilos next time.
+2026-09-04 18:18:02 brief: Romanian deadlift. Last time, 70 kilos for 8 reps. Today, 72.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-04 18:20:20 call [Barbell full squat set 4/4 75x8/8 rir 2 rest 150]: 72.5 kilos for 8 reps. 10 seconds.
+2026-09-04 18:20:30 go [Barbell full squat set 4/4 75x8/8 rir 2 rest 150]: When you’re ready.
+2026-09-04 18:21:02 rest [Romanian deadlift set 1/4 72.5x8/8 rest 120]: 8. 3 sets left.
+2026-09-04 18:22:50 call [Romanian deadlift set 1/4 72.5x8/8 rest 120]: 72.5 kilos for 8 reps. 10 seconds.
+2026-09-04 18:23:00 go [Romanian deadlift set 1/4 72.5x8/8 rest 120]: When you’re ready.
+2026-09-04 18:23:32 rest [Romanian deadlift set 2/4 72.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-09-04 18:25:20 call [Romanian deadlift set 2/4 72.5x8/8 rest 120]: 72.5 kilos for 8 reps. 10 seconds.
+2026-09-04 18:25:30 go [Romanian deadlift set 2/4 72.5x8/8 rest 120]: When you’re ready.
+2026-09-04 18:26:02 rest [Romanian deadlift set 3/4 72.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 75 kilos.
+2026-09-04 18:27:50 call [Romanian deadlift set 3/4 72.5x8/8 rest 120]: 72.5 kilos for 8 reps. 10 seconds.
+2026-09-04 18:28:00 go [Romanian deadlift set 3/4 72.5x8/8 rest 120]: When you’re ready.
+2026-09-04 18:28:32 rest [Romanian deadlift set 4/4 72.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 75 kilos next time.
+2026-09-04 18:28:32 brief: Leg press. Last time, 110 kilos for 10 reps. Today, 112.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-04 18:30:20 call [Romanian deadlift set 4/4 72.5x8/8 rest 120]: 112.5 kilos for 10 reps. 10 seconds.
+2026-09-04 18:30:30 go [Romanian deadlift set 4/4 72.5x8/8 rest 120]: When you’re ready.
+2026-09-04 18:31:02 rest [Leg press set 1/4 112.5x10/10 rest 120]: 10. 3 sets left.
+2026-09-04 18:32:50 call [Leg press set 1/4 112.5x10/10 rest 120]: 112.5 kilos for 10 reps. 10 seconds.
+2026-09-04 18:33:00 go [Leg press set 1/4 112.5x10/10 rest 120]: When you’re ready.
+2026-09-04 18:33:32 rest [Leg press set 2/4 112.5x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-09-04 18:35:20 call [Leg press set 2/4 112.5x10/10 rest 120]: 112.5 kilos for 10 reps. 10 seconds.
+2026-09-04 18:35:30 go [Leg press set 2/4 112.5x10/10 rest 120]: When you’re ready.
+2026-09-04 18:36:02 rest [Leg press set 3/4 112.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 115 kilos.
+2026-09-04 18:37:50 call [Leg press set 3/4 112.5x10/10 rest 120]: 112.5 kilos for 10 reps. 10 seconds.
+2026-09-04 18:38:00 go [Leg press set 3/4 112.5x10/10 rest 120]: When you’re ready.
+2026-09-04 18:38:32 rest [Leg press set 4/4 112.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 115 kilos next time.
+2026-09-04 18:38:32 brief: Calf raise. Last time, 55 kilos for 12 reps. Today, 57.5 kilos. Then 4 sets of 12 reps.
+2026-09-04 18:40:20 call [Leg press set 4/4 112.5x10/10 rest 120]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-04 18:40:30 go [Leg press set 4/4 112.5x10/10 rest 120]: When you’re ready.
+2026-09-04 18:41:02 rest [Calf raise set 1/4 57.5x12/12 rest 60]: 12. 3 sets left.
+2026-09-04 18:41:50 call [Calf raise set 1/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-04 18:42:00 go [Calf raise set 1/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-04 18:42:32 rest [Calf raise set 2/4 57.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-04 18:43:20 call [Calf raise set 2/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-04 18:43:30 go [Calf raise set 2/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-04 18:44:02 rest [Calf raise set 3/4 57.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 60 kilos.
+2026-09-04 18:44:50 call [Calf raise set 3/4 57.5x12/12 rest 60]: 57.5 kilos for 12 reps. 10 seconds.
+2026-09-04 18:45:00 go [Calf raise set 3/4 57.5x12/12 rest 60]: When you’re ready.
+2026-09-04 18:45:31 rest [Calf raise set 4/4 57.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 60 kilos next time.
+2026-09-04 18:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 80 kilos next time. 1 more to hit your week. Tomorrow: Upper. Nice work today.
+2026-09-05 22:05:00 start: A late one. Upper, workout 4 of 4 this week. Barbell bench press moves up to 82 kilos today.
+2026-09-05 22:05:00 brief: Barbell bench press. Last time, 79.5 kilos for 8 reps. Today, 82 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-05 22:06:50 call [Barbell bench press warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-09-05 22:07:00 go [Barbell bench press warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-09-05 22:07:32 rest [Barbell bench press warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-09-05 22:08:20 call [Barbell bench press warm-up 2/2 60x8/8 rest 60]: 82 kilos for 8 reps. 10 seconds.
+2026-09-05 22:08:30 go [Barbell bench press warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-09-05 22:09:02 rest [Barbell bench press set 1/4 82x8/8 rest 150]: 8. 3 sets left.
+2026-09-05 22:11:20 call [Barbell bench press set 1/4 82x8/8 rest 150]: 82 kilos for 8 reps. 10 seconds.
+2026-09-05 22:11:30 go [Barbell bench press set 1/4 82x8/8 rest 150]: When you’re ready.
+2026-09-05 22:12:02 rest [Barbell bench press set 2/4 82x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-05 22:14:20 call [Barbell bench press set 2/4 82x8/8 rest 150]: 82 kilos for 8 reps. 10 seconds.
+2026-09-05 22:14:30 go [Barbell bench press set 2/4 82x8/8 rest 150]: When you’re ready.
+2026-09-05 22:15:02 rest [Barbell bench press set 3/4 82x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 84.5 kilos.
+2026-09-05 22:17:20 call [Barbell bench press set 3/4 82x8/8 rest 150]: 82 kilos for 8 reps. 10 seconds.
+2026-09-05 22:17:30 go [Barbell bench press set 3/4 82x8/8 rest 150]: When you’re ready.
+2026-09-05 22:18:02 rest [Barbell bench press set 4/4 82x8/8 rest 150]: 8, 8, 8 and 8. It moves to 84.5 kilos next time.
+2026-09-05 22:18:02 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-05 22:20:20 call [Barbell bench press set 4/4 82x8/8 rest 150]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-05 22:20:30 go [Barbell bench press set 4/4 82x8/8 rest 150]: When you’re ready.
+2026-09-05 22:21:02 rest [Row set 1/4 47.5x8/8 rest 90]: 8. 3 sets left.
+2026-09-05 22:22:20 call [Row set 1/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-05 22:22:30 go [Row set 1/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-05 22:23:02 rest [Row set 2/4 47.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-05 22:24:20 call [Row set 2/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-05 22:24:30 go [Row set 2/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-05 22:25:02 rest [Row set 3/4 47.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
+2026-09-05 22:26:20 call [Row set 3/4 47.5x8/8 rest 90]: 47.5 kilos for 8 reps. 10 seconds.
+2026-09-05 22:26:30 go [Row set 3/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-05 22:27:02 rest [Row set 4/4 47.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 50 kilos next time.
+2026-09-05 22:27:02 brief: Lat pulldown. Last time, 50 kilos for 10 reps. Today, 52.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-05 22:28:20 call [Row set 4/4 47.5x8/8 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-05 22:28:30 go [Row set 4/4 47.5x8/8 rest 90]: When you’re ready.
+2026-09-05 22:29:02 rest [Lat pulldown set 1/4 52.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-05 22:30:20 call [Lat pulldown set 1/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-05 22:30:30 go [Lat pulldown set 1/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-05 22:31:02 rest [Lat pulldown set 2/4 52.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-05 22:32:20 call [Lat pulldown set 2/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-05 22:32:30 go [Lat pulldown set 2/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-05 22:33:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 55 kilos.
+2026-09-05 22:34:20 call [Lat pulldown set 3/4 52.5x10/10 rest 90]: 52.5 kilos for 10 reps. 10 seconds.
+2026-09-05 22:34:30 go [Lat pulldown set 3/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-05 22:35:02 rest [Lat pulldown set 4/4 52.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 55 kilos next time.
+2026-09-05 22:35:02 brief: Curl. Last time, 14 kilos for 12 reps. Today, 15 kilos. Then 4 sets of 10 reps.
+2026-09-05 22:36:20 call [Lat pulldown set 4/4 52.5x10/10 rest 90]: 15 kilos for 10 reps. 10 seconds.
+2026-09-05 22:36:30 go [Lat pulldown set 4/4 52.5x10/10 rest 90]: When you’re ready.
+2026-09-05 22:37:02 rest [Curl set 1/4 15x10/10 rest 40]: 10. 3 sets left.
+2026-09-05 22:37:02 rest [Curl set 1/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-05 22:37:30 call [Curl set 1/4 15x10/10 rest 40]: 10 seconds
+2026-09-05 22:37:40 go [Curl set 1/4 15x10/10 rest 40]: When you’re ready.
+2026-09-05 22:38:12 rest [Curl set 2/4 15x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-09-05 22:38:12 rest [Curl set 2/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-05 22:38:40 call [Curl set 2/4 15x10/10 rest 40]: 10 seconds
+2026-09-05 22:38:50 go [Curl set 2/4 15x10/10 rest 40]: When you’re ready.
+2026-09-05 22:39:22 rest [Curl set 3/4 15x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-09-05 22:39:22 rest [Curl set 3/4 15x10/10 rest 40]: 15 kilos for 10 reps.
+2026-09-05 22:39:50 call [Curl set 3/4 15x10/10 rest 40]: 10 seconds
+2026-09-05 22:40:00 go [Curl set 3/4 15x10/10 rest 40]: When you’re ready.
+2026-09-05 22:40:31 rest [Curl set 4/4 15x10/10 rest 40]: 10.
+2026-09-05 22:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 84.5 kilos next time. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-07 09:05:00 start: Good morning. Push, workout 1 of 4 this week. Barbell bench press moves up to 84 kilos today.
+2026-09-07 09:05:00 brief: Barbell bench press. Last time, 81.5 kilos for 8 reps. Today, 84 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-07 09:06:50 call [Barbell bench press warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-09-07 09:07:00 go [Barbell bench press warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-09-07 09:07:32 rest [Barbell bench press warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-09-07 09:08:20 call [Barbell bench press warm-up 2/2 60x8/8 rest 60]: 84 kilos for 8 reps. 10 seconds.
+2026-09-07 09:08:30 go [Barbell bench press warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-09-07 09:09:02 rest [Barbell bench press set 1/4 84x8/8 rest 150]: 8. 3 sets left.
+2026-09-07 09:11:20 call [Barbell bench press set 1/4 84x8/8 rest 150]: 84 kilos for 8 reps. 10 seconds.
+2026-09-07 09:11:30 go [Barbell bench press set 1/4 84x8/8 rest 150]: When you’re ready.
+2026-09-07 09:12:02 rest [Barbell bench press set 2/4 84x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-07 09:14:20 call [Barbell bench press set 2/4 84x8/8 rest 150]: 84 kilos for 8 reps. 10 seconds.
+2026-09-07 09:14:30 go [Barbell bench press set 2/4 84x8/8 rest 150]: When you’re ready.
+2026-09-07 09:15:02 rest [Barbell bench press set 3/4 84x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 86.5 kilos.
+2026-09-07 09:17:20 call [Barbell bench press set 3/4 84x8/8 rest 150]: 84 kilos for 8 reps. 10 seconds.
+2026-09-07 09:17:30 go [Barbell bench press set 3/4 84x8/8 rest 150]: When you’re ready.
+2026-09-07 09:18:02 rest [Barbell bench press set 4/4 84x8/8 rest 150]: 8, 8, 8 and 8. It moves to 86.5 kilos next time.
+2026-09-07 09:18:02 brief: Overhead press. Last time, 37.5 kilos for 8 reps. Today, 40 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-07 09:20:20 call [Barbell bench press set 4/4 84x8/8 rest 150]: 40 kilos for 8 reps. 10 seconds.
+2026-09-07 09:20:30 go [Barbell bench press set 4/4 84x8/8 rest 150]: When you’re ready.
+2026-09-07 09:21:02 rest [Overhead press set 1/4 40x8/8 rest 120]: 8. 3 sets left.
+2026-09-07 09:22:50 call [Overhead press set 1/4 40x8/8 rest 120]: 40 kilos for 8 reps. 10 seconds.
+2026-09-07 09:23:00 go [Overhead press set 1/4 40x8/8 rest 120]: When you’re ready.
+2026-09-07 09:23:32 rest [Overhead press set 2/4 40x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-09-07 09:25:20 call [Overhead press set 2/4 40x8/8 rest 120]: 40 kilos for 8 reps. 10 seconds.
+2026-09-07 09:25:30 go [Overhead press set 2/4 40x8/8 rest 120]: When you’re ready.
+2026-09-07 09:26:02 rest [Overhead press set 3/4 40x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 42.5 kilos.
+2026-09-07 09:27:50 call [Overhead press set 3/4 40x8/8 rest 120]: 40 kilos for 8 reps. 10 seconds.
+2026-09-07 09:28:00 go [Overhead press set 3/4 40x8/8 rest 120]: When you’re ready.
+2026-09-07 09:28:32 rest [Overhead press set 4/4 40x8/8 rest 120]: 8, 8, 8 and 8. It moves to 42.5 kilos next time.
+2026-09-07 09:28:32 brief: Incline dumbbell press. Last time, 24.5 kilos for 10 reps. Today, 27 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-07 09:30:20 call [Overhead press set 4/4 40x8/8 rest 120]: 27 kilos for 10 reps. 10 seconds.
+2026-09-07 09:30:30 go [Overhead press set 4/4 40x8/8 rest 120]: When you’re ready.
+2026-09-07 09:31:02 rest [Incline dumbbell press set 1/4 27x10/10 rest 90]: 10. 3 sets left.
+2026-09-07 09:32:20 call [Incline dumbbell press set 1/4 27x10/10 rest 90]: 27 kilos for 10 reps. 10 seconds.
+2026-09-07 09:32:30 go [Incline dumbbell press set 1/4 27x10/10 rest 90]: When you’re ready.
+2026-09-07 09:33:02 rest [Incline dumbbell press set 2/4 27x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-07 09:34:20 call [Incline dumbbell press set 2/4 27x10/10 rest 90]: 27 kilos for 10 reps. 10 seconds.
+2026-09-07 09:34:30 go [Incline dumbbell press set 2/4 27x10/10 rest 90]: When you’re ready.
+2026-09-07 09:35:02 rest [Incline dumbbell press set 3/4 27x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 29.5 kilos.
+2026-09-07 09:36:20 call [Incline dumbbell press set 3/4 27x10/10 rest 90]: 27 kilos for 10 reps. 10 seconds.
+2026-09-07 09:36:30 go [Incline dumbbell press set 3/4 27x10/10 rest 90]: When you’re ready.
+2026-09-07 09:37:02 rest [Incline dumbbell press set 4/4 27x10/10 rest 90]: 10, 10, 10 and 10. It moves to 29.5 kilos next time.
+2026-09-07 09:37:02 brief: Lateral raise. Last time, 8 kilos for 12 reps. Then 4 sets of 13 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-07 09:38:20 call [Incline dumbbell press set 4/4 27x10/10 rest 90]: 8 kilos for 13 reps. 10 seconds.
+2026-09-07 09:38:30 go [Incline dumbbell press set 4/4 27x10/10 rest 90]: When you’re ready.
+2026-09-07 09:39:02 rest [Lateral raise set 1/4 8x13/13 rest 40]: 13. 1 rep more than last time. 3 sets left.
+2026-09-07 09:39:02 rest [Lateral raise set 1/4 8x13/13 rest 40]: 8 kilos for 13 reps.
+2026-09-07 09:39:30 call [Lateral raise set 1/4 8x13/13 rest 40]: 10 seconds
+2026-09-07 09:39:40 go [Lateral raise set 1/4 8x13/13 rest 40]: When you’re ready.
+2026-09-07 09:40:12 rest [Lateral raise set 2/4 8x13/13 rest 40]: 13 and 13. 2 sets left.
+2026-09-07 09:40:12 rest [Lateral raise set 2/4 8x13/13 rest 40]: 8 kilos for 13 reps.
+2026-09-07 09:40:40 call [Lateral raise set 2/4 8x13/13 rest 40]: 10 seconds
+2026-09-07 09:40:50 go [Lateral raise set 2/4 8x13/13 rest 40]: When you’re ready.
+2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: 13, 13 and 13. 1 set left.
+2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: 8 kilos for 13 reps.
+2026-09-07 09:41:50 call [Lateral raise set 3/4 8x13/13 rest 40]: 10 seconds
+2026-09-07 09:42:00 go [Lateral raise set 3/4 8x13/13 rest 40]: When you’re ready.
+2026-09-07 09:42:31 rest [Lateral raise set 4/4 8x13/13 rest 40]: 13.
+2026-09-07 09:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 86.5 kilos next time. About 5.5 tonnes lifted this week, more than at this point last week. Tomorrow is a rest day. Good work.
+2026-09-09 15:05:00 start: Good afternoon. Pull A, workout 2 of 4 this week. Row moves up to 50 kilos today.
+2026-09-09 15:05:00 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 4 sets of 8 reps.
+2026-09-09 15:06:50 call [Row warm-up 1/2 25x8/8 rest 60]: 37.5 kilos for 8 reps. 10 seconds.
+2026-09-09 15:07:00 go [Row warm-up 1/2 25x8/8 rest 60]: When you’re ready.
+2026-09-09 15:07:32 rest [Row warm-up 2/2 37.5x8/8 rest 60]: Work sets now.
+2026-09-09 15:08:20 call [Row warm-up 2/2 37.5x8/8 rest 60]: 50 kilos for 8 reps. 10 seconds.
+2026-09-09 15:08:30 go [Row warm-up 2/2 37.5x8/8 rest 60]: When you’re ready.
+2026-09-09 15:09:02 rest [Row set 1/4 50x8/8 rest 90]: 8. 3 sets left.
+2026-09-09 15:10:20 call [Row set 1/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-09 15:10:30 go [Row set 1/4 50x8/8 rest 90]: When you’re ready.
+2026-09-09 15:11:02 rest [Row set 2/4 50x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-09 15:12:20 call [Row set 2/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-09 15:12:30 go [Row set 2/4 50x8/8 rest 90]: When you’re ready.
+2026-09-09 15:13:02 rest [Row set 3/4 50x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
+2026-09-09 15:14:20 call [Row set 3/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-09 15:14:30 go [Row set 3/4 50x8/8 rest 90]: When you’re ready.
+2026-09-09 15:15:02 rest [Row set 4/4 50x8/8 rest 90]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
+2026-09-09 15:15:02 brief: Lat pulldown. Last time, 52.5 kilos for 10 reps. Today, 55 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-09 15:16:20 call [Row set 4/4 50x8/8 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-09 15:16:30 go [Row set 4/4 50x8/8 rest 90]: When you’re ready.
+2026-09-09 15:17:02 rest [Lat pulldown set 1/4 55x10/10 rest 90]: 10. 3 sets left.
+2026-09-09 15:18:20 call [Lat pulldown set 1/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-09 15:18:30 go [Lat pulldown set 1/4 55x10/10 rest 90]: When you’re ready.
+2026-09-09 15:19:02 rest [Lat pulldown set 2/4 55x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-09 15:20:20 call [Lat pulldown set 2/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-09 15:20:30 go [Lat pulldown set 2/4 55x10/10 rest 90]: When you’re ready.
+2026-09-09 15:21:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 57.5 kilos.
+2026-09-09 15:22:20 call [Lat pulldown set 3/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-09 15:22:30 go [Lat pulldown set 3/4 55x10/10 rest 90]: When you’re ready.
+2026-09-09 15:23:02 rest [Lat pulldown set 4/4 55x10/10 rest 90]: 10, 10, 10 and 10. It moves to 57.5 kilos next time.
+2026-09-09 15:23:02 brief: Curl. Last time, 15 kilos for 10 reps. Then 4 sets of 11 reps at 15 kilos.
+2026-09-09 15:24:20 call [Lat pulldown set 4/4 55x10/10 rest 90]: 15 kilos for 11 reps. 10 seconds.
+2026-09-09 15:24:30 go [Lat pulldown set 4/4 55x10/10 rest 90]: When you’re ready.
+2026-09-09 15:25:02 rest [Curl set 1/4 15x11/11 rest 40]: 11. 1 rep more than last time. 3 sets left.
+2026-09-09 15:25:02 rest [Curl set 1/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-09 15:25:30 call [Curl set 1/4 15x11/11 rest 40]: 10 seconds
+2026-09-09 15:25:40 go [Curl set 1/4 15x11/11 rest 40]: When you’re ready.
+2026-09-09 15:26:12 rest [Curl set 2/4 15x11/11 rest 40]: 11 and 11. 2 sets left.
+2026-09-09 15:26:12 rest [Curl set 2/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-09 15:26:40 call [Curl set 2/4 15x11/11 rest 40]: 10 seconds
+2026-09-09 15:26:50 go [Curl set 2/4 15x11/11 rest 40]: When you’re ready.
+2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 11, 11 and 11. 1 set left.
+2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-09 15:27:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
+2026-09-09 15:28:00 go [Curl set 3/4 15x11/11 rest 40]: When you’re ready.
+2026-09-09 15:28:32 rest [Curl set 4/4 15x11/11 rest 40]: 11.
+2026-09-09 15:28:32 brief: Calf raise. 4 sets of 12 reps at 60 kilos.
+2026-09-09 15:29:00 call [Curl set 4/4 15x11/11 rest 40]: 10 seconds
+2026-09-09 15:29:10 go [Curl set 4/4 15x11/11 rest 40]: When you’re ready.
+2026-09-09 15:29:42 rest [Calf raise set 1/4 60x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-09-09 15:30:30 call [Calf raise set 1/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-09 15:30:40 go [Calf raise set 1/4 60x12/12 rest 60]: When you’re ready.
+2026-09-09 15:31:12 rest [Calf raise set 2/4 60x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-09 15:32:00 call [Calf raise set 2/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-09 15:32:10 go [Calf raise set 2/4 60x12/12 rest 60]: When you’re ready.
+2026-09-09 15:32:42 rest [Calf raise set 3/4 60x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 62.5 kilos.
+2026-09-09 15:33:30 call [Calf raise set 3/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-09 15:33:40 go [Calf raise set 3/4 60x12/12 rest 60]: When you’re ready.
+2026-09-09 15:34:11 rest [Calf raise set 4/4 60x12/12 rest 60]: 12, 12, 12 and 12. It moves to 62.5 kilos next time.
+2026-09-09 15:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 52.5 kilos next time. About 13 tonnes lifted this week, more than at this point last week. Tomorrow is a rest day. Well done today.
+2026-09-12 20:05:00 start: Good evening. Upper, workout 3 of 4 this week. Barbell bench press moves up to 84.5 kilos today.
+2026-09-12 20:05:00 brief: Barbell bench press. Last time, 82 kilos for 8 reps. Today, 84.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-12 20:06:50 call [Barbell bench press warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-09-12 20:07:00 go [Barbell bench press warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-09-12 20:07:32 rest [Barbell bench press warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-09-12 20:08:20 call [Barbell bench press warm-up 2/2 60x8/8 rest 60]: 84.5 kilos for 8 reps. 10 seconds.
+2026-09-12 20:08:30 go [Barbell bench press warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-09-12 20:09:02 rest [Barbell bench press set 1/4 84.5x8/8 rest 150]: 8. 3 sets left.
+2026-09-12 20:11:20 call [Barbell bench press set 1/4 84.5x8/8 rest 150]: 84.5 kilos for 8 reps. 10 seconds.
+2026-09-12 20:11:30 go [Barbell bench press set 1/4 84.5x8/8 rest 150]: When you’re ready.
+2026-09-12 20:12:02 rest [Barbell bench press set 2/4 84.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-12 20:14:20 call [Barbell bench press set 2/4 84.5x8/8 rest 150]: 84.5 kilos for 8 reps. 10 seconds.
+2026-09-12 20:14:30 go [Barbell bench press set 2/4 84.5x8/8 rest 150]: When you’re ready.
+2026-09-12 20:15:02 rest [Barbell bench press set 3/4 84.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 87 kilos.
+2026-09-12 20:17:20 call [Barbell bench press set 3/4 84.5x8/8 rest 150]: 84.5 kilos for 8 reps. 10 seconds.
+2026-09-12 20:17:30 go [Barbell bench press set 3/4 84.5x8/8 rest 150]: When you’re ready.
+2026-09-12 20:18:02 rest [Barbell bench press set 4/4 84.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 87 kilos next time.
+2026-09-12 20:18:02 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-12 20:20:20 call [Barbell bench press set 4/4 84.5x8/8 rest 150]: 50 kilos for 8 reps. 10 seconds.
+2026-09-12 20:20:30 go [Barbell bench press set 4/4 84.5x8/8 rest 150]: When you’re ready.
+2026-09-12 20:21:02 rest [Row set 1/4 50x8/8 rest 90]: 8. 3 sets left.
+2026-09-12 20:22:20 call [Row set 1/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-12 20:22:30 go [Row set 1/4 50x8/8 rest 90]: When you’re ready.
+2026-09-12 20:23:02 rest [Row set 2/4 50x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-12 20:24:20 call [Row set 2/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-12 20:24:30 go [Row set 2/4 50x8/8 rest 90]: When you’re ready.
+2026-09-12 20:25:02 rest [Row set 3/4 50x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
+2026-09-12 20:26:20 call [Row set 3/4 50x8/8 rest 90]: 50 kilos for 8 reps. 10 seconds.
+2026-09-12 20:26:30 go [Row set 3/4 50x8/8 rest 90]: When you’re ready.
+2026-09-12 20:27:02 rest [Row set 4/4 50x8/8 rest 90]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
+2026-09-12 20:27:02 brief: Lat pulldown. Last time, 52.5 kilos for 10 reps. Today, 55 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-12 20:28:20 call [Row set 4/4 50x8/8 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-12 20:28:30 go [Row set 4/4 50x8/8 rest 90]: When you’re ready.
+2026-09-12 20:29:02 rest [Lat pulldown set 1/4 55x10/10 rest 90]: 10. 3 sets left.
+2026-09-12 20:30:20 call [Lat pulldown set 1/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-12 20:30:30 go [Lat pulldown set 1/4 55x10/10 rest 90]: When you’re ready.
+2026-09-12 20:31:02 rest [Lat pulldown set 2/4 55x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-12 20:32:20 call [Lat pulldown set 2/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-12 20:32:30 go [Lat pulldown set 2/4 55x10/10 rest 90]: When you’re ready.
+2026-09-12 20:33:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 57.5 kilos.
+2026-09-12 20:34:20 call [Lat pulldown set 3/4 55x10/10 rest 90]: 55 kilos for 10 reps. 10 seconds.
+2026-09-12 20:34:30 go [Lat pulldown set 3/4 55x10/10 rest 90]: When you’re ready.
+2026-09-12 20:35:02 rest [Lat pulldown set 4/4 55x10/10 rest 90]: 10, 10, 10 and 10. It moves to 57.5 kilos next time.
+2026-09-12 20:35:02 brief: Curl. Last time, 15 kilos for 10 reps. Then 4 sets of 11 reps at 15 kilos.
+2026-09-12 20:36:20 call [Lat pulldown set 4/4 55x10/10 rest 90]: 15 kilos for 11 reps. 10 seconds.
+2026-09-12 20:36:30 go [Lat pulldown set 4/4 55x10/10 rest 90]: When you’re ready.
+2026-09-12 20:37:02 rest [Curl set 1/4 15x11/11 rest 40]: 11. 1 rep more than last time. 3 sets left.
+2026-09-12 20:37:02 rest [Curl set 1/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-12 20:37:30 call [Curl set 1/4 15x11/11 rest 40]: 10 seconds
+2026-09-12 20:37:40 go [Curl set 1/4 15x11/11 rest 40]: When you’re ready.
+2026-09-12 20:38:12 rest [Curl set 2/4 15x11/11 rest 40]: 11 and 11. 2 sets left.
+2026-09-12 20:38:12 rest [Curl set 2/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-12 20:38:40 call [Curl set 2/4 15x11/11 rest 40]: 10 seconds
+2026-09-12 20:38:50 go [Curl set 2/4 15x11/11 rest 40]: When you’re ready.
+2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 11, 11 and 11. 1 set left.
+2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 15 kilos for 11 reps.
+2026-09-12 20:39:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
+2026-09-12 20:40:00 go [Curl set 3/4 15x11/11 rest 40]: When you’re ready.
+2026-09-12 20:40:31 rest [Curl set 4/4 15x11/11 rest 40]: 11.
+2026-09-12 20:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 87 kilos next time. 1 more to hit your week. Tomorrow is a rest day. Nice work today.
+2026-09-14 06:05:00 start: Good morning. Push, workout 1 of 4 this week. Barbell bench press moves up to 86.5 kilos today.
+2026-09-14 06:05:00 brief: Barbell bench press. Last time, 84 kilos for 8 reps. Today, 86.5 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 4 sets of 8 reps.
+2026-09-14 06:06:50 call [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: 62.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:07:00 go [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: When you’re ready.
+2026-09-14 06:07:32 rest [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: Work sets now.
+2026-09-14 06:08:20 call [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: 86.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:08:30 go [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: When you’re ready.
+2026-09-14 06:09:02 rest [Barbell bench press set 1/4 86.5x8/8 rest 150]: 8. 3 sets left.
+2026-09-14 06:11:20 call [Barbell bench press set 1/4 86.5x8/8 rest 150]: 86.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:11:30 go [Barbell bench press set 1/4 86.5x8/8 rest 150]: When you’re ready.
+2026-09-14 06:12:02 rest [Barbell bench press set 2/4 86.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-14 06:14:20 call [Barbell bench press set 2/4 86.5x8/8 rest 150]: 86.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:14:30 go [Barbell bench press set 2/4 86.5x8/8 rest 150]: When you’re ready.
+2026-09-14 06:15:02 rest [Barbell bench press set 3/4 86.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 89 kilos.
+2026-09-14 06:17:20 call [Barbell bench press set 3/4 86.5x8/8 rest 150]: 86.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:17:30 go [Barbell bench press set 3/4 86.5x8/8 rest 150]: When you’re ready.
+2026-09-14 06:18:02 rest [Barbell bench press set 4/4 86.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 89 kilos next time.
+2026-09-14 06:18:02 brief: Overhead press. Last time, 40 kilos for 8 reps. Today, 42.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-14 06:20:20 call [Barbell bench press set 4/4 86.5x8/8 rest 150]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:20:30 go [Barbell bench press set 4/4 86.5x8/8 rest 150]: When you’re ready.
+2026-09-14 06:21:02 rest [Overhead press set 1/4 42.5x8/8 rest 120]: 8. 3 sets left.
+2026-09-14 06:22:50 call [Overhead press set 1/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:23:00 go [Overhead press set 1/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-14 06:23:32 rest [Overhead press set 2/4 42.5x6/8 rest 120]: 6. First day at this weight. A longer rest is there if you want it.
+2026-09-14 06:25:20 call [Overhead press set 2/4 42.5x6/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:25:30 go [Overhead press set 2/4 42.5x6/8 rest 120]: When you’re ready.
+2026-09-14 06:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8. 1 set left.
+2026-09-14 06:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-14 06:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-14 06:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8.
+2026-09-14 06:28:32 brief: Incline dumbbell press. Last time, 27 kilos for 10 reps. Today, 29.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-14 06:30:20 call [Overhead press set 4/4 42.5x8/8 rest 120]: 29.5 kilos for 10 reps. 10 seconds.
+2026-09-14 06:30:30 go [Overhead press set 4/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-14 06:31:02 rest [Incline dumbbell press set 1/4 29.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-14 06:32:20 call [Incline dumbbell press set 1/4 29.5x10/10 rest 90]: 29.5 kilos for 10 reps. 10 seconds.
+2026-09-14 06:32:30 go [Incline dumbbell press set 1/4 29.5x10/10 rest 90]: When you’re ready.
+2026-09-14 06:33:02 rest [Incline dumbbell press set 2/4 29.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-14 06:34:20 call [Incline dumbbell press set 2/4 29.5x10/10 rest 90]: 29.5 kilos for 10 reps. 10 seconds.
+2026-09-14 06:34:30 go [Incline dumbbell press set 2/4 29.5x10/10 rest 90]: When you’re ready.
+2026-09-14 06:35:02 rest [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 32 kilos.
+2026-09-14 06:36:20 call [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: 29.5 kilos for 10 reps. 10 seconds.
+2026-09-14 06:36:30 go [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: When you’re ready.
+2026-09-14 06:37:02 rest [Incline dumbbell press set 4/4 29.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 32 kilos next time.
+2026-09-14 06:37:02 brief: Lateral raise. Last time, 8 kilos for 13 reps. Then 4 sets of 14 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-14 06:38:20 call [Incline dumbbell press set 4/4 29.5x10/10 rest 90]: 8 kilos for 14 reps. 10 seconds.
+2026-09-14 06:38:30 go [Incline dumbbell press set 4/4 29.5x10/10 rest 90]: When you’re ready.
+2026-09-14 06:39:02 rest [Lateral raise set 1/4 8x14/14 rest 40]: 14. 1 rep more than last time. 3 sets left.
+2026-09-14 06:39:02 rest [Lateral raise set 1/4 8x14/14 rest 40]: 8 kilos for 14 reps.
+2026-09-14 06:39:30 call [Lateral raise set 1/4 8x14/14 rest 40]: 10 seconds
+2026-09-14 06:39:40 go [Lateral raise set 1/4 8x14/14 rest 40]: When you’re ready.
+2026-09-14 06:40:12 rest [Lateral raise set 2/4 8x14/14 rest 40]: 14 and 14. 2 sets left.
+2026-09-14 06:40:12 rest [Lateral raise set 2/4 8x14/14 rest 40]: 8 kilos for 14 reps.
+2026-09-14 06:40:40 call [Lateral raise set 2/4 8x14/14 rest 40]: 10 seconds
+2026-09-14 06:40:50 go [Lateral raise set 2/4 8x14/14 rest 40]: When you’re ready.
+2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 14, 14 and 14. 1 set left.
+2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 8 kilos for 14 reps.
+2026-09-14 06:41:50 call [Lateral raise set 3/4 8x14/14 rest 40]: 10 seconds
+2026-09-14 06:42:00 go [Lateral raise set 3/4 8x14/14 rest 40]: When you’re ready.
+2026-09-14 06:42:31 rest [Lateral raise set 4/4 8x14/14 rest 40]: 14.
+2026-09-14 06:43:00 finish: Done in 38 minutes. 15 of 16 work sets on target. Barbell bench press moves to 89 kilos next time. 23 weeks in a row. Tomorrow is a rest day. Good work.
+2026-09-16 07:05:00 start: Good morning. Pull A, workout 2 of 4 this week. Row moves up to 52.5 kilos today.
+2026-09-16 07:05:00 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 4 sets of 8 reps.
+2026-09-16 07:06:50 call [Row warm-up 1/2 25x8/8 rest 60]: 37.5 kilos for 8 reps. 10 seconds.
+2026-09-16 07:07:00 go [Row warm-up 1/2 25x8/8 rest 60]: When you’re ready.
+2026-09-16 07:07:32 rest [Row warm-up 2/2 37.5x8/8 rest 60]: Work sets now.
+2026-09-16 07:08:20 call [Row warm-up 2/2 37.5x8/8 rest 60]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-16 07:08:30 go [Row warm-up 2/2 37.5x8/8 rest 60]: When you’re ready.
+2026-09-16 07:09:02 rest [Row set 1/4 52.5x8/8 rest 90]: 8. 3 sets left.
+2026-09-16 07:10:20 call [Row set 1/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-16 07:10:30 go [Row set 1/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-16 07:11:02 rest [Row set 2/4 52.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-16 07:12:20 call [Row set 2/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-16 07:12:30 go [Row set 2/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-16 07:13:02 rest [Row set 3/4 52.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 55 kilos.
+2026-09-16 07:14:20 call [Row set 3/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-16 07:14:30 go [Row set 3/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-16 07:15:02 rest [Row set 4/4 52.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 55 kilos next time.
+2026-09-16 07:15:02 brief: Lat pulldown. Last time, 55 kilos for 10 reps. Today, 57.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-16 07:16:20 call [Row set 4/4 52.5x8/8 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-16 07:16:30 go [Row set 4/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-16 07:17:02 rest [Lat pulldown set 1/4 57.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-16 07:18:20 call [Lat pulldown set 1/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-16 07:18:30 go [Lat pulldown set 1/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-16 07:19:02 rest [Lat pulldown set 2/4 57.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-16 07:20:20 call [Lat pulldown set 2/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-16 07:20:30 go [Lat pulldown set 2/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-16 07:21:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 60 kilos.
+2026-09-16 07:22:20 call [Lat pulldown set 3/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-16 07:22:30 go [Lat pulldown set 3/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-16 07:23:02 rest [Lat pulldown set 4/4 57.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 60 kilos next time.
+2026-09-16 07:23:02 brief: Curl. Last time, 15 kilos for 11 reps. Then 4 sets of 12 reps at 15 kilos.
+2026-09-16 07:24:20 call [Lat pulldown set 4/4 57.5x10/10 rest 90]: 15 kilos for 12 reps. 10 seconds.
+2026-09-16 07:24:30 go [Lat pulldown set 4/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-16 07:25:02 rest [Curl set 1/4 15x12/12 rest 40]: 12. 1 rep more than last time. 3 sets left.
+2026-09-16 07:25:02 rest [Curl set 1/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-16 07:25:30 call [Curl set 1/4 15x12/12 rest 40]: 10 seconds
+2026-09-16 07:25:40 go [Curl set 1/4 15x12/12 rest 40]: When you’re ready.
+2026-09-16 07:26:12 rest [Curl set 2/4 15x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-09-16 07:26:12 rest [Curl set 2/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-16 07:26:40 call [Curl set 2/4 15x12/12 rest 40]: 10 seconds
+2026-09-16 07:26:50 go [Curl set 2/4 15x12/12 rest 40]: When you’re ready.
+2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 16 kilos.
+2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-16 07:27:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
+2026-09-16 07:28:00 go [Curl set 3/4 15x12/12 rest 40]: When you’re ready.
+2026-09-16 07:28:32 rest [Curl set 4/4 15x12/12 rest 40]: 12, 12, 12 and 12. It moves to 16 kilos next time.
+2026-09-16 07:28:32 brief: Calf raise. 4 sets of 12 reps at 62.5 kilos.
+2026-09-16 07:29:00 call [Curl set 4/4 15x12/12 rest 40]: 10 seconds
+2026-09-16 07:29:10 go [Curl set 4/4 15x12/12 rest 40]: When you’re ready.
+2026-09-16 07:29:42 rest [Calf raise set 1/4 62.5x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-09-16 07:30:30 call [Calf raise set 1/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-16 07:30:40 go [Calf raise set 1/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-16 07:31:12 rest [Calf raise set 2/4 62.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-16 07:32:00 call [Calf raise set 2/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-16 07:32:10 go [Calf raise set 2/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-16 07:32:42 rest [Calf raise set 3/4 62.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 65 kilos.
+2026-09-16 07:33:30 call [Calf raise set 3/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-16 07:33:40 go [Calf raise set 3/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-16 07:34:11 rest [Calf raise set 4/4 62.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 65 kilos next time.
+2026-09-16 07:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 55 kilos next time. 2 more to hit your week. Tomorrow is a rest day. Well done today.
+2026-09-18 12:05:00 start: Good afternoon. Legs A, workout 3 of 4 this week. Barbell full squat moves up to 80 kilos today.
+2026-09-18 12:05:00 brief: Barbell full squat. Last time, 75 kilos for 8 reps. Today, 80 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-18 12:06:50 call [Barbell full squat warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-09-18 12:07:00 go [Barbell full squat warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-09-18 12:07:32 rest [Barbell full squat warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-09-18 12:08:20 call [Barbell full squat warm-up 2/2 60x8/8 rest 60]: 80 kilos for 8 reps. 10 seconds.
+2026-09-18 12:08:30 go [Barbell full squat warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-09-18 12:09:02 rest [Barbell full squat set 1/4 80x8/8 rest 150]: 8. 3 sets left.
+2026-09-18 12:11:20 call [Barbell full squat set 1/4 80x8/8 rest 150]: 80 kilos for 8 reps. 10 seconds.
+2026-09-18 12:11:30 go [Barbell full squat set 1/4 80x8/8 rest 150]: When you’re ready.
+2026-09-18 12:12:02 rest [Barbell full squat set 2/4 80x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-18 12:14:20 call [Barbell full squat set 2/4 80x8/8 rest 150]: 80 kilos for 8 reps. 10 seconds.
+2026-09-18 12:14:30 go [Barbell full squat set 2/4 80x8/8 rest 150]: When you’re ready.
+2026-09-18 12:15:02 rest [Barbell full squat set 3/4 80x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 85 kilos.
+2026-09-18 12:17:20 call [Barbell full squat set 3/4 80x8/8 rest 150]: 80 kilos for 8 reps. 10 seconds.
+2026-09-18 12:17:30 go [Barbell full squat set 3/4 80x8/8 rest 150]: When you’re ready.
+2026-09-18 12:18:02 rest [Barbell full squat set 4/4 80x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 85 kilos next time.
+2026-09-18 12:18:02 brief: Romanian deadlift. Last time, 72.5 kilos for 8 reps. Today, 75 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-18 12:20:20 call [Barbell full squat set 4/4 80x8/8 rir 2 rest 150]: 75 kilos for 8 reps. 10 seconds.
+2026-09-18 12:20:30 go [Barbell full squat set 4/4 80x8/8 rir 2 rest 150]: When you’re ready.
+2026-09-18 12:21:02 rest [Romanian deadlift set 1/4 75x8/8 rest 120]: 8. 3 sets left.
+2026-09-18 12:22:50 call [Romanian deadlift set 1/4 75x8/8 rest 120]: 75 kilos for 8 reps. 10 seconds.
+2026-09-18 12:23:00 go [Romanian deadlift set 1/4 75x8/8 rest 120]: When you’re ready.
+2026-09-18 12:23:32 rest [Romanian deadlift set 2/4 75x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-09-18 12:25:20 call [Romanian deadlift set 2/4 75x8/8 rest 120]: 75 kilos for 8 reps. 10 seconds.
+2026-09-18 12:25:30 go [Romanian deadlift set 2/4 75x8/8 rest 120]: When you’re ready.
+2026-09-18 12:26:02 rest [Romanian deadlift set 3/4 75x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 77.5 kilos.
+2026-09-18 12:27:50 call [Romanian deadlift set 3/4 75x8/8 rest 120]: 75 kilos for 8 reps. 10 seconds.
+2026-09-18 12:28:00 go [Romanian deadlift set 3/4 75x8/8 rest 120]: When you’re ready.
+2026-09-18 12:28:32 rest [Romanian deadlift set 4/4 75x8/8 rest 120]: 8, 8, 8 and 8. It moves to 77.5 kilos next time.
+2026-09-18 12:28:32 brief: Leg press. Last time, 112.5 kilos for 10 reps. Today, 115 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-18 12:30:20 call [Romanian deadlift set 4/4 75x8/8 rest 120]: 115 kilos for 10 reps. 10 seconds.
+2026-09-18 12:30:30 go [Romanian deadlift set 4/4 75x8/8 rest 120]: When you’re ready.
+2026-09-18 12:31:02 rest [Leg press set 1/4 115x10/10 rest 120]: 10. 3 sets left.
+2026-09-18 12:32:50 call [Leg press set 1/4 115x10/10 rest 120]: 115 kilos for 10 reps. 10 seconds.
+2026-09-18 12:33:00 go [Leg press set 1/4 115x10/10 rest 120]: When you’re ready.
+2026-09-18 12:33:32 rest [Leg press set 2/4 115x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-09-18 12:35:20 call [Leg press set 2/4 115x10/10 rest 120]: 115 kilos for 10 reps. 10 seconds.
+2026-09-18 12:35:30 go [Leg press set 2/4 115x10/10 rest 120]: When you’re ready.
+2026-09-18 12:36:02 rest [Leg press set 3/4 115x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 117.5 kilos.
+2026-09-18 12:37:50 call [Leg press set 3/4 115x10/10 rest 120]: 115 kilos for 10 reps. 10 seconds.
+2026-09-18 12:38:00 go [Leg press set 3/4 115x10/10 rest 120]: When you’re ready.
+2026-09-18 12:38:32 rest [Leg press set 4/4 115x10/10 rest 120]: 10, 10, 10 and 10. It moves to 117.5 kilos next time.
+2026-09-18 12:38:32 brief: Calf raise. Last time, 57.5 kilos for 12 reps. Today, 60 kilos. Then 4 sets of 12 reps.
+2026-09-18 12:40:20 call [Leg press set 4/4 115x10/10 rest 120]: 60 kilos for 12 reps. 10 seconds.
+2026-09-18 12:40:30 go [Leg press set 4/4 115x10/10 rest 120]: When you’re ready.
+2026-09-18 12:41:02 rest [Calf raise set 1/4 60x12/12 rest 60]: 12. 3 sets left.
+2026-09-18 12:41:50 call [Calf raise set 1/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-18 12:42:00 go [Calf raise set 1/4 60x12/12 rest 60]: When you’re ready.
+2026-09-18 12:42:32 rest [Calf raise set 2/4 60x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-18 12:43:20 call [Calf raise set 2/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-18 12:43:30 go [Calf raise set 2/4 60x12/12 rest 60]: When you’re ready.
+2026-09-18 12:44:02 rest [Calf raise set 3/4 60x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 62.5 kilos.
+2026-09-18 12:44:50 call [Calf raise set 3/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
+2026-09-18 12:45:00 go [Calf raise set 3/4 60x12/12 rest 60]: When you’re ready.
+2026-09-18 12:45:31 rest [Calf raise set 4/4 60x12/12 rest 60]: 12, 12, 12 and 12. It moves to 62.5 kilos next time.
+2026-09-18 12:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 85 kilos next time. Last week at this point, it was 2 workouts. Tomorrow: Upper. Nice work today.
+2026-09-21 18:05:00 start: Good evening. Push, workout 1 of 4 this week. Barbell bench press moves up to 89 kilos today.
+2026-09-21 18:05:00 brief: Barbell bench press. Last time, 86.5 kilos for 8 reps. Today, 89 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-09-21 18:06:50 call [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: 65 kilos for 8 reps. 10 seconds.
+2026-09-21 18:07:00 go [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: When you’re ready.
+2026-09-21 18:07:32 rest [Barbell bench press warm-up 2/2 65x8/8 rest 60]: Work sets now.
+2026-09-21 18:08:20 call [Barbell bench press warm-up 2/2 65x8/8 rest 60]: 89 kilos for 8 reps. 10 seconds.
+2026-09-21 18:08:30 go [Barbell bench press warm-up 2/2 65x8/8 rest 60]: When you’re ready.
+2026-09-21 18:09:02 rest [Barbell bench press set 1/4 89x8/8 rest 150]: 8. 3 sets left.
+2026-09-21 18:11:20 call [Barbell bench press set 1/4 89x8/8 rest 150]: 89 kilos for 8 reps. 10 seconds.
+2026-09-21 18:11:30 go [Barbell bench press set 1/4 89x8/8 rest 150]: When you’re ready.
+2026-09-21 18:12:02 rest [Barbell bench press set 2/4 89x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-21 18:14:20 call [Barbell bench press set 2/4 89x8/8 rest 150]: 89 kilos for 8 reps. 10 seconds.
+2026-09-21 18:14:30 go [Barbell bench press set 2/4 89x8/8 rest 150]: When you’re ready.
+2026-09-21 18:15:02 rest [Barbell bench press set 3/4 89x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 91.5 kilos.
+2026-09-21 18:17:20 call [Barbell bench press set 3/4 89x8/8 rest 150]: 89 kilos for 8 reps. 10 seconds.
+2026-09-21 18:17:30 go [Barbell bench press set 3/4 89x8/8 rest 150]: When you’re ready.
+2026-09-21 18:18:02 record [Barbell bench press set 4/4 89x8/8 rest 150]: 8. That’s a new best on Barbell bench press. It moves to 91.5 kilos next time.
+2026-09-21 18:18:02 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-21 18:20:20 call [Barbell bench press set 4/4 89x8/8 rest 150]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-21 18:20:30 go [Barbell bench press set 4/4 89x8/8 rest 150]: When you’re ready.
+2026-09-21 18:21:02 rest [Overhead press set 1/4 42.5x8/8 rest 120]: 8. 3 sets left.
+2026-09-21 18:22:50 call [Overhead press set 1/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-21 18:23:00 go [Overhead press set 1/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-21 18:23:32 rest [Overhead press set 2/4 42.5x6/8 rest 120]: 6. A longer rest is there if you want it.
+2026-09-21 18:25:20 call [Overhead press set 2/4 42.5x6/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-21 18:25:30 go [Overhead press set 2/4 42.5x6/8 rest 120]: When you’re ready.
+2026-09-21 18:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8. 1 set left.
+2026-09-21 18:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-21 18:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-21 18:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8.
+2026-09-21 18:28:32 brief: Incline dumbbell press. Last time, 29.5 kilos for 10 reps. Today, 32 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-21 18:30:20 call [Overhead press set 4/4 42.5x8/8 rest 120]: 32 kilos for 10 reps. 10 seconds.
+2026-09-21 18:30:30 go [Overhead press set 4/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-21 18:31:02 rest [Incline dumbbell press set 1/4 32x10/10 rest 90]: 10. 3 sets left.
+2026-09-21 18:32:20 call [Incline dumbbell press set 1/4 32x10/10 rest 90]: 32 kilos for 10 reps. 10 seconds.
+2026-09-21 18:32:30 go [Incline dumbbell press set 1/4 32x10/10 rest 90]: When you’re ready.
+2026-09-21 18:33:02 rest [Incline dumbbell press set 2/4 32x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-21 18:34:20 call [Incline dumbbell press set 2/4 32x10/10 rest 90]: 32 kilos for 10 reps. 10 seconds.
+2026-09-21 18:34:30 go [Incline dumbbell press set 2/4 32x10/10 rest 90]: When you’re ready.
+2026-09-21 18:35:02 rest [Incline dumbbell press set 3/4 32x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 34.5 kilos.
+2026-09-21 18:36:20 call [Incline dumbbell press set 3/4 32x10/10 rest 90]: 32 kilos for 10 reps. 10 seconds.
+2026-09-21 18:36:30 go [Incline dumbbell press set 3/4 32x10/10 rest 90]: When you’re ready.
+2026-09-21 18:37:02 rest [Incline dumbbell press set 4/4 32x10/10 rest 90]: 10, 10, 10 and 10. It moves to 34.5 kilos next time.
+2026-09-21 18:37:02 brief: Lateral raise. Last time, 8 kilos for 14 reps. Then 4 sets of 15 reps at 8 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-21 18:38:20 call [Incline dumbbell press set 4/4 32x10/10 rest 90]: 8 kilos for 15 reps. 10 seconds.
+2026-09-21 18:38:30 go [Incline dumbbell press set 4/4 32x10/10 rest 90]: When you’re ready.
+2026-09-21 18:39:02 rest [Lateral raise set 1/4 8x15/15 rest 40]: 15. 1 rep more than last time. 3 sets left.
+2026-09-21 18:39:02 rest [Lateral raise set 1/4 8x15/15 rest 40]: 8 kilos for 15 reps.
+2026-09-21 18:39:30 call [Lateral raise set 1/4 8x15/15 rest 40]: 10 seconds
+2026-09-21 18:39:40 go [Lateral raise set 1/4 8x15/15 rest 40]: When you’re ready.
+2026-09-21 18:40:12 rest [Lateral raise set 2/4 8x15/15 rest 40]: 15 and 15. 2 sets left.
+2026-09-21 18:40:12 rest [Lateral raise set 2/4 8x15/15 rest 40]: 8 kilos for 15 reps.
+2026-09-21 18:40:40 call [Lateral raise set 2/4 8x15/15 rest 40]: 10 seconds
+2026-09-21 18:40:50 go [Lateral raise set 2/4 8x15/15 rest 40]: When you’re ready.
+2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 15, 15 and 15. All 15 on the last one and it moves to 9 kilos.
+2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 8 kilos for 15 reps.
+2026-09-21 18:41:50 call [Lateral raise set 3/4 8x15/15 rest 40]: 10 seconds
+2026-09-21 18:42:00 go [Lateral raise set 3/4 8x15/15 rest 40]: When you’re ready.
+2026-09-21 18:42:31 rest [Lateral raise set 4/4 8x15/15 rest 40]: 15, 15, 15 and 15. It moves to 9 kilos next time.
+2026-09-21 18:43:00 finish: Done in 38 minutes. 15 of 16 work sets on target. Barbell bench press moves to 91.5 kilos next time. A new best on Barbell bench press today. 24 weeks in a row. Tomorrow is a rest day. A day for the record books. Good work.
+2026-09-23 22:05:00 start: A late one. Pull A, workout 2 of 4 this week. Row moves up to 55 kilos today.
+2026-09-23 22:05:00 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. 2 warm-up sets, building up to 40 kilos. Then 4 sets of 8 reps.
+2026-09-23 22:06:50 call [Row warm-up 1/2 27.5x8/8 rest 60]: 40 kilos for 8 reps. 10 seconds.
+2026-09-23 22:07:00 go [Row warm-up 1/2 27.5x8/8 rest 60]: When you’re ready.
+2026-09-23 22:07:32 rest [Row warm-up 2/2 40x8/8 rest 60]: Work sets now.
+2026-09-23 22:08:20 call [Row warm-up 2/2 40x8/8 rest 60]: 55 kilos for 8 reps. 10 seconds.
+2026-09-23 22:08:30 go [Row warm-up 2/2 40x8/8 rest 60]: When you’re ready.
+2026-09-23 22:09:02 rest [Row set 1/4 55x8/8 rest 90]: 8. 3 sets left.
+2026-09-23 22:10:20 call [Row set 1/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-09-23 22:10:30 go [Row set 1/4 55x8/8 rest 90]: When you’re ready.
+2026-09-23 22:11:02 rest [Row set 2/4 55x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-23 22:12:20 call [Row set 2/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-09-23 22:12:30 go [Row set 2/4 55x8/8 rest 90]: When you’re ready.
+2026-09-23 22:13:02 rest [Row set 3/4 55x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 57.5 kilos.
+2026-09-23 22:14:20 call [Row set 3/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-09-23 22:14:30 go [Row set 3/4 55x8/8 rest 90]: When you’re ready.
+2026-09-23 22:15:02 rest [Row set 4/4 55x8/8 rest 90]: 8, 8, 8 and 8. It moves to 57.5 kilos next time.
+2026-09-23 22:15:02 brief: Lat pulldown. Last time, 57.5 kilos for 10 reps. Today, 60 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-23 22:16:20 call [Row set 4/4 55x8/8 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-09-23 22:16:30 go [Row set 4/4 55x8/8 rest 90]: When you’re ready.
+2026-09-23 22:17:02 rest [Lat pulldown set 1/4 60x10/10 rest 90]: 10. 3 sets left.
+2026-09-23 22:18:20 call [Lat pulldown set 1/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-09-23 22:18:30 go [Lat pulldown set 1/4 60x10/10 rest 90]: When you’re ready.
+2026-09-23 22:19:02 rest [Lat pulldown set 2/4 60x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-23 22:20:20 call [Lat pulldown set 2/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-09-23 22:20:30 go [Lat pulldown set 2/4 60x10/10 rest 90]: When you’re ready.
+2026-09-23 22:21:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 62.5 kilos.
+2026-09-23 22:22:20 call [Lat pulldown set 3/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-09-23 22:22:30 go [Lat pulldown set 3/4 60x10/10 rest 90]: When you’re ready.
+2026-09-23 22:23:02 rest [Lat pulldown set 4/4 60x10/10 rest 90]: 10, 10, 10 and 10. It moves to 62.5 kilos next time.
+2026-09-23 22:23:02 brief: Curl. Last time, 15 kilos for 12 reps. Today, 16 kilos. Then 4 sets of 10 reps.
+2026-09-23 22:24:20 call [Lat pulldown set 4/4 60x10/10 rest 90]: 16 kilos for 10 reps. 10 seconds.
+2026-09-23 22:24:30 go [Lat pulldown set 4/4 60x10/10 rest 90]: When you’re ready.
+2026-09-23 22:25:02 rest [Curl set 1/4 16x10/10 rest 40]: 10. 3 sets left.
+2026-09-23 22:25:02 rest [Curl set 1/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-09-23 22:25:30 call [Curl set 1/4 16x10/10 rest 40]: 10 seconds
+2026-09-23 22:25:40 go [Curl set 1/4 16x10/10 rest 40]: When you’re ready.
+2026-09-23 22:26:12 rest [Curl set 2/4 16x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-09-23 22:26:12 rest [Curl set 2/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-09-23 22:26:40 call [Curl set 2/4 16x10/10 rest 40]: 10 seconds
+2026-09-23 22:26:50 go [Curl set 2/4 16x10/10 rest 40]: When you’re ready.
+2026-09-23 22:27:22 rest [Curl set 3/4 16x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-09-23 22:27:22 rest [Curl set 3/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-09-23 22:27:50 call [Curl set 3/4 16x10/10 rest 40]: 10 seconds
+2026-09-23 22:28:00 go [Curl set 3/4 16x10/10 rest 40]: When you’re ready.
+2026-09-23 22:28:32 rest [Curl set 4/4 16x10/10 rest 40]: 10.
+2026-09-23 22:28:32 brief: Calf raise. 4 sets of 12 reps at 65 kilos.
+2026-09-23 22:29:00 call [Curl set 4/4 16x10/10 rest 40]: 10 seconds
+2026-09-23 22:29:10 go [Curl set 4/4 16x10/10 rest 40]: When you’re ready.
+2026-09-23 22:29:42 rest [Calf raise set 1/4 65x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-09-23 22:30:30 call [Calf raise set 1/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-09-23 22:30:40 go [Calf raise set 1/4 65x12/12 rest 60]: When you’re ready.
+2026-09-23 22:31:12 rest [Calf raise set 2/4 65x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-23 22:32:00 call [Calf raise set 2/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-09-23 22:32:10 go [Calf raise set 2/4 65x12/12 rest 60]: When you’re ready.
+2026-09-23 22:32:42 rest [Calf raise set 3/4 65x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 67.5 kilos.
+2026-09-23 22:33:30 call [Calf raise set 3/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-09-23 22:33:40 go [Calf raise set 3/4 65x12/12 rest 60]: When you’re ready.
+2026-09-23 22:34:11 rest [Calf raise set 4/4 65x12/12 rest 60]: 12, 12, 12 and 12. It moves to 67.5 kilos next time.
+2026-09-23 22:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 57.5 kilos next time. 2 more to hit your week. Tomorrow is a rest day. Well done today.
+2026-09-25 09:05:00 start: Good morning. Legs A, workout 3 of 4 this week. Barbell full squat moves up to 85 kilos today.
+2026-09-25 09:05:00 brief: Barbell full squat. Last time, 80 kilos for 8 reps. Today, 85 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
+2026-09-25 09:06:50 call [Barbell full squat warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-09-25 09:07:00 go [Barbell full squat warm-up 1/2 40x8/8 rest 60]: When you’re ready.
+2026-09-25 09:07:32 rest [Barbell full squat warm-up 2/2 60x8/8 rest 60]: Work sets now.
+2026-09-25 09:08:20 call [Barbell full squat warm-up 2/2 60x8/8 rest 60]: 85 kilos for 8 reps. 10 seconds.
+2026-09-25 09:08:30 go [Barbell full squat warm-up 2/2 60x8/8 rest 60]: When you’re ready.
+2026-09-25 09:09:02 rest [Barbell full squat set 1/4 85x8/8 rest 150]: 8. 3 sets left.
+2026-09-25 09:11:20 call [Barbell full squat set 1/4 85x8/8 rest 150]: 85 kilos for 8 reps. 10 seconds.
+2026-09-25 09:11:30 go [Barbell full squat set 1/4 85x8/8 rest 150]: When you’re ready.
+2026-09-25 09:12:02 rest [Barbell full squat set 2/4 85x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-25 09:14:20 call [Barbell full squat set 2/4 85x8/8 rest 150]: 85 kilos for 8 reps. 10 seconds.
+2026-09-25 09:14:30 go [Barbell full squat set 2/4 85x8/8 rest 150]: When you’re ready.
+2026-09-25 09:15:02 rest [Barbell full squat set 3/4 85x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 90 kilos.
+2026-09-25 09:17:20 call [Barbell full squat set 3/4 85x8/8 rest 150]: 85 kilos for 8 reps. 10 seconds.
+2026-09-25 09:17:30 go [Barbell full squat set 3/4 85x8/8 rest 150]: When you’re ready.
+2026-09-25 09:18:02 rest [Barbell full squat set 4/4 85x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 90 kilos next time.
+2026-09-25 09:18:02 brief: Romanian deadlift. Last time, 75 kilos for 8 reps. Today, 77.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-25 09:20:20 call [Barbell full squat set 4/4 85x8/8 rir 2 rest 150]: 77.5 kilos for 8 reps. 10 seconds.
+2026-09-25 09:20:30 go [Barbell full squat set 4/4 85x8/8 rir 2 rest 150]: When you’re ready.
+2026-09-25 09:21:02 rest [Romanian deadlift set 1/4 77.5x8/8 rest 120]: 8. 3 sets left.
+2026-09-25 09:22:50 call [Romanian deadlift set 1/4 77.5x8/8 rest 120]: 77.5 kilos for 8 reps. 10 seconds.
+2026-09-25 09:23:00 go [Romanian deadlift set 1/4 77.5x8/8 rest 120]: When you’re ready.
+2026-09-25 09:23:32 rest [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: 8, and that was all of it. A longer rest is there if you want it.
+2026-09-25 09:25:20 call [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: 77.5 kilos for 8 reps. 10 seconds.
+2026-09-25 09:25:30 go [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: When you’re ready.
+2026-09-25 09:26:02 rest [Romanian deadlift set 3/4 77.5x8/8 rest 120]: 8, 8 and 8. 1 set left.
+2026-09-25 09:27:50 call [Romanian deadlift set 3/4 77.5x8/8 rest 120]: 77.5 kilos for 8 reps. 10 seconds.
+2026-09-25 09:28:00 go [Romanian deadlift set 3/4 77.5x8/8 rest 120]: When you’re ready.
+2026-09-25 09:28:32 rest [Romanian deadlift set 4/4 77.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 80 kilos next time.
+2026-09-25 09:28:32 brief: Leg press. Last time, 115 kilos for 10 reps. Today, 117.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-25 09:30:20 call [Romanian deadlift set 4/4 77.5x8/8 rest 120]: 117.5 kilos for 10 reps. 10 seconds.
+2026-09-25 09:30:30 go [Romanian deadlift set 4/4 77.5x8/8 rest 120]: When you’re ready.
+2026-09-25 09:31:02 rest [Leg press set 1/4 117.5x10/10 rest 120]: 10. 3 sets left.
+2026-09-25 09:32:50 call [Leg press set 1/4 117.5x10/10 rest 120]: 117.5 kilos for 10 reps. 10 seconds.
+2026-09-25 09:33:00 go [Leg press set 1/4 117.5x10/10 rest 120]: When you’re ready.
+2026-09-25 09:33:32 rest [Leg press set 2/4 117.5x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-09-25 09:35:20 call [Leg press set 2/4 117.5x10/10 rest 120]: 117.5 kilos for 10 reps. 10 seconds.
+2026-09-25 09:35:30 go [Leg press set 2/4 117.5x10/10 rest 120]: When you’re ready.
+2026-09-25 09:36:02 rest [Leg press set 3/4 117.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 120 kilos.
+2026-09-25 09:37:50 call [Leg press set 3/4 117.5x10/10 rest 120]: 117.5 kilos for 10 reps. 10 seconds.
+2026-09-25 09:38:00 go [Leg press set 3/4 117.5x10/10 rest 120]: When you’re ready.
+2026-09-25 09:38:32 rest [Leg press set 4/4 117.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 120 kilos next time.
+2026-09-25 09:38:32 brief: Calf raise. Last time, 60 kilos for 12 reps. Today, 62.5 kilos. Then 4 sets of 12 reps.
+2026-09-25 09:40:20 call [Leg press set 4/4 117.5x10/10 rest 120]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-25 09:40:30 go [Leg press set 4/4 117.5x10/10 rest 120]: When you’re ready.
+2026-09-25 09:41:02 rest [Calf raise set 1/4 62.5x12/12 rest 60]: 12. 3 sets left.
+2026-09-25 09:41:50 call [Calf raise set 1/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-25 09:42:00 go [Calf raise set 1/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-25 09:42:32 rest [Calf raise set 2/4 62.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-09-25 09:43:20 call [Calf raise set 2/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-25 09:43:30 go [Calf raise set 2/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-25 09:44:02 rest [Calf raise set 3/4 62.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 65 kilos.
+2026-09-25 09:44:50 call [Calf raise set 3/4 62.5x12/12 rest 60]: 62.5 kilos for 12 reps. 10 seconds.
+2026-09-25 09:45:00 go [Calf raise set 3/4 62.5x12/12 rest 60]: When you’re ready.
+2026-09-25 09:45:31 rest [Calf raise set 4/4 62.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 65 kilos next time.
+2026-09-25 09:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 90 kilos next time. 1 more to hit your week. Tomorrow: Upper. Nice work today.
+2026-09-26 15:05:00 start: Good afternoon. Upper, workout 4 of 4 this week. Barbell bench press moves up to 87 kilos today.
+2026-09-26 15:05:00 brief: Barbell bench press. Last time, 84.5 kilos for 8 reps. Today, 87 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 4 sets of 8 reps.
+2026-09-26 15:06:50 call [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: 62.5 kilos for 8 reps. 10 seconds.
+2026-09-26 15:07:00 go [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: When you’re ready.
+2026-09-26 15:07:32 rest [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: Work sets now.
+2026-09-26 15:08:20 call [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: 87 kilos for 8 reps. 10 seconds.
+2026-09-26 15:08:30 go [Barbell bench press warm-up 2/2 62.5x8/8 rest 60]: When you’re ready.
+2026-09-26 15:09:02 rest [Barbell bench press set 1/4 87x8/8 rest 150]: 8. 3 sets left.
+2026-09-26 15:11:20 call [Barbell bench press set 1/4 87x8/8 rest 150]: 87 kilos for 8 reps. 10 seconds.
+2026-09-26 15:11:30 go [Barbell bench press set 1/4 87x8/8 rest 150]: When you’re ready.
+2026-09-26 15:12:02 rest [Barbell bench press set 2/4 87x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-26 15:14:20 call [Barbell bench press set 2/4 87x8/8 rest 150]: 87 kilos for 8 reps. 10 seconds.
+2026-09-26 15:14:30 go [Barbell bench press set 2/4 87x8/8 rest 150]: When you’re ready.
+2026-09-26 15:15:02 rest [Barbell bench press set 3/4 87x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 89.5 kilos.
+2026-09-26 15:17:20 call [Barbell bench press set 3/4 87x8/8 rest 150]: 87 kilos for 8 reps. 10 seconds.
+2026-09-26 15:17:30 go [Barbell bench press set 3/4 87x8/8 rest 150]: When you’re ready.
+2026-09-26 15:18:02 rest [Barbell bench press set 4/4 87x8/8 rest 150]: 8, 8, 8 and 8. It moves to 89.5 kilos next time.
+2026-09-26 15:18:02 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-26 15:20:20 call [Barbell bench press set 4/4 87x8/8 rest 150]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-26 15:20:30 go [Barbell bench press set 4/4 87x8/8 rest 150]: When you’re ready.
+2026-09-26 15:21:02 rest [Row set 1/4 52.5x8/8 rest 90]: 8. 3 sets left.
+2026-09-26 15:22:20 call [Row set 1/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-26 15:22:30 go [Row set 1/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-26 15:23:02 rest [Row set 2/4 52.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-09-26 15:24:20 call [Row set 2/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-26 15:24:30 go [Row set 2/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-26 15:25:02 rest [Row set 3/4 52.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 55 kilos.
+2026-09-26 15:26:20 call [Row set 3/4 52.5x8/8 rest 90]: 52.5 kilos for 8 reps. 10 seconds.
+2026-09-26 15:26:30 go [Row set 3/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-26 15:27:02 rest [Row set 4/4 52.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 55 kilos next time.
+2026-09-26 15:27:02 brief: Lat pulldown. Last time, 55 kilos for 10 reps. Today, 57.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-26 15:28:20 call [Row set 4/4 52.5x8/8 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-26 15:28:30 go [Row set 4/4 52.5x8/8 rest 90]: When you’re ready.
+2026-09-26 15:29:02 rest [Lat pulldown set 1/4 57.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-26 15:30:20 call [Lat pulldown set 1/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-26 15:30:30 go [Lat pulldown set 1/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-26 15:31:02 rest [Lat pulldown set 2/4 57.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-26 15:32:20 call [Lat pulldown set 2/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-26 15:32:30 go [Lat pulldown set 2/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-26 15:33:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 60 kilos.
+2026-09-26 15:34:20 call [Lat pulldown set 3/4 57.5x10/10 rest 90]: 57.5 kilos for 10 reps. 10 seconds.
+2026-09-26 15:34:30 go [Lat pulldown set 3/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-26 15:35:02 rest [Lat pulldown set 4/4 57.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 60 kilos next time.
+2026-09-26 15:35:02 brief: Curl. Last time, 15 kilos for 11 reps. Then 4 sets of 12 reps at 15 kilos.
+2026-09-26 15:36:20 call [Lat pulldown set 4/4 57.5x10/10 rest 90]: 15 kilos for 12 reps. 10 seconds.
+2026-09-26 15:36:30 go [Lat pulldown set 4/4 57.5x10/10 rest 90]: When you’re ready.
+2026-09-26 15:37:02 rest [Curl set 1/4 15x12/12 rest 40]: 12. 1 rep more than last time. 3 sets left.
+2026-09-26 15:37:02 rest [Curl set 1/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-26 15:37:30 call [Curl set 1/4 15x12/12 rest 40]: 10 seconds
+2026-09-26 15:37:40 go [Curl set 1/4 15x12/12 rest 40]: When you’re ready.
+2026-09-26 15:38:12 rest [Curl set 2/4 15x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-09-26 15:38:12 rest [Curl set 2/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-26 15:38:40 call [Curl set 2/4 15x12/12 rest 40]: 10 seconds
+2026-09-26 15:38:50 go [Curl set 2/4 15x12/12 rest 40]: When you’re ready.
+2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 16 kilos.
+2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 15 kilos for 12 reps.
+2026-09-26 15:39:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
+2026-09-26 15:40:00 go [Curl set 3/4 15x12/12 rest 40]: When you’re ready.
+2026-09-26 15:40:31 rest [Curl set 4/4 15x12/12 rest 40]: 12, 12, 12 and 12. It moves to 16 kilos next time.
+2026-09-26 15:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 89.5 kilos next time. Last week at this point, it was 3 workouts. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-28 20:05:00 start: Good evening. Push, workout 1 of 4 this week. Barbell bench press moves up to 91.5 kilos today.
+2026-09-28 20:05:00 brief: Barbell bench press. Last time, 89 kilos for 8 reps. Today, 91.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-09-28 20:06:50 call [Barbell bench press warm-up 1/2 45x8/8 rest 60]: 67.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:07:00 go [Barbell bench press warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-09-28 20:07:32 rest [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: Work sets now.
+2026-09-28 20:08:20 call [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: 91.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:08:30 go [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: When you’re ready.
+2026-09-28 20:09:02 rest [Barbell bench press set 1/4 91.5x8/8 rest 150]: 8. 3 sets left.
+2026-09-28 20:11:20 call [Barbell bench press set 1/4 91.5x8/8 rest 150]: 91.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:11:30 go [Barbell bench press set 1/4 91.5x8/8 rest 150]: When you’re ready.
+2026-09-28 20:12:02 rest [Barbell bench press set 2/4 91.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-09-28 20:14:20 call [Barbell bench press set 2/4 91.5x8/8 rest 150]: 91.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:14:30 go [Barbell bench press set 2/4 91.5x8/8 rest 150]: When you’re ready.
+2026-09-28 20:15:02 rest [Barbell bench press set 3/4 91.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 94 kilos.
+2026-09-28 20:17:20 call [Barbell bench press set 3/4 91.5x8/8 rest 150]: 91.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:17:30 go [Barbell bench press set 3/4 91.5x8/8 rest 150]: When you’re ready.
+2026-09-28 20:18:02 rest [Barbell bench press set 4/4 91.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 94 kilos next time.
+2026-09-28 20:18:02 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-28 20:20:20 call [Barbell bench press set 4/4 91.5x8/8 rest 150]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:20:30 go [Barbell bench press set 4/4 91.5x8/8 rest 150]: When you’re ready.
+2026-09-28 20:21:02 rest [Overhead press set 1/4 42.5x8/8 rest 120]: 8. 3 sets left.
+2026-09-28 20:22:50 call [Overhead press set 1/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:23:00 go [Overhead press set 1/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-28 20:23:32 rest [Overhead press set 2/4 42.5x8/8 rest 120]: 8. 2 reps more than last time. 2 sets left.
+2026-09-28 20:25:20 call [Overhead press set 2/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:25:30 go [Overhead press set 2/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-28 20:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 45 kilos.
+2026-09-28 20:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 42.5 kilos for 8 reps. 10 seconds.
+2026-09-28 20:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-28 20:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 45 kilos next time.
+2026-09-28 20:28:32 brief: Incline dumbbell press. Last time, 32 kilos for 10 reps. Today, 34.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-09-28 20:30:20 call [Overhead press set 4/4 42.5x8/8 rest 120]: 34.5 kilos for 10 reps. 10 seconds.
+2026-09-28 20:30:30 go [Overhead press set 4/4 42.5x8/8 rest 120]: When you’re ready.
+2026-09-28 20:31:02 rest [Incline dumbbell press set 1/4 34.5x10/10 rest 90]: 10. 3 sets left.
+2026-09-28 20:32:20 call [Incline dumbbell press set 1/4 34.5x10/10 rest 90]: 34.5 kilos for 10 reps. 10 seconds.
+2026-09-28 20:32:30 go [Incline dumbbell press set 1/4 34.5x10/10 rest 90]: When you’re ready.
+2026-09-28 20:33:02 rest [Incline dumbbell press set 2/4 34.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-09-28 20:34:20 call [Incline dumbbell press set 2/4 34.5x10/10 rest 90]: 34.5 kilos for 10 reps. 10 seconds.
+2026-09-28 20:34:30 go [Incline dumbbell press set 2/4 34.5x10/10 rest 90]: When you’re ready.
+2026-09-28 20:35:02 rest [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 37 kilos.
+2026-09-28 20:36:20 call [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: 34.5 kilos for 10 reps. 10 seconds.
+2026-09-28 20:36:30 go [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: When you’re ready.
+2026-09-28 20:37:02 rest [Incline dumbbell press set 4/4 34.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 37 kilos next time.
+2026-09-28 20:37:02 brief: Lateral raise. Last time, 8 kilos for 15 reps. Today, 9 kilos. Then 4 sets of 12 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-28 20:38:20 call [Incline dumbbell press set 4/4 34.5x10/10 rest 90]: 9 kilos for 12 reps. 10 seconds.
+2026-09-28 20:38:30 go [Incline dumbbell press set 4/4 34.5x10/10 rest 90]: When you’re ready.
+2026-09-28 20:39:02 rest [Lateral raise set 1/4 9x12/12 rest 40]: 12. 3 sets left.
+2026-09-28 20:39:02 rest [Lateral raise set 1/4 9x12/12 rest 40]: 9 kilos for 12 reps.
+2026-09-28 20:39:30 call [Lateral raise set 1/4 9x12/12 rest 40]: 10 seconds
+2026-09-28 20:39:40 go [Lateral raise set 1/4 9x12/12 rest 40]: When you’re ready.
+2026-09-28 20:40:12 rest [Lateral raise set 2/4 9x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-09-28 20:40:12 rest [Lateral raise set 2/4 9x12/12 rest 40]: 9 kilos for 12 reps.
+2026-09-28 20:40:40 call [Lateral raise set 2/4 9x12/12 rest 40]: 10 seconds
+2026-09-28 20:40:50 go [Lateral raise set 2/4 9x12/12 rest 40]: When you’re ready.
+2026-09-28 20:41:22 rest [Lateral raise set 3/4 9x12/12 rest 40]: 12, 12 and 12. 1 set left.
+2026-09-28 20:41:22 rest [Lateral raise set 3/4 9x12/12 rest 40]: 9 kilos for 12 reps.
+2026-09-28 20:41:50 call [Lateral raise set 3/4 9x12/12 rest 40]: 10 seconds
+2026-09-28 20:42:00 go [Lateral raise set 3/4 9x12/12 rest 40]: When you’re ready.
+2026-09-28 20:42:31 rest [Lateral raise set 4/4 9x12/12 rest 40]: 12.
+2026-09-28 20:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 94 kilos next time. 25 weeks in a row. Tomorrow is a rest day. Good work.
+2026-10-02 06:05:00 start: Good morning. Legs A, workout 2 of 4 this week. Barbell full squat moves up to 90 kilos today.
+2026-10-02 06:05:00 brief: Barbell full squat. Last time, 85 kilos for 8 reps. Today, 90 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-10-02 06:06:50 call [Barbell full squat warm-up 1/2 45x8/8 rest 60]: 65 kilos for 8 reps. 10 seconds.
+2026-10-02 06:07:00 go [Barbell full squat warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-10-02 06:07:32 rest [Barbell full squat warm-up 2/2 65x8/8 rest 60]: Work sets now.
+2026-10-02 06:08:20 call [Barbell full squat warm-up 2/2 65x8/8 rest 60]: 90 kilos for 8 reps. 10 seconds.
+2026-10-02 06:08:30 go [Barbell full squat warm-up 2/2 65x8/8 rest 60]: When you’re ready.
+2026-10-02 06:09:02 rest [Barbell full squat set 1/4 90x8/8 rest 150]: 8. 3 sets left.
+2026-10-02 06:11:20 call [Barbell full squat set 1/4 90x8/8 rest 150]: 90 kilos for 8 reps. 10 seconds.
+2026-10-02 06:11:30 go [Barbell full squat set 1/4 90x8/8 rest 150]: When you’re ready.
+2026-10-02 06:12:02 rest [Barbell full squat set 2/4 90x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-02 06:14:20 call [Barbell full squat set 2/4 90x8/8 rest 150]: 90 kilos for 8 reps. 10 seconds.
+2026-10-02 06:14:30 go [Barbell full squat set 2/4 90x8/8 rest 150]: When you’re ready.
+2026-10-02 06:15:02 rest [Barbell full squat set 3/4 90x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 95 kilos.
+2026-10-02 06:17:20 call [Barbell full squat set 3/4 90x8/8 rest 150]: 90 kilos for 8 reps. 10 seconds.
+2026-10-02 06:17:30 go [Barbell full squat set 3/4 90x8/8 rest 150]: When you’re ready.
+2026-10-02 06:18:02 rest [Barbell full squat set 4/4 90x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 95 kilos next time.
+2026-10-02 06:18:02 brief: Romanian deadlift. Last time, 77.5 kilos for 8 reps. Today, 80 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-02 06:20:20 call [Barbell full squat set 4/4 90x8/8 rir 2 rest 150]: 80 kilos for 8 reps. 10 seconds.
+2026-10-02 06:20:30 go [Barbell full squat set 4/4 90x8/8 rir 2 rest 150]: When you’re ready.
+2026-10-02 06:21:02 rest [Romanian deadlift set 1/4 80x8/8 rest 120]: 8. 3 sets left.
+2026-10-02 06:22:50 call [Romanian deadlift set 1/4 80x8/8 rest 120]: 80 kilos for 8 reps. 10 seconds.
+2026-10-02 06:23:00 go [Romanian deadlift set 1/4 80x8/8 rest 120]: When you’re ready.
+2026-10-02 06:23:32 rest [Romanian deadlift set 2/4 80x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-02 06:25:20 call [Romanian deadlift set 2/4 80x8/8 rest 120]: 80 kilos for 8 reps. 10 seconds.
+2026-10-02 06:25:30 go [Romanian deadlift set 2/4 80x8/8 rest 120]: When you’re ready.
+2026-10-02 06:26:02 rest [Romanian deadlift set 3/4 80x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 82.5 kilos.
+2026-10-02 06:27:50 call [Romanian deadlift set 3/4 80x8/8 rest 120]: 80 kilos for 8 reps. 10 seconds.
+2026-10-02 06:28:00 go [Romanian deadlift set 3/4 80x8/8 rest 120]: When you’re ready.
+2026-10-02 06:28:32 rest [Romanian deadlift set 4/4 80x8/8 rest 120]: 8, 8, 8 and 8. It moves to 82.5 kilos next time.
+2026-10-02 06:28:32 brief: Leg press. Last time, 117.5 kilos for 10 reps. Today, 120 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-02 06:30:20 call [Romanian deadlift set 4/4 80x8/8 rest 120]: 120 kilos for 10 reps. 10 seconds.
+2026-10-02 06:30:30 go [Romanian deadlift set 4/4 80x8/8 rest 120]: When you’re ready.
+2026-10-02 06:31:02 rest [Leg press set 1/4 120x10/10 rest 120]: 10. 3 sets left.
+2026-10-02 06:32:50 call [Leg press set 1/4 120x10/10 rest 120]: 120 kilos for 10 reps. 10 seconds.
+2026-10-02 06:33:00 go [Leg press set 1/4 120x10/10 rest 120]: When you’re ready.
+2026-10-02 06:33:32 rest [Leg press set 2/4 120x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-10-02 06:35:20 call [Leg press set 2/4 120x10/10 rest 120]: 120 kilos for 10 reps. 10 seconds.
+2026-10-02 06:35:30 go [Leg press set 2/4 120x10/10 rest 120]: When you’re ready.
+2026-10-02 06:36:02 rest [Leg press set 3/4 120x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 122.5 kilos.
+2026-10-02 06:37:50 call [Leg press set 3/4 120x10/10 rest 120]: 120 kilos for 10 reps. 10 seconds.
+2026-10-02 06:38:00 go [Leg press set 3/4 120x10/10 rest 120]: When you’re ready.
+2026-10-02 06:38:32 rest [Leg press set 4/4 120x10/10 rest 120]: 10, 10, 10 and 10. It moves to 122.5 kilos next time.
+2026-10-02 06:38:32 brief: Calf raise. Last time, 62.5 kilos for 12 reps. Today, 65 kilos. Then 4 sets of 12 reps.
+2026-10-02 06:40:20 call [Leg press set 4/4 120x10/10 rest 120]: 65 kilos for 12 reps. 10 seconds.
+2026-10-02 06:40:30 go [Leg press set 4/4 120x10/10 rest 120]: When you’re ready.
+2026-10-02 06:41:02 rest [Calf raise set 1/4 65x12/12 rest 60]: 12. 3 sets left.
+2026-10-02 06:41:50 call [Calf raise set 1/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-10-02 06:42:00 go [Calf raise set 1/4 65x12/12 rest 60]: When you’re ready.
+2026-10-02 06:42:32 rest [Calf raise set 2/4 65x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-10-02 06:43:20 call [Calf raise set 2/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-10-02 06:43:30 go [Calf raise set 2/4 65x12/12 rest 60]: When you’re ready.
+2026-10-02 06:44:02 rest [Calf raise set 3/4 65x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 67.5 kilos.
+2026-10-02 06:44:50 call [Calf raise set 3/4 65x12/12 rest 60]: 65 kilos for 12 reps. 10 seconds.
+2026-10-02 06:45:00 go [Calf raise set 3/4 65x12/12 rest 60]: When you’re ready.
+2026-10-02 06:45:31 rest [Calf raise set 4/4 65x12/12 rest 60]: 12, 12, 12 and 12. It moves to 67.5 kilos next time.
+2026-10-02 06:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 95 kilos next time. 2 more to hit your week. Tomorrow: Upper. Well done today.
+2026-10-03 07:05:00 start: Good morning. Upper, workout 3 of 4 this week. Barbell bench press moves up to 89.5 kilos today.
+2026-10-03 07:05:00 brief: Barbell bench press. Last time, 87 kilos for 8 reps. Today, 89.5 kilos. 2 warm-up sets, building up to 65 kilos. Then 4 sets of 8 reps.
+2026-10-03 07:06:50 call [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: 65 kilos for 8 reps. 10 seconds.
+2026-10-03 07:07:00 go [Barbell bench press warm-up 1/2 42.5x8/8 rest 60]: When you’re ready.
+2026-10-03 07:07:32 rest [Barbell bench press warm-up 2/2 65x8/8 rest 60]: Work sets now.
+2026-10-03 07:08:20 call [Barbell bench press warm-up 2/2 65x8/8 rest 60]: 89.5 kilos for 8 reps. 10 seconds.
+2026-10-03 07:08:30 go [Barbell bench press warm-up 2/2 65x8/8 rest 60]: When you’re ready.
+2026-10-03 07:09:02 rest [Barbell bench press set 1/4 89.5x8/8 rest 150]: 8. 3 sets left.
+2026-10-03 07:11:20 call [Barbell bench press set 1/4 89.5x8/8 rest 150]: 89.5 kilos for 8 reps. 10 seconds.
+2026-10-03 07:11:30 go [Barbell bench press set 1/4 89.5x8/8 rest 150]: When you’re ready.
+2026-10-03 07:12:02 rest [Barbell bench press set 2/4 89.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-03 07:14:20 call [Barbell bench press set 2/4 89.5x8/8 rest 150]: 89.5 kilos for 8 reps. 10 seconds.
+2026-10-03 07:14:30 go [Barbell bench press set 2/4 89.5x8/8 rest 150]: When you’re ready.
+2026-10-03 07:15:02 rest [Barbell bench press set 3/4 89.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 92 kilos.
+2026-10-03 07:17:20 call [Barbell bench press set 3/4 89.5x8/8 rest 150]: 89.5 kilos for 8 reps. 10 seconds.
+2026-10-03 07:17:30 go [Barbell bench press set 3/4 89.5x8/8 rest 150]: When you’re ready.
+2026-10-03 07:18:02 rest [Barbell bench press set 4/4 89.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 92 kilos next time.
+2026-10-03 07:18:02 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-03 07:20:20 call [Barbell bench press set 4/4 89.5x8/8 rest 150]: 55 kilos for 8 reps. 10 seconds.
+2026-10-03 07:20:30 go [Barbell bench press set 4/4 89.5x8/8 rest 150]: When you’re ready.
+2026-10-03 07:21:02 rest [Row set 1/4 55x8/8 rest 90]: 8. 3 sets left.
+2026-10-03 07:22:20 call [Row set 1/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-10-03 07:22:30 go [Row set 1/4 55x8/8 rest 90]: When you’re ready.
+2026-10-03 07:23:02 rest [Row set 2/4 55x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-10-03 07:24:20 call [Row set 2/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-10-03 07:24:30 go [Row set 2/4 55x8/8 rest 90]: When you’re ready.
+2026-10-03 07:25:02 rest [Row set 3/4 55x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 57.5 kilos.
+2026-10-03 07:26:20 call [Row set 3/4 55x8/8 rest 90]: 55 kilos for 8 reps. 10 seconds.
+2026-10-03 07:26:30 go [Row set 3/4 55x8/8 rest 90]: When you’re ready.
+2026-10-03 07:27:02 rest [Row set 4/4 55x8/8 rest 90]: 8, 8, 8 and 8. It moves to 57.5 kilos next time.
+2026-10-03 07:27:02 brief: Lat pulldown. Last time, 57.5 kilos for 10 reps. Today, 60 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-03 07:28:20 call [Row set 4/4 55x8/8 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-10-03 07:28:30 go [Row set 4/4 55x8/8 rest 90]: When you’re ready.
+2026-10-03 07:29:02 rest [Lat pulldown set 1/4 60x10/10 rest 90]: 10. 3 sets left.
+2026-10-03 07:30:20 call [Lat pulldown set 1/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-10-03 07:30:30 go [Lat pulldown set 1/4 60x10/10 rest 90]: When you’re ready.
+2026-10-03 07:31:02 rest [Lat pulldown set 2/4 60x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-03 07:32:20 call [Lat pulldown set 2/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-10-03 07:32:30 go [Lat pulldown set 2/4 60x10/10 rest 90]: When you’re ready.
+2026-10-03 07:33:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 62.5 kilos.
+2026-10-03 07:34:20 call [Lat pulldown set 3/4 60x10/10 rest 90]: 60 kilos for 10 reps. 10 seconds.
+2026-10-03 07:34:30 go [Lat pulldown set 3/4 60x10/10 rest 90]: When you’re ready.
+2026-10-03 07:35:02 rest [Lat pulldown set 4/4 60x10/10 rest 90]: 10, 10, 10 and 10. It moves to 62.5 kilos next time.
+2026-10-03 07:35:02 brief: Curl. Last time, 15 kilos for 12 reps. Today, 16 kilos. Then 4 sets of 10 reps.
+2026-10-03 07:36:20 call [Lat pulldown set 4/4 60x10/10 rest 90]: 16 kilos for 10 reps. 10 seconds.
+2026-10-03 07:36:30 go [Lat pulldown set 4/4 60x10/10 rest 90]: When you’re ready.
+2026-10-03 07:37:02 rest [Curl set 1/4 16x10/10 rest 40]: 10. 3 sets left.
+2026-10-03 07:37:02 rest [Curl set 1/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-10-03 07:37:30 call [Curl set 1/4 16x10/10 rest 40]: 10 seconds
+2026-10-03 07:37:40 go [Curl set 1/4 16x10/10 rest 40]: When you’re ready.
+2026-10-03 07:38:12 rest [Curl set 2/4 16x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-10-03 07:38:12 rest [Curl set 2/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-10-03 07:38:40 call [Curl set 2/4 16x10/10 rest 40]: 10 seconds
+2026-10-03 07:38:50 go [Curl set 2/4 16x10/10 rest 40]: When you’re ready.
+2026-10-03 07:39:22 rest [Curl set 3/4 16x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-10-03 07:39:22 rest [Curl set 3/4 16x10/10 rest 40]: 16 kilos for 10 reps.
+2026-10-03 07:39:50 call [Curl set 3/4 16x10/10 rest 40]: 10 seconds
+2026-10-03 07:40:00 go [Curl set 3/4 16x10/10 rest 40]: When you’re ready.
+2026-10-03 07:40:31 rest [Curl set 4/4 16x10/10 rest 40]: 10.
+2026-10-03 07:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 92 kilos next time. 1 more to hit your week. Tomorrow is a rest day. Nice work today.
+2026-10-19 12:05:00 start: Good afternoon. Push, workout 1 of 4 this week. Barbell bench press moves up to 94 kilos today.
+2026-10-19 12:05:00 brief: Barbell bench press. Last time, 91.5 kilos for 8 reps. Today, 94 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-19 12:06:50 call [Barbell bench press warm-up 1/2 45x8/8 rest 60]: 67.5 kilos for 8 reps. 10 seconds.
+2026-10-19 12:07:00 go [Barbell bench press warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-10-19 12:07:32 rest [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: Work sets now.
+2026-10-19 12:08:20 call [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: 94 kilos for 8 reps. 10 seconds.
+2026-10-19 12:08:30 go [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: When you’re ready.
+2026-10-19 12:09:02 rest [Barbell bench press set 1/4 94x8/8 rest 150]: 8. 3 sets left.
+2026-10-19 12:11:20 call [Barbell bench press set 1/4 94x8/8 rest 150]: 94 kilos for 8 reps. 10 seconds.
+2026-10-19 12:11:30 go [Barbell bench press set 1/4 94x8/8 rest 150]: When you’re ready.
+2026-10-19 12:12:02 rest [Barbell bench press set 2/4 94x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-19 12:14:20 call [Barbell bench press set 2/4 94x8/8 rest 150]: 94 kilos for 8 reps. 10 seconds.
+2026-10-19 12:14:30 go [Barbell bench press set 2/4 94x8/8 rest 150]: When you’re ready.
+2026-10-19 12:15:02 rest [Barbell bench press set 3/4 94x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 96.5 kilos.
+2026-10-19 12:17:20 call [Barbell bench press set 3/4 94x8/8 rest 150]: 94 kilos for 8 reps. 10 seconds.
+2026-10-19 12:17:30 go [Barbell bench press set 3/4 94x8/8 rest 150]: When you’re ready.
+2026-10-19 12:18:02 rest [Barbell bench press set 4/4 94x8/8 rest 150]: 8, 8, 8 and 8. It moves to 96.5 kilos next time.
+2026-10-19 12:18:02 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Today, 45 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-19 12:20:20 call [Barbell bench press set 4/4 94x8/8 rest 150]: 45 kilos for 8 reps. 10 seconds.
+2026-10-19 12:20:30 go [Barbell bench press set 4/4 94x8/8 rest 150]: When you’re ready.
+2026-10-19 12:21:02 rest [Overhead press set 1/4 45x8/8 rest 120]: 8. 3 sets left.
+2026-10-19 12:22:50 call [Overhead press set 1/4 45x8/8 rest 120]: 45 kilos for 8 reps. 10 seconds.
+2026-10-19 12:23:00 go [Overhead press set 1/4 45x8/8 rest 120]: When you’re ready.
+2026-10-19 12:23:32 rest [Overhead press set 2/4 45x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-19 12:25:20 call [Overhead press set 2/4 45x8/8 rest 120]: 45 kilos for 8 reps. 10 seconds.
+2026-10-19 12:25:30 go [Overhead press set 2/4 45x8/8 rest 120]: When you’re ready.
+2026-10-19 12:26:02 rest [Overhead press set 3/4 45x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 47.5 kilos.
+2026-10-19 12:27:50 call [Overhead press set 3/4 45x8/8 rest 120]: 45 kilos for 8 reps. 10 seconds.
+2026-10-19 12:28:00 go [Overhead press set 3/4 45x8/8 rest 120]: When you’re ready.
+2026-10-19 12:28:32 rest [Overhead press set 4/4 45x8/8 rest 120]: 8, 8, 8 and 8. It moves to 47.5 kilos next time.
+2026-10-19 12:28:32 brief: Incline dumbbell press. Last time, 34.5 kilos for 10 reps. Today, 37 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-19 12:30:20 call [Overhead press set 4/4 45x8/8 rest 120]: 37 kilos for 10 reps. 10 seconds.
+2026-10-19 12:30:30 go [Overhead press set 4/4 45x8/8 rest 120]: When you’re ready.
+2026-10-19 12:31:02 rest [Incline dumbbell press set 1/4 37x10/10 rest 90]: 10. 3 sets left.
+2026-10-19 12:32:20 call [Incline dumbbell press set 1/4 37x10/10 rest 90]: 37 kilos for 10 reps. 10 seconds.
+2026-10-19 12:32:30 go [Incline dumbbell press set 1/4 37x10/10 rest 90]: When you’re ready.
+2026-10-19 12:33:02 rest [Incline dumbbell press set 2/4 37x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-19 12:34:20 call [Incline dumbbell press set 2/4 37x10/10 rest 90]: 37 kilos for 10 reps. 10 seconds.
+2026-10-19 12:34:30 go [Incline dumbbell press set 2/4 37x10/10 rest 90]: When you’re ready.
+2026-10-19 12:35:02 rest [Incline dumbbell press set 3/4 37x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 39.5 kilos.
+2026-10-19 12:36:20 call [Incline dumbbell press set 3/4 37x10/10 rest 90]: 37 kilos for 10 reps. 10 seconds.
+2026-10-19 12:36:30 go [Incline dumbbell press set 3/4 37x10/10 rest 90]: When you’re ready.
+2026-10-19 12:37:02 rest [Incline dumbbell press set 4/4 37x10/10 rest 90]: 10, 10, 10 and 10. It moves to 39.5 kilos next time.
+2026-10-19 12:37:02 brief: Lateral raise. Last time, 9 kilos for 12 reps. Then 4 sets of 13 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-19 12:38:20 call [Incline dumbbell press set 4/4 37x10/10 rest 90]: 9 kilos for 13 reps. 10 seconds.
+2026-10-19 12:38:30 go [Incline dumbbell press set 4/4 37x10/10 rest 90]: When you’re ready.
+2026-10-19 12:39:02 rest [Lateral raise set 1/4 9x13/13 rest 40]: 13. 1 rep more than last time. 3 sets left.
+2026-10-19 12:39:02 rest [Lateral raise set 1/4 9x13/13 rest 40]: 9 kilos for 13 reps.
+2026-10-19 12:39:30 call [Lateral raise set 1/4 9x13/13 rest 40]: 10 seconds
+2026-10-19 12:39:40 go [Lateral raise set 1/4 9x13/13 rest 40]: When you’re ready.
+2026-10-19 12:40:12 rest [Lateral raise set 2/4 9x13/13 rest 40]: 13 and 13. 2 sets left.
+2026-10-19 12:40:12 rest [Lateral raise set 2/4 9x13/13 rest 40]: 9 kilos for 13 reps.
+2026-10-19 12:40:40 call [Lateral raise set 2/4 9x13/13 rest 40]: 10 seconds
+2026-10-19 12:40:50 go [Lateral raise set 2/4 9x13/13 rest 40]: When you’re ready.
+2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 13, 13 and 13. 1 set left.
+2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 9 kilos for 13 reps.
+2026-10-19 12:41:50 call [Lateral raise set 3/4 9x13/13 rest 40]: 10 seconds
+2026-10-19 12:42:00 go [Lateral raise set 3/4 9x13/13 rest 40]: When you’re ready.
+2026-10-19 12:42:31 rest [Lateral raise set 4/4 9x13/13 rest 40]: 13.
+2026-10-19 12:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 96.5 kilos next time. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-20 18:05:00 start: Good evening. Workout 2 of 4 this week. Overhead press moves up to 47.5 kilos today.
+2026-10-20 18:05:00 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos.
+2026-10-20 18:06:02 rest [Curl set 1/4 16x11/11 rest 40]: 11. 1 rep more than last time. 3 sets left.
+2026-10-20 18:06:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-20 18:06:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
+2026-10-20 18:06:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
+2026-10-20 18:07:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
+2026-10-20 18:07:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-20 18:07:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
+2026-10-20 18:07:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
+2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
+2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-20 18:08:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
+2026-10-20 18:09:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
+2026-10-20 18:09:32 rest [Curl set 4/4 16x11/11 rest 40]: 11.
+2026-10-20 18:09:32 brief: Overhead press. 4 sets of 8 reps at 47.5 kilos.
+2026-10-20 18:10:00 call [Curl set 4/4 16x11/11 rest 40]: 10 seconds
+2026-10-20 18:10:10 go [Curl set 4/4 16x11/11 rest 40]: When you’re ready.
+2026-10-20 18:10:42 rest [Overhead press set 1/4 47.5x8/8 rest 120]: 8. 2.5 kilos more than last time. 3 sets left.
+2026-10-20 18:12:30 call [Overhead press set 1/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-20 18:12:40 go [Overhead press set 1/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-20 18:13:12 rest [Overhead press set 2/4 47.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-20 18:15:00 call [Overhead press set 2/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-20 18:15:10 go [Overhead press set 2/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-20 18:15:42 rest [Overhead press set 3/4 47.5x8/8 rest 120]: 8, 8 and 8. 1 set left.
+2026-10-20 18:17:30 call [Overhead press set 3/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-20 18:17:40 go [Overhead press set 3/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-20 18:18:11 rest [Overhead press set 4/4 47.5x8/8 rest 120]: 8.
+2026-10-20 18:18:40 finish: Done in 13 minutes. Every work set on target. Tomorrow: Pull A. Well done today.
+2026-10-21 22:05:00 start: A late one. Pull A, workout 3 of 4 this week. Row moves up to 57.5 kilos today.
+2026-10-21 22:05:00 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. 2 warm-up sets, building up to 42.5 kilos. Then 4 sets of 8 reps.
+2026-10-21 22:06:50 call [Row warm-up 1/2 27.5x8/8 rest 60]: 42.5 kilos for 8 reps. 10 seconds.
+2026-10-21 22:07:00 go [Row warm-up 1/2 27.5x8/8 rest 60]: When you’re ready.
+2026-10-21 22:07:32 rest [Row warm-up 2/2 42.5x8/8 rest 60]: Work sets now.
+2026-10-21 22:08:20 call [Row warm-up 2/2 42.5x8/8 rest 60]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-21 22:08:30 go [Row warm-up 2/2 42.5x8/8 rest 60]: When you’re ready.
+2026-10-21 22:09:02 rest [Row set 1/4 57.5x8/8 rest 90]: 8. 3 sets left.
+2026-10-21 22:10:20 call [Row set 1/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-21 22:10:30 go [Row set 1/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-21 22:11:02 rest [Row set 2/4 57.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-10-21 22:12:20 call [Row set 2/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-21 22:12:30 go [Row set 2/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-21 22:13:02 rest [Row set 3/4 57.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 60 kilos.
+2026-10-21 22:14:20 call [Row set 3/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-21 22:14:30 go [Row set 3/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-21 22:15:02 rest [Row set 4/4 57.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 60 kilos next time.
+2026-10-21 22:15:02 brief: Lat pulldown. Last time, 60 kilos for 10 reps. Today, 62.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-21 22:16:20 call [Row set 4/4 57.5x8/8 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-21 22:16:30 go [Row set 4/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-21 22:17:02 rest [Lat pulldown set 1/4 62.5x10/10 rest 90]: 10. 3 sets left.
+2026-10-21 22:18:20 call [Lat pulldown set 1/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-21 22:18:30 go [Lat pulldown set 1/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-21 22:19:02 rest [Lat pulldown set 2/4 62.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-21 22:20:20 call [Lat pulldown set 2/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-21 22:20:30 go [Lat pulldown set 2/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-21 22:21:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 65 kilos.
+2026-10-21 22:22:20 call [Lat pulldown set 3/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-21 22:22:30 go [Lat pulldown set 3/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-21 22:23:02 rest [Lat pulldown set 4/4 62.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 65 kilos next time.
+2026-10-21 22:23:02 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos.
+2026-10-21 22:24:20 call [Lat pulldown set 4/4 62.5x10/10 rest 90]: 16 kilos for 11 reps. 10 seconds.
+2026-10-21 22:24:30 go [Lat pulldown set 4/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-21 22:25:02 rest [Curl set 1/4 16x11/11 rest 40]: 11. 1 rep more than last time. 3 sets left.
+2026-10-21 22:25:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-21 22:25:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
+2026-10-21 22:25:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
+2026-10-21 22:26:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
+2026-10-21 22:26:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-21 22:26:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
+2026-10-21 22:26:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
+2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
+2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-21 22:27:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
+2026-10-21 22:28:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
+2026-10-21 22:28:32 rest [Curl set 4/4 16x11/11 rest 40]: 11.
+2026-10-21 22:28:32 brief: Calf raise. 4 sets of 12 reps at 67.5 kilos.
+2026-10-21 22:29:00 call [Curl set 4/4 16x11/11 rest 40]: 10 seconds
+2026-10-21 22:29:10 go [Curl set 4/4 16x11/11 rest 40]: When you’re ready.
+2026-10-21 22:29:42 rest [Calf raise set 1/4 67.5x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-10-21 22:30:30 call [Calf raise set 1/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-21 22:30:40 go [Calf raise set 1/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-21 22:31:12 rest [Calf raise set 2/4 67.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-10-21 22:32:00 call [Calf raise set 2/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-21 22:32:10 go [Calf raise set 2/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-21 22:32:42 rest [Calf raise set 3/4 67.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 70 kilos.
+2026-10-21 22:33:30 call [Calf raise set 3/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-21 22:33:40 go [Calf raise set 3/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-21 22:34:11 rest [Calf raise set 4/4 67.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 70 kilos next time.
+2026-10-21 22:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 60 kilos next time. Workout number 100. 1 more to hit your week. Tomorrow is a rest day. Nice work today.
+2026-10-23 09:05:00 start: Good morning. Legs A, workout 4 of 4 this week. Barbell full squat moves up to 95 kilos today.
+2026-10-23 09:05:00 brief: Barbell full squat. Last time, 90 kilos for 8 reps. Today, 95 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-10-23 09:06:50 call [Barbell full squat warm-up 1/2 45x8/8 rest 60]: 70 kilos for 8 reps. 10 seconds.
+2026-10-23 09:07:00 go [Barbell full squat warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-10-23 09:07:32 rest [Barbell full squat warm-up 2/2 70x8/8 rest 60]: Work sets now.
+2026-10-23 09:08:20 call [Barbell full squat warm-up 2/2 70x8/8 rest 60]: 95 kilos for 8 reps. 10 seconds.
+2026-10-23 09:08:30 go [Barbell full squat warm-up 2/2 70x8/8 rest 60]: When you’re ready.
+2026-10-23 09:09:02 rest [Barbell full squat set 1/4 95x8/8 rest 150]: 8. 3 sets left.
+2026-10-23 09:11:20 call [Barbell full squat set 1/4 95x8/8 rest 150]: 95 kilos for 8 reps. 10 seconds.
+2026-10-23 09:11:30 go [Barbell full squat set 1/4 95x8/8 rest 150]: When you’re ready.
+2026-10-23 09:12:02 rest [Barbell full squat set 2/4 95x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-23 09:14:20 call [Barbell full squat set 2/4 95x8/8 rest 150]: 95 kilos for 8 reps. 10 seconds.
+2026-10-23 09:14:30 go [Barbell full squat set 2/4 95x8/8 rest 150]: When you’re ready.
+2026-10-23 09:15:02 rest [Barbell full squat set 3/4 95x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 100 kilos.
+2026-10-23 09:17:20 call [Barbell full squat set 3/4 95x8/8 rest 150]: 95 kilos for 8 reps. 10 seconds.
+2026-10-23 09:17:30 go [Barbell full squat set 3/4 95x8/8 rest 150]: When you’re ready.
+2026-10-23 09:18:02 rest [Barbell full squat set 4/4 95x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 100 kilos next time.
+2026-10-23 09:18:02 brief: Romanian deadlift. Last time, 80 kilos for 8 reps. Today, 82.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-23 09:20:20 call [Barbell full squat set 4/4 95x8/8 rir 2 rest 150]: 82.5 kilos for 8 reps. 10 seconds.
+2026-10-23 09:20:30 go [Barbell full squat set 4/4 95x8/8 rir 2 rest 150]: When you’re ready.
+2026-10-23 09:21:02 rest [Romanian deadlift set 1/4 82.5x8/8 rest 120]: 8. 3 sets left.
+2026-10-23 09:22:50 call [Romanian deadlift set 1/4 82.5x8/8 rest 120]: 82.5 kilos for 8 reps. 10 seconds.
+2026-10-23 09:23:00 go [Romanian deadlift set 1/4 82.5x8/8 rest 120]: When you’re ready.
+2026-10-23 09:23:32 rest [Romanian deadlift set 2/4 82.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-23 09:25:20 call [Romanian deadlift set 2/4 82.5x8/8 rest 120]: 82.5 kilos for 8 reps. 10 seconds.
+2026-10-23 09:25:30 go [Romanian deadlift set 2/4 82.5x8/8 rest 120]: When you’re ready.
+2026-10-23 09:26:02 rest [Romanian deadlift set 3/4 82.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 85 kilos.
+2026-10-23 09:27:50 call [Romanian deadlift set 3/4 82.5x8/8 rest 120]: 82.5 kilos for 8 reps. 10 seconds.
+2026-10-23 09:28:00 go [Romanian deadlift set 3/4 82.5x8/8 rest 120]: When you’re ready.
+2026-10-23 09:28:32 rest [Romanian deadlift set 4/4 82.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 85 kilos next time.
+2026-10-23 09:28:32 brief: Leg press. Last time, 120 kilos for 10 reps. Today, 122.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-23 09:30:20 call [Romanian deadlift set 4/4 82.5x8/8 rest 120]: 122.5 kilos for 10 reps. 10 seconds.
+2026-10-23 09:30:30 go [Romanian deadlift set 4/4 82.5x8/8 rest 120]: When you’re ready.
+2026-10-23 09:31:02 rest [Leg press set 1/4 122.5x10/10 rest 120]: 10. 3 sets left.
+2026-10-23 09:32:50 call [Leg press set 1/4 122.5x10/10 rest 120]: 122.5 kilos for 10 reps. 10 seconds.
+2026-10-23 09:33:00 go [Leg press set 1/4 122.5x10/10 rest 120]: When you’re ready.
+2026-10-23 09:33:32 rest [Leg press set 2/4 122.5x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-10-23 09:35:20 call [Leg press set 2/4 122.5x10/10 rest 120]: 122.5 kilos for 10 reps. 10 seconds.
+2026-10-23 09:35:30 go [Leg press set 2/4 122.5x10/10 rest 120]: When you’re ready.
+2026-10-23 09:36:02 rest [Leg press set 3/4 122.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 125 kilos.
+2026-10-23 09:37:50 call [Leg press set 3/4 122.5x10/10 rest 120]: 122.5 kilos for 10 reps. 10 seconds.
+2026-10-23 09:38:00 go [Leg press set 3/4 122.5x10/10 rest 120]: When you’re ready.
+2026-10-23 09:38:32 rest [Leg press set 4/4 122.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 125 kilos next time.
+2026-10-23 09:38:32 brief: Calf raise. Last time, 65 kilos for 12 reps. Today, 67.5 kilos. Then 4 sets of 12 reps.
+2026-10-23 09:40:20 call [Leg press set 4/4 122.5x10/10 rest 120]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-23 09:40:30 go [Leg press set 4/4 122.5x10/10 rest 120]: When you’re ready.
+2026-10-23 09:41:02 rest [Calf raise set 1/4 67.5x12/12 rest 60]: 12. 3 sets left.
+2026-10-23 09:41:50 call [Calf raise set 1/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-23 09:42:00 go [Calf raise set 1/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-23 09:42:32 rest [Calf raise set 2/4 67.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-10-23 09:43:20 call [Calf raise set 2/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-23 09:43:30 go [Calf raise set 2/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-23 09:44:02 rest [Calf raise set 3/4 67.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 70 kilos.
+2026-10-23 09:44:50 call [Calf raise set 3/4 67.5x12/12 rest 60]: 67.5 kilos for 12 reps. 10 seconds.
+2026-10-23 09:45:00 go [Calf raise set 3/4 67.5x12/12 rest 60]: When you’re ready.
+2026-10-23 09:45:31 rest [Calf raise set 4/4 67.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 70 kilos next time.
+2026-10-23 09:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 100 kilos next time. That’s your week done. Tomorrow: Upper. Good work.
+2026-10-24 15:05:00 start: Good afternoon. Workout 5 this week. Barbell bench press moves up to 92 kilos today.
+2026-10-24 15:05:00 brief: Barbell bench press. Last time, 89.5 kilos for 8 reps. Today, 92 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-24 15:06:50 call [Barbell bench press warm-up 1/2 45x8/8 rest 60]: 67.5 kilos for 8 reps. 10 seconds.
+2026-10-24 15:07:00 go [Barbell bench press warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-10-24 15:07:32 rest [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: Work sets now.
+2026-10-24 15:08:20 call [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: 92 kilos for 8 reps. 10 seconds.
+2026-10-24 15:08:30 go [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: When you’re ready.
+2026-10-24 15:09:02 rest [Barbell bench press set 1/4 92x8/8 rest 150]: 8. 3 sets left.
+2026-10-24 15:11:20 call [Barbell bench press set 1/4 92x8/8 rest 150]: 92 kilos for 8 reps. 10 seconds.
+2026-10-24 15:11:30 go [Barbell bench press set 1/4 92x8/8 rest 150]: When you’re ready.
+2026-10-24 15:12:02 rest [Barbell bench press set 2/4 92x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-24 15:14:20 call [Barbell bench press set 2/4 92x8/8 rest 150]: 92 kilos for 8 reps. 10 seconds.
+2026-10-24 15:14:30 go [Barbell bench press set 2/4 92x8/8 rest 150]: When you’re ready.
+2026-10-24 15:15:02 rest [Barbell bench press set 3/4 92x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 94.5 kilos.
+2026-10-24 15:17:20 call [Barbell bench press set 3/4 92x8/8 rest 150]: 92 kilos for 8 reps. 10 seconds.
+2026-10-24 15:17:30 go [Barbell bench press set 3/4 92x8/8 rest 150]: When you’re ready.
+2026-10-24 15:18:02 rest [Barbell bench press set 4/4 92x8/8 rest 150]: 8, 8, 8 and 8. It moves to 94.5 kilos next time.
+2026-10-24 15:18:02 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-24 15:20:20 call [Barbell bench press set 4/4 92x8/8 rest 150]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-24 15:20:30 go [Barbell bench press set 4/4 92x8/8 rest 150]: When you’re ready.
+2026-10-24 15:21:02 rest [Row set 1/4 57.5x8/8 rest 90]: 8. 3 sets left.
+2026-10-24 15:22:20 call [Row set 1/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-24 15:22:30 go [Row set 1/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-24 15:23:02 rest [Row set 2/4 57.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-10-24 15:24:20 call [Row set 2/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-24 15:24:30 go [Row set 2/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-24 15:25:02 rest [Row set 3/4 57.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 60 kilos.
+2026-10-24 15:26:20 call [Row set 3/4 57.5x8/8 rest 90]: 57.5 kilos for 8 reps. 10 seconds.
+2026-10-24 15:26:30 go [Row set 3/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-24 15:27:02 rest [Row set 4/4 57.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 60 kilos next time.
+2026-10-24 15:27:02 brief: Lat pulldown. Last time, 60 kilos for 10 reps. Today, 62.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-24 15:28:20 call [Row set 4/4 57.5x8/8 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-24 15:28:30 go [Row set 4/4 57.5x8/8 rest 90]: When you’re ready.
+2026-10-24 15:29:02 rest [Lat pulldown set 1/4 62.5x10/10 rest 90]: 10. 3 sets left.
+2026-10-24 15:30:20 call [Lat pulldown set 1/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-24 15:30:30 go [Lat pulldown set 1/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-24 15:31:02 rest [Lat pulldown set 2/4 62.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-24 15:32:20 call [Lat pulldown set 2/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-24 15:32:30 go [Lat pulldown set 2/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-24 15:33:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 65 kilos.
+2026-10-24 15:34:20 call [Lat pulldown set 3/4 62.5x10/10 rest 90]: 62.5 kilos for 10 reps. 10 seconds.
+2026-10-24 15:34:30 go [Lat pulldown set 3/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-24 15:35:02 rest [Lat pulldown set 4/4 62.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 65 kilos next time.
+2026-10-24 15:35:02 brief: Curl. Last time, 16 kilos for 10 reps. Then 4 sets of 11 reps at 16 kilos.
+2026-10-24 15:36:20 call [Lat pulldown set 4/4 62.5x10/10 rest 90]: 16 kilos for 11 reps. 10 seconds.
+2026-10-24 15:36:30 go [Lat pulldown set 4/4 62.5x10/10 rest 90]: When you’re ready.
+2026-10-24 15:37:02 rest [Curl set 1/4 16x11/11 rest 40]: 11. 1 rep more than last time. 3 sets left.
+2026-10-24 15:37:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-24 15:37:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
+2026-10-24 15:37:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
+2026-10-24 15:38:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
+2026-10-24 15:38:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-24 15:38:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
+2026-10-24 15:38:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
+2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
+2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
+2026-10-24 15:39:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
+2026-10-24 15:40:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
+2026-10-24 15:40:31 rest [Curl set 4/4 16x11/11 rest 40]: 11.
+2026-10-24 15:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 94.5 kilos next time. Tomorrow is a rest day. Well done today.
+2026-10-26 20:05:00 start: Good evening. Push, workout 1 of 4 this week. Barbell bench press moves up to 96.5 kilos today.
+2026-10-26 20:05:00 brief: Barbell bench press. Last time, 94 kilos for 8 reps. Today, 96.5 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-10-26 20:06:50 call [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: 70 kilos for 8 reps. 10 seconds.
+2026-10-26 20:07:00 go [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: When you’re ready.
+2026-10-26 20:07:32 rest [Barbell bench press warm-up 2/2 70x8/8 rest 60]: Work sets now.
+2026-10-26 20:08:20 call [Barbell bench press warm-up 2/2 70x8/8 rest 60]: 96.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:08:30 go [Barbell bench press warm-up 2/2 70x8/8 rest 60]: When you’re ready.
+2026-10-26 20:09:02 rest [Barbell bench press set 1/4 96.5x8/8 rest 150]: 8. 3 sets left.
+2026-10-26 20:11:20 call [Barbell bench press set 1/4 96.5x8/8 rest 150]: 96.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:11:30 go [Barbell bench press set 1/4 96.5x8/8 rest 150]: When you’re ready.
+2026-10-26 20:12:02 rest [Barbell bench press set 2/4 96.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-26 20:14:20 call [Barbell bench press set 2/4 96.5x8/8 rest 150]: 96.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:14:30 go [Barbell bench press set 2/4 96.5x8/8 rest 150]: When you’re ready.
+2026-10-26 20:15:02 rest [Barbell bench press set 3/4 96.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 99 kilos.
+2026-10-26 20:17:20 call [Barbell bench press set 3/4 96.5x8/8 rest 150]: 96.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:17:30 go [Barbell bench press set 3/4 96.5x8/8 rest 150]: When you’re ready.
+2026-10-26 20:18:02 rest [Barbell bench press set 4/4 96.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 99 kilos next time.
+2026-10-26 20:18:02 brief: Overhead press. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-26 20:20:20 call [Barbell bench press set 4/4 96.5x8/8 rest 150]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:20:30 go [Barbell bench press set 4/4 96.5x8/8 rest 150]: When you’re ready.
+2026-10-26 20:21:02 rest [Overhead press set 1/4 47.5x8/8 rest 120]: 8. 3 sets left.
+2026-10-26 20:22:50 call [Overhead press set 1/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:23:00 go [Overhead press set 1/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-26 20:23:32 rest [Overhead press set 2/4 47.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-26 20:25:20 call [Overhead press set 2/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:25:30 go [Overhead press set 2/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-26 20:26:02 rest [Overhead press set 3/4 47.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
+2026-10-26 20:27:50 call [Overhead press set 3/4 47.5x8/8 rest 120]: 47.5 kilos for 8 reps. 10 seconds.
+2026-10-26 20:28:00 go [Overhead press set 3/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-26 20:28:32 rest [Overhead press set 4/4 47.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 50 kilos next time.
+2026-10-26 20:28:32 brief: Incline dumbbell press. Last time, 37 kilos for 10 reps. Today, 39.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-26 20:30:20 call [Overhead press set 4/4 47.5x8/8 rest 120]: 39.5 kilos for 10 reps. 10 seconds.
+2026-10-26 20:30:30 go [Overhead press set 4/4 47.5x8/8 rest 120]: When you’re ready.
+2026-10-26 20:31:02 rest [Incline dumbbell press set 1/4 39.5x10/10 rest 90]: 10. 3 sets left.
+2026-10-26 20:32:20 call [Incline dumbbell press set 1/4 39.5x10/10 rest 90]: 39.5 kilos for 10 reps. 10 seconds.
+2026-10-26 20:32:30 go [Incline dumbbell press set 1/4 39.5x10/10 rest 90]: When you’re ready.
+2026-10-26 20:33:02 rest [Incline dumbbell press set 2/4 39.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-26 20:34:20 call [Incline dumbbell press set 2/4 39.5x10/10 rest 90]: 39.5 kilos for 10 reps. 10 seconds.
+2026-10-26 20:34:30 go [Incline dumbbell press set 2/4 39.5x10/10 rest 90]: When you’re ready.
+2026-10-26 20:35:02 rest [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 42 kilos.
+2026-10-26 20:36:20 call [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: 39.5 kilos for 10 reps. 10 seconds.
+2026-10-26 20:36:30 go [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: When you’re ready.
+2026-10-26 20:37:02 rest [Incline dumbbell press set 4/4 39.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 42 kilos next time.
+2026-10-26 20:37:02 brief: Lateral raise. Last time, 9 kilos for 13 reps. Then 4 sets of 14 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-26 20:38:20 call [Incline dumbbell press set 4/4 39.5x10/10 rest 90]: 9 kilos for 14 reps. 10 seconds.
+2026-10-26 20:38:30 go [Incline dumbbell press set 4/4 39.5x10/10 rest 90]: When you’re ready.
+2026-10-26 20:39:02 rest [Lateral raise set 1/4 9x14/14 rest 40]: 14. 1 rep more than last time. 3 sets left.
+2026-10-26 20:39:02 rest [Lateral raise set 1/4 9x14/14 rest 40]: 9 kilos for 14 reps.
+2026-10-26 20:39:30 call [Lateral raise set 1/4 9x14/14 rest 40]: 10 seconds
+2026-10-26 20:39:40 go [Lateral raise set 1/4 9x14/14 rest 40]: When you’re ready.
+2026-10-26 20:40:12 rest [Lateral raise set 2/4 9x14/14 rest 40]: 14 and 14. 2 sets left.
+2026-10-26 20:40:12 rest [Lateral raise set 2/4 9x14/14 rest 40]: 9 kilos for 14 reps.
+2026-10-26 20:40:40 call [Lateral raise set 2/4 9x14/14 rest 40]: 10 seconds
+2026-10-26 20:40:50 go [Lateral raise set 2/4 9x14/14 rest 40]: When you’re ready.
+2026-10-26 20:41:22 rest [Lateral raise set 3/4 9x14/14 rest 40]: 14, 14 and 14. 1 set left.
+2026-10-26 20:41:22 rest [Lateral raise set 3/4 9x14/14 rest 40]: 9 kilos for 14 reps.
+2026-10-26 20:41:50 call [Lateral raise set 3/4 9x14/14 rest 40]: 10 seconds
+2026-10-26 20:42:00 go [Lateral raise set 3/4 9x14/14 rest 40]: When you’re ready.
+2026-10-26 20:42:31 rest [Lateral raise set 4/4 9x14/14 rest 40]: 14.
+2026-10-26 20:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 99 kilos next time. 27 weeks in a row. Tomorrow is a rest day. Nice work today.
+2026-10-28 06:05:00 start: Good morning. Pull A, workout 2 of 4 this week. Row moves up to 60 kilos today.
+2026-10-28 06:05:00 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. 2 warm-up sets, building up to 45 kilos. Then 4 sets of 8 reps.
+2026-10-28 06:06:50 call [Row warm-up 1/2 30x8/8 rest 60]: 45 kilos for 8 reps. 10 seconds.
+2026-10-28 06:07:00 go [Row warm-up 1/2 30x8/8 rest 60]: When you’re ready.
+2026-10-28 06:07:32 rest [Row warm-up 2/2 45x8/8 rest 60]: Work sets now.
+2026-10-28 06:08:20 call [Row warm-up 2/2 45x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
+2026-10-28 06:08:30 go [Row warm-up 2/2 45x8/8 rest 60]: When you’re ready.
+2026-10-28 06:09:02 rest [Row set 1/4 60x8/8 rest 90]: 8. 3 sets left.
+2026-10-28 06:10:20 call [Row set 1/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-28 06:10:30 go [Row set 1/4 60x8/8 rest 90]: When you’re ready.
+2026-10-28 06:11:02 rest [Row set 2/4 60x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-10-28 06:12:20 call [Row set 2/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-28 06:12:30 go [Row set 2/4 60x8/8 rest 90]: When you’re ready.
+2026-10-28 06:13:02 rest [Row set 3/4 60x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 62.5 kilos.
+2026-10-28 06:14:20 call [Row set 3/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-28 06:14:30 go [Row set 3/4 60x8/8 rest 90]: When you’re ready.
+2026-10-28 06:15:02 rest [Row set 4/4 60x8/8 rest 90]: 8, 8, 8 and 8. It moves to 62.5 kilos next time.
+2026-10-28 06:15:02 brief: Lat pulldown. Last time, 62.5 kilos for 10 reps. Today, 65 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-28 06:16:20 call [Row set 4/4 60x8/8 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-28 06:16:30 go [Row set 4/4 60x8/8 rest 90]: When you’re ready.
+2026-10-28 06:17:02 rest [Lat pulldown set 1/4 65x10/10 rest 90]: 10. 3 sets left.
+2026-10-28 06:18:20 call [Lat pulldown set 1/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-28 06:18:30 go [Lat pulldown set 1/4 65x10/10 rest 90]: When you’re ready.
+2026-10-28 06:19:02 rest [Lat pulldown set 2/4 65x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-28 06:20:20 call [Lat pulldown set 2/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-28 06:20:30 go [Lat pulldown set 2/4 65x10/10 rest 90]: When you’re ready.
+2026-10-28 06:21:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 67.5 kilos.
+2026-10-28 06:22:20 call [Lat pulldown set 3/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-28 06:22:30 go [Lat pulldown set 3/4 65x10/10 rest 90]: When you’re ready.
+2026-10-28 06:23:02 rest [Lat pulldown set 4/4 65x10/10 rest 90]: 10, 10, 10 and 10. It moves to 67.5 kilos next time.
+2026-10-28 06:23:02 brief: Curl. Last time, 16 kilos for 11 reps. Then 4 sets of 12 reps at 16 kilos.
+2026-10-28 06:24:20 call [Lat pulldown set 4/4 65x10/10 rest 90]: 16 kilos for 12 reps. 10 seconds.
+2026-10-28 06:24:30 go [Lat pulldown set 4/4 65x10/10 rest 90]: When you’re ready.
+2026-10-28 06:25:02 rest [Curl set 1/4 16x12/12 rest 40]: 12. 1 rep more than last time. 3 sets left.
+2026-10-28 06:25:02 rest [Curl set 1/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-28 06:25:30 call [Curl set 1/4 16x12/12 rest 40]: 10 seconds
+2026-10-28 06:25:40 go [Curl set 1/4 16x12/12 rest 40]: When you’re ready.
+2026-10-28 06:26:12 rest [Curl set 2/4 16x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-10-28 06:26:12 rest [Curl set 2/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-28 06:26:40 call [Curl set 2/4 16x12/12 rest 40]: 10 seconds
+2026-10-28 06:26:50 go [Curl set 2/4 16x12/12 rest 40]: When you’re ready.
+2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 17 kilos.
+2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-28 06:27:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
+2026-10-28 06:28:00 go [Curl set 3/4 16x12/12 rest 40]: When you’re ready.
+2026-10-28 06:28:32 rest [Curl set 4/4 16x12/12 rest 40]: 12, 12, 12 and 12. It moves to 17 kilos next time.
+2026-10-28 06:28:32 brief: Calf raise. 4 sets of 12 reps at 70 kilos.
+2026-10-28 06:29:00 call [Curl set 4/4 16x12/12 rest 40]: 10 seconds
+2026-10-28 06:29:10 go [Curl set 4/4 16x12/12 rest 40]: When you’re ready.
+2026-10-28 06:29:42 rest [Calf raise set 1/4 70x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-10-28 06:30:30 call [Calf raise set 1/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-28 06:30:40 go [Calf raise set 1/4 70x12/12 rest 60]: When you’re ready.
+2026-10-28 06:31:12 rest [Calf raise set 2/4 70x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-10-28 06:32:00 call [Calf raise set 2/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-28 06:32:10 go [Calf raise set 2/4 70x12/12 rest 60]: When you’re ready.
+2026-10-28 06:32:42 rest [Calf raise set 3/4 70x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 72.5 kilos.
+2026-10-28 06:33:30 call [Calf raise set 3/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-28 06:33:40 go [Calf raise set 3/4 70x12/12 rest 60]: When you’re ready.
+2026-10-28 06:34:11 rest [Calf raise set 4/4 70x12/12 rest 60]: 12, 12, 12 and 12. It moves to 72.5 kilos next time.
+2026-10-28 06:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 62.5 kilos next time. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-30 07:05:00 start: Good morning. Legs A, workout 3 of 4 this week. Barbell full squat moves up to 100 kilos today.
+2026-10-30 07:05:00 brief: Barbell full squat. Last time, 95 kilos for 8 reps. Today, 100 kilos. 2 warm-up sets, building up to 75 kilos. Then 4 sets of 8 reps.
+2026-10-30 07:06:50 call [Barbell full squat warm-up 1/2 50x8/8 rest 60]: 75 kilos for 8 reps. 10 seconds.
+2026-10-30 07:07:00 go [Barbell full squat warm-up 1/2 50x8/8 rest 60]: When you’re ready.
+2026-10-30 07:07:32 rest [Barbell full squat warm-up 2/2 75x8/8 rest 60]: Work sets now.
+2026-10-30 07:08:20 call [Barbell full squat warm-up 2/2 75x8/8 rest 60]: 100 kilos for 8 reps. 10 seconds.
+2026-10-30 07:08:30 go [Barbell full squat warm-up 2/2 75x8/8 rest 60]: When you’re ready.
+2026-10-30 07:09:02 rest [Barbell full squat set 1/4 100x8/8 rest 150]: 8. 3 sets left.
+2026-10-30 07:11:20 call [Barbell full squat set 1/4 100x8/8 rest 150]: 100 kilos for 8 reps. 10 seconds.
+2026-10-30 07:11:30 go [Barbell full squat set 1/4 100x8/8 rest 150]: When you’re ready.
+2026-10-30 07:12:02 rest [Barbell full squat set 2/4 100x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-30 07:14:20 call [Barbell full squat set 2/4 100x8/8 rest 150]: 100 kilos for 8 reps. 10 seconds.
+2026-10-30 07:14:30 go [Barbell full squat set 2/4 100x8/8 rest 150]: When you’re ready.
+2026-10-30 07:15:02 rest [Barbell full squat set 3/4 100x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 105 kilos.
+2026-10-30 07:17:20 call [Barbell full squat set 3/4 100x8/8 rest 150]: 100 kilos for 8 reps. 10 seconds.
+2026-10-30 07:17:30 go [Barbell full squat set 3/4 100x8/8 rest 150]: When you’re ready.
+2026-10-30 07:18:02 rest [Barbell full squat set 4/4 100x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 105 kilos next time.
+2026-10-30 07:18:02 brief: Romanian deadlift. Last time, 82.5 kilos for 8 reps. Today, 85 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-30 07:20:20 call [Barbell full squat set 4/4 100x8/8 rir 2 rest 150]: 85 kilos for 8 reps. 10 seconds.
+2026-10-30 07:20:30 go [Barbell full squat set 4/4 100x8/8 rir 2 rest 150]: When you’re ready.
+2026-10-30 07:21:02 rest [Romanian deadlift set 1/4 85x8/8 rest 120]: 8. 3 sets left.
+2026-10-30 07:22:50 call [Romanian deadlift set 1/4 85x8/8 rest 120]: 85 kilos for 8 reps. 10 seconds.
+2026-10-30 07:23:00 go [Romanian deadlift set 1/4 85x8/8 rest 120]: When you’re ready.
+2026-10-30 07:23:32 rest [Romanian deadlift set 2/4 85x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-10-30 07:25:20 call [Romanian deadlift set 2/4 85x8/8 rest 120]: 85 kilos for 8 reps. 10 seconds.
+2026-10-30 07:25:30 go [Romanian deadlift set 2/4 85x8/8 rest 120]: When you’re ready.
+2026-10-30 07:26:02 rest [Romanian deadlift set 3/4 85x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 87.5 kilos.
+2026-10-30 07:27:50 call [Romanian deadlift set 3/4 85x8/8 rest 120]: 85 kilos for 8 reps. 10 seconds.
+2026-10-30 07:28:00 go [Romanian deadlift set 3/4 85x8/8 rest 120]: When you’re ready.
+2026-10-30 07:28:32 rest [Romanian deadlift set 4/4 85x8/8 rest 120]: 8, 8, 8 and 8. It moves to 87.5 kilos next time.
+2026-10-30 07:28:32 brief: Leg press. Last time, 122.5 kilos for 10 reps. Today, 125 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-10-30 07:30:20 call [Romanian deadlift set 4/4 85x8/8 rest 120]: 125 kilos for 10 reps. 10 seconds.
+2026-10-30 07:30:30 go [Romanian deadlift set 4/4 85x8/8 rest 120]: When you’re ready.
+2026-10-30 07:31:02 rest [Leg press set 1/4 125x10/10 rest 120]: 10. 3 sets left.
+2026-10-30 07:32:50 call [Leg press set 1/4 125x10/10 rest 120]: 125 kilos for 10 reps. 10 seconds.
+2026-10-30 07:33:00 go [Leg press set 1/4 125x10/10 rest 120]: When you’re ready.
+2026-10-30 07:33:32 rest [Leg press set 2/4 125x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-10-30 07:35:20 call [Leg press set 2/4 125x10/10 rest 120]: 125 kilos for 10 reps. 10 seconds.
+2026-10-30 07:35:30 go [Leg press set 2/4 125x10/10 rest 120]: When you’re ready.
+2026-10-30 07:36:02 rest [Leg press set 3/4 125x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 127.5 kilos.
+2026-10-30 07:37:50 call [Leg press set 3/4 125x10/10 rest 120]: 125 kilos for 10 reps. 10 seconds.
+2026-10-30 07:38:00 go [Leg press set 3/4 125x10/10 rest 120]: When you’re ready.
+2026-10-30 07:38:32 rest [Leg press set 4/4 125x10/10 rest 120]: 10, 10, 10 and 10. It moves to 127.5 kilos next time.
+2026-10-30 07:38:32 brief: Calf raise. Last time, 67.5 kilos for 12 reps. Today, 70 kilos. Then 4 sets of 12 reps.
+2026-10-30 07:40:20 call [Leg press set 4/4 125x10/10 rest 120]: 70 kilos for 12 reps. 10 seconds.
+2026-10-30 07:40:30 go [Leg press set 4/4 125x10/10 rest 120]: When you’re ready.
+2026-10-30 07:41:02 rest [Calf raise set 1/4 70x12/12 rest 60]: 12. 3 sets left.
+2026-10-30 07:41:50 call [Calf raise set 1/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-30 07:42:00 go [Calf raise set 1/4 70x12/12 rest 60]: When you’re ready.
+2026-10-30 07:42:32 rest [Calf raise set 2/4 70x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-10-30 07:43:20 call [Calf raise set 2/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-30 07:43:30 go [Calf raise set 2/4 70x12/12 rest 60]: When you’re ready.
+2026-10-30 07:44:02 rest [Calf raise set 3/4 70x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 72.5 kilos.
+2026-10-30 07:44:50 call [Calf raise set 3/4 70x12/12 rest 60]: 70 kilos for 12 reps. 10 seconds.
+2026-10-30 07:45:00 go [Calf raise set 3/4 70x12/12 rest 60]: When you’re ready.
+2026-10-30 07:45:31 rest [Calf raise set 4/4 70x12/12 rest 60]: 12, 12, 12 and 12. It moves to 72.5 kilos next time.
+2026-10-30 07:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 105 kilos next time. 1 more to hit your week. Tomorrow: Upper. Well done today.
+2026-10-31 12:05:00 start: Good afternoon. Upper, workout 4 of 4 this week. Barbell bench press moves up to 94.5 kilos today.
+2026-10-31 12:05:00 brief: Barbell bench press. Last time, 92 kilos for 8 reps. Today, 94.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 4 sets of 8 reps.
+2026-10-31 12:06:50 call [Barbell bench press warm-up 1/2 45x8/8 rest 60]: 67.5 kilos for 8 reps. 10 seconds.
+2026-10-31 12:07:00 go [Barbell bench press warm-up 1/2 45x8/8 rest 60]: When you’re ready.
+2026-10-31 12:07:32 rest [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: Work sets now.
+2026-10-31 12:08:20 call [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: 94.5 kilos for 8 reps. 10 seconds.
+2026-10-31 12:08:30 go [Barbell bench press warm-up 2/2 67.5x8/8 rest 60]: When you’re ready.
+2026-10-31 12:09:02 rest [Barbell bench press set 1/4 94.5x8/8 rest 150]: 8. 3 sets left.
+2026-10-31 12:11:20 call [Barbell bench press set 1/4 94.5x8/8 rest 150]: 94.5 kilos for 8 reps. 10 seconds.
+2026-10-31 12:11:30 go [Barbell bench press set 1/4 94.5x8/8 rest 150]: When you’re ready.
+2026-10-31 12:12:02 rest [Barbell bench press set 2/4 94.5x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-10-31 12:14:20 call [Barbell bench press set 2/4 94.5x8/8 rest 150]: 94.5 kilos for 8 reps. 10 seconds.
+2026-10-31 12:14:30 go [Barbell bench press set 2/4 94.5x8/8 rest 150]: When you’re ready.
+2026-10-31 12:15:02 rest [Barbell bench press set 3/4 94.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 97 kilos.
+2026-10-31 12:17:20 call [Barbell bench press set 3/4 94.5x8/8 rest 150]: 94.5 kilos for 8 reps. 10 seconds.
+2026-10-31 12:17:30 go [Barbell bench press set 3/4 94.5x8/8 rest 150]: When you’re ready.
+2026-10-31 12:18:02 rest [Barbell bench press set 4/4 94.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 97 kilos next time.
+2026-10-31 12:18:02 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-31 12:20:20 call [Barbell bench press set 4/4 94.5x8/8 rest 150]: 60 kilos for 8 reps. 10 seconds.
+2026-10-31 12:20:30 go [Barbell bench press set 4/4 94.5x8/8 rest 150]: When you’re ready.
+2026-10-31 12:21:02 rest [Row set 1/4 60x8/8 rest 90]: 8. 3 sets left.
+2026-10-31 12:22:20 call [Row set 1/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-31 12:22:30 go [Row set 1/4 60x8/8 rest 90]: When you’re ready.
+2026-10-31 12:23:02 rest [Row set 2/4 60x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-10-31 12:24:20 call [Row set 2/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-31 12:24:30 go [Row set 2/4 60x8/8 rest 90]: When you’re ready.
+2026-10-31 12:25:02 rest [Row set 3/4 60x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 62.5 kilos.
+2026-10-31 12:26:20 call [Row set 3/4 60x8/8 rest 90]: 60 kilos for 8 reps. 10 seconds.
+2026-10-31 12:26:30 go [Row set 3/4 60x8/8 rest 90]: When you’re ready.
+2026-10-31 12:27:02 rest [Row set 4/4 60x8/8 rest 90]: 8, 8, 8 and 8. It moves to 62.5 kilos next time.
+2026-10-31 12:27:02 brief: Lat pulldown. Last time, 62.5 kilos for 10 reps. Today, 65 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-31 12:28:20 call [Row set 4/4 60x8/8 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-31 12:28:30 go [Row set 4/4 60x8/8 rest 90]: When you’re ready.
+2026-10-31 12:29:02 rest [Lat pulldown set 1/4 65x10/10 rest 90]: 10. 3 sets left.
+2026-10-31 12:30:20 call [Lat pulldown set 1/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-31 12:30:30 go [Lat pulldown set 1/4 65x10/10 rest 90]: When you’re ready.
+2026-10-31 12:31:02 rest [Lat pulldown set 2/4 65x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-10-31 12:32:20 call [Lat pulldown set 2/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-31 12:32:30 go [Lat pulldown set 2/4 65x10/10 rest 90]: When you’re ready.
+2026-10-31 12:33:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 67.5 kilos.
+2026-10-31 12:34:20 call [Lat pulldown set 3/4 65x10/10 rest 90]: 65 kilos for 10 reps. 10 seconds.
+2026-10-31 12:34:30 go [Lat pulldown set 3/4 65x10/10 rest 90]: When you’re ready.
+2026-10-31 12:35:02 rest [Lat pulldown set 4/4 65x10/10 rest 90]: 10, 10, 10 and 10. It moves to 67.5 kilos next time.
+2026-10-31 12:35:02 brief: Curl. Last time, 16 kilos for 11 reps. Then 4 sets of 12 reps at 16 kilos.
+2026-10-31 12:36:20 call [Lat pulldown set 4/4 65x10/10 rest 90]: 16 kilos for 12 reps. 10 seconds.
+2026-10-31 12:36:30 go [Lat pulldown set 4/4 65x10/10 rest 90]: When you’re ready.
+2026-10-31 12:37:02 rest [Curl set 1/4 16x12/12 rest 40]: 12. 1 rep more than last time. 3 sets left.
+2026-10-31 12:37:02 rest [Curl set 1/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-31 12:37:30 call [Curl set 1/4 16x12/12 rest 40]: 10 seconds
+2026-10-31 12:37:40 go [Curl set 1/4 16x12/12 rest 40]: When you’re ready.
+2026-10-31 12:38:12 rest [Curl set 2/4 16x12/12 rest 40]: 12 and 12. 2 sets left.
+2026-10-31 12:38:12 rest [Curl set 2/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-31 12:38:40 call [Curl set 2/4 16x12/12 rest 40]: 10 seconds
+2026-10-31 12:38:50 go [Curl set 2/4 16x12/12 rest 40]: When you’re ready.
+2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 17 kilos.
+2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 16 kilos for 12 reps.
+2026-10-31 12:39:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
+2026-10-31 12:40:00 go [Curl set 3/4 16x12/12 rest 40]: When you’re ready.
+2026-10-31 12:40:31 rest [Curl set 4/4 16x12/12 rest 40]: 12, 12, 12 and 12. It moves to 17 kilos next time.
+2026-10-31 12:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 97 kilos next time. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-11-02 18:05:00 start: Good evening. Push, workout 1 of 4 this week. Barbell bench press moves up to 99 kilos today.
+2026-11-02 18:05:00 brief: Barbell bench press. Last time, 96.5 kilos for 8 reps. Today, 99 kilos. 2 warm-up sets, building up to 72.5 kilos. Then 4 sets of 8 reps.
+2026-11-02 18:06:50 call [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: 72.5 kilos for 8 reps. 10 seconds.
+2026-11-02 18:07:00 go [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: When you’re ready.
+2026-11-02 18:07:32 rest [Barbell bench press warm-up 2/2 72.5x8/8 rest 60]: Work sets now.
+2026-11-02 18:08:20 call [Barbell bench press warm-up 2/2 72.5x8/8 rest 60]: 99 kilos for 8 reps. 10 seconds.
+2026-11-02 18:08:30 go [Barbell bench press warm-up 2/2 72.5x8/8 rest 60]: When you’re ready.
+2026-11-02 18:09:02 rest [Barbell bench press set 1/4 99x8/8 rest 150]: 8. 3 sets left.
+2026-11-02 18:11:20 call [Barbell bench press set 1/4 99x8/8 rest 150]: 99 kilos for 8 reps. 10 seconds.
+2026-11-02 18:11:30 go [Barbell bench press set 1/4 99x8/8 rest 150]: When you’re ready.
+2026-11-02 18:12:02 rest [Barbell bench press set 2/4 99x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-11-02 18:14:20 call [Barbell bench press set 2/4 99x8/8 rest 150]: 99 kilos for 8 reps. 10 seconds.
+2026-11-02 18:14:30 go [Barbell bench press set 2/4 99x8/8 rest 150]: When you’re ready.
+2026-11-02 18:15:02 rest [Barbell bench press set 3/4 99x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 101.5 kilos.
+2026-11-02 18:17:20 call [Barbell bench press set 3/4 99x8/8 rest 150]: 99 kilos for 8 reps. 10 seconds.
+2026-11-02 18:17:30 go [Barbell bench press set 3/4 99x8/8 rest 150]: When you’re ready.
+2026-11-02 18:18:02 record [Barbell bench press set 4/4 99x8/8 rest 150]: 8. That’s a new best on Barbell bench press. It moves to 101.5 kilos next time.
+2026-11-02 18:18:02 brief: Overhead press. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-02 18:20:20 call [Barbell bench press set 4/4 99x8/8 rest 150]: 50 kilos for 8 reps. 10 seconds.
+2026-11-02 18:20:30 go [Barbell bench press set 4/4 99x8/8 rest 150]: When you’re ready.
+2026-11-02 18:21:02 rest [Overhead press set 1/4 50x8/8 rest 120]: 8. 3 sets left.
+2026-11-02 18:22:50 call [Overhead press set 1/4 50x8/8 rest 120]: 50 kilos for 8 reps. 10 seconds.
+2026-11-02 18:23:00 go [Overhead press set 1/4 50x8/8 rest 120]: When you’re ready.
+2026-11-02 18:23:32 rest [Overhead press set 2/4 50x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-11-02 18:25:20 call [Overhead press set 2/4 50x8/8 rest 120]: 50 kilos for 8 reps. 10 seconds.
+2026-11-02 18:25:30 go [Overhead press set 2/4 50x8/8 rest 120]: When you’re ready.
+2026-11-02 18:26:02 rest [Overhead press set 3/4 50x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
+2026-11-02 18:27:50 call [Overhead press set 3/4 50x8/8 rest 120]: 50 kilos for 8 reps. 10 seconds.
+2026-11-02 18:28:00 go [Overhead press set 3/4 50x8/8 rest 120]: When you’re ready.
+2026-11-02 18:28:32 rest [Overhead press set 4/4 50x8/8 rest 120]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
+2026-11-02 18:28:32 brief: Incline dumbbell press. Last time, 39.5 kilos for 10 reps. Today, 42 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-11-02 18:30:20 call [Overhead press set 4/4 50x8/8 rest 120]: 42 kilos for 10 reps. 10 seconds.
+2026-11-02 18:30:30 go [Overhead press set 4/4 50x8/8 rest 120]: When you’re ready.
+2026-11-02 18:31:02 rest [Incline dumbbell press set 1/4 42x10/10 rest 90]: 10. 3 sets left.
+2026-11-02 18:32:20 call [Incline dumbbell press set 1/4 42x10/10 rest 90]: 42 kilos for 10 reps. 10 seconds.
+2026-11-02 18:32:30 go [Incline dumbbell press set 1/4 42x10/10 rest 90]: When you’re ready.
+2026-11-02 18:33:02 rest [Incline dumbbell press set 2/4 42x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-11-02 18:34:20 call [Incline dumbbell press set 2/4 42x10/10 rest 90]: 42 kilos for 10 reps. 10 seconds.
+2026-11-02 18:34:30 go [Incline dumbbell press set 2/4 42x10/10 rest 90]: When you’re ready.
+2026-11-02 18:35:02 rest [Incline dumbbell press set 3/4 42x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 44.5 kilos.
+2026-11-02 18:36:20 call [Incline dumbbell press set 3/4 42x10/10 rest 90]: 42 kilos for 10 reps. 10 seconds.
+2026-11-02 18:36:30 go [Incline dumbbell press set 3/4 42x10/10 rest 90]: When you’re ready.
+2026-11-02 18:37:02 rest [Incline dumbbell press set 4/4 42x10/10 rest 90]: 10, 10, 10 and 10. It moves to 44.5 kilos next time.
+2026-11-02 18:37:02 brief: Lateral raise. Last time, 9 kilos for 14 reps. Then 4 sets of 15 reps at 9 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-02 18:38:20 call [Incline dumbbell press set 4/4 42x10/10 rest 90]: 9 kilos for 15 reps. 10 seconds.
+2026-11-02 18:38:30 go [Incline dumbbell press set 4/4 42x10/10 rest 90]: When you’re ready.
+2026-11-02 18:39:02 rest [Lateral raise set 1/4 9x15/15 rest 40]: 15. 1 rep more than last time. 3 sets left.
+2026-11-02 18:39:02 rest [Lateral raise set 1/4 9x15/15 rest 40]: 9 kilos for 15 reps.
+2026-11-02 18:39:30 call [Lateral raise set 1/4 9x15/15 rest 40]: 10 seconds
+2026-11-02 18:39:40 go [Lateral raise set 1/4 9x15/15 rest 40]: When you’re ready.
+2026-11-02 18:40:12 rest [Lateral raise set 2/4 9x15/15 rest 40]: 15 and 15. 2 sets left.
+2026-11-02 18:40:12 rest [Lateral raise set 2/4 9x15/15 rest 40]: 9 kilos for 15 reps.
+2026-11-02 18:40:40 call [Lateral raise set 2/4 9x15/15 rest 40]: 10 seconds
+2026-11-02 18:40:50 go [Lateral raise set 2/4 9x15/15 rest 40]: When you’re ready.
+2026-11-02 18:41:22 rest [Lateral raise set 3/4 9x15/15 rest 40]: 15, 15 and 15. All 15 on the last one and it moves to 10 kilos.
+2026-11-02 18:41:22 rest [Lateral raise set 3/4 9x15/15 rest 40]: 9 kilos for 15 reps.
+2026-11-02 18:41:50 call [Lateral raise set 3/4 9x15/15 rest 40]: 10 seconds
+2026-11-02 18:42:00 go [Lateral raise set 3/4 9x15/15 rest 40]: When you’re ready.
+2026-11-02 18:42:31 rest [Lateral raise set 4/4 9x15/15 rest 40]: 15. It moves to 10 kilos next time.
+2026-11-02 18:43:00 finish: Done in 38 minutes. Every work set on target. Barbell bench press moves to 101.5 kilos next time. A new best on Barbell bench press today. 28 weeks in a row. Tomorrow is a rest day. A day for the record books. Nice work today.
+2026-11-04 22:05:00 start: A late one. Pull A, workout 2 of 4 this week. Row moves up to 62.5 kilos today.
+2026-11-04 22:05:00 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. 2 warm-up sets, building up to 45 kilos. Then 4 sets of 8 reps.
+2026-11-04 22:06:50 call [Row warm-up 1/2 30x8/8 rest 60]: 45 kilos for 8 reps. 10 seconds.
+2026-11-04 22:07:00 go [Row warm-up 1/2 30x8/8 rest 60]: When you’re ready.
+2026-11-04 22:07:32 rest [Row warm-up 2/2 45x8/8 rest 60]: Work sets now.
+2026-11-04 22:08:20 call [Row warm-up 2/2 45x8/8 rest 60]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-04 22:08:30 go [Row warm-up 2/2 45x8/8 rest 60]: When you’re ready.
+2026-11-04 22:09:02 rest [Row set 1/4 62.5x8/8 rest 90]: 8. 3 sets left.
+2026-11-04 22:10:20 call [Row set 1/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-04 22:10:30 go [Row set 1/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-04 22:11:02 rest [Row set 2/4 62.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-11-04 22:12:20 call [Row set 2/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-04 22:12:30 go [Row set 2/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-04 22:13:02 rest [Row set 3/4 62.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 65 kilos.
+2026-11-04 22:14:20 call [Row set 3/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-04 22:14:30 go [Row set 3/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-04 22:15:02 rest [Row set 4/4 62.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 65 kilos next time.
+2026-11-04 22:15:02 brief: Lat pulldown. Last time, 65 kilos for 10 reps. Today, 67.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-04 22:16:20 call [Row set 4/4 62.5x8/8 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-04 22:16:30 go [Row set 4/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-04 22:17:02 rest [Lat pulldown set 1/4 67.5x10/10 rest 90]: 10. 3 sets left.
+2026-11-04 22:18:20 call [Lat pulldown set 1/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-04 22:18:30 go [Lat pulldown set 1/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-04 22:19:02 rest [Lat pulldown set 2/4 67.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-11-04 22:20:20 call [Lat pulldown set 2/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-04 22:20:30 go [Lat pulldown set 2/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-04 22:21:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 70 kilos.
+2026-11-04 22:22:20 call [Lat pulldown set 3/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-04 22:22:30 go [Lat pulldown set 3/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-04 22:23:02 rest [Lat pulldown set 4/4 67.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 70 kilos next time.
+2026-11-04 22:23:02 brief: Curl. Last time, 16 kilos for 12 reps. Today, 17 kilos. Then 4 sets of 10 reps.
+2026-11-04 22:24:20 call [Lat pulldown set 4/4 67.5x10/10 rest 90]: 17 kilos for 10 reps. 10 seconds.
+2026-11-04 22:24:30 go [Lat pulldown set 4/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-04 22:25:02 rest [Curl set 1/4 17x10/10 rest 40]: 10. 3 sets left.
+2026-11-04 22:25:02 rest [Curl set 1/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-04 22:25:30 call [Curl set 1/4 17x10/10 rest 40]: 10 seconds
+2026-11-04 22:25:40 go [Curl set 1/4 17x10/10 rest 40]: When you’re ready.
+2026-11-04 22:26:12 rest [Curl set 2/4 17x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-11-04 22:26:12 rest [Curl set 2/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-04 22:26:40 call [Curl set 2/4 17x10/10 rest 40]: 10 seconds
+2026-11-04 22:26:50 go [Curl set 2/4 17x10/10 rest 40]: When you’re ready.
+2026-11-04 22:27:22 rest [Curl set 3/4 17x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-11-04 22:27:22 rest [Curl set 3/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-04 22:27:50 call [Curl set 3/4 17x10/10 rest 40]: 10 seconds
+2026-11-04 22:28:00 go [Curl set 3/4 17x10/10 rest 40]: When you’re ready.
+2026-11-04 22:28:32 rest [Curl set 4/4 17x10/10 rest 40]: 10.
+2026-11-04 22:28:32 brief: Calf raise. 4 sets of 12 reps at 72.5 kilos.
+2026-11-04 22:29:00 call [Curl set 4/4 17x10/10 rest 40]: 10 seconds
+2026-11-04 22:29:10 go [Curl set 4/4 17x10/10 rest 40]: When you’re ready.
+2026-11-04 22:29:42 rest [Calf raise set 1/4 72.5x12/12 rest 60]: 12. 2.5 kilos more than last time. 3 sets left.
+2026-11-04 22:30:30 call [Calf raise set 1/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-04 22:30:40 go [Calf raise set 1/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-04 22:31:12 rest [Calf raise set 2/4 72.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-11-04 22:32:00 call [Calf raise set 2/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-04 22:32:10 go [Calf raise set 2/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-04 22:32:42 rest [Calf raise set 3/4 72.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 75 kilos.
+2026-11-04 22:33:30 call [Calf raise set 3/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-04 22:33:40 go [Calf raise set 3/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-04 22:34:11 rest [Calf raise set 4/4 72.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 75 kilos next time.
+2026-11-04 22:34:40 finish: Done in 29 minutes. Every work set on target. Row moves to 65 kilos next time. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-11-06 09:05:00 start: Good morning. Legs A, workout 3 of 4 this week. Barbell full squat moves up to 105 kilos today.
+2026-11-06 09:05:00 brief: Barbell full squat. Last time, 100 kilos for 8 reps. Today, 105 kilos. 2 warm-up sets, building up to 75 kilos. Then 4 sets of 8 reps.
+2026-11-06 09:06:50 call [Barbell full squat warm-up 1/2 50x8/8 rest 60]: 75 kilos for 8 reps. 10 seconds.
+2026-11-06 09:07:00 go [Barbell full squat warm-up 1/2 50x8/8 rest 60]: When you’re ready.
+2026-11-06 09:07:32 rest [Barbell full squat warm-up 2/2 75x8/8 rest 60]: Work sets now.
+2026-11-06 09:08:20 call [Barbell full squat warm-up 2/2 75x8/8 rest 60]: 105 kilos for 8 reps. 10 seconds.
+2026-11-06 09:08:30 go [Barbell full squat warm-up 2/2 75x8/8 rest 60]: When you’re ready.
+2026-11-06 09:09:02 rest [Barbell full squat set 1/4 105x8/8 rest 150]: 8. 3 sets left.
+2026-11-06 09:11:20 call [Barbell full squat set 1/4 105x8/8 rest 150]: 105 kilos for 8 reps. 10 seconds.
+2026-11-06 09:11:30 go [Barbell full squat set 1/4 105x8/8 rest 150]: When you’re ready.
+2026-11-06 09:12:02 rest [Barbell full squat set 2/4 105x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-11-06 09:14:20 call [Barbell full squat set 2/4 105x8/8 rest 150]: 105 kilos for 8 reps. 10 seconds.
+2026-11-06 09:14:30 go [Barbell full squat set 2/4 105x8/8 rest 150]: When you’re ready.
+2026-11-06 09:15:02 rest [Barbell full squat set 3/4 105x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 110 kilos.
+2026-11-06 09:17:20 call [Barbell full squat set 3/4 105x8/8 rest 150]: 105 kilos for 8 reps. 10 seconds.
+2026-11-06 09:17:30 go [Barbell full squat set 3/4 105x8/8 rest 150]: When you’re ready.
+2026-11-06 09:18:02 rest [Barbell full squat set 4/4 105x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 110 kilos next time.
+2026-11-06 09:18:02 brief: Romanian deadlift. Last time, 85 kilos for 8 reps. Today, 87.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-06 09:20:20 call [Barbell full squat set 4/4 105x8/8 rir 2 rest 150]: 87.5 kilos for 8 reps. 10 seconds.
+2026-11-06 09:20:30 go [Barbell full squat set 4/4 105x8/8 rir 2 rest 150]: When you’re ready.
+2026-11-06 09:21:02 rest [Romanian deadlift set 1/4 87.5x8/8 rest 120]: 8. 3 sets left.
+2026-11-06 09:22:50 call [Romanian deadlift set 1/4 87.5x8/8 rest 120]: 87.5 kilos for 8 reps. 10 seconds.
+2026-11-06 09:23:00 go [Romanian deadlift set 1/4 87.5x8/8 rest 120]: When you’re ready.
+2026-11-06 09:23:32 rest [Romanian deadlift set 2/4 87.5x8/8 rest 120]: 8 and 8. 2 sets left.
+2026-11-06 09:25:20 call [Romanian deadlift set 2/4 87.5x8/8 rest 120]: 87.5 kilos for 8 reps. 10 seconds.
+2026-11-06 09:25:30 go [Romanian deadlift set 2/4 87.5x8/8 rest 120]: When you’re ready.
+2026-11-06 09:26:02 rest [Romanian deadlift set 3/4 87.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 90 kilos.
+2026-11-06 09:27:50 call [Romanian deadlift set 3/4 87.5x8/8 rest 120]: 87.5 kilos for 8 reps. 10 seconds.
+2026-11-06 09:28:00 go [Romanian deadlift set 3/4 87.5x8/8 rest 120]: When you’re ready.
+2026-11-06 09:28:32 rest [Romanian deadlift set 4/4 87.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 90 kilos next time.
+2026-11-06 09:28:32 brief: Leg press. Last time, 125 kilos for 10 reps. Today, 127.5 kilos. Then 4 sets of 10 reps. You have 2 minutes to rest. Get everything ready.
+2026-11-06 09:30:20 call [Romanian deadlift set 4/4 87.5x8/8 rest 120]: 127.5 kilos for 10 reps. 10 seconds.
+2026-11-06 09:30:30 go [Romanian deadlift set 4/4 87.5x8/8 rest 120]: When you’re ready.
+2026-11-06 09:31:02 rest [Leg press set 1/4 127.5x10/10 rest 120]: 10. 3 sets left.
+2026-11-06 09:32:50 call [Leg press set 1/4 127.5x10/10 rest 120]: 127.5 kilos for 10 reps. 10 seconds.
+2026-11-06 09:33:00 go [Leg press set 1/4 127.5x10/10 rest 120]: When you’re ready.
+2026-11-06 09:33:32 rest [Leg press set 2/4 127.5x10/10 rest 120]: 10 and 10. 2 sets left.
+2026-11-06 09:35:20 call [Leg press set 2/4 127.5x10/10 rest 120]: 127.5 kilos for 10 reps. 10 seconds.
+2026-11-06 09:35:30 go [Leg press set 2/4 127.5x10/10 rest 120]: When you’re ready.
+2026-11-06 09:36:02 rest [Leg press set 3/4 127.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 130 kilos.
+2026-11-06 09:37:50 call [Leg press set 3/4 127.5x10/10 rest 120]: 127.5 kilos for 10 reps. 10 seconds.
+2026-11-06 09:38:00 go [Leg press set 3/4 127.5x10/10 rest 120]: When you’re ready.
+2026-11-06 09:38:32 rest [Leg press set 4/4 127.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 130 kilos next time.
+2026-11-06 09:38:32 brief: Calf raise. Last time, 70 kilos for 12 reps. Today, 72.5 kilos. Then 4 sets of 12 reps.
+2026-11-06 09:40:20 call [Leg press set 4/4 127.5x10/10 rest 120]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-06 09:40:30 go [Leg press set 4/4 127.5x10/10 rest 120]: When you’re ready.
+2026-11-06 09:41:02 rest [Calf raise set 1/4 72.5x12/12 rest 60]: 12. 3 sets left.
+2026-11-06 09:41:50 call [Calf raise set 1/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-06 09:42:00 go [Calf raise set 1/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-06 09:42:32 rest [Calf raise set 2/4 72.5x12/12 rest 60]: 12 and 12. 2 sets left.
+2026-11-06 09:43:20 call [Calf raise set 2/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-06 09:43:30 go [Calf raise set 2/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-06 09:44:02 rest [Calf raise set 3/4 72.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 75 kilos.
+2026-11-06 09:44:50 call [Calf raise set 3/4 72.5x12/12 rest 60]: 72.5 kilos for 12 reps. 10 seconds.
+2026-11-06 09:45:00 go [Calf raise set 3/4 72.5x12/12 rest 60]: When you’re ready.
+2026-11-06 09:45:31 rest [Calf raise set 4/4 72.5x12/12 rest 60]: 12, 12, 12 and 12. It moves to 75 kilos next time.
+2026-11-06 09:46:00 finish: Done in 41 minutes. Every work set on target. Barbell full squat moves to 110 kilos next time. 1 more to hit your week. Tomorrow: Upper. Well done today.
+2026-11-07 15:05:00 start: Good afternoon. Upper, workout 4 of 4 this week. Barbell bench press moves up to 97 kilos today.
+2026-11-07 15:05:00 brief: Barbell bench press. Last time, 94.5 kilos for 8 reps. Today, 97 kilos. 2 warm-up sets, building up to 70 kilos. Then 4 sets of 8 reps.
+2026-11-07 15:06:50 call [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: 70 kilos for 8 reps. 10 seconds.
+2026-11-07 15:07:00 go [Barbell bench press warm-up 1/2 47.5x8/8 rest 60]: When you’re ready.
+2026-11-07 15:07:32 rest [Barbell bench press warm-up 2/2 70x8/8 rest 60]: Work sets now.
+2026-11-07 15:08:20 call [Barbell bench press warm-up 2/2 70x8/8 rest 60]: 97 kilos for 8 reps. 10 seconds.
+2026-11-07 15:08:30 go [Barbell bench press warm-up 2/2 70x8/8 rest 60]: When you’re ready.
+2026-11-07 15:09:02 rest [Barbell bench press set 1/4 97x8/8 rest 150]: 8. 3 sets left.
+2026-11-07 15:11:20 call [Barbell bench press set 1/4 97x8/8 rest 150]: 97 kilos for 8 reps. 10 seconds.
+2026-11-07 15:11:30 go [Barbell bench press set 1/4 97x8/8 rest 150]: When you’re ready.
+2026-11-07 15:12:02 rest [Barbell bench press set 2/4 97x8/8 rest 150]: 8 and 8. 2 sets left.
+2026-11-07 15:14:20 call [Barbell bench press set 2/4 97x8/8 rest 150]: 97 kilos for 8 reps. 10 seconds.
+2026-11-07 15:14:30 go [Barbell bench press set 2/4 97x8/8 rest 150]: When you’re ready.
+2026-11-07 15:15:02 rest [Barbell bench press set 3/4 97x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 99.5 kilos.
+2026-11-07 15:17:20 call [Barbell bench press set 3/4 97x8/8 rest 150]: 97 kilos for 8 reps. 10 seconds.
+2026-11-07 15:17:30 go [Barbell bench press set 3/4 97x8/8 rest 150]: When you’re ready.
+2026-11-07 15:18:02 rest [Barbell bench press set 4/4 97x8/8 rest 150]: 8, 8, 8 and 8. It moves to 99.5 kilos next time.
+2026-11-07 15:18:02 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-07 15:20:20 call [Barbell bench press set 4/4 97x8/8 rest 150]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-07 15:20:30 go [Barbell bench press set 4/4 97x8/8 rest 150]: When you’re ready.
+2026-11-07 15:21:02 rest [Row set 1/4 62.5x8/8 rest 90]: 8. 3 sets left.
+2026-11-07 15:22:20 call [Row set 1/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-07 15:22:30 go [Row set 1/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-07 15:23:02 rest [Row set 2/4 62.5x8/8 rest 90]: 8 and 8. 2 sets left.
+2026-11-07 15:24:20 call [Row set 2/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-07 15:24:30 go [Row set 2/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-07 15:25:02 rest [Row set 3/4 62.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 65 kilos.
+2026-11-07 15:26:20 call [Row set 3/4 62.5x8/8 rest 90]: 62.5 kilos for 8 reps. 10 seconds.
+2026-11-07 15:26:30 go [Row set 3/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-07 15:27:02 rest [Row set 4/4 62.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 65 kilos next time.
+2026-11-07 15:27:02 brief: Lat pulldown. Last time, 65 kilos for 10 reps. Today, 67.5 kilos. Then 4 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-07 15:28:20 call [Row set 4/4 62.5x8/8 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-07 15:28:30 go [Row set 4/4 62.5x8/8 rest 90]: When you’re ready.
+2026-11-07 15:29:02 rest [Lat pulldown set 1/4 67.5x10/10 rest 90]: 10. 3 sets left.
+2026-11-07 15:30:20 call [Lat pulldown set 1/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-07 15:30:30 go [Lat pulldown set 1/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-07 15:31:02 rest [Lat pulldown set 2/4 67.5x10/10 rest 90]: 10 and 10. 2 sets left.
+2026-11-07 15:32:20 call [Lat pulldown set 2/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-07 15:32:30 go [Lat pulldown set 2/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-07 15:33:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 70 kilos.
+2026-11-07 15:34:20 call [Lat pulldown set 3/4 67.5x10/10 rest 90]: 67.5 kilos for 10 reps. 10 seconds.
+2026-11-07 15:34:30 go [Lat pulldown set 3/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-07 15:35:02 rest [Lat pulldown set 4/4 67.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 70 kilos next time.
+2026-11-07 15:35:02 brief: Curl. Last time, 16 kilos for 12 reps. Today, 17 kilos. Then 4 sets of 10 reps.
+2026-11-07 15:36:20 call [Lat pulldown set 4/4 67.5x10/10 rest 90]: 17 kilos for 10 reps. 10 seconds.
+2026-11-07 15:36:30 go [Lat pulldown set 4/4 67.5x10/10 rest 90]: When you’re ready.
+2026-11-07 15:37:02 rest [Curl set 1/4 17x10/10 rest 40]: 10. 3 sets left.
+2026-11-07 15:37:02 rest [Curl set 1/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-07 15:37:30 call [Curl set 1/4 17x10/10 rest 40]: 10 seconds
+2026-11-07 15:37:40 go [Curl set 1/4 17x10/10 rest 40]: When you’re ready.
+2026-11-07 15:38:12 rest [Curl set 2/4 17x10/10 rest 40]: 10 and 10. 2 sets left.
+2026-11-07 15:38:12 rest [Curl set 2/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-07 15:38:40 call [Curl set 2/4 17x10/10 rest 40]: 10 seconds
+2026-11-07 15:38:50 go [Curl set 2/4 17x10/10 rest 40]: When you’re ready.
+2026-11-07 15:39:22 rest [Curl set 3/4 17x10/10 rest 40]: 10, 10 and 10. 1 set left.
+2026-11-07 15:39:22 rest [Curl set 3/4 17x10/10 rest 40]: 17 kilos for 10 reps.
+2026-11-07 15:39:50 call [Curl set 3/4 17x10/10 rest 40]: 10 seconds
+2026-11-07 15:40:00 go [Curl set 3/4 17x10/10 rest 40]: When you’re ready.
+2026-11-07 15:40:31 rest [Curl set 4/4 17x10/10 rest 40]: 10.
+2026-11-07 15:41:00 finish: Done in 36 minutes. Every work set on target. Barbell bench press moves to 99.5 kilos next time. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.

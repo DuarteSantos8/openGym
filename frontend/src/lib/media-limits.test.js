@@ -2,7 +2,7 @@
 // language's own decimal mark, like every other number in the app.
 import { afterEach, describe, expect, it } from 'vitest'
 import { fmtMB } from './media-limits.js'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 
 afterEach(() => _setLangState('en', null, null, null))
 

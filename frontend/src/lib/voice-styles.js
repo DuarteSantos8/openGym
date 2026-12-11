@@ -16,7 +16,7 @@
 //
 // A clip of one's own for a moment (lib/voice-clips.js) is played instead of that moment's line.
 // The count of a hold ("3", "2", "1", "Go!") is not a moment: it stays a number in every style.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const MOMENTS = ['restStart', 'tenLeft', 'restOver', 'lastSet', 'record']
 export const STYLE_IDS = ['plain', 'calm', 'drill', 'hype', 'deadpan', 'own']
@@ -24,12 +24,125 @@ export const LINES_MAX = 8
 export const LINE_MAX = 120
 
 export const STYLE_COPY = {
-  plain: ['Just the facts', 'The set, the time, nothing else.'],
+  plain: ['Just the facts', 'The set and how it went, nothing else.'],
   calm: ['Calm coach', 'Soft words, steady breathing.'],
   drill: ['Drill sergeant', 'Loud, strict, secretly proud of you.'],
   hype: ['Hype man', 'ALL CAPS ENERGY.'],
   deadpan: ['Deadpan', 'Dry as a rice cake.'],
   own: ['Your own lines', 'Written by you, said by your phone.'],
+}
+
+// How much the app says (S.cueLevel): only records and the end, one line after each set (the
+// default), or trainer mode: a short word after every work set (S.cueShortSets and S.cueStakes
+// switch two parts of it off; style `own` keeps the old behaviour).
+export const CUE_LEVELS = ['end', 'rest', 'every']
+export const LEVEL_COPY = {
+  end: ['Records and the end', 'A record, and a line when you finish.'],
+  rest: ['Once per rest', 'One line after each set.'],
+  every: ['Trainer mode', 'A word after every set, and the next set called before it starts.'],
+}
+
+// The lines that know the numbers, English source; callers pass them through t() with their
+// {0}/{1} (locales/*.js hold the translations, which check-source-strings cannot see from here).
+export const NEWS = {
+  intro: 'Last time, {0} for {1}.',
+  beatLast: '{0} more than last time.',
+  beatPlan: 'More than the plan.',
+  short: 'A bit short of the plan. Stay steady on the next one.',
+  hard: 'That one was hard. Take the full rest.',
+  last: 'Last set of {0}.',
+  record: 'That’s a new best on {0}.',
+  closer: 'Done in {0}.',
+}
+
+// Trainer mode's debrief lines (R80-R88), English source; the two counted ones are [one, other] pairs for tn().
+export const TRAINER = {
+  setsLeft: ['{0} set left.', '{0} sets left.'],
+  moves: 'It moves to {0} next time.',
+  firstDay: 'First day at this weight.',
+  longerRest: 'A longer rest is there if you want it.',
+  same: 'Same again next time.',
+  deloadNext: 'Next time it goes to {0}.',
+  allOfIt: '{0}, and that was all of it.',
+  shortPlain: 'A bit short of the plan.',
+  stakes: 'All {0} on the last one and it moves to {1}.',
+  invite: ['{0} rep would be a new best at this weight. Only if it’s there.', '{0} reps would be a new best at this weight. Only if it’s there.'],
+  workSets: 'Work sets now.',
+  call: '{0}. 10 seconds.', // 10 s before a set, the next set's numbers first
+  callEx: '{0}, {1}. 10 seconds.', // inside a superset, name the exercise after the numbers
+  go: 'When you’re ready.',
+  nextOne: 'Next one: {0}.',
+  jobUp: '{0} moves up to {1} today.',
+  jobMain: 'Main lift today: {0} at {1}.',
+  jobShortLast: 'Last time a set stopped at {0}.',
+  finishAllOnTarget: 'Every work set on target.',
+  finishOnTarget: '{0} of {1} work sets on target.',
+  finishMoves: '{0} moves to {1} next time.',
+  finishStays: '{0} stays at {1} next time.',
+}
+
+// Style-tuned go lines for trainer mode (plain keeps TRAINER.go).
+export const TRAINER_GO = {
+  plain: TRAINER.go,
+  calm: 'In your own time.',
+  drill: 'On the bar.',
+  hype: 'Let’s go!',
+  deadpan: 'Off you go, then.',
+}
+
+export const trainerGoLine = S => t(TRAINER_GO[cueStyleOf(S)] || TRAINER.go)
+
+// The exercise briefing's lines without a count (the counted ones are tn() calls in spoken-cues.js).
+export const BRIEF = {
+  for: '{0} for {1}',
+  member: '{0}, {1}.',
+  superset: 'Now a superset: {0}.',
+  circuit: 'Now a circuit: {0}.',
+  rest: 'You have {0} to rest. Get everything ready.',
+}
+
+// The neutral lines for the facts (lib/voice-facts.js), the same in every style, English source.
+export const FACT_LINES = {
+  morning: 'Good morning. Let’s get to work.',
+  afternoon: 'Good afternoon. Let’s get to work.',
+  evening: 'Good evening. Let’s get to work.',
+  night: 'A late one. Let’s get to work.',
+  morningBare: 'Good morning.',
+  afternoonBare: 'Good afternoon.',
+  eveningBare: 'Good evening.',
+  nightBare: 'A late one.',
+  weekCount: 'Workout {0} this week.',
+  planToday: 'Welcome to {0}, workout {1} of {2} this week.',
+  planTodayTrainer: '{0}, workout {1} of {2} this week.',
+  planTodayFree: 'Workout {0} of {1} this week.',
+  tomorrow: 'Tomorrow: {0}.',
+  tomorrowRest: 'Tomorrow is a rest day.',
+  nextTime: 'Next time: {0}.',
+  nextRest: 'Next is a rest day.',
+  weekVsSamePoint: '{0} this week, {1} at this point last week.',
+  weekTotal: '{0} lifted this week, more than at this point last week.',
+  weekTotalAbout: 'About {0} lifted this week, more than at this point last week.',
+  trend4w: 'Your estimated max on {0} is up {1} over 4 weeks.',
+  todayVsUsual: 'More work than your usual {0}.',
+  workouts: 'Workout number {0}.',
+  sets: '{0} sets, all time.',
+  tonnes: '{0} lifted, all time.',
+  weekDone: 'That’s your week done.',
+  weekMore: '{0} more to hit your week.',
+  recordOne: 'A new best on {0} today.',
+  // Closers that replace the style's: the week's last workout, and a day with a record (the week's wins).
+  weekFull: 'Well earned. Enjoy it.',
+  recordDay: 'A day for the record books. Good work.',
+  recordBooks: 'A day for the record books.', // trainer mode: said before its rotating closer (R98)
+}
+
+// Only the closer follows the style. Style `own` says none of these lines.
+export const CLOSERS = {
+  plain: 'Good work.', // trainer mode rotates it with the two lines below (voice-news.js CLOSER_ROTATION)
+  calm: 'Well done. Rest well.',
+  drill: 'Job done.',
+  hype: 'That’s how it’s done!',
+  deadpan: 'That will do.',
 }
 
 export const MOMENT_COPY = {
@@ -53,7 +166,7 @@ export const PACKS = {
     restStart: ['Breathe. You earned this break.', 'Shoulders down, slow breaths.'],
     tenLeft: ['Ten seconds. Ease back in.', 'Ten seconds left. No rush, just ready.'],
     restOver: ['Whenever you’re ready. Now is good.', 'Back to it, nice and steady.'],
-    lastSet: ['Last set. Make it a tidy one.', 'Final set. Good form all the way.'],
+    lastSet: ['Last set. Make it a tidy one.', 'Final set. Steady all the way.'],
     record: ['That’s a new record. Quietly brilliant.', 'New personal best. Well done, really.'],
   },
   drill: {
@@ -68,19 +181,34 @@ export const PACKS = {
     tenLeft: ['TEN SECONDS! GET HYPED!', 'TEN SECONDS! THE BAR IS CALLING YOUR NAME!'],
     restOver: ['LET’S GO! ONE MORE, CHAMP!', 'BACK TO WORK! YOU CAN DO IT!'],
     lastSet: ['LAST SET! EMPTY THE TANK!', 'FINAL SET! THIS IS YOUR MOMENT!'],
-    record: ['NEW RECORD! ARE YOU KIDDING ME?!', 'PERSONAL BEST! SOMEBODY CALL THE NEWS!'],
+    record: ['NEW RECORD! UNREAL EFFORT!', 'PERSONAL BEST! SOMEBODY CALL THE NEWS!'],
   },
   deadpan: {
     restStart: ['Rest. The weights aren’t going anywhere.', 'Nice set. Probably.'],
     tenLeft: ['Ten seconds. Brace yourself, emotionally.', 'Ten seconds. I’d start getting up.'],
     restOver: ['Rest is over. I don’t make the rules. I do, actually.', 'Time to lift the heavy thing again.'],
-    lastSet: ['Last set. Then you can sit down forever.', 'Final set. Try to look like you meant it.'],
+    lastSet: ['Last set. Then you can sit down forever.', 'Final set. Nearly over now.'],
     record: ['New record. I’ll alert absolutely nobody.', 'Personal best. The weights have filed a complaint.'],
   },
 }
 
 /** The style a profile speaks in. */
 export const cueStyleOf = S => (STYLE_IDS.includes(S?.cueStyle) ? S.cueStyle : 'plain')
+
+/** How much a profile has the app say. */
+export const cueLevelOf = S => (CUE_LEVELS.includes(S?.cueLevel) ? S.cueLevel : 'rest')
+
+/** Whether the profile has each exercise's note read aloud (off until switched on). */
+export const readNotesOn = S => S?.readNotes === true
+
+/** Whether trainer mode says what a short set's number is and what comes next (on unless switched off). */
+export const shortSetsOn = S => S?.cueShortSets !== false
+
+/** Whether trainer mode names what is at stake before a last set and invites an extra rep (on unless switched off). */
+export const stakesOn = S => S?.cueStakes !== false
+
+/** Whether spoken cues keep playing while the phone is locked (on by default). */
+export const lockedVoiceOn = S => S?.spokenLocked !== false
 
 const cleanLine = l => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)
 

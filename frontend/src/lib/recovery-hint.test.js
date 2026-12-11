@@ -1,7 +1,7 @@
 // The recovery hint on Home: one kind line about what has rested and what is still recovering.
 import { describe, expect, it } from 'vitest'
 import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from './recovery-hint.js'
-import { fatigueOf } from './recovery.js'
+import { fatigueOf } from './recovery.ts'
 import { activityStimuli } from './activities.js'
 
 const SQUAT = '0043', BENCH = '0025', ROW = '0027', RDL = '0085', OHP = '0091'

@@ -125,6 +125,7 @@
 	     Bluetooth, and a set logged on it reaches the phone in the pocket too, as the Apple Watch's
 	     do. Only used once a Garmin was picked. -->
 	<array>
+		<string>audio</string>
 		<string>fetch</string>
 		<string>processing</string>
 		<string>bluetooth-central</string>

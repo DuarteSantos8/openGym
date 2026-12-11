@@ -2,6 +2,7 @@ package ch.duartesantos.opengym;
 
 import android.content.Context;
 import android.content.Intent;
+import android.view.HapticFeedbackConstants;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -172,8 +173,13 @@ public class RestAlertPlugin extends Plugin {
         Double pitch = call.getDouble("pitch");
         boolean ok = SpeechCue.speak(ctx, text, call.getString("lang", ""), rate == null ? 1f : rate.floatValue(),
                 pitch == null ? 1f : pitch.floatValue(), call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
-        if (ok) call.resolve();
-        else call.reject("no voice");
+        if (ok) {
+            // SpeechCue's attributes (navigation guidance) play on the music stream.
+            android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            JSObject res = new JSObject();
+            res.put("muted", am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0);
+            call.resolve(res);
+        } else call.reject("no voice");
     }
 
     /**
@@ -243,6 +249,13 @@ public class RestAlertPlugin extends Plugin {
         i.putExtra("leftMs", number(call, "leftMs", 0));
         i.putExtra("totalMs", number(call, "totalMs", 0));
         try { app.startService(i); } catch (Exception ignored) { /* no countdown on screen to hold */ }
+        call.resolve();
+    }
+
+    /** A light tap for the long press on the orb. */
+    @PluginMethod
+    public void tick(PluginCall call) {
+        getActivity().runOnUiThread(() -> bridge.getWebView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK));
         call.resolve();
     }
 

@@ -2,7 +2,8 @@
 //   <Arranged>      draws a page's cards in the person's order, folded ones as one line, and tells
 //                   lib/card-live.js which of them drew anything
 //   <CustomizeLink> the quiet button at the end of the page that opens the sheet
-//   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours
+//   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours;
+//                   on Stats also the order of the parts themselves (#1833)
 //
 // Moving (1.4.6, owner 2026-11-23): hold a row and drag it, or drag it by its grip at once; the
 // rows make room as it passes and it glides into its slot (lib/use-list-reorder.js). The two
@@ -18,7 +19,7 @@ import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented, Switch } from './ui.jsx'
-import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
+import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote, sortSections, placeSection, moveSection } from '../lib/page-layout.js'
 
 const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
 
@@ -108,6 +109,37 @@ function LayoutGroup({ page, group, cards, S, update }) {
   </div>
 }
 
+/**
+ * Stats' parts, in the page's order (#1833): held and dragged like the cards, the same gesture
+ * (lib/use-list-reorder.js). The page and its sticky index follow; the cards stay in their part.
+ */
+function SectionOrder({ groups, update }) {
+  const r = useListReorder(groups.length, (from, to) => update(s => { placeSection(s, groups, groups[from], groups[to]) }))
+  return <div className="lay-group" data-lay-sections>
+    <h4 className="sec">{t('Sections')}</h4>
+    <div className="sect-b lay-list" ref={r.listRef}>
+      {groups.map((g, i) => {
+        const name = t(GROUP_LABELS[g])
+        return <div key={g} data-reorder-row data-reorder-key={g} data-lay-section={g} style={r.rowStyle(i)} {...r.press(i)}
+          className={'lay-row' + (r.held(i) ? ' held' : '')}>
+          <div className="lay-top">
+            <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}>
+              <Icon name="grip" />
+            </button>
+            <span className="lay-name">{name}</span>
+            <span className="lay-move">
+              <button type="button" className="vh" aria-label={t('Move {0} up', name)} disabled={i === 0}
+                onClick={() => update(s => { moveSection(s, groups, g, -1) })}><Icon name="chevronUp" /></button>
+              <button type="button" className="vh" aria-label={t('Move {0} down', name)} disabled={i === groups.length - 1}
+                onClick={() => update(s => { moveSection(s, groups, g, 1) })}><Icon name="chevronDown" /></button>
+            </span>
+          </div>
+        </div>
+      })}
+    </div>
+  </div>
+}
+
 /** The rows of Stats' More list, each with its own switch (owner 2026-11-24). */
 function LinkSwitches({ S, update }) {
   const rows = STATS_LINKS.filter(l => !l.needs || isOn(S, l.needs))
@@ -127,10 +159,13 @@ function LayoutSheet({ page, close }) {
   const [offered] = useState(() => new Set(orderedCards(S, page)
     .filter(c => cardState(S, page, c.id) === 'hidden' || dismissedNote(S, page, c.id) || cardLive(page, c.id) !== false).map(c => c.id)))
   const cards = orderedCards(S, page).filter(c => (!c.needs || isOn(S, c.needs)) && offered.has(c.id))
-  const groups = [...new Set(cards.map(c => groupOf(c, S)))]
+  const inCards = [...new Set(cards.map(c => groupOf(c, S)))]
+  // Stats' parts in the page's own order, so the sheet reads top to bottom like the page.
+  const groups = page === 'stats' ? sortSections(S, inCards) : inCards
   return <>
     <h3>{t('Customize')} · {t(page === 'home' ? 'Home' : 'Stats')}</h3>
     <div className="muted small">{t('Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.')}</div>
+    {page === 'stats' && groups.length > 1 && <SectionOrder groups={groups} update={update} />}
     {groups.map(g => <LayoutGroup key={g || 'all'} page={page} group={g} cards={cards.filter(c => groupOf(c, S) === g)} S={S} update={update} />)}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>

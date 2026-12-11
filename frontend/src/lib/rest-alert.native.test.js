@@ -11,7 +11,7 @@ const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.js: MOBILE = import.meta.env.VITE_MOBILE === '1'
   const store = new Map()
   vi.stubGlobal('localStorage', { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), clear: () => store.clear() })
-  return { platform: 'android', calls: [], registerPlugin: null, perm: 'granted', request: null }
+  return { platform: 'android', calls: [], registerPlugin: null, perm: 'granted', request: null, speakResult: undefined, args: {} }
 })
 
 // Shaped like the proxy registerPlugin() returns: every property is a native method, `then`
@@ -22,6 +22,8 @@ const pluginProxy = () => new Proxy({}, {
     if (prop === 'then') return () => new Promise(() => {})
     return (...args) => {
       h.calls.push(String(prop))
+      h.args[String(prop)] = args[0]
+      if (prop === 'speak' && h.speakResult !== undefined) return Promise.resolve(h.speakResult)
       if (h.platform !== 'android' && h.platform !== 'ios') return Promise.reject(new Error(`"RestAlert.${String(prop)}()" is not implemented on ${h.platform}`))
       return Promise.resolve(prop === 'addListener' ? { remove: async () => {} } : undefined)
     }
@@ -56,6 +58,8 @@ beforeEach(() => {
   h.registerPlugin = vi.fn(() => pluginProxy())
   h.perm = 'granted'
   h.request = null
+  h.speakResult = undefined
+  h.args = {}
   localStorage.clear()
   unhandled.length = 0
   process.on('unhandledRejection', onUnhandled)
@@ -383,8 +387,9 @@ describe('iPhone: the rest tone never stops the music', () => {
   it('sets the mixing .ambient session at load and whenever it lets go', () => {
     expect(swift).toMatch(/static func mixWithMusic\(\)\s*\{\s*try\? AVAudioSession\.sharedInstance\(\)\.setCategory\(\.ambient/)
     // at load, in letGo after the last sound of ours ended (Reddit, v1.4.5), when a sounding shape
-    // is refused, and before any sound while the session is .soloAmbient (which stops the music)
-    expect(swift.match(/RestAlertPlugin\.mixWithMusic\(\)/g)).toHaveLength(4)
+    // is refused, before any sound while the session is .soloAmbient (which stops the music),
+    // and when the locked-audio background carrier stops.
+    expect(swift.match(/RestAlertPlugin\.mixWithMusic\(\)/g)).toHaveLength(5)
     expect(swift).toMatch(/category == \.soloAmbient \{\s*if let shape = ledger\.activeShape, shape\.category == \.playback \{ apply\(\.activate\(shape\)\) \} else \{ RestAlertPlugin\.mixWithMusic\(\) \}/)
     // a refused activation: the category that took stays (onSilent keeps .playback) and is not
     // recorded as active, so the next cue tries again; a refused category gets the mixing kind
@@ -399,14 +404,21 @@ describe('iPhone: the rest tone never stops the music', () => {
   })
 
   it('every session change goes through the ledger, whose shapes all mix', () => {
-    // One setCategory with a shape (apply) and the resting one; no hand-written .playback left.
-    expect(swift.match(/setCategory\(/g)).toHaveLength(2)
-    expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: shape\.avMode, options: shape\.avOptions\)/)
-    expect(swift).not.toMatch(/setCategory\(\.soloAmbient|setCategory\(\.playback/)
+    // Resting .ambient, apply's shape.avCategory, plus the locked-audio keep-alive unducking/carrier (.playback + .mixWithOthers).
+    expect(swift.match(/setCategory\(/g)).toHaveLength(4)
+    expect(swift).toMatch(/let activeMode: AVAudioSession\.Mode = lockedAudioWanted \? \.default : shape\.avMode/)
+    expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: activeMode, options: shape\.avOptions\)/)
+    expect(swift).toMatch(/let effectiveSilent = onSilent \|\| lockedAudioWanted/)
+    expect(swift).not.toMatch(/setCategory\(\.soloAmbient/)
+    for (const m of swift.matchAll(/setCategory\(\.playback[^\n]*/g)) {
+      expect(m[0]).toMatch(/options: \[\.mixWithOthers\]/)
+    }
+    const bridge = readFileSync(new URL('../../ios/App/App/WatchBridgePlugin.swift', import.meta.url), 'utf8')
+    expect(bridge).not.toMatch(/LockedCueSpike|interruptSpokenAudioAndMixWithOthers/)
     expect(swift).toMatch(/call\.getBool\("onSilent"\) \?\? false/)
     expect(swift).toMatch(/usesApplicationAudioSession = true/)
-    // Nothing deactivates outside letGo, so nothing lets go while another sound of ours plays.
-    expect(swift.match(/setActive\(false/g)).toHaveLength(1)
+    // Nothing deactivates outside letGo and endKeepAlive, so nothing lets go while another sound of ours plays.
+    expect(swift.match(/setActive\(false/g)).toHaveLength(2)
     const core = readFileSync(new URL('../../ios/App/CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift', import.meta.url), 'utf8')
     expect(core).toMatch(/category: \.playback, mode: speechOnly \? \.voicePrompt : \.standard, mixWithOthers: true, duckOthers: true/)
     expect(core).not.toMatch(/import (UIKit|AVFoundation)/)
@@ -448,6 +460,76 @@ describe('spoken cues through the phone', () => {
     expect(unhandled).toEqual([])
   })
 
+  it('answers "muted" when the phone says the volume is off, true otherwise', async () => {
+    h.platform = 'ios'
+    const alert = await import('./rest-alert.js')
+    h.speakResult = { muted: true }
+    await expect(alert.speakNative('Go', { voice: 'natural:af_heart', fallback: 'com.apple.voice.x' })).resolves.toBe('muted')
+    expect(h.args.speak).toMatchObject({ voice: 'natural:af_heart', fallback: 'com.apple.voice.x', patient: false })
+    h.speakResult = { muted: false }
+    await expect(alert.speakNative('Go', { voice: 'natural:af_heart', patient: true })).resolves.toBe(true)
+    expect(h.args.speak.patient).toBe(true) // a Settings sample waits for the Natural voice instead of the 2 s cover
+    await expect(alert.speakNative('Go')).resolves.toBe(true)
+    h.speakResult = {}
+    await expect(alert.speakNative('Go')).resolves.toBe(true)
+  })
+
+  it('prepareNative hands the lines to the plugin, and does nothing in a browser shell', async () => {
+    h.platform = 'ios'
+    let alert = await import('./rest-alert.js')
+    await alert.prepareNative(['1', '2'], { voice: 'natural:af_heart', rate: 1.2 })
+    expect(h.calls).toContain('prepare')
+    expect(h.args.prepare).toEqual({ texts: ['1', '2'], voice: 'natural:af_heart', rate: 1.2 })
+    vi.resetModules()
+    h.platform = 'web'
+    h.calls = []
+    alert = await import('./rest-alert.js')
+    await alert.prepareNative(['1'], {})
+    expect(h.calls).not.toContain('prepare')
+  })
+
+  it('onVoiceLine listens on the phone and tickNative taps, falling back to navigator.vibrate', async () => {
+    h.platform = 'ios'
+    let alert = await import('./rest-alert.js')
+    const off = alert.onVoiceLine(() => {})
+    expect(typeof off).toBe('function')
+    alert.tickNative()
+    await new Promise(r => setTimeout(r, 0))
+    expect(h.calls).toContain('tick')
+    vi.resetModules()
+    h.platform = 'web'
+    h.calls = []
+    const vibrate = vi.fn()
+    vi.stubGlobal('navigator', { vibrate })
+    alert = await import('./rest-alert.js')
+    expect(typeof alert.onVoiceLine(() => {})).toBe('function')
+    alert.tickNative()
+    await new Promise(r => setTimeout(r, 0))
+    expect(vibrate).toHaveBeenCalledWith(8)
+    expect(h.calls).not.toContain('tick')
+    vi.stubGlobal('navigator', {})
+    expect(() => alert.tickNative()).not.toThrow()
+    await new Promise(r => setTimeout(r, 0))
+  })
+
+  it('onVoiceLoading listens for voiceLoading on the phone and is inert elsewhere', async () => {
+    h.platform = 'ios'
+    h.calls = []
+    let alert = await import('./rest-alert.js')
+    const off = alert.onVoiceLoading(() => {})
+    await new Promise(r => setTimeout(r, 0))
+    expect(h.calls).toContain('addListener')
+    expect(h.args.addListener).toBe('voiceLoading')
+    expect(() => off()).not.toThrow()
+    vi.resetModules()
+    h.platform = 'web'
+    h.calls = []
+    alert = await import('./rest-alert.js')
+    expect(typeof alert.onVoiceLoading(() => {})).toBe('function')
+    await new Promise(r => setTimeout(r, 0))
+    expect(h.calls).not.toContain('addListener')
+  })
+
   it('Android ducks for a line and lets go when nothing is left to say', () => {
     const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/SpeechCue.java', import.meta.url), 'utf8')
     expect(java).toMatch(/AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK|RestAlert\.duck\(/)
@@ -462,5 +544,21 @@ describe('spoken cues through the phone', () => {
     expect(swift).toMatch(/CAPPluginMethod\(name: "speak"/)
     expect(swift).toMatch(/CAPPluginMethod\(name: "hush"/)
     expect(swift).toMatch(/AVSpeechSynthesizer/)
+  })
+})
+
+// A process started by the countdown or a notification button never got the page's settings:
+// its defaults rang the chime with Sound off (#1709). Both paths read the saved ones first.
+describe('the Android rest end in a process the page never reached', () => {
+  it('reads the saved sound, tone and buzz before ringing from the countdown or a moved end', () => {
+    const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/RestAlert.java', import.meta.url), 'utf8')
+    const body = name => java.slice(java.indexOf(`static void ${name}(`), java.indexOf('\n    }\n', java.indexOf(`static void ${name}(`)))
+    for (const name of ['fireFromCountdown', 'updateAlarm']) {
+      const b = body(name)
+      expect(b.indexOf('loadLast(ctx)'), name).toBeGreaterThan(-1)
+      expect(b.indexOf('loadLast(ctx)'), name).toBeLessThan(b.indexOf('putExtra("sound", lastSound)'))
+    }
+    expect(java).toMatch(/private static void loadLast\(Context ctx\) \{\s+if \(haveLast\) return;/)
+    expect(java).toMatch(/lastSound = o\.optBoolean\("sound", lastSound\)/)
   })
 })

@@ -1,18 +1,26 @@
 import { create } from 'zustand'
-import { uid } from '../lib/format.js'
+import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
 import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { deviceId } from '../lib/push.js'
-import { MOBILE } from '../lib/mobile.js'
-import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
+import { MOBILE, onAppActive } from '../lib/mobile.js'
+import { onVoiceLine, onVoiceLoading, armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
+import * as restAlert from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
-import { cues, bindCueState } from '../lib/spoken-cues.js'
+import { cues, bindCueState, restOverCue, restWarnCue } from '../lib/spoken-cues.js'
+import { lockedVoiceOn } from '../lib/voice-styles.js'
+import { refreshVoices } from '../lib/speech.js'
+import { refreshNatural, setNaturalAllowed, onNatural, naturalState } from '../lib/natural-voice.js'
+import { useVoiceLevel } from '../lib/voice-level.js'
+import { useCaption } from '../lib/voice-caption.js'
+import { isOn } from '../lib/modules.js'
+import { subscribeBuildCaps } from '../lib/build-caps.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
@@ -67,7 +75,8 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
   // it (go, hold done, the next ones) are booked with it, for a phone that stays locked.
   const next = autoPeek()
   const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, forecast: autoForecast(next), words: autoWords }) : null
-  armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}) })
+  const warn = switching || chain ? null : restWarnCue(S, { forIdx: useUI.getState().timer?.forIdx, endsAt, restSec: totalSec })
+  armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}), ...(switching || chain ? {} : { line: restOverCue(S, { forIdx: useUI.getState().timer?.forIdx, restSec: totalSec }), ...(warn ? { warn } : {}) }) })
     .then(ok => {
       // Only for the rest that asked: one skipped or moved since then has booked its own end.
       const tm = useUI.getState().timer
@@ -397,8 +406,9 @@ export const useUI = create((set, get) => ({
     set({ timer: { left: sec, total: sec, endsAt, forIdx, ...(forSet != null ? { forSet } : {}), ...(kind === 'switch' ? { kind } : {}), ...(kind !== 'switch' && REST_KINDS.includes(rest) ? { rk: rest } : {}), ...(next ? { autoNext: next.label } : {}) } })
     bookRestEnd(endsAt, sec, kind)
     runRest(set, get)
+    syncLockedAudio()
     // Spoken cues: the next set, said as the rest begins (lib/spoken-cues.js).
-    if (kind !== 'switch') cues.restStarted(forIdx)
+    if (kind !== 'switch') cues.restStarted(forIdx, forSet, sec)
   },
   // Holding the rest where it is — a longer break than planned, a machine to wait for, a phone
   // call (#193). Paused time does not count: the countdown stops, and so does everything that
@@ -528,6 +538,7 @@ export const useUI = create((set, get) => ({
     disarmRestAlert()
     if (get().timer) cancelPushRestTimer()
     set({ timer: null })
+    syncLockedAudio()
   },
 
   /* ---- work timer (issue #16) ----
@@ -555,8 +566,14 @@ export const useUI = create((set, get) => ({
     const endsAt = from + total * 1000
     workDone = onDone
     pageHiddenAt = document.hidden ? Date.now() : null   // see startRest: a stale hide is not a catch-up
-    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}) } })
+    // A hold started by hand rings at its end too, for a phone locked mid-plank (#1824): a hold
+    // that runs itself books its chain below, a hand hold had nothing. The rest after it replaces it.
+    const booked = !auto && MOBILE && !useStore.getState().tourSandbox
+    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}), ...(booked ? { booked: true } : {}) } })
     if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
+    else if (booked) {
+      armRestAlert(endsAt, { title: autoWords.done(label || t('Hold')), totalSec: total, countdown: false, ...alertPrefs(useStore.getState().S) })
+    }
     runWork(set, get)
     // Started late (the phone was locked through the count-in): caught up now, not in a second.
     if (from < Date.now() - 1000) workTick?.()
@@ -604,8 +621,9 @@ export const useUI = create((set, get) => ({
     stopWorkTicking()
     workDone = null
     set({ work: null })
-    // The chain's alerts for this hold (its end, the ones after it) go with it.
-    if (wk?.auto && MOBILE) disarmRestAlert()
+    // The chain's alerts for this hold (its end, the ones after it) go with it, as does a hand
+    // hold's own end.
+    if ((wk?.auto || wk?.booked) && MOBILE) disarmRestAlert()
   },
   // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
   // the alerts booked for its end. Resume carries on from the seconds it held.
@@ -625,6 +643,7 @@ export const useUI = create((set, get) => ({
     const endsAt = resumedEnd(wk)
     set({ work: { ...rest, endsAt } })
     if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
+    else if (wk.booked && MOBILE) armRestAlert(endsAt, { title: autoWords.done(wk.label || t('Hold')), totalSec: wk.total, countdown: false, ...alertPrefs(useStore.getState().S) })
     runWork(set, get)
   },
 
@@ -782,8 +801,17 @@ const autoResumeWhenFree = () => {
   useUI.getState().resumeCountIn()
 }
 useUI.subscribe((s, prev) => { if (s.sheets !== prev.sheets && s.countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
-// A workout finished or discarded mid count-in takes the count-in with it.
-try { useStore.subscribe?.(st => { if (!st?.S?.active && useUI.getState().countIn) useUI.getState().stopCountIn() }) } catch { /* a test's stand-in store */ }
+// A workout finished, discarded, or cleared on account handover takes its timers with it.
+try {
+  useStore.subscribe?.((st, prev) => {
+    const ui = useUI.getState()
+    if (!st?.S?.active && ui.countIn) ui.stopCountIn()
+    if (prev?.S?.active && !st?.S?.active) {
+      if (ui.timer) ui.stopRest()
+      if (ui.work) ui.stopWork()
+    }
+  })
+} catch { /* a test's stand-in store */ }
 if (typeof document !== 'undefined') document.addEventListener('focusout', () => { if (useUI.getState().countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
 
 // A reload in the middle of a rest (pull to refresh, a WebView restart, an update) used to drop
@@ -896,7 +924,55 @@ bindNativeRest(ev => {
 })
 
 // Spoken cues read the profile (on or off, the rate, the running workout) from the store.
-bindCueState(() => useStore.getState?.()?.S)
+bindCueState(() => useStore.getState?.()?.S, (mut, push) => useStore.getState().update(mut, push))
+
+const syncLockedAudio = () => {
+  if (!MOBILE) return
+  const st = useStore.getState?.()
+  const S = st?.S
+  const active = !!(S?.active && !st?.tourSandbox && S?.spokenCues === true && lockedVoiceOn(S) && S?.active?.voiceMuted !== true)
+  if ('setLockedAudioNative' in restAlert) restAlert.setLockedAudioNative(active)
+}
+
+// The phone's voice list for the automatic voice (#1390): at load, and again whenever the app
+// comes back (a voice may have been downloaded or deleted in iPhone Settings meanwhile).
+if (MOBILE) {
+  syncLockedAudio()
+  useStore.subscribe?.(syncLockedAudio)
+  refreshVoices().catch(() => {})
+  // The first Natural model load after a restart or an update is slow (iOS prepares it for the chip):
+  // start it at launch by making the fixed lines, so a workout's first line is not left to the Apple voice.
+  const offWarm = onNatural(() => {
+    if (naturalState().state !== 'ready') return
+    offWarm()
+    if (useStore.getState().S?.spokenCues) cues.prepareFixed()
+  })
+  refreshNatural()
+  // Better voices off: the Natural voice stays on the phone but does not speak (the build flag can arrive after the store).
+  const allowNatural = () => setNaturalAllowed(isOn(useStore.getState().S, 'voices'))
+  allowNatural()
+  useStore.subscribe(allowNatural)
+  subscribeBuildCaps(allowNatural)
+  // The Natural voice says how loud and how long the line really is; the orb and the caption follow it.
+  // A cover (the Apple voice speaks a Natural line) carries no levels or length: the orb keeps its own look.
+  onVoiceLine(ev => {
+    if (ev.cover || ev.dropped) return
+    if (useStore.getState().S?.active?.voiceMuted === true) return
+    useCaption.getState().heard(ev.text, ev.ms, { workout: ev.workout === true })
+    useVoiceLevel.getState().fromNative(ev)
+  })
+  // A line waiting on a load that runs past 1.5 s: say so once per load, so a late voice is not read as broken.
+  // A quiet launch warm-up load (no line waiting) says nothing.
+  let loadingTm = null
+  let loadingToasted = false
+  onVoiceLoading(ev => {
+    if (!ev?.on) { clearTimeout(loadingTm); loadingTm = null; loadingToasted = false; return }
+    if (!ev.waiting) { clearTimeout(loadingTm); loadingTm = null; return } // the waiting line was cut off (hush, mute, flush)
+    if (loadingTm || loadingToasted) return
+    loadingTm = setTimeout(() => { loadingToasted = true; useUI.getState().toast(t('Getting the Natural voice ready. The first time after an update or a restart takes a little longer.')) }, 1500)
+  })
+  onAppActive(() => { refreshVoices().catch(() => {}); refreshNatural() })
+}
 
 // A workout that begins gets its first set announced (#1210): only a rest announced anything
 // before, so the first exercise went unsaid until its first set was done. The id already running

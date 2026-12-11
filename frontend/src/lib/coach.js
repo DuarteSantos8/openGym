@@ -13,19 +13,20 @@
 // is the point of it being separate from them.
 
 import { offlineBuild } from './build-caps.js'
-import { EXIDX, canonicalExId } from './exercises.js'
-import { modeOf, isBw, isPerSide, cleanupSg } from './history.js'
-import { uid, todayISO, DAYN } from './format.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
+import { modeOf, isBw, isPerSide, cleanupSg } from './history.ts'
+import { uid, todayISO, DAYN, exerciseNameText } from './format.ts'
 import { mergePlan } from './plan-share.js'
-import { deleteRoutine } from './routines.js'
-import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.js'
+import { deleteRoutine } from './routines.ts'
+import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.js'
 import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
-import { t, tn } from './i18n.js'
-import { snapshotKey } from './sync-merge.js'
+import { t, tn, exerciseNameFor } from './i18n.js'
+import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
+import { dayPickList } from './day-pick.ts'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -249,12 +250,16 @@ const clone = o => JSON.parse(JSON.stringify(o))
  * of it in the snapshot ring would crowd real snapshots out of the 256 KB namespace budget that
  * `trim()` enforces. The first value recorded for a date wins — that is the pre-apply one.
  */
-function recordDayPlanDrops(s, dropped) {
+function recordDayPlanDrops(s, dropped, lists = {}) {
   if (!Object.keys(dropped).length) return
   const snaps = coachOf(s).snapshots || []
   const snap = snaps[snaps.length - 1]
   if (!snap) return
-  snap.dayPlanRestore = { ...dropped, ...(snap.dayPlanRestore || {}) }
+  const had = snap.dayPlanRestore || {}
+  snap.dayPlanRestore = { ...dropped, ...had }
+  // A date's combined pick (lib/day-pick.ts), kept with the first value recorded for that date.
+  const fresh = Object.entries(lists).filter(([iso]) => !(iso in had))
+  if (fresh.length) snap.dayPlanIdsRestore = { ...(snap.dayPlanIdsRestore || {}), ...Object.fromEntries(fresh) }
 }
 
 /**
@@ -265,11 +270,19 @@ function recordDayPlanDrops(s, dropped) {
  * over the new week on that day. Past dates stay — those are history, not intent.
  */
 function sweepDayPlan(s, fromIso) {
-  const dropped = {}
+  const dropped = {}, lists = {}
   Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (iso >= fromIso) { dropped[iso] = s.dayPlan[iso]; delete s.dayPlan[iso] }
+    if (iso < fromIso) return
+    const list = dayPickList(s, iso)
+    if (list) lists[iso] = list
+    dropped[iso] = s.dayPlan[iso]; delete s.dayPlan[iso]
   })
-  recordDayPlanDrops(s, dropped)
+  // A date's combined pick (lib/day-pick.ts) goes with it, and comes back with it on revert.
+  if (s.dayPlanIds) {
+    Object.keys(s.dayPlanIds).forEach(iso => { if (iso >= fromIso) delete s.dayPlanIds[iso] })
+    if (!Object.keys(s.dayPlanIds).length) delete s.dayPlanIds
+  }
+  recordDayPlanDrops(s, dropped, lists)
 }
 
 /** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31). */
@@ -297,6 +310,7 @@ export function revertLast(s) {
   s.week = clone(snap.week)
   // Snapshots taken before this field existed have nothing to put back.
   if (snap.dayPlanRestore) Object.assign(s.dayPlan, snap.dayPlanRestore)
+  if (snap.dayPlanIdsRestore) s.dayPlanIds = { ...(s.dayPlanIds || {}), ...snap.dayPlanIdsRestore }
   // A created plan that took over the rotation (useInRotation) gives the old loop and its pass back.
   if (snap.rotationRestore) {
     s.rotation = clone(snap.rotationRestore.rotation)
@@ -583,6 +597,9 @@ const CHANGE_APPLY = {
         // The same targets and defaults as 'add-exercise': a cardio entry used to get reps (#640).
         ...(e.mode === 'cardio' ? { min: e.min || 20, speed: e.speed || 8 }
           : e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+        ...(POLICIES.includes(e.prog) ? { prog: e.prog } : {}),
+        ...(Number.isFinite(e.inc) && e.inc > 0 ? { inc: e.inc } : {}),
+        ...(Number.isInteger(e.repsMin) ? { repsMin: e.repsMin } : {}),
         ...(Number.isInteger(e.repsMax) ? { repsMax: e.repsMax } : {}),
         ...(Number.isInteger(e.setsMax) ? { setsMax: e.setsMax } : {}),
         ...(e.bodyweight != null ? { bodyweight: !!e.bodyweight } : {}),
@@ -710,11 +727,15 @@ export function decisionBody(entry) {
 
 /* ============================ display helpers ============================ */
 
-export const exName = id => EXIDX[id]?.n || t('Unknown exercise')
+// In the app's language, like every other screen: the English catalogue field showed through on
+// the plan, the swaps and the review in every language.
+export const exName = id => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : t('Unknown exercise'))
 // Catalogue names are lower-case; a title reads better with each word capitalised, and doing it
 // here rather than with CSS keeps a German sentence around the name from being Title Cased too.
+// exerciseNameText cases a name the way the exercise list shows it: a pack with its own casing
+// (CASED_NAME_LANGS) keeps it, a lower-case one is title-cased, the English in brackets too.
 const cap = s => String(s || '').replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase())
-export const exTitle = id => cap(exName(id))
+export const exTitle = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : cap(exName(id)))
 
 /** Human label for a change, used on the review screen and in the log. */
 export function changeTitle(c, S) {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
+import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.ts'
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
-import { retimeWorkout } from './workout-date.js'
-import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.js'
+import { retimeWorkout } from './workout-date.ts'
+import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.ts'
 
 const workout = (id, d = '2026-09-01', start = 1) => ({ id, d, start, entries: [] })
 const routine = (id, name = id) => ({ id, name, ex: [] })
@@ -229,6 +229,12 @@ describe('mergeStates', () => {
     expect(ids(m.workouts)).toEqual(['w1', 'from-phone'])
     expect(m.restSec).toBe(75)
     expect(m._ts).toBe(1002)
+  })
+  it('how much the voice says (cueLevel) travels like any setting', () => {
+    const t0 = base({ _ts: 1000, workouts: [workout('w1')] })
+    const m = mergeStates({ ...t0, _ts: 1002, cueLevel: 'every' }, { ...t0, _ts: 1001, workouts: [workout('w1'), workout('w2', '2026-09-05')], _rev: 4 })
+    expect(m.cueLevel).toBe('every')
+    expect(ids(m.workouts)).toEqual(['w1', 'w2'])
   })
 })
 
@@ -813,6 +819,7 @@ describe('a change is stamped after everything the copy it was made on carries (
 
   it('highestStamp reads every kind of stamp', () => {
     expect(highestStamp({ _ts: 1, edited: { a: 5 }, deleted: { workouts: { x: -9 } }, routines: [{ _ts: 3, _f: { name: 12 } }], plates: { kg: { _ts: 7 } } })).toBe(12)
+    expect(highestStamp({ _ts: 1, bodyweight: [{ d: '2026-10-01', w: 80, t: 15 }], measurements: [{ d: '2026-10-02', waist: 80, t: 18 }] })).toBe(18)
     expect(highestStamp(null)).toBe(0)
   })
 })
@@ -914,6 +921,20 @@ describe('settings and plan days keep the change made last', () => {
       expect(m.bodyweight.map(e => e.d)).toEqual(['2026-09-05'])
       expect(m.edited).toEqual({ 'week.3': 500, restSec: 500, 'exNotes.0025': 500, sound: 900 })
     }
+  })
+
+  it('bandEx merges per exercise on prefer/unstamped fallback and resets with resetIds and legacy sinceReset', () => {
+    const a = base({ _ts: 100, bandEx: { '0043': true, '0005': false } })
+    const b = base({ _ts: 200, bandEx: { '0025': true, '0005': true } })
+    expect(mergeStates(a, b, { prefer: 'a' }).bandEx).toEqual({ '0043': true, '0005': false, '0025': true })
+    expect(mergeStates(a, b).bandEx).toEqual({ '0043': true, '0025': true, '0005': true })
+
+    const before = base({ _ts: 900, bandEx: { '0043': true } })
+    const reset = base({ _ts: 1000, resetAt: 1000, resetIds: resetIdsOf(before), bandEx: { '0025': true } })
+    expect(reset.resetIds.bandEx).toEqual(['0043'])
+    const stale = base({ _ts: 1100, bandEx: { '0043': true } })
+    expect(mergeStates(reset, stale).bandEx).toEqual({ '0025': true })
+    expect(sinceReset(stale, 1000).bandEx).toEqual({})
   })
 
   it('a later change of the same day wins, a removal included', () => {

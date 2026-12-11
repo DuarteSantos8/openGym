@@ -68,6 +68,32 @@ describe('Home card', () => {
     expect(el.querySelector('.streak-party')).toBeNull()
   })
 
+  it('shows 75% and clears the check when a completed workout is deleted', () => {
+    const picked = [{ id: 'workouts', n: 4 }, ...PICKED.slice(1)]
+    const workouts = [wo(2), wo(4), wo(7), wo(9)]
+    setS({ workouts, challenges: { [KEY]: { picked, done: ['workouts'], at: 1 } } })
+    const el = render()
+    const row = () => el.querySelector('[data-challenge="workouts"]')
+    expect(row().querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('100')
+    expect(row().querySelector('.ch-ok')).toBeTruthy()
+
+    act(() => useStore.getState().update(s => { s.workouts = s.workouts.filter(w => w.id !== workouts[3].id) }))
+    expect(row().textContent).toContain('3 / 4')
+    expect(row().querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('75')
+    expect(row().classList.contains('done')).toBe(false)
+    expect(row().querySelector('.ch-ok')).toBeNull()
+    expect(el.textContent).toContain('0 of 3 done')
+
+    const snapshot = buildWidgetSnapshot(S(), { today: `${KEY}-15` })
+    expect(snapshot.challenges.items[0]).toMatchObject({ pct: 75, done: false })
+    expect(snapshot.challenges.done).toBe(0)
+    expect(S().challenges[KEY].done).toEqual(['workouts'])
+
+    act(() => useStore.getState().update(s => { s.workouts.push(workouts[3]) }))
+    expect(row().classList.contains('done')).toBe(true)
+    expect(el.querySelector('.streak-party')).toBeNull()
+  })
+
   it('says gold when all three are done, and keeps still with reduced motion', () => {
     matches = true
     setS({ challenges: { [KEY]: { picked: [{ id: 'workouts', n: 3 }, { id: 'weeks', n: 1 }, { id: 'newex', n: 1 }], done: ['weeks', 'newex'], at: 1 } } })

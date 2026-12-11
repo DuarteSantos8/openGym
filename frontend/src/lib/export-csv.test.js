@@ -208,6 +208,9 @@ describe('the round trip: our export through our own importer', () => {
   })
 })
 
+const hevyMeasurementSites = ['neck', 'shoulder', 'chest', 'left_bicep', 'right_bicep', 'left_forearm', 'right_forearm',
+  'abdomen', 'waist', 'hips', 'left_thigh', 'right_thigh', 'left_calf', 'right_calf']
+
 describe('the body CSV', () => {
   const text = bodyCSV(state())
   const rows = parseCSV(text)
@@ -229,6 +232,64 @@ describe('the body CSV', () => {
 
   it('is just the header with nothing logged', () => {
     expect(parseCSV(bodyCSV({ unit: 'kg' }))).toEqual([['date', 'weight_kg']])
+  })
+
+  it.each([
+    ['fat_percent', 'shoulder_cm', 'left_bicep_cm'],
+    ['fat_percent', ...hevyMeasurementSites.map(site => `${site}_cm`)],
+  ].map(names => [names]))('keeps native custom measurements with Hevy column names %j', names => {
+    const customMeasurements = names.map((name, i) => ({ id: `m${i}`, name, unit: 'none' }))
+    const text = bodyCSV(state({
+      bodyweight: [],
+      customMeasurements,
+      measurements: [{ d: '2025-03-01', other: customMeasurements.map(({ id }) => ({ id, value: 7 })) }],
+    }))
+    expect(parseCSV(text)[0]).toEqual(['date', 'weight_kg', ...names])
+    const parsed = parseImport(text, { unit: 'kg' })
+    expect(parsed.source).not.toBe('Hevy')
+    const S = fresh()
+    expect(mergeImport(S, parsed).measurements).toBe(1)
+    expect(S.customMeasurements).toEqual(expect.arrayContaining(
+      ['fat_percent', 'shoulder_cm', 'left_bicep_cm'].map(name => expect.objectContaining({ name, unit: 'none' })),
+    ))
+  })
+})
+
+describe('the Hevy measurement CSV', () => {
+  const csv = (weightUnit, lengthUnit, ...rows) => [
+    ['date', `weight_${weightUnit}`, 'fat_percent', ...hevyMeasurementSites.map(site => `${site}_${lengthUnit}`)]
+      .map(h => `"${h}"`).join(','),
+    ...rows,
+  ].join('\r\n')
+
+  it('puts all centimetre measurements and body fat in the built-in fields', () => {
+    const parsed = parseImport(csv('kg', 'cm', '2025-03-01,77,21.5,40,110,101,35,36,28,29,82,80,99,51,52,36,37'))
+    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: 77 }] })
+    expect(parsed.measurements).toEqual([{ d: '2025-03-01', other: [], values: {
+      bodyFat: 21.5, neck: 40, shoulders: 110, chest: 101, upperArmLeft: 35, upperArmRight: 36,
+      forearmLeft: 28, forearmRight: 29, abdomen: 82, waist: 80, hips: 99, thighLeft: 51,
+      thighRight: 52, calfLeft: 36, calfRight: 37,
+    } }])
+  })
+
+  it.each([
+    ['kg', 77, 77, 'kg', false],
+    ['lbs', 176, 79.83, 'lb', true],
+  ])('converts Hevy inch measurements when the CSV weight unit is %s', (weightUnit, weight, kg, fileUnit, converted) => {
+    const parsed = parseImport(csv(weightUnit, 'in', `2025-03-01,${weight},20,15,,,,,,,,32,,,,,`), { unit: 'kg' })
+    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: kg }], fileUnit, converted })
+    const S = fresh()
+    expect(mergeImport(S, parsed)).toMatchObject({ added: 1, measurements: 1 })
+    expect(S.measurements[0]).toMatchObject({ d: '2025-03-01', bodyFat: 20, neck: 38.1, waist: 81.3 })
+    expect(S.customMeasurements).toEqual([])
+  })
+
+  it('accepts a measurements-only file from Hevy even when every weigh-in is blank', () => {
+    const parsed = parseImport(csv('lbs', 'in', '2025-03-01,,20,15'))
+    expect(parsed).toMatchObject({ kind: 'bodyweight', source: 'Hevy', bodyweight: [] })
+    const S = fresh()
+    expect(mergeImport(S, parsed)).toMatchObject({ added: 0, measurements: 1 })
+    expect(S.measurements[0]).toMatchObject({ d: '2025-03-01', bodyFat: 20, neck: 38.1 })
   })
 })
 
@@ -266,5 +327,37 @@ describe('the cardio resistance level', () => {
     const csv = 'Date,Exercise,Distance (km),Duration (min),Resistance Level\n2026-11-05,Stationary Bike,10,20,45\n'
     const set = parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0]?.entries[0]?.sets[0]
     expect(set?.level).toBe(30)
+  })
+})
+
+describe('per-side timed holds in the workout CSV', () => {
+  it('writes L and R side labels and reads them back as separate timed rows', () => {
+    const S = {
+      unit: 'kg',
+      workouts: [{
+        id: 'w', d: '2026-11-06', start: at('2026-11-06', 8), end: at('2026-11-06', 8, 20), name: 'Core',
+        entries: [{
+          id: '0715',
+          target: { mode: 'time', side: true },
+          sets: [
+            { sec: 30, w: 0, done: true, side: 'L' },
+            { sec: 30, w: 10, done: true, side: 'R' },
+          ],
+        }],
+      }],
+    }
+    const rows = workoutRows(S)
+    const col = name => WORKOUT_COLUMNS.indexOf(name)
+    expect(rows.map(r => [r[col('side')], r[col('seconds')], r[col('weight')]])).toEqual([
+      ['L', '30', '0'],
+      ['R', '30', '10'],
+    ])
+    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
+    const sets = back.workouts[0].entries[0].sets
+    expect(sets).toHaveLength(2)
+    expect(sets[0]).toMatchObject({ sec: 30, w: 0, done: true, side: 'L' })
+    expect(sets[1]).toMatchObject({ sec: 30, w: 10, done: true, side: 'R' })
+    expect(sets[0].sides).toBeUndefined()
+    expect(sets[1].sides).toBeUndefined()
   })
 })

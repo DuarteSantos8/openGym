@@ -22,7 +22,7 @@ describe('shake to undo on the iPhone (#921)', () => {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name)
         if (statSync(p).isDirectory()) { if (!/locales|exercise-names|exercise-desc|instr/.test(name)) walk(p); continue }
-        if (!/\.(js|jsx)$/.test(name) || /\.test\./.test(name)) continue
+        if (!/\.(js|jsx|ts|tsx)$/.test(name) || /\.test\./.test(name)) continue
         if (/devicemotion|DeviceMotionEvent/.test(readFileSync(p, 'utf8')) && !p.endsWith(join('lib', 'shake.js'))) hits.push(p)
       }
     }

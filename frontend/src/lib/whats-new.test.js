@@ -2,6 +2,7 @@
 // install, and the "a newer version is out" nudge at most once a day and once per version.
 import { describe, expect, it } from 'vitest'
 import { takeWhatsNew, takeUpdateNudge, notesFor, NOTES } from './whats-new.js'
+import { ICON_NAMES as ICONS } from '../components/Icon.jsx'
 
 const mem = (init = {}) => {
   const m = new Map(Object.entries(init))
@@ -16,6 +17,12 @@ describe('What\'s new', () => {
     expect(rows).toHaveLength(5)
     for (const r of rows) { expect(r.icon).toBeTruthy(); expect(r.text.length).toBeGreaterThan(10) }
     expect(notesFor('v1.4.6+build.81')).toHaveLength(5)
+  })
+
+  it('1.4.7 has five rows too, every icon one the icon set draws', () => {
+    const rows = notesFor('1.4.7')
+    expect(rows).toHaveLength(5)
+    for (const r of rows) { expect(ICONS).toContain(r.icon); expect(r.text.length).toBeGreaterThan(10) }
   })
 
   it('an upgrade from before this existed (workouts, nothing seen) shows it once', () => {
@@ -36,11 +43,11 @@ describe('What\'s new', () => {
   })
 
   it('a version without notes is noted silently; going back a version shows nothing', () => {
-    const st = mem({ gym_seen_version: '1.4.6' })
-    expect(NOTES['1.4.7']).toBeUndefined()
+    const st = mem({ gym_seen_version: '1.4.7' })
+    expect(NOTES['1.4.8']).toBeUndefined()
+    expect(takeWhatsNew(withData, '1.4.8', st)).toBe(false)
+    expect(st.m.get('gym_seen_version')).toBe('1.4.8')
     expect(takeWhatsNew(withData, '1.4.7', st)).toBe(false)
-    expect(st.m.get('gym_seen_version')).toBe('1.4.7')
-    expect(takeWhatsNew(withData, '1.4.6', st)).toBe(false)
   })
 
   it('storage that throws never breaks the start', () => {
@@ -72,7 +79,9 @@ describe('Settings → About', () => {
   it('shows this version\'s notes, or the last version that had some', async () => {
     const { latestNoted } = await import('./whats-new.js')
     expect(latestNoted('1.4.6')).toBe('1.4.6')
-    expect(latestNoted('1.4.7')).toBe('1.4.6')
-    expect(latestNoted('test')).toBe('1.4.6')
+    expect(latestNoted('1.4.6.1')).toBe('1.4.6')
+    expect(latestNoted('1.4.7')).toBe('1.4.7')
+    expect(latestNoted('1.4.8')).toBe('1.4.7')
+    expect(latestNoted('test')).toBe('1.4.7')
   })
 })

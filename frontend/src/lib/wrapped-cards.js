@@ -7,11 +7,11 @@
 // Every word is a translated string; every number is formatted for the language. The copy is
 // friendly on purpose: a light year is a good start, a body-weight change is just a change.
 import { personalityOf, comparisonFor } from './wrapped.js'
-import { EXIDX } from './exercises.js'
-import { MUSCLE_NAME, levelsOf } from './muscles.js'
-import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.js'
+import { EXIDX } from './exercises.ts'
+import { MUSCLE_NAME, levelsOf } from './muscles.ts'
+import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { t, tn, tnf, dateLocale } from './i18n-core.js'
+import { t, tn, tnf, dateLocale } from './i18n-core.ts'
 import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.js'
 import { wrapText, fitSize, mapColors, drawView, drawCardBase, drawText, drawIcon, TROPHY, CARD_FONT } from './workout-card.js'
 

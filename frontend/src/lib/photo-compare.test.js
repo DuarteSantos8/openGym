@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareRows, cellAspect, coverCrop, panBy, zoomBy, zoomOf, ZOOM_MAX, daysApart, byDate, COMPARE_MAX } from './photo-compare.js'
+import { compareRows, cellAspect, coverCrop, panBy, pinchZoom, ZOOM_MAX, daysApart, byDate, COMPARE_MAX } from './photo-compare.js'
 
 describe('compareRows', () => {
   it('rows of at most three, as even as they go, the fuller first', () => {
@@ -37,7 +37,22 @@ describe('coverCrop and panBy', () => {
     expect(p.x).toBeCloseTo(0.5 + 100 / (1600 * (400 / 900) - 300))
     expect(p.y).toBe(0.5)
     expect(panBy({ x: 0.9, y: 0.5 }, -1000, 0, 1600, 900, 300, 400).x).toBe(1)
-    expect(panBy(undefined, 0, 0, 300, 400, 300, 400)).toEqual({ x: 0.5, y: 0.5 })
+    expect(panBy(undefined, 0, 0, 300, 400, 300, 400)).toEqual({ x: 0.5, y: 0.5, z: 1 })
+  })
+  it('zooming shrinks the part shown and lets a square photo move in its cell', () => {
+    expect(coverCrop(1600, 900, 0.75, { x: 0.5, z: 2 })).toMatchObject({ sw: 337.5, sh: 450, sx: (1600 - 337.5) / 2 })
+    expect(coverCrop(900, 1600, 9 / 16, { x: 1, y: 1, z: 4 })).toMatchObject({ sw: 225, sh: 400, sx: 675, sy: 1200 })
+    // A 300x400 photo in a 300x400 cell has nothing to drag; at 2x it has 300 px across and 400 down.
+    expect(panBy({ x: 0.5, y: 0.5 }, 0, 0, 300, 400, 300, 400)).toEqual({ x: 0.5, y: 0.5, z: 1 })
+    const p = panBy({ x: 0.5, y: 0.5, z: 2 }, -150, 100, 300, 400, 300, 400)
+    expect(p).toEqual({ x: 1, y: 0.25, z: 2 })
+  })
+  it('a pinch scales the zoom by how far the fingers moved, held between 1 and the maximum', () => {
+    expect(pinchZoom(1, 100, 200)).toBe(2)
+    expect(pinchZoom(2, 200, 100)).toBe(1)
+    expect(pinchZoom(2, 100, 10)).toBe(1)
+    expect(pinchZoom(2, 10, 1000)).toBe(ZOOM_MAX)
+    expect(pinchZoom(undefined, 0, 50)).toBe(1)
   })
 })
 
@@ -48,30 +63,5 @@ describe('daysApart and byDate', () => {
     expect(daysApart('x', '2026-01-01')).toBe(0)
     expect(byDate([{ d: '2026-02-01' }, { d: '2026-01-01', start: 2 }, { d: '2026-01-01', start: 1 }]).map(p => p.start || p.d))
       .toEqual([1, 2, '2026-02-01'])
-  })
-})
-
-/* #1315: pinch to zoom in a comparison; the shared picture crops the same part the screen shows. */
-describe('zoom', () => {
-  it('is held between 1 and ZOOM_MAX', () => {
-    expect(zoomOf(undefined)).toBe(1)
-    expect(zoomBy({ x: 0.2, y: 0.5 }, 2)).toEqual({ x: 0.2, y: 0.5, z: 2 })
-    expect(zoomBy({ z: 3 }, 10).z).toBe(ZOOM_MAX)
-    expect(zoomBy({ z: 2 }, 0.1).z).toBe(1)
-    expect(zoomBy({ z: 2 }, NaN).z).toBe(2)
-  })
-  it('crops a part z times smaller, placed by x and y, the part CSS scale(z) at that origin shows', () => {
-    expect(coverCrop(900, 1200, 0.75, { x: 0.5, y: 0.5, z: 2 })).toEqual({ sx: 225, sy: 300, sw: 450, sh: 600 })
-    expect(coverCrop(900, 1200, 0.75, { x: 0, y: 1, z: 3 })).toEqual({ sx: 0, sy: 800, sw: 300, sh: 400 })
-    // the screen: cover scale s, scale(z) around origin (x * cellW): visible start in source px
-    const cellW = 300, s = cellW / 900, z = 2, x = 0.25
-    const start = x * cellW * (1 - 1 / z) / s
-    expect(coverCrop(900, 1200, 0.75, { x, y: 0.5, z }).sx).toBeCloseTo(start, 6)
-  })
-  it('a pinched-in photo pans on both sides and keeps its zoom', () => {
-    const p = panBy({ x: 0.5, y: 0.5, z: 2 }, 100, 0, 900, 1200, 300, 400)
-    expect(p.z).toBe(2)
-    expect(p.x).toBeCloseTo(0.5 - 100 / 300, 6)   // overflow 900*(1/3)*2 - 300 = 300
-    expect(panBy({ x: 0.5, y: 0.5, z: 1 }, 100, 0, 900, 1200, 300, 400)).toEqual({ x: 0.5, y: 0.5 })
   })
 })
