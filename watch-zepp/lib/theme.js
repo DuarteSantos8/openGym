@@ -23,6 +23,8 @@ export const C = {
   text: 0xffffff,
   quiet: 0xa1a1a6,
   warm: 0xff9f0a,
+  // The phone's interval clock's rest (the system's dark blue, as on the other watches).
+  blue: 0x0a84ff,
   red: 0xff453a,
   track: 0x222b14,
   // The logo, never the accent (gym-app/assets/logo): the mark and "Gym" in brand green, "open"

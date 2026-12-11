@@ -223,3 +223,39 @@ test('the watch speaks the app\'s language, close matches included', async () =>
   assert.equal(t('set_of', 2, 4), 'Set 2 of 4')
   assert.equal(t('nope'), 'nope')
 })
+
+test('the phone\'s interval clock: its step, its time, the ready page before it runs, and their events', () => {
+  const snap = C.parseSnapshot({
+    v: 1, unit: 'kg',
+    active: {
+      id: 'w1', name: 'Day C', cur: 1, restSec: 90,
+      clocks: [{ at: [1], mode: 'intervals', title: 'Intervals', plan: '0:15 on, 1:10 off × 5', time: '6:05 on the clock' }],
+      entries: [
+        { id: '0042', name: 'Squat', sets: [{ w: 50, r: 6, done: false, warmup: false }] },
+        { id: '3893', name: 'Assault Bike Run', mode: 'time', sets: [{ sec: 15, done: false, warmup: false }] },
+      ],
+    },
+  })
+  const s = C.applySnapshot(C.emptyState(), snap, 1)
+  assert.equal(C.readyClock(s, 1).plan, '0:15 on, 1:10 off × 5')
+  assert.equal(C.readyClock(s, 0), null)
+  assert.equal(C.onClock(s.workout, 1), true)
+  assert.equal(C.clockLive(s), true)
+  assert.deepEqual(C.clockStartEvent(s.workout, 1, { at: 5, id: 'e1' }), { id: 'e1', type: 'circuitStart', wid: 'w1', entryIdx: 1, at: 5 })
+  // running: the interval screen instead, its time held while paused, none for an open station
+  const run = C.applySnapshot(s, C.parseSnapshot({ ...snap, active: { ...snap.active, circuit: { s: 3, k: 'work', i: 1, r: 2, n: 5, sec: 15, rest: 70, endsAt: 110000, total: 15 } } }), 2)
+  const c = C.circuitStep(run.workout)
+  assert.equal(c.k, 'work')
+  assert.equal(C.readyClock(run, 1), null)
+  assert.equal(C.stepLeft(c, 100500), 9.5)
+  assert.equal(C.stepLeft({ ...c, paused: true, left: 42 }, 200000), 42)
+  assert.equal(C.stepLeft({ ...c, endsAt: undefined }, 100500), null)
+  assert.deepEqual(C.circuitEvent(run.workout, 'skip', c, { at: 7, id: 'e2' }), { id: 'e2', type: 'circuit', wid: 'w1', act: 'skip', s: 3, at: 7 })
+  // a kind of step this watch does not know: none
+  assert.equal(C.parseSnapshot({ ...snap, active: { ...snap.active, circuit: { s: 1, k: 'cooldown', i: 1 } } }).active.circuit, undefined)
+  // waiting for the phone after the tap, until it lapses
+  assert.equal(C.clockWaiting(1000, 2000), false)
+  assert.equal(C.clockWaiting(1000, 1000 + C.CLOCK_ASK_MS), true)
+  assert.equal(C.clockWaiting(1000, 1000 + C.CLOCK_WAIT_MS), false)
+  assert.equal(C.clockStarting(1000, 2000), true)
+})

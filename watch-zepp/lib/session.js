@@ -51,9 +51,30 @@ function readySession (v) {
     ...(v.healthType ? { healthType: String(v.healthType) } : {}),
   }
 }
+// The phone's interval clock (docs/WATCH_SYNC.md "A circuit's clock"): the step on now, and the
+// groups it runs. Only the kinds and fields this watch shows.
+const STEP_KINDS = ['prep', 'work', 'rest']
+function circuitOf (v) {
+  if (!v || typeof v !== 'object' || !STEP_KINDS.includes(v.k) || !Number.isInteger(v.s) || !Number.isInteger(v.i)) return null
+  const c = { s: v.s, k: v.k, i: v.i, r: Math.max(1, Math.floor(num(v.r) || 1)) }
+  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left']) if (num(v[f]) != null) c[f] = num(v[f])
+  if (v.last === true) c.last = true
+  if (v.paused === true) c.paused = true
+  if (v.side === 'L' || v.side === 'R') c.side = v.side
+  return c
+}
+function clocksOf (v) {
+  if (!Array.isArray(v)) return []
+  return v.filter(c => c && typeof c === 'object' && Array.isArray(c.at)).map(c => ({
+    at: c.at.filter(Number.isInteger), title: str(c.title) || '', plan: str(c.plan) || '', ...(str(c.time) ? { time: str(c.time) } : {}),
+  }))
+}
+
 function active (v, unit) {
   if (!v || typeof v !== 'object') return null
   const es = entries(v.entries)
+  const circuit = circuitOf(v.circuit)
+  const clocks = clocksOf(v.clocks)
   return {
     id: str(v.id), name: str(v.name) || '', unit: v.unit === 'lb' ? 'lb' : v.unit === 'kg' ? 'kg' : unit,
     cur: Math.max(0, Math.min(es.length - 1, Math.floor(num(v.cur) || 0))),
@@ -62,6 +83,8 @@ function active (v, unit) {
     entries: es,
     start: num(v.start),
     activeAt: num(v.activeAt),
+    ...(circuit && circuit.i < es.length ? { circuit } : {}),
+    ...(clocks.length ? { clocks } : {}),
   }
 }
 
@@ -370,6 +393,56 @@ export function hrOf (samples) {
   if (!ok.length) return null
   return { avg: Math.round(ok.reduce((a, b) => a + b, 0) / ok.length), max: Math.max(...ok) }
 }
+
+/* ---------- the phone's interval clock (Wear OS Intervals.kt) ---------- */
+
+/** How long the ready page waits for the phone's clock after Start the clock; the phone ignores an older tap too. */
+export const CLOCK_WAIT_MS = 300000
+/** With no clock after this long, the ready page says what to do about it (the link here is slow). */
+export const CLOCK_ASK_MS = 8000
+
+/** The step of the phone's interval clock on now: the set page is its interval screen; null when none runs. */
+export const circuitStep = w => (w && w.circuit) || null
+
+/** The seconds left at `now` (held while the phone has it paused); null for an open station (reps, ended with Done). */
+export function stepLeft (c, now) {
+  if (c.paused) return Math.max(0, c.left || 0)
+  if (c.endsAt == null) return null
+  return Math.max(0, (c.endsAt - now) / 1000)
+}
+
+/** Whether exercise `ei` is the phone's clock's (it runs, or it would): never a hold of the watch's own. */
+export const onClock = (w, ei) => !!(w && w.clocks && w.clocks.some(c => c.at.includes(ei)))
+
+/** The ready page's group for exercise `ei`: the phone's clock would run it, none runs, and it has a set to do. */
+export function readyClock (s, ei) {
+  const w = s.workout
+  if (!w || w.circuit || setIndex(s, ei) == null || !w.clocks) return null
+  return w.clocks.find(c => c.at.includes(ei)) || null
+}
+
+/** The phone's clock runs, or the workout has a group it would run with a set to do: look for news often. */
+export function clockLive (s) {
+  const w = s.workout
+  if (!w) return false
+  if (w.circuit) return true
+  return !!(w.clocks && w.clocks.some(c => c.at.some(i => setIndex(s, i) != null)))
+}
+
+/** Skip or Done on the interval screen, for step `c.s` of the clock (a late one does nothing on the phone). */
+export function circuitEvent (w, act, c, { at, id }) {
+  return { id, type: 'circuit', wid: (w && w.id) || '', act, s: c.s, at: Math.round(at) }
+}
+
+/** Start the clock on the ready page, for exercise `ei` (the phone starts the group it is in). */
+export function clockStartEvent (w, ei, { at, id }) {
+  return { id, type: 'circuitStart', wid: (w && w.id) || '', entryIdx: ei, at: Math.round(at) }
+}
+
+/** The ready page waits for the phone: Start the clock pressed at `asked`, CLOCK_ASK_MS gone by, not lapsed. */
+export const clockWaiting = (asked, now) => asked != null && now - asked >= CLOCK_ASK_MS && now - asked < CLOCK_WAIT_MS
+/** Start the clock was pressed and the phone may still take it: no second tap. */
+export const clockStarting = (asked, now) => asked != null && now - asked >= 0 && now - asked < CLOCK_WAIT_MS
 
 /* ---------- the outbox: events until the server took them ---------- */
 

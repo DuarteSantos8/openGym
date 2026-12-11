@@ -6,6 +6,10 @@
 //            turns the lime-outlined one, Done logs the set with its heart rate
 //   rest     a ring that empties, the countdown, the next set, +15 and Skip; a nudge ten seconds
 //            before the end, a clear buzz at the end
+//   interval the phone's interval clock while it runs (HIIT intervals, EMOM, AMRAP, a circuit): Get
+//            ready, Work or Rest with the time left in a ring, the round, what comes next, Skip;
+//            before it runs, an exercise of it shows the phone's "Ready when you are" and Start the
+//            clock in place of the set (never a hold here)
 //   menu     skip a set, finish, discard (two taps); a tap on the exercise name opens it
 //   finish   Finish and save, Continue, Discard
 //   summary  time, sets, volume, heart rate and the PRs; "Ended on your phone" when it was
@@ -27,6 +31,9 @@ import { fmt, clock, short } from '../lib/fmt.js'
 import { C, T, TAP } from '../lib/theme.js'
 
 const POLL_MS = 15000
+// ... every few seconds while the phone's interval clock is live (it runs, or a group of it waits
+// for Start the clock): its steps are seconds long.
+const FAST_POLL_MS = 3000
 // The crown: this many degrees turn the value one step (a notch on most Zepp watches is ~15°).
 const CROWN_STEP_DEG = 15
 
@@ -132,6 +139,7 @@ Page(
       summary: null,
       discardArmed: false,
       crownAcc: 0,
+      clockAsked: null,  // when Start the clock was pressed, until the phone's clock runs
     },
 
     onInit () {
@@ -149,7 +157,9 @@ Page(
     build () {
       this.go(this.store.state.workout ? 'set' : 'start')
       this.syncNow()
-      this.poll = setInterval(() => this.syncNow(), POLL_MS)
+      this.poll = setInterval(() => {
+        if (S.clockLive(this.store.state) || Date.now() - (this.lastSync || 0) >= POLL_MS) this.syncNow()
+      }, FAST_POLL_MS)
     },
 
     onDestroy () {
@@ -167,6 +177,7 @@ Page(
       // One at a time; an event made meanwhile goes right after, not with the next poll.
       if (this.syncing) { this.again = true; return }
       this.syncing = true
+      this.lastSync = Date.now()
       this.again = false
       const before = this.store.state.workout
       let deviceName = ''
@@ -178,10 +189,24 @@ Page(
       if (s.settings && s.settings.lang) setLang(s.settings.lang)
       // What changed on the phone decides whether the screen does.
       if (this.state.screen === 'start') return this.go('start')
-      if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {
+      if (before && !s.workout && ['set', 'rest', 'menu', 'finish', 'interval'].includes(this.state.screen)) {
         // Finished or discarded on the phone while the watch had it.
         this.state.summary = S.summary(before, Date.now(), { endedOnPhone: true, hr: S.hrOf(this.hrAll) })
         return this.go('summary')
+      }
+      // The phone's interval clock runs: its interval screen, redrawn when the step changes.
+      const step = s.workout && S.circuitStep(s.workout)
+      if (step) this.state.clockAsked = null
+      if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
+        if (this.state.screen !== 'interval' || this.shownStep !== step.s || this.shownPaused !== !!step.paused) this.go('interval')
+        return
+      }
+      if (!step && this.state.screen === 'interval') return this.go('set')
+      if (this.state.screen === 'set' && s.workout && r === 'ok' && !this.state.draft) {
+        // The ready page: drawn again when it no longer holds (its sets done, or the phone changed it).
+        const [ei] = this.current()
+        if (!S.readyClock(s, ei)) this.go('set')
+        return
       }
       if (this.state.screen === 'set' && s.workout && r === 'ok') {
         // A rest started on the phone runs here too.
@@ -290,8 +315,8 @@ Page(
       this.state.screen = screen
       this.state.discardArmed = false
       add(widget.FILL_RECT, { x: 0, y: 0, w: W, h: H, color: C.bg })
-      this.keepAwake(screen === 'set' || screen === 'rest')
-      const draw = { start: this.drawStart, set: this.drawSet, rest: this.drawRest, menu: this.drawMenu, finish: this.drawFinish, summary: this.drawSummary }[screen]
+      this.keepAwake(screen === 'set' || screen === 'rest' || screen === 'interval')
+      const draw = { start: this.drawStart, set: this.drawSet, rest: this.drawRest, interval: this.drawInterval, menu: this.drawMenu, finish: this.drawFinish, summary: this.drawSummary }[screen]
       draw.call(this)
     },
 
@@ -375,10 +400,15 @@ Page(
       const s = this.store.state
       const w = s.workout
       if (!w) return this.go('start')
+      // The phone's interval clock runs: its interval screen in the set's place.
+      if (S.circuitStep(w)) return this.go('interval')
       const [ei, si] = this.current()
       if (si == null) return this.go('finish')
       if (ei !== s.entryIndex) this.store.commit({ ...s, entryIndex: ei })
       const e = w.entries[ei]
+      // An exercise of the phone's interval clock before it runs: its ready page, never a hold here.
+      const plan = S.readyClock(s, ei)
+      if (plan) { this.state.draft = null; return this.drawReady(e, plan) }
       const row = e.sets[si]
       const side = S.sideUp(row)
       const d0 = this.state.draft
@@ -544,6 +574,102 @@ Page(
       if (timeUp && this.store.state.settings.restHaptics) buzz(VIBRATOR_SCENE_STRONG_REMINDER)
       this.state.rest = null
       this.hrSamples = []
+      this.go('set')
+    },
+
+    /* ---------- the phone's interval clock ---------- */
+
+    // While it runs: the step's word in its colour (Get ready orange, Work lime, Rest blue), the time
+    // left in a ring that empties, the round and what comes next, and Skip (Done for an open
+    // station). The phone runs the clock and logs each work; Skip only tells it. The pause is the phone's.
+    drawInterval () {
+      const s = this.store.state
+      const w = s.workout
+      const c = w && S.circuitStep(w)
+      if (!c) return this.go('set')
+      this.shownStep = c.s
+      this.shownPaused = !!c.paused
+      this.state.clockAsked = null
+      const color = c.paused ? C.quiet : c.k === 'prep' ? C.warm : c.k === 'rest' ? C.blue : C.lime
+      const ringW = Math.min(W, H) - u(24)
+      const x = Math.round((W - ringW) / 2), y = Math.round((H - ringW) / 2)
+      const line = u(14)
+      add(widget.ARC, { x, y, w: ringW, h: ringW, start_angle: -90, end_angle: 270, color: C.track, line_width: line })
+      const arc = add(widget.ARC, { x, y, w: ringW, h: ringW, start_angle: -90, end_angle: 270, color, line_width: line })
+      label(c.paused ? t('paused') : c.k === 'prep' ? t('get_ready') : c.k === 'rest' ? t('rest') : t('work'), cy - u(150), { size: T.body, color, h: u(40) })
+      const big = label('', cy - u(110), { size: T.hero, color: C.text, h: u(130) })
+      const e = w.entries[c.i]
+      const round = c.n ? t('round_of', c.r, c.n) : t('round_n', c.r)
+      label(c.k === 'work' ? round : t('up_next'), cy + u(24), { size: 22, color, h: u(32) })
+      label((e ? e.name : '') + (c.side ? ' · ' + t(c.side === 'L' ? 'left' : 'right') : ''), cy + u(56), { size: 24, color: C.text, h: u(36) })
+      const detail = c.k === 'work' ? (c.rest > 0 && !c.last ? t('then') + ': ' + t('rest') + ' ' + clock(c.rest) : '') : round + (c.sec > 0 ? ' · ' + clock(c.sec) : '')
+      if (detail) label(detail, cy + u(90), { size: 22, h: u(32) })
+      const open = c.k === 'work' && c.endsAt == null && !c.paused
+      button(open ? t('done') : t('skip'), cy + u(130), () => this.intervalAct(open ? 'done' : 'skip'), { primary: !c.paused, h: u(TAP + 8) })
+      let over = false
+      const tickStep = () => {
+        const left = S.stepLeft(c, Date.now())
+        try {
+          big.setProperty(prop.TEXT, left == null ? '' : clock(Math.ceil(left)))
+          if (left != null && c.total > 0) arc.setProperty(prop.MORE, { start_angle: -90, end_angle: -90 + Math.round(360 * Math.max(0, Math.min(1, left / c.total))) })
+        } catch (err) { /* redrawn */ }
+        // Over here: a work's end buzzes, and the phone is asked for the next step now, not at the next look.
+        if (left === 0 && !over && !c.paused) {
+          over = true
+          if (c.k === 'work' && s.settings.restHaptics) buzz(VIBRATOR_SCENE_STRONG_REMINDER)
+          this.syncNow()
+        }
+      }
+      tickStep()
+      this.tickTm = setInterval(tickStep, 250)
+    },
+
+    intervalAct (act) {
+      const s = this.store.state
+      const c = s.workout && S.circuitStep(s.workout)
+      if (!c) return
+      const now = Date.now()
+      buzz(VIBRATOR_SCENE_SHORT_STRONG)
+      this.commit(s, S.circuitEvent(s.workout, act, c, { at: now, id: S.makeId('ev', now) }))
+    },
+
+    // Before it runs: the group's name, the exercise, the plan and how long the clock runs, and Start
+    // the clock, which starts the phone's clock. No clock a while after the tap (the phone asleep or
+    // away): what to do about it, in lime, until the phone would no longer take the tap.
+    drawReady (e, plan) {
+      const s = this.store.state
+      const now = Date.now()
+      const waiting = S.clockWaiting(this.state.clockAsked, now)
+      const starting = S.clockStarting(this.state.clockAsked, now)
+      if (s.settings.show.hr && this.hrNow) this.hrText = label(this.hrNow + ' bpm', cy - u(205), { size: T.label, color: C.red, h: u(30) })
+      label(plan.title, cy - u(172), { size: T.label, color: C.lime, h: u(34) })
+      const name = label(e.name, cy - u(138), { size: T.title, color: C.text, h: u(84), wrap: true })
+      tap(name, () => this.go('menu'))
+      label(plan.plan, cy - u(48), { size: T.label, h: u(34) })
+      if (plan.time) label(plan.time, cy - u(14), { size: T.label, h: u(34) })
+      if (waiting) {
+        label(t('clock_waiting'), cy + u(44), { size: T.body, color: C.quiet, h: u(40) })
+        label(t('clock_open_phone'), cy + u(88), { size: T.label, color: C.lime, h: u(70), wrap: true })
+      } else {
+        button(t('start_clock'), cy + u(56), () => this.startClock(), { primary: !starting })
+      }
+      // Until the phone answers: the page changes when the wait shows, and again when it lapses.
+      if (starting) {
+        this.tickTm = setInterval(() => {
+          const n = Date.now()
+          if (S.clockWaiting(this.state.clockAsked, n) !== waiting || !S.clockStarting(this.state.clockAsked, n)) this.go('set')
+        }, 1000)
+      }
+    },
+
+    startClock () {
+      const s = this.store.state
+      const [ei] = this.current()
+      const now = Date.now()
+      if (!S.readyClock(s, ei) || S.clockStarting(this.state.clockAsked, now)) return
+      this.state.clockAsked = now
+      buzz(VIBRATOR_SCENE_SHORT_STRONG)
+      this.commit(s, S.clockStartEvent(s.workout, ei, { at: now, id: S.makeId('ev', now) }))
       this.go('set')
     },
 
