@@ -2,7 +2,7 @@
 // Both are right for a 20 kg bar, but nothing said that bar was counted, and 12.5 kg cannot be
 // "bar only" on a 20 kg bar. The first line names the bar; a weight under it says so.
 import { describe, expect, it } from 'vitest'
-import { plateText } from './plate-text.js'
+import { plateMoves, plateText } from './plate-text.js'
 import { inventoryFor, rowLoad, sameLoad } from './plates.js'
 
 const inv = inventoryFor({ unit: 'kg' })
@@ -28,6 +28,11 @@ describe('the plate line', () => {
     expect(plateText(rowLoad('single', 475, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load (10) 45 + 25')
     expect(plateText(rowLoad('single', 270, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load (6) 45')
     expect(plateText(rowLoad('single', 70, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load 45 + 25')
+  })
+  it('condenses the plate changes between sets the same way', () => {
+    expect(plateMoves({ strip: [], add: [45, 45, 45, 45] })).toBe('+(4) 45')
+    expect(plateMoves({ strip: [10, 10], add: [45, 25] })).toBe('\u2212(2) 10 +45 +25')
+    expect(plateMoves({ strip: [], add: [25] })).toBe('+25')
   })
   it('a single stack and a bar-less machine stay as they were', () => {
     expect(plateText(rowLoad('single', 25, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('Load 25')

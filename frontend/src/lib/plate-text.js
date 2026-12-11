@@ -6,7 +6,7 @@ import { t } from './i18n-core.js'
 import { fmtPlate } from './format.js'
 
 // Runs of the same plate collapse to a count: 45 x10 and a 25 read "(10) 45 + 25", a lone plate stays bare.
-function condense(plates) {
+function groups(plates) {
   const parts = []
   for (let i = 0; i < plates.length; ) {
     let n = 1
@@ -14,7 +14,13 @@ function condense(plates) {
     parts.push((n > 1 ? '(' + n + ') ' : '') + fmtPlate(plates[i]))
     i += n
   }
-  return parts.join(' + ')
+  return parts
+}
+const condense = plates => groups(plates).join(' + ')
+
+// What changes from the last set's plates (lib/plates.js plateDelta): "-(2) 10 +(4) 45 +25".
+export function plateMoves({ strip, add }) {
+  return [...groups(strip).map(g => '\u2212' + g), ...groups(add).map(g => '+' + g)].join(' ')
 }
 
 // `bar`: the base is a real bar. A plate-loaded machine with a weight of its own is no "50 lb bar".
