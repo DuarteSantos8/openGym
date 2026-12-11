@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
-import { sessionRoutineNotes } from '../lib/routine-note.ts'
+import { sessionRoutineIds, sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
@@ -2103,6 +2103,16 @@ function ActiveWorkout() {
       ui.pauseAuto()
     }
   }
+  const routineNotes = editing ? [] : sessionRoutineNotes(S, A)
+  const openRoutineNotes = () => useUI.getState().openSheet(close => <>
+    <h3>{t('Routine note')}</h3>
+    {routineNotes.map(n => <div key={n.id} className="exnote wk-rnote wk-rnote-full">
+      {sessionRoutineIds(A).length > 1 && <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{n.name}</span></span>}
+      <span className="wk-rnote-b open">{n.note}</span>
+    </div>)}
+    <div style={{ height: 6 }} />
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>)
   const openViewMenu = () => menuSheet({
     sections: [
       { items: [
@@ -2115,6 +2125,7 @@ function ActiveWorkout() {
           sub: paused ? undefined : t('The clock and the rest wait for you'), onClick: togglePause },
         A.backfill && A.entries.length > 0 && { icon: 'checkCircle', label: t('Mark all sets done'), onClick: markAllDone },
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
+        routineNotes.length > 0 && { icon: 'note', label: t('Routine note'), sub: routineNotes.map(n => n.note).join(' · '), onClick: openRoutineNotes },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
       ] },

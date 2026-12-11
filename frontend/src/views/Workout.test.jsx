@@ -4156,3 +4156,19 @@ describe('Start workout: other routines by folder', () => {
     expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
   })
 })
+
+describe('the routine note in the workout options menu (#1742)', () => {
+  const rt = (id, name, note) => ({ id, name, ...(note ? { note } : {}), ex: [{ id: 'plain-bench', sets: 1, mode: 'reps', reps: 5, weight: 60 }] })
+  const menuItems = async () => {
+    await act(async () => { container.querySelector('button[aria-label="Workout options"]').click() })
+    return menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0])
+  }
+  it('offers the note only when the session has one, and opens it whole', async () => {
+    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { routines: [rt('A', 'Push', 'Keep rests under 90s')], active: { routineId: 'A' } })
+    const item = (await menuItems()).find(x => x.label === 'Routine note')
+    expect(item?.sub).toBe('Keep rests under 90s')
+    await unmount()
+    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { routines: [rt('A', 'Push')], active: { routineId: 'A' } })
+    expect((await menuItems()).find(x => x.label === 'Routine note')).toBeUndefined()
+  })
+})

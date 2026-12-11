@@ -15,11 +15,11 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, container
 const entry = (id, rid) => ({ id, rid, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: false }] })
-function mount({ entries, routines, editing = false, view = 'list' }) {
+function mount({ entries, routines, editing = false, view = 'list', started = routines.map(r => r.id) }) {
   const S = clone(DEF)
   S.weighIn = false
   S.routines = routines
-  S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: routines.map(r => r.id), name: 'Push', bw: null, cur: 0, workoutView: view,
+  S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: started, name: 'Push', bw: null, cur: 0, workoutView: view,
     ...(editing ? { editingWorkoutId: 'w1' } : {}), entries }
   useStore.setState({ S, user: null })
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
@@ -40,6 +40,11 @@ describe('the routine note in a workout (#1742)', () => {
     expect(cards()[0].querySelector('.wk-rnote-b').textContent).toBe('Strict rests.\nDrop the last set if short.')
     // read only: nothing in it to type into
     expect(cards()[0].querySelector('textarea, input')).toBeNull()
+  })
+
+  it('keeps the note of the routine the session started from when its exercises are gone or carry no routine', () => {
+    mount({ routines: [push], entries: [entry('0025', undefined)] })
+    expect(cards()).toHaveLength(1)
   })
 
   it('is there in the one-at-a-time view too', () => {
@@ -65,7 +70,7 @@ describe('the routine note in a workout (#1742)', () => {
   })
 
   it('stays out of a freestyle session and of editing a saved workout', () => {
-    mount({ routines: [push], entries: [entry('0025', undefined)] })
+    mount({ routines: [push], entries: [entry('0025', undefined)], started: [] })
     expect(cards()).toHaveLength(0)
     act(() => root.unmount()); container.remove()
     mount({ routines: [push], entries: [entry('0025', 'push')], editing: true })

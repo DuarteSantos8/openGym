@@ -3186,6 +3186,11 @@ button.wk-rnote{cursor:pointer}
 .wk-rnote-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wk-rnote-b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .wk-rnote-b.open{display:block;overflow:visible}
+.wk-rnote-full{margin-bottom:8px;overflow-wrap:anywhere}
+/* The routine's note on its Plan row (#1742): one line under the exercise summary. */
+.plan-rnote{display:flex;align-items:center;gap:4px;color:var(--label-3)}
+.plan-rnote .icn{flex:none;font-size:.75rem}
+.plan-rnote>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .routine-note{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;resize:vertical;line-height:1.4}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
 .rec-i{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal-ink)}
