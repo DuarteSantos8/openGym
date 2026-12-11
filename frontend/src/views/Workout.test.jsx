@@ -4,11 +4,11 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { api, beacon } from '../lib/api.js'
-import { nextPrescription } from '../lib/progression.js'
+import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { isWarmupRow } from '../lib/workout-model.js'
-import { discardedFor } from '../lib/watch-sync.js'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
+import { isWarmupRow } from '../lib/workout-model.ts'
+import { discardedFor } from '../lib/watch-sync.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 
@@ -1125,6 +1125,13 @@ describe('progression guidance', () => {
       .toContain('Linear progression · Every rep last time. 2.5 kg more.')
   })
 
+  it('does not say the rule twice when its reason names it (QA 1.4.7)', async () => {
+    await mount([exercise('plain-bench', [false, false, false], {
+      plan: { policy: 'wendler', kind: 'hold', weight: 65, why: ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg'] },
+    })])
+    expect(container.querySelector('.progline')?.textContent).toBe('5/3/1 starts at week 1 on a training max of 100 kg, from your plan.')
+  })
+
   it('is a keyboard-accessible button that opens settings for the pressed grouped entry', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,
@@ -1152,6 +1159,18 @@ describe('progression guidance', () => {
     expect(JSON.stringify(mocks.S.active.entries[0])).toBe(firstBefore)
     expect(mocks.S.active.entries[1].target.prog).toBe('double')
     expect(mocks.S.active.cur).toBe(0)
+  })
+
+  it('saving a superset member\'s settings keeps the group\'s own name and rests (#1656)', async () => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    const meta = { sgName: 'Arms', sgRest: 90, sgGap: 15 }
+    const entries = [0, 1].map(() => exercise('plain-bench', [false, false], {
+      sg: 'group', plan, target: { mode: 'reps', sets: 2, reps: 8, weight: 60, bodyweight: false, ...meta },
+    }))
+    await mount(entries)
+    await pressProgression(0)
+    await act(async () => mocks.exConfigSheet.mock.calls.at(-1)[2]({ mode: 'reps', sets: 2, reps: 10, weight: 60 }))
+    expect(mocks.S.active.entries[0].target).toMatchObject({ reps: 10, ...meta })
   })
 
   it('does not save into a different duplicate occurrence after the entry list shifts', async () => {
@@ -2533,6 +2552,19 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 12 · 8 · 6 · Max · 12')
   })
 
+  it('carries the failure mark the routine row has (QA 1.4.7)', async () => {
+    await mount([planned({ target: { mode: 'reps', sets: 2, reps: 10, weight: 62.5, lastToFailure: true } })])
+    expect(line()).toBe('Plan: 2 × 10(+)')
+  })
+
+  it('reads a 5/3/1 week as the rule plans it, with its TM, not the slot\'s sets (QA 1.4.7)', async () => {
+    await mount([planned({
+      planned: { sets: 4, reps: 8, weight: 60, tm: 100, tmU: 'kg' },
+      target: { mode: 'reps', prog: 'wendler', sets: 3, reps: 5, weight: 65, tm: 100, tmU: 'kg', wk: 0, rowReps: [5, 5, 5] },
+    })])
+    expect(line()).toBe('Plan: 3 × 5+ · TM 100 kg')
+  })
+
   it('is not there for an entry with no plan (freestyle, or started before plans were kept)', async () => {
     await mount([exercise('plain-bench', [false])])
     expect(container.querySelector('.planline')).toBeNull()
@@ -3410,7 +3442,7 @@ describe('per-side effort completion', () => {
 // exercise name has to show the same label the detail sheet does (Glutes), not the raw id.
 describe('Workout exercise tags', () => {
   it('names a custom exercise\'s target muscle by its display name', async () => {
-    const { registerCustom } = await import('../lib/exercises.js')
+    const { registerCustom } = await import('../lib/exercises.ts')
     registerCustom([{ id: 'cqa1', n: 'QA Custom Thrust', bp: 'upper legs', eq: 'barbell', custom: true, tg: 'gluteal', sm: [], primaries: ['gluteal'], secondaries: [], muscleGroups: ['gluteal'] }])
     try {
       await mount([exercise('cqa1', [false])])
@@ -3423,7 +3455,7 @@ describe('Workout exercise tags', () => {
   // The cardio target "cardiovascular system" is a translated key of its own; mapping it through
   // MUSCLE_NAME must not turn "Herz-Kreislauf" back into English for every built-in cardio exercise.
   it('keeps the cardio target translated (burpee, de)', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: de } = await import('../locales/de.js')
     _setLangState('de', de, null, null)
     try {
@@ -3663,7 +3695,7 @@ describe('the reference line: last time or best set', () => {
   // right, each word stood on the wrong side of its numbers and the numbers after it turned
   // round; isolated in its own direction it reads as before, next to sets that are forced.
   it('leaves a set with right-to-left words in its own direction', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: ar } = await import('../locales/ar.js')
     const side = r => ({ w: 15, r, done: true })
     const sided = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
@@ -3857,7 +3889,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
     finishWorkoutSheet.mock.calls[0][0].onDiscard()
     expect(mocks.confirmSheet.mock.calls.at(-1)[0].title).toBe('Discard workout?')
     await click(container.querySelector('button[aria-label="Minimize"]'))
-    expect(mocks.nav).toHaveBeenCalledWith('/home')
+    expect(mocks.nav).toHaveBeenCalledWith('/home', { state: { rise: 'fold' } })
     expect(mocks.S.active).not.toBeNull()
   })
 
@@ -3908,8 +3940,8 @@ describe('the workout screen chrome (v1.3.11)', () => {
   })
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
-    const { EXIDX } = await import('../lib/exercises.js')
-    const { exerciseNameText } = await import('../lib/format.js')
+    const { EXIDX } = await import('../lib/exercises.ts')
+    const { exerciseNameText } = await import('../lib/format.ts')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)

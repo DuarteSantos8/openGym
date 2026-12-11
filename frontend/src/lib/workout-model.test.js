@@ -1,4 +1,4 @@
-import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from './workout-model.js'
+import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from './workout-model.ts'
 import { describe, it, expect } from 'vitest'
 import {
   phaseForSet, isWarmupRow, modeForSet, modeForEntry,
@@ -7,7 +7,7 @@ import {
   nextDropWeight, nextBurstReps, splitBurstReps,
   isSideSet, makeSideSet, syncSideAggregate, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL, markWarmupEdited,
   addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt,
-} from './workout-model.js'
+} from './workout-model.ts'
 
 describe('phaseForSet / isWarmupRow', () => {
   it('reads both the explicit phase and the legacy boolean', () => {

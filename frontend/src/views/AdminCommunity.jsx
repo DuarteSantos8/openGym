@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { fmtDate, isoOf } from '../lib/format.js'
+import { fmtDate, isoOf } from '../lib/format.ts'
 import { libraryOf, adminShared, moderateShared, banSharing } from '../lib/shared-api.js'
 import { TYPE } from '../lib/shared-items.js'
 import { Button } from '../components/ui.jsx'

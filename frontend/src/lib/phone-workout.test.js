@@ -11,7 +11,7 @@ vi.mock('./health-sync.js', () => ({
 }))
 
 import { phoneSessionPlan, setSessionDeadline, liveHrPatches, noteRest, isLiveWorkout, startPhoneWorkout, liveHeartRate, _setPhonePluginForTest, FRESH_START_MS, WATCH_GRACE_MS } from './phone-workout.js'
-import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.js'
+import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.ts'
 import { writeWatchStatus } from './watch-settings.js'
 
 const now = 1_800_000_000_000
@@ -335,6 +335,18 @@ describe('the session with the workout', () => {
     S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
     await flush()
     expect(p.start).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('the watch has the workout: the phone reads no heart rate from Apple Health', async () => {
+    p.follow = vi.fn()
+    watch = { ...watch, status: async () => ({ paired: true, installed: true, reachable: true }), reported: () => ({ health: 'on' }) }
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now - 5e3, entries: [] }, workouts: [] } })
+    await flush()
+    expect(p.follow).not.toHaveBeenCalled()
+    p.listeners.heartRate({ bpm: 141, at: now, device: 'Apple Watch', follow: true })
+    expect(liveHeartRate()).toBeNull()
     stop()
   })
 

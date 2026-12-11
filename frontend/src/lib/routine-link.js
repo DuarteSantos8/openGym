@@ -21,9 +21,9 @@
 // Besides the plan file, the bundle carries two things an older app simply ignores: `from`, the
 // sender's name when they chose to add it, and `names`, the English catalogue names of the
 // exercises, so the website can show the routine without the exercise database.
-import { EXIDX, isCustomEx } from './exercises.js'
+import { EXIDX, isCustomEx } from './exercises.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1

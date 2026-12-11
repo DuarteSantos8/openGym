@@ -2,9 +2,9 @@
 // a key, drives the session on a screen nobody wants to touch mid-set: a Raspberry Pi on the
 // gym wall, a laptop on the bench. Space or Enter ticks the next set; ← and → go to the previous
 // or next exercise. Only the decisions live here; views/Workout.jsx listens and acts on them.
-import { supersetUnits, unitOf } from './history.js'
+import { supersetUnits, unitOf } from './history.ts'
 import { nextUnfinishedUnit } from './supersetFlow.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet } from './workout-model.ts'
 
 // Where a key belongs to the element rather than to the workout: every text field (the arrows
 // move the caret there), and the controls that use the arrows themselves.

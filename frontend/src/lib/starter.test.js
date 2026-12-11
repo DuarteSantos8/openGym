@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { ALL_EQUIPMENT, eqAvailable } from './equipment.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, starterRoutines, starterProgrammeOptions, buildStarterProgramme } from './starter.js'
 import { normalizeProgramme, programmeRoutineIds } from './programmes.js'

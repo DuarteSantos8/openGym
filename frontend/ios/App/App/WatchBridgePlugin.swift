@@ -313,7 +313,8 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
               ["webp", "gif", "mp4"].contains((path as NSString).pathExtension.lowercased()) else { return nil }
         let source = Bundle.main.bundleURL.appendingPathComponent("public").appendingPathComponent(path)
         guard FileManager.default.isReadableFile(atPath: source.path) else { return nil }
-        return gif(for: source, named: exId)
+        let stem = (path as NSString).deletingPathExtension
+        return gif(for: source, named: stem.isEmpty ? exId : "\(exId)-\(stem)")
     }
 
     /// A small looping GIF of a clip (160 px), cached by exercise: an animated WebP or GIF frame by
@@ -482,12 +483,18 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// workout now. iOS hands the application context over when it chooses, which lagged far behind
     /// a watch switched on mid-workout, and the page that would send again sleeps while the app is in
     /// the background. The last snapshot goes as a message (its stamp unchanged, which the watch
-    /// accepts), and an awake page is told so it sends a fresh one.
+    /// accepts), and an awake page is told so it sends a fresh one. With a reply handler: the watch
+    /// takes such a message as not live, so the old snapshot's `now` sets no clock sample.
     public func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
         tell("watchState", ["reachable": true])
-        let last = session.applicationContext
-        if last["snapshot"] != nil { session.sendMessage(last, replyHandler: nil, errorHandler: nil) }
+        var last = session.applicationContext
+        if last["snapshot"] != nil {
+            // Cached context replay: replyHandler routes even v1.4.6 watch apps to live: false,
+            // and `cached: true` marks it explicitly so ClockOffset never mistakes age for skew.
+            last["cached"] = true
+            session.sendMessage(last, replyHandler: { _ in }, errorHandler: nil)
+        }
     }
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     public func sessionDidDeactivate(_ session: WCSession) {

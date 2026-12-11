@@ -14,12 +14,12 @@
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
-import { fmtNum, exerciseNameText } from './format.js'
-import { modeOf, isBw, repStep, bestWeightForEntry } from './history.js'
+import { fmtNum, exerciseNameText } from './format.ts'
+import { modeOf, isBw, repStep, bestWeightForEntry } from './history.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { upcomingSets } from './live-activity.js'
 import { weightLadder, LADDER, withNumbers } from './live-adjust.js'
 import { glanceOf, detailsFor, kindOf } from './live-glance.js'

@@ -6,7 +6,7 @@
 //
 // Idea and first version of sharing custom exercises with everyone on a server: davoloko (#441).
 import { t } from './i18n.js'
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { normalizeMediaRef } from './media-refs.js'
 import { soundsOf, addSound, SOUNDS_MAX } from './user-sounds.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'

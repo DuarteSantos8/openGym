@@ -193,8 +193,8 @@ Page(
         }
         const d = this.state.draft
         const row = d && s.workout.entries[d.ei] && s.workout.entries[d.ei].sets[d.si]
-        // The set on screen was ticked on the phone: on to the next.
-        if (!row || row.done) this.go('set')
+        // The set (or side) on screen was ticked on the phone: on to the next.
+        if (!row || row.done || S.sideUp(row) !== d.side) this.go('set')
       }
     },
 

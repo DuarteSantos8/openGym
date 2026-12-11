@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 
-const where = vi.hoisted(() => ({ loc: { pathname: '/home' } }))
+const where = vi.hoisted(() => ({ loc: { pathname: '/home' }, nav: () => {} }))
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => () => {},
+  useNavigate: () => where.nav,
   useLocation: () => where.loc,
 }))
 
@@ -58,7 +58,7 @@ describe('the tab bar across a store write', () => {
     expect(tabs()[2].className).toBe('start')
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
-    expect(tabs()[2].className).toBe('start rec')
+    expect(tabs()[2].className).toBe('start')
     expect(tabs()[0].className).toBe('on')
   })
 })
@@ -95,26 +95,38 @@ describe('the tab icons and labels', () => {
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
     expect(icon(tabs()[2])).toBe('play')
-    expect(label(tabs()[2])).toBe('Resume')
+    expect(label(tabs()[2])).toBe('Workout')
   })
 
-  it('shows a minimized session’s running time, still named Resume', () => {
-    vi.useFakeTimers()
-    try {
-      vi.setSystemTime(new Date(2026, 9, 5, 18, 0, 0))
-      act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 754_000 } }, false) })
-      act(() => { root.render(<TabBar onStart={() => {}} />) })
-      const start = tabs()[2]
-      expect(label(start)).toBe('12:34')
-      expect(start.getAttribute('aria-label')).toBe('Resume')
-      act(() => { vi.advanceTimersByTime(2000) })
-      expect(label(start)).toBe('12:36')
-      expect(tabs()[2]).toBe(start)   // the same button, only its text ticks
+  it('is a plain tab while a workout runs: play, "Workout", no rec look, no clock', () => {
+    act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 754_000 } }, false) })
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    const start = tabs()[2]
+    // The live bar shows here: the centre is as plain as the other four, no raised disc.
+    expect(start.className).toBe('')
+    expect(host.querySelector('.cir')).toBeNull()
+    expect(host.querySelector('#tabbar .start')).toBeNull()
+    expect(start.dataset.tour).toBe('start')
+    expect(label(start)).toBe('Workout')
+    expect(start.getAttribute('aria-label')).toBeNull()
+    expect(host.querySelector('.tab-time')).toBeNull()
+    const go = vi.fn()
+    where.nav = go
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    act(() => { tabs()[2].click() })
+    expect(go).toHaveBeenCalledWith('/workout')
+    where.nav = () => {}
 
-      // a past workout being edited has no clock running
-      act(() => { useStore.getState().update(s => { s.active.editingWorkoutId = 'w1' }, false) })
-      expect(label(tabs()[2])).toBe('Edit workout')
-    } finally { vi.useRealTimers() }
+    // on the workout screen it is lit; a past workout being edited keeps its own name
+    where.loc = { pathname: '/workout' }
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(tabs()[2].className).toBe('start on')
+    expect(host.querySelector('.cir')).not.toBeNull()
+    expect(label(tabs()[2])).toBe('Workout')
+    where.loc = { pathname: '/home' }
+    act(() => { useStore.getState().update(s => { s.active.editingWorkoutId = 'w1' }, false) })
+    expect(label(tabs()[2])).toBe('Edit workout')
+    expect(tabs()[2].className).toBe('start')
   })
 })
 
@@ -135,5 +147,37 @@ describe('the tab a screen without its own lights', () => {
     where.loc = { pathname: '/muscles', state: { from: '/stats' } }
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     expect(lit()).toEqual(['Stats'])
+  })
+})
+
+// Start after today's session (Discord, 12-2026): the tap began the same routine again. With the
+// day's plan done it asks what to train instead, like a long press.
+describe('Start once today’s plan is done', () => {
+  const plan = done => act(() => {
+    useStore.getState().update(s => {
+      const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: 'bench', sets: 3, reps: 8 }] }]
+      s.dayPlan = { [iso]: 'r1' }
+      s.workouts = done ? [{ id: 'w1', d: iso, routineIds: ['r1'], routineId: 'r1', entries: [] }] : []
+    }, false)
+  })
+  const start = () => tabs()[2]
+
+  it('starts today’s routine while it is still to do', () => {
+    const onStart = vi.fn(), onPick = vi.fn()
+    plan(false)
+    act(() => { root.render(<TabBar onStart={onStart} onPick={onPick} />) })
+    act(() => start().click())
+    expect(onStart).toHaveBeenCalledWith(['r1'])
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it('opens the picker instead of the same routine once it is logged today', () => {
+    const onStart = vi.fn(), onPick = vi.fn()
+    plan(true)
+    act(() => { root.render(<TabBar onStart={onStart} onPick={onPick} />) })
+    act(() => start().click())
+    expect(onStart).not.toHaveBeenCalled()
+    expect(onPick).toHaveBeenCalledTimes(1)
   })
 })

@@ -6,7 +6,7 @@ import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import { adminT } from './admin-i18n.js'
 
 afterEach(() => _setLangState('en', {}, null, null))

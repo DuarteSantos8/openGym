@@ -59,7 +59,7 @@ beforeAll(async () => {
   localStorage.clear()
   localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
   ;({ useStore, DEF } = await import('./store/useStore.js'))
-  H = await import('./lib/history.js')
+  H = await import('./lib/history.ts')
   views = {
     History: (await import('./views/History.jsx')).default,
     Stats: (await import('./views/Stats.jsx')).default,
@@ -110,7 +110,7 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
 
   // Last: it saves a change.
   it('keeps all of it through the next save, a sync with a server and a backup', async () => {
-    const { mergeStates } = await import('./lib/sync-merge.js')
+    const { mergeStates } = await import('./lib/sync-merge.ts')
     act(() => useStore.getState().update(s => { s.restSec = 90 }))
     const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
     const server = { ...clone(DEF), _ts: 1, workouts: [{ id: 'new1', d: '2026-10-01', start: 1, end: 2, entries: [] }] }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mergeStates, stampChange, stampEntries } from './sync-merge.js'
-import { syncGymInventory, switchGym } from './gym-inventory.js'
+import { mergeStates, stampChange, stampEntries } from './sync-merge.ts'
+import { syncGymInventory, switchGym } from './gym-inventory.ts'
 
 // The machine list (#923) is one more field of an equipment profile: it merges field by field
 // like the profile's name and equipment (sync-merge.js mergeEntry), and the gym switching that
