@@ -1849,3 +1849,23 @@ describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () =>
     }
   })
 })
+
+/* ---------- notes come out as plain text, without markers (formatted notes) ---------- */
+
+describe('notes without markers', () => {
+  test('set, exercise, session, routine and check-in notes lose their ** and *', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    w0.note = '**left** side\n- a'
+    w0.entries[0].note = '**ex** note'
+    w0.entries[0].sets[0].note = '*x*'
+    S.routines[0].note = '**plan** note'
+    S.measurements = [{ d: '2026-07-10', waist: 85.1, note: '**after** the holidays' }]
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.note).toBe('left side\n- a')
+    expect(w.entries[0].note).toBe('ex note')
+    expect(w.entries[0].sets[0].note).toBe('x')
+    expect(call('get_routine', { routine_id: S.routines[0].id }).note).toBe('plan note')
+    expect(call('get_measurements').entries[0].note).toBe('after the holidays')
+  })
+})
