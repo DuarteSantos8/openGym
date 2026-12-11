@@ -222,3 +222,66 @@ describe('triple progression in the plan around it', () => {
     expect(ex).toMatchObject({ prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 8 })
   })
 })
+
+describe('triple progression on owned weights', () => {
+  const DB = EXDB.find(e => e.eq === 'dumbbell' && !isAssisted(e.id)).id
+
+  it('holds at the heaviest owned dumbbell instead of resetting to the same weight', () => {
+    const dbCfg = { id: DB, sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 30, inc: 2, mode: 'reps', prog: 'triple' }
+    const r = { id: 'r', name: 'A', ex: [dbCfg] }
+    const st = {
+      unit: 'kg', exWeights: {}, routines: [r],
+      dumbbells: { kg: { weights: [10, 20, 30], _ts: 1 } },
+      workouts: [{
+        d: '2026-03-01', routineId: 'r',
+        entries: [{
+          id: DB, rid: 'r', planned: plannedOf(dbCfg),
+          target: { ...dbCfg, sets: 5, reps: 12, rowReps: [12, 12, 12, 12, 12] },
+          sets: Array(5).fill(null).map(() => ({ w: 30, r: 12, done: true })),
+        }],
+      }],
+    }
+    const p = nextPrescription(st, dbCfg, r)
+    expect(p).toMatchObject({ kind: 'hold', weight: 30, sets: 5, reps: 12, rowReps: [12, 12, 12, 12, 12] })
+    expect(p.why[0]).toContain('heaviest dumbbell')
+  })
+
+  it('reports the actual owned weight jump in the explanation and deloads onto owned weights', () => {
+    const dbCfg = { id: DB, sets: 3, setsMax: 3, reps: 12, repsMin: 8, weight: 12, inc: 2, mode: 'reps', prog: 'triple' }
+    const r = { id: 'r', name: 'A', ex: [dbCfg] }
+    const upSt = {
+      unit: 'kg', exWeights: {}, routines: [r],
+      dumbbells: { kg: { weights: [10, 12, 15], _ts: 1 } },
+      workouts: [{
+        d: '2026-03-01', routineId: 'r',
+        entries: [{
+          id: DB, rid: 'r', planned: plannedOf(dbCfg),
+          target: { ...dbCfg, sets: 3, reps: 12, rowReps: [12, 12, 12] },
+          sets: Array(3).fill(null).map(() => ({ w: 12, r: 12, done: true })),
+        }],
+      }],
+    }
+    const up = nextPrescription(upSt, dbCfg, r)
+    expect(up).toMatchObject({ kind: 'up', weight: 15, sets: 3, rowReps: [8, 8, 8] })
+    expect(up.why[2]).toBe(3)
+
+    // Three misses at 30 kg with owned bells [10, 20, 30] picks 20 kg (the owned bell under 30), not 27.5.
+    const deloadCfg = { ...dbCfg, weight: 30, setsMax: 5 }
+    const missDay = (d) => ({
+      d, routineId: 'r',
+      entries: [{
+        id: DB, rid: 'r', planned: plannedOf(deloadCfg),
+        target: { ...deloadCfg, sets: 3, reps: 12, rowReps: [12, 12, 12] },
+        sets: [8, 8, 8].map(reps => ({ w: 30, r: reps, done: true })),
+      }],
+    })
+    const deloadSt = {
+      unit: 'kg', exWeights: {}, routines: [r],
+      dumbbells: { kg: { weights: [10, 20, 30], _ts: 1 } },
+      workouts: [missDay('2026-03-01'), missDay('2026-03-02'), missDay('2026-03-03')],
+    }
+    const dl = nextPrescription(deloadSt, deloadCfg, r)
+    expect(dl.kind).toBe('deload')
+    expect(dl.weight).toBe(20)
+  })
+})
