@@ -248,6 +248,42 @@ describe('activeMarks', () => {
   })
 })
 
+// Review fixes: marks already inside the selection, list lines, and a caret touching a word.
+const val = (s, m) => { const x = at(s); return toggleMark(x.value, x.start, x.end, m, 140)?.value ?? null }
+describe('toggleMark over text that already carries marks', () => {
+  test('strips the same mark inside, then wraps once', () => {
+    expect(val('[**ab** cd]', '**')).toBe('**ab cd**')
+    expect(val('[*ab* cd]', '*')).toBe('*ab cd*')
+    expect(val('[~~ab~~ cd]', '~~')).toBe('~~ab cd~~')
+    expect(val('[**a** **b**]', '**')).toBe('**a b**')
+  })
+  test('keeps the plain text', () => {
+    for (const [v, m] of [['**ab** cd', '**'], ['*ab* cd', '*'], ['~~ab~~ cd', '~~'], ['**a** **b**', '**']]) {
+      const r = toggleMark(v, 0, v.length, m, 140)
+      expect(plainNote(r.value)).toBe(plainNote(v))
+    }
+  })
+  test('activeMarks reports a mark only when one run holds the whole selection', () => {
+    const x = at('**a[** **b]**')
+    expect(activeMarks(x.value, x.start, x.end).b).toBe(false)
+  })
+})
+describe('toggleMark on list lines', () => {
+  test('leaves the list marker outside the mark', () => {
+    expect(val('[- ab\n- cd]', '**')).toBe('- **ab**\n- **cd**')
+    expect(val('[- ab]', '**')).toBe('- **ab**')
+    expect(val('[* ab]', '~~')).toBe('* ~~ab~~')
+  })
+})
+describe('toggleMark caret italic', () => {
+  test('does nothing against a word', () => {
+    expect(val('abc|', '*')).toBeNull()
+    expect(val('a|bc', '*')).toBeNull()
+    expect(val('|abc', '*')).toBeNull()
+    expect(val('abc |', '*')).toBe('abc **')
+  })
+})
+
 // small deterministic generator
 const gen = (seed) => {
   let s = seed
@@ -271,7 +307,8 @@ describe('properties', () => {
         expect(twice, ctx).not.toBeNull()
         expect(twice.value, ctx).toBe(v)
         const vs = v.slice(s, e)
-        if (vs === vs.trim() && !vs.includes('\n')) {
+        const listHead = (s === 0 || v[s - 1] === '\n') && /^[-*] /.test(vs) // the marker stays out of the mark
+        if (vs === vs.trim() && !vs.includes('\n') && !listHead) {
           expect(twice.start, ctx).toBe(s)
           expect(twice.end, ctx).toBe(e)
         }
@@ -282,15 +319,17 @@ describe('properties', () => {
   })
   test('bold keeps the plain text of the note', () => {
     const rnd = gen(99)
-    const alpha = ['a', 'b', ' ', '\n', 'c', '.', ' ']
-    for (let k = 0; k < 600; k++) {
-      let v = ''
-      for (let j = rnd(12); j > 0; j--) v += alpha[rnd(alpha.length)]
-      const s = rnd(v.length + 1)
-      const e = s + rnd(v.length - s + 1)
-      const r = s < e && toggleMark(v, s, e, '**', 1000) // a caret only adds an empty pair, which stays literal
-      if (!r) continue
-      expect(plainNote(r.value), JSON.stringify({ v, s, e })).toBe(plainNote(v))
+    const alpha = ['a', 'b', ' ', '\n', 'c', '.', ' ', '**', '*', '~~', '~', '-']
+    for (const m of ['**', '*', '~~']) {
+      for (let k = 0; k < 600; k++) {
+        let v = ''
+        for (let j = rnd(12); j > 0; j--) v += alpha[rnd(alpha.length)]
+        const s = rnd(v.length + 1)
+        const e = s + rnd(v.length - s + 1)
+        const r = s < e && toggleMark(v, s, e, m, 1000) // a caret only adds an empty pair, which stays literal
+        if (!r) continue
+        expect(plainNote(r.value), JSON.stringify({ v, s, e, m })).toBe(plainNote(v))
+      }
     }
   })
   test('lists toggled twice give the text back; parse never throws on any result', () => {

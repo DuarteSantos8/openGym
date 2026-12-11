@@ -3,7 +3,7 @@
 // and every result must read back the same through the parser in api/coach/core/note-format.js.
 // null means "nothing to do" or "the result would pass max": the caller leaves the text alone.
 
-import { parseNote } from '../../../api/coach/core/note-format.js'
+import { parseNote, plainNote } from '../../../api/coach/core/note-format.js'
 
 export interface Edit { value: string, start: number, end: number }
 export type Mark = '**' | '*' | '~~'
@@ -49,6 +49,8 @@ function segments (value: string, start: number, end: number): Array<[number, nu
     let b = p + part.length
     while (a < b && WS.test(value[a] ?? '')) a++
     while (b > a && WS.test(value[b - 1] ?? '')) b--
+    // a list line's "- " stays outside the mark, or the line stops being a list
+    if ((a === 0 || value[a - 1] === '\n') && /^[-*] /.test(value.slice(a, b))) { a += 2; while (a < b && WS.test(value[a] ?? '')) a++ }
     if (a < b) out.push([a, b])
     p += part.length + 1
   }
@@ -62,6 +64,8 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
   const n = mark.length
   // the stars on both sides: bold needs two, italic an odd number (so `***x***` is both)
   const on = (l: number, r: number): boolean => { const m = Math.min(l, r); return n === 1 ? m % 2 === 1 : m >= 2 }
+  // this mark's own delimiters inside a piece of text (italic: a lone star; bold and strike: the pair)
+  const own = n === 1 ? /(?<!\*)\*(?!\*)/g : n === 2 && c === '*' ? /\*\*/g : /~~/g
   const spans: Array<[number, number]> = start === end ? [[start, start]] : segments(value, start, end)
   if (!spans.length) return null
   const info = spans.map(([a, b]) => {
@@ -73,20 +77,25 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
     while (value[r] === c) r++
     let b1 = b
     while (b1 > a2 && value[b1 - 1] === c) b1--
-    return { a, b, a2, b1, marked: (a === b || b1 > a2) && on(a2 - l, r - b1) }
+    // marked: one pair wraps all of it; own marks inside mean several runs, which a pair of stars cannot be
+    return { a, b, a2, b1, marked: (a === b || b1 > a2) && on(a2 - l, r - b1) && !(a < b && new RegExp(own).test(value.slice(a2, b1))) }
   })
   const remove = info.every(i => i.marked)
   if (!remove && start === end && activeMarks(value, start, end)[mark === '**' ? 'b' : mark === '*' ? 'i' : 's']) return null
   // the parser shows an italic star literally when it touches a letter or digit on the outside
-  if (!remove && mark === '*' && info.some(i => i.a < i.b && (wordBefore(value, i.a) || wordAfter(value, i.b)))) return null
+  if (!remove && mark === '*' && info.some(i => wordBefore(value, i.a) || wordAfter(value, i.b))) return null
   const sp: Splice[] = info.flatMap((i): Splice[] => {
     if (remove) return [{ from: i.a2 - n, to: i.a2, text: '' }, { from: i.b1, to: i.b1 + n, text: '' }]
     if (i.marked) return []
     if (i.a === i.b) return [{ from: i.a, to: i.a, text: mark + mark }]
-    return [{ from: i.a, to: i.a, text: mark }, { from: i.b, to: i.b, text: mark }]
+    // the same mark already inside is taken out first, so the new pair is the only one
+    const inner = [...value.slice(i.a, i.b).matchAll(own)].map((m): Splice => ({ from: i.a + m.index, to: i.a + m.index + m[0].length, text: '' }))
+    return [{ from: i.a, to: i.a, text: mark }, ...inner, { from: i.b, to: i.b, text: mark }]
   })
   const next = build(value, sp)
   if (next.length > max) return null
+  // whatever the edit did, the words must read back the same
+  if (start !== end && plainNote(next) !== plainNote(value)) return null
   const first = info[0]
   const last = info[info.length - 1]
   if (!first || !last) return null
@@ -157,12 +166,12 @@ export function insertLink (value: string, start: number, end: number, url: stri
 }
 
 // Sentinels (private-use characters) go into the line at the selection; the parse tree then tells which marks wrap them.
-const OPEN = ''
-const CLOSE = ''
-const pathTo = (nodes: Node[], ch: string, acc: string[]): string[] | null => {
+const OPEN = '\ue001'
+const CLOSE = '\ue000'
+const pathTo = (nodes: Node[], ch: string, acc: Node[]): Node[] | null => {
   for (const nd of nodes) {
     if (typeof nd === 'string') { if (nd.includes(ch)) return acc } else {
-      const r = pathTo(nd.children ?? [], ch, [...acc, nd.type])
+      const r = pathTo(nd.children ?? [], ch, [...acc, nd])
       if (r) return r
     }
   }
@@ -182,6 +191,7 @@ export function activeMarks (value: string, start: number, end: number): { b: bo
   const p1 = pathTo(kids ?? [], OPEN, [])
   const p2 = pathTo(kids ?? [], CLOSE, [])
   if (!p1 || !p2) return none
-  const both = (t: string): boolean => p1.includes(t) && p2.includes(t)
+  // one mark node holds both ends: "**a** **b**" cut from a to b is two bold runs, not one
+  const both = (t: string): boolean => p1.some(nd => typeof nd !== 'string' && nd.type === t && p2.includes(nd))
   return { b: both('b'), i: both('i'), s: both('s') }
 }
