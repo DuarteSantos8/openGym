@@ -481,6 +481,7 @@ function EditRoutines({ list, update, sub, remove, folder }) {
       {list.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', x.name)} title={t('Drag to reorder')}
         {...r.handle(i)}><Icon name="chevronsUpDown" /></button>}
     </div>)}</div>
+}
 
 // The "…" on a routine row and a folder header: the menus (components/RoutineMenus.jsx).
 function MoreButton({ name, onClick }) {
