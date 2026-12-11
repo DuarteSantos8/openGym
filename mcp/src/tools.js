@@ -35,6 +35,7 @@ import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
 import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
+import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -301,6 +302,8 @@ export const getRoutine = {
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+          // Hold each rep (lib/rep-hold.ts): seconds every rep is held, rep exercises only.
+          hold_sec: mode === 'reps' && cleanRepHold(cfg.repHold) ? cleanRepHold(cfg.repHold) : undefined,
           warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,

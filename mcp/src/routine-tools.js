@@ -20,6 +20,7 @@ import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
 import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
 import { BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from '../../frontend/src/lib/backoff.js'
 import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.ts'
+import { REP_HOLD_MAX } from '../../frontend/src/lib/rep-hold.ts'
 import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../frontend/src/lib/log-workout.ts'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
@@ -130,6 +131,7 @@ const exerciseSchema = z.looseObject({
   increment: z.number().positive().optional().describe('This exercise\'s own progression step: the weight added each time it moves up, in `unit` (e.g. 2.5), or seconds for a hold. Omit for the default step.'),
   warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
+  hold_sec: z.number().int().min(0).max(REP_HOLD_MAX).optional().describe(`Hold each rep: seconds every rep stops in the position before going back to rest (1 to ${REP_HOLD_MAX}), as rehab plans write "3 × 10, hold 5 s". Rep exercises only. 0 takes it away; omitted, update_routine keeps what the slot has.`),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
@@ -177,7 +179,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
     '`note` replaces the routine\'s own note and "" clears it; omit it to leave the note as it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
