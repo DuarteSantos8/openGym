@@ -34,6 +34,14 @@ const COPY = {
     dayRoutineSuffix: 'dnes',
     dayBody: 'Je to v plánu. Jdeme na to 💪',
   },
+  eu: {
+    restTitle: 'Atsedenaldia amaitu da 💪',
+    restBody: 'Hurrengo seriea egiteko ordua da.',
+    testBody: 'Probako jakinarazpena ✅ Horrela agertzen dira abisuak.',
+    dayFallbackTitle: 'Gaur entrenamendua duzu',
+    dayRoutineSuffix: 'gaur',
+    dayBody: 'Zure planean dago. Ekin! 💪',
+  },
 };
 
 const copyFor = lang => COPY[lang] || COPY.en;
