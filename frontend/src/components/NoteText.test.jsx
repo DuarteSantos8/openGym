@@ -21,4 +21,8 @@ describe('NoteText', () => {
     expect(html(<NoteText text="" />)).toBe('')
     expect(html(<NoteText text={null} />)).toBe('')
   })
+  it('inline renders nothing for blank text', () => {
+    expect(html(<NoteText inline text={'  \n \t'} />)).toBe('')
+    expect(html(<NoteText inline text="" />)).toBe('')
+  })
 })

@@ -17,6 +17,7 @@ export default function NoteText({ text, inline }) {
   const blocks = parseNote(text)
   if (!blocks.length) return null
   if (inline) {
+    if (!text.trim()) return null
     // Empty lines drop out; each list item gets a bullet; everything joins with one space.
     const parts = []
     for (const b of blocks) {

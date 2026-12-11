@@ -54,6 +54,11 @@ test('parseNote: triple stars nest, double underscores stay literal', () => {
   deepEqual(parseNote('__a__'), [line('__a__')]);
 });
 
+test('parseNote: trailing extra marker stays literal after the pair', () => {
+  deepEqual(parseNote('**a***'), [line(n('b', 'a*'))]);
+  deepEqual(parseNote('~~a~~~'), [line(n('s', 'a~'))]);
+});
+
 test('parseNote is linear on hostile input', () => {
   const t0 = performance.now();
   parseNote('*'.repeat(2000));
