@@ -152,7 +152,9 @@ export function garminTotals (active: GarminActiveIn | null | undefined): { prog
 const slim = <T extends object>(e: T, ...keys: string[]): T => { const o = { ...e } as Record<string, unknown>; for (const k of keys) delete o[k]; return o as T }
 // A routine's row as the watch reads it: a missing key is null or no, so nulls and noes stay home
 // (the bridges leave nulls out anyway; counted here they cost a long routine its exercises).
-const leanRow = (row: object | null | undefined): LeanRow => Object.fromEntries(Object.entries(row || {}).filter(([, v]) => v != null && v !== false))
+// The set menu's marks stay out: a Garmin has no set menu, and its bytes are short.
+const noMenu = ({ failure, drop, drops, side, rp, ...row }: Record<string, unknown> = {}) => row
+const leanRow = (row: object | null | undefined): LeanRow => Object.fromEntries(Object.entries(noMenu((row || {}) as Record<string, unknown>)).filter(([, v]) => v != null && v !== false))
 const nameOnly = (r: { routineIds?: string[]; name?: string }): ReadySession => ({ routineIds: r.routineIds || [], name: r.name || '', entries: [] })
 // A running workout's exercise as the watch reads it: the same lean rows (a set not done and not a
 // warm-up goes without `done: false`, `warmup: false`, `sec: null`), and the exercise without its
