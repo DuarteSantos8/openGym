@@ -6155,4 +6155,7 @@ export default {
   "No favourites yet.": "お気に入りはまだありません。",
   "Open the menu on a routine and pick Add to favourites. It will show here.": "ルーティンのメニューを開いて「お気に入りに追加」を選びます。ここに表示されます。",
   "{0} of {1} routines": "{1}件中{0}件のルーティン",
+  "Moved {0} to {1}": "{0}を{1}に移動しました",
+  "Move here": "ここに移動",
+  "Move out to Plan": "プランに戻す",
 }

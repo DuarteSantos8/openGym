@@ -6130,4 +6130,7 @@ export default {
   "No favourites yet.": "Ei vielä suosikkeja.",
   "Open the menu on a routine and pick Add to favourites. It will show here.": "Avaa ohjelman valikko ja valitse Lisää suosikkeihin. Se näkyy tässä.",
   "{0} of {1} routines": "{0} / {1} ohjelmaa",
+  "Moved {0} to {1}": "{0} siirretty kohteeseen {1}",
+  "Move here": "Siirrä tähän",
+  "Move out to Plan": "Siirrä ulos Suunnitelmaan",
 }

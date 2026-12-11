@@ -6130,4 +6130,7 @@ export default {
   "No favourites yet.": "אין עדיין מועדפים.",
   "Open the menu on a routine and pick Add to favourites. It will show here.": "פתח את התפריט של שגרה ובחר הוספה למועדפים. היא תופיע כאן.",
   "{0} of {1} routines": "{0} מתוך {1} שגרות",
+  "Moved {0} to {1}": "{0} הועבר אל {1}",
+  "Move here": "העבר לכאן",
+  "Move out to Plan": "הוצא אל התוכנית",
 }

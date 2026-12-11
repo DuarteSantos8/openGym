@@ -6252,4 +6252,7 @@ export default {
   "No favourites yet.": "Encara no hi ha preferits.",
   "Open the menu on a routine and pick Add to favourites. It will show here.": "Obre el menú d'una rutina i tria Afegeix als preferits. Apareixerà aquí.",
   "{0} of {1} routines": "{0} de {1} rutines",
+  "Moved {0} to {1}": "S'ha mogut {0} a {1}",
+  "Move here": "Mou aquí",
+  "Move out to Plan": "Treu al Pla",
 }
