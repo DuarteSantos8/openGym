@@ -293,7 +293,7 @@ object WearStore {
         // The phone's interval clock: a work over taps the wrist (the rest after it buzzes at its end
         // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
         // (only within the same workout: another workout's clock never buzzes for this one's work)
-        if (after.workout?.id == before.workout?.id && Intervals.workEnded(before.workout?.circuit, after.workout?.circuit, now(), clockOff()) && buzz()) Haptics.restOver(app)
+        if (after.workout?.id == before.workout?.id && Intervals.workEnded(before.workout?.circuit, after.workout?.circuit, now(), clockOff(), snap.now) && buzz()) Haptics.restOver(app)
         if (after.workout?.circuit != null || after.workout?.id != before.workout?.id) clockAsked.value = null
         // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the phone's
         // own stops when its clock starts (it would log a set of another exercise later).

@@ -1445,4 +1445,18 @@ module CoreTest {
         Test.assert(Core.same(Core.circuitAct(s, c), "done"));
         return true;
     }
+
+    (:test)
+    function workEndedHoweverTheClockMovesOn(logger as Test.Logger) as Boolean {
+        var work = { "s" => 3, "run" => 7, "k" => "work", "i" => 1, "r" => 2, "endsAt" => 100000l };
+        Test.assert(Core.workEnded(work, { "s" => 4, "run" => 7, "k" => "rest", "i" => 1, "r" => 3 }, null));
+        Test.assert(Core.workEnded(work, { "s" => 4, "run" => 7, "k" => "work", "i" => 0, "r" => 2 }, null));
+        Test.assert(Core.workEnded(work, { "s" => 3, "run" => 7, "k" => "rest", "i" => 1, "r" => 2 }, null));
+        Test.assert(!Core.workEnded(work, work, null));
+        Test.assert(Core.workEnded(work, null, 100100l));
+        Test.assert(!Core.workEnded(work, null, 60000l));
+        Test.assert(!Core.workEnded(work, null, null));
+        Test.assert(!Core.workEnded({ "s" => 2, "run" => 7, "k" => "rest" }, work, null));
+        return true;
+    }
 }

@@ -981,10 +981,17 @@ function applyEach (events, getState, now = Date.now()) {
         // the work. ±15 has no part in a circuit, whose steps are fixed.
         // Brought up to now first, as for the interval screen: a Skip for a rest that ran out
         // meanwhile must not skip the work after it.
+        // It must also be meant for the step running now: one that names its run and step (`run`,
+        // `s`) is checked by them; one that does not (an older watch) must have been tapped after
+        // this step began (`at`, on the phone's clock), so a late one never skips a later rest or
+        // the get ready of a clock started again since.
         circuitAct?.tick?.()
         const run = circuitRun()
         const step = run && !run.ended ? runStep(run) : null
-        if (num(ev.endsAt) == null && step && step.k !== 'work' && run.paused == null) circuitAct?.skip?.()
+        const at = num(ev.at)
+        const meant = (ev.run == null || run?.id == null || Number(ev.run) === run.id) && (ev.s == null || Number(ev.s) === run?.i) &&
+          (at == null || run?.at == null || at >= run.at)
+        if (num(ev.endsAt) == null && step && step.k !== 'work' && run.paused == null && meant) circuitAct?.skip?.()
       } else if (ev.type === 'rest' && ours) {
         // +15, −15 or Skip on the watch (`endsAt` the rest's new end, null for Skip): the phone's
         // rest follows when this is newer than its own last change, through the timer's own

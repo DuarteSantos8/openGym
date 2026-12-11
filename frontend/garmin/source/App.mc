@@ -194,8 +194,11 @@ class OpenGymApp extends Application.AppBase {
         if (c0 == null && c1 != null && (G.hold != null || G.hcd != null)) {
             Actions.holdCancel();
         }
-        // An EMOM minute finished early on the phone: its work ended with no timer here to say so.
-        Ivl.split(c0, c1);
+        // A work ended on the phone with no tick here to see it (an EMOM minute finished early, on to
+        // the next step, the last interval's time up): its buzz, once with the timer's own.
+        if (had != null && G.state["w"] != null && Core.same(Core.strOf(had["id"]), Core.strOf(G.state["w"]["id"]))) {
+            Ivl.moved(c0, c1, Core.toMs(data["now"]));
+        }
         // The clock Start the clock asked for runs (or the workout is gone): no more waiting.
         // So is one asked for another workout (this one was replaced on the phone meanwhile).
         var nw = G.state["w"];
@@ -747,11 +750,9 @@ module Ivl {
         }
     }
 
-    //! From work to rest on the same step of the same run (an EMOM minute finished early): the
-    //! work's end, which no timer here reached.
-    function split(c0, c1) {
-        if (c0 != null && c1 != null && Core.same(c0["k"], "work") && Core.same(c1["k"], "rest")
-            && Core.toI(c0["s"], -1) == Core.toI(c1["s"], -2) && Core.toI(c0["run"], 0) == Core.toI(c1["run"], 0)) {
+    //! A snapshot moved the clock on from work c0 (Core.workEnded): the work's end.
+    function moved(c0, c1, phoneNow) {
+        if (Core.workEnded(c0, c1, phoneNow)) {
             workEnd(c0);
         }
     }

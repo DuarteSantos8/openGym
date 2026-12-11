@@ -754,6 +754,21 @@ module Core {
         return si != null && si < sets.size() && isTrue(dictOf(sets[si])["warmup"]);
     }
 
+    //! Whether the clock moved on from work c0 to c1 (the snapshot before and after): on to a later
+    //! step of the same run, or to rest on the same step (an EMOM minute finished early), or gone
+    //! (or another run) as its time ran out by the phone's clock (phoneNow, the snapshot's own time).
+    //! Not a stop part-way, a pause, or the same step again.
+    function workEnded(c0, c1, phoneNow) {
+        if (c0 == null || !same(c0["k"], "work")) { return false; }
+        var s0 = toI(c0["s"], -1);
+        if (c1 != null && toI(c0["run"], 0) == toI(c1["run"], 0)) {
+            var s1 = toI(c1["s"], -1);
+            return s1 == s0 ? same(c1["k"], "rest") : s1 > s0;
+        }
+        var end = toMs(c0["endsAt"]);
+        return !isTrue(c0["paused"]) && end != null && phoneNow != null && phoneNow >= end - 1500l;
+    }
+
     //! The one action of the interval screen: Done for work the phone ends with Done (a station
     //! without a clock, an AMRAP's or an EMOM's work, logged as done), else Skip.
     function circuitAct(s, c) {

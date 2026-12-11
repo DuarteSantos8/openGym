@@ -153,13 +153,16 @@ struct CircuitStep: Codable, Equatable {
     /// A work just ended, for the wrist to hear: the clock moved on from it within the same run (to
     /// its rest, or straight to the next work), an EMOM minute finished early turned to rest on the
     /// same step, or the clock ended with it as its time ran out (the last interval). Not a stop
-    /// part-way or the same step again. `nowMs` is this watch's clock, `off` its clock minus the phone's.
-    static func workEnded(was: CircuitStep?, now: CircuitStep?, nowMs: Double, off: Double) -> Bool {
+    /// part-way or the same step again. `nowMs` is this watch's clock, `off` its clock minus the phone's;
+    /// `phoneNow` the snapshot's own time (the phone's clock), which says when the clock ended there,
+    /// so a stop that arrives late does not pass for a time up.
+    static func workEnded(was: CircuitStep?, now: CircuitStep?, nowMs: Double, off: Double, phoneNow: Double? = nil) -> Bool {
         guard let was = was, was.k == "work" else { return false }
         if let now = now, was.run == nil || now.run == nil || was.run == now.run {
             return now.s == was.s ? now.k == "rest" : now.s > was.s
         }
         guard was.paused != true, let end = was.endsAt, end > 0 else { return false }
+        if let phoneNow = phoneNow, phoneNow > 0 { return phoneNow >= end - 1_500 }
         return nowMs >= end + off - 1_500
     }
 

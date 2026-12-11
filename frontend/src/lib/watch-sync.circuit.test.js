@@ -185,6 +185,28 @@ describe('a circuit on the watches', () => {
     expect(c).toMatchObject({ k: 'work', mode: 'amrap', reps: 12 })
   })
 
+  it('a late Skip on a rest screen never skips a later rest or a restarted clock\'s get ready', () => {
+    const S = saturday()
+    // The first rest runs from T + 25 s; the watch tapped Skip at T + 30 s.
+    let run = tickRun(runFor(S, T), T + 25_000).run
+    const act = { skip: vi.fn(), tick: vi.fn() }
+    bindCircuitSource(() => run, act)
+    // Delivered only once the phone was on the next rest (T + 110 s on): tapped before it began.
+    run = tickRun(run, T + 111_000).run
+    expect(runStep(run).k).toBe('rest')
+    applyEvents([{ id: 'l1', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000 }], () => ({ S }), T + 111_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // The clock stopped and started again: the old tap is older than the new get ready.
+    run = runFor(S, T + 200_000)
+    applyEvents([{ id: 'l2', type: 'rest', wid: 'w1', endsAt: null, at: T + 30_000 }], () => ({ S }), T + 201_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    // One that names another run or step: nothing either. One tapped during this get ready: Skip.
+    applyEvents([{ id: 'l3', type: 'rest', wid: 'w1', endsAt: null, s: 0, run: run.id + 1, at: T + 200_500 }], () => ({ S }), T + 201_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    applyEvents([{ id: 'l4', type: 'rest', wid: 'w1', endsAt: null, at: T + 200_500 }], () => ({ S }), T + 201_000)
+    expect(act.skip).toHaveBeenCalledTimes(1)
+  })
+
   it('a Skip names its run, and the clock is brought up to now before it counts', () => {
     const S = saturday()
     let run = tickRun(runFor(S, T), T + 10_000).run

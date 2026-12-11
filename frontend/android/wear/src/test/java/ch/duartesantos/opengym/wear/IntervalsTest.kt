@@ -88,6 +88,8 @@ class IntervalsTest {
         val timed = work.copy(run = 7L, endsAt = 100_000.0)
         assertTrue("the last interval: the clock ends as its time runs out", Intervals.workEnded(timed, null, at = 100_200, off = 0))
         assertFalse("stopped part-way", Intervals.workEnded(timed, null, at = 60_000, off = 0))
+        assertFalse("stopped part-way, the snapshot saying so arriving late", Intervals.workEnded(timed, null, at = 100_200, off = 0, phoneNow = 60_000.0))
+        assertTrue("its time up, said late", Intervals.workEnded(timed, null, at = 130_000, off = 0, phoneNow = 100_100.0))
         assertFalse("paused, then stopped", Intervals.workEnded(timed.copy(paused = true, left = 30.0), null, at = 100_200, off = 0))
         assertFalse("another run on the same step number, stopped part-way", Intervals.workEnded(timed, timed.copy(run = 8L, k = "rest"), at = 60_000, off = 0))
         assertFalse(Intervals.workEnded(null, rest))

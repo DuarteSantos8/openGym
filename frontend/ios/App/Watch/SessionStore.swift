@@ -680,7 +680,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // or the last interval as its time ran out; only within the same workout.)
             if before.workout?.id == next.workout?.id, self.restHaptics,
                CircuitStep.workEnded(was: before.workout?.circuit, now: next.workout?.circuit,
-                                     nowMs: SessionStore.nowMs(), off: self.off) { Haptics.done() }
+                                     nowMs: SessionStore.nowMs(), off: self.off, phoneNow: snap.now) { Haptics.done() }
             // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the
             // phone's own stop when its clock starts (it would log a set of another exercise later).
             if before.workout?.circuit == nil, next.workout?.circuit != nil,

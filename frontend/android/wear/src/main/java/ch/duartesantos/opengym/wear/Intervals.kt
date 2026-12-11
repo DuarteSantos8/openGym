@@ -58,14 +58,16 @@ object Intervals {
      * its rest, or straight to the next work), an EMOM minute finished early turned to rest on the
      * same step, or the clock ended with it as its time ran out (the last interval). Not a stop
      * part-way, another workout's clock, or the same step again. `at` and `off`: this watch's now
-     * and its clock minus the phone's.
+     * and its clock minus the phone's; `phoneNow`: the snapshot's own time (the phone's clock),
+     * which says when the clock ended there, so a stop that arrives late does not pass for a time up.
      */
-    fun workEnded(was: CircuitStep?, now: CircuitStep?, at: Long = 0, off: Long = 0): Boolean {
+    fun workEnded(was: CircuitStep?, now: CircuitStep?, at: Long = 0, off: Long = 0, phoneNow: Double? = null): Boolean {
         if (was?.k != "work") return false
         if (now != null && (was.run == null || now.run == null || was.run == now.run)) {
             return if (now.s == was.s) now.k == "rest" else now.s > was.s
         }
         if (was.paused == true) return false
+        if (phoneNow != null && phoneNow > 0) return was.endsAt?.let { phoneNow >= it - 1_500 } ?: false
         val end = endsAt(was, off) ?: return false
         return at >= end - 1_500
     }

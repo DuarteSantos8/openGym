@@ -100,6 +100,8 @@ final class CircuitStepTests: XCTestCase {
         XCTAssertFalse(CircuitStep.workEnded(was: work, now: work, nowMs: 0, off: 0), "the same step again")
         XCTAssertTrue(CircuitStep.workEnded(was: work, now: nil, nowMs: 100_200, off: 0), "the last interval, its time up")
         XCTAssertFalse(CircuitStep.workEnded(was: work, now: nil, nowMs: 60_000, off: 0), "stopped part-way")
+        XCTAssertFalse(CircuitStep.workEnded(was: work, now: nil, nowMs: 100_200, off: 0, phoneNow: 60_000), "stopped part-way, said late")
+        XCTAssertTrue(CircuitStep.workEnded(was: work, now: nil, nowMs: 130_000, off: 0, phoneNow: 100_100), "its time up, said late")
         XCTAssertFalse(CircuitStep.workEnded(was: CircuitStep(s: 2, k: "rest", i: 1, r: 2), now: work, nowMs: 0, off: 0))
         let json = #"{"s":1,"k":"work","mode":"amrap","i":0,"r":1,"reps":12}"#
         XCTAssertEqual(try JSONDecoder().decode(CircuitStep.self, from: Data(json.utf8)).reps, 12)

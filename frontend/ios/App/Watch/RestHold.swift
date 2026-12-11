@@ -135,13 +135,6 @@ struct RestView: View {
         }
     }
 
-    /// A reps station's target: the phone's player's (`step.reps`), else the set's (an older phone).
-    private var shownReps: Double? {
-        if let r = step.reps { return r }
-        guard let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si) else { return nil }
-        return e.sets[si].r
-    }
-
     /// The time left, counting down; standing still while the phone has the rest paused.
     @ViewBuilder private var countdown: some View {
         if let paused = store.restPausedAt {
