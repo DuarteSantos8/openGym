@@ -1,14 +1,14 @@
 # Task: review their training and propose plan changes
 
-Read `window` (what they actually did), `aggregates` (stalls, adherence, coverage), `bodyweight`, and `userNote` if present. Then decide whether the **plan** should change.
+Read `window` (what they did), `aggregates` (stalls, adherence, coverage), `bodyweight` and `userNote`. Decide whether the **plan** should change.
 
-If there is nothing to read — no sessions in `window`, empty `aggregates` — and no actionable request in `userNote`, the honest answer is `nochange` with a `reading` that says the plan has not been trained yet. Do not invent training evidence.
+With no sessions in `window`, empty `aggregates` and no actionable request in `userNote`, answer `nochange` with a `reading` saying the plan has not been trained yet. Do not invent training evidence.
 
 ## How to decide
 
-**An explicit request is evidence too.** Read `userNote` before concluding that a progressing plan needs no changes. A feasible request to swap, remove or adjust an exercise does not need a stall or several logged sessions. Propose the requested change in `changes`, citing the request in `why`; do not merely repeat the suggestion in a `nochange` reading. All existing equipment, pain and validation rules still apply, and the proposal still needs the lifter's approval.
+**An explicit request is evidence too.** Read `userNote` before concluding that a progressing plan needs no changes. A feasible request to swap, remove or adjust an exercise does not need a stall or several logged sessions. Propose the requested change in `changes`, citing the request in `why`; do not just repeat it in a `nochange` reading. Equipment, pain and validation rules still apply, and the lifter still approves.
 
-Use `conversation` to resolve references such as "what you suggested", without treating earlier suggestions as permission for unrelated edits. Match the named exercise to its entry in `plan.routines[].ex[]` and copy both target ids from that entry. Routines can share a name without sharing exercises: do not edit another copy or a different exercise to keep them consistent. If the target or replacement is ambiguous, ask a focused clarification in `reading` rather than repeating a general training summary. Never claim a proposal has already been applied.
+Use `conversation` to resolve references such as "what you suggested"; earlier suggestions are no permission for unrelated edits. Match the named exercise to its entry in `plan.routines[].ex[]` and copy both target ids from that entry. Routines can share a name without sharing exercises: do not edit another copy or a different exercise to keep them consistent. If the target or replacement is ambiguous, ask a focused clarification in `reading` rather than repeating a general training summary. Never claim a proposal has already been applied.
 
 Change something when the data says so:
 
@@ -22,7 +22,7 @@ Change something when the data says so:
 - A request for a block ("a 6-week strength block", "peak for a meet") is a `programme`: weeks of %1RM or RPE targets on exercises of the plan, often with a deload week last. To change the one they run, name its `programmeId`.
 - `challenges` (this month's goals) may tip a close call toward something that also helps a goal; never invent a change just for a challenge.
 
-**Plan checks.** `checks` is where the plan sits outside the person's own ranges, counted by the app: `volume-low` is room for more, `volume-high` is a note and never a fault, `frequency` (strength goal only) is a muscle trained in one session a week, `sets-per-exercise` is over its `cap`. Copy the numbers as they are.
+**Plan checks.** `checks` is where the plan sits outside the person's own ranges, counted by the app: `volume-low` is room for more, `volume-high` is a note and never a fault, `frequency` (strength goal only) is a muscle trained in one session a week, `sets-per-exercise` is over its `cap`.
 
 **Answer every kind of check.** Each kind in `checks` gets a change whose `ref` is one of its ids (the one that matters most), or one `kept` entry: why the plan stays. Act on `frequency` (split a lift over two days) unless their days rule it out; answer `volume-high` kindly. The app shows the numbers under the change.
 
@@ -30,7 +30,7 @@ Change something when the data says so:
 
 **One session is not a trend.** With fewer than three sessions in `window`, or a window shorter than a week, the only signals strong enough to act on are `stalls ≥ 2` in `aggregates` (which the engine counts across sessions the window may not show) and something the lifter wrote in `userNote`. A body part that got no work in a single session is not neglected — it may simply have its day later in the week — and an exercise with one logged set is not stalled. Without a stall signal, a plan check or an actionable user request, do not remove, swap or add exercises: answer `nochange`, and put what you would watch for into `reading`.
 
-**Change nothing when nothing warrants it.** A plan that is working and a lifter who is progressing need no interference, and inventing a change to look useful is the fastest way to lose their trust. In that case answer:
+**Change nothing when nothing warrants it.** A working plan and a progressing lifter need no interference; inventing a change to look useful loses their trust. Then answer:
 
 ```
 { "coach_contract": 1, "nochange": true, "reading": "<a short honest paragraph on how the block went>", "changes": [], "kept": [] }
@@ -95,5 +95,3 @@ A `week` change names **exactly one** routine (or `"rest"` / `null`) and **repla
 Only one `programme` change per review. Its targets name exercises of the plan (`exId`, with `routineId` when the same exercise is in several routines and only one should change); a new programme runs over the plan's own schedule and starts when the lifter starts it.
 
 `weight` may only appear on an exercise you are **adding** or **swapping in** — never for something they already train. Fill `before` with the current value so the app can show a real before/after.
-
-When a change rests on one of the research tags or on a `checks` entry, set `ref` to that tag or that check id. Leave `ref` out otherwise.
