@@ -269,9 +269,15 @@ export function estimateSetRir(set: { w?: unknown; r?: unknown; unit?: unknown }
 // scaled by its RIR weight: logged effort first, estimated RIR second, full credit
 // when intensity is unknowable (rings, load-less imports). Anchors come
 // from the 90-day window ending at this session, never from its future.
+function sideFallbackRir(set: SetRow | null | undefined): number | null {
+  if (!isSideSet(set)) return null
+  if (rirOf(set.sides!.L) != null || rirOf(set.sides!.R) != null) return null
+  return rirOf(set)
+}
+
 function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefined, opts: FatigueOpts = {}): MuscleWeights {
   const sums = emptyMuscleMap(0)
-  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true) => {
+  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true, share = 1) => {
     if (requireDone && row?.done !== true) return
     const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
     const count = resolved?.source !== 'logged' && isWarmupRow(set)
@@ -283,18 +289,28 @@ function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefin
       ? Math.max(0, minutes) / CARDIO_MINUTES_PER_SET
       : 1
     for (const [slug, weight] of Object.entries(weights)) {
-      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug]! += count * durationScale * weight
+      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug]! += share * count * durationScale * weight
     }
   }
   for (const entry of workout?.entries || []) {
     const ex = exerciseFor(entry)
     const weights = musclesOf(ex)
     for (const set of entry.sets || []) {
-      score(set, set, entry, weights)
-      // Drop-set drops carry their own load against the same anchor - extra work at
-      // a discount, never double-counted. Drops carry no done flag of their own;
-      // performed as part of a done set, they count unconditionally.
-      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
+      if (isSideSet(set)) {
+        const fallback = sideFallbackRir(set)
+        for (const side of [set.sides!.L, set.sides!.R]) {
+          if (side?.done !== true) continue
+          const row = fallback != null && rirOf(side) == null ? { ...side, rir: fallback } : side
+          score(row as SetRow, set, entry, weights, false, 0.5)
+          for (const drop of dropsOf(side)) score(drop as SetRow, set, entry, weights, false, 0.5)
+        }
+      } else {
+        score(set, set, entry, weights)
+        // Drop-set drops carry their own load against the same anchor - extra work at
+        // a discount, never double-counted. Drops carry no done flag of their own;
+        // performed as part of a done set, they count unconditionally.
+        if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
+      }
     }
   }
   for (const slug of MUSCLES) sums[slug] = Math.min(sums[slug]!, FATIGUE_MAX_SETS_PER_SESSION)
@@ -318,11 +334,13 @@ function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefin
 function sessionBests(workout: Workout, opts: FatigueOpts = {}): Map<string, number> {
   const best = new Map<string, number>()
   const consider = (ex: Exercise | Entry | null | undefined, set: SetRow, entry: Entry, exId: string) => {
-    if (set?.done !== true) return
-    const sides = isSideSet(set) ? [set.sides.L, set.sides.R].filter(s => s?.done === true) : [set]
+    const sides = isSideSet(set)
+      ? [set.sides!.L, set.sides!.R].filter(s => s?.done === true)
+      : (set?.done === true ? [set] : [])
+    const fallback = sideFallbackRir(set)
     for (const side of sides) {
       const reps = numeric(side?.r)
-      const logged = rirOf(side) ?? rirOf(set)
+      const logged = rirOf(side) ?? fallback
       const effective = reps != null && logged != null ? reps + logged : reps
       const est = estimate1RM(loadKgFor(ex, entry, set, workout, opts, side), effective)
       if (est !== null && (!best.has(exId) || est > best.get(exId)!)) best.set(exId, est)
@@ -377,6 +395,15 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
  * precedence fatigue scoring uses, so stats and the map never disagree about a set.
  */
 export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null | undefined, entry: Entry | null | undefined, workout: Workout | null | undefined, anchors: Map<string, number> | null | undefined, opts: FatigueOpts = {}): SetRir | null {
+  if (isSideSet(row)) {
+    const fallback = sideFallbackRir(row)
+    const results = [row.sides!.L, row.sides!.R]
+      .filter(s => s?.done === true)
+      .map(side => resolveSetRir(fallback != null && rirOf(side) == null ? { ...side, rir: fallback } : side, set || row, entry, workout, anchors, opts))
+      .filter(Boolean)
+    if (!results.length) return null
+    return results.reduce((hardest, cur) => (cur!.rir < hardest!.rir ? cur : hardest))
+  }
   const logged = rirOf(row)
   if (logged != null) return { rir: logged, source: 'logged' }
   const anchor = anchors?.get(entry?.id!)
