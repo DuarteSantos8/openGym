@@ -51,11 +51,12 @@ workers_dev = true
 # see README.md "Preview API options"). The Worker answers 503 on
 # proxied paths while this is a placeholder; it never falls back to
 # production.
-PREVIEW_API_ORIGIN = "https://REPLACE-WITH-PREVIEW-API-ORIGIN.invalid"
-PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-PREVIEW-MCP-ORIGIN.invalid"
+PREVIEW_API_ORIGIN = "https://ironvane-api.onrender.com"
+PREVIEW_MCP_ORIGIN = "https://ironvane-mcp.onrender.com"
 # This Worker's public origin, for QA assertions (discovery documents
-# must name it as issuer). Fill in after the first deploy.
-PUBLIC_ORIGIN = "https://REPLACE-WITH-PREVIEW-HOST.invalid"
+# must name it as issuer). Production domain attached 2026-12-11 after
+# Soren deleted the Vercel deployment and approved the Cloudflare move.
+PUBLIC_ORIGIN = "https://ironvane.sorensadr.com"
 
 # Secrets (set with `wrangler secret put --env preview <NAME>`):
 #   TRUST_PROXY_SECRET — ONLY if the reviewed-proxy pattern is adopted
