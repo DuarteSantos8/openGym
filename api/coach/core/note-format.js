@@ -7,6 +7,8 @@ const WS = /\s/;
 const WORD = /[\p{L}\p{N}]/u;
 const TYPES = { '**': 'b', '~~': 's', '*': 'i', _: 'i' };
 
+// control characters and lone surrogates: new URL would strip them, so the raw address must never carry them
+const BAD = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const SCHEME = /^https?:\/\//i;
 
 // A link atom starting at `i`: explicit [text](url) or a bare address. Returns { end, node } or null.
@@ -40,7 +42,7 @@ function linkAt(s, i, m) {
     url = s.slice(i, e);
     end = e;
   }
-  if (!SCHEME.test(url)) return null;
+  if (!SCHEME.test(url) || BAD.test(url)) return null;
   const href = url.replace(SCHEME, m => m.toLowerCase());
   try { new URL(href); } catch { return null; }
   return { end, href, text };

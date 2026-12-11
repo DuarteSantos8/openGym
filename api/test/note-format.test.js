@@ -99,6 +99,16 @@ test('parseNote: a ( right after ] starts no bare address; closing markers after
   deepEqual(parseNote('**https://x.y**'), L(n('b', a('https://x.y', 'https://x.y'))));
 });
 
+test('parseNote: an address with a control character or lone surrogate is refused', () => {
+  for (const s of ['[x](https://x.y\u0000)', 'https://x.y\u0000', 'https://x.y/\u0001', 'https://x.y/\u007f', 'https://x.y/\ud800', '[x](https://x.y/\udc00)'])
+    deepEqual(parseNote(s), [{ type: 'line', children: [s] }], JSON.stringify(s));
+  ok(parseNote('https://x.y/\ud83d\ude00')[0].children[0].type === 'a'); // a valid pair is fine
+});
+
+test('parseNote: a link inside link text stays out', () => {
+  deepEqual(parseNote('[**[a](https://q.r)**](https://z.w)'), [{ type: 'line', children: [{ type: 'a', href: 'https://q.r', children: ['**[a'] }, '**](https://z.w)'] }]);
+});
+
 test('plainNote: links', () => {
   equal(plainNote('see [form video](https://youtu.be/xk3Qz), then https://x.y/a.'), 'see form video (https://youtu.be/xk3Qz), then https://x.y/a.');
   equal(plainNote('[https://x.y](https://x.y)'), 'https://x.y');
