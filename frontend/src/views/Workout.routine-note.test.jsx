@@ -15,12 +15,12 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, container
 const entry = (id, rid) => ({ id, rid, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: false }] })
-function mount({ entries, routines, editing = false, view = 'list', patch = {} }) {
+function mount({ entries, routines, editing = false, view = 'list', patch = {}, note }) {
   const S = clone(DEF)
   Object.assign(S, patch)
   S.weighIn = false
   S.routines = routines
-  S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: routines.map(r => r.id), name: 'Push', bw: null, cur: 0, workoutView: view,
+  S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: routines.map(r => r.id), name: 'Push', bw: null, cur: 0, workoutView: view, note,
     ...(editing ? { editingWorkoutId: 'w1' } : {}), entries }
   useStore.setState({ S, user: null })
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
@@ -85,6 +85,13 @@ describe('notes show their formatting in the workout', () => {
     expect(out).toContain('Elbows <strong class="note-b">in</strong>')
     expect(out).toContain('Slow <em>down</em><ul class="note-ul"><li>brace</li></ul>')
     expect(out.some(h => h.includes('Grip <strong class="note-b">narrow</strong>'))).toBe(true)
+  })
+
+  it('the session note on the end card is one clamped child', () => {
+    mount({ routines: [none], entries: [entry('0025')], note: 'Felt **great** today' })
+    const el = container.querySelector('.wk-end-note')
+    expect(el.querySelector('strong').textContent).toBe('great')
+    expect(el.childNodes.length).toBe(1)
   })
 
   it('a short list note that fits is shown as a list', () => {

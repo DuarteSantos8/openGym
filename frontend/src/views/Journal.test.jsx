@@ -40,12 +40,6 @@ describe('Journal', () => {
     expect(rows()).toEqual(['Knees happy', 'After the holidays', 'Slept badly', 'shoulder pinch'])
     expect(container.querySelectorAll('.jn-group')).toHaveLength(2)
   })
-  it('a formatted note keeps the clamped list row to one child', () => {
-    mount({ workouts: [{ id: 'a', d: '2026-10-01', start: 1, name: 'Push', note: 'Slept **badly** again', entries: [] }], measurements: [] })
-    const el = container.querySelector('.jn-row .jn-text')
-    expect(el.querySelector('strong').textContent).toBe('badly')
-    expect(el.childNodes.length).toBe(1)
-  })
   it('a kind chip narrows the feed, a folder applies its saved filter', () => {
     mount()
     act(() => chip('Set notes').click())
