@@ -91,6 +91,20 @@ export const queueOf = S => {
   return { ...q, ids, startsOn }
 }
 
+/**
+ * The routines of the loop this app runs (`S.rotation`, lib/rotation.js), as a Set; empty for a
+ * fixed week and for a planner's queue. The loop says when they are trained, so a weekday they were
+ * planned on before is no day of theirs (#1913). The whole sequence, not `S.queue.ids`: a loop with
+ * rest days runs one segment at a time, and rests with none running. Routines outside the loop keep
+ * their weekdays beside it. Mirrored in api/queue.js.
+ */
+export function loopIds(S) {
+  const r = S?.rotation
+  if (!r?.id || !Array.isArray(r.sequence)) return new Set()
+  const q = queueOf(S)
+  return new Set((q ? q.rotationId === r.id : S.scheduleMode === 'rotation') ? r.sequence.filter(id => id !== 'rest') : [])
+}
+
 // The DONE RULE for one workout and one session, as of `today` — `isDone` asks it across the log.
 const countsFor = (S, q, w, id, today) => routineIdsOf(w).includes(id)
   && ((q.since > 0 && (w.start ?? 0) >= q.since)
@@ -203,7 +217,7 @@ export function queueView(S, today) {
  * is the calendar week's finished workouts over the weekdays that hold a plan of routines that
  * still exist (a combined day is one day, one workout). With an active queue the coach week is the
  * unit, and your own training counts beside it: `planned` is the queue's sessions plus the
- * weekdays you plan yourself (a weekday whose routines the queue already covers adds nothing),
+ * weekdays you plan yourself (a weekday whose routines the queue or the loop already covers adds nothing),
  * and `done` is the queue's finished sessions plus this calendar week's workouts on top of them
  * — your own days, freestyle sessions, a redo of a session already done, a queue-routine workout
  * from before the apply. A merged 'US W1 D2 + Core' session counts for both sides: the queue's
@@ -222,7 +236,8 @@ export function weekTally(S, today) {
   // the queue" is tested against the raw ids: a queue routine deleted mid-week is gone from
   // `q.ids`, but a weekday pointer to it is still not a day you planned yourself.
   const unqueued = id => !(q && S.queue.ids.includes(id))
-  const ownIds = ids => [].concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
+  const loop = loopIds(S)
+  const ownIds = ids => [].concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id) && !loop.has(id))
   const ownDays = Object.values(S.week || {}).filter(ids => ownIds(ids).length).length
   if (!q) return { done: thisWeek.length, planned: ownDays }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts

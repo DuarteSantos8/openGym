@@ -1462,6 +1462,21 @@ describe('effectiveRoutineIds — coach queue', () => {
     expect(effectiveRoutineIds(S({ week: { 3: 'd1' } }), TODAY, TODAY)).toEqual(['d1'])
   })
 
+  it('a rotation: the old weekday plan of its routines is on no day, running or resting (#1913)', () => {
+    const s = S({
+      week: { 1: ['d2'], 3: ['d2', 'own'] }, scheduleMode: 'rotation',
+      rotation: { id: 'x', sequence: ['d1', 'rest', 'd2', 'rest'], label: '', at: 0 },
+      queue: { ids: ['d1'], since: SINCE, startsOn: TODAY, label: '', rotationId: 'x' },
+    })
+    expect(effectiveRoutineIds(s, TODAY, TODAY)).toEqual(['d1', 'own'])
+    expect(effectiveRoutineIds(s, '2026-09-14', TODAY)).toEqual([])
+    // the day off before the next segment
+    const resting = { ...s, queue: { ...s.queue, startsOn: '2026-09-10' } }
+    expect(effectiveRoutineIds(resting, TODAY, TODAY)).toEqual(['own'])
+    // a planner's week keeps the rule it had
+    expect(effectiveRoutineIds({ ...resting, queue: { ...resting.queue, rotationId: undefined } }, TODAY, TODAY)).toEqual(['d2', 'own'])
+  })
+
   it('without a queue the weekday plan answers as before', () => {
     expect(effectiveRoutineIds(S({ queue: null, week: { 3: ['own'] } }), TODAY, TODAY)).toEqual(['own'])
   })

@@ -85,6 +85,24 @@ function stateQueue(S) {
   derived.set(q, entry);
   return entry;
 }
+// The routines of the loop the app runs (the frontend's loopIds), as a Set; empty for a fixed week
+// and for a planner's queue. The loop says when they are trained, so a weekday they were planned on
+// before is no day of theirs (#1913). The whole sequence, not `S.queue.ids`: a loop with rest days
+// runs one segment at a time, and rests with none running. Routines outside the loop keep their
+// weekdays beside it. The Set is kept per rotation, as stateQueue keeps the queue's.
+const NO_LOOP = new Set();
+const loops = new WeakMap();
+export function loopIds(S) {
+  const r = S?.rotation;
+  if (!r?.id || !Array.isArray(r.sequence)) return NO_LOOP;
+  if (!(queueOf(S) ? S.queue.rotationId === r.id : S.scheduleMode === 'rotation')) return NO_LOOP;
+  const hit = loops.get(r);
+  if (hit && hit.sequence === r.sequence && hit.count === r.sequence.length) return hit.ids;
+  const ids = new Set(r.sequence);
+  ids.delete('rest');
+  loops.set(r, { sequence: r.sequence, count: r.sequence.length, ids });
+  return ids;
+}
 // The sessions of `q` that count as done under the DONE RULE as of `today`, in one pass over the
 // workouts. A session's name is that of the first routine with its id, as the rule reads it. The
 // pass stops once every session is done.
@@ -195,7 +213,8 @@ export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?
   const known = sq ? sq.known : new Set((S.routines || []).map(r => r?.id));
   // A live queue has its known ids in `want`, and only known ids are looked up in it.
   const queued = live ? sq.queue.want : null;
-  return list.find(id => known.has(id) && !(live && queued.has(id))) || null;
+  const loop = loopIds(S);
+  return list.find(id => known.has(id) && !loop.has(id) && !(live && queued.has(id))) || null;
 }
 
 // Is `iso` a day the queue speaks for, with sessions still to do? (`today === iso` here, so
