@@ -24,6 +24,13 @@ describe('the routine note (#1742)', () => {
     expect(sessionRoutineNotes(S, A)).toEqual([{ id: 'c', name: 'Arms', note: 'Arms note' }, { id: 'a', name: 'Push', note: 'Push note' }])
     expect(sessionRoutineNotes(S, { entries: [{ id: '1' }] })).toEqual([])
   })
+  it('a session also keeps the note of the routines it was started from, after the ones its exercises came from', () => {
+    const S = { routines: [{ id: 'a', name: 'Push', ex: [], note: 'Push note' }, { id: 'c', name: 'Arms', ex: [], note: 'Arms note' }] }
+    expect(sessionRoutineNotes(S, { routineIds: ['a'], entries: [] }).map(x => x.id)).toEqual(['a'])
+    expect(sessionRoutineNotes(S, { routineId: 'a', entries: [{ id: '1' }] }).map(x => x.id)).toEqual(['a'])
+    expect(sessionRoutineNotes(S, { routineIds: ['a', 'c'], entries: [{ id: '1', rid: 'c' }] }).map(x => x.id)).toEqual(['c', 'a'])
+    expect(sessionRoutineNotes(S, { entries: [] })).toEqual([])
+  })
   it('a duplicated routine takes its note along', () => {
     expect(copyRoutine({ id: 'r', name: 'Push', ex: [], note: 'Strict rests' }).note).toBe('Strict rests')
   })

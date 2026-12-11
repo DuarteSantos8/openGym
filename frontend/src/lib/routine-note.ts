@@ -31,21 +31,26 @@ export function setRoutineNote(r: Routine, v: unknown): void {
 
 export interface SessionRoutineNote { id: string, name: string, note: string }
 
+type Active = (Pick<Workout, 'entries'> & { routineIds?: string[] | string | null, routineId?: string | null }) | null | undefined
+
 /**
- * The notes of the routines whose exercises a workout holds (each entry's `rid`), in the order
- * they first come up: a combined session shows each, an exercise added on top inherits its
- * block's routine, and a freestyle session has none.
+ * The routines a session draws on: the ones its exercises came from (each entry's `rid`, in the
+ * order they first come up), then the ones it was started from (`routineIds`, or the older
+ * `routineId`), so the note stays with the session when its exercises were swapped or taken out.
  */
-export function sessionRoutineNotes(S: Pick<State, 'routines'> | null | undefined, workout: Pick<Workout, 'entries'> | null | undefined): SessionRoutineNote[] {
+export function sessionRoutineIds(active: Active): string[] {
+  const started = active?.routineIds ?? active?.routineId ?? []
+  const ids = [...(active?.entries || []).map(e => e?.rid), ...(Array.isArray(started) ? started : [started])]
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string' && !!id))]
+}
+
+/** The notes of the routines a session holds, in that order; a freestyle session or a routine without a note has none. */
+export function sessionRoutineNotes(S: Pick<State, 'routines'> | null | undefined, active: Active): SessionRoutineNote[] {
   const out: SessionRoutineNote[] = []
-  const seen = new Set<string>()
-  for (const e of workout?.entries || []) {
-    const rid = typeof e?.rid === 'string' ? e.rid : null
-    if (!rid || seen.has(rid)) continue
-    seen.add(rid)
-    const r = (S?.routines || []).find(x => x.id === rid)
+  for (const id of sessionRoutineIds(active)) {
+    const r = (S?.routines || []).find(x => x.id === id)
     const note = routineNoteOf(r)
-    if (r && note) out.push({ id: rid, name: r.name, note })
+    if (r && note) out.push({ id, name: r.name, note })
   }
   return out
 }
