@@ -91,6 +91,14 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
   follows only a *new* rest end from the phone, so a snapshot with the same end can't undo a ±15
   or a Skip pressed on the watch (`RestMath.follows`).
 
+- **The phone's interval clock** (HIIT intervals, EMOM, AMRAP, a circuit; docs/WATCH_SYNC.md "A
+  circuit's clock"), as on the Apple Watch (`Intervals.kt`, `ui/IntervalScreens.kt`). While it runs
+  the set page is its interval screen: Get ready (orange), Work (the accent) or Rest (blue), the time
+  left with a bar, the clock's pause, Skip (and Done for an open station) as `circuit` events, the
+  round and what comes next; a work's end buzzes. Before it runs, an exercise of one of its groups
+  shows the phone's "Ready when you are" instead of the set (never a hold here, by itself either):
+  Start the clock sends `circuitStart`; no clock after a few seconds or the phone away, "Waiting for
+  the phone…" and, in the accent, "Open openGym on your phone", for five minutes.
 - **The exercise's animation**: on the set page, beside the name, as on the Apple Watch (28 dp).
   The phone sends its own 180 px animated WebP with the still, in builds that ship them that way
   (the store builds and the standard APK). The Plus and HD APKs, whose built-in animations are

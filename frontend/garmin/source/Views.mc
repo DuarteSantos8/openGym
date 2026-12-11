@@ -457,7 +457,8 @@ class SessionView extends WatchUi.View {
     }
 
     //! What the screen shows now: :over, :met, or on the set page :wait, :ask, :fix, :hcd, :hold,
-    //! :rest, :end, :card (nothing to log here) or :set.
+    //! :int (the phone's interval clock), :rest, :end, :clk (that clock's ready page), :card
+    //! (nothing to log here) or :set.
     function mode() {
         if (G.page == :over || G.page == :met) {
             return G.page;
@@ -479,12 +480,19 @@ class SessionView extends WatchUi.View {
         if (G.hold != null) {
             return :hold;
         }
+        if (Core.circuitOf(s) != null) {
+            return :int;
+        }
         var left = Rest.left();
         if (left != null && left > 0) {
             return :rest;
         }
         if (c == null) {
             return :end;
+        }
+        // An exercise of the phone's interval clock, not running yet: its ready page, never a hold here.
+        if (Core.clockOf(s) != null) {
+            return :clk;
         }
         return (c[1] == null || Core.isCardio(c[2])) ? :card : :set;
     }
@@ -521,6 +529,10 @@ class SessionView extends WatchUi.View {
             Ui.countdown(dc, G.hcd, Ui.t(Rez.Strings.start_hold));
         } else if (m == :hold) {
             hold(dc);
+        } else if (m == :int) {
+            interval(dc);
+        } else if (m == :clk) {
+            ready(dc);
         } else if (m == :rest) {
             rest(dc);
         } else if (m == :end) {
@@ -597,6 +609,10 @@ class SessionView extends WatchUi.View {
             Ui.countdown(dc, G.hcd, Ui.t(Rez.Strings.start_hold));
         } else if (m == :hold) {
             hold(dc);
+        } else if (m == :int) {
+            interval(dc);
+        } else if (m == :clk) {
+            ready(dc);
         } else if (m == :rest) {
             rest(dc);
         } else if (m == :end) {
@@ -968,14 +984,8 @@ class SessionView extends WatchUi.View {
         if (Rest.total == null || left > Rest.total) {
             Rest.total = left > 0 ? left : 1;
         }
-        var xt = Graphics.FONT_XTINY;
-        var xh = dc.getFontHeight(xt);
-        var gap = (dc.getHeight() * 0.015).toNumber() + 1;
-        var ph = Ui.pillH(dc);
-        var b = Ui.band(dc);
         var top = topY(dc);
-        var bottom = bottomY(dc);
-        var y0 = Ui.ring(dc, left.toFloat() / Rest.total, Ui.accent(), top + xh + 2);
+        var y0 = Ui.ring(dc, left.toFloat() / Rest.total, Ui.accent(), top + dc.getFontHeight(Graphics.FONT_XTINY) + 2);
         Ui.topLine(dc, top);
 
         // The lines, most wanted first: "Paused" (when it is), the next set, its numbers; else
@@ -1016,19 +1026,32 @@ class SessionView extends WatchUi.View {
             ls.add(Ui.t(Rez.Strings.rest));
             cs.add(Ui.quiet());
         }
+        clockPage(dc, y0, ls, cs, Ui.clock(left), Ui.t(Rez.Strings.skip));
+    }
+
+    //! The Crossover's timed pages (the rest, the phone's interval clock) under their bar and the
+    //! top line: as many of the lines as fit above the hands, the time big and the button below
+    //! them.
+    (:hands)
+    function clockPage(dc, y0, ls, cs, big, label) {
+        var xh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var gap = (dc.getHeight() * 0.015).toNumber() + 1;
+        var ph = Ui.pillH(dc);
+        var b = Ui.band(dc);
+        var bottom = bottomY(dc);
         var n = (b[0] - y0) / xh;
         if (n > ls.size()) {
             n = ls.size();
         }
         // (3 px more between the hub and the big digits)
-        var nf = Ui.numFit(dc, bottom - b[1] - 4 - gap - ph, ["0:00", Ui.clock(left)], Ui.widthAt(dc, b[1] + xh));
+        var nf = Ui.numFit(dc, bottom - b[1] - 4 - gap - ph, ["0:00", big], Ui.widthAt(dc, b[1] + xh));
         var nh = Ui.hOf(dc, nf);
         var at = Ui.halves(dc, y0, xh * n, bottom, 3 + nh + gap + ph);
         for (var i = 0; i < n; i += 1) {
-            Ui.line(dc, at[0] + xh * i + xh / 2, xt, ls[i], cs[i]);
+            Ui.line(dc, at[0] + xh * i + xh / 2, Graphics.FONT_XTINY, ls[i], cs[i]);
         }
-        Ui.num(dc, at[1] + 3 + nh / 2, nf, Ui.clock(left), Graphics.COLOR_WHITE);
-        doneBox = Ui.pill(dc, at[1] + 3 + nh + gap + ph / 2, Ui.t(Rez.Strings.skip), false);
+        Ui.num(dc, at[1] + 3 + nh / 2, nf, big, Graphics.COLOR_WHITE);
+        doneBox = Ui.pill(dc, at[1] + 3 + nh + gap + ph / 2, label, false);
     }
 
     (:nohands)
@@ -1180,6 +1203,163 @@ class SessionView extends WatchUi.View {
     }
     (:notouch)
     function touchRow(dc, y, btnH) {
+    }
+
+    /* ---------- the phone's interval clock ---------- */
+
+    //! What the interval screen says (Core.circuitOf's step): [the word, its colour, the time left,
+    //! the exercise, its round, the button, how full the ring is, the ring's colour]. Work in the
+    //! accent's colour, a rest teal, get ready orange; paused on the phone "Paused" in grey, the
+    //! time held. A station without a clock shows no time: Done ends it.
+    function ivSays(s, c) {
+        var k = c["k"];
+        var work = Core.same(k, "work");
+        var rest = Core.same(k, "rest");
+        var paused = Core.isTrue(c["paused"]);
+        var left = Core.circuitLeft(s, c);
+        var e = Core.entryOfI(s, Core.toI(c["i"], -1));
+        var n = Core.toI(c["n"], 0);
+        var r = Core.toI(c["r"], 1);
+        var round = n > 0 ? Lang.format(Ui.t(Rez.Strings.round_of), [r, n]) : Lang.format(Ui.t(Rez.Strings.round_n), [r]);
+        // get ready and a rest: how long the work after them lasts
+        var sec = Core.toI(c["sec"], 0);
+        if (!work && sec > 0) {
+            round = round + " · " + Ui.clock(sec);
+        }
+        var total = Core.toF(c["total"]);
+        var col = paused ? Ui.quiet() : (work ? Ui.accent() : (rest ? Ui.teal() : Ui.warm()));
+        return [
+            Ui.t(paused ? Rez.Strings.paused : (work ? Rez.Strings.work : (rest ? Rez.Strings.rest : Rez.Strings.get_ready))),
+            col,
+            left == null ? "" : Ui.clock(left),
+            e == null ? "" : Core.strOf(e["name"]),
+            round,
+            Ui.t(left == null ? Rez.Strings.done : Rez.Strings.skip),
+            left == null || total == null || total <= 0 || left > total ? 1.0 : left / total,
+            col,
+        ];
+    }
+
+    //! The Instinct Crossover: the bar, the word and the round above the hands (the exercise too
+    //! where a third line fits); the time left and Skip below them.
+    (:hands)
+    function interval(dc) {
+        var iv = ivSays(G.state, Core.circuitOf(G.state));
+        var top = topY(dc);
+        var y0 = Ui.ring(dc, iv[6], iv[7], top + dc.getFontHeight(Graphics.FONT_XTINY) + 2);
+        Ui.topLine(dc, top);
+        clockPage(dc, y0, [iv[0], iv[4], iv[3]], [iv[1], Graphics.COLOR_WHITE, Ui.quiet()], iv[2], iv[5]);
+    }
+
+    //! The word, the time left big with the ring (or bar) draining, the exercise and its round, and
+    //! Skip (Done for a station without a clock), on START or a tap.
+    (:nohands)
+    function interval(dc) {
+        var iv = ivSays(G.state, Core.circuitOf(G.state));
+        var h = dc.getHeight();
+        var xh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var gap = (h * 0.015).toNumber() + 1;
+        var ph = Ui.pillH(dc);
+        var top = topY(dc);
+        var y0 = Ui.ring(dc, iv[6], iv[7], top + xh + 2);
+        var st = top + Ui.status(dc, top, null);
+        if (st > y0) { y0 = st; }
+        var bottom = bottomY(dc) - (Ui.isRound() ? Ui.inset : 0);
+        var lowH = xh * 2 + gap + ph;
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_HOT), bottom - y0 - xh - gap - lowH, ["0:00", iv[2]], Ui.widthAt(dc, h / 2));
+        var nh = Ui.hOf(dc, nf);
+        var y = y0 + (bottom - y0 - xh - nh - gap - lowH) / 2;
+        if (y < y0) { y = y0; }
+        Ui.line(dc, y + xh / 2, Graphics.FONT_XTINY, iv[0], iv[1]);
+        y += xh;
+        Ui.num(dc, y + nh / 2, nf, iv[2], Graphics.COLOR_WHITE);
+        y += nh + gap + xh / 2;
+        Ui.line(dc, y, Graphics.FONT_XTINY, iv[3], Graphics.COLOR_WHITE);
+        Ui.line(dc, y + xh, Graphics.FONT_XTINY, iv[4], Ui.quiet());
+        doneBox = Ui.pill(dc, y + xh * 3 / 2 + gap + ph / 2, iv[5], false);
+        Ui.inset = 0;
+    }
+
+    /* ---------- the phone's interval clock, before it runs ---------- */
+
+    //! The ready page's lines (Core.clockOf's group): [its name in the accent, the exercise, the
+    //! plan, how long the clock runs or null], as the phone's "Ready when you are" says them.
+    function readySays(s, c) {
+        var e = Core.entryAt(s, s["pos"]);
+        var t = c["time"];
+        return [Core.strOf(c["title"]), e == null ? "" : Core.strOf(e["name"]), Core.strOf(c["plan"]), t instanceof Lang.String ? t : null];
+    }
+
+    //! The button, or after a few seconds without the phone's clock what to do about it.
+    function readyButton(dc, y, maxLines) {
+        if (Ivl.waiting()) {
+            Ui.wrap(dc, y, Graphics.FONT_XTINY, Ui.t(Rez.Strings.waiting_phone), Ui.accent(), maxLines);
+            doneBox = null;
+            return;
+        }
+        doneBox = Ui.pill(dc, y, Ui.t(Rez.Strings.start_clock), !Ivl.starting());
+    }
+
+    //! The Instinct Crossover: its name and the exercise above the hands, the plan and Start the
+    //! clock below them (the time on the clock where a line is left there).
+    (:hands)
+    function ready(dc) {
+        var r = readySays(G.state, Core.clockOf(G.state));
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var ph = Ui.pillH(dc);
+        var gap = (dc.getHeight() * 0.015).toNumber() + 1;
+        var b = Ui.band(dc);
+        var top = topY(dc);
+        var bottom = bottomY(dc);
+        var y0 = top + Ui.topLine(dc, top);
+        var n = (b[0] - y0) / xh;
+        if (n > 2) { n = 2; }
+        var low = (r[3] != null && bottom - b[1] >= xh * 2 + gap + ph) ? 2 : 1;
+        var at = Ui.halves(dc, y0, xh * n, bottom, xh * low + gap + ph);
+        Ui.line(dc, at[0] + xh / 2, xt, r[0], Ui.accent());
+        if (n > 1) {
+            Ui.line(dc, at[0] + xh * 3 / 2, xt, r[1], Graphics.COLOR_WHITE);
+        }
+        // Waiting for the phone: what to do about it takes all the room below the hands.
+        if (Ivl.waiting()) {
+            readyButton(dc, (at[1] + bottom) / 2, (bottom - at[1]) / xh);
+            return;
+        }
+        Ui.line(dc, at[1] + xh / 2, xt, r[2], Ui.quiet());
+        if (low > 1) {
+            Ui.line(dc, at[1] + xh * 3 / 2, xt, r[3], Ui.quiet());
+        }
+        readyButton(dc, at[1] + xh * low + gap + ph / 2, 2);
+    }
+
+    //! Its name in the accent, the exercise, the plan, how long the clock runs, and Start the clock
+    //! (START, or a tap), as the phone's "Ready when you are".
+    (:nohands)
+    function ready(dc) {
+        var r = readySays(G.state, Core.clockOf(G.state));
+        var h = dc.getHeight();
+        var xt = Graphics.FONT_XTINY;
+        var xh = dc.getFontHeight(xt);
+        var ph = Ui.pillH(dc);
+        var gap = (h * 0.015).toNumber() + 1;
+        var top = topY(dc);
+        var y = top + Ui.status(dc, top, null) + gap;
+        var sb = Ui.subscreen();
+        var tl = Ui.title(dc, r[1], [Graphics.FONT_SMALL, Graphics.FONT_TINY, xt], y + xh, sb != null ? 1 : 2);
+        var nh = dc.getFontHeight(tl[0]) * tl[1].size();
+        var bottom = bottomY(dc) - ph * 3 / 2;
+        var lines = xh + nh + xh + (r[3] != null ? xh : 0);
+        if (bottom - y > lines) { y += (bottom - y - lines) / 2; }
+        Ui.line(dc, y + xh / 2, xt, r[0], Ui.accent());
+        y += xh;
+        y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
+        Ui.line(dc, y + xh / 2, xt, r[2], Ui.quiet());
+        y += xh;
+        if (r[3] != null) {
+            Ui.line(dc, y + xh / 2, xt, r[3], Ui.quiet());
+        }
+        readyButton(dc, bottomY(dc) - ph * 3 / 2 + ph / 2, 3);
     }
 
     /* ---------- a hold ---------- */
@@ -1439,6 +1619,10 @@ class SessionDelegate extends WatchUi.BehaviorDelegate {
             Actions.holdStart();
         } else if (m == :hold) {
             Actions.holdStop();
+        } else if (m == :int) {
+            Ivl.act();
+        } else if (m == :clk) {
+            Ivl.start();
         } else if (m == :rest) {
             skipRest();
         } else if (m == :ask) {

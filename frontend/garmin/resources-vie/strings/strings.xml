@@ -15,6 +15,7 @@
     <string id="finish_and_save">Hoàn thành và lưu</string>
     <string id="finish_workout">Kết thúc buổi tập</string>
     <string id="finish_workout_q">Hoàn thành buổi tập?</string>
+    <string id="get_ready">Chuẩn bị</string>
     <string id="go">Bắt đầu!</string>
     <string id="heart_rate">Nhịp tim</string>
     <string id="hold">Giữ</string>
@@ -44,6 +45,8 @@
     <string id="rest">Nghỉ</string>
     <string id="rest_day">Không có kế hoạch. Tùy bạn.</string>
     <string id="right">Phải</string>
+    <string id="round_n">Vòng $1$</string>
+    <string id="round_of">Vòng $1$/$2$</string>
     <string id="routines">Lịch tập</string>
     <string id="save">Lưu</string>
     <string id="set_of">Hiệp $1$ / $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ / $2$ hiệp</string>
     <string id="skip">Bỏ qua</string>
     <string id="skip_set">Bỏ qua hiệp</string>
+    <string id="start_clock">Bắt đầu đồng hồ</string>
     <string id="start_hold">Bắt đầu giữ</string>
     <string id="start_on_phone">Bắt đầu trên điện thoại là nó hiện ở đây.</string>
     <string id="start_workout">Bắt đầu buổi tập</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Đang chờ đồng bộ</string>
     <string id="warmup">Khởi động</string>
     <string id="weight">Mức tạ</string>
+    <string id="work">Tập</string>
     <string id="workout">Buổi tập</string>
     <string id="workout_saved">Đã lưu buổi tập</string>
 </strings>

@@ -75,6 +75,23 @@ on some, MIP and black-and-white screens, and as little as 92 KB for the whole a
   when the phone's hold ends first and ticks it, the watch's hold (or its 3-2-1) ends unlogged
   and the watch follows the phone's tick and rest (`Core.holdAt`, `Actions.followTick`, #1403):
   one hold, one rest, one set, the rule the Apple Watch (#1409) and Wear OS (#1427) follow.
+- The phone's interval clock (HIIT intervals, EMOM, AMRAP, a circuit: `active.circuit`,
+  docs/WATCH_SYNC.md "A circuit's clock") takes the set page while it runs: Get ready (orange),
+  Work (the accent) or Rest (teal), the time left
+  big with the ring or bar draining, the exercise and its round under it ("Round 2 of 5"; get ready
+  and a rest add the next work's length), and Skip (Done for a station without a clock) on START or
+  a tap, sent as a `circuit` event for that step (`Ivl.act`). The phone runs the clock and logs
+  each work, the watch nothing; pausing is the phone's (the watch shows "Paused" and holds the
+  time). A work's end gives a long buzz on the watch's own clock, ahead of the snapshot; get ready
+  and a rest end as every rest does here. The exercise is found by its `i` in the window
+  (`Core.entryOfI`). Before the clock runs, an exercise of one of its groups (`active.clocks`,
+  `Core.clockOf`) shows the phone's "Ready when you are" instead of the set: the group's name in the
+  accent, the exercise, the plan ("0:15 on, 1:10 off × 5") and how long the clock runs, and Start the
+  clock (START or a tap) sends `circuitStart`; such an exercise never starts a hold here, by itself
+  either (`Core.autoHold`). No clock after a few seconds (the phone asleep or away): "Waiting for the
+  phone. Open openGym there if it takes a while." in the accent, for five minutes (`Ivl.WAIT`, the
+  phone ignores an older tap too). Both cost about 5 KB of code on every watch, the (:small) ones
+  too (the Instinct Crossover is one); not yet measured in the simulator on the Instinct 2 family.
 - Cardio is logged on the phone (the watch says so and moves on).
 - No exercise media goes to the watch, text and numbers only (and the licence would not allow it).
 - Heart rate: the watch's optical sensor (`Toybox.Sensor` / `Activity.Info.currentHeartRate`)

@@ -187,6 +187,10 @@ class OpenGymApp extends Application.AppBase {
             Rest.followed(r0);
             Actions.followTick();
         }
+        // The clock Start the clock asked for runs (or the workout is gone): no more waiting.
+        if (G.state["w"] == null || Core.circuitOf(G.state) != null) {
+            Ivl.asked = null;
+        }
         // Room in the outbox again (the phone took some): pending ticks it had no room for go in.
         Core.refill(G.state, false);
         G.changed();
@@ -200,6 +204,7 @@ class OpenGymApp extends Application.AppBase {
     function onTick() as Void {
         Workout.sample();
         Rest.tick();
+        Ivl.tick();
         Actions.holdTick();
         Actions.askTick();
         Link.retry();
@@ -665,6 +670,73 @@ module Rest {
             v.add(new Attention.VibeProfile(pattern[i][0], pattern[i][1]));
         }
         Attention.vibrate(v);
+    }
+}
+
+//! The phone's interval clock (a HIIT interval, EMOM, AMRAP or circuit; Core.circuitOf): the phone
+//! runs it and logs each work, the watch shows the step and passes Skip (or Done) on. Before it
+//! runs, the ready page's Start the clock starts it (Core.clockOf).
+//! A work's end buzzes here, on time by the watch's own clock (the snapshot with the rest may come
+//! a second or two later): a long buzz to stop. Get ready and a rest end as every rest ends here.
+module Ivl {
+    //! The step whose end buzzed.
+    var buzzed = -1;
+    //! When Start the clock was pressed here (System.getTimer()), until the clock runs.
+    var asked = null;
+    //! How long the ready page waits for the phone (ms); the phone ignores an older tap too.
+    const WAIT = 300000;
+
+    //! Start the clock on the ready page: a `circuitStart` event for the exercise on screen; the
+    //! interval screen comes with the snapshot once the phone's clock runs.
+    function start() {
+        var w = G.state["w"];
+        if (w == null || Core.clockOf(G.state) == null || G.locked() || starting()) {
+            return;
+        }
+        Link.send({ "id" => Core.newId(), "type" => "circuitStart", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
+            "entryIdx" => Core.entryIdx(G.state, G.state["pos"]) });
+        asked = System.getTimer();
+        G.lock = asked + 1000;
+        Rest.buzz([[50, 100]]);
+        WatchUi.requestUpdate();
+    }
+
+    //! Start the clock was pressed and the phone's clock does not run yet.
+    function starting() {
+        return asked != null && System.getTimer() - asked < WAIT;
+    }
+
+    //! The phone has not started it after a few seconds: the ready page says what to do.
+    function waiting() {
+        return starting() && (System.getTimer() - asked >= 3000 || G.awayAt != null);
+    }
+
+    function tick() {
+        var c = Core.circuitOf(G.state);
+        if (c == null || !Core.same(c["k"], "work") || Core.isTrue(c["paused"])) {
+            return;
+        }
+        var l = Core.circuitLeft(G.state, c);
+        var st = Core.toI(c["s"], -1);
+        if (l != null && l == 0 && st != buzzed) {
+            buzzed = st;
+            Rest.buzz([[100, 700]]);
+        }
+    }
+
+    //! Skip (Done for a station without a clock) pressed here: a `circuit` event naming the step,
+    //! so one for a step the phone has left already does nothing there. The screen waits a second
+    //! under the thumb.
+    function act() {
+        var c = Core.circuitOf(G.state);
+        var w = G.state["w"];
+        if (c == null || G.locked()) {
+            return;
+        }
+        Link.send({ "id" => Core.newId(), "type" => "circuit", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
+            "act" => Core.circuitLeft(G.state, c) == null ? "done" : "skip", "s" => Core.toI(c["s"], -1) });
+        G.lock = System.getTimer() + 1000;
+        WatchUi.requestUpdate();
     }
 }
 

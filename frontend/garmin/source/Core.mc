@@ -218,7 +218,8 @@ module Core {
     // a watch with 92 KB about twice the memory, and a workout logged with the phone away can leave
     // dozens there). hr { avg, max } is kept as [avg, max]. Unpacked again only to be sent.
     // (protocol 2's fields last, so an outbox stored by an older app reads the same)
-    const EV_KEYS = ["id", "type", "at", "wid", "exId", "entryIdx", "setIdx", "w", "r", "sec", "side", "hr", "rir", "rpe", "routineIds", "sid", "restEnd", "endsAt", "off"];
+    // (`act` and `s` last: Skip or Done of the phone's interval clock, Ivl.act)
+    const EV_KEYS = ["id", "type", "at", "wid", "exId", "entryIdx", "setIdx", "w", "r", "sec", "side", "hr", "rir", "rpe", "routineIds", "sid", "restEnd", "endsAt", "off", "act", "s"];
 
     //! The first 9 values by their place; from the 10th on (`sec`, `side`, `hr` ... `off`), those an
     //! event has, each after its place as a negative number (-9 .. -18). A set without most of
@@ -696,6 +697,63 @@ module Core {
         return ev;
     }
 
+    /* ---------- the phone's interval clock ---------- */
+
+    //! The step of the phone's interval clock (a HIIT interval, EMOM, AMRAP or circuit) the watch
+    //! shows instead of the set and the rest: `active.circuit` (lib/watch-sync.js watchCircuit,
+    //! docs/WATCH_SYNC.md "A circuit's clock"), get ready, work or rest. Null when none runs (an
+    //! older phone sends none: the set and the rest as before).
+    function circuitOf(s) {
+        var w = dictOf(s["w"]);
+        var c = w == null ? null : dictOf(w["circuit"]);
+        if (c == null) { return null; }
+        var k = c["k"];
+        return (same(k, "work") || same(k, "rest") || same(k, "prep")) ? c : null;
+    }
+
+    //! The step's seconds left (where it holds while the phone has it paused); null for a station
+    //! without a clock, which ends with Done.
+    function circuitLeft(s, c) {
+        if (isTrue(c["paused"])) { return toI(c["left"], 0); }
+        var end = toMs(c["endsAt"]);
+        if (end == null) { return null; }
+        var ms = end + off(s) - nowMs();
+        return ms <= 0 ? 0 : ((ms + 999) / 1000).toNumber();
+    }
+
+    //! The group of the phone's interval clock (`active.clocks`) the exercise at this place in the
+    //! whole workout is in, or null: such an exercise is the phone's to run, never a hold here.
+    function clockAt(s, i) {
+        var w = dictOf(s["w"]);
+        var cs = w == null ? [] : arrOf(w["clocks"]);
+        for (var k = 0; k < cs.size(); k += 1) {
+            var c = dictOf(cs[k]);
+            var at = c == null ? [] : arrOf(c["at"]);
+            for (var j = 0; j < at.size(); j += 1) {
+                if (toI(at[j], -1) == i) { return c; }
+            }
+        }
+        return null;
+    }
+
+    //! The ready page's group: the exercise on screen is in one, has a set to do, and no clock runs
+    //! (then the interval screen shows). The phone's "Ready when you are" and Start the clock.
+    function clockOf(s) {
+        var pos = s["pos"];
+        if (circuitOf(s) != null || setIndex(s, pos) == null) { return null; }
+        return clockAt(s, entryIdx(s, pos));
+    }
+
+    //! The exercise of the window at this place in the whole workout (its `i`), or null.
+    function entryOfI(s, i) {
+        var es = entries(s);
+        for (var k = 0; k < es.size(); k += 1) {
+            var e = dictOf(es[k]);
+            if (e != null && toI(e["i"], k) == i) { return e; }
+        }
+        return null;
+    }
+
     //! Where the watch goes after a set the phone ticked (the other watches' followTick, #1149):
     //! where its own Done would have gone; null to stay (it is there, or the rest of the workout is
     //! still to come from the phone).
@@ -721,7 +779,9 @@ module Core {
     function autoHold(s, big) {
         var st = dictOf(s["set"]);
         var pos = s["pos"];
-        return big && st != null && isTrue(st["autoHolds"]) && isTimed(entryAt(s, pos)) && setIndex(s, pos) != null;
+        // (not for an exercise of the phone's interval clock: the phone runs and logs it)
+        return big && st != null && isTrue(st["autoHolds"]) && isTimed(entryAt(s, pos)) && setIndex(s, pos) != null
+            && clockAt(s, entryIdx(s, pos)) == null;
     }
 
     //! The set a hold is for, as [its key, its side]: the key is the set's id, else its place

@@ -15,6 +15,7 @@
     <string id="finish_and_save">Завершить и сохранить</string>
     <string id="finish_workout">Завершить тренировку</string>
     <string id="finish_workout_q">Завершить тренировку?</string>
+    <string id="get_ready">Приготовься</string>
     <string id="go">Пошёл!</string>
     <string id="heart_rate">Пульс</string>
     <string id="hold">Удержание</string>
@@ -44,6 +45,8 @@
     <string id="rest">Отдых</string>
     <string id="rest_day">Ничего не запланировано. Решать вам.</string>
     <string id="right">Правая</string>
+    <string id="round_n">Раунд $1$</string>
+    <string id="round_of">Круг $1$ из $2$</string>
     <string id="routines">Программы</string>
     <string id="save">Сохранить</string>
     <string id="set_of">Подход $1$ из $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ из $2$ подходов</string>
     <string id="skip">Пропустить</string>
     <string id="skip_set">Пропустить подход</string>
+    <string id="start_clock">Запустить таймер</string>
     <string id="start_hold">Начать</string>
     <string id="start_on_phone">Начните её на телефоне, и она появится здесь.</string>
     <string id="start_workout">Начать тренировку</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Ожидает синхронизации</string>
     <string id="warmup">Разминка</string>
     <string id="weight">Вес</string>
+    <string id="work">Работа</string>
     <string id="workout">Тренировка</string>
     <string id="workout_saved">Тренировка сохранена</string>
 </strings>
