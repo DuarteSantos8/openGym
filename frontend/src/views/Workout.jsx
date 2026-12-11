@@ -3145,23 +3145,25 @@ function RoutineNoteCard({ name, note }) {
   const body = useRef(null)
   const [long, setLong] = useState(false)
   const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(note)
+  if (seen !== note) { setSeen(note); setLong(false) }
   useLayoutEffect(() => {
     const el = body.current
     if (!el || open) return
     // A flat run can fit three lines where the note has more: lines count too.
     const lines = note.split('\n').filter(l => l.trim()).length > 3
-    const measure = () => setLong(lines || el.scrollHeight > el.clientHeight + 1)
+    const measure = () => setLong(l => l || lines || el.scrollHeight > el.clientHeight + 1) // sticky: a folded note must not flip back
     measure()
     // once more after the first paint: the clamp is not always laid out when the card mounts
     const frame = window.requestAnimationFrame?.(measure)
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     ro?.observe(el)
     return () => { if (frame) window.cancelAnimationFrame(frame); ro?.disconnect() }
-  }, [note, open, long])
+  }, [note, open])
   const inner = <>
     <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{name}</span>
       {long && <Icon name={open ? 'chevronUp' : 'chevronDown'} className="wk-rnote-c" />}</span>
-    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><span><NoteText inline={!open} text={note} /></span></span>
+    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><span><NoteText inline={long && !open} text={note} /></span></span>
   </>
   return long
     ? <button type="button" className="exnote wk-rnote" data-routine-note aria-expanded={open} onClick={() => setOpen(o => !o)}>{inner}</button>

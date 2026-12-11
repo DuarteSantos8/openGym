@@ -38,7 +38,8 @@ describe('the routine note in a workout (#1742)', () => {
   it('shows each routine\'s note once, under its name, for the routines the exercises came from', () => {
     mount({ routines: [push, core, arms], entries: [entry('0025', 'push'), entry('0032', 'core'), entry('0289', 'arms'), entry('0026', 'push')] })
     expect(cards().map(c => c.querySelector('.wk-rnote-n').textContent)).toEqual(['Push', 'Arms'])
-    expect(cards()[0].querySelector('.wk-rnote-b').textContent).toBe('Strict rests. Drop the last set if short.')
+    // a short note is not folded: its line break is kept (a <br>, not a raw newline)
+    expect(cards()[0].querySelector('.wk-rnote-b').innerHTML).toBe('<span>Strict rests.<br>Drop the last set if short.</span>')
     // read only: nothing in it to type into
     expect(cards()[0].querySelector('textarea, input')).toBeNull()
   })
@@ -84,6 +85,12 @@ describe('notes show their formatting in the workout', () => {
     expect(out).toContain('Elbows <strong class="note-b">in</strong>')
     expect(out).toContain('Slow <em>down</em><ul class="note-ul"><li>brace</li></ul>')
     expect(out.some(h => h.includes('Grip <strong class="note-b">narrow</strong>'))).toBe(true)
+  })
+
+  it('a short list note that fits is shown as a list', () => {
+    const l3 = { id: 'l3', name: 'L3', ex: [], note: '- a\n- b\n- c' }
+    mount({ routines: [l3], entries: [entry('0025', 'l3')] })
+    expect(cards()[0].querySelectorAll('.wk-rnote-b ul li')).toHaveLength(3)
   })
 
   it('a routine note is flat while folded and formatted once opened; five short list lines still offer to open', () => {
