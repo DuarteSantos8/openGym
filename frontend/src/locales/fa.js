@@ -1,5 +1,10 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "شروع",
+  "Workout screen": "صفحه تمرین",
+  "Training rules": "قواعد تمرین",
+  "Timed sets": "ست‌های زمان‌بندی‌شده",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",

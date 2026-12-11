@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "शुरुआत",
+  "Workout screen": "वर्कआउट स्क्रीन",
+  "Training rules": "ट्रेनिंग के नियम",
+  "Timed sets": "समय वाले सेट",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} में नया",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 जैसे ट्रेनिंग मैक्स वाले प्रोग्राम: टॉप सेट, बैक-ऑफ़ सेट और फ़ेलियर तक सेट, सब आपके लिए गिना हुआ।",

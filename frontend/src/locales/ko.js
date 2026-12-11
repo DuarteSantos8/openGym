@@ -1,5 +1,10 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "시작",
+  "Workout screen": "운동 화면",
+  "Training rules": "훈련 규칙",
+  "Timed sets": "시간 세트",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 같은 트레이닝 맥스 프로그램: 탑 세트, 백오프 세트, 실패 지점까지 가는 세트까지 알아서 계산해요.",

@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "All’avvio",
+  "Workout screen": "Schermata di allenamento",
+  "Training rules": "Regole di allenamento",
+  "Timed sets": "Serie a tempo",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programmi a training max come il 5/3/1: serie top, serie a scalare e serie a cedimento, tutto calcolato per te.",

@@ -1,4 +1,9 @@
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "開始",
+  "Workout screen": "訓練畫面",
+  "Training rules": "訓練規則",
+  "Timed sets": "計時組",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等以訓練最大重量為基礎的課表：頂組、遞減組和力竭組，全都幫你算好。",

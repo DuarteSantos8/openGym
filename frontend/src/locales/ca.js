@@ -6186,4 +6186,9 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  // Settings pages (#1123)
+  "Starting": "Començar",
+  "Workout screen": "Pantalla d'entrenament",
+  "Training rules": "Regles d'entrenament",
+  "Timed sets": "Sèries amb temps",
 }

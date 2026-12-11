@@ -1,5 +1,10 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Pradžia",
+  "Workout screen": "Treniruotės ekranas",
+  "Training rules": "Treniruočių taisyklės",
+  "Timed sets": "Laiko serijos",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programos pagal treniruočių maksimumą, kaip 5/3/1: pagrindinė serija, atstatymo serijos ir serijos iki nesėkmės, viskas apskaičiuota už tave.",
