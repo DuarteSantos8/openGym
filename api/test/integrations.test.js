@@ -481,3 +481,10 @@ test('deleting a profile takes its connections and its queue with it', () => {
   assert.deepEqual(r.hub.describe('u1').connections, []);
   assert.equal(r.hub._outbox().snapshot().jobs.length, 0);
 });
+
+test('the webhook payload carries the session note as plain text, without markers', () => {
+  const next = { unit: 'kg', workouts: [W('n1', 60000, { note: '**left** side\n- a' })], bodyweight: [] };
+  const [ev] = detectEvents({ workouts: [], bodyweight: [] }, next, { now: NOW });
+  const { workout } = eventData(ev, next);
+  assert.equal(workout.note, 'left side\n- a');
+});
