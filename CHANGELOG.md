@@ -131,6 +131,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A timed hold started by hand books its end with the phone, so a locked phone rings when the plank is done (#1824, iPhone too).
 
 **Fixes: iPhone**
+- An exercise animation that iOS would not start by itself (Low Power Mode) now says "tap to play", and the tap starts it.
 - Lock Screen rest and hold alerts, Live Activity order, the audio session let go after use, the Apple Health weight permission and the watch's picture cache (thanks @cubetes in #1817 and #1790).
 
 **Fixes: Coach**
