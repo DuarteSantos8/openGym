@@ -6157,4 +6157,7 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "已完成的训练、称重和腰围，仅来自这部手机。",
+  "Read waist": "读取腰围",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple 健康里保存的腰围会补上空白的一天。你自己输入的始终优先。",
 }

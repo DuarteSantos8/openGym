@@ -6161,4 +6161,7 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Завершённые тренировки, взвешивания и талия, только с этого телефона.",
+  "Read waist": "Читать талию",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Талия, сохранённая в Apple Здоровье, заполнит пустой день. То, что вы вводите сами, всегда главнее.",
 }

@@ -6157,4 +6157,7 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "완료한 운동, 체중 기록, 허리 둘레, 이 휴대전화에서만.",
+  "Read waist": "허리 읽기",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple 건강에 저장된 허리 둘레가 빈 날을 채웁니다. 직접 입력한 값이 항상 우선합니다.",
 }

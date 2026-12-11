@@ -6160,4 +6160,7 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Befejezett edzések, mérlegelések és a derékméreted, csak erről a telefonról.",
+  "Read waist": "Derék olvasása",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Az Apple Egészségben mentett derékméret kitölti az üres napot. A magad beírta mindig előnyt élvez.",
 }

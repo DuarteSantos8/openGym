@@ -6123,4 +6123,7 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Các buổi tập đã hoàn thành, số đo cân nặng và vòng eo, chỉ từ điện thoại này.",
+  "Read waist": "Đọc vòng eo",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Vòng eo lưu trong Apple Health sẽ điền vào ngày còn trống. Số bạn tự nhập luôn được ưu tiên.",
 };

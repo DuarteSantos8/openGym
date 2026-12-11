@@ -6212,4 +6212,7 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "التمارين المنتهية وقياسات الوزن والخصر، من هذا الهاتف فقط.",
+  "Read waist": "قراءة الخصر",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "الخصر المحفوظ في Apple صحتي يملأ اليوم الفارغ. وما تكتبه بنفسك يفوز دائمًا.",
 }

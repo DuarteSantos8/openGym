@@ -6123,4 +6123,7 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "تمرینات تمام‌شده، وزن‌کشی‌ها و دور کمر شما، فقط از این تلفن.",
+  "Read waist": "خواندن دور کمر",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "دور کمر ذخیره‌شده در Apple Health روز خالی را پر می‌کند. مقداری که خودتان وارد کنید همیشه برنده است.",
 }

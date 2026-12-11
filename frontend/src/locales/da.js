@@ -6097,4 +6097,7 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Færdige træninger, vejninger og din talje, kun fra denne telefon.",
+  "Read waist": "Læs talje",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "En talje gemt i Apple Health udfylder en tom dag. Den, du selv skriver, vinder altid.",
 }

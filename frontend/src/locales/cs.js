@@ -6123,4 +6123,7 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Dokončené tréninky, vážení a pas, jen z tohoto telefonu.",
+  "Read waist": "Číst pas",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Pas uložený v Apple Health vyplní prázdný den. Ten, který zadáš sám, vyhrává vždy.",
 }

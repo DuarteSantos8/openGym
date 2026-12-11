@@ -6236,4 +6236,7 @@ export default {
   "Sets {0} to failure": "সেট {0} ফেইলিউর পর্যন্ত",
   "The formulas say {0}.": "ফর্মুলাগুলো বলছে {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "প্রতিটি সেট সহ একটি লম্বা ছবি। ওয়ার্কআউট যত বড়, ছবি তত লম্বা।",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "শেষ করা ওয়ার্কআউট, ওজন আর কোমরের মাপ, শুধু এই ফোন থেকে।",
+  "Read waist": "কোমর পড়ুন",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Health-এ সেভ করা কোমরের মাপ খালি দিনে বসে। আপনার নিজের লেখা মাপ সবসময় জেতে।",
 }
