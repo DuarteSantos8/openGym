@@ -91,7 +91,7 @@ describe('the lines that know the numbers', () => {
     const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
     const sources = [...Object.values(NEWS), ...Object.values(LEVEL_COPY).flat()]
     const holes = s => (s.match(/\{\d\}/g) || []).sort().join()
-    expect(Object.keys(packs).length).toBe(26)
+    expect(Object.keys(packs).length).toBe(29)
     for (const [file, pack] of Object.entries(packs)) {
       for (const src of sources) {
         expect(String(pack[src] || '').trim(), `${file}: ${src}`).not.toBe('')
