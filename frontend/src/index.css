@@ -512,7 +512,7 @@ h4.sec{
 
 /* ----------------------------------------------------------------- card -- */
 .card{
-  background:var(--surface);border-radius:var(--r-card);
+  background:var(--card-bg,var(--surface));border-radius:var(--r-card);
   padding:16px;margin-bottom:12px;
 }
 .card .big{font-size:1.875rem;font-weight:600;letter-spacing:-.026em;line-height:1.1}
@@ -521,7 +521,7 @@ h4.sec{
 .fold{margin-bottom:12px}
 .fold-h{
   display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;
-  padding:12px 16px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--label);
+  padding:12px 16px;border:0;border-radius:var(--r-card);background:var(--card-bg,var(--surface));color:var(--label);
   font:inherit;font-weight:600;text-align:start;cursor:pointer;
   transition:transform var(--fast) var(--ease)
 }
@@ -3320,7 +3320,6 @@ button.cal-wk:active{background:var(--press-fill)}
 /* Settings → Theme: the chip is the 44 px tap itself; a hairline keeps its edge on the card. */
 .skin-chip{width:44px;height:44px;box-shadow:inset 0 0 0 1px var(--sep)}
 .skin-chip::before{display:none}
-.skin-chip.on::after{inset:-4px}
 .skin-none{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--label-2)}
 /* Settings → App icon: the previews in the shape of a home-screen icon, the chosen one ringed like a swatch. */
 .app-icons{flex-basis:100%;padding-inline-start:41px;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:12px}
@@ -5001,15 +5000,17 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   background:radial-gradient(ellipse 78% 118% at 50% -62%,transparent 52%,var(--flag-stops),transparent 100%);
   background:radial-gradient(ellipse 78% 118% at 50% -62% in oklch,transparent 52%,var(--flag-stops),transparent 100%);
   -webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
-/* Page cards only: a card in a sheet sits on the sheet's own opaque fill, not on the glow. */
-:root[data-skin] .card:not(.sheet .card){background:rgba(36,36,39,.78)}
-:root[data-skin][data-theme="light"] .card:not(.sheet .card){background:rgba(255,255,255,.7)}
+/* .card and .fold-h fill from --card-bg, so a card with its own fill (advent, home, gold) keeps it.
+   Dialogs stay opaque: a card in a sheet or a centre dialog sits on its own fill, not on the glow. */
+:root[data-skin]{--card-bg:rgba(36,36,39,.78)}
+:root[data-skin][data-theme="light"]{--card-bg:rgba(255,255,255,.7)}
+:root[data-skin] .sheet,:root[data-skin] .center{--card-bg:initial}
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce){
   :root[data-skin]::before{display:none}
   :root[data-skin] body{background:var(--bg)}
-  :root[data-skin][data-theme] .card:not(.sheet .card){background:var(--surface)} /* [data-theme] ties the light rule, later wins */
+  :root[data-skin][data-theme]{--card-bg:initial} /* [data-theme] ties the light rule, later wins */
 }
 /* The workout (.whdr, list and swipe) and the Coach (.chat-hdr, .ob) show no glow, which keeps it off the sets
    and the chat; cards there go solid so they match the plain page. */
 :root[data-skin]:has(.whdr,.chat-hdr,.ob)::before{display:none}
-:root[data-skin][data-theme]:has(.whdr,.chat-hdr,.ob) .card:not(.sheet .card){background:var(--surface)}
+:root[data-skin][data-theme]:has(.whdr,.chat-hdr,.ob){--card-bg:initial}

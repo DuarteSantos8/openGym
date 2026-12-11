@@ -782,7 +782,7 @@ export default {
   "Set by the theme": "Задано темой",
   "Pride": "Прайд",
   "Trans pride": "Транс-прайд",
-  "Black unity": "Единство чёрных",
+  "Black unity": "Единство чернокожих",
   'Dark': 'Тёмная',
   'Light': 'Светлая',
   'System': 'Системная',

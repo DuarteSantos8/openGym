@@ -789,7 +789,7 @@ export default {
   'Replace the translated names with the original English ones.': 'Remplace les noms traduits par les originaux anglais.',
   'Theme': 'Thème',
   "Appearance": "Apparence",
-  "Set by the theme": "Défini par le thème",
+  "Set by the theme": "Définie par le thème",
   "Pride": "Fierté",
   "Trans pride": "Fierté trans",
   "Black unity": "Unité noire",

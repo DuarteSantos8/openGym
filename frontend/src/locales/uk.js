@@ -642,7 +642,7 @@ export default {
   "Set by the theme": "Задано темою",
   "Pride": "Прайд",
   "Trans pride": "Транс-прайд",
-  "Black unity": "Єдність чорних",
+  "Black unity": "Єдність темношкірих",
   'Dark': 'Темна',
   'Light': 'Світла',
   'System': 'Системна',

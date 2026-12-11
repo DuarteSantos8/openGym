@@ -796,7 +796,7 @@ export default {
   "Set by the theme": "Impostato dal tema",
   "Pride": "Pride",
   "Trans pride": "Trans pride",
-  "Black unity": "Unità nera",
+  "Black unity": "Black unity",
   'Dark': 'Scuro',
   'Light': 'Chiaro',
   'System': 'Sistema',

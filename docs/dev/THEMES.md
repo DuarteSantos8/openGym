@@ -1,6 +1,6 @@
 # Themes
 
-Design note, 2026-12-11. Status: proposed, not built. Base: `release-1.4.7`.
+Design note, 2026-12-11. Status: step 1 built on feat/theme-engine, awaiting a phone check. Base: `release-1.4.7`.
 
 ## Why
 
