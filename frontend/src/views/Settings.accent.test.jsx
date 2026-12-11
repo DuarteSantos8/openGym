@@ -67,6 +67,8 @@ afterEach(() => {
 })
 
 const mount = () => act(() => root.render(<Settings page="look" />))
+// The Theme row sits above the Accent row, so its value is not the first .lrow-v.
+const accentValue = () => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Accent color')).querySelector('.lrow-v')
 const own = () => host.querySelector('.swatch-own')
 const picker = () => host.querySelector('.swatch-own input[type="color"]')
 // A drag step: the browser sets the value and fires 'input' (React's onChange).
@@ -94,7 +96,7 @@ describe('Settings: your own accent colour', () => {
     expect(mocks.S.accentCustom).toBe('#ff00aa')
     expect(setRestAccent).toHaveBeenCalledWith('#ff00aa')
     mount()
-    expect(host.querySelector('.lrow-v').textContent).toBe('Your own color')
+    expect(accentValue().textContent).toBe('Your own color')
     expect(own().classList.contains('on')).toBe(true)
     expect(own().style.background).toContain('#ff00aa')
   })
@@ -171,7 +173,7 @@ describe('Settings: your own accent colour', () => {
   it('ignores a value that is not a colour', () => {
     mocks.S.accent = 'custom'; mocks.S.accentCustom = 'red;}'
     mount()
-    expect(host.querySelector('.lrow-v').textContent).toBe('Classic green')
+    expect(accentValue().textContent).toBe('Classic green')
     expect(own().classList.contains('unset')).toBe(true)
   })
 
