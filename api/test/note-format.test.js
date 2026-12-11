@@ -66,9 +66,9 @@ test('parseNote: trailing extra marker stays literal after the pair', () => {
   deepEqual(parseNote('~~a~~~'), [line(n('s', 'a~'))]);
 });
 
+// Best of 3, 250 ms ceiling: a normal parse at the cap is about 60 ms on a slow laptop, the cubic version took over 3 s.
+const best = fn => Math.min(...[0, 1, 2].map(() => { const t0 = performance.now(); fn(); return performance.now() - t0; }));
+
 test('parseNote is linear on hostile input', () => {
-  const t0 = performance.now();
-  parseNote('*'.repeat(2000));
-  parseNote('**a '.repeat(500));
-  ok(performance.now() - t0 < 100);
+  ok(best(() => { parseNote('*'.repeat(2000)); parseNote('**a '.repeat(500)); }) < 250);
 });
