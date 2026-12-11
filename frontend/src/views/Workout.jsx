@@ -3163,7 +3163,7 @@ function RoutineNoteCard({ name, note }) {
   const inner = <>
     <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{name}</span>
       {long && <Icon name={open ? 'chevronUp' : 'chevronDown'} className="wk-rnote-c" />}</span>
-    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><span><NoteText inline={long && !open} text={note} /></span></span>
+    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><span><NoteText inline={long && !open} links={false} text={note} /></span></span>
   </>
   return long
     ? <button type="button" className="exnote wk-rnote" data-routine-note aria-expanded={open} onClick={() => setOpen(o => !o)}>{inner}</button>

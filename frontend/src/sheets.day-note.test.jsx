@@ -97,6 +97,16 @@ describe('the day note shows its formatting', () => {
   })
 })
 
+describe('a link stays out of the tappable day row', () => {
+  it('shows the address as text, no anchor inside the row', () => {
+    install({ dayNotes: withDayNote({}, '2026-09-14', { tag: 'sick', text: 'See https://x.y/a' }, 5) })
+    dayOverrideSheet('2026-09-14')
+    const row = mountTopSheet().querySelector('.day-note-row')
+    expect(row.textContent).toContain('https://x.y/a')
+    expect(row.querySelector('a')).toBeNull()
+  })
+})
+
 describe('the note sheet', () => {
   it('saves a quick pick with a line of text, stamped, and excuses the day', () => {
     dayNoteSheet('2026-09-14')

@@ -110,3 +110,17 @@ describe('notes show their formatting in the workout', () => {
     expect(strip(cards()[0].querySelector('.wk-rnote-b'))).toBe('<span>Rules:<ul class="note-ul"><li>a</li><li><strong class="note-b">b</strong></li><li>c</li><li>d</li></ul></span>')
   })
 })
+
+describe('a link never sits inside the folded routine note button', () => {
+  it('open or folded, no anchor in the button', () => {
+    const l = { id: 'l', name: 'Links', ex: [], note: 'Rules https://x.y/a\n- a\n- b\n- c' }
+    mount({ routines: [l], entries: [entry('0025', 'l')] })
+    const card = cards()[0]
+    expect(card.tagName).toBe('BUTTON')
+    expect(card.querySelector('a')).toBeNull()
+    act(() => card.click())
+    expect(cards()[0].getAttribute('aria-expanded')).toBe('true')
+    expect(cards()[0].textContent).toContain('https://x.y/a')
+    expect(cards()[0].querySelector('a')).toBeNull()
+  })
+})
