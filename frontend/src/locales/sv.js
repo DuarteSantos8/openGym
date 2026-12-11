@@ -563,7 +563,7 @@ export default {
   'Rest-pause reps': 'Rest-pause-reps',
   'Rest-pause rest': 'Rest-pause-vila',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Varje set blir ett dropset: efter huvudsetet följer {0} drop utan vila, vart och ett cirka {1} % lättare.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Varje set blir rest-pause: {0} reps först, sedan {1} till uppdelade i korta burstar med {2} s vila före varje, ungefär halverat varje gång.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Ett rest-pause-set: {0} reps först, sedan {1} till uppdelade i korta burstar med {2} s vila före varje, ungefär halverat varje gång.',
   'Cardio logged': 'Konditionspass loggat',
   'Discard workout?': 'Släng passet?',
   'The sets you logged in this session will be lost.': 'De set du loggat under passet går förlorade.',
@@ -1409,7 +1409,7 @@ export default {
   'Add session note': 'Lägg till passanteckning',
   'Edit session note': 'Redigera passanteckning',
   'How the session went as a whole.': 'Hur passet gick som helhet.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'Rest-pause tränas alltid som ett uppvärmningsset med det här antalet reps, följt av ett arbetsset med rest-pause. ”Set” används inte här.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'Rest-pause är ett enda långt set, så ”Set” används inte här. Vill du värma upp först? Lägg till uppvärmning nedan.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(sparad)',

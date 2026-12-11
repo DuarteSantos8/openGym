@@ -555,7 +555,7 @@ export default {
   'Rest-pause reps': 'रेस्ट-पॉज़ रेप्स',
   'Rest-pause rest': 'रेस्ट-पॉज़ आराम',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'हर सेट ड्रॉप सेट बन जाता है: मुख्य सेट के बाद बिना आराम के {0} ड्रॉप, हर एक लगभग {1}% हल्का।',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'हर सेट रेस्ट-पॉज़ बन जाता है: शुरुआत में {0} रेप्स, फिर छोटे बर्स्ट में बंटे {1} और, हर एक से पहले {2} सेकंड आराम, हर बार लगभग आधा होते हुए।',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'एक रेस्ट-पॉज़ सेट: शुरुआत में {0} रेप्स, फिर छोटे बर्स्ट में बंटे {1} और, हर एक से पहले {2} सेकंड आराम, हर बार लगभग आधा होते हुए।',
   'Cardio logged': 'कार्डियो दर्ज हुआ',
   'Discard workout?': 'वर्कआउट छोड़ें?',
   'The sets you logged in this session will be lost.': 'इस सत्र में दर्ज किए सेट खो जाएँगे।',
@@ -1390,7 +1390,7 @@ export default {
   'Add session note': 'सत्र का नोट जोड़ें',
   'Edit session note': 'सत्र का नोट बदलें',
   'How the session went as a whole.': 'पूरा सत्र कैसा रहा।',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'रेस्ट-पॉज़ हमेशा इसी रेप्स संख्या पर एक वार्म-अप सेट और फिर एक रेस्ट-पॉज़ वर्क सेट के रूप में होता है। “सेट” का यहाँ उपयोग नहीं होता।',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'रेस्ट-पॉज़ एक ही लंबा सेट है, इसलिए यहाँ “सेट” का इस्तेमाल नहीं होता। पहले वार्म-अप चाहिए? नीचे जोड़ें।',
 
   // --- AI Coach on the phone ---
   '(saved)': '(सहेजी गई)',

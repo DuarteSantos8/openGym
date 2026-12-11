@@ -1467,7 +1467,7 @@ export const PT_BR_OVERRIDES = {
   'How do you want to use openGym?': 'Como você quer usar o openGym?',
   'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Local mantém tudo neste celular. Conectar sincroniza com o seu próprio servidor openGym. Dá para mudar depois em Configurações.',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Cada série vira um drop set: depois da série principal, {0} drop(s) sem descanso, cada um cerca de {1}% mais leve.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Cada série vira rest-pause: {0} repetições para começar, depois mais {1} divididas em mini-séries curtas, com {2}s de descanso antes de cada uma, caindo cerca de metade a cada vez.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Uma única série rest-pause: {0} repetições para começar, depois mais {1} divididas em mini-séries curtas, com {2}s de descanso antes de cada uma, caindo cerca de metade a cada vez.',
 
   // --- workout notes and planned warm-ups ---
   'Most reps in a set per workout': 'Mais reps em uma série por treino',
@@ -1478,7 +1478,7 @@ export const PT_BR_OVERRIDES = {
   'Brings it up again the next time you train this exercise.': 'Aparece de novo na próxima vez que você treinar este exercício.',
   'Seat height, pin position, a form cue. Shown every session.': 'Altura do banco, posição do pino, uma dica de execução. Aparece em todo treino.',
   'How the session went as a whole.': 'Como foi o treino como um todo.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'O rest-pause sempre treina como uma série de aquecimento com essas repetições e depois uma série de trabalho rest-pause. “Séries” não é usado aqui.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'O rest-pause é uma série longa só, então “Séries” não é usado aqui. Quer aquecer antes? Adicione o aquecimento abaixo.',
 
   // --- AI Coach ---
   // pt-PT addresses the lifter as "tu"; Brazil says "você", and a few words differ outright

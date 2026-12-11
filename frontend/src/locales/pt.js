@@ -555,7 +555,7 @@ export default {
   'Rest-pause reps': 'Repetições rest-pause',
   'Rest-pause rest': 'Descanso rest-pause',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Cada série torna-se uma série decrescente: depois da série principal, {0} queda(s) sem descanso, cada uma cerca de {1}% mais leve.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Cada série torna-se rest-pause: {0} repetições para começar, depois mais {1} divididas em rajadas curtas, com {2}s de descanso antes de cada uma, reduzindo cerca de metade a cada vez.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Uma única série rest-pause: {0} repetições para começar, depois mais {1} divididas em rajadas curtas, com {2}s de descanso antes de cada uma, reduzindo cerca de metade a cada vez.',
   'Cardio logged': 'Cardio registado',
   'Discard workout?': 'Descartar treino?',
   'The sets you logged in this session will be lost.': 'As séries registadas nesta sessão vão perder-se.',
@@ -1390,7 +1390,7 @@ export default {
   'Add session note': 'Adicionar nota da sessão',
   'Edit session note': 'Editar nota da sessão',
   'How the session went as a whole.': 'Como correu a sessão no seu todo.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'O rest-pause treina sempre como uma série de aquecimento com estas repetições e depois uma série de trabalho rest-pause. «Séries» não é usado aqui.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'O rest-pause é uma única série longa, por isso «Séries» não é usado aqui. Queres aquecer antes? Adiciona o aquecimento abaixo.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(guardada)',

@@ -537,7 +537,7 @@ export default {
   'Rest-pause reps': 'Повторення рест-паузи',
   'Rest-pause rest': 'Відпочинок рест-паузи',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Кожен підхід стає дроп-сетом: після основного підходу {0} зниження(нь) без відпочинку, кожне приблизно на {1}% легше.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Кожен підхід стає рест-паузою: спочатку {0} повторень, потім ще {1}, розбитих на короткі серії, з {2} с відпочинку перед кожною, щоразу приблизно вдвічі менше.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Один підхід рест-паузи: спочатку {0} повторень, потім ще {1}, розбитих на короткі серії, з {2} с відпочинку перед кожною, щоразу приблизно вдвічі менше.',
   'Cardio logged': 'Кардіо записано',
   'Discard workout?': 'Скасувати тренування?',
   'The sets you logged in this session will be lost.': 'Підходи, записані в цій сесії, буде втрачено.',
@@ -1199,7 +1199,7 @@ export default {
   'Add session note': 'Додати нотатку',
   'Edit session note': 'Змінити нотатку',
   'How the session went as a whole.': 'Як пройшло тренування загалом.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'Rest-pause завжди виконується як один розминковий підхід із цим числом повторень і один робочий підхід rest-pause. «Підходи» тут не використовуються.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'Rest-pause складається з одного довгого підходу, тому «Підходи» тут не використовуються. Хочеш спершу розминку? Додай її нижче.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(збережено)',

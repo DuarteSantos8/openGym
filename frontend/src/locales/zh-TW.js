@@ -551,7 +551,7 @@ export default {
   'Rest-pause reps': '休息暫停次數',
   'Rest-pause rest': '休息暫停休息時間',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': '每組皆轉為遞減組：在主組完成後，不休息接著做 {0} 次遞減，每次重量減輕約 {1}%。',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': '每組皆轉為休息暫停組：先做 {0} 下，接著分為短組再做 {1} 下，每次短組前休息 {2} 秒，每次次數約減半。',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': '一組休息暫停組：先做 {0} 下，接著分為短組再做 {1} 下，每次短組前休息 {2} 秒，每次次數約減半。',
   'Cardio logged': '有氧運動已記錄',
   'Discard workout?': '捨棄本次訓練？',
   'The sets you logged in this session will be lost.': '本次訓練已記錄的組數將全數遺失。',
@@ -1382,7 +1382,7 @@ export default {
   'Add session note': '新增總結筆記',
   'Edit session note': '編輯總結筆記',
   'How the session went as a whole.': '這次訓練整體感受與狀況。',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': '休息暫停組（Rest-pause）固定先做一組此次數的熱身組，再做一組休息暫停正式組。這裡不使用「組數」。',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': '休息暫停組（Rest-pause）是一個長組，所以這裡不使用「組數」。想先熱身？在下方加入。',
 
   // --- AI Coach on the phone ---
   '(saved)': '（已儲存）',

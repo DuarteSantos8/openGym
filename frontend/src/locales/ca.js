@@ -244,7 +244,7 @@ export default {
   "Rest-pause reps": "Repeticions de micropausa",
   "Rest-pause rest": "Descans de micropausa",
   "Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.": "Cada sèrie es converteix en una sèrie descendent: després de la sèrie principal, {0} descens(os) sense descans, cadascun aproximadament un {1} % més lleuger.",
-  "Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.": "Cada sèrie es fa amb micropauses: {0} repeticions per començar i després {1} més dividides en ràfegues curtes, amb {2} s de descans abans de cadascuna, reduint-les aproximadament a la meitat cada vegada.",
+  "One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.": "Una sola sèrie amb micropauses: {0} repeticions per començar i després {1} més dividides en ràfegues curtes, amb {2} s de descans abans de cadascuna, reduint-les aproximadament a la meitat cada vegada.",
   "Cardio logged": "S'ha registrat el càrdio",
   "Discard workout?": "Vols descartar l'entrenament?",
   "The sets you logged in this session will be lost.": "Es perdran les sèries que has registrat en aquesta sessió.",
@@ -1052,7 +1052,7 @@ export default {
   'Add session note': 'Afegeix una nota de la sessió',
   'Edit session note': 'Edita la nota de la sessió',
   'How the session went as a whole.': 'Com ha anat la sessió en conjunt.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'El mètode de micropausa s\'entrena sempre com una sèrie d\'escalfament amb aquest nombre de repeticions i, tot seguit, una sèrie efectiva amb micropauses. Aquí no es fa servir el camp «Sèries».',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'El mètode de micropausa és una sola sèrie llarga, així que aquí no es fa servir el camp «Sèries». Vols escalfar abans? Afegeix-ho a sota.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(desat)',

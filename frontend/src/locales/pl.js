@@ -555,7 +555,7 @@ export default {
   'Rest-pause reps': 'Powtórzenia rest-pause',
   'Rest-pause rest': 'Odpoczynek rest-pause',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': { one: 'Każda seria staje się serią zniżkującą: po serii głównej bez odpoczynku {0} redukcja ciężaru, każda o ok. {1}%.', few: 'Każda seria staje się serią zniżkującą: po serii głównej bez odpoczynku {0} redukcje ciężaru, każda o ok. {1}%.', many: 'Każda seria staje się serią zniżkującą: po serii głównej bez odpoczynku {0} redukcji ciężaru, każda o ok. {1}%.', other: 'Każda seria staje się serią zniżkującą: po serii głównej bez odpoczynku {0} redukcji ciężaru, każda o ok. {1}%.' },
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': { one: 'Każda seria staje się serią rest-pause: najpierw {0} powtórzenie, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', few: 'Każda seria staje się serią rest-pause: najpierw {0} powtórzenia, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', many: 'Każda seria staje się serią rest-pause: najpierw {0} powtórzeń, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', other: 'Każda seria staje się serią rest-pause: najpierw {0} powtórzeń, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.' },
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': { one: 'Jedna seria rest-pause: najpierw {0} powtórzenie, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', few: 'Jedna seria rest-pause: najpierw {0} powtórzenia, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', many: 'Jedna seria rest-pause: najpierw {0} powtórzeń, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.', other: 'Jedna seria rest-pause: najpierw {0} powtórzeń, potem kolejne {1} w krótkich seriach, z {2} s odpoczynku przed każdą, za każdym razem mniej więcej o połowę mniej.' },
   'Cardio logged': 'Cardio zapisane',
   'Discard workout?': 'Odrzucić trening?',
   'The sets you logged in this session will be lost.': 'Serie zapisane w tej sesji zostaną utracone.',
@@ -1390,7 +1390,7 @@ export default {
   'Add session note': 'Dodaj notatkę do sesji',
   'Edit session note': 'Edytuj notatkę do sesji',
   'How the session went as a whole.': 'Jak przebiegła cała sesja.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'Rest-pause zawsze trenuje się jako jedną serię rozgrzewkową o tej liczbie powtórzeń i jedną serię roboczą rest-pause. „Serie” nie są tu używane.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'Rest-pause to jedna długa seria, więc „Serie” nie są tu używane. Chcesz najpierw rozgrzewkę? Dodaj ją poniżej.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(zapisany)',
