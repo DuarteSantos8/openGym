@@ -101,16 +101,17 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     if (fn) { e.preventDefault(); fn() }
   }
 
-  // Pointer press acts and keeps focus and selection in the box; a keyboard press arrives as a click with detail 0.
+  // A button acts on click only (touch, mouse, keyboard and screen reader alike); the press itself just keeps focus and
+  // selection in the box, and `pressing` tells the blur handling that a tap is under way.
   const start = () => { pressing.current = true; clearTimeout(timer.current); timer.current = setTimeout(stop, 400) }
   const stop = () => { pressing.current = false; clearTimeout(timer.current) }
   const press = fn => ({
-    onPointerDown: e => { start(); if (e.button > 0) return; e.preventDefault(); fn() },
+    onPointerDown: e => { start(); if (e.button <= 0) e.preventDefault() },
     onMouseDown: e => { start(); e.preventDefault() },
     onTouchStart: start,
     onPointerUp: stop,
     onPointerCancel: stop,
-    onClick: e => { stop(); if (e.detail === 0) fn() }
+    onClick: () => { stop(); fn() }
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
   // focus left the box and its bar for good (not mid-press, not into the bar): the caller hears it, Tab-out included

@@ -29,6 +29,7 @@ const type = (el, value) => {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 const fire = (el, name, init = {}) => act(() => { el.dispatchEvent(new Event(name, { bubbles: true, cancelable: true, ...init })) })
+const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
 const bar = (host, label) => host.querySelector(`[aria-label="${label}"]`)
 const lift = EXDB.find(e => e.bp !== 'cardio' && e.eq === 'barbell').id
 
@@ -62,9 +63,11 @@ describe('workout detail session note', () => {
     // a finger on Bold: the bar takes the press, iOS blurs the box with no related target
     fire(bar(host, 'Bold'), 'pointerdown')
     act(() => ta.blur())
-    expect(ta.value).toBe('**hello**')
     expect(useStore.getState().S.workouts[0].note).toBeUndefined()
     fire(bar(host, 'Bold'), 'pointerup')
+    click(bar(host, 'Bold'))
+    expect(ta.value).toBe('**hello**')
+    expect(useStore.getState().S.workouts[0].note).toBeUndefined()
     // typing on and leaving for real still saves
     act(() => ta.focus())
     act(() => { type(ta, '**hello** there') })
@@ -83,7 +86,7 @@ describe('set note', () => {
     act(() => ta.focus())
     act(() => { type(ta, text) })
     ta.setSelectionRange(139, 139)
-    fire(bar(host, 'Bold'), 'pointerdown')
+    click(bar(host, 'Bold'))
     expect(ta.value).toBe(text)
     expect(ta.maxLength).toBe(140)
   })
@@ -111,7 +114,7 @@ describe('exercise note sheet', () => {
     // the sheet's own Save is marked so the foot's Save replaces it while the foot shows
     const own = [...host.querySelectorAll('button.note-sheet-save')]
     expect(own).toHaveLength(1)
-    fire(host.querySelector('.note-foot [aria-label="Save"]'), 'pointerdown')
+    click(host.querySelector('.note-foot [aria-label="Save"]'))
     const S = useStore.getState().S
     expect(S.active.entries[0].note).toBe('today')
     expect(S.exNotes[lift]).toBe('seat 4')

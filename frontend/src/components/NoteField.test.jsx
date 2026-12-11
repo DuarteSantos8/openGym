@@ -18,8 +18,10 @@ const key = (el, k, extra = {}) => {
   act(() => { el.dispatchEvent(e) })
   return e
 }
-const press = btn => fire(btn, 'pointerdown')
-const keyPress = btn => act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+const click = (btn, detail = 1) => act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail })) })
+// one tap: down, up, then the click that acts
+const press = btn => { fire(btn, 'pointerdown'); fire(btn, 'pointerup'); click(btn) }
+const keyPress = btn => click(btn, 0)
 const addBtn = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Add')
 const btn = label => host.querySelector(`[aria-label="${label}"]`)
 const sel = (ta, a, b) => { ta.setSelectionRange(a, b) }
@@ -44,14 +46,17 @@ describe('NoteField', () => {
     expect(ta.value).toBe('**hello** world')
   })
 
-  it('a keyboard press (click with detail 0) acts once, a mouse click after pointerdown does not repeat it', () => {
+  it('one tap (pointerdown then click) acts once; the pointerdown alone does nothing; a click alone acts once', () => {
     const seen = []
     const ta = mount({ initial: 'hello', seen })
     ta.focus(); sel(ta, 0, 5)
-    keyPress(btn('Bold'))
+    fire(btn('Bold'), 'pointerdown')
+    expect(seen).toEqual([])
+    fire(btn('Bold'), 'pointerup')
+    click(btn('Bold'))
     expect(seen).toEqual(['**hello**'])
-    act(() => { btn('Bold').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
-    expect(seen).toEqual(['**hello**'])
+    keyPress(btn('Bold')) // keyboard or screen reader: a click with no pointer before it
+    expect(seen).toEqual(['**hello**', 'hello'])
   })
 
   it('keeps the textarea attributes', () => {
@@ -225,6 +230,8 @@ describe('NoteField', () => {
     act(() => ta.focus())
     const foot = host.querySelector('.note-foot')
     expect(foot.hasAttribute('data-has-save')).toBe(true)
+    fire(foot.querySelector('.btn.primary'), 'pointerdown')
+    expect(onSave).not.toHaveBeenCalled()
     press(foot.querySelector('.btn.primary'))
     expect(onSave).toHaveBeenCalledTimes(1)
   })
