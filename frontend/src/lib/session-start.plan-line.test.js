@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
 import { planLineTarget } from './session-start.js'
+import { todayISO } from './format.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { exLine } from './history.js'
 import { isWarmupRow } from './workout-model.js'
@@ -152,5 +153,39 @@ describe('the printed plan reads the weight you are working at now', () => {
   it('a routine with nothing logged prints as it did', () => {
     const st = state([{ id: 'A', name: 'Legs', ex: [{ id: SQUAT, sets: 3, reps: 5, weight: 70 }] }])
     expect(text(planPrintHTML(st, '', { routineId: 'A' }))).toContain('3 × 5 · 70 kg')
+  })
+})
+
+// Review points on #1963: the line must read what Start opens at in every case Start covers.
+describe('the line agrees with Start in the edge cases', () => {
+  it('shows today\'s session target when a coach or planner set one', () => {
+    const st = state([{ id: 'A', name: 'Legs', ex: [{ id: SQUAT, sets: 3, reps: 5, weight: 70 }] }])
+    train(st, 'A')
+    st.sessionTargets = { t1: { rid: 'A', d: todayISO(), unit: 'kg', ex: [{ id: SQUAT, rows: [{ w: 90, r: 5 }, { w: 90, r: 5 }] }], _ts: 1 } }
+    expect(opensAt(st, 'A')).toBe(90)
+    expect(line(st, 'A')).toMatch(/· 90 kg/)
+    // a target for another day changes nothing
+    st.sessionTargets.t1.d = '2001-01-01'
+    expect(line(st, 'A')).not.toMatch(/· 90 kg/)
+  })
+
+  it('an assistance machine taken down to no help shows no load, not the old assistance', () => {
+    const ASSISTED = '0017'
+    const st = state([{ id: 'A', name: 'Back', ex: [{ id: ASSISTED, sets: 1, reps: 8, weight: 5, prog: 'linear', inc: 5 }] }])
+    train(st, 'A')
+    expect(opensAt(st, 'A')).toBe(0)
+    const r = routineOf(st, 'A')
+    expect(planLineTarget(st, r.ex[0], r).weight).toBe(0)
+    expect(line(st, 'A')).not.toMatch(/5 kg/)
+  })
+
+  it('with "Your last session", reads a dumbbell lift in the meaning the slot uses', () => {
+    const BENCH = '0289' // dumbbell bench press, two bells
+    const st = state([{ id: 'A', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 20, dbLoad: 'each', prog: 'off' }] }])
+    // logged as the total of both bells
+    st.workouts.push({ id: 'w', d: '2026-09-01', start: 1, end: 2, routineIds: ['A'], entries: [
+      { id: BENCH, rid: 'A', target: { id: BENCH, sets: 3, reps: 8, weight: 60, dbLoad: 'total' }, sets: [{ w: 60, r: 8, done: true }] }] })
+    const r = routineOf(st, 'A')
+    expect(planLineTarget(st, r.ex[0], r, 'last').weight).toBe(30)
   })
 })

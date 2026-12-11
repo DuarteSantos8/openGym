@@ -330,10 +330,13 @@ const TARGET_HELPERS = { modeOf, isPerSide }
 export const PLAN_LINE_FROM = 'next'
 
 // The working weight of a list of work rows: the heaviest, or on an assistance machine the
-// lightest, since less help is the harder set. 0 when no row has a load.
+// lightest, since less help is the harder set. There 0 is a real weight (no help at all); on any
+// other lift it is a row with no load. null when no row has a weight.
 const topWeightOf = (cfg, rows) => {
-  const ws = (rows || []).filter(s => s && !isWarmupRow(s)).map(s => Number(s.w) || 0).filter(w => w > 0)
-  return ws.length ? (isAssisted(cfg) ? Math.min(...ws) : Math.max(...ws)) : 0
+  const assisted = isAssisted(cfg)
+  const ws = (rows || []).filter(s => s && !isWarmupRow(s)).map(s => Number(s.w))
+    .filter(w => Number.isFinite(w) && (assisted ? w >= 0 : w > 0))
+  return ws.length ? (assisted ? Math.min(...ws) : Math.max(...ws)) : null
 }
 
 /**
@@ -355,15 +358,30 @@ export function planLineTarget(stored, cfg, routine, from = PLAN_LINE_FROM) {
   if (!cfg || from === 'plan' || modeOf(cfg) !== 'reps') return cfg
   if (routine?.excludeFromProgression === true) return cfg
   if (Array.isArray(cfg.pyramid) && cfg.pyramid.length) return cfg
-  let weight = 0
+  let weight = null
   try {
-    if (from === 'last') weight = topWeightOf(cfg, lastEntryFor(stored, cfg.id, routine?.id)?.sets)
-    else {
+    if (from === 'last') {
+      // Read in what a dumbbell weight means for this exercise now, as the progression reads it
+      // (lib/dumbbells.js): last time's "40 total" is 20 a hand once the exercise counts per bell.
+      weight = topWeightOf(cfg, lastEntryFor(historyAs(stored, cfg.id, dbLoadFor(stored, cfg)), cfg.id, routine?.id)?.sets)
+    } else {
       const built = buildPlannedEntry(stored, cfg, routine)
-      // Progression off has no prescription: the rows say what the session opens at (the plan's
-      // weight, or last time's with "Your last session").
-      weight = built?.plan?.kind === 'off' ? topWeightOf(cfg, built.sets) : Number(built?.target?.weight) || 0
+      // The rows Start puts on the screen: the prescription's, or the ones a coach or planner set
+      // for this routine today (lib/session-targets.js), which buildSessionEntries lays over them
+      // by the exercise's place in the routine.
+      let sets = built?.sets
+      const at = Array.isArray(routine?.ex) ? routine.ex.indexOf(cfg) : -1
+      if (at >= 0) {
+        const one = []
+        one[at] = built
+        sets = withSessionTarget(stored, routine, one, stored?.active?.d || todayISO(), TARGET_HELPERS)[at]?.sets || sets
+      }
+      weight = topWeightOf(cfg, sets)
+      // Rows with no weight on them (nothing typed yet) fall back to the target's.
+      if (weight == null && Number.isFinite(Number(built?.target?.weight))) weight = Number(built.target.weight)
     }
   } catch { return cfg }
-  return weight > 0 && weight !== cfg.weight ? { ...cfg, weight } : cfg
+  if (weight == null || weight === cfg.weight) return cfg
+  // 0 is shown only where it is a weight of its own: an assistance machine down to no help.
+  return weight > 0 || (weight === 0 && isAssisted(cfg) && cfg.weight > 0) ? { ...cfg, weight } : cfg
 }
