@@ -10,6 +10,7 @@ import { categoryLabel } from '../lib/sharing-api.js'
 import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '../lib/trainer-api.js'
 import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
+import NoteText from './NoteText.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
 
@@ -113,7 +114,7 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
         <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{t('{0} sets', e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
         {e.note && <span className="tr-note">{e.note}</span>}
       </div> })}
-      {w.note && <p className="tr-note">{w.note}</p>}
+      {w.note && <div className="tr-note"><NoteText text={w.note} /></div>}
     </div>}
     {mine.map(c => <div key={c.id} className="tr-comment"><Icon name="chat" /><span>{c.text}</span><span className="tr-tile-s">{c.seen ? t('Seen') : t('Sent')}</span></div>)}
     {w._by && <div className="tr-by">{t('Logged by {0}', w._by.name)}</div>}

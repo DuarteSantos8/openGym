@@ -15,8 +15,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, container
 const entry = (id, rid) => ({ id, rid, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: false }] })
-function mount({ entries, routines, editing = false, view = 'list' }) {
+function mount({ entries, routines, editing = false, view = 'list', patch = {} }) {
   const S = clone(DEF)
+  Object.assign(S, patch)
   S.weighIn = false
   S.routines = routines
   S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: routines.map(r => r.id), name: 'Push', bw: null, cur: 0, workoutView: view,
@@ -37,7 +38,7 @@ describe('the routine note in a workout (#1742)', () => {
   it('shows each routine\'s note once, under its name, for the routines the exercises came from', () => {
     mount({ routines: [push, core, arms], entries: [entry('0025', 'push'), entry('0032', 'core'), entry('0289', 'arms'), entry('0026', 'push')] })
     expect(cards().map(c => c.querySelector('.wk-rnote-n').textContent)).toEqual(['Push', 'Arms'])
-    expect(cards()[0].querySelector('.wk-rnote-b').textContent).toBe('Strict rests.\nDrop the last set if short.')
+    expect(cards()[0].querySelector('.wk-rnote-b').textContent).toBe('Strict rests. Drop the last set if short.')
     // read only: nothing in it to type into
     expect(cards()[0].querySelector('textarea, input')).toBeNull()
   })
@@ -70,5 +71,28 @@ describe('the routine note in a workout (#1742)', () => {
     act(() => root.unmount()); container.remove()
     mount({ routines: [push], entries: [entry('0025', 'push')], editing: true })
     expect(cards()).toHaveLength(0)
+  })
+})
+
+describe('notes show their formatting in the workout', () => {
+  const none = { id: 'none', name: 'None', ex: [] }
+  const strip = el => el.innerHTML.replace(/<svg.*?<\/svg>/g, '')
+  it('the exercise notes keep their wrapper and show bold, italic and lists', () => {
+    const pin = { id: 'p', d: '2026-09-01', start: 1, entries: [{ id: '0025', note: 'Grip **narrow**', notePin: true, sets: [] }] }
+    mount({ routines: [none], entries: [{ ...entry('0025'), note: 'Slow *down*\n- brace' }], patch: { exNotes: { '0025': 'Elbows **in**' }, workouts: [pin] } })
+    const out = [...container.querySelectorAll('.exnote')].map(strip)
+    expect(out).toContain('Elbows <strong class="note-b">in</strong>')
+    expect(out).toContain('Slow <em>down</em><ul class="note-ul"><li>brace</li></ul>')
+    expect(out.some(h => h.includes('Grip <strong class="note-b">narrow</strong>'))).toBe(true)
+  })
+
+  it('a routine note is flat while folded and formatted once opened; five short list lines still offer to open', () => {
+    const list = { id: 'l', name: 'List', ex: [], note: 'Rules:\n- a\n- **b**\n- c\n- d' }
+    mount({ routines: [list], entries: [entry('0025', 'l')] })
+    const card = cards()[0]
+    expect(card.tagName).toBe('BUTTON')
+    expect(strip(card.querySelector('.wk-rnote-b'))).toBe('Rules: • a • <strong class="note-b">b</strong> • c • d')
+    act(() => card.click())
+    expect(strip(cards()[0].querySelector('.wk-rnote-b'))).toBe('Rules:<ul class="note-ul"><li>a</li><li><strong class="note-b">b</strong></li><li>c</li><li>d</li></ul>')
   })
 })

@@ -3,6 +3,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
+import NoteText from '../components/NoteText.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -1035,14 +1036,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         own line and its own icon: the plan's instruction (cfg.note, from the routine), the
         standing fact about the movement (exNotes), and the message you pinned to yourself last
         session. Today's own note is edited through the button in the header and shown last. */}
-    {cfg.note && <div className="exnote">{cfg.note}</div>}
-    {standingNote && <div className="exnote"><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
-    {gymNote && <div className="exnote gym-pin" title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
+    {cfg.note && <div className="exnote"><NoteText text={cfg.note} /></div>}
+    {standingNote && <div className="exnote"><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} /><NoteText text={standingNote} /></div>}
+    {gymNote && <div className="exnote gym-pin" title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} /><NoteText text={gymNote.text} /></div>}
     {pinnedNote && <div className="exnote" style={{ color: 'var(--yellow)' }}>
       <Icon name="pin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
-      {t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}
+      {t('From {0}:', fmtDate(pinnedNote.d, true))} <NoteText text={pinnedNote.note} />
     </div>}
-    {entry.note && <div className="exnote">{entry.note}</div>}
+    {entry.note && <div className="exnote"><NoteText text={entry.note} /></div>}
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
       <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
@@ -2944,7 +2945,7 @@ function ActiveWorkout() {
     {A.backfill && <div className="muted small" style={{ marginBottom: 8 }}>{t('Logging a past workout, so no rest timers.')}</div>}
     {/* A note pinned at this gym for every workout here (journal → Pin at a gym): the locker code, "squat rack 3 wobbles". */}
     {sessionPin && <div className="exnote gym-pin wk-gym-pin" role="note"><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
-      <b>{sessionPin.gym.name || t('My gym')}:</b> {sessionPin.text}</div>}
+      <b>{sessionPin.gym.name || t('My gym')}:</b> <NoteText text={sessionPin.text} /></div>}
     {/* The note of each routine this session holds (#1742, lib/routine-note.ts), read only, above
         whichever exercise is on screen. Not while editing a saved workout: that is the log. */}
     {!editing && sessionRoutineNotes(S, A).map(n => <RoutineNoteCard key={n.id} name={n.name} note={n.note} />)}
@@ -3146,7 +3147,9 @@ function RoutineNoteCard({ name, note }) {
   useLayoutEffect(() => {
     const el = body.current
     if (!el || open) return
-    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1)
+    // A flat run can fit three lines where the note has more: lines count too.
+    const lines = note.split('\n').filter(l => l.trim()).length > 3
+    const measure = () => setLong(lines || el.scrollHeight > el.clientHeight + 1)
     measure()
     // once more after the first paint: the clamp is not always laid out when the card mounts
     const frame = window.requestAnimationFrame?.(measure)
@@ -3157,7 +3160,7 @@ function RoutineNoteCard({ name, note }) {
   const inner = <>
     <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{name}</span>
       {long && <Icon name={open ? 'chevronUp' : 'chevronDown'} className="wk-rnote-c" />}</span>
-    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}>{note}</span>
+    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><NoteText inline={!open} text={note} /></span>
   </>
   return long
     ? <button type="button" className="exnote wk-rnote" data-routine-note aria-expanded={open} onClick={() => setOpen(o => !o)}>{inner}</button>

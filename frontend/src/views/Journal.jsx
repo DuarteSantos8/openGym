@@ -15,6 +15,7 @@ import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
+import NoteText from '../components/NoteText.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateField from '../components/DateField.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
@@ -100,7 +101,7 @@ function NoteView({ n, close }) {
     <div className="jn-view-kind small muted"><Icon name={noteIcon(n)} />{t(NOTE_KIND_LABEL[n.kind])}</div>
     <h3 className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined} style={{ marginBottom: 2 }}>{noteHead(n)}</h3>
     {noteSub(n) && <div className="muted small" style={{ marginBottom: 12 }}>{noteSub(n)}</div>}
-    <div className="jn-view-text">{n.text}</div>
+    <div className="jn-view-text"><NoteText text={n.text} /></div>
     <div className="list menu-list" style={{ marginTop: 16 }}>
       {actions.map((a, i) => <div key={i} className="item menu-item" {...tappable(a.onClick)}>
         <span className="lrow-i"><Icon name={a.icon} /></span>
@@ -273,7 +274,7 @@ export default function Journal() {
             <span className="lrow-i jn-i" aria-hidden="true"><Icon name={noteIcon(n)} /></span>
             <div className="grow">
               <div className="tt"><span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span></div>
-              <div className="jn-text">{n.text}</div>
+              <div className="jn-text"><NoteText inline text={n.text} /></div>
               {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
             </div>
             {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}

@@ -4,7 +4,8 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Journal from './Journal.jsx'
+import Journal, { noteSheet } from './Journal.jsx'
+import { useUI } from '../store/useUI.js'
 import { DEF, useStore } from '../store/useStore.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -52,5 +53,18 @@ describe('Journal', () => {
   it('says so when nothing is written yet', () => {
     mount({ workouts: [], measurements: [], journalFolders: {} })
     expect(container.textContent).toContain('Nothing written down yet')
+  })
+  it('shows formatting in the list row (flat) and in the open note, for every kind', () => {
+    mount({ measurements: [{ d: '2026-10-15', t: 1, waist: 80, note: 'After the **holidays**\n- slept' }] })
+    const row = [...container.querySelectorAll('.jn-row .jn-text')].find(e => e.textContent.includes('holidays'))
+    expect(row.innerHTML).toBe('After the <strong class="note-b">holidays</strong> • slept')
+    const body = { kind: 'body', text: 'After the **holidays**\n- slept', d: '2026-10-15', key: 'k' }
+    act(() => { noteSheet(body) })
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div'); document.body.appendChild(host)
+    const r2 = createRoot(host)
+    act(() => r2.render(<MemoryRouter>{sheet.render(() => {})}</MemoryRouter>))
+    expect(host.querySelector('.jn-view-text').innerHTML).toBe('After the <strong class="note-b">holidays</strong><ul class="note-ul"><li>slept</li></ul>')
+    act(() => r2.unmount()); host.remove(); useUI.getState().closeAll()
   })
 })

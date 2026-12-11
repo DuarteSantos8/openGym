@@ -89,6 +89,14 @@ describe('the day sheet offers a note', () => {
   })
 })
 
+describe('the day note shows its formatting', () => {
+  it('bold and a list in the day sheet row', () => {
+    install({ dayNotes: withDayNote({}, '2026-09-14', { tag: 'sick', text: 'Flu **bad**\n- tea' }, 5) })
+    dayOverrideSheet('2026-09-14')
+    expect(mountTopSheet().querySelector('.day-note-row .ss').innerHTML).toBe('Flu <strong class="note-b">bad</strong><ul class="note-ul"><li>tea</li></ul>')
+  })
+})
+
 describe('the note sheet', () => {
   it('saves a quick pick with a line of text, stamped, and excuses the day', () => {
     dayNoteSheet('2026-09-14')

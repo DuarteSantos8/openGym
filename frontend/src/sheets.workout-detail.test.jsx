@@ -57,6 +57,12 @@ describe('workout detail', () => {
     expect(rows).toEqual(['100×8 ↘ 80×6 ↘ 60×5', '60×10+4+2'])
   })
 
+  it('shows the exercise note with its formatting, flat on one run', () => {
+    workoutDetailSheet(workout([{ id: lifts[0], note: 'Grip **narrow**\n- brace', target: { mode: 'reps' }, sets: [done(100, 8)] }]))
+    const note = [...mountTopSheet().querySelectorAll('.wd-ex .small.dim')].find(el => el.textContent.includes('Grip'))
+    expect(note.innerHTML).toBe('Grip <strong class="note-b">narrow</strong> • brace')
+  })
+
   it('keeps a superset together under one label, in a flat and in a combined workout', () => {
     const entries = [
       { id: lifts[0], sg: 'sg1', target: { mode: 'reps' }, sets: [done(40, 10)] },
