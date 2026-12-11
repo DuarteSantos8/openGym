@@ -1,0 +1,189 @@
+// @vitest-environment happy-dom
+import React, { act, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import NoteField from './NoteField.jsx'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+let host, root
+const realMM = window.matchMedia
+beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host) })
+afterEach(() => { act(() => root.unmount()); host.remove(); window.matchMedia = realMM })
+
+const phone = on => { window.matchMedia = () => ({ matches: on }) }
+const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true, ...init })) })
+const key = (el, k, extra = {}) => {
+  const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra })
+  act(() => { el.dispatchEvent(e) })
+  return e
+}
+const press = btn => fire(btn, 'pointerdown')
+const keyPress = btn => act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+const btn = label => host.querySelector(`[aria-label="${label}"]`)
+const sel = (ta, a, b) => { ta.setSelectionRange(a, b) }
+
+// A controlled wrapper, like the sheets use; `seen` records the event values onChange got.
+function Harness ({ initial = '', maxLength = 140, seen, onBlur, onSave, n = 1 }) {
+  const [v, setV] = useState(initial)
+  return Array.from({ length: n }, (_, i) => (
+    <NoteField key={i} value={v} maxLength={maxLength} data-testid={'ta' + i} onBlur={onBlur} onSave={i === 0 ? onSave : undefined}
+      onChange={e => { seen?.push(e.target.value); setV(e.target.value) }} />
+  ))
+}
+const mount = props => { act(() => root.render(<Harness {...props} />)); return host.querySelector('textarea') }
+
+describe('NoteField', () => {
+  it('Bold with a selection calls onChange with the wrapped text', () => {
+    const seen = []
+    const ta = mount({ initial: 'hello world', seen })
+    ta.focus(); sel(ta, 0, 5)
+    press(btn('Bold'))
+    expect(seen.at(-1)).toBe('**hello** world')
+    expect(ta.value).toBe('**hello** world')
+  })
+
+  it('a keyboard press (click with detail 0) acts once, a mouse click after pointerdown does not repeat it', () => {
+    const seen = []
+    const ta = mount({ initial: 'hello', seen })
+    ta.focus(); sel(ta, 0, 5)
+    keyPress(btn('Bold'))
+    expect(seen).toEqual(['**hello**'])
+    act(() => { btn('Bold').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+    expect(seen).toEqual(['**hello**'])
+  })
+
+  it('keeps the textarea attributes', () => {
+    const ta = mount({})
+    expect(ta.maxLength).toBe(140)
+    expect(ta.getAttribute('data-testid')).toBe('ta0')
+  })
+
+  it('leaves the value alone when the result passes maxLength', () => {
+    const seen = []
+    const ta = mount({ initial: 'hello', maxLength: 5, seen })
+    ta.focus(); sel(ta, 0, 5)
+    press(btn('Bold'))
+    expect(seen).toEqual([])
+    expect(ta.value).toBe('hello')
+  })
+
+  it('link mode adds a link and gives focus back', () => {
+    const seen = []
+    const ta = mount({ initial: 'see docs now', seen })
+    ta.focus(); sel(ta, 4, 8)
+    press(btn('Link'))
+    const field = btn('Link address')
+    expect(field).toBeTruthy()
+    expect(btn('Bold')).toBeNull()
+    const add = btn('Add')
+    expect(add.disabled).toBe(true)
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'https://x.io'); field.dispatchEvent(new Event('input', { bubbles: true })) })
+    expect(btn('Add').disabled).toBe(false)
+    press(btn('Add'))
+    expect(seen.at(-1)).toBe('see [docs](https://x.io) now')
+    expect(document.activeElement).toBe(ta)
+    expect(btn('Link address')).toBeNull()
+  })
+
+  it('Escape in the link field cancels and restores the selection', () => {
+    const ta = mount({ initial: 'see docs now' })
+    ta.focus(); sel(ta, 4, 8)
+    press(btn('Link'))
+    key(btn('Link address'), 'Escape')
+    expect(document.activeElement).toBe(ta)
+    expect([ta.selectionStart, ta.selectionEnd]).toEqual([4, 8])
+    expect(ta.value).toBe('see docs now')
+  })
+
+  it('Enter in the link field adds, an invalid address adds nothing', () => {
+    const seen = []
+    const ta = mount({ initial: 'docs', seen })
+    ta.focus(); sel(ta, 0, 4)
+    press(btn('Link'))
+    const field = btn('Link address')
+    const type = v => act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, v); field.dispatchEvent(new Event('input', { bubbles: true })) })
+    type('nope'); key(field, 'Enter')
+    expect(seen).toEqual([])
+    type('https://x.io'); key(field, 'Enter')
+    expect(seen.at(-1)).toBe('[docs](https://x.io)')
+  })
+
+  it('aria-pressed follows the caret', () => {
+    const ta = mount({ initial: 'a **bold** b' })
+    ta.focus(); sel(ta, 5, 5); fire(ta, 'keyup')
+    expect(btn('Bold').getAttribute('aria-pressed')).toBe('true')
+    expect(btn('Italic').getAttribute('aria-pressed')).toBe('false')
+    sel(ta, 0, 0); fire(ta, 'keyup')
+    expect(btn('Bold').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('shortcuts work, and nothing fires while composing', () => {
+    const seen = []
+    const ta = mount({ initial: 'hello', seen })
+    ta.focus(); sel(ta, 0, 5)
+    const e1 = key(ta, 'b', { ctrlKey: true, isComposing: true })
+    expect(seen).toEqual([])
+    expect(e1.defaultPrevented).toBe(false)
+    key(ta, 'b', { ctrlKey: true, keyCode: 229 })
+    expect(seen).toEqual([])
+    const e2 = key(ta, 'b', { ctrlKey: true })
+    expect(e2.defaultPrevented).toBe(true)
+    expect(seen.at(-1)).toBe('**hello**')
+    const e3 = key(ta, 'a', { ctrlKey: true })
+    expect(e3.defaultPrevented).toBe(false)
+  })
+
+  it('a bar press fires no blur and does not take focus', () => {
+    const onBlur = vi.fn()
+    const ta = mount({ initial: 'hello', onBlur })
+    ta.focus(); sel(ta, 0, 5)
+    const b = btn('Bold')
+    const e = new Event('pointerdown', { bubbles: true, cancelable: true })
+    act(() => { b.dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(true)
+    press(btn('Bold'))
+    expect(onBlur).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(ta)
+  })
+
+  it('toolbar and buttons are labelled', () => {
+    mount({})
+    const bar = host.querySelector('[role="toolbar"]')
+    expect(bar.getAttribute('aria-label')).toBe('Format note')
+    for (const l of ['Bold', 'Italic', 'Strikethrough', 'Bulleted list', 'Link']) expect(btn(l)).toBeTruthy()
+  })
+
+  it('desktop: every box has its bar without focus', () => {
+    phone(false)
+    mount({ n: 2 })
+    expect(host.querySelectorAll('.note-bar').length).toBe(2)
+    expect(host.querySelectorAll('.note-foot').length).toBe(0)
+  })
+
+  it('phone: the foot shows only for the focused box and hands over', () => {
+    phone(true)
+    mount({ n: 2 })
+    const [a, b] = host.querySelectorAll('textarea')
+    expect(host.querySelectorAll('.note-foot').length).toBe(0)
+    act(() => a.focus())
+    expect(host.querySelectorAll('.note-foot').length).toBe(1)
+    expect(a.nextElementSibling.classList.contains('note-foot')).toBe(true)
+    act(() => b.focus())
+    expect(host.querySelectorAll('.note-foot').length).toBe(1)
+    expect(b.nextElementSibling.classList.contains('note-foot')).toBe(true)
+    act(() => b.blur())
+    expect(host.querySelectorAll('.note-foot').length).toBe(0)
+  })
+
+  it('phone: Save in the foot calls onSave', () => {
+    phone(true)
+    const onSave = vi.fn()
+    const ta = mount({ onSave })
+    act(() => ta.focus())
+    const foot = host.querySelector('.note-foot')
+    expect(foot.hasAttribute('data-has-save')).toBe(true)
+    press(foot.querySelector('.btn.primary'))
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+})

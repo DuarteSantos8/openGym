@@ -1,0 +1,145 @@
+import React, { forwardRef, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { t } from '../lib/i18n.js'
+import { activeMarks, insertLink, linkOk, toggleList, toggleMark } from '../lib/note-edit.ts'
+import Icon from './Icon.jsx'
+
+// A note box with a formatting bar. Desktop: the bar (.note-bar) sits under the box, always. Phone: the foot
+// (.note-foot) shows only while this box has focus, so several boxes in one sheet share one foot at a time.
+// With onSave the foot also holds Save (data-has-save); the sheet hides its own Save while that foot shows.
+// The text stays plain: every button writes **bold**, *italic*, ~~strike~~, "- " or [text](url) by hand-typed rules.
+
+// read once per mount; no resize listener
+const readPhone = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse), (hover: none)').matches
+const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
+const NONE = { b: false, i: false, s: false }
+const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+
+const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, saveLabel, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, ...rest }, ref) {
+  const ta = useRef(null)
+  const bar = useRef(null)
+  const field = useRef(null)
+  const saved = useRef({ start: 0, end: 0 })
+  const [phone] = useState(readPhone)
+  const [focused, setFocused] = useState(false)
+  const [link, setLink] = useState(false)
+  const [url, setUrl] = useState('')
+  const [marks, setMarks] = useState(NONE)
+  const max = maxLength ?? Infinity
+
+  const setRef = el => { ta.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el }
+  const sync = () => {
+    const el = ta.current
+    if (!el) return
+    const m = activeMarks(el.value, el.selectionStart, el.selectionEnd)
+    setMarks(p => (p.b === m.b && p.i === m.i && p.s === m.s ? p : m))
+  }
+
+  // Replace only the changed range through execCommand so native undo survives; else set the value and fire `input`.
+  const apply = edit => {
+    const el = ta.current
+    el.focus()
+    const old = el.value
+    let p = 0
+    while (p < old.length && p < edit.value.length && old[p] === edit.value[p]) p++
+    let s = 0
+    while (s < old.length - p && s < edit.value.length - p && old[old.length - 1 - s] === edit.value[edit.value.length - 1 - s]) s++
+    const text = edit.value.slice(p, edit.value.length - s)
+    el.setSelectionRange(p, old.length - s)
+    const done = typeof document.execCommand === 'function' && (text ? document.execCommand('insertText', false, text) : document.execCommand('delete'))
+    if (!done || el.value !== edit.value) {
+      setValue.call(el, edit.value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    el.setSelectionRange(edit.start, edit.end)
+    sync()
+  }
+  const sel = () => [ta.current.selectionStart, ta.current.selectionEnd]
+  const run = fn => { const [a, b] = sel(); const edit = fn(ta.current.value, a, b); if (edit) apply(edit) }
+  const bold = () => run((v, a, b) => toggleMark(v, a, b, '**', max))
+  const italic = () => run((v, a, b) => toggleMark(v, a, b, '*', max))
+  const strike = () => run((v, a, b) => toggleMark(v, a, b, '~~', max))
+  const list = () => run((v, a, b) => toggleList(v, a, b, max))
+  const openLink = () => {
+    const [start, end] = sel()
+    saved.current = { start, end }
+    flushSync(() => { setUrl(''); setLink(true) })
+    field.current?.focus()
+  }
+  const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end) }
+  const addLink = () => {
+    const edit = insertLink(ta.current.value, saved.current.start, saved.current.end, url, max)
+    if (!edit) return
+    setLink(false)
+    apply(edit)
+  }
+
+  const onShortcut = e => {
+    onKeyDown?.(e)
+    const n = e.nativeEvent
+    if (e.defaultPrevented || n.isComposing || n.keyCode === 229 || e.altKey || !(isApple() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return
+    const k = e.key.toLowerCase()
+    const fn = e.shiftKey
+      ? (k === 'x' ? strike : (e.code === 'Digit8' || k === '*') ? list : null)
+      : (k === 'b' ? bold : k === 'i' ? italic : k === 'k' ? openLink : null)
+    if (fn) { e.preventDefault(); fn() }
+  }
+
+  // Pointer press acts and keeps focus and selection in the box; a keyboard press arrives as a click with detail 0.
+  const press = fn => ({
+    onPointerDown: e => { if (e.button > 0) return; e.preventDefault(); fn() },
+    onMouseDown: e => e.preventDefault(),
+    onClick: e => { if (e.detail === 0) fn() }
+  })
+  const inField = el => el && (el === ta.current || bar.current?.contains(el))
+  const leave = e => { if (!inField(e.relatedTarget)) { setFocused(false); setLink(false) } }
+
+  const btn = (label, fn, children, extra) => (
+    <button type="button" className="note-btn" aria-label={label} {...extra} {...press(fn)}>{children}</button>
+  )
+  const toolbar = (
+    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave}>
+      {link
+        ? <>
+            {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />)}
+            <input
+              ref={field} className="input" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+              aria-label={t('Link address')} aria-invalid={url !== '' && !linkOk(url)} value={url}
+              onChange={e => setUrl(e.target.value)}
+              onKeyDown={e => {
+                if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+                if (e.key === 'Enter') { e.preventDefault(); if (linkOk(url)) addLink() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLink() }
+              }}
+            />
+            <button type="button" className="btn primary" aria-label={t('Add')} disabled={!linkOk(url)} {...press(() => linkOk(url) && addLink())}>{t('Add')}</button>
+          </>
+        : <>
+            {btn(t('Bold'), bold, <b>B</b>, { 'aria-pressed': marks.b })}
+            {btn(t('Italic'), italic, <i>I</i>, { 'aria-pressed': marks.i })}
+            {btn(t('Strikethrough'), strike, <s>S</s>, { 'aria-pressed': marks.s })}
+            <span className="note-sep" aria-hidden="true" />
+            {btn(t('Bulleted list'), list, <Icon name="list" />)}
+            {btn(t('Link'), openLink, <Icon name="link" />)}
+            {phone && onSave && <button type="button" className="btn primary" {...press(onSave)}>{saveLabel ?? t('Save')}</button>}
+          </>}
+    </div>
+  )
+
+  return (
+    <>
+      <textarea
+        {...rest} ref={setRef} className={className} value={value} maxLength={maxLength}
+        onChange={e => { onChange?.(e); sync() }}
+        onFocus={e => { setFocused(true); onFocus?.(e) }}
+        onBlur={e => { onBlur?.(e); leave(e) }}
+        onKeyDown={onShortcut}
+        onKeyUp={e => { onKeyUp?.(e); sync() }}
+        onSelect={e => { onSelect?.(e); sync() }}
+        onClick={e => { onClick?.(e); sync() }}
+      />
+      {(!phone || focused) && toolbar}
+    </>
+  )
+})
+
+export default NoteField
