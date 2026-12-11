@@ -6191,4 +6191,6 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  "Get more voices": "Aconsegueix més veus",
+  "Opens your phone’s speech settings.": "Obre els ajustos de veu del telèfon.",
 }

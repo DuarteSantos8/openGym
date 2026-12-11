@@ -6069,4 +6069,6 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "Get more voices": "קבל קולות נוספים",
+  "Opens your phone’s speech settings.": "פותח את הגדרות הדיבור של הטלפון.",
 }
