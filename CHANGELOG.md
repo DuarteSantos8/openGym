@@ -63,6 +63,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Progress photos, the rest of it: the camera with its self-timer (5, 10 or 20 s) and a portrait frame shared by the live view, the overlay and the picture, the overlay picker, and a tidier gallery (thanks @Borgna02 in #1316).
 - Widget, Siri, shortcut and NFC starts respect "Preview before starting", and a start never replaces a workout that is already running (thanks @sharishtht in #1765).
 - Coach: ask for yoga, pilates or another type and you get those exercises. The library has 109 yoga and 62 pilates exercises, and the Coach used to say it had none (#1737, thanks @skrillmurray in #1770).
+- Timed holds can be rated too: How hard it felt (RPE) is in a hold's set menu, like on cardio.
 
 **Android: the watch APK no longer fits on a phone** (#1687)
 - Until 1.4.6 the Wear OS APK had a higher version number than the phone app. Installed on a phone by mistake, it replaced the phone app, and the real phone APK was then refused as a downgrade.
