@@ -3187,7 +3187,7 @@ body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
 /* Glass fallbacks: the tokens go opaque, the components above stay as they are. Reduce
    Transparency and Increase Contrast, the attribute (set by a later native check of the same
    setting, the media query may not reach WKWebView), no backdrop-filter, no color-mix (Safari 15, tokens only). */
-@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){
+@media (prefers-contrast: more),(prefers-reduced-transparency: reduce){
   :root:root{
     --glass-bg:var(--bg-el);--glass-bg-bar:var(--bg);--sheet-bg:var(--bg-el);--glass-bg-clear:var(--bg-el);
     --glass-blur:none;--glass-blur-clear:none;--glass-shadow:0 0 0 transparent;
