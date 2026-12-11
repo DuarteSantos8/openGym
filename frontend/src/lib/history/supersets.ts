@@ -94,7 +94,7 @@ export function supersetUnits(items: Grouped[]): number[][] {
 // beacon (POST /api/activity) and with every sync (`live` beside the state on PUT /api/data).
 export function livePresence(A: Workout): { name: string | undefined, exIdx: number, exTotal: number, setsDone: number, setsTotal: number, startedAt: number | undefined } {
   const units = supersetUnits(A.entries)
-  const cur = Math.min(A.cur!, Math.max(0, A.entries.length - 1))
+  const cur = Math.min(Number(A.cur), Math.max(0, A.entries.length - 1))
   return {
     name: A.name, exIdx: units.findIndex(u => u.includes(cur)) + 1, exTotal: units.length,
     setsDone: setsDoneActive(A), setsTotal: setUnitsTotal(A.entries), startedAt: A.start
