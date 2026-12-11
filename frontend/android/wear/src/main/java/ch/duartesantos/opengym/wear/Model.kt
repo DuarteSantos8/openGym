@@ -137,7 +137,11 @@ data class Entry(
 data class BestSet(val w: Double? = null, val r: Double? = null, val sec: Double? = null)
 
 @Serializable
-data class SideRow(val w: Double? = null, val r: Double? = null, val done: Boolean = false)
+data class SideRow(
+    val w: Double? = null, val r: Double? = null, val done: Boolean = false,
+    /** The effort logged on this side, by the phone's own names. */
+    val rpe: Double? = null, val rir: Double? = null,
+)
 
 @Serializable
 data class Sides(val L: SideRow = SideRow(), val R: SideRow = SideRow()) {
@@ -158,6 +162,15 @@ data class SetRow(
     val sid: String? = null,
     /** The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839). */
     val rest: Double? = null,
+    /** Set menu marks (#1139): taken to failure, a drop (weight / count), rest-pause, the side of a one-sided set. */
+    val failure: Boolean? = null,
+    val drop: Double? = null,
+    val drops: Int? = null,
+    val rp: Boolean? = null,
+    val side: String? = null,
+    /** The effort logged on the set (RPE or RIR, half points), so a done set opens on it to be fixed. */
+    val rpe: Double? = null,
+    val rir: Double? = null,
 ) {
     /** The side up next on a per-side set ("L", then "R"), or null. */
     val sideUp: String? get() = sides?.let { if (!it.L.done) "L" else if (!it.R.done) "R" else null }
@@ -184,6 +197,8 @@ data class WatchSettings(
     val workoutNote: Boolean? = null,
     /** The year of birth, sent only for ages 10 to 100 and only while the Zones page is on. */
     val birthYear: Int? = null,
+    /** The phone's set menu switch (#1139); no menu unless true. */
+    val setMenu: Boolean? = null,
     /** A workout started here asks the daily check-in first (#1535); null from an older phone, which never asks. */
     val checkin: Boolean? = null,
     /** The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask. */
