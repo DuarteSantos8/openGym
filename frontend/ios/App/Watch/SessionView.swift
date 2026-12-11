@@ -39,13 +39,13 @@ struct SessionView: View {
     }
 }
 
-/// Beside the clock: whether sets wait for the phone, and the heart rate. Not on the rest page:
-/// it ignores the top safe area (the countdown sits there) and shows both itself.
+/// Beside the clock: whether sets wait for the phone, and the heart rate. Not on the rest page, the
+/// interval screen or the ready page: they ignore the top safe area and show both themselves.
 struct SessionBadges: View {
     @EnvironmentObject var store: SessionStore
 
     var body: some View {
-        if !(store.tab == .set && store.restPanel) {
+        if !(store.tab == .set && (store.restPanel || store.interval != nil || (store.readyClock != nil && store.viewing == nil))) {
             HStack(spacing: 4) {
                 if store.tab == .set { SetPill() }
                 SyncPill()
@@ -144,19 +144,25 @@ struct LivePage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
 
-    private enum Panel: Hashable { case count, hold, fix, rest, set, done }
+    private enum Panel: Hashable { case interval, count, hold, fix, rest, ready, set, done }
 
     private var panel: Panel {
+        // The phone's circuit clock runs (HIIT intervals): its step, whatever this watch would show.
+        if store.interval != nil && store.viewing == nil { return .interval }
         if store.holdCountFrom != nil { return .count }
         if store.holdEndsAt != nil { return .hold }
         if store.viewing != nil { return .fix }
         if store.restPanel { return .rest }
+        // An exercise of the phone's interval clock, not running yet: its "Ready when you are", never a hold here.
+        if store.readyClock != nil { return .ready }
         return store.entry != nil ? .set : .done
     }
 
     var body: some View {
         ZStack {
             switch panel {
+            case .interval:
+                if let step = store.interval { IntervalView(step: step).transition(.opacity) }
             case .count:
                 if let from = store.holdCountFrom {
                     CountdownView(from: from, label: Text("Start hold"), start: { store.startHold(auto: true) }, cancel: { store.stopHoldCount() })
@@ -166,6 +172,8 @@ struct LivePage: View {
                 if let end = store.holdEndsAt { HoldView(end: end).transition(.opacity) }
             case .rest:
                 if let end = store.restEndsAt { RestView(end: end).transition(.opacity) }
+            case .ready:
+                if let plan = store.readyClock { ReadyClockView(plan: plan).transition(.opacity) }
             case .fix, .set:
                 SetPanel().transition(.opacity)
             case .done:

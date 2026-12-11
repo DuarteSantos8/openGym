@@ -422,3 +422,304 @@ struct HoldView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
+
+/*
+ * The interval screen: the phone's circuit clock (HIIT intervals, EMOM, AMRAP, a circuit) as the
+ * set page shows it while it runs, one number big as on the rest:
+ *
+ *   Get ready   orange; up next: the exercise, its round and how long it lasts
+ *   Work        the accent, as on the phone; the round, the exercise, and the rest after it
+ *   Rest        blue; up next, as for get ready
+ *
+ * The time left in the step's colour with a bar draining under it, Skip (and Done for an open
+ * station, which has no clock), and the phone clock's pause as a small button beside them. The
+ * phone runs the clock and logs each work: the buttons only tell it (a `circuit` event), nothing is
+ * logged here. Always On: the time stays, the buttons go.
+ */
+struct IntervalView: View {
+    @EnvironmentObject var store: SessionStore
+    let step: CircuitStep
+    @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    // CI's Always On, which the pager's pages don't get as an environment value (see RestView)
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The screen's height from which the bigger buttons and two lines of name fit (as RestView).
+    private static let roomyHeight: CGFloat = 235
+    /// The rest's blue (the system's own, dark): the app's theme has none.
+    private static let blue = Color(red: 0x0a / 255, green: 0x84 / 255, blue: 1)
+
+    private var paused: Bool { step.paused == true }
+
+    private var color: Color {
+        if paused { return Theme.label2 }
+        switch step.k {
+        case "prep": return Theme.orange
+        case "rest": return Self.blue
+        default: return accent
+        }
+    }
+
+    private var word: Text {
+        if paused { return Text("Paused") }
+        switch step.k {
+        case "prep": return Text("Get ready")
+        case "rest": return Text("Rest")
+        default: return Text("Work")
+        }
+    }
+
+    private var entry: Entry? {
+        guard let w = store.workout, w.entries.indices.contains(step.i) else { return nil }
+        return w.entries[step.i]
+    }
+
+    /// "Round 2 of 5", or "Round 2" for AMRAP, which runs to its cap.
+    private var round: Text {
+        if let n = step.n, n > 0 { return Text("Round \(Int64(step.r)) of \(Int64(n))") }
+        return Text("Round \(Int64(step.r))")
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let roomy = g.size.height >= Self.roomyHeight && !typeSize.isAccessibilitySize
+            let end = store.intervalEnd(step)
+            VStack(spacing: 3) {
+                // Level with the system clock: the heart rate just left of it, as on the rest.
+                HStack(spacing: 4) {
+                    Spacer(minLength: 0)
+                    RestHeart(health: store.health)
+                    Color.clear.frame(width: 72, height: 1) // the clock's corner
+                }
+                .offset(y: roomy ? 9 : 4)
+                .frame(height: 36)
+                word
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .foregroundStyle(color.opacity(dimmed ? 0.75 : 1))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                // The time left fills what the rest leaves: digits are 0.72 of the font size, so the slot is 0.78.
+                GeometryReader { t in
+                    countdown(end: end)
+                        .font(.system(size: min(70, max(28, t.size.height / 0.78)), weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(color.opacity(dimmed ? 0.75 : 1))
+                        .lineLimit(1)
+                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 0.85)
+                        .frame(width: t.size.width, height: t.size.height)
+                }
+                if let end = end, let total = step.total, total > 0, !paused {
+                    TimeBar(start: end.addingTimeInterval(-total), end: end, color: color)
+                        .frame(height: 4)
+                        .padding(.horizontal, 4)
+                        .padding(.bottom, 2)
+                        .opacity(dimmed ? 0.75 : 1)
+                }
+                buttons(height: roomy ? 38 : 36)
+                    // In from the edges, where the screen's corners round off.
+                    .padding(.horizontal, 4)
+                    .opacity(dimmed ? 0 : 1)
+                    .allowsHitTesting(!dimmed)
+                footer(roomy: roomy).padding(.top, 2)
+            }
+            .frame(width: g.size.width, height: g.size.height - 12, alignment: .top) // 12: the page dots
+            .overlay(alignment: .bottomLeading) { // the toolbar badges are hidden here (SessionBadges)
+                SyncPill().padding(.leading, 16).padding(.bottom, 14)
+            }
+        }
+        .ignoresSafeArea(edges: [.top, .bottom])
+        .padding(.horizontal, 2)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    /// The time left, counting down; standing while the phone's clock is paused. An open station
+    /// (reps, no clock) shows its reps instead, and Done ends it.
+    @ViewBuilder private func countdown(end: Date?) -> some View {
+        if paused {
+            Text(verbatim: RestMath.clock(step.left ?? 0))
+                .accessibilityLabel(word)
+                .accessibilityValue(Text(verbatim: RestMath.clock(step.left ?? 0)))
+        } else if let end = end {
+            Text(timerInterval: SafeNum.timerRange(min(Date(), end), end), countsDown: true)
+                .accessibilityLabel(word)
+        } else if let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si),
+                  let reps = e.sets[si].r, reps > 0 {
+            Text(verbatim: "× \(SafeNum.rounded(reps))")
+        } else {
+            Image(systemName: "figure.strengthtraining.traditional").accessibilityLabel(word)
+        }
+    }
+
+    /// The phone clock's pause as a small circle, then Done (an open station only) and Skip.
+    @ViewBuilder private func buttons(height: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            Button { store.intervalAct(paused ? "resume" : "pause") } label: {
+                Image(systemName: paused ? "play.fill" : "pause.fill")
+                    .font(.system(.body, design: .rounded).weight(.bold))
+                    .frame(width: 40)
+            }
+            .buttonStyle(OutlineCapsule(height: height))
+            .accessibilityLabel(paused ? Text("Resume") : Text("Pause"))
+            if step.k == "work" && step.endsAt == nil {
+                Button { store.intervalAct("done") } label: {
+                    Text("Done").font(.system(.callout, design: .rounded).weight(.semibold)).lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(OutlineCapsule(height: height))
+                .disabled(paused).opacity(paused ? 0.35 : 1)
+            }
+            Button { store.intervalAct("skip") } label: {
+                // The word when it fits whole, else the symbol (as on the rest).
+                ViewThatFits(in: .horizontal) {
+                    Text("Skip").font(.system(.callout, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
+                    Image(systemName: "forward.end.fill").font(.system(.callout, design: .rounded).weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(OutlineCapsule(height: height))
+            .accessibilityLabel(Text("Skip"))
+            .disabled(paused).opacity(paused ? 0.35 : 1)
+        }
+    }
+
+    /// Work: its round, the exercise, the rest after it. Get ready and a rest: "Up next", the
+    /// exercise, its round and how long it lasts.
+    @ViewBuilder private func footer(roomy: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            (step.k == "work" ? round : Text("Up next"))
+                .font(.system(.footnote, design: .rounded).weight(.bold))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if let e = entry {
+                Group {
+                    if let side = step.side {
+                        Text(verbatim: e.name + " · ") + Text(side == "L" ? LocalizedStringKey("Left") : LocalizedStringKey("Right"))
+                    } else {
+                        Text(verbatim: e.name)
+                    }
+                }
+                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(roomy ? 2 : 1)
+                .truncationMode(.middle)
+                .minimumScaleFactor(0.85)
+            }
+            detail
+                .font(.system(.footnote, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.label2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    /// Work: "Then: Rest 1:10" (nothing after the last one). Get ready and a rest: "Round 3 of 5 · 0:15".
+    private var detail: Text {
+        if step.k == "work" {
+            guard step.last != true, let rest = step.rest, rest > 0 else { return Text(verbatim: "") }
+            return Text("Then") + Text(verbatim: ": ") + Text("Rest") + Text(verbatim: " " + RestMath.clock(rest))
+        }
+        if let sec = step.sec, sec > 0 { return round + Text(verbatim: " · " + RestMath.clock(sec)) }
+        return round
+    }
+}
+
+/*
+ * The ready page: an exercise of the phone's interval clock (an interval workout, EMOM, AMRAP, a
+ * circuit) before the clock runs, as the phone's "Ready when you are": what the clock will do, how
+ * long it runs, and Start the clock, which starts the phone's clock (a `circuitStart` event); the
+ * interval screen takes over when it runs. It takes the set page's place, so such an exercise is
+ * never a hold of the watch's own: the phone logs each work. The phone asleep or out of reach:
+ * "Waiting for iPhone…", and in the accent what to do about it.
+ */
+struct ReadyClockView: View {
+    @EnvironmentObject var store: SessionStore
+    let plan: ClockPlan
+    @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    // CI's Always On, which the pager's pages don't get as an environment value (see RestView)
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The screen's height from which the name gets two lines (as RestView).
+    private static let roomyHeight: CGFloat = 235
+
+    var body: some View {
+        GeometryReader { g in
+            let roomy = g.size.height >= Self.roomyHeight && !typeSize.isAccessibilitySize
+            // Once a second: the wait for the phone shows a few seconds after the tap, and lapses.
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let waiting = store.waitingForClock(now: ctx.date)
+                let starting = !waiting && store.startingClock(now: ctx.date)
+                VStack(alignment: .leading, spacing: 2) {
+                    // Level with the system clock: the heart rate, and the sync pill when sets wait.
+                    HStack(spacing: 4) {
+                        RestHeart(health: store.health)
+                        SyncPill()
+                        Spacer(minLength: 0)
+                        Color.clear.frame(width: 72, height: 1) // the clock's corner
+                    }
+                    .padding(.leading, roomy ? 14 : 10)
+                    .offset(y: roomy ? 9 : 4)
+                    .frame(height: 36)
+                    Text(verbatim: plan.title)
+                        .font(.system(.footnote, design: .rounded).weight(.bold))
+                        .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(verbatim: store.entry?.name ?? "")
+                        .font(.system(.headline, design: .rounded).weight(.bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(roomy ? 2 : 1)
+                        .truncationMode(.middle)
+                        .minimumScaleFactor(0.8)
+                    Text(verbatim: plan.plan)
+                        .font(.system(.footnote, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Theme.label2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    if let time = plan.time {
+                        Text(verbatim: time)
+                            .font(.system(.footnote, design: .rounded).monospacedDigit())
+                            .foregroundStyle(Theme.label2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    Spacer(minLength: 4)
+                    if waiting {
+                        Text("Waiting for iPhone…")
+                            .font(.system(.footnote, design: .rounded).weight(.semibold))
+                            .foregroundStyle(Theme.label2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: Theme.tap)
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.45), lineWidth: 1.5))
+                        Text("Open openGym on your iPhone")
+                            .font(.system(.footnote, design: .rounded).weight(.semibold))
+                            .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Button { store.startClock() } label: {
+                            Label { Text("Start the clock") } icon: { Image(systemName: "play.fill") }
+                                .labelStyle(typeSize.isAccessibilitySize ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
+                        }
+                        .accessibilityLabel(Text("Start the clock"))
+                        .buttonStyle(PrimaryButtonStyle())
+                        // Pressed a moment ago: the phone is starting it, a second tap would only say so again.
+                        .disabled(starting)
+                        .opacity(dimmed ? 0 : 1)
+                        .allowsHitTesting(!dimmed)
+                    }
+                }
+                .padding(.horizontal, roomy ? 10 : 8)
+                .frame(width: g.size.width, height: g.size.height - 12, alignment: .top) // 12: the page dots
+            }
+        }
+        .ignoresSafeArea(edges: [.top, .bottom])
+        .padding(.horizontal, 2)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+}

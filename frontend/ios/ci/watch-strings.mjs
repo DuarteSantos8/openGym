@@ -92,6 +92,15 @@ const FROM_APP = {
   'Skip for today': 'Skip for today',
   'Continue': 'Continue',
   'New record': 'New record',
+  // The interval screen (the phone's circuit clock, HIIT), the circuit player's own words.
+  'Get ready': 'Get ready',
+  'Work': 'Work',
+  'Paused': 'Paused',
+  'Pause': 'Pause',
+  'Resume': 'Resume',
+  'Then': 'Then',
+  // The ready page before the phone's interval clock runs (ReadyClockView): the phone's own button.
+  'Start the clock': 'Start the clock',
 }
 // The watch's own word where the app's is too long for its buttons; every other language keeps the app's.
 const SHORTER = {
@@ -108,10 +117,32 @@ const COMPOSED = {
     ['Finish the workout now? Otherwise it ends by itself at {0}.', w => w.replace('{0}', '%@')],
   // The medal's back: "AVG BPM", "MAX 162 BPM", in the phone's unit word.
   '%@ bpm': ['{0} bpm', w => w.replace('{0}', '%@')],
+  // The interval screen's round, as the circuit player says it.
+  'Round %lld of %lld': ['Round {0} of {1}', w => w.replace('{0}', '%1$lld').replace('{1}', '%2$lld')],
+  'Round %lld': ['Round {0}', w => w.replace('{0}', '%lld')],
 }
 
 // Only the watch says these. %@ is a name, %lld a number, as the Swift source interpolates them.
 const OWN = {
+  // The ready page (ReadyClockView) when the phone does not start its clock: asleep or out of reach.
+  'Waiting for iPhone…': {
+    de: 'Wartet auf das iPhone …', fr: 'En attente de l’iPhone …', es: 'Esperando al iPhone …', it: 'In attesa dell’iPhone …',
+    'pt-PT': 'À espera do iPhone …', 'pt-BR': 'Aguardando o iPhone …', pl: 'Czekam na iPhone’a …', hu: 'Várakozás az iPhone-ra …',
+    tr: 'iPhone bekleniyor …', ru: 'Жду iPhone …', uk: 'Чекаю на iPhone …', ar: 'بانتظار iPhone …',
+    hi: 'iPhone का इंतज़ार …', bn: 'iPhone-এর অপেক্ষায় …', th: 'กำลังรอ iPhone …', ko: 'iPhone을 기다리는 중 …',
+    'zh-Hans': '正在等待 iPhone …', 'zh-Hant': '正在等待 iPhone …',
+    cs: 'Čekám na iPhone …', fa: 'در انتظار iPhone …', id: 'Menunggu iPhone …', lt: 'Laukiama iPhone …', sv: 'Väntar på iPhone …', vi: 'Đang chờ iPhone …',
+    da: 'Venter på iPhone …',
+  },
+  'Open openGym on your iPhone': {
+    de: 'Öffne openGym auf dem iPhone', fr: 'Ouvre openGym sur ton iPhone', es: 'Abre openGym en tu iPhone', it: 'Apri openGym sull’iPhone',
+    'pt-PT': 'Abre o openGym no iPhone', 'pt-BR': 'Abra o openGym no iPhone', pl: 'Otwórz openGym na iPhonie', hu: 'Nyisd meg az openGymet az iPhone-on',
+    tr: 'openGym’i iPhone’unda aç', ru: 'Откройте openGym на iPhone', uk: 'Відкрий openGym на iPhone', ar: 'افتح openGym على iPhone',
+    hi: 'iPhone पर openGym खोलें', bn: 'iPhone-এ openGym খুলুন', th: 'เปิด openGym บน iPhone', ko: 'iPhone에서 openGym을 열어 주세요',
+    'zh-Hans': '在 iPhone 上打开 openGym', 'zh-Hant': '在 iPhone 上打開 openGym',
+    cs: 'Otevři openGym na iPhonu', fa: 'openGym را در iPhone باز کنید', id: 'Buka openGym di iPhone kamu', lt: 'Atidarykite „openGym“ iPhone', sv: 'Öppna openGym på din iPhone', vi: 'Mở openGym trên iPhone',
+    da: 'Åbn openGym på din iPhone',
+  },
   'No workout running': {
     de: 'Kein Training läuft', fr: 'Aucune séance en cours', es: 'Ningún entreno en curso', it: 'Nessun allenamento in corso',
     'pt-PT': 'Nenhum treino a decorrer', 'pt-BR': 'Nenhum treino em andamento', pl: 'Żaden trening nie trwa', hu: 'Nincs folyamatban edzés',

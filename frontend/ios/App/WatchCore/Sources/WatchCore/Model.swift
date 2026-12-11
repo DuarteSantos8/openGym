@@ -87,6 +87,64 @@ struct ActiveWorkout: Codable, Equatable {
     var muscleNames: [String: String]? = nil
     /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
     var note: String? = nil
+    /// The phone's circuit clock, while it runs for this workout (HIIT intervals, EMOM, AMRAP, a
+    /// circuit): the step on now, which the set page shows as the interval screen. Older phones never send it.
+    var circuit: CircuitStep? = nil
+    /// The groups that clock runs: an exercise in one shows the phone's "Ready when you are" and
+    /// Start the clock instead of the set (no hold of its own). Older phones never send it.
+    var clocks: [ClockPlan]? = nil
+
+    /// The group of the phone's clock exercise `ei` is in, while no clock runs (the ready page's).
+    func clockPlan(for ei: Int) -> ClockPlan? {
+        guard circuit == nil else { return nil }
+        return clocks?.first { $0.at.contains(ei) }
+    }
+
+    /// Whether exercise `ei` is the phone's clock's (it runs, or it would): it never starts a hold of its own here.
+    func onClock(_ ei: Int) -> Bool {
+        clocks?.contains { $0.at.contains(ei) } == true
+    }
+}
+
+/// A group the phone's circuit clock runs (lib/watch-sync.js watchClocks), in the app's language.
+struct ClockPlan: Codable, Equatable {
+    /// The exercises of the group (their index in the workout).
+    var at: [Int]
+    /// "intervals", "emom", "amrap" or "circuit".
+    var mode: String? = nil
+    /// Its name ("Intervals"), its plan ("0:15 on, 1:10 off × 5") and how long the clock runs,
+    /// get ready included ("6:05 on the clock"; none when a station has no clock).
+    var title: String
+    var plan: String
+    var time: String? = nil
+}
+
+/// One step of the phone's circuit clock (lib/watch-sync.js watchCircuit, docs/WATCH_SYNC.md).
+struct CircuitStep: Codable, Equatable {
+    /// The step's number in the run: Skip, Done and Pause here name it, so a late one does nothing.
+    var s: Int
+    /// "prep" (get ready), "work" or "rest".
+    var k: String
+    /// "intervals", "emom", "amrap" or "circuit".
+    var mode: String? = nil
+    /// The exercise (its index in the workout): the one on now for work, up next for get ready and a rest.
+    var i: Int
+    /// Its round, from 1, and how many there are (none for AMRAP, which runs to its cap).
+    var r: Int
+    var n: Int? = nil
+    /// The work's length in seconds; 0 for an open station (reps, ended with Done).
+    var sec: Double? = nil
+    /// Work only: the rest after it (s), or `last`: the run ends with this work.
+    var rest: Double? = nil
+    var last: Bool? = nil
+    /// When the step ends (ms, the phone's clock) and its length (s); none for an open station.
+    var endsAt: Double? = nil
+    var total: Double? = nil
+    /// The phone paused its clock, `left` seconds standing.
+    var paused: Bool? = nil
+    var left: Double? = nil
+    /// "L" or "R": a per-side hold's side.
+    var side: String? = nil
 }
 
 struct RestInfo: Codable, Equatable {
