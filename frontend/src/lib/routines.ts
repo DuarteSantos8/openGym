@@ -21,6 +21,7 @@ interface SlotSetup { restSec: number; note: string; warmupRows?: OwnWarmupRow[]
 export function copyRoutine(routine: Routine, suffix: string = 'Copy'): Routine {
   const copy = structuredClone(routine)
   copy.id = uid()
+  delete copy.archived
   // "Push (Copy)" copied again becomes "Push (Copy 2)", not "Push (Copy) (Copy)".
   const esc = suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const m = new RegExp('^(.*) \\(' + esc + '(?: (\\d+))?\\)$').exec(routine.name || '')
@@ -84,7 +85,7 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, ...(Object.keys(dayPlanIds).length ? { dayPlanIds } : {}), seqAt, queueAt }
 }
 
-const putBack = (list: string[], at: number, id: string): string[] => {
+export const putBack = (list: string[], at: number, id: string): string[] => {
   if (list.includes(id)) return list
   const next = list.slice()
   next.splice(Math.min(at, next.length), 0, id)
