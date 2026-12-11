@@ -290,6 +290,10 @@ object WearStore {
             RestFollow.Legacy -> legacyRest(snap, after, phoneRest, echo)
         }
         commit(after)
+        // The phone's interval clock: a work over taps the wrist (the rest after it buzzes at its end
+        // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
+        if (Intervals.workEnded(before.workout?.circuit, after.workout?.circuit) && buzz()) Haptics.restOver(app)
+        if (after.workout?.circuit != null || after.workout?.id != before.workout?.id) clockAsked.value = null
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
         if (holdFor?.openIn(after) == false) { stopHold(); stopHoldCount(); autoHoldIfDue() }
@@ -796,6 +800,39 @@ object WearStore {
 
     private var restOverRepeat: Job? = null
 
+    /* ---------- the phone's interval clock (Intervals) ---------- */
+
+    /** When Start the clock was pressed here, until the phone's clock runs: the ready page waits for it. */
+    val clockAsked = MutableStateFlow<Long?>(null)
+
+    /** The step of the phone's interval clock on now: the set page is its interval screen. */
+    fun interval(): CircuitStep? = Intervals.step(_state.value.workout)
+
+    /** The ready page's group: the exercise up is the phone's clock's to run, none runs, and it has a set to do. */
+    fun readyClock(): ClockPlan? = Intervals.ready(_state.value.workout, entryIndex, setIndex() != null)
+
+    /** Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the phone's clock does it. */
+    fun intervalAct(act: String) {
+        if (!touchAllowed()) return
+        val w = _state.value.workout ?: return
+        val c = Intervals.step(w) ?: return
+        ackRestOver()
+        PhoneLink.send(app, Intervals.act(w.id ?: "", act, c, now(), UUID.randomUUID().toString()))
+        if (act == "skip") Haptics.skip(app) else Haptics.tick(app)
+        touchLock.lock(now())
+    }
+
+    /** Start the clock on the ready page: the phone's clock starts on this group, and its interval screen follows. */
+    fun startClock() {
+        if (!touchAllowed()) return
+        val w = _state.value.workout ?: return
+        if (readyClock() == null || Intervals.starting(clockAsked.value, now())) return
+        clockAsked.value = now()
+        PhoneLink.send(app, Intervals.start(w.id ?: "", entryIndex, now(), UUID.randomUUID().toString()))
+        Haptics.tick(app)
+        touchLock.lock(now())
+    }
+
     /** Someone reacted to the rest being over (any touch, the crown, a set): no second buzz. */
     fun ackRestOver() { restOverRepeat?.cancel(); restOverRepeat = null; Awake.release(REST_AGAIN) }
 
@@ -852,6 +889,8 @@ object WearStore {
         val s = _state.value
         val si = setIndex()
         if (s.settings.autoHolds != true || s.workout == null || entry()?.isTimed != true || si == null) return
+        // The phone's interval clock runs that exercise (its ready page): never a hold of the watch's own.
+        if (Intervals.onClock(s.workout, entryIndex)) return
         if (_hold.value != null || _rest.value != null || _holdCountIn.value != null || draft.value.sec <= 0) return
         val from = now()
         _holdCountIn.value = from

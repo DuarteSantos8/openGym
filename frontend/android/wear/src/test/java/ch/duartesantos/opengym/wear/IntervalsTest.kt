@@ -1,0 +1,84 @@
+package ch.duartesantos.opengym.wear
+
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The phone's interval clock on the wrist (Intervals): the Apple Watch's CircuitStepTests. */
+class IntervalsTest {
+    private val bike = Entry(id = "3893", name = "Assault Bike Run", mode = "time", sets = listOf(SetRow(sec = 15.0), SetRow(sec = 15.0)))
+    private val squat = Entry(id = "0042", name = "Squat", sets = listOf(SetRow(w = 50.0, r = 6.0)))
+    private val plan = ClockPlan(at = listOf(1), mode = "intervals", title = "Intervals", plan = "0:15 on, 1:10 off × 5", time = "6:05 on the clock")
+    private fun workout(circuit: CircuitStep? = null, clocks: List<ClockPlan>? = listOf(plan)) =
+        ActiveWorkout(id = "w1", name = "Day C", entries = listOf(squat, bike), circuit = circuit, clocks = clocks)
+
+    private fun str(e: kotlinx.serialization.json.JsonObject, k: String) = e[k]?.jsonPrimitive?.content
+
+    @Test fun theStepOnNowWhenItIsOneThisWatchShows() {
+        val work = CircuitStep(s = 3, k = "work", mode = "intervals", i = 1, r = 2, n = 5, sec = 15.0, rest = 70.0, endsAt = 110_000.0, total = 15.0)
+        assertEquals(work, Intervals.step(workout(work)))
+        assertNull(Intervals.step(workout()))
+        assertNull("a kind of step this watch does not know", Intervals.step(workout(work.copy(k = "cooldown"))))
+        assertNull("an exercise the watch does not have", Intervals.step(workout(work.copy(i = 7))))
+        assertNull(Intervals.step(null))
+    }
+
+    @Test fun itsTimeOnThisWatchsClockHeldWhilePausedNoneForAnOpenStation() {
+        val work = CircuitStep(s = 3, k = "work", i = 1, r = 2, n = 5, sec = 15.0, endsAt = 110_000.0, total = 15.0)
+        // this watch 2 s ahead of the phone
+        assertEquals(112_000L, Intervals.endsAt(work, 2_000))
+        assertEquals(9.5, Intervals.leftSec(work, 102_500, 2_000)!!, 0.001)
+        assertEquals(0.0, Intervals.leftSec(work, 200_000, 2_000)!!, 0.001)
+        assertEquals(42.0, Intervals.leftSec(work.copy(paused = true, left = 42.0), 200_000, 2_000)!!, 0.001)
+        assertNull(Intervals.leftSec(work.copy(endsAt = null), 102_500, 0))
+        assertNull(Intervals.endsAt(work.copy(endsAt = null), 0))
+    }
+
+    @Test fun theReadyPageForAnExerciseOfAGroupNotRunningYetNeverAHoldOfItsOwn() {
+        val w = workout()
+        assertEquals(plan, Intervals.ready(w, 1, open = true))
+        assertNull("the squat is a set as ever", Intervals.ready(w, 0, open = true))
+        assertNull("all its sets done", Intervals.ready(w, 1, open = false))
+        assertTrue(Intervals.onClock(w, 1))
+        assertFalse(Intervals.onClock(w, 0))
+        // the clock runs: the interval screen, and still no hold of the watch's own
+        val running = workout(CircuitStep(s = 0, k = "prep", i = 1, r = 1))
+        assertNull(Intervals.ready(running, 1, open = true))
+        assertTrue(Intervals.onClock(running, 1))
+        // an older phone: none, and the exercise is a hold as before
+        assertNull(Intervals.ready(workout(clocks = null), 1, open = true))
+        assertFalse(Intervals.onClock(workout(clocks = null), 1))
+    }
+
+    @Test fun theButtonsEventsNameTheStepAndTheExercise() {
+        val c = CircuitStep(s = 4, k = "rest", i = 1, r = 3)
+        val skip = Intervals.act("w1", "skip", c, 5L, "e1")
+        assertEquals("circuit", str(skip, "type")); assertEquals("w1", str(skip, "wid"))
+        assertEquals("skip", str(skip, "act")); assertEquals("4", str(skip, "s")); assertEquals("5", str(skip, "at")); assertEquals("e1", str(skip, "id"))
+        val start = Intervals.start("w1", 1, 7L, "e2")
+        assertEquals("circuitStart", str(start, "type")); assertEquals("1", str(start, "entryIdx")); assertEquals("7", str(start, "at"))
+    }
+
+    @Test fun theReadyPageWaitsForThePhoneAFewSecondsAfterTheTapThenSaysSoUntilItLapses() {
+        assertFalse(Intervals.starting(null, 1_000))
+        assertTrue(Intervals.starting(1_000, 2_000))
+        assertFalse("a moment for the phone to answer", Intervals.waiting(1_000, 2_000, near = true))
+        assertTrue("the phone away: at once", Intervals.waiting(1_000, 2_000, near = false))
+        assertTrue(Intervals.waiting(1_000, 1_000 + Intervals.ASK_MS, near = true))
+        assertFalse("lapsed: Start the clock again", Intervals.waiting(1_000, 1_000 + Intervals.WAIT_MS, near = true))
+        assertFalse(Intervals.starting(1_000, 1_000 + Intervals.WAIT_MS))
+    }
+
+    @Test fun aWorkOverIsHeardOnceWhenItsRestBegins() {
+        val work = CircuitStep(s = 3, k = "work", i = 1, r = 2)
+        val rest = CircuitStep(s = 4, k = "rest", i = 1, r = 3)
+        assertTrue(Intervals.workEnded(work, rest))
+        assertFalse(Intervals.workEnded(rest, rest.copy(s = 5, k = "work")))
+        assertFalse("the same step again", Intervals.workEnded(work, work))
+        assertFalse(Intervals.workEnded(null, rest))
+        assertFalse(Intervals.workEnded(work, null))
+    }
+}

@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Allt värker</string>
     <string name="checkin_sore_lo">Inget värker</string>
     <string name="checkin_title">Hur mår du i dag?</string>
+    <string name="clock_open_phone">Öppna openGym på telefonen</string>
+    <string name="clock_waiting">Väntar på telefonen …</string>
     <string name="complication_desc">Dina set hittills, eller din svit.</string>
     <string name="continue_workout">Fortsätt passet</string>
     <string name="crown_hint">Vrid på kronan för att ändra.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Avsluta nu</string>
     <string name="finish_workout">Avsluta passet</string>
     <string name="finish_workout_q">Avsluta passet?</string>
+    <string name="get_ready">Gör dig redo</string>
     <string name="go">Kör!</string>
     <string name="heart_rate">Puls</string>
     <string name="hold">Håll</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Passet pågår. Tryck för att hoppa in igen.</string>
     <string name="open_phone_once">Öppna openGym på telefonen en gång så dyker dina rutiner upp här.</string>
     <string name="overview">Översikt</string>
+    <string name="pause">Paus</string>
+    <string name="paused">Pausad</string>
     <string name="personal_records">Personbästan</string>
     <string name="phone_away">Telefonen är utom räckhåll. Dina set väntar här.</string>
     <string name="phone_connected">Telefonen ansluten</string>
@@ -107,7 +112,10 @@
     <string name="rest">Vila</string>
     <string name="rest_day">Inget planerat. Ditt val.</string>
     <string name="rest_over">Vilan är slut. Nästa set!</string>
+    <string name="resume">Fortsätt</string>
     <string name="right">Höger</string>
+    <string name="round_n">Varv %1$d</string>
+    <string name="round_of">Varv %1$d av %2$d</string>
     <string name="routines">Rutiner</string>
     <string name="save">Spara</string>
     <string name="save_and_start">Spara och starta passet</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Hoppa över set</string>
     <string name="skip_set_q">Hoppa över det här setet?</string>
     <string name="skipped_waiting">Ett överhoppat set väntar fortfarande.</string>
+    <string name="start_clock">Starta klockan</string>
     <string name="start_hold">Starta hållet</string>
     <string name="start_on_phone">Starta ett på telefonen så dyker det upp här.</string>
     <string name="start_without_weighin">Starta utan att väga in</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stopp</string>
     <string name="superset">Superset</string>
     <string name="tap_to_change">Tryck för att ändra.</string>
+    <string name="then">Sedan</string>
     <string name="tile_desc">Din svit och dagens plan.</string>
     <string name="time">Tid</string>
     <string name="today">Idag</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Uppvärmning</string>
     <string name="week_streak">Veckor i rad</string>
     <string name="weight">Vikt</string>
+    <string name="work">Arbete</string>
     <string name="workout">Pass</string>
     <string name="workout_saved">Passet sparat</string>
     <string name="zone_current">aktuell</string>
