@@ -1,5 +1,8 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 秒",
+  "{0} past zero": "超过零 {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等基于训练最大重量的计划：顶组、递减组和力竭组，全都替你算好。",
@@ -5615,6 +5618,7 @@ export default {
   "Saved to Photos": "已保存到相册",
   "Could not save the picture.": "无法保存图片。",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym 没有向相册添加图片的权限。你可以在手机设置中允许。",
+  "Rest over": "休息结束",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "预设会一次设好所有位置。然后随你改。",
   "Add a button": "添加按钮",

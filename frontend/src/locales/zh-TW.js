@@ -1,4 +1,7 @@
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 秒",
+  "{0} past zero": "超過零 {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等以訓練最大重量為基礎的課表：頂組、遞減組和力竭組，全都幫你算好。",
@@ -5608,6 +5611,7 @@ export default {
   "Saved to Photos": "已儲存到照片",
   "Could not save the picture.": "無法儲存圖片。",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym 沒有將圖片加入照片的權限。你可以在手機設定中允許。",
+  "Rest over": "休息結束",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "預設會一次設好所有位置。然後隨你改。",
   "Add a button": "新增按鈕",

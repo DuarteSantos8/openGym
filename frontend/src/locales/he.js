@@ -6068,4 +6068,7 @@ export default {
   "Choose routine": "בחירת שגרה",
   "{0}, show all tabs": "{0}, הצג את כל הלשוניות",
   "Resume workout, {0} elapsed": "המשך אימון, חלפו {0}",
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} אחרי אפס",
+  "Rest over": "המנוחה הסתיימה",
 }

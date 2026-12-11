@@ -1,5 +1,8 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15초",
+  "{0} past zero": "0을 {0} 넘김",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 같은 트레이닝 맥스 프로그램: 탑 세트, 백오프 세트, 실패 지점까지 가는 세트까지 알아서 계산해요.",
@@ -5615,6 +5618,7 @@ export default {
   "Saved to Photos": "사진에 저장됨",
   "Could not save the picture.": "이미지를 저장할 수 없어요.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym이 사진에 이미지를 추가할 수 없어요. 휴대폰 설정에서 허용할 수 있어요.",
+  "Rest over": "휴식 끝",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "프리셋은 모든 곳을 한 번에 설정해요. 그다음 원하는 대로 바꾸세요.",
   "Add a button": "버튼 추가",

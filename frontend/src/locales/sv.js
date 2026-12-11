@@ -1,5 +1,8 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} över noll",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Träningsmax-program som 5/3/1: toppset, back-off-set och set till failure, allt uträknat åt dig.",
@@ -5662,6 +5665,7 @@ export default {
   "Saved to Photos": "Sparad i Bilder",
   "Could not save the picture.": "Det gick inte att spara bilden.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym får inte lägga till bilder i Bilder. Du kan tillåta det i telefonens inställningar.",
+  "Rest over": "Vilan är slut",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "En mall ställer in varje yta. Ändra sedan vad du vill.",
   "Add a button": "Lägg till en knapp",

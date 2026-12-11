@@ -6068,4 +6068,7 @@ export default {
   "Choose routine": "Valitse rutiini",
   "{0}, show all tabs": "{0}, näytä kaikki välilehdet",
   "Resume workout, {0} elapsed": "Jatka treeniä, {0} kulunut",
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} nollan jälkeen",
+  "Rest over": "Tauko ohi",
 }

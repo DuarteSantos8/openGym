@@ -1,5 +1,8 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 dtk",
+  "{0} past zero": "{0} lewat nol",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Program berbasis training max seperti 5/3/1: set puncak, back-off set, dan set sampai gagal, semua sudah dihitung untukmu.",
@@ -5580,6 +5583,7 @@ export default {
   "Saved to Photos": "Tersimpan di Foto",
   "Could not save the picture.": "Gambar tidak bisa disimpan.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym tidak diizinkan menambahkan gambar ke Foto. Kamu bisa mengizinkannya di pengaturan ponsel.",
+  "Rest over": "Istirahat sudah berakhir",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Preset mengatur setiap tempat. Lalu ubah sesukamu.",
   "Add a button": "Tambah tombol",

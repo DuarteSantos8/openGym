@@ -6190,4 +6190,7 @@ export default {
   "Choose routine": "Tria una rutina",
   "{0}, show all tabs": "{0}, mostra totes les pestanyes",
   "Resume workout, {0} elapsed": "Reprèn l'entrenament, han passat {0}",
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} després del zero",
+  "Rest over": "Descans acabat",
 }

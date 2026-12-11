@@ -1,5 +1,8 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 с",
+  "{0} past zero": "{0} після нуля",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Нове у {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Програми на тренувальному максимумі, як 5/3/1: топ-сет, підходи зі зниженням ваги та підходи до відмови, усе пораховано за вас.",
@@ -5612,6 +5615,7 @@ export default {
   "Saved to Photos": "Збережено у Фото",
   "Could not save the picture.": "Не вдалося зберегти зображення.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym не може додавати зображення у Фото. Це можна дозволити в налаштуваннях телефона.",
+  "Rest over": "Відпочинок скінчився",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Шаблон налаштовує всі місця одразу. Потім змінюй що хочеш.",
   "Add a button": "Додати кнопку",

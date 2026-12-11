@@ -2,6 +2,9 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} oltre lo zero",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programmi a training max come il 5/3/1: serie top, serie a scalare e serie a cedimento, tutto calcolato per te.",
@@ -5625,6 +5628,7 @@ export default {
   "Saved to Photos": "Salvata in Foto",
   "Could not save the picture.": "Impossibile salvare l’immagine.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym non può aggiungere immagini a Foto. Puoi consentirlo nelle impostazioni del telefono.",
+  "Rest over": "Riposo finito",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Un modello imposta ogni superficie. Poi cambia quello che vuoi.",
   "Add a button": "Aggiungi un pulsante",

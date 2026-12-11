@@ -1,5 +1,8 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 giây",
+  "{0} past zero": "quá 0 được {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Có gì mới trong {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Giáo án theo training max như 5/3/1: hiệp chính, hiệp back-off và hiệp đến kiệt sức, tất cả được tính sẵn cho bạn.",
@@ -5581,6 +5584,7 @@ export default {
   "Saved to Photos": "Đã lưu vào Ảnh",
   "Could not save the picture.": "Không thể lưu ảnh.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym không được phép thêm ảnh vào Ảnh. Bạn có thể cho phép trong cài đặt điện thoại.",
+  "Rest over": "Hết giờ nghỉ",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Một mẫu sẽ đặt mọi chỗ. Sau đó đổi gì tùy bạn.",
   "Add a button": "Thêm nút",

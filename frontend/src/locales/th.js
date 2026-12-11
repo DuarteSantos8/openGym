@@ -1,5 +1,8 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 วิ",
+  "{0} past zero": "เลยศูนย์มา {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "มีอะไรใหม่ใน {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "โปรแกรมแบบ training max อย่าง 5/3/1: ท็อปเซ็ต เซ็ตลดน้ำหนัก และเซ็ตจนหมดแรง คำนวณให้ครบ",
@@ -5626,6 +5629,7 @@ export default {
   "Saved to Photos": "บันทึกลงรูปภาพแล้ว",
   "Could not save the picture.": "บันทึกรูปไม่ได้",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym ไม่ได้รับอนุญาตให้เพิ่มรูปลงในรูปภาพ คุณอนุญาตได้ในการตั้งค่าโทรศัพท์",
+  "Rest over": "หมดเวลาพักแล้ว",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "พรีเซ็ตจะตั้งค่าทุกที่ให้ จากนั้นเปลี่ยนตามใจชอบ",
   "Add a button": "เพิ่มปุ่ม",
