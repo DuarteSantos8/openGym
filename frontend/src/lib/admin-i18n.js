@@ -1,6 +1,6 @@
 import { getLang } from './i18n-core.js'
 import it from '../admin-locales/it.js'
-import zh from '../admin-locales/zh.js'
+import zh from '../admin-locales/zh.ts'
 
 // Operator-only dashboard packs. English is the source and remains the fallback for any key a
 // pack does not carry.
