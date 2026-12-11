@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
-import { EXIDX } from './exercises.js'
-import { exerciseNameText } from './format.js'
+import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
+import { EXIDX } from './exercises.ts'
+import { exerciseNameText } from './format.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const wearSnap = () => JSON.parse(readFileSync(join(here, '..', '..', 'android', 'wear', 'src', 'test', 'resources', 'snapshot.json'), 'utf8'))
@@ -23,6 +23,13 @@ describe('the Garmin snapshot', () => {
     const file = join(here, '..', '..', 'garmin', 'test', 'snapshot.json')
     if (process.env.UPDATE_GARMIN_FIXTURES) writeFileSync(file, JSON.stringify(out, null, 2) + '\n')
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(out)))
+  })
+
+  it('leaves the session note at home: the Garmin watch shows none (#1729)', () => {
+    const snap = wearSnap()
+    snap.active.note = 'Felt strong. '.repeat(40)
+    const out = garminSnapshot(snap)
+    expect(out.active).not.toHaveProperty('note')
   })
 
   it('keeps the same fields as the other watches, with where each exercise sits', () => {
@@ -71,6 +78,22 @@ describe('the Garmin snapshot', () => {
     expect(garminWindow(C)).toEqual([2])
   })
 
+  it('keeps the exercise being done when the phone looks ahead of it (#1692)', () => {
+    const done = at => ({ ...row(true), at })
+    const A = { cur: 4, unit: 'kg', entries: [ex('a', [done(1)]), ex('b', [done(2), row(false)]), ex('c', [row(false)]), ex('d', [row(false)]), ex('e', [row(false), row(false)]), ex('f', [row(false)])] }
+    // b with the block after it, and e (looked at) with the one after it
+    expect(garminWindow(A)).toEqual([1, 2, 4, 5])
+    // b done: the next one to do is c
+    A.entries[1].sets[1] = done(3)
+    expect(garminWindow(A)).toEqual([2, 3, 4, 5])
+    // working on the one looked at: just that, as before
+    A.entries[4].sets[0] = done(4)
+    expect(garminWindow(A)).toEqual([4, 5])
+    // a look back at a finished exercise: the next open one, and still the one being done
+    A.cur = 0
+    expect(garminWindow(A)).toEqual([2, 3, 4, 5])
+  })
+
   it('sends a superset whole, plus the exercise after it', () => {
     const A = { cur: 1, unit: 'kg', entries: [ex('a', [row(true)]), ex('b', [row(false)], { group: 'g' }), ex('c', [row(false)], { group: 'g' }), ex('d', [row(false)]), ex('e', [row(false)])] }
     expect(garminWindow(A)).toEqual([1, 2, 3])
@@ -105,6 +128,12 @@ describe('the Garmin snapshot', () => {
     const t = garminTotals(A)
     expect(t.progress).toEqual([3, 4])
     expect(t.volume).toBe(Math.round((400 + 45.359237) * 10) / 10)
+  })
+
+  it('sums the sides of a per-side set in the volume', () => {
+    const sides = { L: { w: 14, r: 10, done: true }, R: { w: 12.5, r: 6, done: true } }
+    const A = { unit: 'kg', entries: [ex('a', [row(true, { w: 14, r: 16, sides })])] }
+    expect(garminTotals(A).volume).toBe(215)
   })
 
   it('lists the other routines by name only', () => {

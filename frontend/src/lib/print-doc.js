@@ -23,7 +23,7 @@
 //
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
-import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.js'
+import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.ts'
 import { MOBILE, printHtml } from './mobile.js'
 
 export const esc = str => String(str == null ? '' : str)

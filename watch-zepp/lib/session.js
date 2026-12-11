@@ -126,6 +126,16 @@ export function stateOf (raw) {
 }
 
 export const key = (exId, si, side) => (side ? exId + '#' + si + '#' + side : exId + '#' + si)
+export const placeKey = (exId, nth, si, side) => 'n' + nth + ':' + key(exId, si, side)
+
+/** Which copy of its exercise entry `ei` is (0: the first). */
+export function nthOf (entries, ei) {
+  const id = entries[ei] && entries[ei].id
+  if (id == null) return 0
+  let n = 0
+  for (let i = 0; i < ei; i++) if (entries[i].id === id) n++
+  return n
+}
 
 const copyRow = r => ({ ...r, ...(r.sides ? { sides: { L: { ...r.sides.L }, R: { ...r.sides.R } } } : {}) })
 
@@ -154,27 +164,34 @@ export function applySnapshot (s0, snap, now = 0) {
   if (!same) s = { ...s, pending: {}, skipped: [], entryIndex: next0.cur }
 
   const pending = { ...s.pending }
-  const es = next0.entries.map(e => ({
-    ...e,
-    sets: e.sets.map((row0, si) => {
-      let row = copyRow(row0)
-      const k = key(e.id, si)
-      const p = pending[k]
-      if (p) {
-        if (row0.done && (row0.at == null ? Infinity : row0.at) >= p.at) delete pending[k]
-        else row = { ...row, done: true, w: p.w != null ? p.w : row.w, r: p.r != null ? p.r : row.r, sec: p.sec != null ? p.sec : row.sec, at: p.at }
-      }
-      for (const side of ['L', 'R']) {
-        const ks = key(e.id, si, side)
-        const ps = pending[ks]
-        if (!ps) continue
-        if (row.sides && row.sides[side].done && (row0.at == null ? Infinity : row0.at) >= ps.at) delete pending[ks]
-        else if (row.sides) row = markSide(row, side, ps.w, ps.r, ps.at)
-        else delete pending[ks]
-      }
-      return row
-    }),
-  }))
+  const es = next0.entries.map((e, ei) => {
+    const nth = nthOf(next0.entries, ei)
+    return {
+      ...e,
+      sets: e.sets.map((row0, si) => {
+        let row = copyRow(row0)
+        const pk = placeKey(e.id, nth, si)
+        const lk = nth === 0 ? key(e.id, si) : null
+        const k = pending[pk] ? pk : lk && pending[lk] ? lk : null
+        const p = k && pending[k]
+        if (p) {
+          if (row0.done && (row0.at == null ? Infinity : row0.at) >= p.at) delete pending[k]
+          else row = { ...row, done: true, w: p.w != null ? p.w : row.w, r: p.r != null ? p.r : row.r, sec: p.sec != null ? p.sec : row.sec, at: p.at }
+        }
+        for (const side of ['L', 'R']) {
+          const pks = placeKey(e.id, nth, si, side)
+          const lks = nth === 0 ? key(e.id, si, side) : null
+          const ks = pending[pks] ? pks : lks && pending[lks] ? lks : null
+          const ps = ks && pending[ks]
+          if (!ps) continue
+          if (row.sides && row.sides[side].done && (row0.at == null ? Infinity : row0.at) >= ps.at) delete pending[ks]
+          else if (row.sides) row = markSide(row, side, ps.w, ps.r, ps.at)
+          else delete pending[ks]
+        }
+        return row
+      }),
+    }
+  })
   const workout = { ...next0, entries: es }
   return { ...s, workout, pending, entryIndex: Math.max(0, Math.min(es.length, s.entryIndex)) }
 }
@@ -218,7 +235,7 @@ export function tick (s0, { ei, si, side = null, w = null, r = null, sec = null,
   const s = {
     ...s0,
     workout: withRow(s0, ei, si, newRow),
-    pending: { ...s0.pending, [key(e.id, si, oneSide)]: { w, r, at, sec } },
+    pending: { ...s0.pending, [placeKey(e.id, nthOf(workout.entries, ei), si, oneSide)]: { w, r, at, sec } },
   }
   const ev = { id, type: 'setDone', wid: workout.id || '', exId: e.id, entryIdx: ei, setIdx: si, at: Math.round(at) }
   if (w != null) ev.w = w
@@ -231,20 +248,27 @@ export function tick (s0, { ei, si, side = null, w = null, r = null, sec = null,
 
 /** A set passed over here: not done, the next one comes up. */
 export function skip (s0, ei, si) {
-  const e = s0.workout && s0.workout.entries[ei]
+  const es = s0.workout && s0.workout.entries
+  const e = es && es[ei]
   if (!e || !e.sets[si]) return s0
-  const k = key(e.id, si)
+  const k = placeKey(e.id, nthOf(es, ei), si)
   return { ...s0, skipped: s0.skipped.includes(k) ? s0.skipped : s0.skipped.concat(k).sort() }
 }
 
-export const isSkipped = (s, exId, si) => s.skipped.includes(key(exId, si))
+export function isSkipped (s, ei, si) {
+  const es = s.workout && s.workout.entries
+  const e = es && es[ei]
+  if (!e || !e.sets[si]) return false
+  const nth = nthOf(es, ei)
+  return s.skipped.includes(placeKey(e.id, nth, si)) || (nth === 0 && s.skipped.includes(key(e.id, si)))
+}
 
 /** The set to do next in an exercise: the one picked, or the first not done and not skipped; null for none. */
 export function setIndex (s, ei, picked = null) {
   const e = s.workout && s.workout.entries[ei]
   if (!e) return null
   if (picked != null && e.sets[picked] && !e.sets[picked].done) return picked
-  for (let i = 0; i < e.sets.length; i++) if (!e.sets[i].done && !isSkipped(s, e.id, i)) return i
+  for (let i = 0; i < e.sets.length; i++) if (!e.sets[i].done && !isSkipped(s, ei, i)) return i
   return null
 }
 

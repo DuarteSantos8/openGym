@@ -113,3 +113,12 @@ test('a new address ends the old one; Turn off and sign out everywhere end it', 
   // a made-up token is a plain 404
   assert.equal((await h.text('/api/calendar/ogt_' + 'A'.repeat(43) + '.ics')).status, 404);
 });
+
+test('under BASE_PATH: the calendar feed URL carries the prefix', async t => {
+  const h = await startServer(t, { ORIGIN: 'https://gym.example.com', BASE_PATH: '/gym' });
+  const on = await h.call('POST', '/api/calendar', { headers: page('u_t_1'), body: { done: false } });
+  assert.equal(on.status, 200);
+  assert.match(on.body.url, /^https:\/\/gym\.example\.com\/gym\/api\/calendar\/ogt_[A-Za-z0-9_-]{43}\.ics$/);
+  assert.equal((await h.call('GET', '/api/calendar', { headers: page('u_t_1') })).body.url, on.body.url);
+  assert.equal((await h.text(feedPath(on.body.url).slice('/gym'.length))).status, 200);
+});

@@ -4,7 +4,7 @@
    a setting; a routine only one copy has still goes next to its neighbour there. The server stamps
    it for a writer that does not (api/sync-stamps.js), and keeps a newer order from an older copy. */
 import { describe, expect, it } from 'vitest'
-import { mergeStates, orderMoved, stampChange } from './sync-merge.js'
+import { mergeStates, orderMoved, stampChange } from './sync-merge.ts'
 import * as S from '../../../api/sync-stamps.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

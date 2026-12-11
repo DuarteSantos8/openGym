@@ -6,11 +6,13 @@ openGym's own code is licensed under the **GNU AGPL v3.0** (see [LICENSE](LICENS
 ## App store exception
 
 As an additional permission under section 7 of the AGPL v3.0, the copyright holder permits
-distribution of the openGym mobile application through app store platforms (such as the
-Apple App Store and Google Play) whose terms of service would otherwise be incompatible
-with the AGPL, provided the corresponding source code remains available under the AGPL at
-the project repository. This permission applies to the distribution channel only and does
-not otherwise limit the license.
+distribution of the openGym mobile application through the Apple App Store and Google Play,
+whose terms of service would otherwise be incompatible with the AGPL, provided the
+corresponding source code remains available under the AGPL at the project repository. This
+permission covers only builds published by the copyright holder, Duarte Santos. It does not
+extend to forks, modified versions or builds published by anyone else, and it does not cover
+other app stores. It applies to the distribution channel only and does not otherwise limit
+the license.
 
 ## Body diagram geometry
 
@@ -186,3 +188,20 @@ store requires for a feature (such as Google Play services' Wearable Data Layer 
 system frameworks), without the Corresponding Source of those libraries. Everything else stays
 under the AGPL: openGym's own source, including the code that talks to these libraries, must
 remain available as the license requires.
+
+## Huawei watches: Wear Engine
+
+The openGym watch app for Huawei watches (`watch-huawei`, docs/HUAWEI_WATCH.md) contains Huawei's
+Wear Engine library for lite wearables, copied unchanged:
+`watch-huawei/entry/src/main/js/MainAbility/common/wearengine.js` (version 5.0.2.306), Copyright (c)
+2021 Huawei Device Co., Ltd., under the **Apache License 2.0**
+(<https://www.apache.org/licenses/LICENSE-2.0>; the licence notice is at the top of the file).
+
+The phone's link to that watch app uses Huawei's Wear Engine SDK for Android
+(`com.huawei.hms:wearengine`, from Huawei's own Maven repository). It is **not open source**, and
+openGym's repository does not contain it; the build fetches it. It is only in the GitHub APK and
+the Google Play build, set up in `frontend/android/app/huawei.gradle`. The F-Droid build and openGym
+Offline leave it out, and `scripts/android/check-fdroid.sh` and `check-offline.sh` fail if any of it
+gets in. openGym's own Huawei code (`watch-huawei`, `HuaweiLink`, `HuaweiFrames`, `HuaweiSend`, `HuaweiForget`)
+stays AGPL. Whether the additional permission above also has to name Huawei's SDK is the
+copyright holder's decision, as it was for Garmin's.

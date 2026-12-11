@@ -3,9 +3,9 @@ import {
   readSession, sessionsFor, stallCount, nextPrescription, applyPrescription, plannedOf, planChanged,
   policyFor, defaultIncrement, weightIncrement, epley1RM, deloadTarget1RM,
   deloadFactorOf, DELOAD_FACTOR, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
-} from './progression.js'
-import { entryExcluded } from './history.js'
-import { EXDB, isAssisted } from './exercises.js'
+} from './progression.ts'
+import { entryExcluded } from './history.ts'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // A plainly loaded lift: more weight is harder. The first match used to be `assisted chest dip`,
 // whose stack takes weight off you and which therefore progresses downwards (issue #232) — these
@@ -147,6 +147,15 @@ describe('defaultIncrement', () => {
   })
   it('falls back for an unknown exercise', () => {
     expect(defaultIncrement('nope', 'kg')).toBe(2.5)
+  })
+  // #1659: a dumbbell rear lunge logged per bell went from 12 to 17 kg in each hand.
+  it('gives dumbbell and kettlebell leg lifts the small step', () => {
+    expect(defaultIncrement('0381', 'kg')).toBe(2.5)
+    expect(defaultIncrement('0381', 'lb')).toBe(5)
+    // kettlebell front squat
+    expect(defaultIncrement('0533', 'kg')).toBe(2.5)
+    // a barbell squat keeps the heavy step
+    expect(defaultIncrement('0043', 'kg')).toBe(5)
   })
 })
 

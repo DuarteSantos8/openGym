@@ -13,7 +13,7 @@
 // exercise, customEx[].aliases for your own), so the next import of the same name lands on it
 // again, and Edit → Other names shows it and can take it back. Nothing new is stored for it.
 
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { normalizeAliases } from './exercise-aliases.js'
 
 export const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()

@@ -1,7 +1,7 @@
 // The words of the monthly challenges (lib/challenges.js), for the Home card, Stats and the
 // widgets alike. Kept apart from the engine so that one stays free of i18n.
 import { t, tn, dateLocale } from './i18n.js'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 import { LB_KG } from './units.js'
 
 // A volume target shown in the profile's unit: tonnes for kg, pounds for lb. A target picked in

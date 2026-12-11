@@ -1,7 +1,7 @@
 import { Component } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
-import { markDiscarded } from '../lib/watch-sync.js'
+import { markDiscarded } from '../lib/watch-sync.ts'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 

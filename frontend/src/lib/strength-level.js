@@ -25,9 +25,9 @@
 // the best lift is read against the weigh-in nearest it, however far, and `approx` says so.
 // The next level's weight is for today: its ratio times the latest weigh-in.
 // No weigh-in at all, no level: the screens hide it.
-import { e1rmSeries, formulaOf } from './onerm.js'
+import { e1rmSeries, formulaOf } from './onerm.ts'
 import { bodyweightAt } from './bodyweight.js'
-import { currentDbLoad } from './dumbbells.js'
+import { currentDbLoad } from './dumbbells.ts'
 
 /** How far a weigh-in may be from a session and still say what it weighed then. */
 export const BW_REACH_DAYS = 30

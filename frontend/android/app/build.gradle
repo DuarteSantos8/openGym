@@ -10,8 +10,9 @@ android {
         applicationId "ch.duartesantos.opengym"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 57
-        versionName "1.4.6"
+        // 20000 + n since 1.4.7: always above the Wear OS app's code (n + 10000), see wear/build.gradle (#1687).
+        versionCode 20059
+        versionName "1.4.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -203,4 +204,12 @@ tasks.configureEach { t ->
 // The asset packs themselves, generated on the release machine only (settings.gradle).
 if (rootProject.file('asset-packs.app.gradle').exists()) {
     apply from: rootProject.file('asset-packs.app.gradle')
+}
+
+// The Huawei watch link (HuaweiLink in src/hms): all of Huawei's build parts are in this one file, so
+// the F-Droid build, which refuses Huawei's Maven repository, only has to delete it. Without the file
+// the sideload and play builds do not build (WatchBridgePlugin needs HuaweiLink): never a release
+// without the link by accident.
+if (file('huawei.gradle').exists()) {
+    apply from: 'huawei.gradle'
 }

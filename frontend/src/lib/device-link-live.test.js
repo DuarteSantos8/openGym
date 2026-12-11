@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteHeard, checkLinks, linkSnapshot, onLinkChange, _resetDeviceLink } from './device-link-live.js'
-import { drainWatchEvents, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { drainWatchEvents, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { readWatchSeen } from './watch-settings.js'
 
 const T = 1_000_000_000
@@ -69,6 +69,13 @@ describe('the live link signals', () => {
   it('on Android a Garmin alone is no Wear OS watch: the wear flags decide', async () => {
     const wear = { supported: false, paired: false, installed: false, reachable: false }
     _setWatchPluginForTest(plugin({ status: vi.fn(async () => ({ paired: true, installed: true, activated: true, reachable: false, garmin: true, wear })) }), () => state)
+    await checkLinks()
+    expect(watchRow()).toBeUndefined()
+  })
+
+  it('on Android a Huawei watch alone is no Wear OS watch either', async () => {
+    const wear = { supported: false, paired: false, installed: false, reachable: false }
+    _setWatchPluginForTest(plugin({ status: vi.fn(async () => ({ paired: true, installed: true, activated: true, reachable: true, garmin: false, huawei: true, wear })) }), () => state)
     await checkLinks()
     expect(watchRow()).toBeUndefined()
   })

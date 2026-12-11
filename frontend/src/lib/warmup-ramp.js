@@ -22,9 +22,9 @@
 // work weight moves the open rungs move with it (history.js rerampWarmups) and a block saved as
 // your own scales with your progress instead of freezing at the day you saved it.
 import { isOn } from './modules.js'
-import { modeOf, isBw, isPerSide } from './history.js'
-import { isWarmupRow, makeSideSet } from './workout-model.js'
-import { exerciseOf, isAssisted } from './exercises.js'
+import { modeOf, isBw, isPerSide } from './history.ts'
+import { isWarmupRow, makeSideSet } from './workout-model.ts'
+import { exerciseOf, isAssisted } from './exercises.ts'
 import { rungWeight } from './warmup-snap.js'
 import { isoRun } from './bidi.js'
 
