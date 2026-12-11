@@ -468,6 +468,11 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp)
           test "$code" = 401
           curl -s -D - -o /dev/null -X POST http://localhost:8080/mcp | grep -qi '^www-authenticate: Bearer'
+          # GET /mcp/health is the health check docs/MCP_REMOTE.md names. nginx has to answer it:
+          # its rule for an unmatched path is a 302 to the app's root, which a monitor reads as
+          # "not up" rather than as the container's own {"ok":true}.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/mcp/health)" = 200
+          curl -fsS http://localhost:8080/mcp/health | grep -q '"ok":true'
           docker rm -f web api-default mcp
 
       - name: the coach image carries a runnable Agent SDK
