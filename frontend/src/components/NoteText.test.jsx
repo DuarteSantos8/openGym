@@ -7,7 +7,7 @@ import { act } from 'react'
 import NoteText from './NoteText.jsx'
 import { openExternal } from '../lib/media-refs.js'
 
-vi.mock('../lib/media-refs.js', () => ({ openExternal: vi.fn() }))
+vi.mock('../lib/media-refs.js', async (orig) => ({ ...(await orig()), openExternal: vi.fn() }))
 
 const html = (el) => renderToStaticMarkup(el)
 
@@ -40,6 +40,13 @@ describe('NoteText', () => {
     it('inline and links={false}: plain text', () => {
       expect(html(<NoteText inline text={T} />)).toBe('see form now')
       expect(html(<NoteText links={false} text={T} />)).toBe('see form now')
+    })
+    it('draws no anchor for an address the app would refuse to open', () => {
+      for (const u of ['http://nas:5000/x', 'https://x', 'https://user:pw@x.y', 'https://my_gym.com', 'https://a.com/' + 'x'.repeat(2100)]) {
+        const out = html(<NoteText text={`see [form](${u}) now`} />)
+        expect(out, u).not.toContain('<a')
+        expect(out, u).toContain('see form now')
+      }
     })
     it('never an anchor for javascript:', () => {
       const bad = '[x](javascript:alert(1))'

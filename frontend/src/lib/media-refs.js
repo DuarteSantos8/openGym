@@ -4,7 +4,7 @@
  * The state never carries the bytes, only a MediaRef of a few hundred bytes (see the shape
  * below). The bytes live in the device's local media store (lib/media-store.js) and, signed in,
  * on the server under DATA_DIR/uploads/<uid>/<sha256>.<ext> (api/media.js). Everything here is
- * pure and has no imports, so the store, the sync, the editor and the tests can all use it.
+ * pure (except openExternal, which opens a window) and has no imports, so the store, the sync, the editor and the tests can all use it.
  *
  *   MediaRef = { kind: 'image'|'gif'|'video'|'audio', hash, mime, size, width, height,
  *                dur?, codec?, poster?: { hash, mime, size, width, height }, at, local? }

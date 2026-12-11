@@ -1,5 +1,5 @@
 import React from 'react'
-import { openExternal } from '../lib/media-refs.js'
+import { cleanUrl, openExternal } from '../lib/media-refs.js'
 import { parseNote } from '../../../api/coach/core/note-format.js'
 
 const TAG = { b: 'strong', i: 'em', s: 's' }
@@ -7,7 +7,8 @@ const TAG = { b: 'strong', i: 'em', s: 's' }
 const nodes = (list, links) => list.map((c, k) => {
   if (typeof c === 'string') return c
   if (c.type === 'a') {
-    if (!links) return <React.Fragment key={k}>{nodes(c.children, links)}</React.Fragment>
+    // An address the app would refuse to open stays plain text, not a dead underlined link.
+    if (!links || !cleanUrl(c.href)) return <React.Fragment key={k}>{nodes(c.children, links)}</React.Fragment>
     // stopPropagation: a note often sits inside a tappable row or sheet.
     const open = e => { e.preventDefault(); e.stopPropagation(); openExternal(c.href) }
     return <a key={k} className="note-a" href={c.href} target="_blank" rel="noopener noreferrer" onClick={open}>{nodes(c.children, links)}</a>
