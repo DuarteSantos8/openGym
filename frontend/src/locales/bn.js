@@ -1,5 +1,10 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "শুরু করা",
+  "Workout screen": "ওয়ার্কআউট স্ক্রিন",
+  "Training rules": "ট্রেনিংয়ের নিয়ম",
+  "Timed sets": "টাইমড সেট",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}-এ নতুন",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1-এর মতো ট্রেনিং ম্যাক্স প্রোগ্রাম: টপ সেট, ব্যাক-অফ সেট আর ফেইলিওর পর্যন্ত সেট, সব আপনার জন্য হিসাব করা।",

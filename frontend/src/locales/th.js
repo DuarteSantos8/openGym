@@ -1,5 +1,10 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "การเริ่ม",
+  "Workout screen": "หน้าจอการฝึก",
+  "Training rules": "กฎการฝึก",
+  "Timed sets": "เซ็ตจับเวลา",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "มีอะไรใหม่ใน {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "โปรแกรมแบบ training max อย่าง 5/3/1: ท็อปเซ็ต เซ็ตลดน้ำหนัก และเซ็ตจนหมดแรง คำนวณให้ครบ",

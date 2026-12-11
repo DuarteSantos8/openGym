@@ -1,5 +1,10 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Початок",
+  "Workout screen": "Екран тренування",
+  "Training rules": "Правила тренувань",
+  "Timed sets": "Підходи на час",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Нове у {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Програми на тренувальному максимумі, як 5/3/1: топ-сет, підходи зі зниженням ваги та підходи до відмови, усе пораховано за вас.",

@@ -6064,4 +6064,9 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  // Settings pages (#1123)
+  "Starting": "התחלה",
+  "Workout screen": "מסך האימון",
+  "Training rules": "כללי אימון",
+  "Timed sets": "סטים עם טיימר",
 }
