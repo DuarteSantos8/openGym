@@ -6178,7 +6178,7 @@ export default {
   "Italic": "斜体",
   "Strikethrough": "删除线",
   "Bulleted list": "项目符号列表",
-  "Cancel link": "取消链接",
+  "Cancel link": "取消添加链接",
   "Link address": "链接地址",
   "Insert link": "插入链接",
 }
