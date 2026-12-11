@@ -555,7 +555,7 @@ export default {
   'Rest-pause reps': '레스트포즈 반복 수',
   'Rest-pause rest': '레스트포즈 휴식',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': '모든 세트가 드롭세트가 됩니다: 메인 세트 후 휴식 없이 {0}회 드롭, 매번 약 {1}%씩 가벼워집니다.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': '모든 세트가 레스트포즈가 됩니다: 처음 {0}회를 하고, 짧은 버스트로 나눠 {1}회를 더 하며, 매번 전에 {2}초씩 쉬고 매번 대략 절반으로 줄어듭니다.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': '레스트포즈 한 세트: 처음 {0}회를 하고, 짧은 버스트로 나눠 {1}회를 더 하며, 매번 전에 {2}초씩 쉬고 매번 대략 절반으로 줄어듭니다.',
   'Cardio logged': '유산소 기록됨',
   'Discard workout?': '운동을 버릴까요?',
   'The sets you logged in this session will be lost.': '이 세션에서 기록한 세트가 사라집니다.',
@@ -1390,7 +1390,7 @@ export default {
   'Add session note': '운동 메모 추가',
   'Edit session note': '운동 메모 편집',
   'How the session went as a whole.': '이번 운동이 전체적으로 어땠는지.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': '레스트포즈는 항상 이 횟수의 워밍업 세트 하나와 레스트포즈 작업 세트 하나로 진행돼요. 여기서는 ‘세트’를 사용하지 않아요.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': '레스트포즈는 긴 한 세트라서 여기서는 ‘세트’를 사용하지 않아요. 먼저 워밍업하고 싶다면 아래에서 추가하세요.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(저장됨)',

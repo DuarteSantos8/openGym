@@ -586,7 +586,7 @@ export default {
   'Rest-pause reps': 'রেস্ট-পজ রেপ',
   'Rest-pause rest': 'রেস্ট-পজ বিশ্রাম',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'প্রতিটি সেট ড্রপ সেট হবে: মূল সেটের পরে বিশ্রাম ছাড়াই {0}টি ড্রপ, প্রতিটি প্রায় {1}% হালকা।',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'প্রতিটি সেট রেস্ট-পজ হবে: শুরুতে {0} রেপ, তারপর আরও {1} রেপ ছোট ছোট বার্স্টে ভাগ করে, প্রতিটির আগে {2} সে. বিশ্রাম, প্রতিবার মোটামুটি অর্ধেক করে।',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'একটি রেস্ট-পজ সেট: শুরুতে {0} রেপ, তারপর আরও {1} রেপ ছোট ছোট বার্স্টে ভাগ করে, প্রতিটির আগে {2} সে. বিশ্রাম, প্রতিবার মোটামুটি অর্ধেক করে।',
   'Cardio logged': 'কার্ডিও লগ হয়েছে',
   'Discard workout?': 'ওয়ার্কআউট বাদ দেবেন?',
   'The sets you logged in this session will be lost.': 'এই সেশনে লগ করা সেটগুলো হারিয়ে যাবে।',
@@ -1467,7 +1467,7 @@ export default {
   'Add session note': 'সেশন নোট যোগ করুন',
   'Edit session note': 'সেশন নোট এডিট করুন',
   'How the session went as a whole.': 'পুরো সেশনটি কেমন গেল।',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'রেস্ট-পজ সবসময় এই রেপ সংখ্যায় একটি ওয়ার্ম-আপ সেট, তারপর একটি রেস্ট-পজ ওয়ার্কিং সেট হিসেবে চলে। এখানে "সেট" ব্যবহার হয় না।',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'রেস্ট-পজ একটাই লম্বা সেট, তাই এখানে "সেট" ব্যবহার হয় না। আগে ওয়ার্ম-আপ চান? নিচে যোগ করুন।',
   // --- AI Coach on the phone ---
   '(saved)': '(সেভ করা)',
   'AI Coach': 'AI কোচ',

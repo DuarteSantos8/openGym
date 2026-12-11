@@ -63,6 +63,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Progress photos, the rest of it: the camera with its self-timer (5, 10 or 20 s) and a portrait frame shared by the live view, the overlay and the picture, the overlay picker, and a tidier gallery (thanks @Borgna02 in #1316).
 - Widget, Siri, shortcut and NFC starts respect "Preview before starting", and a start never replaces a workout that is already running (thanks @sharishtht in #1765).
 - Coach: ask for yoga, pilates or another type and you get those exercises. The library has 109 yoga and 62 pilates exercises, and the Coach used to say it had none (#1737, thanks @skrillmurray in #1770).
+- Timed holds can be rated too: How hard it felt (RPE) is in a hold's set menu, like on cardio.
 
 **Android: the watch APK no longer fits on a phone** (#1687)
 - Until 1.4.6 the Wear OS APK had a higher version number than the phone app. Installed on a phone by mistake, it replaced the phone app, and the real phone APK was then refused as a downgrade.
@@ -100,6 +101,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The language chip stays put in the top corner of the welcome and sign-in screens (thanks @Dhruvone8 in #1744).
 - Christmas: the rest bar's star sits on the bar, not under it, right to left too (thanks @Abdaishere in #1690). Advent doors open on a tap with Reduce Motion on (thanks @THEclaudi1 in #1772).
 - Settings search finds the advent calendar and Shake for a snow globe (thanks @ege-arhan).
+- Rest-pause can have warm-ups again: since 1.4.6 the first set is part of the rest-pause set, so the warm-up it used to bring was gone with no way to plan one. The exercise settings offer warm-ups for it now, and say it is one set.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
@@ -130,6 +132,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A timed hold started by hand books its end with the phone, so a locked phone rings when the plank is done (#1824, iPhone too).
 
 **Fixes: iPhone**
+- An exercise animation that iOS would not start by itself (Low Power Mode) now says "tap to play", and the tap starts it.
 - Lock Screen rest and hold alerts, Live Activity order, the audio session let go after use, the Apple Health weight permission and the watch's picture cache (thanks @cubetes in #1817 and #1790).
 
 **Fixes: Coach**

@@ -85,7 +85,10 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
     if (!hasClip || !el) return
     if (playing) {
       delete el.dataset.paused
-      autoplayMuted(el)
+      // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
+      // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
+      const p = autoplayMuted(el)
+      if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
     } else {
       el.dataset.paused = '1'
       el.pause?.()
@@ -109,6 +112,11 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const onTap = () => {
     if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
     if (anim.still) return
+    // Start the clip here, inside the tap: WebKit lets a muted video play from a user gesture even
+    // where it refuses autoplay, and the effect above runs after the gesture is over (Discord,
+    // "tap to play does nothing on iPhone").
+    const el = videoRef.current
+    if (!playing && hasClip && el) { delete el.dataset.paused; autoplayMuted(el) }
     setPlaying(p => !p)
   }
   return (
@@ -197,6 +205,7 @@ export function autoplayMuted(el) {
   el.setAttribute('muted', '')
   const p = el.play?.()
   if (p && typeof p.catch === 'function') p.catch(() => {})
+  return p
 }
 
 // An exercise's clip plays while it is on screen. Each one used to loop for as long as it was

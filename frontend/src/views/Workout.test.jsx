@@ -3168,6 +3168,20 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(mocks.S.active.entries[0].sets.length).toBe(1)
   })
 
+  it('rates a timed hold in RPE from its set menu too', async () => {
+    await mount([exercise('plain-plank', [false], {
+      target: { mode: 'time', sec: 60 },
+      sets: [{ sec: 60, done: true }],
+    })], 0, { effort: 'rir' })
+    await act(async () => { container.querySelector('button[aria-label="Set 1"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(item('Taken to failure')).toBeTruthy()
+    await act(async () => { item('How hard it felt').onClick() })
+    const [scale, value, onPick, opts] = mocks.effortPickerSheet.mock.calls.at(-1)
+    expect([scale, value, opts]).toEqual(['rpe', null, { cardio: true }])
+    await act(async () => { onPick(8) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ rpe: 8, sec: 60 })
+  })
+
   // Cardio effort (Discord thehypetrainhobo): the third column stays the incline, so the rating
   // sits in the set menu, RPE only, and lands on the row as `rpe` for the fatigue model.
   it('rates a cardio row in RPE from its set menu, whatever the profile logs', async () => {

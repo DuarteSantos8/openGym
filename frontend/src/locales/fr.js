@@ -555,7 +555,7 @@ export default {
   'Rest-pause reps': 'Répétitions rest-pause',
   'Rest-pause rest': 'Repos rest-pause',
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Chaque série devient un drop-set : après la série principale, {0} baisse(s) sans repos, chacune environ {1}% plus légère.',
-  'Every set becomes rest-pause: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Chaque série devient rest-pause : {0} répétitions pour commencer, puis {1} de plus réparties en courtes rafales, avec {2}s de repos avant chacune, en diminuant environ de moitié à chaque fois.',
+  'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Une seule série rest-pause : {0} répétitions pour commencer, puis {1} de plus réparties en courtes rafales, avec {2}s de repos avant chacune, en diminuant environ de moitié à chaque fois.',
   'Cardio logged': 'Cardio noté',
   'Discard workout?': 'Abandonner la séance ?',
   'The sets you logged in this session will be lost.': 'Les séries notées dans cette session seront perdues.',
@@ -1390,7 +1390,7 @@ export default {
   'Add session note': 'Ajouter une note de séance',
   'Edit session note': 'Modifier la note de séance',
   'How the session went as a whole.': 'Comment la séance s’est passée dans l’ensemble.',
-  'Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set. "Sets" isn’t used here.': 'Le rest-pause s’entraîne toujours comme une série d’échauffement à ce nombre de reps, puis une série de travail rest-pause. « Séries » n’est pas utilisé ici.',
+  'Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.': 'Le rest-pause, c’est une seule longue série, donc « Séries » n’est pas utilisé ici. Envie de t’échauffer avant ? Ajoute l’échauffement plus bas.',
 
   // --- AI Coach on the phone ---
   '(saved)': '(enregistrée)',
