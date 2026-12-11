@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { uid, exerciseNameText } from '../lib/format.js'
+import { uid, exerciseNameText, todayISO } from '../lib/format.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.js'
@@ -399,8 +399,10 @@ export default function RoutineEdit() {
   })
   // Each exercise's line shows the weight you are working at now, the one Start would open at,
   // not the one the slot was created with (lib/session-start.js planLineTarget). Built once per
-  // change of the profile, not on every frame of a drag.
-  const shown = useMemo(() => (r?.ex || []).map(e => planLineTarget(S, e, r)), [S, r])
+  // change of the profile, not on every frame of a drag; and again on a new day, since a coach's
+  // target for today is read by the date.
+  const day = todayISO()
+  const shown = useMemo(() => (r?.ex || []).map(e => planLineTarget(S, e, r)), [S, r, day])
   if (!r) return null
   // The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
   // whole neighbouring unit otherwise (lib/history.js moveRoutineEntry). Drag moves supersets whole.

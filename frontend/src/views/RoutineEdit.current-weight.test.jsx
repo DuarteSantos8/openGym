@@ -76,6 +76,26 @@ describe('a routine\'s exercise line in Plan', () => {
     expect(lineOf()).toMatch(new RegExp(`3 × 5 · ${String(opens).replace('.', '\\.')} kg`))
   })
 
+  it('a new day reads that day\'s coach target, though the profile did not change', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2026, 11, 10, 23, 59))
+      const S = clone(DEF)
+      S.routines = [{ id: 'r1', name: 'Legs', emoji: 'dumbbell', ex: [{ id: SQUAT, sets: 2, reps: 5, weight: 70 }] }]
+      S.sessionTargets = { t1: { rid: 'r1', d: '2026-12-11', unit: 'kg', ex: [{ id: SQUAT, rows: [{ w: 90, r: 5 }, { w: 90, r: 5 }] }], _ts: 1 } }
+      render(S)
+      expect(lineOf()).toMatch(/70 kg/)
+      // past midnight: anything that draws the page again (here the router) reads today's target
+      vi.setSystemTime(new Date(2026, 11, 11, 0, 1))
+      act(() => root.render(
+        <MemoryRouter initialEntries={['/routine/r1']}>
+          <Routes><Route path="/routine/:id" element={<RoutineEdit />} /></Routes>
+        </MemoryRouter>
+      ))
+      expect(lineOf()).toMatch(/90 kg/)
+    } finally { vi.useRealTimers() }
+  })
+
   it('reads the routine\'s own weight before anything is logged', () => {
     const S = clone(DEF)
     S.routines = [{ id: 'r1', name: 'Legs', emoji: 'dumbbell', ex: [{ id: SQUAT, sets: 3, reps: 6, repsMin: 4, weight: 70 }] }]
