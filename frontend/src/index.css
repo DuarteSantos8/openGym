@@ -1067,8 +1067,8 @@ body.chips-dragging *{cursor:inherit}
 }
 .field::placeholder,.input::placeholder{color:var(--label-3)}
 /* The two search boxes sit on a grey fill, where --label-3 is 2.6:1 (dark) and 1.7:1 (light); a placeholder is text */
-.search .input::placeholder,.searchf .field::placeholder{color:var(--label-2)}
-:root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder{color:rgba(60,60,67,.8)}
+.search .input::placeholder,.searchf .field::placeholder,.note-foot .input::placeholder,.note-bar .input::placeholder{color:var(--label-2)}
+:root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder,:root[data-theme="light"] .note-foot .input::placeholder,:root[data-theme="light"] .note-bar .input::placeholder{color:rgba(60,60,67,.8)}
 .field:focus,.input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
 .field.area,textarea.input{min-height:92px;resize:vertical;line-height:1.42}
 .measure-date{display:block;margin-bottom:14px}
@@ -1167,7 +1167,7 @@ body.chips-dragging *{cursor:inherit}
   border-radius:var(--r);background:none;color:var(--label);font-size:var(--fs-body);font-weight:600;
   transition:transform var(--fast) var(--ease),background var(--fast),color var(--fast) var(--ease);
 }
-.note-btn b,.note-btn i,.note-btn s{font-weight:600}
+.note-btn b{font-weight:600}
 .note-btn .icn{font-size:1.375rem}
 /* active: a neutral fill drawn 2 px inside the target, so two neighbours read as two pills */
 .note-btn::before{content:'';position:absolute;inset:2px;z-index:-1;border-radius:calc(var(--r) - 2px);background:transparent;transition:background-color 100ms ease-out}
@@ -1179,16 +1179,12 @@ body.chips-dragging *{cursor:inherit}
 .note-foot,.note-bar{display:flex;align-items:center;box-sizing:border-box}
 .note-foot .input,.note-bar .input{flex:1 1 0;min-width:0;width:auto}
 .note-foot .input[aria-invalid="true"],.note-bar .input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--red)}
-.note-foot .input::placeholder,.note-bar .input::placeholder{color:var(--label-2)}
-:root[data-theme="light"] .note-foot .input::placeholder,:root[data-theme="light"] .note-bar .input::placeholder{color:rgba(60,60,67,.8)}
-/* the row swapping to the link field and back: 140 ms fade of the new buttons; reduced motion is instant (the two rules below) */
+/* the row swapping to the link field and back: 140 ms fade of the new buttons */
 .note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:note-swap var(--fast) var(--ease) both}
 @keyframes note-swap{from{opacity:0}}
 /* a press the box has no room for: one short shake (cleared on animationend), plus a polite line in NoteField */
 .note-foot [data-denied],.note-bar [data-denied]{animation:note-no 180ms var(--ease)}
 @keyframes note-no{33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}
-@media (prefers-reduced-motion:reduce){.note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:none}}
-.reduce-motion .note-foot[data-swap]>*,.reduce-motion .note-bar[data-swap]>*{animation:none}
 
 .note-foot{
   position:sticky;bottom:0;z-index:3;min-height:54px;margin-inline:-18px;padding-inline:18px;
@@ -1218,11 +1214,9 @@ body.chips-dragging *{cursor:inherit}
 .sheet:has(.note-foot[data-has-save]) .note-sheet-save{display:none}
 /* The foot is the last thing in the sheet and stands on the keyboard: no bottom padding under it
    (the lift itself is the .sheet:has(.note-foot) rule with the other keyboard sheets, further down). */
-.sheet:has(.note-foot){padding-bottom:0;scroll-padding-bottom:54px}
-:root[data-native-kb] .sheet:has(.note-foot){padding-bottom:0;scroll-padding-bottom:54px}
+.sheet:has(.note-foot),:root[data-native-kb] .sheet:has(.note-foot){padding-bottom:0;scroll-padding-bottom:54px;display:flex;flex-direction:column}
 /* Sticky alone would leave the foot under its own box while that box is on screen; as the last flex item it sits
    at the sheet's foot, and stays on the scrollport's bottom edge once the sheet scrolls. */
-.sheet:has(.note-foot){display:flex;flex-direction:column}
 .sheet:has(.note-foot)>*{flex:none}
 .sheet:has(.note-foot)>.note-foot{order:1}
 
@@ -1232,7 +1226,6 @@ body.chips-dragging *{cursor:inherit}
 .note-wrap>textarea:focus{box-shadow:none}
 .note-wrap::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--acc);opacity:0;transition:opacity var(--fast)}
 .note-wrap:has(>textarea:focus)::after{opacity:1}
-@supports not selector(:has(*)){.note-wrap:focus-within::after{opacity:1}}
 .note-bar{height:44px;padding-inline:4px;background:var(--surface-2);box-shadow:inset 0 .5px 0 var(--sep)}
 .note-bar .note-btn{color:var(--label-2)}
 .note-wrap:has(>textarea:focus) .note-btn{color:var(--label)}

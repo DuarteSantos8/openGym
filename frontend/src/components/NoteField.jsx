@@ -126,31 +126,24 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     if (fn) { e.preventDefault(); fn() }
   }
 
-  // A button acts on click only (touch, mouse, keyboard and screen reader alike); the press itself just keeps focus and
-  // selection in the box, and `pressing` tells the blur handling that a tap is under way.
+  // A button acts on click only (touch, mouse, keyboard and screen reader alike). The bar itself keeps focus and
+  // selection in the box on any press, the link field excepted, and `pressing` tells the blur handling that a tap is under way.
   const start = () => { pressing.current = true; clearTimeout(timer.current); timer.current = setTimeout(stop, 400) }
   const stop = () => { pressing.current = false; clearTimeout(timer.current) }
+  const hold = e => { if (e.target === field.current) return; start(); if (!(e.button > 0)) e.preventDefault() }
   const press = fn => ({
-    onPointerDown: e => { start(); if (e.button <= 0) e.preventDefault() },
-    onMouseDown: e => { start(); e.preventDefault() },
-    onTouchStart: start,
-    onPointerUp: stop,
-    onPointerCancel: stop,
-    onClick: e => { stop(); const why = fn(); if (why) deny(e.currentTarget, why) },
+    onClick: e => { const why = fn(); if (why) deny(e.currentTarget, why) },
     onAnimationEnd: e => e.currentTarget.removeAttribute('data-denied')
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
   // focus left the box and its bar for good (not mid-press, not into the bar): the caller hears it, Tab-out included
   const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { onBlur?.(e); footGone = Date.now(); setFocused(false); setLink(false) } }
-  // a press on the foot's empty parts must not pull focus off the box; the link field itself stays tappable
-  const keepFocus = e => { if (e.target !== field.current) e.preventDefault() }
-
   // desktop: the tooltip names the shortcut ("Bold  \u2318B")
   const btn = (label, fn, children, extra, keys) => (
     <button type="button" className="note-btn" aria-label={label} title={!phone && keys ? `${label}  ${keys}` : undefined} {...extra} {...press(fn)}>{children}</button>
   )
   const toolbar = (
-    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} data-instant={instant.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave} onPointerDown={keepFocus} onMouseDown={keepFocus}>
+    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} data-instant={instant.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave} onPointerDown={hold} onMouseDown={hold} onTouchStart={e => e.target !== field.current && start()} onPointerUp={stop} onPointerCancel={stop} onClick={stop}>
       {link
         ? <Fragment key="link">
             {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />, { 'data-cancel': '' })}
@@ -160,7 +153,8 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
               onChange={e => setUrl(e.target.value)}
               onKeyDown={e => {
                 if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
-                if (e.key === 'Enter') { e.preventDefault(); if (linkOk(url)) addLink() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLink() }
+                // Enter clicks the Add button, so a refusal shakes the same way
+                if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.nextElementSibling.click() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLink() }
               }}
             />
             <button type="button" className="btn primary" disabled={!linkOk(url)} {...press(() => { if (linkOk(url)) return addLink() })}>{t('Add')}</button>

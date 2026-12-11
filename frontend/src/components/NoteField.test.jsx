@@ -168,6 +168,17 @@ describe('NoteField', () => {
     expect(seen.at(-1)).toBe('[docs](https://x.io)')
   })
 
+  it('Enter in the link field refuses like Add does: no change, a shake and the line when the cap is why', () => {
+    const ta = mount({ initial: 'docs', maxLength: 10 })
+    ta.focus(); sel(ta, 0, 4)
+    press(btn('Insert link'))
+    act(() => setField(btn('Link address'), 'https://x.io')); key(btn('Link address'), 'Enter')
+    expect(ta.value).toBe('docs')
+    expect(btn('Link address')).toBeTruthy()
+    expect(addBtn().hasAttribute('data-denied')).toBe(true)
+    expect(host.querySelector('[aria-live="polite"]').textContent).toBe('No room left in this note')
+  })
+
   it('aria-pressed follows the caret', () => {
     const ta = mount({ initial: 'a **bold** b' })
     ta.focus(); sel(ta, 5, 5); fire(ta, 'keyup')
