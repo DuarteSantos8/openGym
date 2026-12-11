@@ -1,5 +1,10 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: rest timer in the tab bar ---
+  "−15 s": "−15秒",
+  "{0} past zero": "ゼロから{0}超過",
+  "Rest over": "休憩終了",
+  // --- Liquid Glass G1: floating tab bar ---
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 などトレーニングマックスのプログラム。トップセット、バックオフセット、限界までのセットを自動で計算します。",
@@ -6089,4 +6094,8 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "More sections": "その他のセクション",
+  "Choose routine": "ルーティンを選ぶ",
+  "{0}, show all tabs": "{0}、すべてのタブを表示",
+  "Resume workout, {0} elapsed": "トレーニングを再開、{0}経過",
 }
