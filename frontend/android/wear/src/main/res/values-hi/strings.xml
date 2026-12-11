@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">सब कुछ दुख रहा है</string>
     <string name="checkin_sore_lo">कुछ नहीं दुख रहा</string>
     <string name="checkin_title">आज कैसे हो?</string>
+    <string name="clock_open_phone">फ़ोन पर openGym खोलें</string>
+    <string name="clock_waiting">फ़ोन का इंतज़ार …</string>
     <string name="complication_desc">अब तक के सेट, या आपकी स्ट्रीक।</string>
     <string name="continue_workout">वर्कआउट जारी रखें</string>
     <string name="crown_hint">बदलने के लिए क्राउन घुमाएँ।</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">अभी खत्म करें</string>
     <string name="finish_workout">वर्कआउट समाप्त करें</string>
     <string name="finish_workout_q">वर्कआउट समाप्त करें?</string>
+    <string name="get_ready">तैयार हो जाइए</string>
     <string name="go">चलो!</string>
     <string name="heart_rate">धड़कन</string>
     <string name="hold">होल्ड</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">वर्कआउट चल रहा है। वापस जाने के लिए टैप करें।</string>
     <string name="open_phone_once">फ़ोन पर openGym एक बार खोलें, आपके रूटीन यहाँ दिखेंगे।</string>
     <string name="overview">सारांश</string>
+    <string name="pause">रोकें</string>
+    <string name="paused">रुका हुआ</string>
     <string name="personal_records">रिकॉर्ड</string>
     <string name="phone_away">फ़ोन पहुँच से बाहर है। आपके सेट यहीं इंतज़ार कर रहे हैं।</string>
     <string name="phone_connected">फ़ोन जुड़ा है</string>
@@ -107,7 +112,10 @@
     <string name="rest">आराम</string>
     <string name="rest_day">कुछ तय नहीं। आपकी मर्ज़ी।</string>
     <string name="rest_over">आराम खत्म। अगला सेट!</string>
+    <string name="resume">जारी रखें</string>
     <string name="right">दायाँ</string>
+    <string name="round_n">राउंड %1$d</string>
+    <string name="round_of">राउंड %1$d / %2$d</string>
     <string name="routines">रूटीन</string>
     <string name="save">सहेजें</string>
     <string name="save_and_start">सहेजें और वर्कआउट शुरू करें</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">सेट छोड़ें</string>
     <string name="skip_set_q">यह सेट छोड़ें?</string>
     <string name="skipped_waiting">छोड़ा गया एक सेट अभी बाकी है।</string>
+    <string name="start_clock">घड़ी शुरू करें</string>
     <string name="start_hold">शुरू करें</string>
     <string name="start_on_phone">फ़ोन पर एक शुरू करें, यह यहाँ दिखेगा।</string>
     <string name="start_without_weighin">बिना तौले शुरू करें</string>
@@ -127,6 +136,7 @@
     <string name="stop">रोकें</string>
     <string name="superset">सुपरसेट</string>
     <string name="tap_to_change">बदलने के लिए टैप करें।</string>
+    <string name="then">फिर</string>
     <string name="tile_desc">आपकी स्ट्रीक और आज का प्लान।</string>
     <string name="time">समय</string>
     <string name="today">आज</string>
@@ -137,6 +147,7 @@
     <string name="warmup">वार्म-अप</string>
     <string name="week_streak">हफ़्तों की स्ट्रीक</string>
     <string name="weight">वज़न</string>
+    <string name="work">काम</string>
     <string name="workout">वर्कआउट</string>
     <string name="workout_saved">वर्कआउट सहेजा गया</string>
     <string name="zone_current">मौजूदा</string>

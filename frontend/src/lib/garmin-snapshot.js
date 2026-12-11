@@ -20,6 +20,9 @@
 //   now, active.restAt, active.restPaused, active.restLeft, sets' sid
 //                         as in every snapshot since the watch-sync round (docs/WATCH_SYNC.md):
 //                         the phone's clock, the rest's stamp and pause, each set's id
+//   active.circuit, active.clocks
+//                         the phone's interval clock and the groups it runs (docs/WATCH_SYNC.md
+//                         "A circuit's clock"); `clocks` only for the exercises in the window
 //
 // Pure: lib/watch-sync.js makes it with every snapshot when the watch link says a Garmin is there
 // (status `garmin`), and the native bridge (the Connect IQ Mobile SDK on the phone: GarminLink in
@@ -180,11 +183,17 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
   // where the exercise up now is in the whole workout (its `i`): never cut
   let upNow = -1
   if (A && Array.isArray(A.entries)) {
-    const win = garminWindow(A)
+    // The exercise the phone's clock shows now (active.circuit.i): its interval screen names it, so
+    // it goes along even outside the window, and no cut for room takes it.
+    const ci = Number.isInteger(A.circuit?.i) && A.entries[A.circuit.i] ? A.circuit.i : -1
+    const win0 = garminWindow(A)
+    const win = ci >= 0 && !win0.includes(ci) ? [...win0, ci].sort((a, b) => a - b) : win0
     const { progress, volume } = garminTotals(A)
     // The Garmin watch has no Muscles page: the muscle weights and names would only cost bytes.
-    const { entries, muscleNames, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
+    const { entries, muscleNames, clocks, ...rest } = A
+    // The clock's groups (the ready page) only for the exercises in the window: by their `i`.
+    const near = Array.isArray(clocks) ? clocks.filter(c => Array.isArray(c?.at) && c.at.some(i => win.includes(i))) : []
+    out.active = { ...rest, ...(near.length ? { clocks: near } : {}), count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready
@@ -205,7 +214,7 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     () => { if (out.active) out.active.entries = out.active.entries.map(e => slim(e, 'last')) },
     () => { if (out.ready) out.ready.others = [] },
     // the block after the one up now, all of it
-    () => { if (out.active && upNow >= 0) out.active.entries = out.active.entries.filter(e => inBlock(e.i)) },
+    () => { if (out.active && upNow >= 0) out.active.entries = out.active.entries.filter(e => inBlock(e.i) || e.i === circuitAt) },
     () => { if (out.active) out.active.entries = out.active.entries.map(shortName) },
     () => { if (out.ready?.today) out.ready.today = shortName(out.ready.today) },
     // what the watch takes as said when it is missing: every line shown, the language (unused)
@@ -214,6 +223,8 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     // one again whenever the watch sends it again (otherwise they always go whole)
     () => { if (out.acked && out.active?.entries.length > 1) out.acked = out.acked.slice(-GARMIN_ACKED_CUT) },
   ]
+  // the exercise of the clock's step now, kept through every cut (or -1)
+  const circuitAt = Number.isInteger(out.active?.circuit?.i) ? out.active.circuit.i : -1
   // whether the exercise at `i` (in the whole workout) is of the block up now
   const inBlock = i => { const [lo, hi] = blockOf(A.entries, upNow); return i >= lo && i <= hi }
   for (const step of steps) {
@@ -230,8 +241,16 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     for (let i = lo; i < upNow; i++) turn.push(i)
     while (turn.length && bytesOf(out) > max) {
       const drop = turn.pop()
+      if (drop === circuitAt) continue
       out.active.entries = out.active.entries.filter(e => e.i !== drop)
     }
+  }
+  // The ready page's groups only for the exercises that went (a cut for room may have taken some).
+  if (Array.isArray(out.active?.clocks)) {
+    const have = new Set(out.active.entries.map(e => e.i))
+    const kept = out.active.clocks.filter(c => c.at.some(i => have.has(i)))
+    if (kept.length) out.active.clocks = kept
+    else delete out.active.clocks
   }
   return out
 }

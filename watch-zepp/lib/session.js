@@ -51,9 +51,31 @@ function readySession (v) {
     ...(v.healthType ? { healthType: String(v.healthType) } : {}),
   }
 }
+// The phone's interval clock (docs/WATCH_SYNC.md "A circuit's clock"): the step on now, and the
+// groups it runs. Only the kinds and fields this watch shows.
+const STEP_KINDS = ['prep', 'work', 'rest']
+function circuitOf (v) {
+  if (!v || typeof v !== 'object' || !STEP_KINDS.includes(v.k) || !Number.isInteger(v.s) || !Number.isInteger(v.i)) return null
+  const c = { s: v.s, k: v.k, i: v.i, r: Math.max(1, Math.floor(num(v.r) || 1)) }
+  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left', 'run', 'reps']) if (num(v[f]) != null) c[f] = num(v[f])
+  if (['intervals', 'emom', 'amrap', 'circuit'].includes(v.mode)) c.mode = v.mode
+  if (v.last === true) c.last = true
+  if (v.paused === true) c.paused = true
+  if (v.side === 'L' || v.side === 'R') c.side = v.side
+  return c
+}
+function clocksOf (v) {
+  if (!Array.isArray(v)) return []
+  return v.filter(c => c && typeof c === 'object' && Array.isArray(c.at)).map(c => ({
+    at: c.at.filter(Number.isInteger), title: str(c.title) || '', plan: str(c.plan) || '', ...(str(c.time) ? { time: str(c.time) } : {}),
+  }))
+}
+
 function active (v, unit) {
   if (!v || typeof v !== 'object') return null
   const es = entries(v.entries)
+  const circuit = circuitOf(v.circuit)
+  const clocks = clocksOf(v.clocks)
   return {
     id: str(v.id), name: str(v.name) || '', unit: v.unit === 'lb' ? 'lb' : v.unit === 'kg' ? 'kg' : unit,
     cur: Math.max(0, Math.min(es.length - 1, Math.floor(num(v.cur) || 0))),
@@ -62,6 +84,8 @@ function active (v, unit) {
     entries: es,
     start: num(v.start),
     activeAt: num(v.activeAt),
+    ...(circuit && circuit.i < es.length ? { circuit } : {}),
+    ...(clocks.length ? { clocks } : {}),
   }
 }
 
@@ -77,6 +101,8 @@ export function parseSnapshot (json) {
   const s = o.settings && typeof o.settings === 'object' ? o.settings : {}
   return {
     v: num(o.v) || 1,
+    // the phone's clock as it made this: when what it says happened there (workEnded)
+    ...(num(o.now) > 0 ? { now: num(o.now) } : {}),
     unit,
     restSec: num(o.restSec),
     active: active(o.active, unit),
@@ -131,7 +157,7 @@ const copyRow = r => ({ ...r, ...(r.sides ? { sides: { L: { ...r.sides.L }, R: {
 
 /** A snapshot from the phone (parsed), over what the watch has. */
 export function applySnapshot (s0, snap, now = 0) {
-  let s = { ...s0, ready: snap.ready, synced: true, syncedAt: now || s0.syncedAt }
+  let s = { ...s0, ready: snap.ready, synced: true, syncedAt: now || s0.syncedAt, phoneAt: snap.now || null }
   if (snap.unit) s.unit = snap.unit
   if (snap.restSec > 0) s.restSec = snap.restSec
   if (snap.settings) s.settings = snap.settings
@@ -370,6 +396,83 @@ export function hrOf (samples) {
   if (!ok.length) return null
   return { avg: Math.round(ok.reduce((a, b) => a + b, 0) / ok.length), max: Math.max(...ok) }
 }
+
+/* ---------- the phone's interval clock (Wear OS Intervals.kt) ---------- */
+
+/** How long the ready page waits for the phone's clock after Start the clock; the phone ignores an older tap too. */
+export const CLOCK_WAIT_MS = 300000
+/** With no clock after this long, the ready page says what to do about it (the link here is slow). */
+export const CLOCK_ASK_MS = 8000
+
+/** The step of the phone's interval clock on now: the set page is its interval screen; null when none runs. */
+export const circuitStep = w => (w && w.circuit) || null
+
+/** The seconds left at `now` (held while the phone has it paused); null for an open station (reps, ended with Done). */
+export function stepLeft (c, now) {
+  // (paused without a time: an open station, which stays without one)
+  if (c.paused) return c.left == null ? null : Math.max(0, c.left)
+  if (c.endsAt == null) return null
+  return Math.max(0, (c.endsAt - now) / 1000)
+}
+
+/** Whether exercise `ei` is the phone's clock's (it runs, or it would): never a hold of the watch's own. */
+export const onClock = (w, ei) => !!(w && w.clocks && w.clocks.some(c => c.at.includes(ei)))
+
+/** The ready page's group for exercise `ei`: the phone's clock would run it, none runs, and it has a set to do. */
+export function readyClock (s, ei) {
+  const w = s.workout
+  const si = setIndex(s, ei)
+  if (!w || w.circuit || si == null || !w.clocks) return null
+  // A warm-up still to do stays a set: the phone's clock leaves warm-ups out.
+  const row = w.entries[ei] && w.entries[ei].sets[si]
+  if (row && row.warmup) return null
+  return w.clocks.find(c => c.at.includes(ei)) || null
+}
+
+/** The phone's clock runs, or the workout has a group it would run with a set to do: look for news often. */
+export function clockLive (s) {
+  const w = s.workout
+  if (!w) return false
+  if (w.circuit) return true
+  return !!(w.clocks && w.clocks.some(c => c.at.some(i => setIndex(s, i) != null)))
+}
+
+/** Done on the interval screen: work the phone ends with Done, logged as done (an open station, an AMRAP's or EMOM's work under its clock); else Skip. */
+export const offersDone = c => c.k === 'work' && (c.endsAt == null || c.mode === 'amrap' || c.mode === 'emom')
+
+/**
+ * Skip or Done on the interval screen, for step `c.s` of run `c.run` (a late one does nothing on the
+ * phone; a stopped and restarted clock counts its steps from 0 again, so the run is named too).
+ */
+export function circuitEvent (w, act, c, { at, id }) {
+  return { id, type: 'circuit', wid: (w && w.id) || '', act, s: c.s, ...(c.run != null ? { run: c.run } : {}), at: Math.round(at) }
+}
+
+/**
+ * Whether the clock moved on from work `was` to `now` (the step before and after a snapshot): to a
+ * later step of the same run, or to rest on the same step (an EMOM minute finished early), or gone
+ * (or another run) as its time ran out at `at`. Not a stop part-way, a pause, or the same step again.
+ * `at` is best the snapshot's own time (state.phoneAt): one that comes through the relay seconds
+ * late would take a stop made before the end for a time up.
+ */
+export function workEnded (was, now, at) {
+  if (!was || was.k !== 'work') return false
+  if (now && was.run === now.run) return now.s === was.s ? now.k === 'rest' : now.s > was.s
+  return !was.paused && was.endsAt != null && at >= was.endsAt - 1500
+}
+
+/** What the interval screen shows of a step: drawn again when this changes, not for every look. */
+export const stepKey = c => [c.s, c.run, c.k, !!c.paused, c.i, c.r, c.n, c.side, c.endsAt, c.left, c.rest, c.last, c.reps].join('|')
+
+/** Start the clock on the ready page, for exercise `ei` (the phone starts the group it is in). */
+export function clockStartEvent (w, ei, { at, id }) {
+  return { id, type: 'circuitStart', wid: (w && w.id) || '', entryIdx: ei, at: Math.round(at) }
+}
+
+/** The ready page waits for the phone: Start the clock pressed at `asked`, CLOCK_ASK_MS gone by, not lapsed. */
+export const clockWaiting = (asked, now) => asked != null && now - asked >= CLOCK_ASK_MS && now - asked < CLOCK_WAIT_MS
+/** Start the clock was pressed and the phone may still take it: no second tap. */
+export const clockStarting = (asked, now) => asked != null && now - asked >= 0 && now - asked < CLOCK_WAIT_MS
 
 /* ---------- the outbox: events until the server took them ---------- */
 

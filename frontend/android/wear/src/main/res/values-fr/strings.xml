@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Tout fait mal</string>
     <string name="checkin_sore_lo">Rien ne fait mal</string>
     <string name="checkin_title">Comment ça va aujourd’hui ?</string>
+    <string name="clock_open_phone">Ouvre openGym sur ton téléphone</string>
+    <string name="clock_waiting">En attente du téléphone …</string>
     <string name="complication_desc">Tes séries faites, ou ta régularité.</string>
     <string name="continue_workout">Continuer la séance</string>
     <string name="crown_hint">Tourne la couronne pour le changer.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Terminer maintenant</string>
     <string name="finish_workout">Terminer la séance</string>
     <string name="finish_workout_q">Terminer la séance ?</string>
+    <string name="get_ready">Prépare-toi</string>
     <string name="go">Go !</string>
     <string name="heart_rate">Pouls</string>
     <string name="hold">Tenue</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Séance en cours. Touche pour y revenir.</string>
     <string name="open_phone_once">Ouvre openGym une fois sur ton téléphone et tes routines apparaissent ici.</string>
     <string name="overview">Aperçu</string>
+    <string name="pause">Mettre en pause</string>
+    <string name="paused">En pause</string>
     <string name="personal_records">Records</string>
     <string name="phone_away">Téléphone hors de portée. Tes séries attendent ici.</string>
     <string name="phone_connected">Téléphone connecté</string>
@@ -107,7 +112,10 @@
     <string name="rest">Repos</string>
     <string name="rest_day">Rien de prévu. À toi de voir.</string>
     <string name="rest_over">Repos terminé. Série suivante !</string>
+    <string name="resume">Reprendre</string>
     <string name="right">Droite</string>
+    <string name="round_n">Tour %1$d</string>
+    <string name="round_of">Tour %1$d sur %2$d</string>
     <string name="routines">Routines</string>
     <string name="save">Enregistrer</string>
     <string name="save_and_start">Enregistrer et démarrer</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Passer la série</string>
     <string name="skip_set_q">Sauter cette série ?</string>
     <string name="skipped_waiting">Une série passée attend encore.</string>
+    <string name="start_clock">Lancer le chrono</string>
     <string name="start_hold">Lancer la tenue</string>
     <string name="start_on_phone">Lances-en une sur ton téléphone et elle apparaît ici.</string>
     <string name="start_without_weighin">Commencer sans se peser</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Superset</string>
     <string name="tap_to_change">Touche pour le changer.</string>
+    <string name="then">Puis</string>
     <string name="tile_desc">Ta régularité et le programme du jour.</string>
     <string name="time">Temps</string>
     <string name="today">Aujourd\'hui</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Échauffement</string>
     <string name="week_streak">Série hebdo</string>
     <string name="weight">Poids</string>
+    <string name="work">Effort</string>
     <string name="workout">Séance</string>
     <string name="workout_saved">Séance enregistrée</string>
     <string name="zone_current">actuelle</string>

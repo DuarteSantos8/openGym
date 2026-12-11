@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">همه‌جایم درد می‌کند</string>
     <string name="checkin_sore_lo">هیچ‌جا درد نمی‌کند</string>
     <string name="checkin_title">امروز چطوری؟</string>
+    <string name="clock_open_phone">openGym را روی گوشی باز کن</string>
+    <string name="clock_waiting">در انتظار گوشی …</string>
     <string name="complication_desc">ست‌های تا الان، یا رکورد پیوسته‌ات.</string>
     <string name="continue_workout">ادامه تمرین</string>
     <string name="crown_hint">برای تغییر، تاج را بچرخان.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">الان تمام کن</string>
     <string name="finish_workout">پایان تمرین</string>
     <string name="finish_workout_q">تمرین تمام شود؟</string>
+    <string name="get_ready">آماده شوید</string>
     <string name="go">برو!</string>
     <string name="heart_rate">ضربان قلب</string>
     <string name="hold">نگه‌داشتن</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">تمرین در جریان است. برای برگشتن بزن.</string>
     <string name="open_phone_once">یک بار openGym را روی گوشی باز کن تا روال‌هایت اینجا بیایند.</string>
     <string name="overview">نمای کلی</string>
+    <string name="pause">مکث</string>
+    <string name="paused">مکث شد</string>
     <string name="personal_records">رکوردهای شخصی</string>
     <string name="phone_away">گوشی در دسترس نیست. ست‌هایت اینجا منتظرند.</string>
     <string name="phone_connected">گوشی وصل است</string>
@@ -107,7 +112,10 @@
     <string name="rest">استراحت</string>
     <string name="rest_day">برنامه‌ای نیست. تصمیم با خودت.</string>
     <string name="rest_over">استراحت تمام شد. ست بعدی!</string>
+    <string name="resume">ادامه</string>
     <string name="right">راست</string>
+    <string name="round_n">دور %1$d</string>
+    <string name="round_of">دور %1$d از %2$d</string>
     <string name="routines">روتین‌ها</string>
     <string name="save">ذخیره</string>
     <string name="save_and_start">ذخیره و شروع تمرین</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">رد کردن ست</string>
     <string name="skip_set_q">این ست رد شود؟</string>
     <string name="skipped_waiting">یک ست ردشده هنوز منتظر است.</string>
+    <string name="start_clock">شروع زمان‌سنج</string>
     <string name="start_hold">شروع نگه‌داشتن</string>
     <string name="start_on_phone">روی گوشی شروعش کن تا اینجا بیاید.</string>
     <string name="start_without_weighin">شروع بدون وزن‌کشی</string>
@@ -127,6 +136,7 @@
     <string name="stop">توقف</string>
     <string name="superset">سوپرست</string>
     <string name="tap_to_change">برای تغییر ضربه بزنید.</string>
+    <string name="then">بعد</string>
     <string name="tile_desc">رکورد پیوسته‌ات و برنامهٔ امروز.</string>
     <string name="time">زمان</string>
     <string name="today">امروز</string>
@@ -137,6 +147,7 @@
     <string name="warmup">گرم‌کردن</string>
     <string name="week_streak">هفته‌های پیاپی</string>
     <string name="weight">وزن</string>
+    <string name="work">کار</string>
     <string name="workout">تمرین</string>
     <string name="workout_saved">تمرین ذخیره شد</string>
     <string name="zone_current">فعلی</string>

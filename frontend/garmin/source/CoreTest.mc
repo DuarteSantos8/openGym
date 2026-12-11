@@ -711,6 +711,21 @@ module CoreTest {
         return true;
     }
 
+    //! A workout started here says how far this watch's clock is off, as every event does: the phone
+    //! starts it on its own clock, and that is the start the watch counts from once it is back.
+    (:test)
+    function startCarriesOff(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        Core.applySnapshot(s, coreSnap2(Core.nowMs() - 5000l, null));
+        var o = Core.off(s);
+        var ev = Core.start(s, { "routineIds" => ["r1"], "name" => "A", "entries" => [] });
+        // (none on the watches with 128 KB or less, and none when the clocks agree)
+        Test.assert(o == 0 ? !ev.hasKey("off") : ev["off"] == o);
+        // here it runs on the watch's clock until the phone has it
+        Test.assertEqual(s["w"]["start"], ev["at"]);
+        return true;
+    }
+
     //! A set done here names its row by id and says how far off the watch is; the rest it starts
     //! ends where the tick says (restEnd), and is the rest's stamp here, on the phone's clock.
     (:test)
@@ -1329,6 +1344,139 @@ module CoreTest {
         Test.assert(Core.same(hp[0], "e0:0025#1"));
         Core.applySnapshot(t, sn);
         Test.assertEqual(Core.holdAt(t, hp)[1], 1);
+        return true;
+    }
+
+    //! The phone's interval clock (`active.circuit`, lib/watch-sync.js watchCircuit): the step to
+    //! show, its time left on this watch's clock (held while paused there; none for a station
+    //! without a clock), the exercise by its place in the whole workout. A step the watch does not
+    //! know, or none at all (an older phone), is no interval: the set and the rest as before.
+    (:test)
+    function followsThePhonesIntervalClock(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var now = Core.nowMs();
+        var sn = coreSnap2(now, 1000l);
+        sn["active"]["circuit"] = { "s" => 3, "k" => "work", "mode" => "intervals", "i" => 1, "r" => 2, "n" => 5, "sec" => 15, "rest" => 70, "endsAt" => now + 9500l, "total" => 15 };
+        Core.applySnapshot(s, sn);
+        var c = Core.circuitOf(s);
+        Test.assert(c != null);
+        var l = Core.circuitLeft(s, c);
+        Test.assert(l == 10 || l == 9);
+        Test.assert(Core.same(Core.entryOfI(s, Core.toI(c["i"], -1))["name"], "3/4 Sit-Up"));
+        Test.assert(Core.entryOfI(s, 7) == null);
+        // paused on the phone: what it holds at
+        sn["active"]["circuit"]["paused"] = true;
+        sn["active"]["circuit"]["left"] = 6;
+        Core.applySnapshot(s, sn);
+        Test.assertEqual(Core.circuitLeft(s, Core.circuitOf(s)), 6);
+        // a station without a clock
+        sn["active"]["circuit"] = { "s" => 1, "k" => "work", "i" => 0, "r" => 1, "n" => 3, "sec" => 0 };
+        Core.applySnapshot(s, sn);
+        Test.assert(Core.circuitLeft(s, Core.circuitOf(s)) == null);
+        // a kind of step this watch does not know, then none
+        sn["active"]["circuit"] = { "s" => 2, "k" => "cooldown", "i" => 0, "r" => 1 };
+        Core.applySnapshot(s, sn);
+        Test.assert(Core.circuitOf(s) == null);
+        sn["active"].remove("circuit");
+        Core.applySnapshot(s, sn);
+        Test.assert(Core.circuitOf(s) == null);
+        return true;
+    }
+
+    //! Skip (or Done) of the interval clock waits in the outbox with the step it names, and leaves
+    //! it whole: `act`, `s` and `run` come back as they went.
+    (:test)
+    function intervalSkipKeepsItsStep(logger as Test.Logger) as Boolean {
+        var ev = { "id" => "k1", "type" => "circuit", "wid" => "w-1", "at" => 1761742900000l, "act" => "skip", "s" => 4, "run" => 123456789 };
+        var back = Core.unpack(Core.pack(ev));
+        Test.assert(Core.same(back["type"], "circuit"));
+        Test.assert(Core.same(back["act"], "skip"));
+        Test.assertEqual(back["s"], 4);
+        Test.assertEqual(back["run"], 123456789);
+        // step 0 (a get ready) is a step too: kept, never taken for a missing one
+        var zero = Core.unpack(Core.pack({ "id" => "k2", "type" => "circuit", "wid" => "w-1", "at" => 1761742900000l, "act" => "skip", "s" => 0, "run" => 7 }));
+        Test.assertEqual(zero["s"], 0);
+        Test.assertEqual(zero["run"], 7);
+        Test.assert(Core.same(back["wid"], "w-1"));
+        // a rest's change lets go of the rests not sent yet, never of a Skip of the interval clock
+        var st = Core.emptyState();
+        st["ob"] = [Core.pack(ev)];
+        Core.supersede(st, { "type" => "rest", "endsAt" => null });
+        Test.assertEqual(st["ob"].size(), 1);
+        return true;
+    }
+
+    //! The groups of the phone's interval clock (`active.clocks`): the ready page for the exercise on
+    //! screen while none runs, found by its place in the whole workout; the interval screen once it runs.
+    (:test)
+    function readyPageForTheClocksGroup(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap2(Core.nowMs(), 1000l);
+        // (its warm-up done: a warm-up to do stays a set, intervalScreenFollowsTheRunAndItsStations)
+        sn["active"]["entries"][1]["sets"][0]["done"] = true;
+        sn["active"]["clocks"] = [{ "at" => [1], "mode" => "intervals", "title" => "Intervals", "plan" => "0:15 on, 1:10 off x 5", "time" => "6:05 on the clock" }];
+        Core.applySnapshot(s, sn);
+        s["pos"] = 0;
+        Test.assert(Core.clockOf(s) == null);
+        s["pos"] = 1;
+        var c = Core.clockOf(s);
+        Test.assert(c != null && Core.same(c["title"], "Intervals") && Core.same(c["time"], "6:05 on the clock"));
+        Test.assert(Core.clockAt(s, 0) == null);
+        // the clock runs: the interval screen instead, the group still the phone's
+        sn["active"]["circuit"] = { "s" => 0, "k" => "prep", "i" => 1, "r" => 1, "n" => 5, "sec" => 15, "endsAt" => Core.nowMs() + 9000l, "total" => 10 };
+        Core.applySnapshot(s, sn);
+        s["pos"] = 1;
+        Test.assert(Core.clockOf(s) == null);
+        Test.assert(Core.clockAt(s, 1) != null);
+        // an older phone: none
+        sn["active"].remove("circuit");
+        sn["active"].remove("clocks");
+        Core.applySnapshot(s, sn);
+        s["pos"] = 1;
+        Test.assert(Core.clockOf(s) == null);
+        return true;
+    }
+
+    (:test)
+    function intervalScreenFollowsTheRunAndItsStations(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap2(Core.nowMs(), 1000l);
+        sn["active"]["clocks"] = [{ "at" => [1], "mode" => "amrap", "title" => "AMRAP", "plan" => "10:00" }];
+        Core.applySnapshot(s, sn);
+        s["pos"] = 1;
+        // a warm-up still to do is a set here: the phone's clock leaves warm-ups out
+        var row = Core.dictOf(Core.arrOf(Core.entryAt(s, 1)["sets"])[0]);
+        row["warmup"] = true;
+        Test.assert(Core.clockOf(s) == null);
+        row["warmup"] = false;
+        Test.assert(Core.clockOf(s) != null);
+        // an AMRAP's work under its cap ends with Done; a get ready with Skip
+        sn["active"]["circuit"] = { "s" => 1, "run" => 7, "k" => "work", "mode" => "amrap", "i" => 1, "r" => 1, "sec" => 0, "endsAt" => Core.nowMs() + 60000l, "total" => 600 };
+        Core.applySnapshot(s, sn);
+        var c = Core.circuitOf(s);
+        Test.assert(Core.same(Core.circuitAct(s, c), "done"));
+        c["k"] = "prep";
+        Test.assert(Core.same(Core.circuitAct(s, c), "skip"));
+        // paused, a station without a clock keeps no time (no 0:00)
+        sn["active"]["circuit"] = { "s" => 1, "run" => 7, "k" => "work", "mode" => "circuit", "i" => 1, "r" => 1, "sec" => 0, "paused" => true };
+        Core.applySnapshot(s, sn);
+        c = Core.circuitOf(s);
+        Test.assert(Core.circuitLeft(s, c) == null);
+        Test.assert(Core.same(Core.circuitAct(s, c), "done"));
+        return true;
+    }
+
+    (:test)
+    function workEndedHoweverTheClockMovesOn(logger as Test.Logger) as Boolean {
+        var work = { "s" => 3, "run" => 7, "k" => "work", "i" => 1, "r" => 2, "endsAt" => 100000l };
+        Test.assert(Core.workEnded(work, { "s" => 4, "run" => 7, "k" => "rest", "i" => 1, "r" => 3 }, null));
+        Test.assert(Core.workEnded(work, { "s" => 4, "run" => 7, "k" => "work", "i" => 0, "r" => 2 }, null));
+        Test.assert(Core.workEnded(work, { "s" => 3, "run" => 7, "k" => "rest", "i" => 1, "r" => 2 }, null));
+        Test.assert(!Core.workEnded(work, work, null));
+        Test.assert(Core.workEnded(work, null, 100100l));
+        Test.assert(!Core.workEnded(work, null, 60000l));
+        Test.assert(!Core.workEnded(work, null, null));
+        Test.assert(!Core.workEnded({ "s" => 2, "run" => 7, "k" => "rest" }, work, null));
         return true;
     }
 }

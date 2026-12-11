@@ -576,7 +576,8 @@ fun SessionScreen() {
     }
 }
 
-/** The set page: the set up next, the rest after it, a hold while it runs; each fades in, never a cut. */
+/** The set page: the set up next, the rest after it, a hold while it runs; each fades in, never a cut.
+ *  The phone's interval clock running: its interval screen; an exercise of it before it runs: its ready page. */
 @Composable
 fun LivePage(onScreen: Boolean) {
     val s by WearStore.state.collectAsState()
@@ -584,13 +585,18 @@ fun LivePage(onScreen: Boolean) {
     val hold by WearStore.hold.collectAsState()
     val holdCount by WearStore.holdCountIn.collectAsState()
     val fix by WearStore.fix.collectAsState()
+    val asked by WearStore.clockAsked.collectAsState()
     val ambient = LocalAmbient.current
     val reduce = LocalReduceMotion.current
+    val step = ch.duartesantos.opengym.wear.Intervals.step(s.workout)
+    val ready = if (step == null) WearStore.readyClock() else null
     val panel = when {
+        step != null && fix == null -> "interval"
         holdCount != null -> "count"
         hold != null -> "hold"
         fix != null -> "set"
         rest != null -> "rest"
+        ready != null -> "ready"
         WearStore.shownRef() != null -> "set"
         else -> "done"
     }
@@ -602,6 +608,8 @@ fun LivePage(onScreen: Boolean) {
                         onCancel = { WearStore.stopHoldCount() })
                 }
                 "hold" -> hold?.let { HoldView(it.startedAt, it.endsAt) }
+                "interval" -> step?.let { IntervalView(it) }
+                "ready" -> ready?.let { ReadyClockView(it, asked) }
                 "rest" -> rest?.let { RestView(it) }
                 "set" -> SetPanel(onScreen)
                 else -> DonePanel(s)

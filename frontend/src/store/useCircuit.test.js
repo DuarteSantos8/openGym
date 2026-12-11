@@ -67,6 +67,11 @@ describe('the circuit player\'s clock', () => {
     vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 61_000)
     useCircuit.getState().tick()
     expect(useCircuit.getState().ask).toEqual({ m: 1 })
+    // Start the clock from a watch meanwhile: the score is asked first, nothing starts or is lost.
+    const ran = useCircuit.getState().run
+    expect(useCircuit.getState().startAt(0)).toBe(false)
+    expect(useCircuit.getState().run).toBe(ran)
+    expect(useCircuit.getState().ask).toEqual({ m: 1 })
     useCircuit.getState().finish(3)
     const A = useStore.getState().S.active
     expect(A.circuits[0]).toMatchObject({ rounds: 1, extra: 5 + 3 })
@@ -88,6 +93,19 @@ describe('the circuit player\'s clock', () => {
     // two work intervals ran while the page was gone (0-20, 30-50 s: the second still runs)
     expect(A.entries[0].sets.filter(s => s.done).length).toBe(1)
     expect(A.entries[0].sets[0].sec).toBe(20)
+  })
+
+  it('a run kept by an older app (no id) gets one when it comes back, for the watches to name', () => {
+    const cfg = { mode: 'intervals', work: 20, rest: 10, rounds: 3 }
+    seed(cfg, [entry('a', 'g', cfg, rows(3), { mode: 'time', sec: 20 })])
+    useCircuit.getState().openAt(0); useCircuit.getState().start()
+    const { id, ...old } = JSON.parse(localStorage.getItem('gym_circuit_v1'))
+    expect(Number.isFinite(id)).toBe(true)
+    useCircuit.setState({ run: null })
+    localStorage.setItem('gym_circuit_v1', JSON.stringify(old))
+    expect(restoreCircuit()).toBe(true)
+    expect(Number.isFinite(useCircuit.getState().run.id)).toBe(true)
+    expect(Number.isFinite(JSON.parse(localStorage.getItem('gym_circuit_v1')).id)).toBe(true)
   })
 
   it('the Lock Screen and the watch count the circuit\'s rests', () => {

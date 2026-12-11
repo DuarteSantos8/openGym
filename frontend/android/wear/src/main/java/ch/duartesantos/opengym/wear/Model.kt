@@ -94,10 +94,63 @@ data class ActiveWorkout(
     val muscleNames: Map<String, String>? = null,
     /** The workout's own note (the phone's session note, cut at 280), for the Overview's "Add session note". */
     val note: String? = null,
+    /** The phone's circuit clock while it runs for this workout (HIIT intervals, EMOM, AMRAP, a circuit): the step
+     *  on now, which the set page shows as the interval screen (Intervals). Older phones never send it. */
+    val circuit: CircuitStep? = null,
+    /** The groups that clock runs: an exercise in one shows the phone's "Ready when you are" and Start the clock
+     *  instead of the set, never a hold of the watch's own. Older phones never send it. */
+    val clocks: List<ClockPlan>? = null,
 )
 
 @Serializable
 data class RestInfo(val endsAt: Double, val total: Double? = null)
+
+/** One step of the phone's circuit clock (lib/watch-sync.js watchCircuit, docs/WATCH_SYNC.md "A circuit's clock"). */
+@Serializable
+data class CircuitStep(
+    /** The step's number in the run: Skip, Done and Pause here name it, so a late one does nothing. */
+    val s: Int = 0,
+    /** The run's id (its step numbers start again with each run): named with `s`. */
+    val run: Long? = null,
+    /** "prep" (get ready), "work" or "rest". */
+    val k: String = "",
+    /** "intervals", "emom", "amrap" or "circuit". */
+    val mode: String? = null,
+    /** The exercise (its index in the workout): the one on now for work, up next for get ready and a rest. */
+    val i: Int = -1,
+    /** Its round, from 1, and how many there are (none for AMRAP, which runs to its cap). */
+    val r: Int = 1,
+    val n: Int? = null,
+    /** The work's length in seconds; 0 for an open station (reps, ended with Done). */
+    val sec: Double? = null,
+    /** Work only: the rest after it (s), or `last`: the run ends with this work. */
+    val rest: Double? = null,
+    val last: Boolean? = null,
+    /** When the step ends (ms, the phone's clock) and its length (s); none for an open station. */
+    val endsAt: Double? = null,
+    val total: Double? = null,
+    /** The phone paused its clock, `left` seconds standing. */
+    val paused: Boolean? = null,
+    val left: Double? = null,
+    /** A reps station's target as the phone's player has it now: what Done logs. */
+    val reps: Double? = null,
+    /** "L" or "R": a per-side hold's side. */
+    val side: String? = null,
+)
+
+/** A group the phone's circuit clock runs (lib/watch-sync.js watchClocks), in the app's language. */
+@Serializable
+data class ClockPlan(
+    /** The exercises of the group (their index in the workout). */
+    val at: List<Int> = emptyList(),
+    /** "intervals", "emom", "amrap" or "circuit". */
+    val mode: String? = null,
+    /** Its name ("Intervals"), its plan ("0:15 on, 1:10 off × 5") and how long the clock runs, get ready
+     *  included ("6:05 on the clock"; none when a station has no clock). */
+    val title: String = "",
+    val plan: String = "",
+    val time: String? = null,
+)
 
 @Serializable
 data class Entry(

@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Minden fáj</string>
     <string name="checkin_sore_lo">Semmi sem fáj</string>
     <string name="checkin_title">Hogy vagy ma?</string>
+    <string name="clock_open_phone">Nyisd meg az openGymet a telefonon</string>
+    <string name="clock_waiting">Várakozás a telefonra …</string>
     <string name="complication_desc">Az eddigi sorozataid vagy a heti sorozatod.</string>
     <string name="continue_workout">Edzés folytatása</string>
     <string name="crown_hint">Forgasd a koronát a módosításhoz.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Befejezés most</string>
     <string name="finish_workout">Edzés befejezése</string>
     <string name="finish_workout_q">Befejezed az edzést?</string>
+    <string name="get_ready">Készülj</string>
     <string name="go">Rajt!</string>
     <string name="heart_rate">Pulzus</string>
     <string name="hold">Tartás</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Edzés folyamatban. Koppints a visszatéréshez.</string>
     <string name="open_phone_once">Nyisd meg egyszer az openGymet a telefonon, és itt lesznek a rutinjaid.</string>
     <string name="overview">Áttekintés</string>
+    <string name="pause">Szüneteltetés</string>
+    <string name="paused">Szüneteltetve</string>
     <string name="personal_records">Rekordok</string>
     <string name="phone_away">A telefon hatótávon kívül. A sorozataid itt várnak.</string>
     <string name="phone_connected">Telefon csatlakoztatva</string>
@@ -107,7 +112,10 @@
     <string name="rest">Pihenő</string>
     <string name="rest_day">Nincs terv. Rajtad áll.</string>
     <string name="rest_over">Vége a pihenőnek. Jöhet a következő sorozat!</string>
+    <string name="resume">Folytatás</string>
     <string name="right">Jobb</string>
+    <string name="round_n">%1$d. kör</string>
+    <string name="round_of">%1$d. kör / %2$d</string>
     <string name="routines">Rutinok</string>
     <string name="save">Mentés</string>
     <string name="save_and_start">Mentés és edzés indítása</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Sorozat kihagyása</string>
     <string name="skip_set_q">Kihagyod ezt a sorozatot?</string>
     <string name="skipped_waiting">Egy kihagyott sorozat még vár.</string>
+    <string name="start_clock">Óra indítása</string>
     <string name="start_hold">Indítás</string>
     <string name="start_on_phone">Indíts egyet a telefonon, és itt megjelenik.</string>
     <string name="start_without_weighin">Indítás mérés nélkül</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Szuperszett</string>
     <string name="tap_to_change">Koppints a módosításhoz.</string>
+    <string name="then">Utána</string>
     <string name="tile_desc">A heti sorozatod és a mai terv.</string>
     <string name="time">Idő</string>
     <string name="today">Ma</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Bemelegítés</string>
     <string name="week_streak">Heti sorozat</string>
     <string name="weight">Súly</string>
+    <string name="work">Munka</string>
     <string name="workout">Edzés</string>
     <string name="workout_saved">Edzés mentve</string>
     <string name="zone_current">jelenlegi</string>

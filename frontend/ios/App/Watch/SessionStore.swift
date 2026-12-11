@@ -303,6 +303,80 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             && (restPausedAt != nil || (restEndsAt ?? .distantPast) > Date())
     }
 
+    /* ---------- the phone's circuit clock (HIIT intervals, EMOM, AMRAP, circuits) ---------- */
+
+    /// The step of the phone's circuit clock while it runs for this workout: the set page shows the
+    /// interval screen for it (IntervalView) instead of the set, the rest or a hold. The phone logs
+    /// each work itself, and its rests reach this watch as rests too (an older watch counts those).
+    var interval: CircuitStep? {
+        guard let w = workout, let c = w.circuit, ["prep", "work", "rest"].contains(c.k),
+              w.entries.indices.contains(c.i) else { return nil }
+        return c
+    }
+
+    /// When the interval's step ends, on this watch's clock (protocol 2: `off` apart); nil for an
+    /// open station, which ends with Done.
+    func intervalEnd(_ c: CircuitStep) -> Date? {
+        guard let ms = c.endsAt, ms > 0 else { return nil }
+        return SafeNum.date(ms: ms + off)
+    }
+
+    /// Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the
+    /// phone's clock does it, a `circuit` event for this step of this run. One that arrives after the
+    /// step is over does nothing there, so it never skips the step after it.
+    func intervalAct(_ act: String) {
+        guard !isDemo, let w = workout, let c = w.circuit else { return }
+        ackRestOver()
+        if act == "skip" { Haptics.skip() } else { Haptics.count() }
+        var ev: [String: Any] = ["id": UUID().uuidString, "type": "circuit", "wid": w.id ?? "", "act": act, "s": c.s,
+                                 "at": SessionStore.nowMs()]
+        // The run too: a stopped and restarted clock counts its steps from 0 again.
+        if let run = c.run { ev["run"] = run }
+        send(event: ev)
+    }
+
+    /// The ready page (ReadyClockView): the exercise on screen is in a group the phone's clock runs
+    /// (an interval workout, EMOM, AMRAP, a circuit), with a set to do and no clock running. It takes
+    /// the set page's place: such an exercise is never a hold of the watch's own.
+    var readyClock: ClockPlan? {
+        // (A workout started here with the phone away has none: its exercises came without them.)
+        // (A warm-up still to do stays a set: the phone's clock leaves warm-ups out.)
+        guard let w = workout, w.circuit == nil, let si = setIndex,
+              entry?.sets.indices.contains(si) == true, entry?.sets[si].warmup != true else { return nil }
+        return w.clockPlan(for: entryIndex)
+    }
+
+    /// Start the clock pressed here, and when: the ready page waits for the phone's clock to run.
+    @Published private(set) var clockAskedAt: Date?
+    /// How long the ready page waits for the phone before it offers Start the clock again. The
+    /// phone ignores an older tap too (watch-sync.js CLOCK_START_MS), so a phone that wakes later
+    /// never starts a clock nobody is waiting for.
+    static let clockWaitSec: TimeInterval = 300
+
+    /// Start the clock on the ready page: the phone's clock starts on this group, a `circuitStart`
+    /// event, and the interval screen takes over when its snapshot comes back.
+    func startClock() {
+        guard !isDemo, let w = workout, readyClock != nil else { return }
+        clockAskedAt = Date()
+        Haptics.count()
+        send(event: ["id": UUID().uuidString, "type": "circuitStart", "wid": w.id ?? "", "entryIdx": entryIndex,
+                     "at": SessionStore.nowMs()])
+    }
+
+    /// Whether the ready page is waiting for the phone: Start the clock was pressed within
+    /// clockWaitSec, the phone is out of reach or `after` seconds went by with no clock.
+    func waitingForClock(now: Date = Date(), after: TimeInterval = 3) -> Bool {
+        guard let at = clockAskedAt else { return false }
+        let gone = now.timeIntervalSince(at)
+        return gone < SessionStore.clockWaitSec && (!reachable || gone >= after)
+    }
+
+    /// Start the clock was pressed a moment ago, and the phone has not answered yet.
+    func startingClock(now: Date = Date()) -> Bool {
+        guard let at = clockAskedAt else { return false }
+        return now.timeIntervalSince(at) < SessionStore.clockWaitSec
+    }
+
     /// When the phone paused the workout (#976), nil while it runs.
     var workoutPausedAt: Date? {
         guard let d = SafeNum.date(ms: workout?.pausedAt), d.timeIntervalSince1970 > 0 else { return nil }
@@ -600,6 +674,19 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             let before = self.state
             let next = SessionCore.applySnapshot(before, snap)
             self.state = next
+            // The phone's interval clock ended a work: the tap Done gives here. Its rest running out
+            // taps by itself (the rest followed here, restOver), so the work's start needs none.
+            // (CircuitStep.workEnded: on to its rest or the next work, an EMOM minute finished early,
+            // or the last interval as its time ran out; only within the same workout.)
+            if before.workout?.id == next.workout?.id, self.restHaptics,
+               CircuitStep.workEnded(was: before.workout?.circuit, now: next.workout?.circuit,
+                                     nowMs: SessionStore.nowMs(), off: self.off, phoneNow: snap.now) { Haptics.done() }
+            // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the
+            // phone's own stop when its clock starts (it would log a set of another exercise later).
+            if before.workout?.circuit == nil, next.workout?.circuit != nil,
+               self.holdEndsAt != nil || self.holdCountFrom != nil { self.stopHold() }
+            // The clock Start the clock asked for runs (or the workout is another): no more waiting.
+            if next.workout?.circuit != nil || next.workout?.id != before.workout?.id { self.clockAskedAt = nil }
             self.reportRoutines()
             // Discarded there (#776): nothing of it is saved, and there is nothing to sum up. Also
             // when the phone already runs the next workout (no snapshot without one in between):
@@ -836,7 +923,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// by themselves" on and a timed set up next, a 3-2-1 with a tap each second, then the hold.
     func autoHoldIfDue() {
         guard state.settings.autoHolds == true, workout != nil, entry?.isTimed == true, let si = setIndex,
-              holdEndsAt == nil, restEndsAt == nil, holdCountFrom == nil, seconds > 0 else { return }
+              holdEndsAt == nil, restEndsAt == nil, holdCountFrom == nil, seconds > 0,
+              // no hold of the watch's own while the phone's clock runs (its rest is the clock's), nor
+              // for an exercise that clock runs (its ready page)
+              workout?.circuit == nil, workout?.onClock(entryIndex) != true || entry?.sets[si].warmup == true else { return }
         let from = Date()
         holdCountFrom = from
         holdFor = (entryIndex, si, entry?.sets[si].sideUp, entry?.sets[si].sid)

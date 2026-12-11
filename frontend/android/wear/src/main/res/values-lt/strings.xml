@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Skauda viską</string>
     <string name="checkin_sore_lo">Niekas neskauda</string>
     <string name="checkin_title">Kaip šiandien jautiesi?</string>
+    <string name="clock_open_phone">Atidaryk openGym telefone</string>
+    <string name="clock_waiting">Laukiama telefono …</string>
     <string name="complication_desc">Tavo atlikti priėjimai arba serija.</string>
     <string name="continue_workout">Tęsti treniruotę</string>
     <string name="crown_hint">Pasuk karūnėlę, kad pakeistum.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Baigti dabar</string>
     <string name="finish_workout">Užbaigti treniruotę</string>
     <string name="finish_workout_q">Baigti treniruotę?</string>
+    <string name="get_ready">Pasiruoškite</string>
     <string name="go">Pradėti!</string>
     <string name="heart_rate">Širdies ritmas</string>
     <string name="hold">Išlaikymas</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Treniruotė vyksta. Bakstelėk, kad grįžtum.</string>
     <string name="open_phone_once">Kartą atidaryk openGym telefone ir tavo rutinos atsiras čia.</string>
     <string name="overview">Apžvalga</string>
+    <string name="pause">Pristabdyti</string>
+    <string name="paused">Pristabdyta</string>
     <string name="personal_records">Rekordai</string>
     <string name="phone_away">Telefonas nepasiekiamas. Tavo priėjimai laukia čia.</string>
     <string name="phone_connected">Telefonas prijungtas</string>
@@ -107,7 +112,10 @@
     <string name="rest">Poilsis</string>
     <string name="rest_day">Nieko nesuplanuota. Tu sprendi.</string>
     <string name="rest_over">Poilsis baigtas. Kita serija!</string>
+    <string name="resume">Tęsti</string>
     <string name="right">Dešinė</string>
+    <string name="round_n">Ratas %1$d</string>
+    <string name="round_of">Ratas %1$d iš %2$d</string>
     <string name="routines">Programos</string>
     <string name="save">Išsaugoti</string>
     <string name="save_and_start">Įrašyti ir pradėti treniruotę</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Praleisti seriją</string>
     <string name="skip_set_q">Praleisti šią seriją?</string>
     <string name="skipped_waiting">Praleista serija vis dar laukia.</string>
+    <string name="start_clock">Paleisti laikrodį</string>
     <string name="start_hold">Pradėti išlaikymą</string>
     <string name="start_on_phone">Pradėk telefone ir jis atsiras čia.</string>
     <string name="start_without_weighin">Pradėti neįsvertus</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Supersetas</string>
     <string name="tap_to_change">Bakstelėkite, kad pakeistumėte.</string>
+    <string name="then">Paskui</string>
     <string name="tile_desc">Tavo serija ir šiandienos planas.</string>
     <string name="time">Laikas</string>
     <string name="today">Šiandien</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Apšilimas</string>
     <string name="week_streak">Savaitinė serija</string>
     <string name="weight">Svoris</string>
+    <string name="work">Darbas</string>
     <string name="workout">Treniruotė</string>
     <string name="workout_saved">Treniruotė išsaugota</string>
     <string name="zone_current">dabartinė</string>

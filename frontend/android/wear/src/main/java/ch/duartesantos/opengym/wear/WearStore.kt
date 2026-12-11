@@ -243,6 +243,7 @@ object WearStore {
         }
         val off = clockOff()
         val before = _state.value
+        val restBefore = _rest.value != null
         val after = SessionCore.applySnapshot(before, snap, off)
         val gone = before.workout
         // The phone ended the workout the watch had (finished or discarded there).
@@ -290,6 +291,17 @@ object WearStore {
             RestFollow.Legacy -> legacyRest(snap, after, phoneRest, echo)
         }
         commit(after)
+        // The phone's clock stopped during its rest: the rest's end above looked for a hold to count
+        // in while the clock still ran (autoHoldIfDue holds off then); now it has stopped, look again.
+        if (Intervals.holdAgain(before.workout, after.workout, restBefore, _rest.value != null)) autoHoldIfDue()
+        // The phone's interval clock: a work over taps the wrist (the rest after it buzzes at its end
+        // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
+        // (only within the same workout: another workout's clock never buzzes for this one's work)
+        if (after.workout?.id == before.workout?.id && Intervals.workEnded(before.workout?.circuit, after.workout?.circuit, now(), clockOff(), snap.now) && buzz()) Haptics.restOver(app)
+        if (after.workout?.circuit != null || after.workout?.id != before.workout?.id) clockAsked.value = null
+        // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the phone's
+        // own stops when its clock starts (it would log a set of another exercise later).
+        if (before.workout?.circuit == null && after.workout?.circuit != null && (_hold.value != null || _holdCountIn.value != null)) { stopHold(); stopHoldCount() }
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
         if (holdFor?.openIn(after) == false) { stopHold(); stopHoldCount(); autoHoldIfDue() }
@@ -796,6 +808,44 @@ object WearStore {
 
     private var restOverRepeat: Job? = null
 
+    /* ---------- the phone's interval clock (Intervals) ---------- */
+
+    /** When Start the clock was pressed here, until the phone's clock runs: the ready page waits for it. */
+    val clockAsked = MutableStateFlow<Long?>(null)
+
+    /** The step of the phone's interval clock on now: the set page is its interval screen. */
+    fun interval(): CircuitStep? = Intervals.step(_state.value.workout)
+
+    /** The ready page's group: the exercise up is the phone's clock's to run, none runs, and it has a set to do. */
+    fun readyClock(): ClockPlan? {
+        val si = setIndex()
+        return Intervals.ready(_state.value.workout, entryIndex, si != null, entry()?.sets?.getOrNull(si ?: -1)?.warmup == true)
+    }
+
+    /** Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the phone's clock does it. */
+    fun intervalAct(act: String, shown: CircuitStep? = null) {
+        if (!touchAllowed()) return
+        val w = _state.value.workout ?: return
+        // The step on screen when it was tapped (a newer one may have come in since): the phone
+        // ignores the tap when that step is no longer the one running.
+        val c = shown ?: Intervals.step(w) ?: return
+        ackRestOver()
+        PhoneLink.send(app, Intervals.act(w.id ?: "", act, c, now(), UUID.randomUUID().toString()))
+        if (act == "skip") Haptics.skip(app) else Haptics.tick(app)
+        touchLock.lock(now())
+    }
+
+    /** Start the clock on the ready page: the phone's clock starts on this group, and its interval screen follows. */
+    fun startClock() {
+        if (!touchAllowed()) return
+        val w = _state.value.workout ?: return
+        if (readyClock() == null || Intervals.starting(clockAsked.value, now())) return
+        clockAsked.value = now()
+        PhoneLink.send(app, Intervals.start(w.id ?: "", entryIndex, now(), UUID.randomUUID().toString()))
+        Haptics.tick(app)
+        touchLock.lock(now())
+    }
+
     /** Someone reacted to the rest being over (any touch, the crown, a set): no second buzz. */
     fun ackRestOver() { restOverRepeat?.cancel(); restOverRepeat = null; Awake.release(REST_AGAIN) }
 
@@ -852,6 +902,10 @@ object WearStore {
         val s = _state.value
         val si = setIndex()
         if (s.settings.autoHolds != true || s.workout == null || entry()?.isTimed != true || si == null) return
+        // No hold of the watch's own while the phone's clock runs (its rest is the clock's), nor for an
+        // exercise that clock runs (its ready page); a warm-up of one stays a hold.
+        if (s.workout.circuit != null) return
+        if (Intervals.onClock(s.workout, entryIndex) && entry()?.sets?.getOrNull(si)?.warmup != true) return
         if (_hold.value != null || _rest.value != null || _holdCountIn.value != null || draft.value.sec <= 0) return
         val from = now()
         _holdCountIn.value = from
@@ -900,7 +954,8 @@ object WearStore {
     private fun checkIdle() {
         val w = _state.value.workout
         if (w == null) { lowerIdle(); return }
-        val busy = _hold.value != null || _rest.value != null
+        // (the phone's interval clock running counts too: a long work step has no rest or hold here)
+        val busy = _hold.value != null || _rest.value != null || Intervals.step(w) != null
         if (!sensorsResting && SensorPlan.idle(w, maxOf(seenAt, activityAt).toDouble(), now().toDouble(), busy)) {
             sensorsResting = true
             WorkoutService.sync(app)
@@ -1045,6 +1100,9 @@ object WearStore {
     private fun commit(s: SessionState) {
         val had = _state.value.workout != null
         val wasId = _state.value.workout?.id
+        // A Start the clock belongs to its workout: another one, however it came (the phone, a
+        // finish or a start here), never inherits it.
+        if (s.workout?.id != wasId) clockAsked.value = null
         // Any change to the running workout, a tap here or an edit on the phone, is the workout going on.
         // The phone walking out of the gym is not: it would hide "Looks like you left the gym".
         if (s.workout != null && s.workout.copy(leftGymAt = null) != _state.value.workout?.copy(leftGymAt = null)) {

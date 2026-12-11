@@ -44,7 +44,13 @@ const FROM_WEAR = [
 ]
 // resource name → [Wear OS name] or the app's key.
 const RENAMED = { discard_q: 'discard_workout_q' }
-const FROM_APP = { next_exercise: 'Next exercise', paused: 'Paused' }
+// (the phone's interval clock's words too: get ready, work and the round, as its own screen says them)
+const FROM_APP = {
+  next_exercise: 'Next exercise', paused: 'Paused',
+  get_ready: 'Get ready', work: 'Work', round_of: 'Round {0} of {1}', round_n: 'Round {0}',
+  // its ready page before it runs: the phone's own button
+  start_clock: 'Start the clock',
+}
 
 // Only this watch says these.
 const OWN = {
@@ -144,6 +150,8 @@ const xmlEscape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>
 
 // Android's "%1$s" and "%2$d" → Monkey C's Lang.format "$1$" and "$2$".
 const ciqFormat = s => s.replace(/%(\d)\$[sd]/g, '$$$1$$')
+// The app's "{0}" and "{1}" → "$1$" and "$2$".
+const appFormat = s => s.replace(/\{(\d)\}/g, (_, d) => `$${Number(d) + 1}$`)
 
 function check (lang, name, value) {
   if (value == null || value === '') throw new Error(`${lang} ${name}: missing`)
@@ -161,7 +169,7 @@ for (const [lang, [folder, pack]] of Object.entries(LANGS)) {
   const strings = {}
   for (const k of FROM_WEAR) strings[k] = check(lang, k, ciqFormat(wear[k] ?? base[k]))
   for (const [k, from] of Object.entries(RENAMED)) strings[k] = check(lang, k, ciqFormat(wear[from] ?? base[from]))
-  for (const [k, key] of Object.entries(FROM_APP)) strings[k] = check(lang, k, xmlEscape(app[key] || key))
+  for (const [k, key] of Object.entries(FROM_APP)) strings[k] = check(lang, k, appFormat(xmlEscape(app[key] || key)))
   for (const [k, by] of Object.entries(OWN)) strings[k] = check(lang, k, xmlEscape(by[lang]))
   const dir = join(here, lang === 'eng' ? 'resources' : `resources-${lang}`, 'strings')
   mkdirSync(dir, { recursive: true })

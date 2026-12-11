@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Všechno bolí</string>
     <string name="checkin_sore_lo">Nic nebolí</string>
     <string name="checkin_title">Jak se dnes máš?</string>
+    <string name="clock_open_phone">Otevři openGym v telefonu</string>
+    <string name="clock_waiting">Čekám na telefon …</string>
     <string name="complication_desc">Dosavadní série, nebo tvoje řada týdnů.</string>
     <string name="continue_workout">Pokračovat v tréninku</string>
     <string name="crown_hint">Otoč korunkou a změníš to.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Ukončit teď</string>
     <string name="finish_workout">Dokončit trénink</string>
     <string name="finish_workout_q">Dokončit trénink?</string>
+    <string name="get_ready">Připrav se</string>
     <string name="go">Start!</string>
     <string name="heart_rate">Tep</string>
     <string name="hold">Výdrž</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Trénink běží. Klepni a jsi zpátky.</string>
     <string name="open_phone_once">Otevři jednou openGym v telefonu a tvoje rutiny se tu objeví.</string>
     <string name="overview">Přehled</string>
+    <string name="pause">Pozastavit</string>
+    <string name="paused">Pozastaveno</string>
     <string name="personal_records">Rekordy</string>
     <string name="phone_away">Telefon je mimo dosah. Tvoje série počkají tady.</string>
     <string name="phone_connected">Telefon připojen</string>
@@ -107,7 +112,10 @@
     <string name="rest">Pauza</string>
     <string name="rest_day">Nic v plánu. Je to na tobě.</string>
     <string name="rest_over">Pauza skončila. Další série!</string>
+    <string name="resume">Pokračovat</string>
     <string name="right">Pravá</string>
+    <string name="round_n">Kolo %1$d</string>
+    <string name="round_of">Kolo %1$d z %2$d</string>
     <string name="routines">Sestavy</string>
     <string name="save">Uložit</string>
     <string name="save_and_start">Uložit a začít trénink</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Přeskočit sérii</string>
     <string name="skip_set_q">Přeskočit tuhle sérii?</string>
     <string name="skipped_waiting">Přeskočená série pořád čeká.</string>
+    <string name="start_clock">Spustit hodiny</string>
     <string name="start_hold">Začít výdrž</string>
     <string name="start_on_phone">Spusť ho v telefonu a objeví se tady.</string>
     <string name="start_without_weighin">Začít bez vážení</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Supersérie</string>
     <string name="tap_to_change">Klepni a změň to.</string>
+    <string name="then">Potom</string>
     <string name="tile_desc">Tvoje řada týdnů a dnešní plán.</string>
     <string name="time">Čas</string>
     <string name="today">Dnes</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Rozcvička</string>
     <string name="week_streak">Týdny v řadě</string>
     <string name="weight">Váha</string>
+    <string name="work">Práce</string>
     <string name="workout">Trénink</string>
     <string name="workout_saved">Trénink uložen</string>
     <string name="zone_current">aktuální</string>

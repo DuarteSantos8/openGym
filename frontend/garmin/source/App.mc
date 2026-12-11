@@ -166,6 +166,7 @@ class OpenGymApp extends Application.AppBase {
         G.awayAt = null;
         var had = G.state["w"];
         var r0 = G.state["rest"];
+        var c0 = Core.circuitOf(G.state);
         var ended = Core.applySnapshot(G.state, data);
         if (ended != null) {
             Workout.end(true);
@@ -187,6 +188,23 @@ class OpenGymApp extends Application.AppBase {
             Rest.followed(r0);
             Actions.followTick();
         }
+        // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged (it would log
+        // a set of another exercise later), as the phone's own stops when its clock starts.
+        var c1 = Core.circuitOf(G.state);
+        if (c0 == null && c1 != null && (G.hold != null || G.hcd != null)) {
+            Actions.holdCancel();
+        }
+        // A work ended on the phone with no tick here to see it (an EMOM minute finished early, on to
+        // the next step, the last interval's time up): its buzz, once with the timer's own.
+        if (had != null && G.state["w"] != null && Core.same(Core.strOf(had["id"]), Core.strOf(G.state["w"]["id"]))) {
+            Ivl.moved(c0, c1, Core.toMs(data["now"]));
+        }
+        // The clock Start the clock asked for runs (or the workout is gone): no more waiting.
+        // So is one asked for another workout (this one was replaced on the phone meanwhile).
+        var nw = G.state["w"];
+        if (nw == null || Core.circuitOf(G.state) != null || !Core.same(Core.strOf(nw["id"]), Ivl.askedWid)) {
+            Ivl.asked = null;
+        }
         // Room in the outbox again (the phone took some): pending ticks it had no room for go in.
         Core.refill(G.state, false);
         G.changed();
@@ -200,6 +218,7 @@ class OpenGymApp extends Application.AppBase {
     function onTick() as Void {
         Workout.sample();
         Rest.tick();
+        Ivl.tick();
         Actions.holdTick();
         Actions.askTick();
         Link.retry();
@@ -665,6 +684,133 @@ module Rest {
             v.add(new Attention.VibeProfile(pattern[i][0], pattern[i][1]));
         }
         Attention.vibrate(v);
+    }
+}
+
+//! The phone's interval clock (a HIIT interval, EMOM, AMRAP or circuit; Core.circuitOf): the phone
+//! runs it and logs each work, the watch shows the step and passes Skip (or Done) on. Before it
+//! runs, the ready page's Start the clock starts it (Core.clockOf).
+//! A work's end buzzes here, on time by the watch's own clock (the snapshot with the rest may come
+//! a second or two later): a long buzz to stop. Get ready and a rest end as every rest ends here.
+module Ivl {
+    //! The run and the furthest step whose end buzzed (each run counts its steps from 0 again): a
+    //! work at or before it never buzzes again, from a late snapshot or a tick.
+    var buzzedRun = null;
+    var buzzedS = -1;
+    //! When Start the clock was pressed here (System.getTimer()), until the clock runs, and for
+    //! which workout.
+    var asked = null;
+    var askedWid = null;
+    //! How long the ready page waits for the phone (ms); the phone ignores an older tap too.
+    const WAIT = 300000;
+
+    //! Start the clock on the ready page: a `circuitStart` event for the exercise on screen; the
+    //! interval screen comes with the snapshot once the phone's clock runs.
+    function start() {
+        var w = G.state["w"];
+        if (w == null || Core.clockOf(G.state) == null || G.locked() || starting()) {
+            return;
+        }
+        // (its time on this watch's clock, with the offset the phone takes off, as for a set)
+        var o = Core.off(G.state);
+        Link.send({ "id" => Core.newId(), "type" => "circuitStart", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
+            "entryIdx" => Core.entryIdx(G.state, G.state["pos"]), "off" => o == 0 ? null : o });
+        asked = System.getTimer();
+        askedWid = Core.strOf(w["id"]);
+        G.lock = asked + 1000;
+        Rest.buzz([[50, 100]]);
+        WatchUi.requestUpdate();
+    }
+
+    //! Start the clock was pressed and the phone's clock does not run yet.
+    function starting() {
+        return asked != null && System.getTimer() - asked < WAIT;
+    }
+
+    //! The phone has not started it after a few seconds: the ready page says what to do.
+    function waiting() {
+        return starting() && (System.getTimer() - asked >= 3000 || G.awayAt != null);
+    }
+
+    function tick() {
+        var c = Core.circuitOf(G.state);
+        if (c == null || !Core.same(c["k"], "work") || Core.isTrue(c["paused"])) {
+            return;
+        }
+        var l = Core.circuitLeft(G.state, c);
+        if (l != null && l == 0) {
+            workEnd(c);
+        }
+    }
+
+    //! The work of step c is over: one buzz for it, however many ticks or snapshots say so.
+    function workEnd(c) {
+        var run = Core.toI(c["run"], 0);
+        var st = Core.toI(c["s"], -1);
+        if (buzzedRun == null || run != buzzedRun || st > buzzedS) {
+            buzzedRun = run;
+            buzzedS = st;
+            Rest.buzz([[100, 700]]);
+        }
+    }
+
+    //! A snapshot moved the clock on from work c0 (Core.workEnded): the work's end.
+    function moved(c0, c1, phoneNow) {
+        if (Core.workEnded(c0, c1, phoneNow)) {
+            workEnd(c0);
+        }
+    }
+
+    //! Skip or Done (Core.circuitAct) pressed here: a `circuit` event naming the step and its run,
+    //! so one for a step the phone has left already does nothing there. The screen waits a second
+    //! under the thumb.
+    function act() {
+        var c = Core.circuitOf(G.state);
+        var w = G.state["w"];
+        // (paused on the phone: Skip and Done wait for its Resume, as the phone's own buttons do)
+        if (c == null || G.locked() || Core.isTrue(c["paused"])) {
+            return;
+        }
+        Link.send({ "id" => Core.newId(), "type" => "circuit", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
+            "act" => Core.circuitAct(G.state, c), "s" => Core.toI(c["s"], -1), "run" => c["run"] });
+        G.lock = System.getTimer() + 1000;
+        WatchUi.requestUpdate();
+    }
+}
+
+//! Lines too long for their width scroll (Ui.scroll): a faster timer only while one is on screen,
+//! waking the screen when one moves (each tick while it slides, else at the end of its pause).
+//! It stops once no line has asked for a while.
+module Scroll {
+    var timer = null;
+    var next = null;
+    var idle = 0;
+
+    //! A line on screen wants the screen drawn again at t (System.getTimer()).
+    function wake(t) {
+        if (next == null || t < next) {
+            next = t;
+        }
+        idle = 0;
+        if (timer == null) {
+            timer = new Timer.Timer();
+            timer.start(new Lang.Method(Scroll, :tick), Ui.smooth() ? 100 : 150, true);
+        }
+    }
+
+    function tick() as Void {
+        if (next == null) {
+            idle += 1;
+            if (idle > 10 && timer != null) {
+                timer.stop();
+                timer = null;
+            }
+            return;
+        }
+        if (System.getTimer() >= next - 50) {
+            next = null;
+            WatchUi.requestUpdate();
+        }
     }
 }
 

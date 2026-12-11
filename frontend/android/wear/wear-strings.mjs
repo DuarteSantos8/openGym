@@ -51,6 +51,8 @@ const FROM_APP = {
   checkin_sleep_lo: 'Barely slept', checkin_sleep_hi: 'Slept like a log', checkin_energy_lo: 'Running on fumes',
   checkin_energy_hi: 'Full of beans', checkin_sore_lo: 'Nothing aches', checkin_sore_hi: 'Everything aches',
   checkin_skip: 'Skip for today', checkin_continue: 'Continue',
+  // The phone's interval clock on the wrist (IntervalScreens.kt), the phone player's own words.
+  get_ready: 'Get ready', work: 'Work', paused: 'Paused', pause: 'Pause', resume: 'Resume', then: 'Then', start_clock: 'Start the clock',
 }
 // Built from an app word.
 const COMPOSED = {
@@ -58,6 +60,9 @@ const COMPOSED = {
   // The phone's sentences, with the time it ends by itself where the phone has {0}.
   idle_ends_at: ['Nothing logged for a while. If you’re done, it ends by itself at {0}, saved at your last set.', w => w.replace('{0}', '%1$s')],
   left_ends_at: ['Finish the workout now? Otherwise it ends by itself at {0}.', w => w.replace('{0}', '%1$s')],
+  // The interval clock's round, as the phone player says it.
+  round_of: ['Round {0} of {1}', w => w.replace('{0}', '%1$d').replace('{1}', '%2$d')],
+  round_n: ['Round {0}', w => w.replace('{0}', '%1$d')],
 }
 
 // resource name → the Apple Watch's key (its %@ and %lld become Android's %1$s / %1$d).
@@ -83,6 +88,25 @@ const FROM_WATCH = {
 
 // Only this watch says these ("phone", not "iPhone"; the crown is not a Digital Crown).
 const OWN = {
+  // The ready page (ReadyClockView) when the phone does not start its interval clock: asleep or away.
+  clock_waiting: {
+    en: 'Waiting for the phone…', de: 'Wartet auf das Handy …', fr: 'En attente du téléphone …', es: 'Esperando al móvil …',
+    it: 'In attesa del telefono …', pt: 'À espera do telemóvel …', 'pt-BR': 'Aguardando o celular …', pl: 'Czekam na telefon …',
+    hu: 'Várakozás a telefonra …', tr: 'Telefon bekleniyor …', ru: 'Жду телефон …', uk: 'Чекаю на телефон …',
+    ar: 'بانتظار الهاتف …', hi: 'फ़ोन का इंतज़ार …', bn: 'ফোনের অপেক্ষায় …', th: 'กำลังรอโทรศัพท์ …',
+    ko: '휴대폰을 기다리는 중 …', sv: 'Väntar på telefonen …', zh: '正在等待手机 …', 'zh-TW': '正在等待手機 …',
+    cs: 'Čekám na telefon …', fa: 'در انتظار گوشی …', id: 'Menunggu ponsel …', lt: 'Laukiama telefono …', vi: 'Đang chờ điện thoại …',
+    da: 'Venter på telefonen …',
+  },
+  clock_open_phone: {
+    en: 'Open openGym on your phone', de: 'Öffne openGym auf dem Handy', fr: 'Ouvre openGym sur ton téléphone', es: 'Abre openGym en tu móvil',
+    it: 'Apri openGym sul telefono', pt: 'Abre o openGym no telemóvel', 'pt-BR': 'Abra o openGym no celular', pl: 'Otwórz openGym na telefonie',
+    hu: 'Nyisd meg az openGymet a telefonon', tr: 'openGym’i telefonunda aç', ru: 'Откройте openGym на телефоне', uk: 'Відкрий openGym на телефоні',
+    ar: 'افتح openGym على هاتفك', hi: 'फ़ोन पर openGym खोलें', bn: 'ফোনে openGym খুলুন', th: 'เปิด openGym บนโทรศัพท์',
+    ko: '휴대폰에서 openGym을 열어 주세요', sv: 'Öppna openGym på telefonen', zh: '在手机上打开 openGym', 'zh-TW': '在手機上打開 openGym',
+    cs: 'Otevři openGym v telefonu', fa: 'openGym را روی گوشی باز کن', id: 'Buka openGym di ponselmu', lt: 'Atidaryk openGym telefone', vi: 'Mở openGym trên điện thoại',
+    da: 'Åbn openGym på telefonen',
+  },
   open_phone_once: {
     en: 'Open openGym on your phone once and your routines show up here.',
     de: 'Öffne openGym einmal auf dem Handy, dann tauchen deine Routinen hier auf.',
