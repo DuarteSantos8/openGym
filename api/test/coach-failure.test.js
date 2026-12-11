@@ -133,6 +133,7 @@ test('a 429 that is out of quota reads differently from one that is merely going
   assert.equal(b.errorClass, 'quota');
   assert.notEqual(userMessageFor(b.errorClass, b.detail), USER_MESSAGE.quota);
   assert.match(userMessageFor(b.errorClass, b.detail), /rate limited/i);
+  assert.match(userMessageFor('quota', '429 You exceeded your current quota. Please retry in 900.2ms.'), /rate limited/i);
 });
 
 test('a working call is untouched by any of this', async () => {

@@ -20,6 +20,7 @@
  * A provider is described by a spec (see anthropic.js etc.); this file owns the transport.
  */
 import { HTTP_PROVIDERS, baseUrlFor, extraHeadersFor } from '../providers.js';
+import { isQuotaExhausted } from '../failure.js';
 
 export const MAX_OUTPUT_TOKENS = 16000;
 const DEFAULT_TIMEOUT_MS = 5 * 60000;
@@ -227,8 +228,10 @@ async function readJson(res, signal) {
  * Endpoints that refuse `stream` (a strict gateway, #804) are asked once more without it and
  * remembered here, per provider, endpoint and model, so the next job goes straight there. */
 const noStream = new Set();
-/** Test seam: forget which endpoints refused to stream. */
-export const _forgetStreamRefusals = () => noStream.clear();
+const noThinking = new Set();
+/** Test seam: forget which endpoints refused to stream or rejected thinkingConfig. */
+export const _forgetStreamRefusals = () => { noStream.clear(); noThinking.clear(); };
+export const _forgetThinkingRefusals = () => noThinking.clear();
 export const looksLikeSse = text => /^\s*(?:data|event|id|retry|:)/.test(text);
 
 /** The events of a text/event-stream body: `{ event, data }` with `data` parsed as JSON. A
@@ -259,7 +262,7 @@ export function sseEvents(text) {
 /* The body as text, read chunk by chunk where the runtime offers a reader (node, browsers) so the
  * caller can tell "nothing came" from "it stopped halfway". The phones' native fetch has only
  * text(); there the bytes still flow and keep the connection alive, they just arrive at once. */
-async function bodyText(res, progress, signal) {
+async function bodyText(res, progress, signal, onChunk) {
   const reader = res.body && typeof res.body.getReader === 'function' ? res.body.getReader() : null;
   if (!reader) {
     if (signal?.aborted) throw abortErr();
@@ -278,6 +281,7 @@ async function bodyText(res, progress, signal) {
       text += dec.decode(value, { stream: true });
       progress.chars = text.length;
       progress.partial = text;
+      if (onChunk) onChunk(progress.chars);
     }
     return text + dec.decode();
   } finally {
@@ -290,8 +294,8 @@ async function bodyText(res, progress, signal) {
 /* A streamed answer, folded by the spec into the shape of its one-shot answer. A server that
  * ignored `stream` answers plain JSON, read as before. An error event after the 200 comes back
  * as { error }, which embeddedErrorStatus treats like any embedded error. */
-async function readStreamed(res, spec, progress, signal) {
-  const text = await bodyText(res, progress, signal);
+async function readStreamed(res, spec, progress, signal, onChunk) {
+  const text = await bodyText(res, progress, signal, onChunk);
   if (!looksLikeSse(text)) {
     try { return { data: JSON.parse(text), text }; } catch { return { data: null, text }; }
   }
@@ -393,6 +397,7 @@ export function httpAdapter(spec) {
      */
     async invoke(opts = {}) {
       const { cfg, prompt, system, schema, env, model, timeoutMs = DEFAULT_TIMEOUT_MS, maxTokens = MAX_OUTPUT_TOKENS, fetch: fetchImpl = globalThis.fetch, signal } = opts;
+      const report = typeof opts.onProgress === 'function' ? ev => { try { opts.onProgress(ev); } catch { /* viewer errors never abort requests */ } } : () => {};
       const base = adapter.baseUrl(cfg);
       if (!base) return { code: -1, text: '', stderr: `no endpoint configured for ${id}`, spawnError: true };
       const key = keyOf(env);
@@ -404,7 +409,11 @@ export function httpAdapter(spec) {
       const streamKey = () => `${id} ${base} ${chosen}`;
       let useStream = !!spec.stream && opts.stream !== false && !noStream.has(streamKey());
       const build = () => {
-        const b = spec.body({ model: chosen, prompt, system: system || null, schema: schema || null, maxTokens, base, ...(opts.web ? { web: true } : {}) });
+        const b = spec.body({
+          model: chosen, prompt, system: system || null, schema: schema || null, maxTokens, base,
+          ...(opts.web ? { web: true } : {}),
+          ...(opts.thinking && !noThinking.has(streamKey()) ? { thinking: opts.thinking } : {})
+        });
         return useStream ? spec.stream.body(b) : b;
       };
       // Drops the stream for this endpoint and model, remembered; true when that changed anything.
@@ -439,10 +448,18 @@ export function httpAdapter(spec) {
       };
       for (;;) {
         sent.add(JSON.stringify(body));
+        report({ stage: 'sending', model: chosen, attempt: transientRetries + 1 });
         let res, read;
         const sentAt = Date.now();
         const streaming = useStream;
         const progress = { chars: 0, partial: '' };
+        let lastChunkAt = 0;
+        const onChunk = streaming ? chars => {
+          const now = Date.now();
+          if (lastChunkAt && now - lastChunkAt < 500) return;
+          lastChunkAt = now;
+          report({ stage: 'receiving', chars });
+        } : null;
         let gotHeaders = false;
         try {
           ({ res, read } = await bounded(timeoutMs, signal, async reqSignal => {
@@ -453,7 +470,7 @@ export function httpAdapter(spec) {
               signal: reqSignal
             }), reqSignal);
             gotHeaders = true;
-            const bodyRead = await (streaming && r.ok ? readStreamed(r, spec, progress, reqSignal) : readJson(r, reqSignal));
+            const bodyRead = await (streaming && r.ok ? readStreamed(r, spec, progress, reqSignal, onChunk) : readJson(r, reqSignal));
             return { res: r, read: bodyRead };
           }));
         } catch (e) {
@@ -463,6 +480,7 @@ export function httpAdapter(spec) {
             if (Date.now() - sentAt >= WAITED_MS) return { code: 1, text: '', stderr: `the connection to ${hostOf(base)} dropped while waiting for the answer (after ${waited} s): ${trim(e.message, 200)}` };
             const why = `${e.message || ''} ${e.cause && (e.cause.code || e.cause.message) || ''}`;
             if (DROPPED.test(why) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
+              report({ stage: 'retrying', reason: 'dropped', attempt: transientRetries + 2, maxAttempts: RETRY_DELAYS_MS.length + 1 });
               await sleep(opts.retryDelayMs != null ? opts.retryDelayMs : RETRY_DELAYS_MS[transientRetries], signal);
               transientRetries++;
               continue;
@@ -486,7 +504,15 @@ export function httpAdapter(spec) {
           // strict gateway that refuses with a 400 naming nothing (#804) loses the stream first,
           // before any rung of the ladder changes the request itself.
           if (status === 400 && useStream && (/\bstream/i.test(msg) || (spec.compatLadder && !namedRungs(msg) && !isModelGone(status, msg))) && stopStreaming()) continue;
-          if (!reasoningRefusal && RETRY_STATUSES.has(status) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
+          if (status === 400 && opts.thinking && !noThinking.has(streamKey()) && /\bthinking(?:Config|Level|Budget)?\b/i.test(msg) && !(signal && signal.aborted)) {
+            noThinking.add(streamKey());
+            body = spec.compat ? applySteps(spec, build(), steps) : build();
+            transientRetries = 0;
+            continue;
+          }
+          const quotaSpent = status === 429 && isQuotaExhausted(spec.errorMessage(data) || text, data);
+          if (!reasoningRefusal && !quotaSpent && RETRY_STATUSES.has(status) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
+            report({ stage: 'retrying', status, attempt: transientRetries + 2, maxAttempts: RETRY_DELAYS_MS.length + 1 });
             await sleep(opts.retryDelayMs != null ? opts.retryDelayMs : RETRY_DELAYS_MS[transientRetries], signal);
             transientRetries++;
             continue;
@@ -517,8 +543,9 @@ export function httpAdapter(spec) {
               substitutes.set(substituteKey(id, base, asked), next);
               chosen = next;
               if ('model' in body) body = { ...body, model: next };
-              // What the refused model needed says nothing about this one.
+              // What the refused model needed says nothing about this one; rebuild for the new model's capabilities too.
               if (spec.compat) { steps = compatProfiles.get(compatKey(id, base, next)) || []; body = applySteps(spec, build(), steps); }
+              else { body = build(); }
               transientRetries = 0;
               continue;
             }
@@ -535,7 +562,9 @@ export function httpAdapter(spec) {
             const last = `${status} ${shownError(spec, data, 200)}`;
             return { code: 1, text: '', stderr: last === firstRefusal ? `${firstRefusal} (also tried ${steps.length} compatibility fallbacks)` : `${firstRefusal} (fallbacks tried: ${steps.join(', ')}; last answer: ${last})`.slice(0, 600) };
           }
-          return { code: 1, text: '', stderr: `${status} ${shownError(spec, data, 280)}` };
+          // The structured code is lost in the message text; keep it so failure.js still sees the spent quota.
+          const spent = data?.error?.code === 'insufficient_quota' || data?.error?.type === 'insufficient_quota' ? ' (insufficient_quota)' : '';
+          return { code: 1, text: '', stderr: `${status} ${shownError(spec, data, 280)}${spent}` };
         }
         let out;
         try { out = spec.readText(data); } catch (e) { out = { error: `unexpected response shape: ${trim(e.message, 100)}` }; }

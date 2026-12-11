@@ -52,6 +52,47 @@ const AUTH_WORDS = /(?:^|[^a-z0-9])(?:api[-_ ]?key|credential|unauthori[sz]ed|un
 /* Out of quota, as opposed to merely going too fast. Both are 429s; this only chooses which of
  * the two lines the person reads. */
 const QUOTA_EXHAUSTED = /\b(insufficient_quota|exceeded your current quota|credit balance|out of credit|billing|payment required|spend limit)\b/i;
+const SHORT_RETRY_MS = 5 * 60000;
+const RETRY_IN = /\bretry\s+in\s+((?:\d+(?:\.\d+)?\s*(?:ms|sec(?:ond)?s?|min(?:ute)?s?|hours?|hrs?|[smh])\b\s*)+)/i;
+
+function parseDurationMs(raw) {
+  if (typeof raw !== 'string') return null;
+  let total = 0, matched = false;
+  for (const m of raw.matchAll(/(\d+(?:\.\d+)?)\s*(ms|sec(?:ond)?s?|min(?:ute)?s?|hours?|hrs?|[smh])\b/gi)) {
+    matched = true;
+    const n = Number(m[1]), u = m[2].toLowerCase();
+    total += u === 'ms' ? n : u.startsWith('s') ? n * 1000 : u.startsWith('m') ? n * 60000 : n * 3600000;
+  }
+  return matched && Number.isFinite(total) ? total : null;
+}
+
+function retryDelayMsFrom(text, data) {
+  const delays = [];
+  const details = data?.error?.details;
+  if (Array.isArray(details)) {
+    for (const d of details) {
+      if (d && typeof d.retryDelay === 'string' && /RetryInfo$/i.test(String(d['@type'] || ''))) {
+        const ms = parseDurationMs(d.retryDelay);
+        if (ms !== null) delays.push(ms);
+      }
+    }
+  }
+  const m = RETRY_IN.exec(String(text || ''));
+  if (m) {
+    const ms = parseDurationMs(m[1]);
+    if (ms !== null) delays.push(ms);
+  }
+  return delays.length ? Math.max(...delays) : null;
+}
+
+/** True when a 429 body indicates permanent quota exhaustion rather than a short per-minute spike. */
+export function isQuotaExhausted(text, data) {
+  const s = String(text || '');
+  if (/\binsufficient_quota\b/i.test(s) || data?.error?.code === 'insufficient_quota' || data?.error?.type === 'insufficient_quota') return true;
+  if (!QUOTA_EXHAUSTED.test(s)) return false;
+  const delayMs = retryDelayMsFrom(s, data);
+  return !(delayMs !== null && delayMs >= 0 && delayMs <= SHORT_RETRY_MS);
+}
 const QUOTA_WORDS = /\b(quota|resource_exhausted|rate limit|too many requests|billing)\b/i;
 /* The shapes a schema-constrained request is refused with. `response_format` and `json_schema`
  * are ours; `additionalProperties` and `schema` are the validator's; `grammar` is a local
@@ -124,7 +165,7 @@ const RATE_LIMITED = 'The Coach is being rate limited by its AI provider. Try ag
  * @param {string} [detail]  the provider's own (already redacted) words, when there are any
  */
 export function userMessageFor(errorClass, detail) {
-  if (errorClass === 'quota' && !QUOTA_EXHAUSTED.test(String(detail || ''))) return RATE_LIMITED;
+  if (errorClass === 'quota' && !isQuotaExhausted(detail)) return RATE_LIMITED;
   return USER_MESSAGE[errorClass] || null;
 }
 
