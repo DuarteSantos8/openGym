@@ -16,6 +16,11 @@ const WS = /\s/
 const BAD = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
 const SHOWN = /[^\s\p{Cc}\p{Z}\p{Cf}]/u
 const SCHEME = /^https?:\/\//i
+const WORD = /[\p{L}\p{N}]/u
+// an edge that falls inside a surrogate pair moves back to the start of that code point
+const whole = (v: string, i: number): number => (i > 0 && i < v.length && /[\udc00-\udfff]/.test(v[i] ?? '') && /[\ud800-\udbff]/.test(v[i - 1] ?? '') ? i - 1 : i)
+const wordBefore = (v: string, i: number): boolean => WORD.test([...v.slice(Math.max(0, i - 2), i)].pop() ?? '')
+const wordAfter = (v: string, i: number): boolean => WORD.test(String.fromCodePoint(v.codePointAt(i) ?? 32))
 const lowerScheme = (t: string): string => t.replace(SCHEME, m => m.toLowerCase())
 
 const build = (value: string, sp: Splice[]): string => {
@@ -51,6 +56,8 @@ function segments (value: string, start: number, end: number): Array<[number, nu
 }
 
 export function toggleMark (value: string, start: number, end: number, mark: Mark, max: number): Edit | null {
+  start = whole(value, start)
+  end = whole(value, end)
   const c = mark[0] ?? ''
   const n = mark.length
   // the stars on both sides: bold needs two, italic an odd number (so `***x***` is both)
@@ -69,6 +76,9 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
     return { a, b, a2, b1, marked: (a === b || b1 > a2) && on(a2 - l, r - b1) }
   })
   const remove = info.every(i => i.marked)
+  if (!remove && start === end && activeMarks(value, start, end)[mark === '**' ? 'b' : mark === '*' ? 'i' : 's']) return null
+  // the parser shows an italic star literally when it touches a letter or digit on the outside
+  if (!remove && mark === '*' && info.some(i => i.a < i.b && (wordBefore(value, i.a) || wordAfter(value, i.b)))) return null
   const sp: Splice[] = info.flatMap((i): Splice[] => {
     if (remove) return [{ from: i.a2 - n, to: i.a2, text: '' }, { from: i.b1, to: i.b1 + n, text: '' }]
     if (i.marked) return []
@@ -89,6 +99,8 @@ export function toggleMark (value: string, start: number, end: number, mark: Mar
 }
 
 export function toggleList (value: string, start: number, end: number, max: number): Edit | null {
+  start = whole(value, start)
+  end = whole(value, end)
   const e = end > start && value[end - 1] === '\n' ? end - 1 : end // a selection ending at a line start leaves that line out
   const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
   const nl = value.indexOf('\n', e)
@@ -97,7 +109,7 @@ export function toggleList (value: string, start: number, end: number, max: numb
   for (const l of value.slice(from, nl < 0 ? value.length : nl).split('\n')) { lines.push([p, l]); p += l.length + 1 }
   const touched = lines.length === 1 ? lines : lines.filter(([, l]) => l.trim() !== '')
   if (!touched.length) return null
-  const isList = (l: string): boolean => /^[-*] \S/.test(l)
+  const isList = (l: string): boolean => /^[-*] (\S|\s*$)/.test(l) // a bare marker counts, so a second press takes it off
   const remove = touched.every(([, l]) => isList(l))
   const sp: Splice[] = touched.flatMap(([q, l]): Splice[] =>
     remove ? [{ from: q, to: q + 2, text: '' }] : isList(l) ? [] : [{ from: q, to: q, text: '- ' }])

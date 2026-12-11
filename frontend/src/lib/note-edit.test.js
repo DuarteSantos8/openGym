@@ -118,6 +118,40 @@ describe('toggleList', () => {
   })
 })
 
+describe('fix round 1', () => {
+  test('a list marker on an empty or blank line comes off again', () => {
+    expect(list('|')).toBe('- |')
+    expect(list('- |')).toBe('|')
+    const x = at('  |')
+    const on = toggleList(x.value, x.start, x.end, 140)
+    expect(on.value).toBe('-   ')
+    expect(toggleList(on.value, on.start, on.end, 140).value).toBe('  ')
+  })
+  test('italic on part of a word gives null, around whole words works', () => {
+    expect(toggleMark('hello', 1, 3, '*', 140)).toBeNull()
+    expect(toggleMark('hello', 0, 3, '*', 140)).toBeNull()
+    expect(toggleMark('hello', 2, 5, '*', 140)).toBeNull()
+    expect(toggleMark('héllo wörld', 1, 2, '*', 140)).toBeNull()
+    expect(toggleMark('a1', 1, 2, '*', 140)).toBeNull()
+    expect(toggleMark('hello world', 0, 5, '*', 140).value).toBe('*hello* world')
+    expect(toggleMark('hello, world', 0, 5, '*', 140).value).toBe('*hello*, world')
+    expect(toggleMark('hello', 1, 3, '**', 140).value).toBe('h**el**lo')
+    expect(toggleMark('hello', 1, 3, '~~', 140).value).toBe('h~~el~~lo')
+  })
+  test('a caret press inside or at the edge of a marked run does nothing', () => {
+    for (const m of ['**', '*', '~~']) {
+      const v = m + 'ab' + m
+      for (const c of [m.length, m.length + 1, m.length + 2]) expect(toggleMark(v, c, c, m, 140), m + c).toBeNull()
+    }
+    expect(mark('ab|', '**')).toBe('ab**|**')
+    expect(mark('ab |', '*')).toBe('ab *|*')
+  })
+  test('a selection edge inside a surrogate pair moves to the code point start', () => {
+    const v = 'a\u{1F600}b'
+    expect(toggleMark(v, 2, 3, '**', 140).value).toBe('a**\u{1F600}**b')
+  })
+})
+
 describe('insertLink', () => {
   const ins = (s, url, max = 140) => { const x = at(s); return toggleResult(insertLink(x.value, x.start, x.end, url, max)) }
   const toggleResult = e => (e ? { ...e, shown: show(e) } : null)
