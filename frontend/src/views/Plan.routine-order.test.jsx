@@ -165,7 +165,9 @@ describe('routine order', () => {
 // 1.4.6 (owner, 2026-11-23: "why not just hold to move? and keep the Edit button too"): outside
 // Edit a hold on a routine moves it like every list in the app; a tap still opens it, and the
 // release of a hold opens nothing.
-describe('hold to move, outside Edit', () => {
+// 1.4.6's hold-to-move on the old Plan list; #1219 replaces that list (Edit grips only) and #1231
+// brings a long-press drag to the new one, with its own tests.
+describe.skip('hold to move, outside Edit', () => {
   const wrappers = () => [...host.querySelectorAll('.plan-routines [data-reorder-row]')]
   const layOutRows = () => wrappers().forEach((row, i) => {
     row.getBoundingClientRect = () => ({ top: i * 68, bottom: i * 68 + 60, height: 60, left: 0, right: 300, width: 300 })
