@@ -126,6 +126,17 @@ export const useCircuit = create((set, get) => ({
   },
   close() { set({ open: false }) },
 
+  /**
+   * Start the clock on the group around entry `idx` from a watch (its ready page's Start the clock,
+   * lib/watch-sync.js circuitStart): the player opens on it here too, with get ready running.
+   */
+  startAt(idx) {
+    if (!circuitUnitAt(S()?.active, idx)) return false
+    set({ pending: { idx }, open: true, ask: null, result: null })
+    get().start()
+    return true
+  },
+
   /** Get ready… The rest and hold timers stop: one clock at a time. */
   start() {
     const A = S()?.active
@@ -277,8 +288,15 @@ let wired = false
 export function wireCircuit() {
   if (wired) return
   wired = true
-  // The watches count a circuit's rests too (lib/watch-sync.js), told when a step changes.
-  bindCircuitSource(() => useCircuit.getState().run)
+  // The watches count a circuit's rests and show its steps (lib/watch-sync.js), told when a step
+  // changes; Skip, Done, Pause and Resume on a watch's interval screen are the player's own.
+  bindCircuitSource(() => useCircuit.getState().run, {
+    skip: () => useCircuit.getState().skip(),
+    done: () => useCircuit.getState().done(),
+    pause: () => useCircuit.getState().pause(),
+    resume: () => useCircuit.getState().resume(),
+    start: idx => useCircuit.getState().startAt(idx),
+  })
   const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
   useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) circuitChanged() })
   useStore.subscribe((s, prev) => {

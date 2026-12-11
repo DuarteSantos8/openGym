@@ -20,6 +20,9 @@
 //   now, active.restAt, active.restPaused, active.restLeft, sets' sid
 //                         as in every snapshot since the watch-sync round (docs/WATCH_SYNC.md):
 //                         the phone's clock, the rest's stamp and pause, each set's id
+//   active.circuit, active.clocks
+//                         the phone's interval clock and the groups it runs (docs/WATCH_SYNC.md
+//                         "A circuit's clock"); `clocks` only for the exercises in the window
 //
 // Pure: lib/watch-sync.js makes it with every snapshot when the watch link says a Garmin is there
 // (status `garmin`), and the native bridge (the Connect IQ Mobile SDK on the phone: GarminLink in
@@ -183,8 +186,10 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     const win = garminWindow(A)
     const { progress, volume } = garminTotals(A)
     // The Garmin watch has no Muscles page: the muscle weights and names would only cost bytes.
-    const { entries, muscleNames, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
+    const { entries, muscleNames, clocks, ...rest } = A
+    // The clock's groups (the ready page) only for the exercises in the window: by their `i`.
+    const near = Array.isArray(clocks) ? clocks.filter(c => Array.isArray(c?.at) && c.at.some(i => win.includes(i))) : []
+    out.active = { ...rest, ...(near.length ? { clocks: near } : {}), count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready

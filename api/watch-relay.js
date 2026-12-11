@@ -30,7 +30,8 @@ export const EVENTS_PER_POST = 50;
 export const QUEUE_MAX = 500;
 // An event the page never came to fetch in two weeks is about a workout long over.
 export const EVENT_MAX_AGE_MS = 14 * 24 * 3600 * 1000;
-export const EVENT_TYPES = new Set(['start', 'setDone', 'setHr', 'finish', 'discard', 'watchStatus', 'weighIn']);
+// (`circuit` and `circuitStart`: Skip and Start the clock for the phone's interval clock.)
+export const EVENT_TYPES = new Set(['start', 'setDone', 'setHr', 'finish', 'discard', 'watchStatus', 'weighIn', 'circuit', 'circuitStart']);
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 12;

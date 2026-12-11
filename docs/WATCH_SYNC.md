@@ -46,6 +46,7 @@ ignores it, and the phone treats an event without the new fields as before. The 
 | `discard` | `wid`, `at` | the workout screen's Discard |
 | `stillHere` | `wid`, `at` | "Keep going" on the forgotten-workout question |
 | `workoutNote` | `wid`, `note`, `was`, `at` | the Overview's "Add note": the running workout's own note (`A.note`, the session note). Applied only when the phone's note is still `was` ("" for none): the phone wins a clash, and a phone note longer than 280 characters never matches, so the wrist cannot cut it. `note` is cut at 280, an emptied one clears the note. Needs `settings.workoutNote` |
+| `circuit` | `wid`, `act`, `s`, `at` | Skip, Done, Pause or Resume (`act`: `skip`, `done`, `pause`, `resume`) on the interval screen, for step `s` of the circuit's clock (`active.circuit.s`). Applied by the circuit player only while that step is still the one running, so a late one never skips the step after it |
 | `weighIn` | `w`, `at` | a body weight entry |
 | `dailyForm` | `sleep?`, `energy?`, `sore?` (each 1 to 5), `at` | the daily check-in before a workout started at the wrist (#1535): stored in `S.dayForm` on the day of `at`, exactly like the phone's own, unless that day has answers already. Needs `settings.checkin` |
 | `healthDeleted` | `ids` | the phone's own Apple Health removal runs again |
@@ -193,6 +194,28 @@ The page applies the same event by the rules above when it wakes and books its o
 (`RestMath.phoneRest`); the first snapshot that acks the watch's own latest tick carries the
 phone's copy of the rest the watch already runs and is remembered, not followed, so a +15 or Skip
 pressed right after Done stands.
+
+### A circuit's clock (HIIT intervals, EMOM, AMRAP, circuits)
+
+While the phone's circuit player runs for the workout, its get ready and its rests are the rest above
+(each step is a change of the rest with its own `restAt`, so every watch follows each one), and
+`active.circuit` says which step runs, for a watch with an interval screen (`watchCircuit`):
+
+| Field | Meaning |
+| --- | --- |
+| `s` | the step's number in the run; a `circuit` event names it |
+| `k` | `prep` (get ready), `work` or `rest` (an EMOM minute finished early is a rest) |
+| `mode` | `intervals`, `emom`, `amrap` or `circuit` |
+| `i` | the exercise (index in `entries`): the one on now for work, the one up next for get ready and a rest |
+| `r`, `n` | its round, from 1, and how many there are (no `n` for AMRAP) |
+| `sec` | that work's length in s; `0` for an open station (reps, ended with Done) |
+| `rest` | work only: the rest after it in s; `last: true` instead when the run ends with it |
+| `endsAt`, `total` | when the step ends (ms, phone clock) and its length (s); none for an open station without a cap |
+| `paused`, `left` | the phone paused the clock, `left` s standing |
+| `side` | `L` or `R` for a per-side hold |
+
+The watch's own holds do not start by themselves meanwhile (`settings.autoHolds` is left out), and a
+`rest` event's Skip from a watch without the interval screen skips the circuit's get ready or rest.
 
 ## A set's identity (#1162, protocol 2)
 

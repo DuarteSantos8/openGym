@@ -65,6 +65,30 @@ describe('the relay bridge', () => {
     expect(s.call).not.toHaveBeenCalled()
   })
 
+  it('looks every few seconds while the interval clock is live, every 15 s otherwise', async () => {
+    vi.useFakeTimers()
+    const s = server()
+    let live = false
+    const b = relayBridge({ call: s.call, doc: { visibilityState: 'visible' }, fast: () => live })
+    await b.status()
+    const fn = vi.fn()
+    const sub = b.addListener('watchEvent', fn)
+    vi.advanceTimersByTime(14_000)
+    expect(fn).toHaveBeenCalledTimes(0)
+    vi.advanceTimersByTime(1000)
+    expect(fn).toHaveBeenCalledTimes(1)
+    live = true
+    vi.advanceTimersByTime(9000)
+    expect(fn).toHaveBeenCalledTimes(4)
+    live = false
+    vi.advanceTimersByTime(12_000)
+    expect(fn).toHaveBeenCalledTimes(4)
+    vi.advanceTimersByTime(3000)
+    expect(fn).toHaveBeenCalledTimes(5)
+    sub.remove()
+    vi.useRealTimers()
+  })
+
   it('looks for events while the page is in front, not while it is hidden', async () => {
     vi.useFakeTimers()
     const s = server()

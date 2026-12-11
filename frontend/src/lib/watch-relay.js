@@ -8,11 +8,14 @@
 // Signed in to a server only (the web app, or a phone paired with one). Without a paired Zepp
 // watch it asks the server once at start and when the app comes back, and sends nothing.
 import { api } from './api.js'
-import { startLinkSync } from './watch-sync.js'
+import { startLinkSync, watchClockLive } from './watch-sync.js'
 
 // How often the page looks for the watch's events while it is open. The phone's page sleeps in a
 // pocket anyway; what waits on the server is picked up when it wakes (watch-sync.js onVisible).
 export const RELAY_POLL_MS = 15000
+// ... and while the phone's interval clock runs, or a workout has one to start: the watch's Start
+// the clock and Skip should land in seconds (the watch looks as often then, watch-zepp/page).
+export const RELAY_FAST_MS = 3000
 // "The watch is there right now": it checked in within this.
 const REACHABLE_MS = 2 * 60 * 1000
 
@@ -40,7 +43,7 @@ export async function relayUnlink (id = null, call = api) {
  * The WatchBridge over the server. `call` is lib/api.js api() (a test's stand-in), `doc` the
  * document whose visibility pauses the polling.
  */
-export function relayBridge ({ call = api, doc = globalThis.document, pollMs = RELAY_POLL_MS, now = () => Date.now(), signedIn = () => true } = {}) {
+export function relayBridge ({ call = api, doc = globalThis.document, pollMs = RELAY_POLL_MS, now = () => Date.now(), signedIn = () => true, fast = () => false } = {}) {
   let paired = false
   return {
     async status () {
@@ -77,8 +80,19 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
       }
       if (name !== 'watchEvent') return { remove () {} }
       // No push from the server: a look every few seconds while the page is in front and a watch
-      // is paired. The drain it starts is the one the native link's event starts.
-      const tm = setInterval(() => { if (paired && (!doc || doc.visibilityState !== 'hidden')) fn() }, pollMs)
+      // is paired, every RELAY_FAST_MS while `fast()` says the interval clock is live. The drain
+      // it starts is the one the native link's event starts.
+      const step = Math.min(pollMs, RELAY_FAST_MS)
+      let waited = 0
+      const tm = setInterval(() => {
+        waited += step
+        if (!paired || (doc && doc.visibilityState === 'hidden')) return
+        let quick = false
+        try { quick = !!fast() } catch { quick = false }
+        if (waited < pollMs && !quick) return
+        waited = 0
+        fn()
+      }, step)
       return { remove: () => clearInterval(tm) }
     },
     // The native link's extras, which a Zepp watch has no use for.
@@ -90,7 +104,8 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
 
 /** Started once by the app: the sync of lib/watch-sync.js over the relay. Returns the stop. */
 export async function startWatchRelay ({ useStore, useUI }) {
-  const stop = await startLinkSync(relayBridge({ signedIn: () => !!useStore.getState().user }), { useStore, useUI }, { health: false, clips: false })
+  const bridge = relayBridge({ signedIn: () => !!useStore.getState().user, fast: () => watchClockLive(useStore.getState().S) })
+  const stop = await startLinkSync(bridge, { useStore, useUI }, { health: false, clips: false })
   // Signed in or out since: asked again.
   const offUser = useStore.subscribe((s, prev) => { if ((s.user?.id || null) !== (prev.user?.id || null)) relayChanged() })
   return () => { offUser(); stop() }

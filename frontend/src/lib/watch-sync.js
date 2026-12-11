@@ -41,7 +41,7 @@ import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
-import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.js'
+import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, supersetUnits } from './history.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
 import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.js'
@@ -57,17 +57,31 @@ import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.js'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
-import { circuitClock } from './circuit.js'
+import { circuitClock, runStep, stepAt, nextWorkAfter, circuitOf, stationsOf, plannedLength, PREP_SEC } from './circuit.js'
+import { modeName, circuitPlan, fmtClock } from './circuit-copy.js'
+import { supersetMeta } from './superset-meta.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
 
 // A circuit's clock (lib/circuit.js, store/useCircuit.js), when one runs: its rests and its get
-// ready go to the watch as the rest it already counts down; the station on now is the current
-// exercise (`cur`). The watch apps have no screen for a circuit's work interval or its round, so
-// those stay on the phone. The store tells this module, rather than this module importing it.
+// ready go to the watch as the rest it already counts down, so a watch without an interval screen
+// still counts them; the station on now is the current exercise (`cur`). The step itself goes too
+// (`active.circuit`, watchCircuit): a watch with an interval screen shows get ready, the work and
+// the rest with their round, and its Skip, Done and Pause come back as a `circuit` event. Before the
+// clock runs, the groups it would run go too (`active.clocks`, watchClocks): a watch shows such an
+// exercise as the phone's "Ready when you are", and its Start the clock comes back as `circuitStart`.
+// The store tells this module, and hands it its actions, rather than this module importing it.
 let circuitRun = () => null
+let circuitAct = null
 const circuitListeners = new Set()
-export function bindCircuitSource (get) { circuitRun = typeof get === 'function' ? get : () => null }
+export function bindCircuitSource (get, act = null) {
+  circuitRun = typeof get === 'function' ? get : () => null
+  circuitAct = act && typeof act === 'object' ? act : null
+}
+const circuitRunning = () => { const r = circuitRun(); return !!r && !r.ended }
+// How long a watch's Start the clock counts (its "Waiting for iPhone…" lasts as long): later, it was
+// meant for a workout that has moved on.
+export const CLOCK_START_MS = 5 * 60 * 1000
 export function circuitChanged () { for (const fn of circuitListeners) { try { fn() } catch { /* the next change tries again */ } } }
 /** The rest the watch should count: a circuit's rest when its clock runs, else the rest timer. */
 export function watchRestTimer (timer, run = circuitRun()) {
@@ -76,6 +90,97 @@ export function watchRestTimer (timer, run = circuitRun()) {
   // taking the missing end for a Skip.
   if (cc) return cc.kind === 'rest' ? { endsAt: cc.endsAt, total: cc.total, ...(cc.paused ? { paused: true, left: cc.left } : {}) } : null
   return timer
+}
+
+/**
+ * The circuit's step for a watch's interval screen (`active.circuit`), or null when no clock runs
+ * for this workout:
+ *
+ *   s       the step's number in the run: a Skip from the watch moves on from this step only
+ *   k       'prep' (get ready), 'work' or 'rest' (an EMOM minute finished early is a rest)
+ *   mode    'intervals' | 'emom' | 'amrap' | 'circuit'
+ *   i       the exercise (its index in the workout): the one on now for work, the one up next for
+ *           get ready and a rest
+ *   r, n    its round, from 1, and how many there are (no `n` for AMRAP, which runs to its cap)
+ *   sec     that work's length in seconds; 0 for an open station (reps, ended with Done)
+ *   rest    work only: the rest after it, in seconds; `last`: no step after it, the run ends
+ *   endsAt, total   when the step ends (ms, the phone's clock) and its length (s); none for an
+ *           open station without a cap
+ *   paused, left    the phone paused the clock, `left` seconds standing
+ *   side    'L' or 'R': a per-side hold's side
+ */
+export function watchCircuit (run = circuitRun(), A = null, now = Date.now()) {
+  if (!run || run.ended) return null
+  if (A && run.wid != null && A.id !== run.wid) return null
+  const step = runStep(run)
+  if (!step) return null
+  const cfg = run.cfg || {}
+  const stations = run.stations || []
+  const restNow = step.k === 'work' && step.emom && run.split
+  const k = restNow ? 'rest' : step.k
+  const shown = k === 'work' ? step : (nextWorkAfter(cfg, stations, run.i) || step)
+  const st = stations[shown.m] || {}
+  const n = Math.max(1, stations.length)
+  const rounds = cfg.mode === 'amrap' ? 0 : cfg.mode === 'emom' ? Math.ceil((cfg.count || 0) / n) : (cfg.rounds || 0)
+  const clock = circuitClock(run, now)
+  const after = k === 'work' ? stepAt(cfg, stations, run.i + 1) : null
+  return {
+    s: run.i,
+    k,
+    mode: cfg.mode || 'circuit',
+    i: Number.isInteger(st.idx) ? st.idx : 0,
+    r: (shown.r || 0) + 1,
+    ...(rounds > 0 ? { n: rounds } : {}),
+    sec: Math.max(0, Math.round(Number(shown.sec) || 0)),
+    ...(k === 'work' ? (after ? (after.k === 'rest' ? { rest: Math.max(0, Math.round(Number(after.sec) || 0)) } : {}) : { last: true }) : {}),
+    ...(clock ? { endsAt: clock.endsAt, total: clock.total } : {}),
+    ...(run.paused != null ? { paused: true, ...(clock ? { left: clock.left } : {}) } : {}),
+    ...(st.side ? { side: st.side } : {}),
+  }
+}
+
+/**
+ * The groups of the workout the phone's circuit player runs (intervals, EMOM, AMRAP, a circuit),
+ * for a watch's ready page (`active.clocks`): instead of the set page (a hold for a timed exercise)
+ * it shows the phone's "Ready when you are" and Start the clock, which starts the phone's clock
+ * (a `circuitStart` event). One per group, in the app's language:
+ *
+ *   at      the exercises of the group (their index in the workout)
+ *   mode    'intervals' | 'emom' | 'amrap' | 'circuit'
+ *   title   its name: "Intervals", "EMOM", "Run/walk program"
+ *   plan    the plan without the name: "0:15 on, 1:10 off × 5", "every 1:00, 10 times"
+ *   time    "6:05 on the clock", get ready included; none when a station has no clock (a circuit of reps)
+ */
+export function watchClocks (A) {
+  const entries = Array.isArray(A?.entries) ? A.entries : []
+  if (!entries.length) return []
+  const out = []
+  for (const unit of supersetUnits(entries)) {
+    const cfg = circuitOf(entries, unit, { onTarget: true })
+    if (!cfg) continue
+    const stations = stationsOf(entries, unit, c => modeOf(c))
+    const len = plannedLength({ ...cfg, roundRest: supersetMeta(entries, unit, { onTarget: true }).rest }, stations)
+    out.push({
+      at: unit.slice(),
+      mode: cfg.mode || 'circuit',
+      title: modeName(cfg),
+      plan: circuitPlan(cfg),
+      ...(len != null ? { time: t('{0} on the clock', fmtClock(len + PREP_SEC)) } : {}),
+    })
+  }
+  return out
+}
+
+/**
+ * Whether a watch may want the phone's clock right now: it runs, or the workout has a group it would
+ * run with a set still to do. The Zepp relay looks for the watch's events more often then
+ * (lib/watch-relay.js), so Start the clock and Skip land in seconds, not at the next 15 s look.
+ */
+export function watchClockLive (S, run = circuitRun()) {
+  if (run && !run.ended) return true
+  const A = S?.active
+  if (!A) return false
+  return watchClocks(A).some(c => c.at.some(i => (A.entries[i]?.sets || []).some(row => row && !row.done)))
 }
 
 /* ---------- one rest, wherever it is changed (watch-sync round, 1.4.5) ---------- */
@@ -439,7 +544,7 @@ const muscleNames = entries => {
 }
 
 /** What the watch needs to run the session: plain data, no media (licence: text only). */
-export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, restAt = 0 } = {}) {
+export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, restAt = 0, circuit = null } = {}) {
   const A = S && S.active
   const unit = S && S.unit === 'lb' ? 'lb' : 'kg'
   const restSec = num(S && S.restSec) || 0
@@ -447,6 +552,8 @@ export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, 
   let H = null
   try { H = sessionHistory(S) } catch { H = null }
   const healthType = plannedType(A.entries)
+  let clocks = []
+  try { clocks = watchClocks(A) } catch { clocks = [] }
   return {
     v: SNAPSHOT_VERSION,
     unit,
@@ -472,6 +579,10 @@ export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, 
       // When the rest was last changed on purpose (phone clock): a watch follows only a change
       // newer than its own newest, so a Skip here (rest null, this newer) ends the watch's too.
       ...(num(restAt) > 0 ? { restAt: num(restAt) } : {}),
+      // The circuit's step while its clock runs (watchCircuit): the watch's interval screen.
+      ...(circuit && Number.isInteger(circuit.i) && circuit.i < A.entries.length ? { circuit } : {}),
+      // The groups the clock runs, for the ready page instead of the set (watchClocks).
+      ...(clocks.length ? { clocks } : {}),
       entries: A.entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
       // The names of those muscles in the app's language, for the watch's Muscles page.
       ...muscleNames(A.entries),
@@ -739,6 +850,10 @@ function claim (ev) {
  *   stillHere { wid, at }            "Keep going" on the watch's "Still training?" (1.4.5)
  *   setHr   { wid, exId, entryIdx, setIdx, hr?, restHr? }   heart rate on a set (lib/heart-rate.js)
  *   workoutNote { wid, note, was, at }   the running workout's note from the watch's Overview (setWatchNote)
+ *   circuit { wid, act, s, at }      Skip, Done, Pause or Resume on the interval screen (act), for step `s`
+ *                                    of the circuit's clock (active.circuit.s); a later step ignores it
+ *   circuitStart { wid, entryIdx, at }   Start the clock on the ready page: the phone's clock starts on
+ *                                    the group of that exercise (active.clocks), unless one runs or it is old
  *
  * A tick for a workout already saved (finished on the phone while the watch was away) is written
  * into that saved workout, stamped so the next sync keeps it. A tick while the workout screen is
@@ -747,7 +862,7 @@ function claim (ev) {
  */
 // The events about one workout: they wait for a watch-started workout's start, and they tell that
 // the watch runs that workout.
-const WORKOUT_EVENTS = ['setDone', 'setHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
+const WORKOUT_EVENTS = ['setDone', 'setHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote', 'circuit', 'circuitStart']
 export function applyEvents (events, getState, now) {
   if (!Array.isArray(events)) return []
   // What the watch's events change in the workout is the watch's activity, not the phone's.
@@ -833,6 +948,29 @@ function applyEach (events, getState, now = Date.now()) {
             applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A.id), now }), { wid: A.id, at: num(ev.at) || now })
           }
         }
+      } else if (ev.type === 'circuit' && ours) {
+        // Skip, Done, Pause or Resume on the watch's interval screen: the circuit's clock does it,
+        // when the step the watch showed (`s`) is still the one running. A late one (the phone moved
+        // on meanwhile) does nothing: it never skips the step after the one that was meant.
+        const run = circuitRun()
+        const act = ['skip', 'done', 'pause', 'resume'].includes(ev.act) ? ev.act : null
+        if (act && run && !run.ended && (run.wid == null || run.wid === A.id) && (ev.s == null || Number(ev.s) === run.i)) circuitAct?.[act]?.()
+      } else if (ev.type === 'circuitStart' && ours) {
+        // Start the clock on a watch's ready page: the phone's player starts the group of that
+        // exercise, as its own Start the clock does. Not while a clock runs (the watch shows that
+        // one), and not when the tap is old: a watch that waited for a phone asleep gives up after
+        // CLOCK_START_MS too, so a phone that wakes later never starts a clock nobody is waiting for.
+        const run = circuitRun()
+        const i = num(ev.entryIdx)
+        const at = num(ev.at)
+        const fresh = at == null || Math.abs(now - at) <= CLOCK_START_MS
+        if (fresh && Number.isInteger(i) && !(run && !run.ended) && watchClocks(A).some(c => c.at.includes(i))) circuitAct?.start?.(i)
+      } else if (ev.type === 'rest' && ours && circuitRunning()) {
+        // Skip on the rest screen of a watch with no interval screen (an older one, Wear OS, Garmin):
+        // while a circuit's clock runs, its rest or get ready is the rest there, so Skip goes on to
+        // the work. ±15 has no part in a circuit, whose steps are fixed.
+        const step = runStep(circuitRun())
+        if (num(ev.endsAt) == null && step && step.k !== 'work' && circuitRun().paused == null) circuitAct?.skip?.()
       } else if (ev.type === 'rest' && ours) {
         // +15, −15 or Skip on the watch (`endsAt` the rest's new end, null for Skip): the phone's
         // rest follows when this is newer than its own last change, through the timer's own
@@ -1183,7 +1321,9 @@ export function watchExtras (S, show = {}) {
     // wrist asks first, unless `checkinDay` (the newest day answered, the phone's date) is today.
     ...(watchCheckinOn(S) ? { checkin: true, ...(lastFormDay(S) ? { checkinDay: lastFormDay(S) } : {}) } : {}),
     // Settings → Workout → "Timed holds start by themselves": the watch's holds count in after a rest too.
-    ...(S?.autoHolds === true ? { autoHolds: true } : {}),
+    // Not while the phone's circuit player runs: it starts each interval itself, and a hold the watch
+    // started at the end of a circuit rest it followed would run beside it and log a set of its own.
+    ...(S?.autoHolds === true && !circuitRunning() ? { autoHolds: true } : {}),
     // The age for the watch's heart-rate zones (10 to 100 like live-tiles hrZone), only with zones on.
     ...(show?.zones !== false && ageOk(S?.birthYear) ? { birthYear: Math.round(Number(S.birthYear)) } : {}),
     // The accent the app wears, as the dark theme draws it, and the ink on it: the watch wears it too.
@@ -1304,7 +1444,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       const prefs = isOn(S, 'watch') ? readWatchPrefs() : { ...readWatchPrefs(), enabled: false }
       // Settings → Apple Watch: off, the watch is told there is nothing (no workout, nothing ready).
       const snap = prefs.enabled
-        ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id) })
+        ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id), circuit: watchCircuit(circuitRun(), S.active) })
         : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null }
       // The phone's clock as it made this: each watch works out how far off its own clock is.
       snap.now = Date.now()
@@ -1437,13 +1577,21 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
     if (s.timer === prev.timer || restOf(s.timer) === restOf(prev.timer)) return
     // A change of the rest made here gets its time (a watch's event stamps its own: applyRestStep).
     const A = useStore.getState().S?.active
-    if (A?.id && !useStore.getState().tourSandbox) noteRestChange(A.id, s.timer)
+    if (A?.id && !useStore.getState().tourSandbox) noteRestChange(A.id, watchRestTimer(s.timer))
     schedule()
   })
   const offPrefs = onWatchPrefs(() => schedule())
   const offForgotten = onForgottenChange(() => schedule())
   ackListeners.add(onAcked)
-  circuitListeners.add(schedule)
+  // A circuit's step changed: its rests and its get ready are the rest the watches count, so each
+  // one is a change of the rest like one made here, with its stamp. Without it a watch on the stamp
+  // rule (protocol 2) took every rest of an interval run for one it had already followed.
+  const onCircuit = () => {
+    const A = useStore.getState().S?.active
+    if (A?.id && !useStore.getState().tourSandbox) noteRestChange(A.id, watchRestTimer(useUI.getState().timer))
+    schedule()
+  }
+  circuitListeners.add(onCircuit)
   // The watch speaks the app's language, not its own system's: told again when it changes (the
   // exercise names in the snapshot change with it too).
   let offLang = () => {}
@@ -1473,11 +1621,11 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       givingIds = true
       try { st.update(x => { ensureSetIds(x.active) }, false) } catch { /* without ids */ } finally { givingIds = false }
     }
-    if (st.S?.active?.id && !st.tourSandbox) noteRestChange(st.S.active.id, useUI.getState().timer)
+    if (st.S?.active?.id && !st.tourSandbox) noteRestChange(st.S.active.id, watchRestTimer(useUI.getState().timer))
   }
   schedule()
   drainWatchEvents()
-  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
+  return () => { ackListeners.delete(onAcked); circuitListeners.delete(onCircuit); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
 }
 
 // Test seams.
