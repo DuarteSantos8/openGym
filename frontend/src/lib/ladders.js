@@ -12,6 +12,7 @@
 // exercise in one of your chains follows yours first, so you can reorder a built-in one by making
 // your own copy.
 import { EXIDX } from './exercises.ts'
+import { haveOf, skillOfExercise } from './skill-tree.js'
 
 export const STEPS_MAX = 12
 export const OWN_MAX = 24
@@ -77,9 +78,20 @@ export function prevRung (S, exId) {
 /** The highest rung of `ladder` you logged a done set of: its index, or -1 for none yet. */
 export function reachedRung (S, ladder) {
   const done = new Set()
+  // A branch of the skill trees as a ladder (lib/skill-ladder.js branchLadderId, 'sk-…'): a rung
+  // that is a skill is reached when the trees count it as had, which asks for a set at its bar (a
+  // hold long enough) and follows a take-back; any set of it does not.
+  const branch = typeof ladder?.id === 'string' && ladder.id.startsWith('sk-')
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    for (const e of w?.entries || []) if (e?.id && (e.sets || []).some(s => s?.done)) done.add(e.id)
+    for (const e of w?.entries || []) {
+      if (!e?.id || !(e.sets || []).some(s => s?.done)) continue
+      if (branch && skillOfExercise(S, e.id)) continue
+      done.add(e.id)
+    }
   }
+  // A rung whose skill the trees count as had (views/Skills.jsx, ticked by hand or from the log).
+  const have = haveOf(S)
+  for (const id of ladder.steps) { const skill = skillOfExercise(S, id); if (skill && have[skill]) done.add(id) }
   let top = -1
   ladder.steps.forEach((id, i) => { if (done.has(id)) top = i })
   return top
