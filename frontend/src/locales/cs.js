@@ -1,5 +1,8 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} po nule",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novinky ve {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Plány s tréninkovým maximem jako 5/3/1: hlavní série, back-off série a série do selhání, všechno spočítané za tebe.",
@@ -5581,6 +5584,7 @@ export default {
   "Saved to Photos": "Uloženo do Fotek",
   "Could not save the picture.": "Obrázek se nepodařilo uložit.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym nesmí přidávat obrázky do Fotek. Můžeš to povolit v nastavení telefonu.",
+  "Rest over": "Pauza skončila",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Šablona nastaví každé místo. Pak si změň, co chceš.",
   "Add a button": "Přidat tlačítko",
@@ -6123,4 +6127,8 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "More sections": "Další sekce",
+  "Choose routine": "Vybrat rutinu",
+  "{0}, show all tabs": "{0}, zobrazit všechny karty",
+  "Resume workout, {0} elapsed": "Pokračovat v tréninku, uplynulo {0}",
 }
