@@ -110,7 +110,7 @@ test('parseNote: a link inside link text stays out', () => {
 });
 
 test('parseNote: link scans stay bounded on hostile input', () => {
-  for (const s of ['*x[a]('.repeat(333), '_x[a]('.repeat(333), '*x[a](https://'.repeat(150)]) {
+  for (const s of ['*x[a]('.repeat(333), '_x[a]('.repeat(333), '*x[a](https://'.repeat(150), '[a]('.repeat(500), 'https://x.y/'.repeat(160)]) {
     const t0 = performance.now();
     parseNote(s);
     const dt = performance.now() - t0;
@@ -133,13 +133,6 @@ test('plainNote: links', () => {
   equal(plainNote('see [form video](https://youtu.be/xk3Qz), then https://x.y/a.'), 'see form video (https://youtu.be/xk3Qz), then https://x.y/a.');
   equal(plainNote('[https://x.y](https://x.y)'), 'https://x.y');
   equal(plainNote('HTTPS://x.y'), 'HTTPS://x.y');
-});
-
-test('parseNote: links are linear on hostile input', () => {
-  const t0 = performance.now();
-  parseNote('[a]('.repeat(500));
-  parseNote('https://x.y/'.repeat(160));
-  ok(performance.now() - t0 < 100);
 });
 
 test('parseNote: a link text that shows another address stays literal', () => {

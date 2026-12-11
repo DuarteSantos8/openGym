@@ -136,3 +136,12 @@ describe('a link never sits inside the folded routine note button', () => {
     expect(cards()[0].querySelector('a')).toBeNull()
   })
 })
+
+describe('a link in the exercise note (.exnote)', () => {
+  it('is not inside a button', () => {
+    mount({ routines: [], entries: [{ ...entry('0025'), note: 'Form video https://x.y/a' }] })
+    const a = container.querySelector('.exnote a.note-a')
+    expect(a).not.toBeNull()
+    expect(a.closest('button, [role="button"]')).toBeNull()
+  })
+})

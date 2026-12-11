@@ -33,9 +33,6 @@ import Icon from './Icon.jsx'
 import { youtubeId } from '../lib/youtube.js'
 import YouTubeVideo from './YouTubeVideo.jsx'
 
-// Lives in lib/media-refs.js (NoteText needs it too); re-exported for the existing importers.
-export { openExternal }
-
 /**
  * A URL for one stored file ({ hash, mime, size } — a MediaRef or its poster), from the local
  * store, fetching it there first when it is missing and `auto` allows. { url, status, load }:
