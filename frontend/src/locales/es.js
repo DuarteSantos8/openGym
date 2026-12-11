@@ -6181,4 +6181,5 @@ export default {
   "Cancel link": "Cancelar enlace",
   "Link address": "Dirección del enlace",
   "Insert link": "Insertar enlace",
+  "No room left in this note": "No queda espacio en esta nota",
 }

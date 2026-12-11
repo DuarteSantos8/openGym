@@ -6181,4 +6181,5 @@ export default {
   "Cancel link": "링크 취소",
   "Link address": "링크 주소",
   "Insert link": "링크 삽입",
+  "No room left in this note": "이 메모에 더 이상 공간이 없습니다",
 }

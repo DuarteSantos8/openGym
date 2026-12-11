@@ -6210,4 +6210,5 @@ export default {
   "Cancel link": "Cancel·la l'enllaç",
   "Link address": "Adreça de l'enllaç",
   "Insert link": "Insereix un enllaç",
+  "No room left in this note": "No queda espai en aquesta nota",
 }

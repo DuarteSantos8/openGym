@@ -6181,4 +6181,5 @@ export default {
   "Cancel link": "Bağlantıyı iptal et",
   "Link address": "Bağlantı adresi",
   "Insert link": "Bağlantı ekle",
+  "No room left in this note": "Bu notta yer kalmadı",
 }

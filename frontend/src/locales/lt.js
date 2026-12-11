@@ -6177,4 +6177,5 @@ export default {
   "Cancel link": "Atšaukti nuorodą",
   "Link address": "Nuorodos adresas",
   "Insert link": "Įterpti nuorodą",
+  "No room left in this note": "Šioje pastaboje vietos nebėra",
 }

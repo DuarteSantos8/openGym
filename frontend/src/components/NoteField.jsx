@@ -15,6 +15,11 @@ const readPhone = () => typeof window.matchMedia === 'function' && window.matchM
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
 const mod = () => (isApple() ? '\u2318' : 'Ctrl+')
 const shiftMod = () => (isApple() ? '\u21E7\u2318' : 'Ctrl+Shift+')
+// the text can no longer grow into a link: it has a space, or neither leads toward nor starts with http:// or https://
+const linkDead = u => u !== '' && (/\s/.test(u) || !(SCHEME.test(u) || 'https://'.startsWith(u.toLowerCase()) || 'http://'.startsWith(u.toLowerCase())))
+const SCHEME = /^https?:\/\//i
+// when a foot last went away: a foot that mounts right after (focus moved to another box) skips its fade, so it hands over without a flash
+let footGone = 0
 const NONE = { b: false, i: false, s: false }
 // read when used: some suites import this module in a node environment, where HTMLTextAreaElement does not exist
 const setValue = (el, v) => Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, v)
@@ -31,7 +36,10 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const [link, setLink] = useState(false)
   const [url, setUrl] = useState('')
   const [marks, setMarks] = useState(NONE)
+  const [said, setSaid] = useState('') // the polite line for a refused press
+  const saidTimer = useRef(0)
   const max = maxLength ?? Infinity
+  const instant = useRef(false) // this foot mounted right after another one left
   const swapped = useRef(false) // the link row swapped in or out: only then do the buttons fade (140 ms)
   // The sheet stands on the keyboard while the foot shows (index.css .sheet:has(.note-foot)); the focused box is
   // scrolled clear of the foot as well as the keys.
@@ -67,11 +75,24 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     sync()
   }
   const sel = () => [ta.current.selectionStart, ta.current.selectionEnd]
-  const run = fn => { const [a, b] = sel(); const edit = fn(ta.current.value, a, b); if (edit) apply(edit) }
-  const bold = () => run((v, a, b) => toggleMark(v, a, b, '**', max))
-  const italic = () => run((v, a, b) => toggleMark(v, a, b, '*', max))
-  const strike = () => run((v, a, b) => toggleMark(v, a, b, '~~', max))
-  const list = () => run((v, a, b) => toggleList(v, a, b, max))
+  // false when the press does nothing only because the result would pass maxLength: the caller shows a "no"
+  const run = fn => {
+    const [a, b] = sel()
+    const edit = fn(ta.current.value, a, b, max)
+    if (edit) { apply(edit); return }
+    return !(max < Infinity && fn(ta.current.value, a, b, Infinity))
+  }
+  const bold = () => run((v, a, b, m) => toggleMark(v, a, b, '**', m))
+  const italic = () => run((v, a, b, m) => toggleMark(v, a, b, '*', m))
+  const strike = () => run((v, a, b, m) => toggleMark(v, a, b, '~~', m))
+  const list = () => run((v, a, b, m) => toggleList(v, a, b, m))
+  // one 180 ms shake of the pressed button (data-denied, cleared on animationend) and a line for screen readers
+  const deny = el => {
+    if (el && !el.hasAttribute('data-denied')) el.setAttribute('data-denied', '')
+    setSaid(t('No room left in this note'))
+    clearTimeout(saidTimer.current)
+    saidTimer.current = setTimeout(() => setSaid(''), 2000)
+  }
   const openLink = () => {
     const [start, end] = sel()
     saved.current = { start, end }
@@ -82,7 +103,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end); swapped.current = true }
   const addLink = () => {
     const edit = insertLink(ta.current.value, saved.current.start, saved.current.end, url, max)
-    if (!edit) return
+    if (!edit) return max < Infinity && insertLink(ta.current.value, saved.current.start, saved.current.end, url, Infinity) ? false : undefined
     setLink(false)
     apply(edit)
     swapped.current = true
@@ -111,11 +132,12 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     onTouchStart: start,
     onPointerUp: stop,
     onPointerCancel: stop,
-    onClick: () => { stop(); fn() }
+    onClick: e => { stop(); if (fn() === false) deny(e.currentTarget) },
+    onAnimationEnd: e => e.currentTarget.removeAttribute('data-denied')
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
   // focus left the box and its bar for good (not mid-press, not into the bar): the caller hears it, Tab-out included
-  const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { onBlur?.(e); setFocused(false); setLink(false) } }
+  const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { onBlur?.(e); footGone = Date.now(); setFocused(false); setLink(false) } }
   // a press on the foot's empty parts must not pull focus off the box; the link field itself stays tappable
   const keepFocus = e => { if (e.target !== field.current) e.preventDefault() }
 
@@ -124,20 +146,20 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     <button type="button" className="note-btn" aria-label={label} title={!phone && keys ? `${label}  ${keys}` : undefined} {...extra} {...press(fn)}>{children}</button>
   )
   const toolbar = (
-    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave} onPointerDown={keepFocus} onMouseDown={keepFocus}>
+    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} data-instant={instant.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave} onPointerDown={keepFocus} onMouseDown={keepFocus}>
       {link
         ? <Fragment key="link">
             {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />, { 'data-cancel': '' })}
             <input
               ref={field} className="input" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-              aria-label={t('Link address')} placeholder="https://" aria-invalid={url !== '' && !linkOk(url)} value={url}
+              aria-label={t('Link address')} placeholder="https://" aria-invalid={linkDead(url)} value={url}
               onChange={e => setUrl(e.target.value)}
               onKeyDown={e => {
                 if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
                 if (e.key === 'Enter') { e.preventDefault(); if (linkOk(url)) addLink() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLink() }
               }}
             />
-            <button type="button" className="btn primary" disabled={!linkOk(url)} {...press(() => linkOk(url) && addLink())}>{t('Add')}</button>
+            <button type="button" className="btn primary" disabled={!linkOk(url)} {...press(() => { if (linkOk(url)) return addLink() })}>{t('Add')}</button>
           </Fragment>
         : <Fragment key="marks">
             {btn(t('Bold'), bold, <b>B</b>, { 'aria-pressed': marks.b }, mod() + 'B')}
@@ -146,8 +168,9 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
             <span className="note-sep" aria-hidden="true" />
             {btn(t('Bulleted list'), list, <Icon name="list" />, undefined, shiftMod() + '8')}
             {btn(t('Insert link'), openLink, <Icon name="link" />, undefined, mod() + 'K')}
-            {phone && onSave && <button type="button" className="btn primary note-save" aria-label={t('Save')} {...press(onSave)}><span>{t('Save')}</span><Icon name="check" /></button>}
+            {phone && onSave && <button type="button" className="btn primary note-save" aria-label={t('Save')} {...press(() => { onSave() })}><span>{t('Save')}</span><Icon name="check" /></button>}
           </Fragment>}
+      <span className="vh" aria-live="polite">{said}</span>
     </div>
   )
 
@@ -155,7 +178,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     <textarea
       {...rest} ref={setRef} className={className} value={value} maxLength={maxLength}
       onChange={e => { onChange?.(e); sync() }}
-      onFocus={e => { setFocused(true); setLink(false); swapped.current = false; syncKeyboard(); onFocus?.(e) }}
+      onFocus={e => { instant.current = Date.now() - footGone < 300; setFocused(true); setLink(false); swapped.current = false; syncKeyboard(); onFocus?.(e) }}
       onBlur={leave}
       onKeyDown={onShortcut}
       onKeyUp={e => { onKeyUp?.(e); sync() }}

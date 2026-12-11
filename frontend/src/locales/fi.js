@@ -6088,4 +6088,5 @@ export default {
   "Cancel link": "Peruuta linkki",
   "Link address": "Linkin osoite",
   "Insert link": "Lisää linkki",
+  "No room left in this note": "Muistiinpanossa ei ole enää tilaa",
 }

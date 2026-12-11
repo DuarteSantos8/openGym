@@ -6181,4 +6181,5 @@ export default {
   "Cancel link": "लिंक रद्द करें",
   "Link address": "लिंक का पता",
   "Insert link": "लिंक जोड़ें",
+  "No room left in this note": "इस नोट में अब जगह नहीं है",
 }

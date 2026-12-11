@@ -6174,4 +6174,5 @@ export default {
   "Cancel link": "取消新增連結",
   "Link address": "連結網址",
   "Insert link": "插入連結",
+  "No room left in this note": "這則備註已經沒有空間了",
 }

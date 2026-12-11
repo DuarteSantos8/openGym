@@ -6185,4 +6185,5 @@ export default {
   "Cancel link": "Отменить ссылку",
   "Link address": "Адрес ссылки",
   "Insert link": "Вставить ссылку",
+  "No room left in this note": "В этой заметке больше нет места",
 }

@@ -6146,4 +6146,5 @@ export default {
   "Cancel link": "Batalkan tautan",
   "Link address": "Alamat tautan",
   "Insert link": "Sisipkan tautan",
+  "No room left in this note": "Tidak ada ruang lagi di catatan ini",
 };

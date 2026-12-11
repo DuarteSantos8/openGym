@@ -6184,4 +6184,5 @@ export default {
   "Cancel link": "Link mégse",
   "Link address": "Link címe",
   "Insert link": "Link beszúrása",
+  "No room left in this note": "Nincs több hely ebben a jegyzetben",
 }

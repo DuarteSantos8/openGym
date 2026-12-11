@@ -6236,4 +6236,5 @@ export default {
   "Cancel link": "إلغاء الرابط",
   "Link address": "عنوان الرابط",
   "Insert link": "إدراج رابط",
+  "No room left in this note": "لا توجد مساحة متبقية في هذه الملاحظة",
 }

@@ -6147,4 +6147,5 @@ export default {
   "Cancel link": "لغو پیوند",
   "Link address": "نشانی پیوند",
   "Insert link": "درج پیوند",
+  "No room left in this note": "در این یادداشت جایی باقی نمانده است",
 }

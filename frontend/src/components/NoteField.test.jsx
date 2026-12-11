@@ -69,9 +69,43 @@ describe('NoteField', () => {
     const seen = []
     const ta = mount({ initial: 'hello', maxLength: 5, seen })
     ta.focus(); sel(ta, 0, 5)
-    press(btn('Bold'))
+    const bold = btn('Bold')
+    press(bold)
     expect(seen).toEqual([])
     expect(ta.value).toBe('hello')
+    // a refused press says no: a one-shot shake and a polite line for screen readers
+    expect(bold.hasAttribute('data-denied')).toBe(true)
+    expect(host.querySelector('[aria-live="polite"]').textContent).toBe('No room left in this note')
+    fire(bold, 'animationend')
+    expect(bold.hasAttribute('data-denied')).toBe(false)
+  })
+
+  it('a press that does nothing for another reason is not refused', () => {
+    const ta = mount({ initial: '', maxLength: 5 })
+    ta.focus()
+    press(btn('Bulleted list')) // "- " fits
+    expect(ta.value).toBe('- ')
+    sel(ta, 0, 0)
+    press(btn('Insert link'))
+    expect(btn('Insert link')).toBeNull()
+    expect(host.querySelector('[aria-live="polite"]').textContent).toBe('')
+  })
+
+  it('the link field is red only when the text can no longer become a link', () => {
+    const ta = mount({ initial: 'see' })
+    ta.focus(); sel(ta, 0, 3)
+    press(btn('Insert link'))
+    const field = btn('Link address')
+    const type = v => act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, v); field.dispatchEvent(new Event('input', { bubbles: true })) })
+    for (const v of ['h', 'http', 'https://', 'HTTPS://']) {
+      type(v)
+      expect(field.getAttribute('aria-invalid'), v).toBe('false')
+      expect(addBtn().disabled, v).toBe(true)
+    }
+    for (const v of ['ftp://x', 'x.y', 'https://a b']) {
+      type(v)
+      expect(field.getAttribute('aria-invalid'), v).toBe('true')
+    }
   })
 
   it('link mode adds a link and gives focus back', () => {

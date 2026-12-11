@@ -6121,4 +6121,5 @@ export default {
   "Cancel link": "Annuller link",
   "Link address": "Linkadresse",
   "Insert link": "Indsæt link",
+  "No room left in this note": "Der er ikke mere plads i denne note",
 }

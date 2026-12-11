@@ -6088,4 +6088,5 @@ export default {
   "Cancel link": "ביטול הקישור",
   "Link address": "כתובת הקישור",
   "Insert link": "הוספת קישור",
+  "No room left in this note": "אין עוד מקום בהערה הזו",
 }

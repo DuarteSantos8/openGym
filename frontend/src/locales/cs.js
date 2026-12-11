@@ -6147,4 +6147,5 @@ export default {
   "Cancel link": "Zrušit odkaz",
   "Link address": "Adresa odkazu",
   "Insert link": "Vložit odkaz",
+  "No room left in this note": "V této poznámce už není místo",
 }

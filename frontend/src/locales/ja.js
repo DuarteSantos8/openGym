@@ -6113,4 +6113,5 @@ export default {
   "Cancel link": "リンクを取り消す",
   "Link address": "リンクのアドレス",
   "Insert link": "リンクを挿入",
+  "No room left in this note": "このメモにはこれ以上入りません",
 }

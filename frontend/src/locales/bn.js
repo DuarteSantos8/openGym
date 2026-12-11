@@ -6260,4 +6260,5 @@ export default {
   "Cancel link": "লিংক বাতিল",
   "Link address": "লিংকের ঠিকানা",
   "Insert link": "লিংক যোগ করুন",
+  "No room left in this note": "এই নোটে আর জায়গা নেই",
 }

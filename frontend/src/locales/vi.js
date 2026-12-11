@@ -6147,4 +6147,5 @@ export default {
   "Cancel link": "Hủy liên kết",
   "Link address": "Địa chỉ liên kết",
   "Insert link": "Chèn liên kết",
+  "No room left in this note": "Ghi chú này đã hết chỗ",
 };

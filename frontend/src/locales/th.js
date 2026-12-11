@@ -6192,4 +6192,5 @@ export default {
   "Cancel link": "ยกเลิกลิงก์",
   "Link address": "ที่อยู่ลิงก์",
   "Insert link": "แทรกลิงก์",
+  "No room left in this note": "บันทึกนี้ไม่มีที่ว่างเหลือแล้ว",
 }

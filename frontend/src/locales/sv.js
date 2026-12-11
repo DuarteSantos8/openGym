@@ -6228,4 +6228,5 @@ export default {
   "Cancel link": "Avbryt länken",
   "Link address": "Länkadress",
   "Insert link": "Infoga länk",
+  "No room left in this note": "Det finns inte mer plats i anteckningen",
 }

@@ -6178,4 +6178,5 @@ export default {
   "Cancel link": "Скасувати посилання",
   "Link address": "Адреса посилання",
   "Insert link": "Вставити посилання",
+  "No room left in this note": "У цій нотатці більше немає місця",
 }

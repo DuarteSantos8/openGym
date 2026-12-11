@@ -1165,15 +1165,16 @@ body.chips-dragging *{cursor:inherit}
 .note-btn{
   position:relative;isolation:isolate;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;
   border-radius:var(--r);background:none;color:var(--label);font-size:var(--fs-body);font-weight:600;
-  transition:transform var(--fast) var(--ease),background var(--fast);
+  transition:transform var(--fast) var(--ease),background var(--fast),color var(--fast) var(--ease);
 }
 .note-btn b,.note-btn i,.note-btn s{font-weight:600}
 .note-btn .icn{font-size:1.375rem}
 /* active: a neutral fill drawn 2 px inside the target, so two neighbours read as two pills */
-.note-btn::before{content:'';position:absolute;inset:2px;z-index:-1;border-radius:calc(var(--r) - 2px);background:transparent}
+.note-btn::before{content:'';position:absolute;inset:2px;z-index:-1;border-radius:calc(var(--r) - 2px);background:transparent;transition:background-color 100ms ease-out}
 .note-btn[aria-pressed="true"]::before{background:var(--surface-3);background:color-mix(in srgb,var(--label) 26%,transparent)}
 .note-btn:active{transform:scale(var(--press-scale));background:var(--surface-3)}
 .note-btn:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:var(--r)}
+@media (hover:hover) and (pointer:fine){.note-bar .note-btn:hover:not([aria-pressed="true"])::before{background:var(--surface-3)}}
 .note-sep{flex:none;width:.5px;height:20px;margin-inline:6px;background:var(--sep)}
 .note-foot,.note-bar{display:flex;align-items:center;box-sizing:border-box}
 .note-foot .input,.note-bar .input{flex:1 1 0;min-width:0;width:auto}
@@ -1183,6 +1184,9 @@ body.chips-dragging *{cursor:inherit}
 /* the row swapping to the link field and back: 140 ms fade of the new buttons; reduced motion is instant (the two rules below) */
 .note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:note-swap var(--fast) var(--ease) both}
 @keyframes note-swap{from{opacity:0}}
+/* a press the box has no room for: one short shake (cleared on animationend), plus a polite line in NoteField */
+.note-foot [data-denied],.note-bar [data-denied]{animation:note-no 180ms var(--ease)}
+@keyframes note-no{33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:none}}
 .reduce-motion .note-foot[data-swap]>*,.reduce-motion .note-bar[data-swap]>*{animation:none}
 
@@ -1191,7 +1195,11 @@ body.chips-dragging *{cursor:inherit}
   /* the home bar's inset, only when no keyboard covers it (Android back key, a hardware keyboard) */
   padding-bottom:max(0px,calc(var(--sab,0px) - var(--picker-keyboard-bottom,0px) - var(--native-kb,0px)));
   background:var(--bg-el);border-block-start:.5px solid var(--sep);
+  transition:opacity var(--fast) var(--ease);
 }
+/* the foot fades in when it appears; handing over between boxes (data-instant) and the link row swap do not replay it */
+@starting-style{.note-foot{opacity:0}}
+.note-foot[data-instant]{transition:none}
 :root[data-theme="light"] .note-foot{background:var(--bg)}
 .note-foot .input{height:44px;padding-block:0;padding-inline:12px}
 .note-foot>.btn{flex:none;width:auto;height:44px;padding:0 14px;white-space:nowrap}
