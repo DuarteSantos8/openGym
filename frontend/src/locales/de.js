@@ -1,5 +1,8 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} über null",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Neu in {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Trainingsmax-Pläne wie 5/3/1: Topsatz, Back-off-Sätze und Sätze bis zum Versagen, alles für dich ausgerechnet.",
@@ -5635,6 +5638,7 @@ export default {
   "Saved to Photos": "In Fotos gespeichert",
   "Could not save the picture.": "Das Bild konnte nicht gespeichert werden.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym darf keine Bilder zu Fotos hinzufügen. Du kannst es in den Handy-Einstellungen erlauben.",
+  "Rest over": "Pause vorbei",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Eine Vorlage stellt jede Fläche ein. Danach änderst du, was du willst.",
   "Add a button": "Taste hinzufügen",
@@ -6177,4 +6181,8 @@ export default {
   "Sets {0} to failure": "Sätze {0} bis zum Versagen",
   "The formulas say {0}.": "Die Formeln sagen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ein langes Bild mit jedem Satz. Je größer das Training, desto länger wird es.",
+  "More sections": "Weitere Bereiche",
+  "Choose routine": "Routine wählen",
+  "{0}, show all tabs": "{0}, alle Tabs zeigen",
+  "Resume workout, {0} elapsed": "Training fortsetzen, {0} vergangen",
 }
