@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB } from './exercises-data.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { ALL_EQUIPMENT, eqAvailable, exAvailable, profileEquipment } from './equipment.js'
 import { fitRoutines, buildStarterPlan } from './starter.js'
 import {

@@ -169,6 +169,43 @@ const _requestAdapt = async ({ entry, reason, text } = {}) => {
   return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
 }
 export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
+
+const _requestVoiceCoach = async ({ routineId = null, voiceStyle = null, silent = false } = {}) => {
+  const st = S()
+  const lang = getLang()
+  return DEMO
+    ? (await demo()).demoVoice(st, { routineId, voiceStyle, lang })
+    : LOCAL()
+      ? (await local()).localVoice(st, { routineId, voiceStyle, silent })
+      : api('/api/coach/voice', { method: 'POST', body: JSON.stringify({ routineId, voiceStyle, lang, silent: !!silent }) })
+}
+
+/** Cancel an active phone BYOK Coach job, if one is running. */
+export async function cancelCoachJob(id) {
+  if (DEMO || !LOCAL()) return { ok: false }
+  return (await local()).localCancel(id)
+}
+
+/** Generate personalized Trainer Mode voice lines for one routine (`voice` job). */
+export async function requestVoiceCoach({ routineId = null, voiceStyle = null, silent = false } = {}) {
+  if (!silent) {
+    await ensureAiConsent()
+    if (!DEMO && !S()?.coach?.consent?.agreedAt) {
+      const { emptyCoach, CONSENT_VERSION } = await import('./coach.js')
+      useStore.getState().update?.(s => {
+        const c = (s.coach = s.coach || emptyCoach())
+        if (!c.consent?.agreedAt) c.consent = { agreedAt: new Date().toISOString(), version: CONSENT_VERSION }
+      })
+    }
+    return _requestVoiceCoach({ routineId, voiceStyle, silent: false })
+  }
+  if (!DEMO) {
+    const { consentTarget, hasAiConsent } = await import('./coach-consent.js')
+    const target = consentTarget(await disclosure(), coachVia())
+    if (target && !target.local && !(await hasAiConsent(target))) return null
+  }
+  return _requestVoiceCoach({ routineId, voiceStyle, silent: true })
+}
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
 // phone with its own key runs them here; a server runs its own on its tick. The data-sharing
 // question was asked when they were switched on, and nobody is there to ask it now: a "yes"
@@ -306,6 +343,7 @@ export const JOB_ERRORS = {
   get cutoff() { return t('The connection to the AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.') },
   get unusable() { return t('The Coach answered with something the app couldn’t use.') },
   get restart() { return t('The server restarted while the Coach was thinking.') },
+  get unsupported() { return t('Your server needs an update to write Coach voice lines.') },
   get nostate() { return t('The Coach couldn’t read your training data.') },
   get noworkout() { return t('There’s no workout to look at yet. Log one first.') },
   // The refusal at enqueue when the process cannot drop privileges (api/coach/jobs.js). The same

@@ -29,4 +29,10 @@ final class SnapshotOrderTests: XCTestCase {
         XCTAssertEqual(SnapshotOrder.stamp(["at": NSNumber(value: 7)]), 7)
         XCTAssertNil(SnapshotOrder.stamp(["snapshot": "{}"]))
     }
+
+    func testCachedReplayIsNeverLiveForClockOffset() {
+        XCTAssertTrue(SnapshotOrder.isLive(["snapshot": "{}"], viaMessage: true))
+        XCTAssertFalse(SnapshotOrder.isLive(["snapshot": "{}", "cached": true], viaMessage: true))
+        XCTAssertFalse(SnapshotOrder.isLive(["snapshot": "{}"], viaMessage: false))
+    }
 }

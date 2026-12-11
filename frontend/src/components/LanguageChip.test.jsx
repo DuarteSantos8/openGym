@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 // #1037: the first screen names the language on screen and one tap picks another, for this device.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -52,5 +54,9 @@ describe('Language on the first screen', () => {
   })
   it('offers the same list as Settings', () => {
     expect(languageOptions().map(o => o.value)).toContain('pt-BR')
+  })
+  it('stays fixed in the corner below any connection banner instead of losing to .btn.sm position:relative', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.btn\.sm\.lang-chip\{[^}]*position:fixed[^}]*top:calc\(var\(--sat\) \+ var\(--conn\) \+ 10px\)/)
   })
 })

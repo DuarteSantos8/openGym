@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.js'
 import { removeWeighIn } from './weigh-ins.js'
 import { healthRecords, planSync } from './health-connect.js'
-import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.js'
+import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.ts'
 import { logWeighIn } from './bodyweight.js'
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)

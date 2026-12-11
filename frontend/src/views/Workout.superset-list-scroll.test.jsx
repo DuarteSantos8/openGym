@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
-import { makeSideSet } from '../lib/workout-model.js'
+import { makeSideSet } from '../lib/workout-model.ts'
 
 // In list and compact view a superset is one `.wl-unit`, so moving the marker from one member to
 // the next does not change which unit is "current": scrolling to `.wl-unit.cur` is a no-op. The

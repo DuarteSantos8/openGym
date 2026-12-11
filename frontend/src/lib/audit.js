@@ -6,7 +6,7 @@
 // a person sees, and as a plain module it is testable without mounting the dashboard.
 //
 // English source labels stay local to the operator surface and are translated by adminT.
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n-core.ts'
 import { adminT } from './admin-i18n.js'
 
 // The first segment of an event name is also the filter chip it belongs to.

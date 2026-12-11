@@ -26,6 +26,7 @@ import { hashPlan } from './core/plan-hash.js';
 import { buildPrompt } from './core/prompt.js';
 import { waitingProposal } from './core/pending.js';
 import { handleFor } from './handle.js';
+import { routineVoiceHash } from './core/voice-hash.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
@@ -50,7 +51,7 @@ const HISTORY_MAX = 20;
 
 const safe = uid => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
 const userFile = uid => path.join(COACH_DIR, safe(uid) + '.json');
-const EMPTY = { daily: null, current: null, pending: null, history: [] };
+const EMPTY = { daily: null, current: null, pending: null, voice: null, history: [] };
 
 export function readUser(uid) {
   try { return { ...EMPTY, ...JSON.parse(fs.readFileSync(userFile(uid), 'utf8')) }; }
@@ -145,18 +146,18 @@ function instanceUsedToday() {
 
 /* ---------- status ---------- */
 
+const currentJob = rec => (rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null);
+
 /** What the client polls. Expiry is enforced lazily here rather than on a timer. */
 export function status(uid) {
-  const rec = readUser(uid);
+  let rec = readUser(uid);
   if (rec.pending && rec.pending.expiresAt && rec.pending.expiresAt < Date.now()) {
-    archive(uid, rec, 'expired');
-    // Same shape as every other answer: the poll that happens to be the one which expires a
-    // proposal must not be the one where the client's cap readout goes undefined.
-    return { job: null, pending: null, cap: capState(uid) };
+    rec = archive(uid, rec, 'expired');
   }
   return {
-    job: rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null,
+    job: currentJob(rec),
     pending: rec.pending || null,
+    voice: rec.voice || null,
     cap: capState(uid),
     // How the most recent job ended, so the chat can say "nothing to change" or "that failed"
     // in the Coach's own bubble rather than leaving a job that silently stopped appearing.
@@ -164,14 +165,14 @@ export function status(uid) {
   };
 }
 function lastOutcome(rec) {
-  const h = (rec.history || []).at(-1);
+  const h = (rec.history || []).filter(x => x.kind !== 'voice').at(-1);
   return h ? { id: h.id, kind: h.kind, outcome: h.outcome, errorClass: h.errorClass || null, at: h.at, ...(h.message ? { message: h.message } : {}), ...(h.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}), ...(h.reading ? { reading: h.reading } : {}) } : null;
 }
 function archive(uid, rec, outcome) {
   const history = [...(rec.history || []), {
     id: rec.pending?.id, kind: rec.pending?.kind, outcome, at: Date.now()
   }].slice(-HISTORY_MAX);
-  patchUser(uid, { pending: null, history });
+  return patchUser(uid, { pending: null, history });
 }
 
 /* ---------- the queue ---------- */
@@ -243,9 +244,11 @@ export function enqueue(uid, opts) {
     id: crypto.randomBytes(8).toString('hex'),
     uid,
     forgetSeq: forgetSeq.get(uid) || 0,
-    kind: opts.kind,                                  // 'create' | 'review' | 'debrief' | 'ask' | 'adapt'
+    kind: opts.kind,                                  // 'create' | 'review' | 'debrief' | 'ask' | 'adapt' | 'voice'
     trigger: opts.trigger || 'manual',                // 'manual' | 'scheduled'
     workoutId: opts.workoutId ? String(opts.workoutId).slice(0, 40) : null,
+    routineId: opts.kind === 'voice' && typeof opts.routineId === 'string' ? opts.routineId.slice(0, 64) : null,
+    voiceStyle: opts.kind === 'voice' && typeof opts.voiceStyle === 'string' ? opts.voiceStyle.slice(0, 16) : null,
     intake: opts.intake || null,
     note: clampMessage(opts.note),
     refine: clampMessage(opts.refine),
@@ -329,13 +332,19 @@ function finish(job, result) {
     // the admin card renders, and which carries counts and outcomes only (FR-12/42).
     ...(result.reading ? { reading: String(result.reading).slice(0, 4000) } : {})
   }].slice(-HISTORY_MAX);
+  const nextVoice = result.voice !== undefined
+    ? result.voice
+    : (job.kind === 'voice' && result.outcome === 'failed'
+      ? { id: job.id, outcome: 'failed', errorClass: result.errorClass || 'internal', at: Date.now() }
+      : rec.voice);
   writeUser(job.uid, {
     ...rec,
     current: null,
     pending: result.pending !== undefined ? result.pending : rec.pending,
+    voice: nextVoice,
     history
   });
-  if (result.outcome === 'ready' && onProposal) {
+  if (result.outcome === 'ready' && result.pending && onProposal) {
     try { onProposal(job.uid, result.pending, job); } catch (e) { console.error('coach notify failed', e); }
   }
 }
@@ -382,6 +391,8 @@ async function execute(job) {
     refine: job.refine,
     previous: pendingCreate?.bundle || null,
     workoutId: job.workoutId,
+    routineId: job.routineId,
+    voiceStyle: job.voiceStyle,
     today: job.today,
     focus: job.focus,
     vitals: job.vitals,
@@ -394,6 +405,9 @@ async function execute(job) {
     // this person opted in; null otherwise, and the payload then carries no `cohort` at all.
     cohort: (job.kind === 'review' || job.kind === 'debrief') ? cohortForPayload(job.uid) : null
   });
+  if (job.kind === 'voice' && !payload.routine) {
+    return finish(job, { outcome: 'failed', errorClass: 'unusable', detail: 'no routine available' });
+  }
   // The payload is paid for with the instance's key, and it is built from state the client
   // wrote. The builder bounds each field; a payload that is still bigger than any real training
   // history makes is refused here, before a provider is called, rather than sent and billed.
@@ -424,6 +438,14 @@ async function execute(job) {
     }
     if (attempt.nochange) {
       return finish(job, { outcome: 'nochange', pending: null, detail: null, reading: attempt.reading });
+    }
+    if (job.kind === 'voice') {
+      const routine = (S.routines || []).find(r => r && r.id === payload.routine?.id) || null;
+      const routineHash = routine ? routineVoiceHash(routine, payload.voiceStyle, payload.lang) : null;
+      return finish(job, {
+        outcome: 'ready',
+        voice: { id: job.id, outcome: 'ready', createdAt: Date.now(), ...(routineHash ? { routineHash } : {}), ...attempt.result }
+      });
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;

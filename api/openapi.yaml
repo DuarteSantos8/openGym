@@ -4281,6 +4281,42 @@ paths:
         '429': { $ref: '#/components/responses/CoachRefused' }
         '503': { $ref: '#/components/responses/CoachOff' }
 
+  /api/coach/voice:
+    post:
+      tags: [coach]
+      operationId: postCoachVoice
+      summary: Write personalized trainer voice lines for one routine
+      description: |
+        Queues a `voice` job: writes slot-based spoken trainer lines for a single routine
+        in the lifter's chosen style and language, with no raw numbers and without sending
+        limitations, notes, or health measurements. The finished script arrives through
+        `GET /api/coach/status`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                routineId:
+                  oneOf: [{ type: string, maxLength: 64 }, { type: 'null' }]
+                  description: The routine to write lines for; null or absent uses the first routine.
+                voiceStyle:
+                  type: string
+                  enum: [plain, calm, drill, hype, deadpan]
+                  description: Requested voice style; falls back to the profile's stored style.
+                lang:
+                  type: string
+                  pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'
+                  description: Language tag for the spoken lines.
+      responses:
+        '202': { $ref: '#/components/responses/CoachJobQueued' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CoachRefused' }
+        '409': { $ref: '#/components/responses/CoachRefused' }
+        '429': { $ref: '#/components/responses/CoachRefused' }
+        '503': { $ref: '#/components/responses/CoachOff' }
+
   /api/coach/pending/resolve:
     post:
       tags: [coach]

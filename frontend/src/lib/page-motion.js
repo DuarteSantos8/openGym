@@ -5,6 +5,9 @@
 export function pageMotion(from, to, navType) {
   // The tabs are the top level: Home is '/', not the parent of every other tab.
   if (!from || from === to || from === '/' || to === '/') return 'fade'
+  // Cross-tab deep links into Voice (e.g. from AI Coach or Workout orb) slide forward and pop back.
+  if (from === '/coach' && to === '/settings/voice' && navType !== 'POP') return 'push'
+  if (from.startsWith('/settings/') && (to === '/coach' || to === '/workout') && navType === 'POP') return 'pop'
   const deeper = to.startsWith(from.endsWith('/') ? from : from + '/')
   const upper = from.startsWith(to.endsWith('/') ? to : to + '/')
   if (deeper && navType !== 'POP') return 'push'

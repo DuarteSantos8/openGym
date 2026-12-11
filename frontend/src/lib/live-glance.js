@@ -22,9 +22,9 @@
 // finds what it knows. A profile with only v1 is read through migrateV1, which keeps every choice
 // that has a meaning now. normalizeGlance is the one way in, so anything stored, synced or
 // imported comes out valid.
-import { modeOf, isBw } from './history.js'
+import { modeOf, isBw } from './history.ts'
 import { setBandsOf } from './bands.js'
-import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.js'
+import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.ts'
 import { normalizeLayout, presetMatches } from './live-layout.js'
 
 export const GLANCE_VERSION = 2

@@ -98,7 +98,7 @@ export { APK_VARIANTS, APK_VARIANT }
 const tagged = (name, tag) => new RegExp(`(^|[-_.])${tag}([-_.]|$)`, 'i').test(name)
 /** Which kind an APK file name is: 'hd', 'plus' or 'standard'. */
 export const apkKind = name => tagged(name, 'hd') ? 'hd' : tagged(name, 'plus') ? 'plus' : 'standard'
-// APKs no phone updates to: the Wear OS watch app (same applicationId, higher versionCode, so it
+// APKs no phone updates to: the Wear OS watch app (same applicationId; up to 1.4.6 a higher versionCode, so it
 // would replace the phone app, #1359), openGym Offline and the F-Droid build. Their names read as
 // Standard otherwise, and only the order GitHub lists them in kept the phone off them.
 const NOT_A_PHONE_UPDATE = /(^|[-_.])(offline|fdroid|wear|wearos)([-_.]|$)/i

@@ -23,10 +23,11 @@ export const onSheetEntry = () => {
   try { return !!globalThis.history?.state?.openGymSheet } catch { return false }
 }
 
-export function closeThenNav(close, to) {
+export function closeThenNav(close, to, opts) {
   const replace = onSheetEntry()
   close()
-  nav(to, replace ? { replace: true } : undefined)
+  const next = replace ? { ...opts, replace: true } : opts
+  nav(to, next)
 }
 
 // Into the workout screen: from the routine chooser (already #/workout) or from a sheet's entry,

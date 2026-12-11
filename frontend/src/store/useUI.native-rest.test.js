@@ -12,6 +12,7 @@ vi.mock('../lib/rest-alert.js', () => ({
   armRestAlert: vi.fn(() => Promise.resolve(true)),
   holdRestAlert: vi.fn(),
   disarmRestAlert: vi.fn(),
+  onVoiceLine: () => () => {}, onVoiceLoading: () => () => {},
   bindNativeRest: vi.fn(cb => { h.native = cb }),
   toneNative: vi.fn(() => Promise.resolve(true)),
 }))
@@ -231,5 +232,30 @@ describe('the notification’s own buttons', () => {
     useUI.getState().startRest(90)
     h.native({ type: 'skip' })
     expect(useUI.getState().timer).toBe(null)
+  })
+})
+
+// A hold started by hand (the play button on a timed set) booked nothing with the phone, so a
+// phone locked mid-plank stayed silent at its end (#1824). It books its end like a rest's.
+describe('a hold started by hand on a locked phone', () => {
+  afterEach(() => { useUI.getState().stopWork() })
+  it('books its end with the phone and takes it back when stopped', () => {
+    armRestAlert.mockClear(); disarmRestAlert.mockClear()
+    const before = Date.now()
+    useUI.getState().startWork(45, 'Plank', () => {})
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+    const [at, opts] = armRestAlert.mock.calls[0]
+    expect(at).toBeGreaterThanOrEqual(before + 45_000)
+    expect(opts.title).toContain('Plank')
+    expect(opts.countdown).toBe(false)
+    useUI.getState().stopWork()
+    expect(disarmRestAlert).toHaveBeenCalled()
+  })
+  it('books it again from where it was after a pause', () => {
+    useUI.getState().startWork(45, 'Plank', () => {})
+    useUI.getState().pauseWork()
+    armRestAlert.mockClear()
+    useUI.getState().resumeWork()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
   })
 })

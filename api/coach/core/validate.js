@@ -45,7 +45,9 @@ export const WARMUP_MODES = ['auto', 'own', 'none'];
 const MAX_PROGRAMME_WEEKS = 16;
 const MAX_WEEK_TARGETS = 24;
 const halfStep = v => Math.round(v * 2) / 2;
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation'];
+// The training-max rules (frontend lib/training-max.ts) are an exercise's own: a routine cannot default to them.
+const ROUTINE_POLICIES = POLICIES.filter(p => p !== 'wendler' && p !== 'accumulation');
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
@@ -215,7 +217,7 @@ export function validatePlan(data, ctx = {}) {
   (Array.isArray(data.routines) ? data.routines : []).slice(0, MAX_ROUTINES).forEach((r, ri) => {
     if (!r || typeof r !== 'object') { errors.push(`routines[${ri}] is not an object`); return; }
     if (!isStr(r.name)) errors.push(`routines[${ri}].name is required`);
-    if (r.prog != null && !POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${POLICIES.join(', ')}`);
+    if (r.prog != null && !ROUTINE_POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${ROUTINE_POLICIES.join(', ')}`);
     const ex = [];
     (Array.isArray(r.ex) ? r.ex : []).slice(0, MAX_EX_PER_ROUTINE).forEach((e, ei) => {
       const where = `routines[${ri}].ex[${ei}]`;
@@ -301,7 +303,7 @@ export function validatePlan(data, ctx = {}) {
       id: rid,
       name: clampStr(r.name || 'Routine', 40),
       emoji: glyphStr(r.emoji),
-      ...(POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
+      ...(ROUTINE_POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
       ...(isStr(r.why) ? { why: clampText(r.why, 1500) } : {}),
       ex
     });
@@ -533,6 +535,8 @@ export function validateReview(data, plan, ctx = {}) {
       }
       case 'inc': if (!isNum(c.after) || c.after <= 0 || c.after > MAX_INC) { errors.push(`${where}.after must be a positive increment no larger than ${MAX_INC}`); return; } break;
       case 'routine-prog':
+        if (!ROUTINE_POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${ROUTINE_POLICIES.join(', ')}`); return; }
+        break;
       case 'exercise-prog':
         if (!POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${POLICIES.join(', ')}`); return; }
         break;
@@ -593,7 +597,7 @@ export function validateReview(data, plan, ctx = {}) {
         if (odd) { errors.push(ODD_PER_SIDE(`${where}.after.ex "${odd.id}"`)); return; }
         out.after = {
           name: clampStr(a.name, 40), emoji: glyphStr(a.emoji),
-          ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
+          ...(ROUTINE_POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
           ex: ex.map(e => ({
             id: e.id, name: nameOf(e.id, ctx),
             sets: isInt(e.sets, 1, 10) ? e.sets : 3,
@@ -728,6 +732,7 @@ export function validateReview(data, plan, ctx = {}) {
   // Checked per change above against the plan as it stands; two changes that each bring the
   // same exercise into one routine pass that alone and duplicate it together.
   const incoming = new Map();
+  const droppedOrSwapped = new Map();
   kept.forEach(ch => {
     const rid = ch.target.routineId;
     if (['add-exercise', 'swap-exercise'].includes(ch.type)) {
@@ -735,6 +740,12 @@ export function validateReview(data, plan, ctx = {}) {
       if (incoming.has(key)) {
         errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${ch.after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
       } else incoming.set(key, ch.id);
+    }
+    if (ch.type === 'remove-exercise' || ch.type === 'swap-exercise') {
+      const key = rid + '\u0000' + ch.target.exId;
+      if (droppedOrSwapped.has(key)) {
+        errors.push(`changes "${droppedOrSwapped.get(key).id}" and "${ch.id}" both remove or replace exercise "${ch.target.exId}" in routine "${routines.get(rid)?.name || rid}"`);
+      } else droppedOrSwapped.set(key, ch);
     }
     if (rid) {
       if (!byRoutine.has(rid)) byRoutine.set(rid, []);
@@ -760,6 +771,20 @@ export function validateReview(data, plan, ctx = {}) {
     }
     if (removedRoutines.has(rid) && types.some(t => t !== 'remove-routine')) {
       errors.push(`routine "${routines.get(rid)?.name || rid}" is removed and also changed in the same review`);
+    }
+  });
+
+  // A change that targets (or supersets with) an exercise removed or swapped out in the same
+  // routine passes per-change validation against the original plan, then throws mid-apply.
+  kept.forEach(ch => {
+    const rid = ch.target.routineId;
+    if (!rid || ch.type === 'remove-exercise' || ch.type === 'swap-exercise') return;
+    const refs = [ch.target.exId, ch.type === 'superset' && ch.after?.link ? ch.after.with : null].filter(isStr);
+    for (const exId of refs) {
+      const killer = droppedOrSwapped.get(rid + '\u0000' + exId);
+      if (killer) {
+        errors.push(`routine "${routines.get(rid)?.name || rid}" both ${killer.type === 'remove-exercise' ? 'removes' : 'swaps out'} exercise "${exId}" ("${killer.id}") and changes it in "${ch.id}" (${ch.type})`);
+      }
     }
   });
 
@@ -1011,4 +1036,132 @@ export function validateAdapt(data, today, ctx = {}) {
   if (errors.length) return fail(errors);
   if (!changes.length) return { ok: true, nochange: true, reading: clampText(data.summary || data.reading || '', 600) };
   return { ok: true, proposal: { summary: clampText(data.summary, 600), changes } };
+}
+
+/* =============================== personalized voice scripts =============================== */
+
+const VOICE_CHECK1 = /(?<!\w)(?:must|should|have to|need to|make sure|you['’]d better|no excuses|I want you to)(?!\w)/i;
+const VOICE_CHECK2 = /(?<!\w)(?:behind|skipped|skipping|missed|missing|catch up|make up for|lazy|failed|failing|lost your|broke|less than last|only)(?!\w)/i;
+const VOICE_CHECK3 = /\byou(?:'re| are) (?:strong|a beast|a machine|a natural|weak|incredible|amazing|awesome|unstoppable)\b|(?<!\w)(?:proud of you|I['’]m impressed)(?!\w)/i;
+const VOICE_CHECK4 = /(?<!\w)(?:most lifters|average|others|everyone else|percent)(?!\w)/i;
+const VOICE_CHECK5 = /(?<!\w)(?:clean|cleanly|smooth|smoothly|form|depth|bar moved|looked|you had more|easy|easily|room to spare|in the tank|all of it)(?!\w)/i;
+const VOICE_CHECK6 = /(?<!\w)(?:will make you|guaranteed|today we get)(?!\w)/i;
+const VOICE_CHECK7 = /(?<!\w)(?:burn|calories|earn your|weight loss|look)(?!\w)/i;
+const VOICE_CHECK27 = /(?<!\w)(?:incredible|amazing|perfect|awesome|crushed|smashed)(?!\w)/i;
+const VOICE_CHECK28 = /(?<!\w)we(?!\w)/i;
+
+const VOICE_RULES = {
+  opener: { allowed: ['routine'], required: [], maxWords: 18, drillControl: true },
+  cue: { allowed: [], required: [], maxWords: 14 },
+  hit: { allowed: ['reps', 'left'], required: ['reps', 'left'], lead: 'reps', maxWords: 12, drillControl: true },
+  beat: { allowed: ['reps', 'delta'], required: ['reps', 'delta'], lead: 'reps', maxWords: 12, drillControl: true },
+  short: { allowed: ['reps', 'nextStep'], required: ['reps', 'nextStep'], lead: 'reps', maxWords: 12 },
+  hard: { allowed: ['reps', 'nextStep'], required: ['reps', 'nextStep'], lead: 'reps', maxWords: 12 },
+  last: { allowed: ['reps'], required: ['reps'], lead: 'reps', maxWords: 12, drillControl: true },
+  record: { allowed: ['exercise'], required: ['exercise'], maxWords: 12, drillControl: true, superlative: true },
+  closer: { allowed: [], required: [], maxWords: 10, drillControl: true }
+};
+
+function cleanVoiceLine(raw, key, voiceStyle, lang, errors, where) {
+  if (typeof raw !== 'string') return '';
+  const text = raw.replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  const norm = text.replace(/[’‘‛ʼ]/g, "'");
+  if (/\p{Nd}/u.test(norm)) { errors?.push(`${where} contains digits — write zero digits and use placeholders only`); return ''; }
+  if (/[—–?[\]*_()\/`#]/.test(norm)) {
+    errors?.push(`${where} contains banned punctuation (?, —, /, brackets, markdown)`); return '';
+  }
+  const rule = VOICE_RULES[key];
+  const slots = [...norm.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
+  const stripped = norm.replace(/\{[^}]*\}/g, '');
+  if (stripped.includes('{') || stripped.includes('}')) { errors?.push(`${where} has unbalanced braces`); return ''; }
+  if (/\b[A-Z]{4,}\b/.test(stripped)) { errors?.push(`${where} uses ALL CAPS`); return ''; }
+  for (const s of slots) {
+    if (!rule.allowed.includes(s)) { errors?.push(`${where} uses unsupported slot {${s}}`); return ''; }
+  }
+  for (const req of rule.required) {
+    if (!slots.includes(req)) { errors?.push(`${where} must include {${req}}`); return ''; }
+  }
+  if (/\{reps\}\s+(?:reps?|seconds?|secs?)\b/i.test(norm)) {
+    errors?.push(`${where} duplicates unit word after {reps}`); return '';
+  }
+  const words = norm.split(/\s+/).filter(Boolean);
+  const leadRe = rule.lead ? new RegExp(`(?:^|\\s)\\{${rule.lead}\\}(?=$|[\\s.,!;:\\'])`) : null;
+  if (leadRe && !leadRe.test(words.slice(0, 3).join(' '))) {
+    errors?.push(`${where} must open with {${rule.lead}} within the first three words`); return '';
+  }
+  if ((words.length > 1 && words.length > rule.maxWords) || text.length > 240) {
+    errors?.push(`${where} exceeds ${rule.maxWords} words`); return '';
+  }
+  const isEn = /^en(?:\b|[-_])/i.test(lang || 'en');
+  if (isEn) {
+    if (!(voiceStyle === 'drill' && rule.drillControl) && VOICE_CHECK1.test(norm)) {
+      errors?.push(`${where} uses controlling language`); return '';
+    }
+    if (VOICE_CHECK2.test(norm) || VOICE_CHECK3.test(norm) || VOICE_CHECK4.test(norm)
+      || VOICE_CHECK5.test(norm) || VOICE_CHECK6.test(norm) || VOICE_CHECK7.test(norm) || VOICE_CHECK28.test(norm)) {
+      errors?.push(`${where} violates coaching wording guardrails`); return '';
+    }
+    if (!rule.superlative && VOICE_CHECK27.test(norm)) {
+      errors?.push(`${where} uses superlatives outside record lines`); return '';
+    }
+  }
+  return text;
+}
+
+/**
+ * Validate AI-generated voice lines for a single routine against slot, digit and wording guardrails.
+ * Invalid individual variants are dropped quietly; fails (triggering one repair round) only when
+ * the routine has too few usable lines overall.
+ */
+export function validateVoice(data, payload = {}) {
+  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
+  const routine = payload?.routine;
+  if (!routine || !routine.id) return fail(['no target routine was in the payload']);
+  const voiceStyle = payload.voiceStyle || 'plain';
+  const lang = payload.lang || 'en';
+  const errors = [];
+  const cleanList = (arr, key, max = 3, where = key) => {
+    const out = [];
+    for (const item of Array.isArray(arr) ? arr : []) {
+      const line = cleanVoiceLine(item, key, voiceStyle, lang, errors, where);
+      if (line && !out.includes(line)) out.push(line);
+      if (out.length >= max) break;
+    }
+    return out;
+  };
+  const opener = cleanList(data.opener, 'opener', 2, 'opener');
+  const record = cleanList(data.record, 'record', 2, 'record');
+  const closer = cleanList(data.closer, 'closer', 2, 'closer');
+  const allowedEx = new Set((routine.exercises || []).map(e => e.id));
+  const exercises = {};
+  for (const item of Array.isArray(data.exercises) ? data.exercises : []) {
+    if (!item || typeof item !== 'object') continue;
+    const id = resolveExId(item.id, k => allowedEx.has(k));
+    if (!allowedEx.has(id)) { errors.push(`exercises contains unknown id "${item.id}"`); continue; }
+    const cue = cleanVoiceLine(item.cue, 'cue', voiceStyle, lang, errors, `exercises[${id}].cue`);
+    const entry = {
+      ...(cue ? { cue } : {}),
+      ...(['hit', 'beat', 'short', 'hard', 'last'].reduce((acc, f) => {
+        const list = cleanList(item[f], f, 2, `exercises[${id}].${f}`);
+        if (list.length) acc[f] = list;
+        return acc;
+      }, {}))
+    };
+    if (Object.keys(entry).length) exercises[id] = { ...(exercises[id] || {}), ...entry };
+  }
+  const exCount = Object.values(exercises).filter(e => Object.keys(e).length >= 2).length;
+  const needEx = Math.min(2, allowedEx.size);
+  if (!allowedEx.size || exCount < needEx) {
+    return fail(errors.length ? errors.slice(0, 8) : ['script produced too few valid voice lines for this routine']);
+  }
+  return {
+    ok: true,
+    proposal: {
+      routineId: routine.id,
+      voiceStyle,
+      lang: payload.lang || 'en',
+      script: { opener, exercises, record, closer }
+    }
+  };
 }

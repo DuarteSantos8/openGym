@@ -56,7 +56,7 @@ const QUOTA_WORDS = /\b(quota|resource_exhausted|rate limit|too many requests|bi
 /* The shapes a schema-constrained request is refused with. `response_format` and `json_schema`
  * are ours; `additionalProperties` and `schema` are the validator's; `grammar` is a local
  * server's. http.js already retried the two softer forms by the time we get here. */
-const SCHEMA_WORDS = /\b(response_format|json_schema|json_object|json mode|structured output|schema|additionalproperties|grammar|constrained decoding)\b/i;
+const SCHEMA_WORDS = /\b(response_format|json_schema|json_object|json mode|structured output|schema|additionalproperties|grammar|constrained decoding|optional parameters)\b/i;
 /* A fetch that never got an answer. The adapter's own line always starts "could not reach",
  * which is what most of these are in practice; the errno names cover the rest. */
 const NETWORK_WORDS = /\b(could not reach|fetch failed|econnrefused|econnreset|econnaborted|enotfound|eai_again|etimedout|ehostunreach|enetunreach|epipe|socket hang up|getaddrinfo|network|tls|certificate)\b/i;

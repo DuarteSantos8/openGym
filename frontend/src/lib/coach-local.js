@@ -33,8 +33,9 @@ import { nativeFetch } from './capacitor-fetch.js'
 import { getApiKey } from './coach-secrets.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'
 import { planHash } from './coach.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
+import { routineVoiceHash } from '../../../api/coach/core/voice-hash.js'
 
 export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compatible }
 // Ten minutes for a cloud API: a thinking model can take several before its last word, and the
@@ -42,11 +43,15 @@ export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compat
 // somebody's laptop is slower still, so the OpenAI-compatible endpoint gets the long budget.
 export const TIMEOUT_MS = 10 * 60000
 export const LOCAL_ENDPOINT_TIMEOUT_MS = 25 * 60000
+export const VOICE_TIMEOUT_MS = 90000
+export const VOICE_MAX_TOKENS = 4096
 export const timeoutFor = provider => (provider === 'compatible' ? LOCAL_ENDPOINT_TIMEOUT_MS : TIMEOUT_MS)
 const PENDING_DAYS = 14
 const HANDLE_LENGTH = 16
 
 let job = null
+let jobAbort = null
+let forgetSeq = 0
 let lastError = null
 let last = null   // how the most recent job ended — the same shape the server's status() reports
 // Reported to the screens through the same status shape the server answers with; a toast is
@@ -98,9 +103,9 @@ async function bumpDaily() {
 /* ---------- the API surface coach-api.js dispatches to ---------- */
 
 export async function localStatus() {
-  const d = await loadCoachDevice()
-  if (d.pending && d.pending.expiresAt && d.pending.expiresAt < Date.now()) await saveCoachDevice({ pending: null })
-  return { job, pending: (await loadCoachDevice()).pending || null, cap: await capState(), lastError, last, maxMessageLen: coachLimits(d).maxMessageLen }
+  let d = await loadCoachDevice()
+  if (d.pending && d.pending.expiresAt && d.pending.expiresAt < Date.now()) d = await saveCoachDevice({ pending: null })
+  return { job, pending: d.pending || null, voice: d.voice || null, cap: await capState(), lastError, last, maxMessageLen: coachLimits(d).maxMessageLen }
 }
 
 export const localReview = async (S, note, vitals) => {
@@ -127,6 +132,8 @@ export const localAdapt = async (S, { today, entry, reason, text, activeId } = {
     note: text ? String(text).slice(0, coachLimits(d).maxMessageLen) : null,
   })
 }
+export const localVoice = (S, { routineId = null, voiceStyle = null, silent = false } = {}) =>
+  start(S, 'voice', { routineId, voiceStyle, scheduled: !!silent })
 
 /* Automatic reviews. On a server the cadence tick runs them (api/coach/cadence.js); a phone with
    its own key has no server, and for a long time nothing ran them at all: the setting saved, the
@@ -165,7 +172,17 @@ export async function localResolve(body) {
   await saveCoachDevice({ pending: d.pending?.kind === 'ask' || d.pending?.kind === 'adapt' ? waitingProposal(d.pending.prev) : null })
   return { ok: true }
 }
-export async function localForget() { job = null; lastError = null; await saveCoachDevice({ pending: null, daily: null, reviewedAt: null }); return { ok: true } }
+export async function localForget() {
+  jobAbort?.abort()
+  jobAbort = null
+  forgetSeq++
+  job = null
+  lastError = null
+  last = null
+  foregroundWaiters.splice(0).forEach(f => f())
+  await saveCoachDevice({ pending: null, voice: null, daily: null, reviewedAt: null })
+  return { ok: true }
+}
 
 export async function localDisclosure() {
   const d = await loadCoachDevice()
@@ -215,98 +232,168 @@ const DROPPED = new Set(['cutoff', 'unreachable'])
 
 /* ---------- running a job ---------- */
 
+export function localCancel(id) {
+  if (!job || (id && job.id !== id)) return { ok: false }
+  const cur = job
+  job = null
+  jobAbort?.abort()
+  jobAbort = null
+  if (cur.kind !== 'voice') {
+    last = { id: cur.id, kind: cur.kind, outcome: 'cancelled', errorClass: null, at: Date.now() }
+  }
+  return { ok: true }
+}
+
 async function start(S, kind, opts) {
   if (job) throw Object.assign(new Error(t('The Coach is already thinking about your training.')), { status: 409, code: 'busy' })
   if (!S?.coach?.consent?.agreedAt) throw Object.assign(new Error(t('The Coach needs your go-ahead first.')), { status: 403, code: 'consent' })
-  const d = await loadCoachDevice()
-  const adapter = ADAPTERS[d.provider]
-  if (d.mode !== 'byok' || !adapter) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
-  const cap = await capState()
-  // 0 is the documented "no limit" (the dial's own floor), same as the instance cap.
-  if (cap.limit > 0 && cap.used >= cap.limit) throw Object.assign(new Error(t('The Coach is taking a breather. You’ve used today’s {0} runs on this phone.', cap.limit)), { status: 429, code: 'cap' })
+  const seq = forgetSeq
+  // Claim the slot before the first await, so a second request during startup sees it busy.
+  const ctl = new AbortController()
+  const myJob = { id: 'local-' + Date.now().toString(36), kind, state: 'running', startedAt: Date.now(), ...(opts.scheduled ? { trigger: 'scheduled' } : {}) }
+  job = myJob
+  jobAbort = ctl
+  const release = () => { if (job === myJob) job = null; if (jobAbort === ctl) jobAbort = null }
+  let d, adapter
+  try {
+    d = await loadCoachDevice()
+    adapter = ADAPTERS[d.provider]
+    if (d.mode !== 'byok' || !adapter) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
+    const cap = await capState()
+    // 0 is the documented "no limit" (the dial's own floor), same as the instance cap.
+    if (cap.limit > 0 && cap.used >= cap.limit) throw Object.assign(new Error(t('The Coach is taking a breather. You’ve used today’s {0} runs on this phone.', cap.limit)), { status: 429, code: 'cap' })
 
-  await bumpDaily()
+    await bumpDaily()
+    if (seq !== forgetSeq) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
+  } catch (e) {
+    release()
+    throw e
+  }
+  // Cancelled while starting (localCancel): nothing runs.
+  if (ctl.signal.aborted) { release(); return { job: null } }
   watchApp()
   wentBackground = inBackground
-  job = { id: 'local-' + Date.now().toString(36), kind, state: 'running', startedAt: Date.now(), ...(opts.scheduled ? { trigger: 'scheduled' } : {}) }
-  lastError = null
+  // A voice script runs beside the chat: its failure is its own, never the chat's error.
+  if (kind !== 'voice') lastError = null
   // Not awaited: the screens poll, exactly as they do against a server.
-  run(S, kind, opts, d, adapter).catch(e => { lastError = { errorClass: 'internal', detail: String(e && e.message || e) } }).finally(() => { job = null })
-  return { job }
+  run(S, kind, opts, d, adapter, myJob, seq, ctl.signal)
+    .catch(e => { if (seq === forgetSeq && !ctl.signal.aborted && kind !== 'voice') lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
+    .finally(release)
+  return { job: myJob }
 }
 
-async function run(S, kind, opts, d, adapter) {
+async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   const key = await getApiKey()
+  if (seq !== forgetSeq) return
   // Web research on a chat question, with a provider that can search and the person's switch on.
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
   const payload = payloadLib.build(S, {
     handle: await handle(), kind, intake: opts.intake, note: opts.note, refine: opts.refine, previous: opts.previous, workoutId: opts.workoutId, today: opts.today, focus: opts.focus,
+    routineId: opts.routineId, voiceStyle: opts.voiceStyle,
     vitals: opts.vitals || null, web: useWeb, routines: opts.routines || null,
     lang: getLang()   // what the app shows, which a profile that never picked a language does not store (#303)
   })
+  if (seq !== forgetSeq) return
+  if (kind === 'voice' && !payload.routine) {
+    await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: 'unusable', at: Date.now() } })
+    return
+  }
+  const startVoiceRoutine = kind === 'voice' ? ((S.routines || []).find(r => r && r.id === payload.routine?.id) || null) : null
+  const startVoiceHash = startVoiceRoutine ? routineVoiceHash(startVoiceRoutine, payload.voiceStyle, payload.lang) : null
   const model = d.model || HTTP_PROVIDERS[d.provider].defaultModel
   // What this endpoint and model needed last time (#804), so a gateway that only takes a
   // simpler request is asked that way first instead of paying for the same 400s every launch.
   const base = baseUrlFor(d.provider, cfgOf(d))
   if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  const limits = coachLimits(d)
+  const timeoutMs = kind === 'voice' ? Math.min(timeoutFor(d.provider), VOICE_TIMEOUT_MS) : timeoutFor(d.provider)
+  const maxTokens = kind === 'voice' ? Math.min(limits.maxOutputTokens, VOICE_MAX_TOKENS) : limits.maxOutputTokens
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
-    model, timeoutMs: timeoutFor(d.provider),
-    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+    model, timeoutMs,
+    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()
+  if (seq !== forgetSeq) return
   // Cut off because the app was in the background (#1290): once more, when it is back.
-  if (!attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
+  if (!signal.aborted && !attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
     await backInForeground()
+    if (seq !== forgetSeq || signal.aborted) return
     wentBackground = false
-    if (job) job.resumed = true
+    myJob.resumed = true
     if (notify && !opts.scheduled) notify({ kind: 'resumed' })
     attempt = await ask()
+    if (seq !== forgetSeq) return
   }
   // The saved model was refused and another one answered (#758): keep that one, so the next
   // launch does not pay for the same 404 again. The setup screen shows the new name.
   const swapped = model && modelSubstitute(d.provider, cfgOf(d), model)
-  if (swapped && swapped !== d.model) await saveCoachDevice({ model: swapped })
+  if (swapped && swapped !== d.model) {
+    await saveCoachDevice({ model: swapped })
+    if (seq !== forgetSeq) return
+  }
   // …and the request shape that endpoint took, the same way. Only a job that got an answer
   // teaches anything: compatProfile is cleared when every fallback was refused.
   const used = swapped || model
   const steps = compatProfile(d.provider, cfgOf(d), used)
   const had = d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === used ? d.compat.steps : null
-  if (JSON.stringify(steps || null) !== JSON.stringify(had || null)) await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })
+  if (JSON.stringify(steps || null) !== JSON.stringify(had || null)) {
+    await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })
+    if (seq !== forgetSeq) return
+  }
+  // Cancelled (localCancel): nothing of this job is kept but a voice run's failure.
+  if (signal.aborted) {
+    if (kind === 'voice') await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: 'aborted', at: Date.now() } })
+    return
+  }
   if (!attempt.ok) {
     // There is no admin card on a phone, so the reason has to reach the person holding it:
     // the provider's own words for a refusal, the validator's for an answer that did not fit.
     const detail = attempt.detail || (Array.isArray(attempt.errors) && attempt.errors.length
       ? attempt.errors.slice(0, 3).map(String).join(' · ').slice(0, 300)
       : null)
+    if (kind === 'voice') {
+      await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: attempt.errorClass, ...(detail ? { detail } : {}), at: Date.now() } })
+      return
+    }
     lastError = { errorClass: attempt.errorClass, detail }
-    last = { id: job.id, kind, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() }
+    last = { id: myJob.id, kind, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() }
     // A failure no retry fixes settles the round, as on the server (core/due.js); a passing one
     // waits a quarter of an hour before the schedule tries again, instead of every minute.
     if (kind === 'review' && FINAL_FAILURES.has(attempt.errorClass)) await markReviewed()
     else if (kind === 'review' && opts.scheduled) scheduledFailAt = Date.now()
+    if (seq !== forgetSeq) return
     if (notify) notify({ kind: 'failed', errorClass: attempt.errorClass, detail, scheduled: !!opts.scheduled })
     return
   }
   if (attempt.nochange) {
-    last = { id: job.id, kind, outcome: 'nochange', errorClass: null, at: Date.now(), reading: attempt.reading }
+    last = { id: myJob.id, kind, outcome: 'nochange', errorClass: null, at: Date.now(), reading: attempt.reading }
     if (kind === 'review') await markReviewed()
+    if (seq !== forgetSeq) return
     if (notify) notify({ kind: 'nochange', reading: attempt.reading, scheduled: !!opts.scheduled })
     return
   }
+  if (kind === 'voice') {
+    await saveCoachDevice({ voice: { id: myJob.id, outcome: 'ready', createdAt: Date.now(), ...(startVoiceHash ? { routineHash: startVoiceHash } : {}), ...attempt.result } })
+    return
+  }
+  if (seq !== forgetSeq) return // Forget came while the answer was on its way
   // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
   const as = attempt.kind || kind
+  const prev = as === 'ask' || as === 'adapt' ? waitingProposal((await loadCoachDevice()).pending) : undefined
+  if (seq !== forgetSeq) return
   const pending = {
-    id: job.id, kind: as, createdAt: Date.now(), expiresAt: Date.now() + PENDING_DAYS * 86400000,
+    id: myJob.id, kind: as, createdAt: Date.now(), expiresAt: Date.now() + PENDING_DAYS * 86400000,
     planHash: planHash(S), iteration: opts.iteration || 1,
     ...(kind === 'debrief' ? { workout: workoutMetaOf(S, opts.workoutId) } : {}),
-    ...(as === 'ask' || as === 'adapt' ? { prev: waitingProposal((await loadCoachDevice()).pending) } : {}),
+    ...(prev !== undefined ? { prev } : {}),
     ...(as !== kind ? { from: kind } : {}),
     ...(kind === 'adapt' ? { activeId: opts.activeId || null, focus: payload.focus } : {}),
     ...attempt.result
   }
   await saveCoachDevice({ pending, ...(kind === 'review' ? { reviewedAt: Date.now() } : {}) })
-  last = { id: job.id, kind, outcome: 'ready', errorClass: null, at: Date.now() }
+  if (seq !== forgetSeq) return
+  last = { id: myJob.id, kind, outcome: 'ready', errorClass: null, at: Date.now() }
   if (notify) notify({ kind: 'ready', pending, scheduled: !!opts.scheduled })
 }
 // Any review the model read counts as the latest one, asked for or scheduled, as on the server.
@@ -322,4 +409,9 @@ function workoutMetaOf(S, workoutId) {
 }
 
 // Test seam.
-export function _resetLocal() { job = null; lastError = null; last = null; inBackground = false; wentBackground = false; foregroundWaiters.length = 0 }
+export function _resetLocal() {
+  jobAbort?.abort()
+  jobAbort = null
+  forgetSeq++
+  job = null; lastError = null; last = null; inBackground = false; wentBackground = false; foregroundWaiters.length = 0
+}

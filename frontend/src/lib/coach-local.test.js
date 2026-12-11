@@ -3,7 +3,7 @@
 // the apply engine accepts. Also the three things this mode has to get right on its own: the
 // daily cap, the key never touching S, and a proposal surviving in the device file.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 // The device file and the secret store are in-memory here; nativeFetch is the script.
 const device = { data: null }
@@ -18,7 +18,8 @@ const wire = { calls: [], answer: null }
 vi.mock('./capacitor-fetch.js', () => ({
   nativeFetch: async (url, init) => {
     wire.calls.push({ url, init, body: init.body ? JSON.parse(init.body) : null })
-    const a = typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer
+    wire.reached?.()
+    const a = await (typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer)
     return { ok: a.status < 300, status: a.status, text: async () => JSON.stringify(a.body), json: async () => a.body }
   }
 }))
@@ -26,7 +27,7 @@ vi.mock('./capacitor-fetch.js', () => ({
 const local = await import('./coach-local.js')
 const { _resetCoachDevice, loadCoachDevice, saveCoachDevice, COACH_LIMITS } = await import('./coach-device.js')
 const { applyChangeSet, markStale, planHash } = await import('./coach.js')
-const { todayISO } = await import('./format.js')
+const { todayISO } = await import('./format.ts')
 const { EXERCISES } = await import('../../../api/coach/core/library-data.js')
 
 const EX = EXERCISES[0].id, EX2 = EXERCISES[1].id
@@ -381,5 +382,157 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()
+  })
+})
+
+describe('forgetting the phone Coach mid-job', () => {
+  beforeEach(async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+  })
+
+  it('aborts an active request and discards a late answer without errors or state writes', async () => {
+    let release
+    wire.answer = () => new Promise(r => { release = r })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    const sig = wire.calls[0].init.signal
+    expect(sig.aborted).toBe(false)
+    expect((await local.localStatus()).job).toBeTruthy()
+
+    await local.localForget()
+    expect(sig.aborted).toBe(true)
+    expect((await local.localStatus()).job).toBeNull()
+
+    release(chat(JSON.stringify(review)))
+    await new Promise(r => setTimeout(r, 20))
+    const s = await local.localStatus()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending).toBeNull()
+    expect(s.last).toBeNull()
+    expect((await loadCoachDevice()).reviewedAt).toBeNull()
+  })
+
+  it('keeps a new job intact when a forgotten earlier job settles later', async () => {
+    const releases = []
+    wire.answer = () => new Promise(r => { releases.push(r) })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+
+    await local.localForget()
+    await new Promise(r => setTimeout(r, 2))
+    const second = await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    expect(releases).toHaveLength(2)
+
+    // First job resolves late: must not overwrite pending or clear the second job's handle.
+    releases[0](chat(JSON.stringify({ ...review, summary: 'Stale answer.' })))
+    await new Promise(r => setTimeout(r, 20))
+    const mid = await local.localStatus()
+    expect(mid.job?.id).toBe(second.job.id)
+    expect(mid.pending).toBeNull()
+    expect(mid.lastError).toBeNull()
+
+    releases[1](chat(JSON.stringify({ ...review, summary: 'Fresh answer.' })))
+    const s = await settle()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending?.id).toBe(second.job.id)
+    expect(s.pending?.summary).toBe('Fresh answer.')
+    expect(s.last?.id).toBe(second.job.id)
+  })
+})
+
+describe('Voice script jobs and cancellation on the phone', () => {
+  beforeEach(async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+  })
+
+  it('caps voice tokens at VOICE_MAX_TOKENS, saves failure detail, and keeps Coach chat lastError intact', async () => {
+    wire.answer = { status: 400, body: { error: { message: 'chat bad request' } } }
+    await local.localReview(state())
+    const chatFail = await settle()
+    expect(chatFail.lastError).toMatchObject({ errorClass: 'provider', detail: expect.stringMatching(/chat bad request/) })
+
+    wire.calls = []
+    wire.answer = { status: 402, body: { error: { message: 'insufficient_quota on voice' } } }
+    await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    const voiceFail = await settle()
+    expect(local.VOICE_MAX_TOKENS).toBe(4096)
+    expect(wire.calls[0].body.max_completion_tokens ?? wire.calls[0].body.max_tokens).toBeLessThanOrEqual(local.VOICE_MAX_TOKENS)
+    expect(voiceFail.voice).toMatchObject({ outcome: 'failed', errorClass: 'quota', detail: expect.stringMatching(/insufficient_quota on voice/) })
+    expect(voiceFail.lastError).toEqual(chatFail.lastError)
+  })
+
+  it('attaches routineHash on completed localVoice results', async () => {
+    const { routineVoiceHash } = await import('./voice-coach-script.js')
+    const S = state()
+    wire.answer = chat(JSON.stringify({
+      coach_contract: 1,
+      opener: ['{routine}. Steady focus today.'],
+      exercises: [
+        { id: EX, cue: 'Brace and press.', hit: ['{reps}. Steady pace. {left}'] },
+        { id: EX2, cue: 'Pull through the elbows.', hit: ['{reps}. Controlled tempo. {left}'] }
+      ],
+      record: ['New best on {exercise}.'],
+      closer: ['Solid work today.']
+    }))
+    await local.localVoice(S, { routineId: 'r1', voiceStyle: 'calm' })
+    const s = await settle()
+    expect(s.voice).toMatchObject({
+      outcome: 'ready',
+      routineId: 'r1',
+      voiceStyle: 'calm',
+      lang: 'en',
+      routineHash: routineVoiceHash(S.routines[0], 'calm', 'en')
+    })
+  })
+
+  it('a voice result that arrives after Forget is not written back', async () => {
+    let release
+    const reached = new Promise(r => { wire.reached = r })
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify({ coach_contract: 1, opener: ['Go.'], exercises: [], record: ['Best.'], closer: ['Done.'] }))) })
+    await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    await reached // the request is on the wire, so Forget really comes before its answer
+    await local.localForget()
+    release()
+    await new Promise(r => setTimeout(r, 20))
+    wire.reached = null
+    expect((await local.localStatus()).voice).toBeNull()
+  })
+
+  it('a Forget during startup stops the run before it starts', async () => {
+    const started = local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    await local.localForget() // runs while start() is still awaiting the daily count
+    await expect(started).rejects.toMatchObject({ status: 503 })
+    expect(wire.calls).toHaveLength(0)
+    expect((await local.localStatus()).voice).toBeNull()
+  })
+
+  it('a second request during startup sees the slot taken, and a failed startup frees it', async () => {
+    const first = local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' }) // still awaiting the device file
+    await expect(local.localReview(state())).rejects.toMatchObject({ code: 'busy' })
+    await first
+    local.localCancel()
+    device.data = { mode: 'off' }; _resetCoachDevice()
+    await expect(local.localReview(state())).rejects.toMatchObject({ code: 'off' })
+    expect((await local.localStatus()).job).toBeNull()
+  })
+
+  it('localCancel clears the active job without recording a chat error', async () => {
+    let release
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })
+    const { job } = await local.localReview(state())
+    expect((await local.localStatus()).job?.id).toBe(job.id)
+    expect(local.localCancel(job.id)).toEqual({ ok: true })
+    const after = await local.localStatus()
+    expect(after.job).toBeNull()
+    expect(after.lastError).toBeNull()
+    expect(after.last).toMatchObject({ id: job.id, outcome: 'cancelled' })
+    release?.()
   })
 })

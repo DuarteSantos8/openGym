@@ -12,15 +12,16 @@ import {
 import { MOBILE } from '../lib/mobile.js'
 import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
-import { bestWeightForEntry, defaultConfig } from '../lib/history.js'
+import { bestWeightForEntry, defaultConfig } from '../lib/history.ts'
 import { buildSessionEntry } from '../lib/session-start.js'
+import { deviceZone } from '../lib/finish-workout.ts'
 import { joinSessionNoProg } from '../lib/session-noprog.js'
 import { closeThenNav } from '../lib/nav.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { FESTIVE_FLAME } from '../lib/streak-icons.js'
 import { grantPrize } from '../lib/prizes.js'
-import { EXIDX } from '../lib/exercises.js'
-import { exerciseNameText, fmtDur, fmtNum, fmtVol, todayISO, uid } from '../lib/format.js'
+import { EXIDX } from '../lib/exercises.ts'
+import { exerciseNameText, fmtDur, fmtNum, fmtVol, todayISO, uid } from '../lib/format.ts'
 import { shownWeight, exUnitOf } from '../lib/ex-unit.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import Icon from '../components/Icon.jsx'
@@ -542,7 +543,7 @@ const HangingBauble = ({ len = 20, gold = false, className = '' }) => (
 )
 
 /* The rest bar: a gold star riding the end of its progress (RestTimer sets --rest-p, 0 to 1),
-   and, with motion, two flakes drifting along its top edge. Under the clock and the buttons. */
+   and, with motion, two flakes drifting along its top edge, under the clock and the buttons. */
 function RestFlakes() {
   return <>
     <span className="xm-reststar" aria-hidden="true"><span className="xm-reststar-i"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m6 .6 1.5 3.2 3.4.4-2.5 2.4.6 3.4L6 8.4 3 10l.6-3.4L1.1 4.2l3.4-.4Z" /></svg></span></span>
@@ -841,7 +842,7 @@ function BigDoor({ day, kind, onOpen, onDone }) {
       <button type="button" ref={flap} className={"xm-bigflap" + (hint ? " xm-nudge" : "")} data-bigdoor={day}
         aria-label={t('Open door {0}', day)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
-        onClick={e => { if (e.detail === 0) openNow() }}>
+        onClick={e => { if (e.detail === 0 || reducedMotion()) openNow() }}>
         <span className="xm-bigribbon" aria-hidden="true" />
         <span className="xm-bignum" aria-hidden="true">{day}</span>
         <span className="xm-bigknob" aria-hidden="true" />
@@ -930,7 +931,7 @@ function startOrAdd(update, name, cfgs, close) {
       added = true
       s.active.entries.push(...entries.map(e => joinSessionNoProg(s.active, e)))
     } else {
-      s.active = { id: uid(), d: todayISO(), start: Date.now(), routineIds: [], name, bw: null, cur: 0, entries, workoutView: s.workoutView || 'cards' }
+      s.active = { id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [], name, bw: null, cur: 0, entries, workoutView: s.workoutView || 'cards' }
     }
   })
   if (added) { useUI.getState().toast(t('Added to this workout. Finish strong!')); return }

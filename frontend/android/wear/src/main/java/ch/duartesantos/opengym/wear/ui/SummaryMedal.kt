@@ -320,7 +320,7 @@ fun SummaryScreen(sum: WorkoutSummary) {
             // Scrolled: nothing runs under the clock, then a soft edge.
             Box(Modifier.fillMaxWidth().height(42.dp).graphicsLayer { alpha = clamp(frame.scroll / 8).toFloat() }
                 .background(Brush.verticalGradient(0.67f to Color.Black, 1f to Color.Transparent)))
-            if (!ambient) StopMarks({ frame }) { c.value.toDouble() }
+            if (!ambient) StopMarks({ frame }, { c.value.toDouble() }, lay.cMax)
         }
     }
 }
@@ -387,15 +387,38 @@ private fun ShockAndSparks(lay: Lay, metal: Metal, frame: () -> Frame) {
     }
 }
 
-/** Which stop the crown is at: the front, the back, the end. */
+/**
+ * The scroll indicator at the right edge, as Wear OS lists have it (Google Play's Wear review,
+ * 2026-12-05, missed the three dots this was before): a track along the bezel and a thumb that walks
+ * from the front (top) to the end (bottom) as the crown turns. An arc on a round watch, a bar on a square one.
+ */
 @Composable
-private fun StopMarks(frame: () -> Frame, c: () -> Double) {
-    val on by remember { derivedStateOf { Medal.mark(c()) } }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = frame().marks.toFloat() }, contentAlignment = Alignment.CenterEnd) {
-        Column(Modifier.padding(end = 6.dp).clearAndSetSemantics {}, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            for (i in 0..2) Box(Modifier.width(4.dp).height(if (i == on) 10.dp else 4.dp).clip(RoundedCornerShape(2.dp))
-                .background(Color.White.copy(alpha = if (i == on) 1f else 0.3f)))
+private fun StopMarks(frame: () -> Frame, c: () -> Double, cMax: Float) {
+    val round = LocalRound.current
+    Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer { alpha = frame().marks.toFloat() }) {
+        val stroke = 4.dp.toPx()
+        val track = Color.White.copy(alpha = 0.3f)
+        val thumbColor = Color.White
+        val span = if (cMax > 0f) cMax else 1f
+        // The thumb is a third of the track at 2 stops and shrinks for a long summary, never below a fifth.
+        val part = (1f / (span + 1f)).coerceIn(0.2f, 0.34f)
+        val at = (c().toFloat() / span).coerceIn(0f, 1f)
+        if (round) {
+            val inset = 2.dp.toPx() + stroke / 2
+            val arc = Size(size.width - 2 * inset, size.height - 2 * inset)
+            val tl = Offset(inset, inset)
+            val sweep = 46f
+            val start = -sweep / 2
+            drawArc(track, start, sweep, false, tl, arc, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            drawArc(thumbColor, start + (sweep - sweep * part) * at, sweep * part, false, tl, arc,
+                style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        } else {
+            val x = size.width - 3.dp.toPx() - stroke / 2
+            val len = size.height * 0.36f
+            val top = (size.height - len) / 2
+            drawLine(track, Offset(x, top), Offset(x, top + len), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+            val t0 = top + (len - len * part) * at
+            drawLine(thumbColor, Offset(x, t0), Offset(x, t0 + len * part), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
         }
     }
 }

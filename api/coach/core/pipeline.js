@@ -15,7 +15,7 @@ import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
-import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
+import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt, validateVoice } from './validate.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
 
 /**
@@ -92,6 +92,8 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
       ? validateAsk(parsed.value, payload, { customIds, customNames, equipment, offered, noDumbbells, machines })
       : kind === 'adapt'
       ? validateAdapt(parsed.value, payload.today, { customIds, customNames, equipment, offered, noDumbbells, machines })
+      : kind === 'voice'
+      ? validateVoice(parsed.value, payload)
       : validatePlan(answer, {
       customIds, customNames, equipment, offered, noDumbbells, machines,
       workingWeights: payload.history?.workingWeights,

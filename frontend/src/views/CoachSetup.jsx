@@ -64,7 +64,9 @@ export default function CoachSetup() {
 
   const [choice, setChoice] = useState(null)              // 'server' | 'byok' | null
   const [provider, setProvider] = useState(coachLocal?.provider || 'anthropic')
-  const [baseUrl, setBaseUrl] = useState(coachLocal?.baseUrl || '')
+  const [bases, setBases] = useState(() => coachLocal?.provider ? { [coachLocal.provider]: coachLocal.baseUrl } : {})
+  const baseUrl = bases[provider] || ''
+  const setBaseUrl = value => setBases(previous => ({ ...previous, [provider]: value }))
   const [model, setModel] = useState(coachLocal?.model || '')
   const [key, setKey] = useState('')
   const [hasKey, setHasKey] = useState(false)
@@ -111,7 +113,7 @@ export default function CoachSetup() {
   // `typed`: a key just pasted, tested before React has the state for it (the Gemini flow).
   const prepare = async (typed) => {
     const fresh = typeof typed === 'string' ? typed : key
-    const v = validateBaseUrl(meta.baseUrl ? baseUrl : '')
+    const v = validateBaseUrl(meta.baseUrl || meta.regionalBases ? baseUrl : '')
     if (!v.ok) return toast(v.error)
     // An empty field passes the validator on purpose: for a provider with a fixed endpoint,
     // empty means the default. This one has no default, so empty is nowhere to call.
@@ -139,7 +141,7 @@ export default function CoachSetup() {
     // The same check "List models" makes. The endpoint field stays editable after a successful
     // listing, and taking `.value` off an unchecked result turned a typo into `baseUrl: null` —
     // saved, "The Coach is on", and the phone pointed at nothing.
-    const v = validateBaseUrl(meta.baseUrl ? baseUrl : '')
+    const v = validateBaseUrl(meta.baseUrl || meta.regionalBases ? baseUrl : '')
     if (!v.ok) return toast(v.error)
     if (meta.baseUrl && !meta.defaultBase && !v.value) return toast(t('Enter the endpoint URL'))
     const chosen = model || meta.defaultModel
@@ -151,7 +153,7 @@ export default function CoachSetup() {
       // The mode first, the key second: the settings file is the cheap, reliable write, the
       // key goes through the platform's secure store, which is the step that can misbehave.
       // Either way the user hears what happened instead of watching a greyed-out button (#42).
-      await setCoachLocal({ mode: 'byok', provider, model: chosen, baseUrl: meta.baseUrl ? v.value : null })
+      await setCoachLocal({ mode: 'byok', provider, model: chosen, baseUrl: v.value })
       if (key.trim()) { await setApiKey(key.trim()); setHasKey(true); setKey('') }
       toast(t('The Coach is on'))
       nav('/coach')
@@ -165,7 +167,8 @@ export default function CoachSetup() {
     const before = key
     setKey(v)
     const other = providerOfKey(v)
-    if (other && other !== provider && HTTP_PROVIDERS[other]) {
+    // A regional preset is an explicit destination. A key prefix alone cannot override it.
+    if (!meta.regionalBases && other && other !== provider && HTTP_PROVIDERS[other]) {
       setProvider(other)
       setCard(cardFor(other))
       toast(t('That looks like a {0} key, so I switched to {0}.', HTTP_PROVIDERS[other].label))
@@ -250,7 +253,7 @@ export default function CoachSetup() {
         accessory="chevron" onClick={() => nav('/assistants')} />
     </Section>
 
-    <Section title={t('How should the Coach run?')} footer={current}>
+    <Section title={t('How should the Coach run?')} footer={<>{current} {t('Turning on the Coach also unlocks custom spoken lines in Voice settings.')}</>}>
       <Row icon="rocket" iconTint="var(--indigo)" title={t('Use my self-hosted openGym')}
         subtitle={user ? (serverHasCoach ? t('Your server runs the Coach with whatever provider its admin set up. Nothing new leaves this phone beyond what already syncs.') : config == null ? t('Loading…') : t('Your server has no Coach enabled. Ask its admin, or bring your own key below.')) : t('Connect to my server')}
         accessory="chevron" onClick={() => { if (!user || serverHasCoach) useServer(); else setChoice('server') }} />
@@ -282,6 +285,15 @@ export default function CoachSetup() {
         <Row icon="magnifier" iconTint="var(--teal)" title={t('Find it for me')} accessory="chevron" onClick={busy ? undefined : findLocal} />
         {found && !found.length && <div className="muted small" style={{ padding: '4px 12px 10px' }}>{t('Nothing answered. Type its address below, like http://192.168.1.20:11434.')}</div>}
         {(found || []).map(f => <Row key={f.base} icon="check" iconTint="var(--green)" title={f.kind} subtitle={f.base + ' · ' + tn('{0} model', '{0} models', f.models.length)} accessory="chevron" onClick={() => useFound(f)} />)}
+      </Section>}
+
+      {meta.regionalBases && <Section title={t('Endpoint')}>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 7, padding: '8px 12px' }}>
+          {[meta.defaultBase, ...meta.regionalBases].map(url => <button key={url} type="button" className={'chip' + (url === (baseUrl || meta.defaultBase) ? ' on' : '')}
+            aria-pressed={url === (baseUrl || meta.defaultBase)} disabled={busy} onClick={() => {
+              setBaseUrl(url === meta.defaultBase ? '' : url); setModels(null); setPrices(null); setStep(-1)
+            }}>{hostOf(url)}</button>)}
+        </div>
       </Section>}
 
       {meta.baseUrl && <Section title={t('Endpoint')}
