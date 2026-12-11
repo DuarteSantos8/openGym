@@ -26,11 +26,11 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
 
-export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
+export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'percentage', 'time']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR = {
-  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
+  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'percentage'],
   time: ['off', 'time'],
   cardio: ['off']
 }
@@ -45,6 +45,7 @@ export const POLICY_NAME = {
   undulating: 'Undulating days',
   density: 'Shorter rests',
   ladder: 'Skill ladder',
+  percentage: 'Percentage-based',
   time: 'Add time'
 }
 export const POLICY_DESC = {
@@ -57,6 +58,7 @@ export const POLICY_DESC = {
   undulating: 'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
+  percentage: 'Targets are calculated from a percentage of your Training Max or 1RM across multi-week waves.',
   time: 'Hold every set for the full duration and the target goes up.'
 }
 
@@ -562,7 +564,7 @@ export function nextPrescription(S, cfg, routine) {
   const inc = mode === 'time'
     ? (cfg.inc > 0 ? cfg.inc : DEFAULT_SEC_INCREMENT)
     : weightIncrement(cfg, unit)
-  if (policy === 'off') return { policy, kind: 'off' }
+  if (policy === 'off' || policy === 'percentage') return { policy, kind: 'off' }
   // An assistance machine progresses downwards: the stack carries part of your weight, so the
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
   // the direction changes — the step, the grid and the stall counting are the same.
