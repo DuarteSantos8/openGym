@@ -92,7 +92,7 @@ const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.query
 describe('Settings → Timer alerts → Voice', () => {
   it('shows the hero, the six styles, the moments, then speed and pitch', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(['Edit these lines', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
+    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'After every set', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
     expect(heroName()).toBe('Automatic')
     expect(host.querySelectorAll('[role="radio"]')).toHaveLength(6)
     expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
@@ -179,6 +179,14 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(radio('Hype man').getAttribute('aria-checked')).toBe('true')
     expect(radio('Hype man').querySelector('.vs-ok')).not.toBeNull()
     expect(radio('Hype man').dataset.find).toBe('Hype man')
+  })
+  it('"How much it says": three levels, once per rest by default, a tap sets the level', async () => {
+    await render(<VoiceSettings />)
+    expect(titles()).toEqual(expect.arrayContaining(['Records and the end', 'Once per rest', 'After every set']))
+    expect(rowTitled('Once per rest').querySelector('.lrow-k')).not.toBeNull()
+    expect(rowTitled('After every set').querySelector('.lrow-k')).toBeNull()
+    await act(async () => { rowTitled('After every set').click() })
+    expect(mocks.S.cueLevel).toBe('every')
   })
   it('the style check pops only on a tap', async () => {
     await render(<VoiceSettings />)
