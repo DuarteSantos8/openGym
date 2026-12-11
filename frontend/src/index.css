@@ -1152,6 +1152,9 @@ body.chips-dragging *{cursor:inherit}
   background:var(--surface);border-radius:var(--r);padding:13px 15px;
   line-height:1.45;white-space:pre-wrap;font-size:var(--fs-subhead);margin-bottom:10px;color:var(--label-2);
 }
+.note-b{font-weight:600;color:var(--label)}
+.note-ul{margin:2px 0;padding-inline-start:1.25em;list-style:disc}
+.note-ul li::marker{color:var(--label-3)}
 
 /* --- search field --- */
 .searchf{position:relative;display:flex;align-items:center}
