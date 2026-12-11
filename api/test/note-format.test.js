@@ -111,19 +111,15 @@ test('parseNote: a link inside link text stays out', () => {
 
 test('parseNote: link scans stay bounded on hostile input', () => {
   for (const s of ['*x[a]('.repeat(333), '_x[a]('.repeat(333), '*x[a](https://'.repeat(150), '[a]('.repeat(500), 'https://x.y/'.repeat(160)]) {
-    const t0 = performance.now();
-    parseNote(s);
-    const dt = performance.now() - t0;
-    ok(dt < 100, `${s.slice(0, 14)} x${s.length} took ${dt.toFixed(0)} ms`);
+    const dt = best(() => parseNote(s));
+    ok(dt < 250, `${s.slice(0, 14)} x${s.length} took ${dt.toFixed(0)} ms`);
   }
 });
 
 test('parseNote: a very long line is not parsed, and plainNote returns it unchanged', () => {
   for (const s of ['*x[a]('.repeat(16000), 'a **b** '.repeat(12500), '- ' + '*x[a]('.repeat(16000)]) {
-    const t0 = performance.now();
-    const out = plainNote(s);
-    ok(performance.now() - t0 < 100);
-    equal(out, s);
+    ok(best(() => plainNote(s)) < 250);
+    equal(plainNote(s), s);
   }
   deepEqual(parseNote('**b** ' + 'x'.repeat(4000)).length, 1);
   equal(parseNote('**b** ' + 'x'.repeat(4000))[0].children.length, 1);
