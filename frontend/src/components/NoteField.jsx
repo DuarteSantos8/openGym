@@ -15,13 +15,11 @@ const readPhone = () => typeof window.matchMedia === 'function' && window.matchM
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
 const mod = () => (isApple() ? '\u2318' : 'Ctrl+')
 const shiftMod = () => (isApple() ? '\u21E7\u2318' : 'Ctrl+Shift+')
-const onlyMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => k.startsWith('margin')))
-const stripMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => !k.startsWith('margin')))
 const NONE = { b: false, i: false, s: false }
 // read when used: some suites import this module in a node environment, where HTMLTextAreaElement does not exist
 const setValue = (el, v) => Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, v)
 
-const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, saveLabel, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, style, ...rest }, ref) {
+const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, ...rest }, ref) {
   const ta = useRef(null)
   const bar = useRef(null)
   const field = useRef(null)
@@ -115,14 +113,17 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     onClick: e => { stop(); if (e.detail === 0) fn() }
   })
   const inField = el => el && (el === ta.current || bar.current?.contains(el))
-  const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { setFocused(false); setLink(false) } }
+  // focus left the box and its bar for good (not mid-press, not into the bar): the caller hears it, Tab-out included
+  const leave = e => { if (!pressing.current && !inField(e.relatedTarget)) { onBlur?.(e); setFocused(false); setLink(false) } }
+  // a press on the foot's empty parts must not pull focus off the box; the link field itself stays tappable
+  const keepFocus = e => { if (e.target !== field.current) e.preventDefault() }
 
   // desktop: the tooltip names the shortcut ("Bold  \u2318B")
   const btn = (label, fn, children, extra, keys) => (
     <button type="button" className="note-btn" aria-label={label} title={!phone && keys ? `${label}  ${keys}` : undefined} {...extra} {...press(fn)}>{children}</button>
   )
   const toolbar = (
-    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave}>
+    <div ref={bar} className={phone ? 'note-foot' : 'note-bar'} data-swap={swapped.current ? '' : undefined} role="toolbar" aria-label={t('Format note')} data-has-save={phone && onSave ? '' : undefined} onBlur={leave} onPointerDown={keepFocus} onMouseDown={keepFocus}>
       {link
         ? <Fragment key="link">
             {btn(t('Cancel link'), closeLink, <Icon name="chevronLeft" />, { 'data-cancel': '' })}
@@ -135,7 +136,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
                 if (e.key === 'Enter') { e.preventDefault(); if (linkOk(url)) addLink() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLink() }
               }}
             />
-            <button type="button" className="btn primary" aria-label={t('Add')} disabled={!linkOk(url)} {...press(() => linkOk(url) && addLink())}>{t('Add')}</button>
+            <button type="button" className="btn primary" disabled={!linkOk(url)} {...press(() => linkOk(url) && addLink())}>{t('Add')}</button>
           </Fragment>
         : <Fragment key="marks">
             {btn(t('Bold'), bold, <b>B</b>, { 'aria-pressed': marks.b }, mod() + 'B')}
@@ -144,25 +145,25 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
             <span className="note-sep" aria-hidden="true" />
             {btn(t('Bulleted list'), list, <Icon name="list" />, undefined, shiftMod() + '8')}
             {btn(t('Insert link'), openLink, <Icon name="link" />, undefined, mod() + 'K')}
-            {phone && onSave && <button type="button" className="btn primary note-save" aria-label={saveLabel ?? t('Save')} {...press(onSave)}><span>{saveLabel ?? t('Save')}</span><Icon name="check" /></button>}
+            {phone && onSave && <button type="button" className="btn primary note-save" aria-label={t('Save')} {...press(onSave)}><span>{t('Save')}</span><Icon name="check" /></button>}
           </Fragment>}
     </div>
   )
 
   const area = (
     <textarea
-      {...rest} style={phone ? style : stripMargin(style)} ref={setRef} className={className} value={value} maxLength={maxLength}
+      {...rest} ref={setRef} className={className} value={value} maxLength={maxLength}
       onChange={e => { onChange?.(e); sync() }}
       onFocus={e => { setFocused(true); setLink(false); swapped.current = false; syncKeyboard(); onFocus?.(e) }}
-      onBlur={e => { if (!pressing.current && !inField(e.relatedTarget)) onBlur?.(e); leave(e) }}
+      onBlur={leave}
       onKeyDown={onShortcut}
       onKeyUp={e => { onKeyUp?.(e); sync() }}
       onSelect={e => { onSelect?.(e); sync() }}
       onClick={e => { onClick?.(e); sync() }}
     />
   )
-  // Desktop: one frame holds box and bar, so the focus ring wraps both. Margins from the caller's style move to the frame.
-  if (!phone) return <div className="note-wrap" style={onlyMargin(style)}>{area}{toolbar}</div>
+  // Desktop: one frame holds box and bar, so the focus ring wraps both.
+  if (!phone) return <div className="note-wrap">{area}{toolbar}</div>
   return <>{area}{focused && toolbar}</>
 })
 

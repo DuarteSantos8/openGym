@@ -20,6 +20,7 @@ const key = (el, k, extra = {}) => {
 }
 const press = btn => fire(btn, 'pointerdown')
 const keyPress = btn => act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+const addBtn = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Add')
 const btn = label => host.querySelector(`[aria-label="${label}"]`)
 const sel = (ta, a, b) => { ta.setSelectionRange(a, b) }
 
@@ -76,11 +77,11 @@ describe('NoteField', () => {
     const field = btn('Link address')
     expect(field).toBeTruthy()
     expect(btn('Bold')).toBeNull()
-    const add = btn('Add')
+    const add = addBtn()
     expect(add.disabled).toBe(true)
     act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'https://x.io'); field.dispatchEvent(new Event('input', { bubbles: true })) })
-    expect(btn('Add').disabled).toBe(false)
-    press(btn('Add'))
+    expect(addBtn().disabled).toBe(false)
+    press(addBtn())
     expect(seen.at(-1)).toBe('see [docs](https://x.io) now')
     expect(document.activeElement).toBe(ta)
     expect(btn('Link address')).toBeNull()
@@ -167,7 +168,7 @@ describe('NoteField', () => {
     expect(btn('Link address')).toBeTruthy()
     act(() => ta.focus())
     expect(btn('Link address')).toBeNull()
-    expect(btn('Add')).toBeNull()
+    expect(addBtn()).toBeUndefined()
     expect(btn('Bold')).toBeTruthy()
   })
 
@@ -226,5 +227,37 @@ describe('NoteField', () => {
     expect(foot.hasAttribute('data-has-save')).toBe(true)
     press(foot.querySelector('.btn.primary'))
     expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('phone: a press on the empty foot is prevented, so focus stays in the box; the link field stays tappable', () => {
+    phone(true)
+    const ta = mount({ initial: 'see docs' })
+    act(() => ta.focus())
+    for (const type of ['pointerdown', 'mousedown']) {
+      const e = new Event(type, { bubbles: true, cancelable: true })
+      act(() => { host.querySelector('.note-foot').dispatchEvent(e) })
+      expect(e.defaultPrevented, type).toBe(true)
+    }
+    expect(host.querySelector('.note-foot')).toBeTruthy()
+    sel(ta, 0, 3)
+    press(btn('Insert link'))
+    const e = new Event('pointerdown', { bubbles: true, cancelable: true })
+    act(() => { btn('Link address').dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(false)
+  })
+
+  it('Tab out of the bar is a leave: the caller onBlur runs once, moving inside never does', () => {
+    phone(true)
+    const onBlur = vi.fn()
+    const ta = mount({ initial: 'hello', onBlur })
+    act(() => ta.focus())
+    const bold = btn('Bold')
+    act(() => { ta.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: bold })) })
+    expect(onBlur).not.toHaveBeenCalled()
+    act(() => { bold.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: btn('Italic') })) })
+    expect(onBlur).not.toHaveBeenCalled()
+    act(() => { btn('Italic').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body })) })
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('.note-foot')).toBeNull()
   })
 })

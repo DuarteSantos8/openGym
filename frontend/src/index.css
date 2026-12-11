@@ -1180,20 +1180,23 @@ body.chips-dragging *{cursor:inherit}
 .note-foot .input[aria-invalid="true"],.note-bar .input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--red)}
 .note-foot .input::placeholder,.note-bar .input::placeholder{color:var(--label-2)}
 :root[data-theme="light"] .note-foot .input::placeholder,:root[data-theme="light"] .note-bar .input::placeholder{color:rgba(60,60,67,.8)}
-[dir="rtl"] .note-foot [data-cancel] .icn,[dir="rtl"] .note-bar [data-cancel] .icn{transform:scaleX(-1)}
-/* the row swapping to the link field and back: 140 ms fade of the new buttons; reduced motion is instant (rules at the end of this file) */
+/* the row swapping to the link field and back: 140 ms fade of the new buttons; reduced motion is instant (the two rules below) */
 .note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:note-swap var(--fast) var(--ease) both}
 @keyframes note-swap{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.note-foot[data-swap]>*,.note-bar[data-swap]>*{animation:none}}
 .reduce-motion .note-foot[data-swap]>*,.reduce-motion .note-bar[data-swap]>*{animation:none}
 
 .note-foot{
-  position:sticky;bottom:0;z-index:3;height:54px;margin-inline:-18px;padding-inline:18px;
+  position:sticky;bottom:0;z-index:3;min-height:54px;margin-inline:-18px;padding-inline:18px;
+  /* the home bar's inset, only when no keyboard covers it (Android back key, a hardware keyboard) */
+  padding-bottom:max(0px,calc(var(--sab,0px) - var(--picker-keyboard-bottom,0px) - var(--native-kb,0px)));
   background:var(--bg-el);border-block-start:.5px solid var(--sep);
 }
 :root[data-theme="light"] .note-foot{background:var(--bg)}
 .note-foot .input{height:44px;padding-block:0;padding-inline:12px}
 .note-foot>.btn{flex:none;width:auto;height:44px;padding:0 14px;white-space:nowrap}
+/* a disabled Add takes the press itself instead of letting it fall through to the foot (its handler ignores a bad link) */
+.note-foot .btn:disabled{pointer-events:auto}
 .note-foot>.input+.btn{margin-inline-start:8px}
 .note-foot>.btn.note-save{margin-inline-start:auto}
 .note-save .icn{display:none}
@@ -1216,7 +1219,7 @@ body.chips-dragging *{cursor:inherit}
 .sheet:has(.note-foot)>.note-foot{order:1}
 
 .note-wrap{position:relative;border-radius:var(--r);background:var(--surface);overflow:hidden}
-/* margin:0 on purpose: a caller's margin class on the textarea would open a gap inside the frame; margins go through `style`, which NoteField moves to the frame. */
+/* margin:0 on purpose: a margin class on the textarea would open a gap inside the frame; space the box with a sibling. */
 .note-wrap>textarea{display:block;margin:0;background:transparent;border-radius:0;box-shadow:none}
 .note-wrap>textarea:focus{box-shadow:none}
 .note-wrap::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--acc);opacity:0;transition:opacity var(--fast)}
