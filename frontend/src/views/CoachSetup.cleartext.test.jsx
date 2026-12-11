@@ -84,14 +84,22 @@ describe('CoachSetup — cleartext http:// refused for non-local hosts', () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.stringMatching(/home network/))
   })
 
-  it('refuses a public http:// host typed after a successful listing, before Save writes it', async () => {
+  it('forgets a successful listing when the host is edited to a public http:// one, so Save cannot write it', async () => {
     await toLocalCompatible()
     typeIn(endpoint(), 'http://192.168.1.20:11434')
     await click(btn('Test & connect')); await settle()
     expect(localModels).toHaveBeenCalledTimes(1)
+    expect(btn('Start using Coach')).toBeTruthy()
 
+    // Editing the endpoint drops the verified model list: Save is gone until it is tested again.
     typeIn(endpoint(), 'http://ai.attacker.example/v1')
-    await click(btn('Start using Coach')); await settle()
+    expect(btn('Start using Coach')).toBeUndefined()
+    expect(mocks.setCoachLocal).not.toHaveBeenCalled()
+
+    // The only way forward is Test & connect, which refuses the host before any request.
+    await click(btn('Test & connect')); await settle()
+    expect(localModels).toHaveBeenCalledTimes(1)
+    expect(btn('Start using Coach')).toBeUndefined()
     expect(mocks.setCoachLocal).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith(expect.stringMatching(/home network/))
   })

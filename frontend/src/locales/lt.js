@@ -6201,7 +6201,7 @@ export default {
   "Connect {0}": "Prijungti {0}",
   "Connected to {0}": "Prisijungta prie {0}",
   "Connected · {0} model ready": "Prisijungta · {0} modelis paruoštas",
-  "Connected · {0} models ready": "Prisijungta · paruošta modelių: {0}",
+  "Connected · {0} models ready": { one: "Prisijungta · paruoštas {0} modelis", few: "Prisijungta · paruošti {0} modeliai", many: "Prisijungta · paruošto {0} modelio", other: "Prisijungta · paruošta {0} modelių" },
   "Connection & key": "Ryšys ir raktas",
   "Connection updated": "Ryšys atnaujintas",
   "Could not match that key. Pick a provider below, then paste it there.": "Nepavyko atpažinti rakto. Pasirinkite tiekėją žemiau ir įklijuokite ten.",

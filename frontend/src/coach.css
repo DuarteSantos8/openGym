@@ -320,7 +320,7 @@
 .csw-prog{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 2px 14px}
 .csw-segs{display:flex;gap:6px;flex:1;max-width:168px}
 .csw-seg{flex:1;height:4px;border-radius:999px;background:var(--surface-3);transition:background-color 220ms var(--ease)}
-.csw-seg.done{background:color-mix(in srgb,var(--acc) 55%,var(--surface-3))}
+.csw-seg.done{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 55%,var(--surface-3))}
 .csw-seg.on{background:var(--acc)}
 .csw-step-lbl{font-size:var(--fs-caption);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--label-3);font-variant-numeric:tabular-nums}
 .csw-lead{margin:0 2px 18px;color:var(--label-2);font-size:var(--fs-body);line-height:1.45;text-wrap:pretty}
@@ -338,6 +338,7 @@
 .csw-path-i{
   width:44px;height:44px;border-radius:12px;flex:none;font-size:20px;
   display:inline-flex;align-items:center;justify-content:center;
+  background:var(--label-4);
   background:color-mix(in srgb,currentColor 14%,transparent)
 }
 .csw-path-b{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
@@ -350,7 +351,7 @@
   display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.2;
   padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--label-2);white-space:nowrap
 }
-.csw-badge.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink,var(--green))}
+.csw-badge.ok{background:var(--label-4);background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink,var(--green))}
 .csw-badge.acc{background:var(--acc-soft);color:var(--acc-ink)}
 
 .csw-paste{
@@ -385,7 +386,7 @@
 .cs-card:active{transform:scale(.97);background:var(--surface-2)}
 .cs-card.on{border-color:var(--acc);background:var(--acc-soft)}
 .cs-card:disabled{opacity:.55}
-.cs-card-i{font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,currentColor 13%,transparent);flex-shrink:0}
+.cs-card-i{font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--label-4);background:color-mix(in srgb,currentColor 13%,transparent);flex-shrink:0}
 .cs-card-t{font-weight:600;font-size:var(--fs-body)}
 .cs-card-s{font-size:var(--fs-footnote);color:var(--label-2);line-height:1.35}
 
@@ -414,11 +415,14 @@
 
 .csw-ready{
   display:flex;align-items:center;gap:12px;margin:14px 0 10px;padding:13px 14px;border-radius:16px;
+  background:var(--surface-3);
   background:color-mix(in srgb,var(--green) 13%,var(--surface));
+  border:1px solid var(--label-3);
   border:1px solid color-mix(in srgb,var(--green) 32%,transparent)
 }
 .csw-ready-i{
   width:32px;height:32px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--label-3);
   background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)
 }
 .csw-ready-b{min-width:0;flex:1}
@@ -462,11 +466,12 @@
 }
 .cs-hub-hero::before{
   content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(240px 140px at 95% 0%,var(--label-3),transparent 72%);
   background:radial-gradient(240px 140px at 95% 0%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 72%)
 }
 .cs-hub-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cs-hub-state{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-footnote);font-weight:600;color:var(--green-ink,var(--green))}
-.cs-hub-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
+.cs-hub-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--label-3);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
 .cs-hub-prov{font-size:var(--fs-caption);font-weight:600;color:var(--label-2);padding:3px 9px;border-radius:999px;background:var(--surface-2)}
 .cs-hub-model{position:relative;margin:10px 0 3px;font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.2;word-break:break-word;color:var(--label)}
 .cs-hub-sub{position:relative;font-size:var(--fs-footnote);color:var(--label-2);margin-bottom:14px}
@@ -477,13 +482,13 @@
 .cs-priv-list{padding:2px 0}
 .cs-priv-item{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-bottom:.5px solid var(--sep)}
 .cs-priv-item:last-child{border-bottom:none}
-.cs-priv-i{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-top:2px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.cs-priv-i{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-top:2px;background:var(--label-4);background:color-mix(in srgb,currentColor 14%,transparent)}
 .cs-priv-b{min-width:0;flex:1}
 .cs-priv-b b{display:block;font-size:var(--fs-subhead);font-weight:600}
 .cs-priv-b .dim{font-size:var(--fs-footnote);line-height:1.38}
 .cs-mlist{display:flex;flex-direction:column}
-.cs-tier{font-size:var(--fs-caption);font-weight:600;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--label) 10%,transparent);color:var(--label-2);margin-inline-end:6px;flex-shrink:0}
-.cs-tier.free{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink,var(--green))}
+.cs-tier{font-size:var(--fs-caption);font-weight:600;padding:2px 7px;border-radius:999px;background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent);color:var(--label-2);margin-inline-end:6px;flex-shrink:0}
+.cs-tier.free{background:var(--label-4);background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink,var(--green))}
 .cs-sheet-actions{padding:8px 16px 12px;display:flex;flex-direction:column;gap:10px}
 
 /* Full-screen AI Glow Celebration & portal transition */
@@ -491,7 +496,9 @@
   position:fixed;left:var(--ox,50%);top:var(--oy,78%);width:120vmax;height:120vmax;
   border-radius:50%;pointer-events:none;z-index:61;opacity:0;
   transform:translate(-50%,-50%) scale(0);
+  border:3px solid var(--acc);
   border:3px solid color-mix(in srgb,var(--acc) 78%,#fff);
+  box-shadow:0 0 36px var(--acc),inset 0 0 28px var(--label-3);
   box-shadow:0 0 36px var(--acc),inset 0 0 28px color-mix(in srgb,var(--acc) 65%,#fff)
 }
 .cs-cel{
@@ -501,23 +508,28 @@
 .cs-cel-rim{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .cs-cel-rim::before{
   content:"";position:absolute;top:50%;left:50%;width:max(220vw,220vh);height:max(220vw,220vh);
+  background:conic-gradient(from 0deg,transparent 0deg,var(--label-3) 32deg,var(--acc) 84deg,var(--acc) 104deg,var(--acc-2,var(--acc)) 142deg,transparent 215deg,var(--label-3) 285deg,transparent 360deg);
   background:conic-gradient(from 0deg,transparent 0deg,color-mix(in srgb,var(--acc) 30%,transparent) 32deg,var(--acc) 84deg,color-mix(in srgb,var(--acc) 72%,#fff) 104deg,var(--acc-2,var(--acc)) 142deg,transparent 215deg,color-mix(in srgb,var(--acc) 26%,transparent) 285deg,transparent 360deg);
   animation:cs-cel-orbit 9s linear infinite
 }
 :root[data-theme="light"] .cs-cel-rim::before{opacity:.68}
 .cs-cel-inner{
   position:absolute;inset:2.5px;border-radius:16px;pointer-events:none;z-index:1;
+  background:radial-gradient(125% 58% at 50% 34%,var(--bg) 0%,var(--bg) 44%,var(--bg) 78%);
   background:radial-gradient(125% 58% at 50% 34%,color-mix(in srgb,var(--acc) 18%,var(--bg)) 0%,color-mix(in srgb,var(--acc) 6%,var(--bg)) 44%,var(--bg) 78%)
 }
 :root[data-theme="light"] .cs-cel-inner{
+  background:radial-gradient(125% 58% at 50% 34%,var(--bg) 0%,var(--bg) 46%,var(--bg) 80%);
   background:radial-gradient(125% 58% at 50% 34%,color-mix(in srgb,var(--acc) 14%,var(--bg)) 0%,color-mix(in srgb,var(--acc) 4%,var(--bg)) 46%,var(--bg) 80%)
 }
 .cs-cel-flash{
   position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;
+  background:radial-gradient(90% 55% at 50% 34%,var(--label-3) 0%,var(--label-4) 45%,transparent 75%);
   background:radial-gradient(90% 55% at 50% 34%,color-mix(in srgb,var(--acc) 34%,transparent) 0%,color-mix(in srgb,var(--acc) 12%,transparent) 45%,transparent 75%)
 }
 .cs-cel-aura{
   position:absolute;top:33%;left:50%;width:310px;height:310px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,var(--label-3) 0%,var(--label-4) 48%,transparent 72%);
   background:radial-gradient(circle,color-mix(in srgb,var(--acc) 32%,transparent) 0%,color-mix(in srgb,var(--acc) 11%,transparent) 48%,transparent 72%);
   filter:blur(18px);pointer-events:none;z-index:2;animation:cs-cel-pulse 5.2s cubic-bezier(.42,0,.58,1) infinite
 }
@@ -528,29 +540,36 @@
 .cs-cel-orb{position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
 .cs-cel-ripple1,.cs-cel-ripple2{
   position:absolute;inset:12px;border-radius:50%;pointer-events:none;opacity:0;
+  border:1.5px solid var(--acc);
   border:1.5px solid color-mix(in srgb,var(--acc) 75%,#fff);
+  box-shadow:0 0 18px var(--label-3);
   box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)
 }
 .cs-cel-motes{position:absolute;inset:0;pointer-events:none}
 .cs-cel-mote{
   position:absolute;top:50%;left:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;
+  background:var(--acc);
   background:color-mix(in srgb,var(--acc) 70%,#fff);
   box-shadow:0 0 10px var(--acc);opacity:0
 }
-:root[data-theme="light"] .cs-cel-mote{background:var(--acc);box-shadow:0 0 8px color-mix(in srgb,var(--acc) 65%,transparent)}
-.cs-cel-ring2{position:absolute;inset:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--acc) 26%,transparent)}
+:root[data-theme="light"] .cs-cel-mote{background:var(--acc);box-shadow:0 0 8px var(--label-3);box-shadow:0 0 8px color-mix(in srgb,var(--acc) 65%,transparent)}
+.cs-cel-ring2{position:absolute;inset:0;border-radius:50%;border:1px solid var(--label-3);border:1px solid color-mix(in srgb,var(--acc) 26%,transparent)}
 .cs-cel-ring1{
   position:absolute;inset:16px;border-radius:50%;
+  border:1.5px solid var(--acc);
   border:1.5px solid color-mix(in srgb,var(--acc) 50%,transparent);
+  background:var(--label-4);
   background:color-mix(in srgb,var(--acc) 10%,transparent)
 }
 .cs-cel-core{
   position:relative;width:72px;height:72px;border-radius:50%;overflow:hidden;
   display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 38px var(--label-3);
   box-shadow:0 0 38px color-mix(in srgb,var(--acc) 46%,transparent)
 }
 .cs-cel-core::before{
   content:"";position:absolute;top:50%;left:50%;width:160%;height:160%;
+  background:conic-gradient(from 0deg,transparent 0deg,var(--acc) 90deg,var(--acc) 130deg,var(--acc-2,var(--acc)) 175deg,transparent 250deg,transparent 360deg);
   background:conic-gradient(from 0deg,transparent 0deg,var(--acc) 90deg,color-mix(in srgb,var(--acc) 70%,#fff) 130deg,var(--acc-2,var(--acc)) 175deg,transparent 250deg,transparent 360deg);
   animation:cs-cel-orbit 6s linear infinite
 }
@@ -644,7 +663,7 @@
   35%{opacity:.78}
   100%{opacity:0}
 }
-:root[data-theme="light"] .cs-cel-flash{background:radial-gradient(90% 55% at 50% 34%,color-mix(in srgb,var(--acc) 22%,transparent) 0%,color-mix(in srgb,var(--acc) 8%,transparent) 45%,transparent 75%)}
+:root[data-theme="light"] .cs-cel-flash{background:radial-gradient(90% 55% at 50% 34%,var(--label-3) 0%,var(--label-4) 45%,transparent 75%);background:radial-gradient(90% 55% at 50% 34%,color-mix(in srgb,var(--acc) 22%,transparent) 0%,color-mix(in srgb,var(--acc) 8%,transparent) 45%,transparent 75%)}
 @keyframes cs-rim-in{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}
 @keyframes cs-cel-core-in{
   0%{opacity:0;transform:scale(.25)}
@@ -686,8 +705,8 @@
   to{opacity:1;transform:translateY(0);letter-spacing:.12em}
 }
 @keyframes cs-cel-title-in{
-  0%{opacity:0;transform:translateY(16px);text-shadow:0 0 28px color-mix(in srgb,var(--acc) 55%,transparent)}
-  60%{text-shadow:0 0 22px color-mix(in srgb,var(--acc) 32%,transparent)}
+  0%{opacity:0;transform:translateY(16px);text-shadow:0 0 28px var(--acc-line)}
+  60%{text-shadow:0 0 22px var(--acc-line)}
   100%{opacity:1;transform:translateY(0);text-shadow:none}
 }
 @keyframes cs-cel-pill-in{
