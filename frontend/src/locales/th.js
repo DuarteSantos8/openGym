@@ -6267,8 +6267,6 @@ export default {
   "Opens your phone’s speech settings.": "เปิดการตั้งค่าเสียงพูดของโทรศัพท์",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "เสียง Natural ที่ดาวน์โหลดได้ และวิธีรับเสียงที่ดีที่สุดของโทรศัพท์ฟรี",
   "Phone voices": "เสียงของโทรศัพท์",
-  "Get more voices": "รับเสียงเพิ่มเติม",
-  "Opens your phone’s speech settings.": "เปิดการตั้งค่าเสียงพูดของโทรศัพท์",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "เสียงธรรมชาติพูดภาษาอังกฤษได้ในตอนนี้ ภาษาอื่นยังใช้เสียงของโทรศัพท์ตามเดิม",
   "Your phone’s voice keeps speaking.": "เสียงของโทรศัพท์จะพูดต่อไป",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "ประโยคถูกสร้างไว้ระหว่างพัก คุณจึงไม่ได้ยินความล่าช้า หากไม่มีเสียงสำหรับภาษาของคุณ เสียงของโทรศัพท์จะพูดแทน",

@@ -6279,4 +6279,12 @@ export default {
   "10 s": "10 s",
   "Over": "Fi",
   "Play: {0}, {1}": "Reprodueix: {0}, {1}",
+  "Get more voices": "Aconsegueix més veus",
+  "Opens your phone’s speech settings.": "Obre els ajustos de veu del telèfon.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "La veu Natural per descarregar i com aconseguir gratis les millors veus del telèfon.",
+  "Phone voices": "Veus del telèfon",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "De moment la veu natural parla anglès. Els altres idiomes mantenen la veu del telèfon.",
+  "Your phone’s voice keeps speaking.": "La veu del telèfon continua parlant.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Les frases es preparen durant el descans, així que no notes cap espera. Quan no hi ha veu per al teu idioma, parla la veu del telèfon.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Es genera al teu telèfon. No en surt res. Gasta una mica més de bateria que les veus del telèfon.",
 }

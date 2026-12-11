@@ -4615,8 +4615,6 @@ export const PT_BR_OVERRIDES = {
   "Opens your phone’s speech settings.": "Abre as configurações de fala do seu celular.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "A voz Natural para baixar e como conseguir de graça as melhores vozes do seu celular.",
   "Phone voices": "Vozes do celular",
-  "Get more voices": "Baixar mais vozes",
-  "Opens your phone’s speech settings.": "Abre as configurações de fala do seu celular.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "A voz natural fala inglês por enquanto. Os outros idiomas mantêm a voz do seu celular.",
   "Your phone’s voice keeps speaking.": "A voz do seu celular continua falando.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "As frases são geradas durante o descanso, então você não sente atraso. Onde não há voz para o seu idioma, a voz do seu celular fala.",

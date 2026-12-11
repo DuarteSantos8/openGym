@@ -6222,8 +6222,6 @@ export default {
   "Opens your phone’s speech settings.": "Mở phần cài đặt giọng nói của điện thoại.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "Giọng Natural để tải về và cách nhận miễn phí những giọng nói tốt nhất trên điện thoại.",
   "Phone voices": "Giọng trên điện thoại",
-  "Get more voices": "Tải thêm giọng nói",
-  "Opens your phone’s speech settings.": "Mở phần cài đặt giọng nói của điện thoại.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Giọng tự nhiên hiện mới nói tiếng Anh. Các ngôn ngữ khác dùng giọng trên điện thoại.",
   "Your phone’s voice keeps speaking.": "Giọng trên điện thoại của bạn vẫn tiếp tục nói.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Câu nói được tạo sẵn lúc nghỉ nên bạn không nghe thấy độ trễ. Nếu chưa có giọng cho ngôn ngữ của bạn, giọng điện thoại sẽ nói.",

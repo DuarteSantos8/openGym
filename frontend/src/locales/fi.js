@@ -6157,4 +6157,12 @@ export default {
   "10 s": "10 s",
   "Over": "Ohi",
   "Play: {0}, {1}": "Toista: {0}, {1}",
+  "Get more voices": "Hanki lisää ääniä",
+  "Opens your phone’s speech settings.": "Avaa puhelimesi puheasetukset.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "Ladattava Natural-ääni ja miten saat puhelimesi parhaat äänet ilmaiseksi.",
+  "Phone voices": "Puhelimen äänet",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Natural-ääni puhuu toistaiseksi englantia. Muut kielet käyttävät puhelimen ääntä.",
+  "Your phone’s voice keeps speaking.": "Puhelimesi ääni jatkaa puhumista.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Lauseet valmistellaan levon aikana, joten et kuule viivettä. Jos kielellesi ei ole ääntä, puhelimen ääni puhuu.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Tehdään puhelimellasi. Mikään ei poistu siitä. Kuluttaa hieman enemmän akkua kuin puhelimen äänet.",
 }

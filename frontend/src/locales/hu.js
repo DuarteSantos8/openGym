@@ -6259,8 +6259,6 @@ export default {
   "Opens your phone’s speech settings.": "Megnyitja a telefon beszédbeállításait.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "A letölthető Natural hang, és hogyan szerezheted be ingyen a telefonod legjobb hangjait.",
   "Phone voices": "Telefon hangjai",
-  "Get more voices": "További hangok letöltése",
-  "Opens your phone’s speech settings.": "Megnyitja a telefon beszédbeállításait.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "A természetes hang egyelőre angolul beszél. Más nyelveken a telefonod hangja szól.",
   "Your phone’s voice keeps speaking.": "A telefonod hangja beszél tovább.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "A mondatok a pihenő alatt készülnek el, így nem hallasz késést. Ahol nincs hangja a nyelvedhez, ott a telefonod hangja beszél.",

@@ -6252,8 +6252,6 @@ export default {
   "Opens your phone’s speech settings.": "Atveria telefono kalbos nustatymus.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "Atsisiunčiamas „Natural“ balsas ir kaip nemokamai gauti geriausius telefono balsus.",
   "Phone voices": "Telefono balsai",
-  "Get more voices": "Gauti daugiau balsų",
-  "Opens your phone’s speech settings.": "Atveria telefono kalbos nustatymus.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Natūralus balsas kol kas kalba tik angliškai. Kitos kalbos lieka su telefono balsu.",
   "Your phone’s voice keeps speaking.": "Toliau kalba telefono balsas.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Frazės paruošiamos per poilsį, todėl negirdėsi vėlavimo. Ten, kur nėra balso tavo kalbai, kalba telefono balsas.",

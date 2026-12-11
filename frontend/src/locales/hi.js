@@ -6256,8 +6256,6 @@ export default {
   "Opens your phone’s speech settings.": "आपके फ़ोन की स्पीच सेटिंग्स खोलता है।",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "डाउनलोड करने के लिए Natural आवाज़, और फ़ोन की बेहतरीन आवाज़ें मुफ्त पाने का तरीका।",
   "Phone voices": "फ़ोन की आवाज़ें",
-  "Get more voices": "और आवाज़ें लें",
-  "Opens your phone’s speech settings.": "आपके फ़ोन की स्पीच सेटिंग्स खोलता है।",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Natural आवाज़ अभी अंग्रेज़ी बोलती है। बाकी भाषाओं में आपके फ़ोन की आवाज़ बोलती है।",
   "Your phone’s voice keeps speaking.": "आपके फ़ोन की आवाज़ बोलती रहती है।",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "वाक्य आराम के दौरान तैयार होते हैं, इसलिए कोई देरी नहीं लगती। जहाँ आपकी भाषा की आवाज़ नहीं है, वहाँ फ़ोन की आवाज़ बोलती है।",

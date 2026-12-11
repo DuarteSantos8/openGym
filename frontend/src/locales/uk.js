@@ -6253,8 +6253,6 @@ export default {
   "Opens your phone’s speech settings.": "Відкриває налаштування мовлення на телефоні.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "Голос Natural для завантаження і як безкоштовно отримати найкращі голоси телефона.",
   "Phone voices": "Голоси телефона",
-  "Get more voices": "Отримати більше голосів",
-  "Opens your phone’s speech settings.": "Відкриває налаштування мовлення на телефоні.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Природний голос поки говорить англійською. Інші мови залишають голос телефона.",
   "Your phone’s voice keeps speaking.": "Далі говорить голос телефона.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Фрази готуються під час відпочинку, тож затримки не чути. Де немає голосу для твоєї мови, говорить голос телефона.",

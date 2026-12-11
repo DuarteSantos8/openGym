@@ -6249,8 +6249,6 @@ export default {
   "Opens your phone’s speech settings.": "開啟手機的語音設定。",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "可下載的 Natural 語音，以及如何免費取得手機最佳語音。",
   "Phone voices": "手機語音",
-  "Get more voices": "取得更多語音",
-  "Opens your phone’s speech settings.": "開啟手機的語音設定。",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "自然語音目前僅支援英語。其他語言會繼續使用手機語音。",
   "Your phone’s voice keeps speaking.": "手機語音會繼續播報。",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "語句會在休息期間預先產生，因此聽不到延遲。沒有對應語言的語音時，會由手機語音播報。",

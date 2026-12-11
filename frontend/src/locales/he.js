@@ -6157,4 +6157,12 @@ export default {
   "10 s": "10 s",
   "Over": "נגמר",
   "Play: {0}, {1}": "נגן: {0}, {1}",
+  "Get more voices": "קבל קולות נוספים",
+  "Opens your phone’s speech settings.": "פותח את הגדרות הדיבור של הטלפון.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "קול Natural להורדה, ואיך להשיג בחינם את הקולות הכי טובים של הטלפון.",
+  "Phone voices": "קולות הטלפון",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "קול Natural מדבר כרגע אנגלית. שפות אחרות נשארות עם הקול של הטלפון.",
+  "Your phone’s voice keeps speaking.": "הקול של הטלפון שלך ממשיך לדבר.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "המשפטים מוכנים במהלך המנוחה, כך שלא שומעים עיכוב. כשאין קול לשפה שלך, מדבר הקול של הטלפון.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "נוצר בטלפון שלך. שום דבר לא יוצא ממנו. צורך קצת יותר סוללה מהקולות של הטלפון.",
 }

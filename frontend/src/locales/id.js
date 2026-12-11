@@ -6221,8 +6221,6 @@ export default {
   "Opens your phone’s speech settings.": "Membuka setelan ucapan ponselmu.",
   "The Natural voice to download, and how to get your phone’s best voices for free.": "Suara Natural untuk diunduh, dan cara mendapatkan suara terbaik ponselmu secara gratis.",
   "Phone voices": "Suara ponsel",
-  "Get more voices": "Dapatkan suara lainnya",
-  "Opens your phone’s speech settings.": "Membuka setelan ucapan ponselmu.",
   "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Suara alami baru berbicara bahasa Inggris saat ini. Bahasa lain tetap memakai suara ponselmu.",
   "Your phone’s voice keeps speaking.": "Suara ponselmu tetap berbicara.",
   "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Kalimat dibuat saat istirahat, jadi tidak terdengar jeda. Jika belum ada suara untuk bahasamu, suara ponselmu yang berbicara.",
