@@ -6186,4 +6186,10 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  // Coach: the weekly review cites research (#1382)
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} sèries per setmana, el teu marge és de {2} a {3}",
+  "{0}: trained in one session a week": "{0}: entrenat en una sola sessió per setmana",
+  "{0} sets on this exercise": "{0} sèries en aquest exercici",
+  "Based on {0}": "Basat en {0}",
+  "our rule": "la nostra regla",
 }

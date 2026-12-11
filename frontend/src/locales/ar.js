@@ -6212,7 +6212,6 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "أظهر ما تستخدمه، واطوِ ما تفتحه نادراً، وأخفِ الباقي. الأسهم تغيّر الترتيب.",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} مجموعة في الأسبوع، ونطاقك من {2} إلى {3}",
   "{0}: trained in one session a week": "{0}: تتدرب عليها في جلسة واحدة في الأسبوع",

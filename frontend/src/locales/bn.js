@@ -6236,7 +6236,6 @@ export default {
   "Sets {0} to failure": "সেট {0} ফেইলিউর পর্যন্ত",
   "The formulas say {0}.": "ফর্মুলাগুলো বলছে {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "প্রতিটি সেট সহ একটি লম্বা ছবি। ওয়ার্কআউট যত বড়, ছবি তত লম্বা।",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "যা ব্যবহার করেন তা দেখান, যা কম খোলেন তা গুটিয়ে রাখুন, বাকিটা লুকান। তীরগুলো ক্রম বদলায়।",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: সপ্তাহে {1} সেট, আপনার সীমা {2} থেকে {3}",
   "{0}: trained in one session a week": "{0}: সপ্তাহে এক সেশনে করা হয়",

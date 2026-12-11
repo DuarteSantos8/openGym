@@ -6168,7 +6168,6 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "แสดงสิ่งที่คุณใช้ ย่อสิ่งที่ไม่ค่อยเปิด และซ่อนที่เหลือ ลูกศรใช้เปลี่ยนลำดับ",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: สัปดาห์ละ {1} เซ็ต ช่วงของคุณคือ {2} ถึง {3}",
   "{0}: trained in one session a week": "{0}: ฝึกในเซสชันเดียวต่อสัปดาห์",

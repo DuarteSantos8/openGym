@@ -6154,7 +6154,6 @@ export default {
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Покажіть те, чим користуєтеся, згорніть те, що відкриваєте рідко, і сховайте решту. Стрілки змінюють порядок.",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} підходів на тиждень, твій діапазон від {2} до {3}",
   "{0}: trained in one session a week": "{0}: тренується на одному занятті на тиждень",

@@ -6150,7 +6150,6 @@ export default {
   "Sets {0} to failure": "第 {0} 組做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一張長圖，列出每一組。訓練越多，圖越長。",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "顯示常用的，摺疊很少打開的，隱藏其餘的。箭頭用來調整順序。",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}：每週 {1} 組，你的範圍是 {2} 到 {3} 組",
   "{0}: trained in one session a week": "{0}：每週只在一次訓練中練到",

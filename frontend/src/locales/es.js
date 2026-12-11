@@ -6157,7 +6157,6 @@ export default {
   "Sets {0} to failure": "Series {0} al fallo",
   "The formulas say {0}.": "Las fórmulas dicen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imagen larga con todas las series. Cuanto más grande el entreno, más larga sale.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Muestra lo que usas, pliega lo que abres poco y oculta el resto. Las flechas cambian el orden.",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} series a la semana, tu rango es de {2} a {3}",
   "{0}: trained in one session a week": "{0}: entrenado en una sola sesión a la semana",

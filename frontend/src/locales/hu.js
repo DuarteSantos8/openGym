@@ -6160,7 +6160,6 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Mutasd, amit használsz, csukd össze, amit ritkán nyitsz meg, a többit rejtsd el. A nyilak a sorrendet változtatják.",
   // --- coach evidence line ---
   "{0}: {1} sets a week, your range {2} to {3}": "{0}: heti {1} széria, a te sávod {2} és {3} között van",
   "{0}: trained in one session a week": "{0}: hetente egy edzésen dolgozod",
