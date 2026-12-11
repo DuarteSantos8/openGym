@@ -40,6 +40,12 @@ describe('Journal', () => {
     expect(rows()).toEqual(['Knees happy', 'After the holidays', 'Slept badly', 'shoulder pinch'])
     expect(container.querySelectorAll('.jn-group')).toHaveLength(2)
   })
+  it('a formatted note keeps the clamped list row to one child', () => {
+    mount({ workouts: [{ id: 'a', d: '2026-10-01', start: 1, name: 'Push', note: 'Slept **badly** again', entries: [] }], measurements: [] })
+    const el = container.querySelector('.jn-row .jn-text')
+    expect(el.querySelector('strong').textContent).toBe('badly')
+    expect(el.childNodes.length).toBe(1)
+  })
   it('a kind chip narrows the feed, a folder applies its saved filter', () => {
     mount()
     act(() => chip('Set notes').click())
@@ -57,7 +63,7 @@ describe('Journal', () => {
   it('shows formatting in the list row (flat) and in the open note, for every kind', () => {
     mount({ measurements: [{ d: '2026-10-15', t: 1, waist: 80, note: 'After the **holidays**\n- slept' }] })
     const row = [...container.querySelectorAll('.jn-row .jn-text')].find(e => e.textContent.includes('holidays'))
-    expect(row.innerHTML).toBe('After the <strong class="note-b">holidays</strong> • slept')
+    expect(row.innerHTML).toBe('<span>After the <strong class="note-b">holidays</strong> • slept</span>')
     const body = { kind: 'body', text: 'After the **holidays**\n- slept', d: '2026-10-15', key: 'k' }
     act(() => { noteSheet(body) })
     const sheet = useUI.getState().sheets.at(-1)

@@ -91,8 +91,8 @@ describe('notes show their formatting in the workout', () => {
     mount({ routines: [list], entries: [entry('0025', 'l')] })
     const card = cards()[0]
     expect(card.tagName).toBe('BUTTON')
-    expect(strip(card.querySelector('.wk-rnote-b'))).toBe('Rules: • a • <strong class="note-b">b</strong> • c • d')
+    expect(strip(card.querySelector('.wk-rnote-b'))).toBe('<span>Rules: • a • <strong class="note-b">b</strong> • c • d</span>')
     act(() => card.click())
-    expect(strip(cards()[0].querySelector('.wk-rnote-b'))).toBe('Rules:<ul class="note-ul"><li>a</li><li><strong class="note-b">b</strong></li><li>c</li><li>d</li></ul>')
+    expect(strip(cards()[0].querySelector('.wk-rnote-b'))).toBe('<span>Rules:<ul class="note-ul"><li>a</li><li><strong class="note-b">b</strong></li><li>c</li><li>d</li></ul></span>')
   })
 })

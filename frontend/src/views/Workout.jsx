@@ -3094,7 +3094,7 @@ function ActiveWorkout() {
         <Icon name="note" className="wk-end-i" />
         <span className="lrow-m">
           <span className="lrow-t">{A.note ? t('Edit session note') : t('Add session note')}</span>
-          {A.note && <span className="lrow-s wk-end-note"><NoteText inline text={A.note} /></span>}
+          {A.note && <span className="lrow-s wk-end-note"><span><NoteText inline text={A.note} /></span></span>}
         </span>
         <Icon name="chevronRight" className="lrow-c" />
       </button>
@@ -3161,7 +3161,7 @@ function RoutineNoteCard({ name, note }) {
   const inner = <>
     <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{name}</span>
       {long && <Icon name={open ? 'chevronUp' : 'chevronDown'} className="wk-rnote-c" />}</span>
-    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><NoteText inline={!open} text={note} /></span>
+    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}><span><NoteText inline={!open} text={note} /></span></span>
   </>
   return long
     ? <button type="button" className="exnote wk-rnote" data-routine-note aria-expanded={open} onClick={() => setOpen(o => !o)}>{inner}</button>

@@ -16,6 +16,7 @@ import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
 import NoteText from '../components/NoteText.jsx'
+import { plainNote } from '../../../api/coach/core/note-format.js'
 import EmptyState from '../components/EmptyState.jsx'
 import DateField from '../components/DateField.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
@@ -66,7 +67,7 @@ export function pinAtGym(n) {
       store().update(s => { s.gymNotes = withGymNote(s.gymNotes, g.id, exId, n.text) })
       ui().toast(t('Pinned at {0}. It shows when you train there.', gymLabel(g)))
     }
-    if (had && had !== n.text) confirmSheet({ title: t('Replace the pin at {0}?', gymLabel(g)), message: had, confirmText: t('Replace'), onConfirm: write })
+    if (had && had !== n.text) confirmSheet({ title: t('Replace the pin at {0}?', gymLabel(g)), message: plainNote(had), confirmText: t('Replace'), onConfirm: write })
     else write()
   }
   if (gyms.length === 1) { pin(gyms[0]); return }
@@ -274,7 +275,7 @@ export default function Journal() {
             <span className="lrow-i jn-i" aria-hidden="true"><Icon name={noteIcon(n)} /></span>
             <div className="grow">
               <div className="tt"><span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span></div>
-              <div className="jn-text"><NoteText inline text={n.text} /></div>
+              <div className="jn-text"><span><NoteText inline text={n.text} /></span></div>
               {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
             </div>
             {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}
