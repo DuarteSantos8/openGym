@@ -18,7 +18,8 @@ const shiftMod = () => (isApple() ? '\u21E7\u2318' : 'Ctrl+Shift+')
 const onlyMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => k.startsWith('margin')))
 const stripMargin = style => style && Object.fromEntries(Object.entries(style).filter(([k]) => !k.startsWith('margin')))
 const NONE = { b: false, i: false, s: false }
-const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+// read when used: some suites import this module in a node environment, where HTMLTextAreaElement does not exist
+const setValue = (el, v) => Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, v)
 
 const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, onSave, saveLabel, className = 'input', onFocus, onBlur, onKeyDown, onKeyUp, onSelect, onClick, style, ...rest }, ref) {
   const ta = useRef(null)
@@ -61,7 +62,7 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
     el.setSelectionRange(p, old.length - s)
     if (typeof document.execCommand === 'function') text ? document.execCommand('insertText', false, text) : document.execCommand('delete')
     if (el.value !== edit.value) {
-      setValue.call(el, edit.value)
+      setValue(el, edit.value)
       el.dispatchEvent(new Event('input', { bubbles: true }))
     }
     el.setSelectionRange(edit.start, edit.end)
