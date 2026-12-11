@@ -6161,6 +6161,5 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "每天在 iCloud Drive 或“文件”中的任意文件夹保存一份副本。",
   "A full copy after each workout or routine edit, one file per day.": "每次完成训练或编辑计划后保存一份完整副本，每天一个文件。",
   "The last 14 are kept in the folder you choose.": "最近 14 份会保留在你选择的文件夹中。",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "显示常用的，折叠很少打开的，隐藏其余的。箭头用于调整顺序。",
   "iCloud Drive": "iCloud Drive",
 }

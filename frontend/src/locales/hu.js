@@ -6164,6 +6164,5 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "Naponta egy másolat az iCloud Drive-on vagy a Fájlok bármelyik mappájában.",
   "A full copy after each workout or routine edit, one file per day.": "Teljes másolat minden edzés vagy rutinszerkesztés után, naponta egy fájl.",
   "The last 14 are kept in the folder you choose.": "Az utolsó 14 marad meg az általad választott mappában.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Mutasd, amit használsz, csukd össze, amit ritkán nyitsz meg, a többit rejtsd el. A nyilak a sorrendet változtatják.",
   "iCloud Drive": "iCloud Drive",
 }

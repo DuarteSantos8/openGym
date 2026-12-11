@@ -6089,4 +6089,8 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "A copy every day in iCloud Drive or any folder in Files.": "毎日1回、iCloud Drive または「ファイル」内の任意のフォルダにコピーを保存します。",
+  "A full copy after each workout or routine edit, one file per day.": "ワークアウトやルーティンを編集するたびに完全なコピーを作成し、1日1ファイルにします。",
+  "The last 14 are kept in the folder you choose.": "最新の14件が、選んだフォルダに保存されます。",
+  "iCloud Drive": "iCloud Drive",
 }

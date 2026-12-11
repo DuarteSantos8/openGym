@@ -6097,6 +6097,8 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Vis det, du bruger, fold det sammen, du sjældent åbner, og skjul resten. Pilene ændrer rækkefølgen.",
   "iCloud Drive": "iCloud Drive",
+  "A copy every day in iCloud Drive or any folder in Files.": "En kopi hver dag i iCloud Drive eller en hvilken som helst mappe i Filer.",
+  "A full copy after each workout or routine edit, one file per day.": "En fuld kopi efter hver træning eller rutineændring, én fil om dagen.",
+  "The last 14 are kept in the folder you choose.": "De seneste 14 gemmes i den mappe, du vælger.",
 }

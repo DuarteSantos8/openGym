@@ -6186,4 +6186,8 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  "A copy every day in iCloud Drive or any folder in Files.": "Una còpia cada dia a iCloud Drive o a qualsevol carpeta de Fitxers.",
+  "A full copy after each workout or routine edit, one file per day.": "Una còpia completa després de cada entrenament o edició de rutina, un fitxer per dia.",
+  "The last 14 are kept in the folder you choose.": "Les últimes 14 es guarden a la carpeta que triïs.",
+  "iCloud Drive": "iCloud Drive",
 }

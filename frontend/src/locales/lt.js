@@ -6157,6 +6157,5 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "Kasdien kopija „iCloud Drive“ arba bet kuriame aplanke programoje „Files“.",
   "A full copy after each workout or routine edit, one file per day.": "Pilna kopija po kiekvienos treniruotės ar rutinos pakeitimo, vienas failas per dieną.",
   "The last 14 are kept in the folder you choose.": "Paskutinės 14 kopijų laikomos tavo pasirinktame aplanke.",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Rodyk, ką naudoji, suskleisk, ką atidarai retai, o kitką paslėpk. Rodyklės keičia tvarką.",
   "iCloud Drive": "iCloud Drive",
 }

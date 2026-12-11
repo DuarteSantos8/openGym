@@ -6064,4 +6064,8 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "A copy every day in iCloud Drive or any folder in Files.": "עותק כל יום ב-iCloud Drive או בכל תיקייה באפליקציית קבצים.",
+  "A full copy after each workout or routine edit, one file per day.": "עותק מלא אחרי כל אימון או עריכת שגרה, קובץ אחד ביום.",
+  "The last 14 are kept in the folder you choose.": "14 העותקים האחרונים נשמרים בתיקייה שתבחר.",
+  "iCloud Drive": "iCloud Drive",
 }

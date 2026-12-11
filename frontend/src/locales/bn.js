@@ -6240,6 +6240,5 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "প্রতিদিন iCloud Drive বা Files-এর যেকোনো ফোল্ডারে একটি কপি।",
   "A full copy after each workout or routine edit, one file per day.": "প্রতিটি ওয়ার্কআউট বা রুটিন বদলের পর একটি পূর্ণ কপি, দিনে একটি ফাইল।",
   "The last 14 are kept in the folder you choose.": "আপনার বেছে নেওয়া ফোল্ডারে শেষ ১৪টি রাখা হয়।",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "যা ব্যবহার করেন তা দেখান, যা কম খোলেন তা গুটিয়ে রাখুন, বাকিটা লুকান। তীরগুলো ক্রম বদলায়।",
   "iCloud Drive": "iCloud Drive",
 }
