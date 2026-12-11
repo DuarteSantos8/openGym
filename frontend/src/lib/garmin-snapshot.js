@@ -245,5 +245,12 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
       out.active.entries = out.active.entries.filter(e => e.i !== drop)
     }
   }
+  // The ready page's groups only for the exercises that went (a cut for room may have taken some).
+  if (Array.isArray(out.active?.clocks)) {
+    const have = new Set(out.active.entries.map(e => e.i))
+    const kept = out.active.clocks.filter(c => c.at.some(i => have.has(i)))
+    if (kept.length) out.active.clocks = kept
+    else delete out.active.clocks
+  }
   return out
 }

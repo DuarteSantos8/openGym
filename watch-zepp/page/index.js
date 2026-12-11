@@ -205,6 +205,9 @@ Page(
       }
       // The phone's interval clock runs: its interval screen, redrawn when the step changes.
       const step = s.workout && S.circuitStep(s.workout)
+      // A work the phone moved on from (before this watch's own timer reached its end, or with none):
+      // its buzz, here, before a redraw would take the timer that was to give it.
+      if (before && s.workout && before.id === s.workout.id && S.workEnded(S.circuitStep(before), step, Date.now())) this.workEnd(S.circuitStep(before))
       if (step || !s.workout || s.workout.id !== this.state.clockAskedFor) this.state.clockAsked = null
       if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
         // (an EMOM minute finished early turns to rest on the same step: what is shown decides)
@@ -632,12 +635,22 @@ Page(
         // Over here: a work's end buzzes, and the phone is asked for the next step now, not at the next look.
         if (left === 0 && !over && !c.paused) {
           over = true
-          if (c.k === 'work' && s.settings.restHaptics) buzz(VIBRATOR_SCENE_STRONG_REMINDER)
+          if (c.k === 'work') this.workEnd(c)
           this.syncNow()
         }
       }
       tickStep()
       this.tickTm = setInterval(tickStep, 250)
+    },
+
+    // A work's end: one buzz however many ways it is seen (its timer, a snapshot), never for an
+    // earlier step of the run than the last one that buzzed; the setting as it is now.
+    workEnd (c) {
+      const run = c.run == null ? 0 : c.run
+      if (this.buzzedRun === run && c.s <= this.buzzedS) return
+      this.buzzedRun = run
+      this.buzzedS = c.s
+      if (this.store.state.settings.restHaptics) buzz(VIBRATOR_SCENE_STRONG_REMINDER)
     },
 
     intervalAct (act) {

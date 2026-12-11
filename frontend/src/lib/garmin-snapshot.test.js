@@ -218,6 +218,16 @@ describe('the Garmin snapshot', () => {
       }
     })
 
+    it('the ready page\'s groups go only with the exercises a cut for room left', () => {
+      const A = { ...circuit(longest, 0, 0), clocks: [{ at: [5], mode: 'circuit', title: 'Circuit', plan: '3 rounds' }] }
+      for (const max of [3072, 1200, 900]) {
+        const out = garminSnapshot(snapOf(A), { max })
+        const have = new Set(out.active.entries.map(e => e.i))
+        for (const c of out.active.clocks || []) expect(c.at.some(i => have.has(i)), 'max ' + max).toBe(true)
+        if (!have.has(5)) expect(out.active.clocks, 'max ' + max).toBeUndefined()
+      }
+    })
+
     it('a circuit too big for any window keeps the exercise up now and the ones right after it', () => {
       const twelve = [...longest, ...longest].map((e, k) => ({ ...e, id: e.id + '-' + k }))
       const A = circuit(twelve, 9, 1)

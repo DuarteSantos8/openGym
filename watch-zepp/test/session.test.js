@@ -287,3 +287,14 @@ test('the interval screen names its run, offers Done where the phone ends work w
   assert.equal(open.reps, 12)
   assert.notEqual(C.stepKey(open), C.stepKey({ ...open, reps: 13 }))
 })
+
+test('a work the phone moved on from is over: to its rest, the next work, an EMOM split, or its time up', () => {
+  const work = { s: 3, run: 7, k: 'work', i: 0, r: 1, endsAt: 100000 }
+  assert.equal(C.workEnded(work, { s: 4, run: 7, k: 'rest', i: 0, r: 2 }, 0), true)
+  assert.equal(C.workEnded(work, { s: 4, run: 7, k: 'work', i: 1, r: 1 }, 0), true)
+  assert.equal(C.workEnded(work, { ...work, k: 'rest' }, 0), true)
+  assert.equal(C.workEnded(work, work, 0), false)
+  assert.equal(C.workEnded(work, null, 100200), true)
+  assert.equal(C.workEnded(work, null, 60000), false, 'stopped part-way')
+  assert.equal(C.workEnded({ ...work, k: 'rest' }, null, 100200), false)
+})

@@ -446,6 +446,17 @@ export function circuitEvent (w, act, c, { at, id }) {
   return { id, type: 'circuit', wid: (w && w.id) || '', act, s: c.s, ...(c.run != null ? { run: c.run } : {}), at: Math.round(at) }
 }
 
+/**
+ * Whether the clock moved on from work `was` to `now` (the step before and after a snapshot): to a
+ * later step of the same run, or to rest on the same step (an EMOM minute finished early), or gone
+ * (or another run) as its time ran out at `at`. Not a stop part-way, a pause, or the same step again.
+ */
+export function workEnded (was, now, at) {
+  if (!was || was.k !== 'work') return false
+  if (now && was.run === now.run) return now.s === was.s ? now.k === 'rest' : now.s > was.s
+  return !was.paused && was.endsAt != null && at >= was.endsAt - 1500
+}
+
 /** What the interval screen shows of a step: drawn again when this changes, not for every look. */
 export const stepKey = c => [c.s, c.run, c.k, !!c.paused, c.i, c.r, c.n, c.side, c.endsAt, c.left, c.rest, c.last, c.reps].join('|')
 

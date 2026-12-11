@@ -693,8 +693,10 @@ module Rest {
 //! A work's end buzzes here, on time by the watch's own clock (the snapshot with the rest may come
 //! a second or two later): a long buzz to stop. Get ready and a rest end as every rest ends here.
 module Ivl {
-    //! The step whose end buzzed, as "run:step" (each run counts its steps from 0 again).
-    var buzzed = null;
+    //! The run and the furthest step whose end buzzed (each run counts its steps from 0 again): a
+    //! work at or before it never buzzes again, from a late snapshot or a tick.
+    var buzzedRun = null;
+    var buzzedS = -1;
     //! When Start the clock was pressed here (System.getTimer()), until the clock runs, and for
     //! which workout.
     var asked = null;
@@ -743,9 +745,11 @@ module Ivl {
 
     //! The work of step c is over: one buzz for it, however many ticks or snapshots say so.
     function workEnd(c) {
-        var st = Core.toI(c["run"], 0).toString() + ":" + Core.toI(c["s"], -1);
-        if (!st.equals(buzzed)) {
-            buzzed = st;
+        var run = Core.toI(c["run"], 0);
+        var st = Core.toI(c["s"], -1);
+        if (buzzedRun == null || run != buzzedRun || st > buzzedS) {
+            buzzedRun = run;
+            buzzedS = st;
             Rest.buzz([[100, 700]]);
         }
     }

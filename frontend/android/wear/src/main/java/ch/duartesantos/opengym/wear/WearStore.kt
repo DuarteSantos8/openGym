@@ -1100,6 +1100,9 @@ object WearStore {
     private fun commit(s: SessionState) {
         val had = _state.value.workout != null
         val wasId = _state.value.workout?.id
+        // A Start the clock belongs to its workout: another one, however it came (the phone, a
+        // finish or a start here), never inherits it.
+        if (s.workout?.id != wasId) clockAsked.value = null
         // Any change to the running workout, a tap here or an edit on the phone, is the workout going on.
         // The phone walking out of the gym is not: it would hide "Looks like you left the gym".
         if (s.workout != null && s.workout.copy(leftGymAt = null) != _state.value.workout?.copy(leftGymAt = null)) {
