@@ -5,6 +5,7 @@ import { historyAs } from '../dumbbells.ts'
 import { betterWeight } from '../exercises.ts'
 import { isWarmupRow } from '../workout-model.ts'
 import { bestWeightForEntry } from './metrics.ts'
+import { modeOf, isPerSide, setsFromRows } from './modes.ts'
 import type { Entry, ISODate, State, Workout } from '../../types/model.ts'
 import type { ExerciseCfg } from '../../types/training.ts'
 import type { HistoryState, LastEntry } from '../../types/history.ts'
@@ -100,7 +101,8 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
     // walks the working weight DOWN a little every session, and counting the ramp rows makes a
     // 3x5 come back as a 5-set exercise. Warm-ups are already excluded from volume, records and
     // progression; this is the same rule one level up.
-    const done = en.sets.filter(s => s.done && !isWarmupRow(s))
+    const work = en.sets.filter(s => !isWarmupRow(s))
+    const done = work.filter(s => s.done)
     // `target` is what the session prescribed; finished workouts carry it so labels and the
     // progression engine can read a session back the way it was logged. Older workouts have
     // none — modeOf() falls back to the body part for them, which is what they were.
@@ -110,7 +112,18 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
       // session is one the lifter set up) so "start from your last session" can carry them
       // over. `sets` stays work-only: every existing caller reads what it always read.
       const warmups = en.sets.filter(isWarmupRow)
-      return { d: w.d, sets: done, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}) }
+      let sideTimeSets = 0
+      if (modeOf(en.target || { id: exId }) === 'time' && (isPerSide(en.target) || work.some(s => s.side === 'L' || s.side === 'R'))) {
+        // Only pair adjacent L -> R rows; coach skip compacts unfinished rows, so [L, L] or [R, L]
+        // came from separate sets and must each count as one.
+        for (let k = 0; k < work.length; ) {
+          const cur = work[k], next = work[k + 1]
+          const pair = cur?.side === 'L' && next?.side === 'R'
+          if (cur?.done || (pair && next?.done)) sideTimeSets++
+          k += pair ? 2 : 1
+        }
+      }
+      return { d: w.d, sets: done, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}), ...(sideTimeSets ? { sideTimeSets } : {}) }
     }
   }
   return null
@@ -160,11 +173,14 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
   // What a dumbbell weight meant last time is that session's stamp, not a choice to copy: a
   // freestyle add follows the exercise's own setting as it is now (lib/dumbbells.js).
   const { dbLoad: _meant, ...lastTarget } = last.target || {}
+  const base = last.target ? (({ side: _side, ...rest }) => rest)(cfg) : cfg
+  const next = { ...base, ...lastTarget, id: cfg.id }
+  const sets = modeOf(next) === 'time' && isPerSide(next)
+    ? (last.sideTimeSets ?? (last.sets.some(r => r.side === 'L' || r.side === 'R') ? setsFromRows(next, last.sets.length) : last.sets.length))
+    : last.sets.length
   return {
-    ...cfg,
-    ...lastTarget,
-    id: cfg.id,
-    sets: Math.max(1, last.sets.length)
+    ...next,
+    sets: Math.max(1, sets)
   }
 }
 export function bestWeightFor(S: State, exId: string, as?: string | null): number {
