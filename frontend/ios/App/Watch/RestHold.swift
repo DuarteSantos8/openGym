@@ -534,11 +534,12 @@ struct IntervalView: View {
     /// The time left, counting down; standing while the phone's clock is paused. An open station
     /// (reps, no clock) shows its reps instead, and Done ends it.
     @ViewBuilder private func countdown(end: Date?) -> some View {
-        if paused {
-            Text(verbatim: RestMath.clock(step.left ?? 0))
+        // (paused without a time: an open station, which keeps its reps)
+        if paused, let held = step.left {
+            Text(verbatim: RestMath.clock(held))
                 .accessibilityLabel(word)
-                .accessibilityValue(Text(verbatim: RestMath.clock(step.left ?? 0)))
-        } else if let end = end {
+                .accessibilityValue(Text(verbatim: RestMath.clock(held)))
+        } else if let end = end, !paused {
             Text(timerInterval: SafeNum.timerRange(min(Date(), end), end), countsDown: true)
                 .accessibilityLabel(word)
         } else if let e = entry, let si = store.setIndex(in: step.i), e.sets.indices.contains(si),
@@ -549,7 +550,7 @@ struct IntervalView: View {
         }
     }
 
-    /// The phone clock's pause as a small circle, then Done (an open station only) and Skip.
+    /// The phone clock's pause as a small circle, then Done (CircuitStep.offersDone) and Skip.
     @ViewBuilder private func buttons(height: CGFloat) -> some View {
         HStack(spacing: 6) {
             Button { store.intervalAct(paused ? "resume" : "pause") } label: {
@@ -559,7 +560,7 @@ struct IntervalView: View {
             }
             .buttonStyle(OutlineCapsule(height: height))
             .accessibilityLabel(paused ? Text("Resume") : Text("Pause"))
-            if step.k == "work" && step.endsAt == nil {
+            if step.offersDone {
                 Button { store.intervalAct("done") } label: {
                     Text("Done").font(.system(.callout, design: .rounded).weight(.semibold)).lineLimit(1)
                         .frame(maxWidth: .infinity)

@@ -79,7 +79,7 @@ on some, MIP and black-and-white screens, and as little as 92 KB for the whole a
   docs/WATCH_SYNC.md "A circuit's clock") takes the set page while it runs: Get ready (orange),
   Work (the accent) or Rest (teal), the time left
   big with the ring or bar draining, the exercise and its round under it ("Round 2 of 5"; get ready
-  and a rest add the next work's length), and Skip (Done for a station without a clock) on START or
+  and a rest add the next work's length), and Skip (Done for a station without a clock and for an AMRAP's or EMOM's work) on START or
   a tap, sent as a `circuit` event for that step (`Ivl.act`). The phone runs the clock and logs
   each work, the watch nothing; pausing is the phone's (the watch shows "Paused" and holds the
   time). A work's end gives a long buzz on the watch's own clock, ahead of the snapshot; get ready

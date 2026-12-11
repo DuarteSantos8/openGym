@@ -57,7 +57,8 @@ const STEP_KINDS = ['prep', 'work', 'rest']
 function circuitOf (v) {
   if (!v || typeof v !== 'object' || !STEP_KINDS.includes(v.k) || !Number.isInteger(v.s) || !Number.isInteger(v.i)) return null
   const c = { s: v.s, k: v.k, i: v.i, r: Math.max(1, Math.floor(num(v.r) || 1)) }
-  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left']) if (num(v[f]) != null) c[f] = num(v[f])
+  for (const f of ['n', 'sec', 'rest', 'endsAt', 'total', 'left', 'run']) if (num(v[f]) != null) c[f] = num(v[f])
+  if (['intervals', 'emom', 'amrap', 'circuit'].includes(v.mode)) c.mode = v.mode
   if (v.last === true) c.last = true
   if (v.paused === true) c.paused = true
   if (v.side === 'L' || v.side === 'R') c.side = v.side
@@ -406,7 +407,8 @@ export const circuitStep = w => (w && w.circuit) || null
 
 /** The seconds left at `now` (held while the phone has it paused); null for an open station (reps, ended with Done). */
 export function stepLeft (c, now) {
-  if (c.paused) return Math.max(0, c.left || 0)
+  // (paused without a time: an open station, which stays without one)
+  if (c.paused) return c.left == null ? null : Math.max(0, c.left)
   if (c.endsAt == null) return null
   return Math.max(0, (c.endsAt - now) / 1000)
 }
@@ -417,7 +419,11 @@ export const onClock = (w, ei) => !!(w && w.clocks && w.clocks.some(c => c.at.in
 /** The ready page's group for exercise `ei`: the phone's clock would run it, none runs, and it has a set to do. */
 export function readyClock (s, ei) {
   const w = s.workout
-  if (!w || w.circuit || setIndex(s, ei) == null || !w.clocks) return null
+  const si = setIndex(s, ei)
+  if (!w || w.circuit || si == null || !w.clocks) return null
+  // A warm-up still to do stays a set: the phone's clock leaves warm-ups out.
+  const row = w.entries[ei] && w.entries[ei].sets[si]
+  if (row && row.warmup) return null
   return w.clocks.find(c => c.at.includes(ei)) || null
 }
 
@@ -429,10 +435,19 @@ export function clockLive (s) {
   return !!(w.clocks && w.clocks.some(c => c.at.some(i => setIndex(s, i) != null)))
 }
 
-/** Skip or Done on the interval screen, for step `c.s` of the clock (a late one does nothing on the phone). */
+/** Done on the interval screen: work the phone ends with Done, logged as done (an open station, an AMRAP's or EMOM's work under its clock); else Skip. */
+export const offersDone = c => c.k === 'work' && (c.endsAt == null || c.mode === 'amrap' || c.mode === 'emom')
+
+/**
+ * Skip or Done on the interval screen, for step `c.s` of run `c.run` (a late one does nothing on the
+ * phone; a stopped and restarted clock counts its steps from 0 again, so the run is named too).
+ */
 export function circuitEvent (w, act, c, { at, id }) {
-  return { id, type: 'circuit', wid: (w && w.id) || '', act, s: c.s, at: Math.round(at) }
+  return { id, type: 'circuit', wid: (w && w.id) || '', act, s: c.s, ...(c.run != null ? { run: c.run } : {}), at: Math.round(at) }
 }
+
+/** What the interval screen shows of a step: drawn again when this changes, not for every look. */
+export const stepKey = c => [c.s, c.run, c.k, !!c.paused, c.i, c.r, c.n, c.side, c.endsAt, c.left, c.rest, c.last].join('|')
 
 /** Start the clock on the ready page, for exercise `ei` (the phone starts the group it is in). */
 export function clockStartEvent (w, ei, { at, id }) {

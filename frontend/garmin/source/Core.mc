@@ -219,7 +219,7 @@ module Core {
     // dozens there). hr { avg, max } is kept as [avg, max]. Unpacked again only to be sent.
     // (protocol 2's fields last, so an outbox stored by an older app reads the same)
     // (`act` and `s` last: Skip or Done of the phone's interval clock, Ivl.act)
-    const EV_KEYS = ["id", "type", "at", "wid", "exId", "entryIdx", "setIdx", "w", "r", "sec", "side", "hr", "rir", "rpe", "routineIds", "sid", "restEnd", "endsAt", "off", "act", "s"];
+    const EV_KEYS = ["id", "type", "at", "wid", "exId", "entryIdx", "setIdx", "w", "r", "sec", "side", "hr", "rir", "rpe", "routineIds", "sid", "restEnd", "endsAt", "off", "act", "s", "run"];
 
     //! The first 9 values by their place; from the 10th on (`sec`, `side`, `hr` ... `off`), those an
     //! event has, each after its place as a negative number (-9 .. -18). A set without most of
@@ -714,7 +714,8 @@ module Core {
     //! The step's seconds left (where it holds while the phone has it paused); null for a station
     //! without a clock, which ends with Done.
     function circuitLeft(s, c) {
-        if (isTrue(c["paused"])) { return toI(c["left"], 0); }
+        // (paused without a time: a station without a clock, which stays without one)
+        if (isTrue(c["paused"])) { return c["left"] == null ? null : toI(c["left"], 0); }
         var end = toMs(c["endsAt"]);
         if (end == null) { return null; }
         var ms = end + off(s) - nowMs();
@@ -740,8 +741,24 @@ module Core {
     //! (then the interval screen shows). The phone's "Ready when you are" and Start the clock.
     function clockOf(s) {
         var pos = s["pos"];
-        if (circuitOf(s) != null || setIndex(s, pos) == null) { return null; }
+        var si = setIndex(s, pos);
+        if (circuitOf(s) != null || si == null || warmAt(s, pos, si)) { return null; }
         return clockAt(s, entryIdx(s, pos));
+    }
+
+    //! The set at this place is a warm-up: the phone's clock leaves those out, so it stays a set
+    //! (or a hold) here, logged as one.
+    function warmAt(s, pos, si) {
+        var e = entryAt(s, pos);
+        var sets = e == null ? [] : arrOf(e["sets"]);
+        return si != null && si < sets.size() && isTrue(dictOf(sets[si])["warmup"]);
+    }
+
+    //! The one action of the interval screen: Done for work the phone ends with Done (a station
+    //! without a clock, an AMRAP's or an EMOM's work, logged as done), else Skip.
+    function circuitAct(s, c) {
+        var open = circuitLeft(s, c) == null || same(c["mode"], "amrap") || same(c["mode"], "emom");
+        return (same(c["k"], "work") && open) ? "done" : "skip";
     }
 
     //! The exercise of the window at this place in the whole workout (its `i`), or null.
@@ -780,8 +797,9 @@ module Core {
         var st = dictOf(s["set"]);
         var pos = s["pos"];
         // (not for an exercise of the phone's interval clock: the phone runs and logs it)
-        return big && st != null && isTrue(st["autoHolds"]) && isTimed(entryAt(s, pos)) && setIndex(s, pos) != null
-            && clockAt(s, entryIdx(s, pos)) == null;
+        var si = setIndex(s, pos);
+        return big && st != null && isTrue(st["autoHolds"]) && isTimed(entryAt(s, pos)) && si != null
+            && circuitOf(s) == null && (warmAt(s, pos, si) || clockAt(s, entryIdx(s, pos)) == null);
     }
 
     //! The set a hold is for, as [its key, its side]: the key is the set's id, else its place
@@ -1196,6 +1214,20 @@ module Core {
     }
     (:big)
     function refill(s, all) {
+    }
+
+    //! The workout's time so far (s), standing still while the phone has it paused. Its start is on
+    //! the phone's clock once the phone has it (off() brings the watch's now onto that clock), on
+    //! the watch's while it is one started here the phone has not reported back (sh).
+    function workSec(s) {
+        var w = dictOf(s["w"]);
+        var start = w == null ? null : toMs(w["start"]);
+        if (start == null) { return 0; }
+        var paused = toMs(w["pausedAt"]);
+        var here = s["sh"] != null && same(strOf(w["id"]), strOf(s["sh"]));
+        var now = paused != null ? paused : (here ? nowMs() : nowMs() - off(s));
+        var sec = ((now - start) / 1000l).toNumber();
+        return sec < 0 ? 0 : sec;
     }
 
     //! The last sign of life in a workout (ms): its newest set, the phone's last use, else its start.

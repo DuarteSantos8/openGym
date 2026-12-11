@@ -291,6 +291,7 @@ export function wireCircuit() {
   // The watches count a circuit's rests and show its steps (lib/watch-sync.js), told when a step
   // changes; Skip, Done, Pause and Resume on a watch's interval screen are the player's own.
   bindCircuitSource(() => useCircuit.getState().run, {
+    tick: () => useCircuit.getState().tick(),
     skip: () => useCircuit.getState().skip(),
     done: () => useCircuit.getState().done(),
     pause: () => useCircuit.getState().pause(),

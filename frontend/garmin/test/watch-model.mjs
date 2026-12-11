@@ -13,7 +13,7 @@
 // a hold (#1403): the set it is for (Core.holdFor / holdAt), its end, and its end when the phone
 // logged that set first (Actions.followTick).
 
-export const EV_KEYS = ['id', 'type', 'at', 'wid', 'exId', 'entryIdx', 'setIdx', 'w', 'r', 'sec', 'side', 'hr', 'rir', 'rpe', 'routineIds', 'sid', 'restEnd', 'endsAt', 'off']
+export const EV_KEYS = ['id', 'type', 'at', 'wid', 'exId', 'entryIdx', 'setIdx', 'w', 'r', 'sec', 'side', 'hr', 'rir', 'rpe', 'routineIds', 'sid', 'restEnd', 'endsAt', 'off', 'act', 's', 'run']
 export const BATCH = 4            // Link.flush: events per message
 export const MAX = 60             // Link.MAX
 export const HARD = 90            // Link.HARD

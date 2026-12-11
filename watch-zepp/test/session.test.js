@@ -259,3 +259,27 @@ test('the phone\'s interval clock: its step, its time, the ready page before it 
   assert.equal(C.clockWaiting(1000, 1000 + C.CLOCK_WAIT_MS), false)
   assert.equal(C.clockStarting(1000, 2000), true)
 })
+
+test('the interval screen names its run, offers Done where the phone ends work with it, and keeps warm-ups as sets', () => {
+  const snap = C.parseSnapshot({
+    v: 1, unit: 'kg',
+    active: {
+      id: 'w1', name: 'Day C', cur: 0, restSec: 90,
+      clocks: [{ at: [0], mode: 'amrap', title: 'AMRAP', plan: '10:00' }],
+      entries: [{ id: '3893', name: 'Assault Bike Run', mode: 'time', sets: [{ sec: 30, done: false, warmup: true }, { sec: 15, done: false, warmup: false }] }],
+    },
+  })
+  const s = C.applySnapshot(C.emptyState(), snap, 1)
+  assert.equal(C.readyClock(s, 0), null, 'a warm-up to do stays a set: the clock leaves warm-ups out')
+  const run = C.applySnapshot(s, C.parseSnapshot({ ...snap, active: { ...snap.active, circuit: { s: 2, run: 4242, k: 'work', mode: 'amrap', i: 0, r: 1, sec: 0, endsAt: 110000, total: 600 } } }), 2)
+  const c = C.circuitStep(run.workout)
+  assert.equal(C.offersDone(c), true)
+  assert.equal(C.offersDone({ ...c, mode: 'intervals' }), false)
+  assert.equal(C.offersDone({ ...c, endsAt: undefined, mode: 'circuit' }), true)
+  assert.equal(C.offersDone({ ...c, k: 'rest' }), false)
+  assert.deepEqual(C.circuitEvent(run.workout, 'done', c, { at: 7, id: 'e3' }), { id: 'e3', type: 'circuit', wid: 'w1', act: 'done', s: 2, run: 4242, at: 7 })
+  assert.equal(C.stepLeft({ ...c, endsAt: undefined, paused: true }, 1), null, 'an open station paused keeps no time')
+  // an EMOM minute finished early: the same step turns to rest, and the screen shows it
+  assert.notEqual(C.stepKey(c), C.stepKey({ ...c, k: 'rest' }))
+  assert.equal(C.stepKey(c), C.stepKey({ ...c }))
+})

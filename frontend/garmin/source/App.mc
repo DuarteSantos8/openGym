@@ -188,7 +188,9 @@ class OpenGymApp extends Application.AppBase {
             Actions.followTick();
         }
         // The clock Start the clock asked for runs (or the workout is gone): no more waiting.
-        if (G.state["w"] == null || Core.circuitOf(G.state) != null) {
+        // So is one asked for another workout (this one was replaced on the phone meanwhile).
+        var nw = G.state["w"];
+        if (nw == null || Core.circuitOf(G.state) != null || !Core.same(Core.strOf(nw["id"]), Ivl.askedWid)) {
             Ivl.asked = null;
         }
         // Room in the outbox again (the phone took some): pending ticks it had no room for go in.
@@ -679,10 +681,12 @@ module Rest {
 //! A work's end buzzes here, on time by the watch's own clock (the snapshot with the rest may come
 //! a second or two later): a long buzz to stop. Get ready and a rest end as every rest ends here.
 module Ivl {
-    //! The step whose end buzzed.
-    var buzzed = -1;
-    //! When Start the clock was pressed here (System.getTimer()), until the clock runs.
+    //! The step whose end buzzed, as "run:step" (each run counts its steps from 0 again).
+    var buzzed = null;
+    //! When Start the clock was pressed here (System.getTimer()), until the clock runs, and for
+    //! which workout.
     var asked = null;
+    var askedWid = null;
     //! How long the ready page waits for the phone (ms); the phone ignores an older tap too.
     const WAIT = 300000;
 
@@ -696,6 +700,7 @@ module Ivl {
         Link.send({ "id" => Core.newId(), "type" => "circuitStart", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
             "entryIdx" => Core.entryIdx(G.state, G.state["pos"]) });
         asked = System.getTimer();
+        askedWid = Core.strOf(w["id"]);
         G.lock = asked + 1000;
         Rest.buzz([[50, 100]]);
         WatchUi.requestUpdate();
@@ -717,14 +722,14 @@ module Ivl {
             return;
         }
         var l = Core.circuitLeft(G.state, c);
-        var st = Core.toI(c["s"], -1);
-        if (l != null && l == 0 && st != buzzed) {
+        var st = Core.toI(c["run"], 0).toString() + ":" + Core.toI(c["s"], -1);
+        if (l != null && l == 0 && !st.equals(buzzed)) {
             buzzed = st;
             Rest.buzz([[100, 700]]);
         }
     }
 
-    //! Skip (Done for a station without a clock) pressed here: a `circuit` event naming the step,
+    //! Skip or Done (Core.circuitAct) pressed here: a `circuit` event naming the step and its run,
     //! so one for a step the phone has left already does nothing there. The screen waits a second
     //! under the thumb.
     function act() {
@@ -734,7 +739,7 @@ module Ivl {
             return;
         }
         Link.send({ "id" => Core.newId(), "type" => "circuit", "wid" => Core.strOf(w["id"]), "at" => Core.nowMs(),
-            "act" => Core.circuitLeft(G.state, c) == null ? "done" : "skip", "s" => Core.toI(c["s"], -1) });
+            "act" => Core.circuitAct(G.state, c), "s" => Core.toI(c["s"], -1), "run" => c["run"] });
         G.lock = System.getTimer() + 1000;
         WatchUi.requestUpdate();
     }

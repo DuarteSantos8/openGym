@@ -322,14 +322,17 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     /// Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the
-    /// phone's clock does it, a `circuit` event for this step. One that arrives after the step is
-    /// over does nothing there, so it never skips the step after it.
+    /// phone's clock does it, a `circuit` event for this step of this run. One that arrives after the
+    /// step is over does nothing there, so it never skips the step after it.
     func intervalAct(_ act: String) {
         guard !isDemo, let w = workout, let c = w.circuit else { return }
         ackRestOver()
         if act == "skip" { Haptics.skip() } else { Haptics.count() }
-        send(event: ["id": UUID().uuidString, "type": "circuit", "wid": w.id ?? "", "act": act, "s": c.s,
-                     "at": SessionStore.nowMs()])
+        var ev: [String: Any] = ["id": UUID().uuidString, "type": "circuit", "wid": w.id ?? "", "act": act, "s": c.s,
+                                 "at": SessionStore.nowMs()]
+        // The run too: a stopped and restarted clock counts its steps from 0 again.
+        if let run = c.run { ev["run"] = run }
+        send(event: ev)
     }
 
     /// The ready page (ReadyClockView): the exercise on screen is in a group the phone's clock runs
@@ -337,7 +340,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// the set page's place: such an exercise is never a hold of the watch's own.
     var readyClock: ClockPlan? {
         // (A workout started here with the phone away has none: its exercises came without them.)
-        guard let w = workout, w.circuit == nil, setIndex != nil else { return nil }
+        // (A warm-up still to do stays a set: the phone's clock leaves warm-ups out.)
+        guard let w = workout, w.circuit == nil, let si = setIndex,
+              entry?.sets.indices.contains(si) == true, entry?.sets[si].warmup != true else { return nil }
         return w.clockPlan(for: entryIndex)
     }
 
@@ -671,8 +676,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             self.state = next
             // The phone's interval clock ended a work: the tap Done gives here. Its rest running out
             // taps by itself (the rest followed here, restOver), so the work's start needs none.
-            if let was = before.workout?.circuit, let now = next.workout?.circuit, was.s != now.s,
+            // (An EMOM minute finished early turns to rest on the same step: that counts too.)
+            if let was = before.workout?.circuit, let now = next.workout?.circuit,
                was.k == "work", now.k == "rest", self.restHaptics { Haptics.done() }
+            // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the
+            // phone's own stop when its clock starts (it would log a set of another exercise later).
+            if before.workout?.circuit == nil, next.workout?.circuit != nil,
+               self.holdEndsAt != nil || self.holdCountFrom != nil { self.stopHold() }
             // The clock Start the clock asked for runs (or the workout is another): no more waiting.
             if next.workout?.circuit != nil || next.workout?.id != before.workout?.id { self.clockAskedAt = nil }
             self.reportRoutines()
@@ -912,8 +922,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func autoHoldIfDue() {
         guard state.settings.autoHolds == true, workout != nil, entry?.isTimed == true, let si = setIndex,
               holdEndsAt == nil, restEndsAt == nil, holdCountFrom == nil, seconds > 0,
-              // the phone's clock runs that exercise (its ready page), never a hold of the watch's own
-              workout?.onClock(entryIndex) != true else { return }
+              // no hold of the watch's own while the phone's clock runs (its rest is the clock's), nor
+              // for an exercise that clock runs (its ready page)
+              workout?.circuit == nil, workout?.onClock(entryIndex) != true || entry?.sets[si].warmup == true else { return }
         let from = Date()
         holdCountFrom = from
         holdFor = (entryIndex, si, entry?.sets[si].sideUp, entry?.sets[si].sid)

@@ -46,7 +46,7 @@ ignores it, and the phone treats an event without the new fields as before. The 
 | `discard` | `wid`, `at` | the workout screen's Discard |
 | `stillHere` | `wid`, `at` | "Keep going" on the forgotten-workout question |
 | `workoutNote` | `wid`, `note`, `was`, `at` | the Overview's "Add note": the running workout's own note (`A.note`, the session note). Applied only when the phone's note is still `was` ("" for none): the phone wins a clash, and a phone note longer than 280 characters never matches, so the wrist cannot cut it. `note` is cut at 280, an emptied one clears the note. Needs `settings.workoutNote` |
-| `circuit` | `wid`, `act`, `s`, `at` | Skip, Done, Pause or Resume (`act`: `skip`, `done`, `pause`, `resume`) on the interval screen, for step `s` of the circuit's clock (`active.circuit.s`). Applied by the circuit player only while that step is still the one running, so a late one never skips the step after it |
+| `circuit` | `wid`, `act`, `s`, `run`, `at` | Skip, Done, Pause or Resume (`act`: `skip`, `done`, `pause`, `resume`) on the interval screen, for step `s` of the run `run` (`active.circuit.s`, `.run`). The phone brings its clock up to now first, then applies it only while that step of that run is still the one running, so a late one never skips the step after it or a step of a later run |
 | `weighIn` | `w`, `at` | a body weight entry |
 | `dailyForm` | `sleep?`, `energy?`, `sore?` (each 1 to 5), `at` | the daily check-in before a workout started at the wrist (#1535): stored in `S.dayForm` on the day of `at`, exactly like the phone's own, unless that day has answers already. Needs `settings.checkin` |
 | `healthDeleted` | `ids` | the phone's own Apple Health removal runs again |
@@ -204,6 +204,7 @@ While the phone's circuit player runs for the workout, its get ready and its res
 | Field | Meaning |
 | --- | --- |
 | `s` | the step's number in the run; a `circuit` event names it |
+| `run` | the run's id: step numbers start again with each run, so a `circuit` event names this too |
 | `k` | `prep` (get ready), `work` or `rest` (an EMOM minute finished early is a rest) |
 | `mode` | `intervals`, `emom`, `amrap` or `circuit` |
 | `i` | the exercise (index in `entries`): the one on now for work, the one up next for get ready and a rest |

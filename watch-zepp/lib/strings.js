@@ -68,7 +68,8 @@ export const STRINGS = {
   "round_of": "Round {0} of {1}",
   "round_n": "Round {0}",
   "clock_waiting": "Waiting for the phone…",
-  "clock_open_phone": "Open openGym on your phone"
+  "clock_open_phone": "Open openGym on your phone",
+  "up_next": "Up next"
  },
  "de": {
   "added_weight": "Zusatzgewicht",
@@ -138,7 +139,8 @@ export const STRINGS = {
   "round_of": "Runde {0} von {1}",
   "round_n": "Runde {0}",
   "clock_waiting": "Wartet auf das Handy …",
-  "clock_open_phone": "Öffne openGym auf dem Handy"
+  "clock_open_phone": "Öffne openGym auf dem Handy",
+  "up_next": "Als Nächstes"
  },
  "fr": {
   "added_weight": "Poids ajouté",
@@ -208,7 +210,8 @@ export const STRINGS = {
   "round_of": "Tour {0} sur {1}",
   "round_n": "Tour {0}",
   "clock_waiting": "En attente du téléphone …",
-  "clock_open_phone": "Ouvre openGym sur ton téléphone"
+  "clock_open_phone": "Ouvre openGym sur ton téléphone",
+  "up_next": "À suivre"
  },
  "es": {
   "added_weight": "Peso añadido",
@@ -278,7 +281,8 @@ export const STRINGS = {
   "round_of": "Ronda {0} de {1}",
   "round_n": "Ronda {0}",
   "clock_waiting": "Esperando al móvil …",
-  "clock_open_phone": "Abre openGym en tu móvil"
+  "clock_open_phone": "Abre openGym en tu móvil",
+  "up_next": "Siguiente"
  },
  "it": {
   "added_weight": "Peso aggiunto",
@@ -348,7 +352,8 @@ export const STRINGS = {
   "round_of": "Giro {0} di {1}",
   "round_n": "Giro {0}",
   "clock_waiting": "In attesa del telefono …",
-  "clock_open_phone": "Apri openGym sul telefono"
+  "clock_open_phone": "Apri openGym sul telefono",
+  "up_next": "Prossima"
  },
  "pt": {
   "added_weight": "Peso adicional",
@@ -418,7 +423,8 @@ export const STRINGS = {
   "round_of": "Volta {0} de {1}",
   "round_n": "Ronda {0}",
   "clock_waiting": "À espera do telemóvel …",
-  "clock_open_phone": "Abre o openGym no telemóvel"
+  "clock_open_phone": "Abre o openGym no telemóvel",
+  "up_next": "A seguir"
  },
  "pt-BR": {
   "added_weight": "Peso adicional",
@@ -488,7 +494,8 @@ export const STRINGS = {
   "round_of": "Rodada {0} de {1}",
   "round_n": "Rodada {0}",
   "clock_waiting": "Aguardando o celular …",
-  "clock_open_phone": "Abra o openGym no celular"
+  "clock_open_phone": "Abra o openGym no celular",
+  "up_next": "Próximo"
  },
  "pl": {
   "added_weight": "Dodatkowy ciężar",
@@ -558,7 +565,8 @@ export const STRINGS = {
   "round_of": "Runda {0} z {1}",
   "round_n": "Runda {0}",
   "clock_waiting": "Czekam na telefon …",
-  "clock_open_phone": "Otwórz openGym na telefonie"
+  "clock_open_phone": "Otwórz openGym na telefonie",
+  "up_next": "Następny"
  },
  "hu": {
   "added_weight": "Plusz súly",
@@ -628,7 +636,8 @@ export const STRINGS = {
   "round_of": "{0}. kör / {1}",
   "round_n": "{0}. kör",
   "clock_waiting": "Várakozás a telefonra …",
-  "clock_open_phone": "Nyisd meg az openGymet a telefonon"
+  "clock_open_phone": "Nyisd meg az openGymet a telefonon",
+  "up_next": "Következő"
  },
  "tr": {
   "added_weight": "Ek ağırlık",
@@ -698,7 +707,8 @@ export const STRINGS = {
   "round_of": "Tur {0} / {1}",
   "round_n": "{0}. tur",
   "clock_waiting": "Telefon bekleniyor …",
-  "clock_open_phone": "openGym’i telefonunda aç"
+  "clock_open_phone": "openGym’i telefonunda aç",
+  "up_next": "Sıradaki"
  },
  "ru": {
   "added_weight": "Доп. вес",
@@ -768,7 +778,8 @@ export const STRINGS = {
   "round_of": "Круг {0} из {1}",
   "round_n": "Раунд {0}",
   "clock_waiting": "Жду телефон …",
-  "clock_open_phone": "Откройте openGym на телефоне"
+  "clock_open_phone": "Откройте openGym на телефоне",
+  "up_next": "Далее"
  },
  "uk": {
   "added_weight": "Додаткова вага",
@@ -838,7 +849,8 @@ export const STRINGS = {
   "round_of": "Коло {0} з {1}",
   "round_n": "Раунд {0}",
   "clock_waiting": "Чекаю на телефон …",
-  "clock_open_phone": "Відкрий openGym на телефоні"
+  "clock_open_phone": "Відкрий openGym на телефоні",
+  "up_next": "Далі"
  },
  "ar": {
   "added_weight": "وزن إضافي",
@@ -908,7 +920,8 @@ export const STRINGS = {
   "round_of": "الجولة {0} من {1}",
   "round_n": "الجولة {0}",
   "clock_waiting": "بانتظار الهاتف …",
-  "clock_open_phone": "افتح openGym على هاتفك"
+  "clock_open_phone": "افتح openGym على هاتفك",
+  "up_next": "التالي"
  },
  "hi": {
   "added_weight": "अतिरिक्त वज़न",
@@ -978,7 +991,8 @@ export const STRINGS = {
   "round_of": "राउंड {0} / {1}",
   "round_n": "राउंड {0}",
   "clock_waiting": "फ़ोन का इंतज़ार …",
-  "clock_open_phone": "फ़ोन पर openGym खोलें"
+  "clock_open_phone": "फ़ोन पर openGym खोलें",
+  "up_next": "अगला"
  },
  "bn": {
   "added_weight": "অতিরিক্ত ওজন",
@@ -1048,7 +1062,8 @@ export const STRINGS = {
   "round_of": "রাউন্ড {0} / {1}",
   "round_n": "রাউন্ড {0}",
   "clock_waiting": "ফোনের অপেক্ষায় …",
-  "clock_open_phone": "ফোনে openGym খুলুন"
+  "clock_open_phone": "ফোনে openGym খুলুন",
+  "up_next": "এরপর"
  },
  "th": {
   "added_weight": "น้ำหนักเพิ่ม",
@@ -1118,7 +1133,8 @@ export const STRINGS = {
   "round_of": "รอบ {0} จาก {1}",
   "round_n": "รอบที่ {0}",
   "clock_waiting": "กำลังรอโทรศัพท์ …",
-  "clock_open_phone": "เปิด openGym บนโทรศัพท์"
+  "clock_open_phone": "เปิด openGym บนโทรศัพท์",
+  "up_next": "ถัดไป"
  },
  "ko": {
   "added_weight": "추가 무게",
@@ -1188,7 +1204,8 @@ export const STRINGS = {
   "round_of": "라운드 {0}/{1}",
   "round_n": "{0}라운드",
   "clock_waiting": "휴대폰을 기다리는 중 …",
-  "clock_open_phone": "휴대폰에서 openGym을 열어 주세요"
+  "clock_open_phone": "휴대폰에서 openGym을 열어 주세요",
+  "up_next": "다음"
  },
  "sv": {
   "added_weight": "Extra vikt",
@@ -1258,7 +1275,8 @@ export const STRINGS = {
   "round_of": "Varv {0} av {1}",
   "round_n": "Varv {0}",
   "clock_waiting": "Väntar på telefonen …",
-  "clock_open_phone": "Öppna openGym på telefonen"
+  "clock_open_phone": "Öppna openGym på telefonen",
+  "up_next": "Härnäst"
  },
  "zh": {
   "added_weight": "附加重量",
@@ -1328,7 +1346,8 @@ export const STRINGS = {
   "round_of": "第 {0} 轮，共 {1} 轮",
   "round_n": "第 {0} 轮",
   "clock_waiting": "正在等待手机 …",
-  "clock_open_phone": "在手机上打开 openGym"
+  "clock_open_phone": "在手机上打开 openGym",
+  "up_next": "下一个"
  },
  "zh-TW": {
   "added_weight": "附加重量",
@@ -1398,6 +1417,7 @@ export const STRINGS = {
   "round_of": "第 {0} 輪，共 {1} 輪",
   "round_n": "第 {0} 輪",
   "clock_waiting": "正在等待手機 …",
-  "clock_open_phone": "在手機上打開 openGym"
+  "clock_open_phone": "在手機上打開 openGym",
+  "up_next": "接下來"
  }
 }

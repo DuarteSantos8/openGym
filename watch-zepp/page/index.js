@@ -112,6 +112,8 @@ function lockup (y, size = T.title) {
   add(widget.TEXT, { ...t1, x: tx + openW, w: gymW + u(8), text: 'Gym', color: C.brand })
 }
 
+// The ready page as drawn: its exercise and group (sync redraws it when the phone changes either).
+const readyKey = (ei, plan) => [ei, plan.title, plan.plan, plan.time].join('|')
 function tap (w, fn) { try { w.addEventListener(event.CLICK_UP, fn) } catch (e) { /* not tappable */ } }
 
 /* ---------- haptics ---------- */
@@ -198,14 +200,18 @@ Page(
       const step = s.workout && S.circuitStep(s.workout)
       if (step) this.state.clockAsked = null
       if (step && ['set', 'rest', 'interval'].includes(this.state.screen)) {
-        if (this.state.screen !== 'interval' || this.shownStep !== step.s || this.shownPaused !== !!step.paused) this.go('interval')
+        // (an EMOM minute finished early turns to rest on the same step: what is shown decides)
+        if (this.state.screen !== 'interval' || this.shownStep !== S.stepKey(step)) this.go('interval')
         return
       }
       if (!step && this.state.screen === 'interval') return this.go('set')
       if (this.state.screen === 'set' && s.workout && r === 'ok' && !this.state.draft) {
         // The ready page: drawn again when it no longer holds (its sets done, or the phone changed it).
+        // Also when it now holds another group (the phone finished the one on screen): Start the
+        // clock must start the one shown.
         const [ei] = this.current()
-        if (!S.readyClock(s, ei)) this.go('set')
+        const plan = S.readyClock(s, ei)
+        if (!plan || this.shownReady !== readyKey(ei, plan)) this.go('set')
         return
       }
       if (this.state.screen === 'set' && s.workout && r === 'ok') {
@@ -408,7 +414,8 @@ Page(
       const e = w.entries[ei]
       // An exercise of the phone's interval clock before it runs: its ready page, never a hold here.
       const plan = S.readyClock(s, ei)
-      if (plan) { this.state.draft = null; return this.drawReady(e, plan) }
+      if (plan) { this.state.draft = null; return this.drawReady(e, plan, ei) }
+      this.shownReady = null
       const row = e.sets[si]
       const side = S.sideUp(row)
       const d0 = this.state.draft
@@ -513,11 +520,13 @@ Page(
     },
 
     skipSet () {
-      const d = this.state.draft
       const s = this.store.state
-      if (!d || !s.workout) return
-      const skipped = S.skip(s, d.ei, d.si)
-      const [ni] = S.next(skipped, d.ei, d.si)
+      if (!s.workout) return
+      // (the ready page has no draft: its set is the one up now)
+      const [ei, si] = this.state.draft ? [this.state.draft.ei, this.state.draft.si] : this.current()
+      if (si == null) return
+      const skipped = S.skip(s, ei, si)
+      const [ni] = S.next(skipped, ei, si)
       this.store.commit({ ...skipped, entryIndex: ni })
       this.state.draft = null
       this.go(ni >= skipped.workout.entries.length ? 'finish' : 'set')
@@ -587,8 +596,7 @@ Page(
       const w = s.workout
       const c = w && S.circuitStep(w)
       if (!c) return this.go('set')
-      this.shownStep = c.s
-      this.shownPaused = !!c.paused
+      this.shownStep = S.stepKey(c)
       this.state.clockAsked = null
       const color = c.paused ? C.quiet : c.k === 'prep' ? C.warm : c.k === 'rest' ? C.blue : C.lime
       const ringW = Math.min(W, H) - u(24)
@@ -604,7 +612,7 @@ Page(
       label((e ? e.name : '') + (c.side ? ' · ' + t(c.side === 'L' ? 'left' : 'right') : ''), cy + u(56), { size: 24, color: C.text, h: u(36) })
       const detail = c.k === 'work' ? (c.rest > 0 && !c.last ? t('then') + ': ' + t('rest') + ' ' + clock(c.rest) : '') : round + (c.sec > 0 ? ' · ' + clock(c.sec) : '')
       if (detail) label(detail, cy + u(90), { size: 22, h: u(32) })
-      const open = c.k === 'work' && c.endsAt == null && !c.paused
+      const open = S.offersDone(c)
       button(open ? t('done') : t('skip'), cy + u(130), () => this.intervalAct(open ? 'done' : 'skip'), { primary: !c.paused, h: u(TAP + 8) })
       let over = false
       const tickStep = () => {
@@ -636,8 +644,9 @@ Page(
     // Before it runs: the group's name, the exercise, the plan and how long the clock runs, and Start
     // the clock, which starts the phone's clock. No clock a while after the tap (the phone asleep or
     // away): what to do about it, in lime, until the phone would no longer take the tap.
-    drawReady (e, plan) {
+    drawReady (e, plan, ei) {
       const s = this.store.state
+      this.shownReady = readyKey(ei, plan)
       const now = Date.now()
       const waiting = S.clockWaiting(this.state.clockAsked, now)
       const starting = S.clockStarting(this.state.clockAsked, now)

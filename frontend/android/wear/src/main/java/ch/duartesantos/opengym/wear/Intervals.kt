@@ -9,7 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
  * (WatchCore Model.swift CircuitStep and ClockPlan, SessionStore.interval and readyClock):
  *
  *   - while the clock runs, the set page is its interval screen: the step on now (`active.circuit`),
- *     its time on this watch's clock, Skip (and Done for an open station) and the clock's pause, each
+ *     its time on this watch's clock, Skip (and Done where the phone ends the work with it) and the clock's pause, each
  *     a `circuit` event naming the step, so a late one does nothing on the phone;
  *   - before it runs, an exercise of one of its groups (`active.clocks`) is the phone's "Ready when
  *     you are", never the set page: Start the clock sends `circuitStart`, and such an exercise never
@@ -37,14 +37,16 @@ object Intervals {
 
     /** The seconds left at `now`: what it holds at while the phone has it paused; null for an open station. */
     fun leftSec(c: CircuitStep, now: Long, off: Long): Double? {
-        if (c.paused == true) return (c.left ?: 0.0).coerceAtLeast(0.0)
+        // (paused without a time: an open station, which stays without one)
+        if (c.paused == true) return c.left?.coerceAtLeast(0.0)
         val end = endsAt(c, off) ?: return null
         return ((end - now) / 1000.0).coerceAtLeast(0.0)
     }
 
     /** The ready page's group for exercise `ei`: the phone's clock would run it, none runs, and it has a set to do (`open`). */
-    fun ready(w: ActiveWorkout?, ei: Int, open: Boolean): ClockPlan? {
-        if (w == null || w.circuit != null || !open) return null
+    fun ready(w: ActiveWorkout?, ei: Int, open: Boolean, warmup: Boolean = false): ClockPlan? {
+        // (a warm-up still to do stays a set: the phone's clock leaves warm-ups out)
+        if (w == null || w.circuit != null || !open || warmup) return null
         return w.clocks?.firstOrNull { ei in it.at }
     }
 
@@ -53,12 +55,18 @@ object Intervals {
 
     /** The work just ended and its rest began (a step on, from work to rest): the wrist hears it. */
     fun workEnded(was: CircuitStep?, now: CircuitStep?): Boolean =
-        was != null && now != null && was.s != now.s && was.k == "work" && now.k == "rest"
+        // (an EMOM minute finished early turns to rest on the same step: that counts too)
+        was != null && now != null && was.k == "work" && now.k == "rest"
 
-    /** Skip, Done, Pause or Resume on the interval screen, for step `c.s` of the clock. */
+    /** Done on the interval screen: work the phone ends with Done, logged as done (an open station, an AMRAP's or EMOM's work under its clock). */
+    fun offersDone(c: CircuitStep): Boolean = c.k == "work" && (c.endsAt == null || c.mode == "amrap" || c.mode == "emom")
+
+    /** Skip, Done, Pause or Resume on the interval screen, for step `c.s` of run `c.run`. */
     fun act(wid: String, act: String, c: CircuitStep, at: Long, id: String): Event = buildJsonObject {
         put("id", JsonPrimitive(id)); put("type", JsonPrimitive("circuit")); put("wid", JsonPrimitive(wid))
         put("act", JsonPrimitive(act)); put("s", JsonPrimitive(c.s)); put("at", JsonPrimitive(at))
+        // the run too: a stopped and restarted clock counts its steps from 0 again
+        c.run?.let { put("run", JsonPrimitive(it)) }
     }
 
     /** Start the clock on the ready page, for exercise `ei` (the phone starts the group it is in). */

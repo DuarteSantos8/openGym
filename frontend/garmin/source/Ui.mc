@@ -762,23 +762,17 @@ module Ui {
     //! The workout's time so far, as Metrics shows it (standing still while the phone has the
     //! workout paused): 12:34, and from an hour on 1:02:34.
     function workTime(s) {
-        var wk = Core.dictOf(s["w"]);
-        var start = wk == null ? null : Core.toMs(wk["start"]);
-        var paused = wk == null ? null : Core.toMs(wk["pausedAt"]);
-        return clock(start == null ? 0 : (((paused != null ? paused : Core.nowMs()) - start) / 1000l).toNumber());
+        return clock(Core.workSec(s));
     }
 
-    //! Whether title() had to cut s ("..." at the end of its last line).
+    //! Whether title() had to cut s (said by title itself: a name that ends in "..." is not cut).
     (:hands)
     function isCut(tl) {
-        var l = tl[1][tl[1].size() - 1];
-        return l.length() >= 3 && l.substring(l.length() - 3, l.length()).equals("...");
+        return tl.size() > 2 && tl[2];
     }
 
     //! Extra room kept free at a round screen's edge (the rest ring), in px per side.
     var inset = 0;
-    //! Texts fit() cut, by what it made of them ("Last time: 30x5 (RI..." to the whole).
-    var cuts = {};
     //! Lines scrolling (scroll()), by their text: [when it came up, when it was last drawn, its
     //! font, its width, how far it slides].
     var scrolls = {};
@@ -913,8 +907,7 @@ module Ui {
         return y < min ? min : y;
     }
 
-    //! The text cut to fit maxW, with "..." when it had to be (and the cut remembered, so a line
-    //! drawn later from it can scroll the whole text: cuts).
+    //! The text cut to fit maxW, with "..." when it had to be.
     function fit(dc, s, font, maxW) {
         if (s == null) {
             return "";
@@ -926,12 +919,7 @@ module Ui {
         while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
             n -= 1;
         }
-        var t = s.substring(0, n) + "...";
-        if (cuts.size() > 24) {
-            cuts = {};
-        }
-        cuts[t] = s;
-        return t;
+        return s.substring(0, n) + "...";
     }
 
     //! One line, centred, cut to the width at its height. A line too long for it (cut here, or
@@ -941,9 +929,9 @@ module Ui {
         var maxW = widthFor(dc, y, fh);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         var t = fit(dc, s, font, maxW);
-        var whole = s == null ? null : (t.equals(s) ? cuts[s] : s);
-        if (whole != null && dc.getTextWidthInPixels(whole, font) > maxW) {
-            scroll(dc, cxFor(dc, y, fh) - maxW / 2, y, font, t, whole, maxW);
+        // (only this line's own text scrolls: never one looked up by what a cut made of it)
+        if (s != null && !t.equals(s)) {
+            scroll(dc, cxFor(dc, y, fh) - maxW / 2, y, font, t, s, maxW);
             return;
         }
         dc.drawText(cxFor(dc, y, fh), y, font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -1019,8 +1007,13 @@ module Ui {
         var rest = s;
         var fh = dc.getFontHeight(font);
         var maxW = 0;
+        // where rest starts in s, and where the last line did
+        var at = 0;
+        var from = 0;
+        cutLast = false;
         while (rest.length() > 0 && out.size() < maxLines) {
             maxW = widthFor(dc, y + fh * out.size() + fh / 2, fh);
+            from = at;
             if (dc.getTextWidthInPixels(rest, font) <= maxW) {
                 out.add(rest);
                 rest = "";
@@ -1041,37 +1034,43 @@ module Ui {
             // (the space it broke at stays out of the line)
             out.add(rest.substring(0, sp > 1 ? cut - 1 : cut));
             rest = rest.substring(cut, rest.length());
+            at += cut;
             while (rest.length() > 0 && rest.substring(0, 1).equals(" ")) {
                 rest = rest.substring(1, rest.length());
+                at += 1;
             }
         }
+        // More than the lines hold: the last one is the rest of s as it is (its own spaces, none
+        // added at a split inside a word), and line() cuts it with "..." and scrolls it whole.
         if (rest.length() > 0 && out.size() > 0) {
-            var k = out.size() - 1;
-            out[k] = fit(dc, out[k] + " " + rest, font, maxW);
+            out[out.size() - 1] = s.substring(from, s.length());
+            cutLast = true;
         }
         return out;
     }
 
+    //! Whether the last lines() had more than its lines hold (its last line is cut when drawn).
+    var cutLast = false;
+
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
-    //! with "..." at the end. Returns [font, lines].
+    //! with "..." at the end. Returns [font, lines, whether it is cut].
     function title(dc, s, fonts, y, maxLines) {
         // nothing to set (a routine or workout without a name): lines() has no line for it
         if (s.length() == 0) {
-            return [fonts[0], [s]];
+            return [fonts[0], [s], false];
         }
         // one line at any of the fonts before two lines at the biggest
         for (var n = 1; n <= maxLines; n += 1) {
             for (var i = 0; i < fonts.size(); i += 1) {
                 var ls = lines(dc, s, fonts[i], y, n);
-                var l = ls[ls.size() - 1];
-                var cut = l.length() >= 3 && l.substring(l.length() - 3, l.length()).equals("...") && s.find("...") == null;
+                var cut = cutLast;
                 if (!cut || (n == maxLines && i == fonts.size() - 1)) {
-                    return [fonts[i], ls];
+                    return [fonts[i], ls, cut];
                 }
             }
         }
-        return [fonts[0], [s]];
+        return [fonts[0], [s], false];
     }
 
     //! Lines from the top at y, centred, each cut to the width at its height.

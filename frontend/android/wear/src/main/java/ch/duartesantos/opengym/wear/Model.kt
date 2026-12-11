@@ -110,6 +110,8 @@ data class RestInfo(val endsAt: Double, val total: Double? = null)
 data class CircuitStep(
     /** The step's number in the run: Skip, Done and Pause here name it, so a late one does nothing. */
     val s: Int = 0,
+    /** The run's id (its step numbers start again with each run): named with `s`. */
+    val run: Long? = null,
     /** "prep" (get ready), "work" or "rest". */
     val k: String = "",
     /** "intervals", "emom", "amrap" or "circuit". */

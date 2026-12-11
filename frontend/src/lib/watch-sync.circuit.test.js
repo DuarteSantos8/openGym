@@ -111,13 +111,13 @@ describe('a circuit on the watches', () => {
     const bike = S.active.entries.findIndex(e => e.target?.sgCircuit)
     let run = runFor(S, T)
     let c = watchCircuit(run, S.active, T)
-    expect(c).toEqual({ s: 0, k: 'prep', mode: 'intervals', i: bike, r: 1, n: 5, sec: 15, endsAt: T + 10_000, total: 10 })
+    expect(c).toEqual({ s: 0, run: run.id, k: 'prep', mode: 'intervals', i: bike, r: 1, n: 5, sec: 15, endsAt: T + 10_000, total: 10 })
     run = tickRun(run, T + 10_000).run
     c = watchCircuit(run, S.active, T + 10_000)
-    expect(c).toEqual({ s: 1, k: 'work', mode: 'intervals', i: bike, r: 1, n: 5, sec: 15, rest: 70, endsAt: T + 25_000, total: 15 })
+    expect(c).toEqual({ s: 1, run: run.id, k: 'work', mode: 'intervals', i: bike, r: 1, n: 5, sec: 15, rest: 70, endsAt: T + 25_000, total: 15 })
     run = tickRun(run, T + 25_000).run
     c = watchCircuit(run, S.active, T + 25_000)
-    expect(c).toEqual({ s: 2, k: 'rest', mode: 'intervals', i: bike, r: 2, n: 5, sec: 15, endsAt: T + 95_000, total: 70 })
+    expect(c).toEqual({ s: 2, run: run.id, k: 'rest', mode: 'intervals', i: bike, r: 2, n: 5, sec: 15, endsAt: T + 95_000, total: 70 })
     // The last work: no rest after it, the run ends with it.
     const end = T + 10_000 + 4 * 85_000 + 15_000
     run = tickRun(run, end - 15_000).run
@@ -175,6 +175,25 @@ describe('a circuit on the watches', () => {
     // The same event again (the watch had not heard it was applied): applied once.
     applyEvents([{ id: 'c3', type: 'circuit', wid: 'w1', act: 'pause', s: 2, at: T + 13_000 }], () => ({ S }), T + 13_100)
     expect(act.pause).toHaveBeenCalledTimes(1)
+  })
+
+  it('a Skip names its run, and the clock is brought up to now before it counts', () => {
+    const S = saturday()
+    let run = tickRun(runFor(S, T), T + 10_000).run
+    expect(watchCircuit(run, S.active, T + 10_000).run).toBe(run.id)
+    const act = { skip: vi.fn(), tick: vi.fn() }
+    bindCircuitSource(() => run, act)
+    // Meant for an earlier run of the workout (stopped since): its step 1 is not this run's.
+    applyEvents([{ id: 'k1', type: 'circuit', wid: 'w1', act: 'skip', s: 1, run: run.id + 1, at: T + 12_000 }], () => ({ S }), T + 12_000)
+    expect(act.skip).not.toHaveBeenCalled()
+    applyEvents([{ id: 'k2', type: 'circuit', wid: 'w1', act: 'skip', s: 1, run: run.id, at: T + 12_000 }], () => ({ S }), T + 12_000)
+    expect(act.skip).toHaveBeenCalledTimes(1)
+    // The phone had not ticked since the work ran out: the tick moves it on, and the Skip for that
+    // work no longer matches the step that runs.
+    act.tick.mockImplementation(() => { run = tickRun(run, T + 30_000).run })
+    applyEvents([{ id: 'k3', type: 'circuit', wid: 'w1', act: 'skip', s: run.i, run: run.id, at: T + 29_000 }], () => ({ S }), T + 30_000)
+    expect(act.tick).toHaveBeenCalled()
+    expect(act.skip).toHaveBeenCalledTimes(1)
   })
 
   it('Skip on a rest screen (a watch without the interval screen) skips the circuit\'s rest, never its work', () => {

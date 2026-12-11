@@ -294,6 +294,9 @@ object WearStore {
         // by itself), and once the clock Start the clock asked for runs, the ready page stops waiting.
         if (Intervals.workEnded(before.workout?.circuit, after.workout?.circuit) && buzz()) Haptics.restOver(app)
         if (after.workout?.circuit != null || after.workout?.id != before.workout?.id) clockAsked.value = null
+        // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the phone's
+        // own stops when its clock starts (it would log a set of another exercise later).
+        if (before.workout?.circuit == null && after.workout?.circuit != null && (_hold.value != null || _holdCountIn.value != null)) { stopHold(); stopHoldCount() }
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
         if (holdFor?.openIn(after) == false) { stopHold(); stopHoldCount(); autoHoldIfDue() }
@@ -809,7 +812,10 @@ object WearStore {
     fun interval(): CircuitStep? = Intervals.step(_state.value.workout)
 
     /** The ready page's group: the exercise up is the phone's clock's to run, none runs, and it has a set to do. */
-    fun readyClock(): ClockPlan? = Intervals.ready(_state.value.workout, entryIndex, setIndex() != null)
+    fun readyClock(): ClockPlan? {
+        val si = setIndex()
+        return Intervals.ready(_state.value.workout, entryIndex, si != null, entry()?.sets?.getOrNull(si ?: -1)?.warmup == true)
+    }
 
     /** Skip, Done, Pause or Resume on the interval screen ("skip", "done", "pause", "resume"): the phone's clock does it. */
     fun intervalAct(act: String) {
@@ -889,8 +895,10 @@ object WearStore {
         val s = _state.value
         val si = setIndex()
         if (s.settings.autoHolds != true || s.workout == null || entry()?.isTimed != true || si == null) return
-        // The phone's interval clock runs that exercise (its ready page): never a hold of the watch's own.
-        if (Intervals.onClock(s.workout, entryIndex)) return
+        // No hold of the watch's own while the phone's clock runs (its rest is the clock's), nor for an
+        // exercise that clock runs (its ready page); a warm-up of one stays a hold.
+        if (s.workout.circuit != null) return
+        if (Intervals.onClock(s.workout, entryIndex) && entry()?.sets?.getOrNull(si)?.warmup != true) return
         if (_hold.value != null || _rest.value != null || _holdCountIn.value != null || draft.value.sec <= 0) return
         val from = now()
         _holdCountIn.value = from

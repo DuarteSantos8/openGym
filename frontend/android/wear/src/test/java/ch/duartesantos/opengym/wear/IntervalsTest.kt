@@ -34,6 +34,7 @@ class IntervalsTest {
         assertEquals(0.0, Intervals.leftSec(work, 200_000, 2_000)!!, 0.001)
         assertEquals(42.0, Intervals.leftSec(work.copy(paused = true, left = 42.0), 200_000, 2_000)!!, 0.001)
         assertNull(Intervals.leftSec(work.copy(endsAt = null), 102_500, 0))
+        assertNull("an open station paused keeps no time", Intervals.leftSec(work.copy(endsAt = null, paused = true), 102_500, 0))
         assertNull(Intervals.endsAt(work.copy(endsAt = null), 0))
     }
 
@@ -42,6 +43,7 @@ class IntervalsTest {
         assertEquals(plan, Intervals.ready(w, 1, open = true))
         assertNull("the squat is a set as ever", Intervals.ready(w, 0, open = true))
         assertNull("all its sets done", Intervals.ready(w, 1, open = false))
+        assertNull("a warm-up to do stays a set: the clock leaves warm-ups out", Intervals.ready(w, 1, open = true, warmup = true))
         assertTrue(Intervals.onClock(w, 1))
         assertFalse(Intervals.onClock(w, 0))
         // the clock runs: the interval screen, and still no hold of the watch's own
@@ -58,6 +60,8 @@ class IntervalsTest {
         val skip = Intervals.act("w1", "skip", c, 5L, "e1")
         assertEquals("circuit", str(skip, "type")); assertEquals("w1", str(skip, "wid"))
         assertEquals("skip", str(skip, "act")); assertEquals("4", str(skip, "s")); assertEquals("5", str(skip, "at")); assertEquals("e1", str(skip, "id"))
+        assertNull("no run from an older phone", str(skip, "run"))
+        assertEquals("123456", str(Intervals.act("w1", "skip", c.copy(run = 123456L), 5L, "e3"), "run"))
         val start = Intervals.start("w1", 1, 7L, "e2")
         assertEquals("circuitStart", str(start, "type")); assertEquals("1", str(start, "entryIdx")); assertEquals("7", str(start, "at"))
     }
@@ -78,7 +82,16 @@ class IntervalsTest {
         assertTrue(Intervals.workEnded(work, rest))
         assertFalse(Intervals.workEnded(rest, rest.copy(s = 5, k = "work")))
         assertFalse("the same step again", Intervals.workEnded(work, work))
+        assertTrue("an EMOM minute finished early: rest on the same step", Intervals.workEnded(work, work.copy(k = "rest")))
         assertFalse(Intervals.workEnded(null, rest))
         assertFalse(Intervals.workEnded(work, null))
+    }
+
+    @Test fun doneWhereThePhoneEndsTheWorkWithIt() {
+        assertTrue("an AMRAP's work under its cap", Intervals.offersDone(CircuitStep(s = 1, k = "work", mode = "amrap", i = 1, endsAt = 1_000.0)))
+        assertTrue("an EMOM's work", Intervals.offersDone(CircuitStep(s = 1, k = "work", mode = "emom", i = 1, endsAt = 1_000.0)))
+        assertTrue("a station without a clock", Intervals.offersDone(CircuitStep(s = 1, k = "work", mode = "circuit", i = 1)))
+        assertFalse("a fixed interval: Skip", Intervals.offersDone(CircuitStep(s = 1, k = "work", mode = "intervals", i = 1, endsAt = 1_000.0)))
+        assertFalse("a rest: Skip", Intervals.offersDone(CircuitStep(s = 2, k = "rest", mode = "amrap", i = 1, endsAt = 1_000.0)))
     }
 }

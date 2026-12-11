@@ -123,6 +123,8 @@ struct ClockPlan: Codable, Equatable {
 struct CircuitStep: Codable, Equatable {
     /// The step's number in the run: Skip, Done and Pause here name it, so a late one does nothing.
     var s: Int
+    /// The run's id (its step numbers start again with each run): named with `s`.
+    var run: Double? = nil
     /// "prep" (get ready), "work" or "rest".
     var k: String
     /// "intervals", "emom", "amrap" or "circuit".
@@ -145,6 +147,12 @@ struct CircuitStep: Codable, Equatable {
     var left: Double? = nil
     /// "L" or "R": a per-side hold's side.
     var side: String? = nil
+
+    /// The interval screen offers Done: work the phone ends with Done, logged as done (a station
+    /// without a clock, an AMRAP's or an EMOM's work under its clock). Skip is there besides.
+    var offersDone: Bool {
+        k == "work" && (endsAt == nil || mode == "amrap" || mode == "emom")
+    }
 }
 
 struct RestInfo: Codable, Equatable {

@@ -94,7 +94,7 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
 - **The phone's interval clock** (HIIT intervals, EMOM, AMRAP, a circuit; docs/WATCH_SYNC.md "A
   circuit's clock"), as on the Apple Watch (`Intervals.kt`, `ui/IntervalScreens.kt`). While it runs
   the set page is its interval screen: Get ready (orange), Work (the accent) or Rest (blue), the time
-  left with a bar, the clock's pause, Skip (and Done for an open station) as `circuit` events, the
+  left with a bar, the clock's pause, Skip (and Done for an open station and for an AMRAP's or EMOM's work) as `circuit` events, the
   round and what comes next; a work's end buzzes. Before it runs, an exercise of one of its groups
   shows the phone's "Ready when you are" instead of the set (never a hold here, by itself either):
   Start the clock sends `circuitStart`; no clock after a few seconds or the phone away, "Waiting for

@@ -1414,4 +1414,33 @@ module CoreTest {
         Test.assert(Core.clockOf(s) == null);
         return true;
     }
+
+    (:test)
+    function intervalScreenFollowsTheRunAndItsStations(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap2(Core.nowMs(), 1000l);
+        sn["active"]["clocks"] = [{ "at" => [1], "mode" => "amrap", "title" => "AMRAP", "plan" => "10:00" }];
+        Core.applySnapshot(s, sn);
+        s["pos"] = 1;
+        // a warm-up still to do is a set here: the phone's clock leaves warm-ups out
+        var row = Core.dictOf(Core.arrOf(Core.entryAt(s, 1)["sets"])[0]);
+        row["warmup"] = true;
+        Test.assert(Core.clockOf(s) == null);
+        row["warmup"] = false;
+        Test.assert(Core.clockOf(s) != null);
+        // an AMRAP's work under its cap ends with Done; a get ready with Skip
+        sn["active"]["circuit"] = { "s" => 1, "run" => 7, "k" => "work", "mode" => "amrap", "i" => 1, "r" => 1, "sec" => 0, "endsAt" => Core.nowMs() + 60000l, "total" => 600 };
+        Core.applySnapshot(s, sn);
+        var c = Core.circuitOf(s);
+        Test.assert(Core.same(Core.circuitAct(s, c), "done"));
+        c["k"] = "prep";
+        Test.assert(Core.same(Core.circuitAct(s, c), "skip"));
+        // paused, a station without a clock keeps no time (no 0:00)
+        sn["active"]["circuit"] = { "s" => 1, "run" => 7, "k" => "work", "mode" => "circuit", "i" => 1, "r" => 1, "sec" => 0, "paused" => true };
+        Core.applySnapshot(s, sn);
+        c = Core.circuitOf(s);
+        Test.assert(Core.circuitLeft(s, c) == null);
+        Test.assert(Core.same(Core.circuitAct(s, c), "done"));
+        return true;
+    }
 }

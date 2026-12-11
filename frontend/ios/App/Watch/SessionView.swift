@@ -45,7 +45,7 @@ struct SessionBadges: View {
     @EnvironmentObject var store: SessionStore
 
     var body: some View {
-        if !(store.tab == .set && (store.restPanel || store.interval != nil || (store.readyClock != nil && store.viewing == nil))) {
+        if !(store.tab == .set && (store.restPanel || ((store.interval != nil || store.readyClock != nil) && store.viewing == nil))) {
             HStack(spacing: 4) {
                 if store.tab == .set { SetPill() }
                 SyncPill()

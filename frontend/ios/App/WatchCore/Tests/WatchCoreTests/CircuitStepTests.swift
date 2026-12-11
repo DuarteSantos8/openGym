@@ -75,4 +75,17 @@ final class CircuitStepTests: XCTestCase {
         XCTAssertNil(old.clockPlan(for: 1))
         XCTAssertFalse(old.onClock(1))
     }
+
+    /// Done where the phone ends the work with Done (an open station, an AMRAP's or EMOM's work
+    /// under its clock); a fixed interval and a rest have Skip alone. The run comes with the step.
+    func testDoneWhereThePhoneEndsTheWorkWithIt() throws {
+        let json = #"{"s":3,"run":123456,"k":"work","mode":"amrap","i":1,"r":1,"sec":0,"endsAt":1000,"total":600}"#
+        let amrap = try JSONDecoder().decode(CircuitStep.self, from: Data(json.utf8))
+        XCTAssertEqual(amrap.run, 123456)
+        XCTAssertTrue(amrap.offersDone)
+        XCTAssertTrue(CircuitStep(s: 1, k: "work", mode: "emom", i: 0, r: 1, endsAt: 1000).offersDone)
+        XCTAssertTrue(CircuitStep(s: 1, k: "work", mode: "circuit", i: 0, r: 1).offersDone, "a station without a clock")
+        XCTAssertFalse(CircuitStep(s: 1, k: "work", mode: "intervals", i: 0, r: 1, endsAt: 1000).offersDone)
+        XCTAssertFalse(CircuitStep(s: 2, k: "rest", mode: "amrap", i: 0, r: 1, endsAt: 1000).offersDone)
+    }
 }

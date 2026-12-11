@@ -293,7 +293,9 @@ export function plannedLength(cfg, stations) {
  */
 export function startRun({ wid, sg, unit, cfg, stations, roundRest = 0 }, now = Date.now()) {
   const c = { ...cleanCircuit(cfg), ...(roundRest > 0 ? { roundRest: Math.round(roundRest) } : {}) }
-  return { v: 1, wid: wid ?? null, sg: sg ?? null, unit: [...unit], cfg: c, stations, i: 0, at: now, startedAt: now, paused: null, capEndsAt: null, split: null, log: [], ended: null, adj: {} }
+  // `id`: this run among the runs of the workout, for a watch's Skip or Done to name (lib/watch-sync.js):
+  // its step numbers start again at 0 with every run. Small enough for a Garmin's 32-bit number.
+  return { v: 1, id: Math.round(now) % 1e9, wid: wid ?? null, sg: sg ?? null, unit: [...unit], cfg: c, stations, i: 0, at: now, startedAt: now, paused: null, capEndsAt: null, split: null, log: [], ended: null, adj: {} }
 }
 
 export const runStep = run => (run ? stepAt(run.cfg, run.stations, run.i) : null)

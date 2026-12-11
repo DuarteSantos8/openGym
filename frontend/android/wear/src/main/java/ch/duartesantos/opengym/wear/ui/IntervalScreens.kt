@@ -75,8 +75,9 @@ fun IntervalView(step: CircuitStep) {
     val left = Intervals.leftSec(step, now, off)
     val end = Intervals.endsAt(step, off)
     val roundLine = step.n?.takeIf { it > 0 }?.let { stringResource(R.string.round_of, step.r, it) } ?: stringResource(R.string.round_n, step.r)
-    // An open station (reps, no clock): its reps where the time would be, and Done ends it.
-    val open = step.k == "work" && end == null && !paused
+    // Done where the phone ends the work with it (Intervals.offersDone); an open station (reps, no
+    // clock) shows its reps where the time would be.
+    val open = Intervals.offersDone(step)
     val reps = e?.sets?.getOrNull(WearStore.setIndex(step.i) ?: -1)?.r?.takeIf { it > 0 }
     val big = when {
         left != null -> clock(kotlin.math.ceil(left).toLong())
@@ -99,12 +100,12 @@ fun IntervalView(step: CircuitStep) {
             }
             val totalMs = ((step.total ?: 0.0) * 1000).toLong()
             if (end != null && !paused && totalMs > 0) TimeBar(end - totalMs, end, color, Modifier.padding(horizontal = 8.dp))
-            // The clock's pause, then Done (an open station) and Skip. Always On hides them but keeps their place.
+            // The clock's pause, then Done (Intervals.offersDone) and Skip. Always On hides them but keeps their place.
             Row(Modifier.fillMaxWidth().alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 EdgeButton(stringResource(if (paused) R.string.resume else R.string.pause), glyph = if (paused) G.PLAY else G.PAUSE, size = 40.dp, enabled = !dim) {
                     WearStore.intervalAct(if (paused) "resume" else "pause")
                 }
-                if (open) PrimaryButton(stringResource(R.string.done), Modifier.weight(1f).height(40.dp), icon = G.CHECK, iconWhenTight = true, enabled = !dim) {
+                if (open) PrimaryButton(stringResource(R.string.done), Modifier.weight(1f).height(40.dp), icon = G.CHECK, iconWhenTight = true, enabled = !dim && !paused) {
                     WearStore.intervalAct("done")
                 }
                 RowButton(stringResource(R.string.skip), Modifier.weight(1f).height(40.dp), icon = G.NEXT, iconWhenTight = true, enabled = !dim && !paused) {
@@ -121,8 +122,8 @@ fun IntervalView(step: CircuitStep) {
                 } else roundLine + (step.sec?.takeIf { it > 0 }?.let { " · " + clock(it.toLong()) } ?: "")
                 detail?.let { Quiet(it, 12.sp, lines = 1) }
             } else {
-                // A 40/41 mm watch: one line, the round with the work, the exercise with what comes next.
-                Quiet(if (step.k == "work") roundLine else "$name · $roundLine", 12.sp, lines = 1)
+                // A 40/41 mm watch: one line, the exercise (on now, or up next) and its round.
+                Quiet("$name · $roundLine", 12.sp, lines = 1)
             }
         }
     }

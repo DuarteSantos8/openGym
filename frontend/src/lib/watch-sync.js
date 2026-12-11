@@ -97,6 +97,8 @@ export function watchRestTimer (timer, run = circuitRun()) {
  * for this workout:
  *
  *   s       the step's number in the run: a Skip from the watch moves on from this step only
+ *   run     the run's id (lib/circuit.js startRun): the step numbers start again with each run, so a
+ *           watch's Skip names both, and one meant for a run stopped since does nothing
  *   k       'prep' (get ready), 'work' or 'rest' (an EMOM minute finished early is a rest)
  *   mode    'intervals' | 'emom' | 'amrap' | 'circuit'
  *   i       the exercise (its index in the workout): the one on now for work, the one up next for
@@ -126,6 +128,7 @@ export function watchCircuit (run = circuitRun(), A = null, now = Date.now()) {
   const after = k === 'work' ? stepAt(cfg, stations, run.i + 1) : null
   return {
     s: run.i,
+    ...(Number.isFinite(run.id) ? { run: run.id } : {}),
     k,
     mode: cfg.mode || 'circuit',
     i: Number.isInteger(st.idx) ? st.idx : 0,
@@ -226,8 +229,8 @@ export function restAtFor (wid) {
  * with now; one a watch's event made is stamped by that event (applyRestStep), never here. A rest
  * that ran out keeps the stamp of its last change.
  */
-export function noteRestChange (wid, next, now = Date.now()) {
-  if (!wid || applyingWatch) return
+export function noteRestChange (wid, next, now = Date.now(), { force = false } = {}) {
+  if (!wid || (applyingWatch && !force)) return
   const c = readRestClock()
   const shape = restShape(next)
   const own = c.wid === wid
@@ -850,8 +853,8 @@ function claim (ev) {
  *   stillHere { wid, at }            "Keep going" on the watch's "Still training?" (1.4.5)
  *   setHr   { wid, exId, entryIdx, setIdx, hr?, restHr? }   heart rate on a set (lib/heart-rate.js)
  *   workoutNote { wid, note, was, at }   the running workout's note from the watch's Overview (setWatchNote)
- *   circuit { wid, act, s, at }      Skip, Done, Pause or Resume on the interval screen (act), for step `s`
- *                                    of the circuit's clock (active.circuit.s); a later step ignores it
+ *   circuit { wid, act, s, run?, at }   Skip, Done, Pause or Resume on the interval screen (act), for step `s`
+ *                                    of the run `run` (active.circuit.s, .run); a later step or run ignores it
  *   circuitStart { wid, entryIdx, at }   Start the clock on the ready page: the phone's clock starts on
  *                                    the group of that exercise (active.clocks), unless one runs or it is old
  *
@@ -952,9 +955,14 @@ function applyEach (events, getState, now = Date.now()) {
         // Skip, Done, Pause or Resume on the watch's interval screen: the circuit's clock does it,
         // when the step the watch showed (`s`) is still the one running. A late one (the phone moved
         // on meanwhile) does nothing: it never skips the step after the one that was meant.
+        // The clock is brought up to now first (a phone asleep has not ticked it): a step that ended
+        // meanwhile is over, and the Skip meant for it does not skip the one after. The run's id
+        // (`run`) keeps a Skip for a run stopped since off the next one, whose steps count from 0 again.
+        circuitAct?.tick?.()
         const run = circuitRun()
         const act = ['skip', 'done', 'pause', 'resume'].includes(ev.act) ? ev.act : null
-        if (act && run && !run.ended && (run.wid == null || run.wid === A.id) && (ev.s == null || Number(ev.s) === run.i)) circuitAct?.[act]?.()
+        const sameRun = ev.run == null || run?.id == null || Number(ev.run) === run.id
+        if (act && run && !run.ended && sameRun && (run.wid == null || run.wid === A.id) && (ev.s == null || Number(ev.s) === run.i)) circuitAct?.[act]?.()
       } else if (ev.type === 'circuitStart' && ours) {
         // Start the clock on a watch's ready page: the phone's player starts the group of that
         // exercise, as its own Start the clock does. Not while a clock runs (the watch shows that
@@ -969,8 +977,12 @@ function applyEach (events, getState, now = Date.now()) {
         // Skip on the rest screen of a watch with no interval screen (an older one, Wear OS, Garmin):
         // while a circuit's clock runs, its rest or get ready is the rest there, so Skip goes on to
         // the work. ±15 has no part in a circuit, whose steps are fixed.
-        const step = runStep(circuitRun())
-        if (num(ev.endsAt) == null && step && step.k !== 'work' && circuitRun().paused == null) circuitAct?.skip?.()
+        // Brought up to now first, as for the interval screen: a Skip for a rest that ran out
+        // meanwhile must not skip the work after it.
+        circuitAct?.tick?.()
+        const run = circuitRun()
+        const step = run && !run.ended ? runStep(run) : null
+        if (num(ev.endsAt) == null && step && step.k !== 'work' && run.paused == null) circuitAct?.skip?.()
       } else if (ev.type === 'rest' && ours) {
         // +15, −15 or Skip on the watch (`endsAt` the rest's new end, null for Skip): the phone's
         // rest follows when this is newer than its own last change, through the timer's own
@@ -1588,7 +1600,9 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   // rule (protocol 2) took every rest of an interval run for one it had already followed.
   const onCircuit = () => {
     const A = useStore.getState().S?.active
-    if (A?.id && !useStore.getState().tourSandbox) noteRestChange(A.id, watchRestTimer(useUI.getState().timer))
+    // Stamped here even when a watch's Skip, Pause or Start moved the clock: those events carry no
+    // rest of their own to stamp it with (applyRestStep), and the new step is a change all the same.
+    if (A?.id && !useStore.getState().tourSandbox) noteRestChange(A.id, watchRestTimer(useUI.getState().timer), Date.now(), { force: true })
     schedule()
   }
   circuitListeners.add(onCircuit)
