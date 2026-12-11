@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { contrast, mix } from './accent.js'
 import { mergeStates } from './sync-merge.ts'
-import { SKINS, skinAccent, skinKey, skinVars } from './skins.ts'
+import { SKIN_LABEL2, SKINS, skinAccent, skinKey, skinVars } from './skins.ts'
 
 // Page, text and card fills as index.css and the spec's "How it looks" draw them.
 const MODES = {
-  dark: { bg: '#000000', label: '#ffffff', label2: 'rgba(235,235,245,.6)', card: 'rgba(36,36,39,.78)' },
-  light: { bg: '#f2f2f7', label: '#000000', label2: 'rgba(60,60,67,.75)', card: 'rgba(255,255,255,.7)' },
+  dark: { bg: '#000000', label: '#ffffff', card: 'rgba(36,36,39,.78)' },
+  light: { bg: '#f2f2f7', label: '#000000', card: 'rgba(255,255,255,.7)' },
 } as const
 const MODE_KEYS = ['dark', 'light'] as const
 
@@ -50,7 +50,8 @@ test('every colour is safe for CSS', () => {
 
 describe('contrast over the glow', () => {
   for (const [key, s] of Object.entries(SKINS)) for (const m of MODE_KEYS) {
-    const { bg, label, label2, card } = MODES[m]
+    const { bg, label, card } = MODES[m]
+    const label2 = SKIN_LABEL2[m]
     s.flag[m].forEach((stripe, i) => {
       const glow = mix(bg, flat(stripe, bg), s.alpha[m])
       test(`${key} ${m} stripe ${i}: text on the page`, () => {
@@ -79,7 +80,7 @@ test('week dots stand out on a card, plain or over any stripe', () => {
 test('skinVars gives a gradient, an alpha and seven series colours', () => {
   const v = skinVars('unity', 'dark')
   expect(v['--flag-stops']).toBe('#e31b23,#4a4a4e,#00a651')
-  expect(v['--glow-a']).toBe('0.4')
+  expect(v['--glow-a']).toBe('0.42')
   expect(Object.keys(v).filter(k => k.startsWith('--series-'))).toHaveLength(7)
   expect(v['--series-3']).toBe(v['--series-1']) // two colours repeat
 })

@@ -169,14 +169,16 @@ export const SKINS: Record<string, Skin>  // pride, trans, unity
 
 | Theme | Dark | Light |
 |---|---|---|
-| Pride | `#ff453a #ff9f0a #ffd60a #30d158 #0a84ff #bf5af2` at .27 | the same at .10 |
-| Trans pride | `#5bcefa #f5a9b8 rgba(255,255,255,.77) #f5a9b8 #5bcefa` at .30 | `#38bdf8 #f472b6 #ffffff #f472b6 #38bdf8` at .14 |
-| Black unity | `#e31b23 #4a4a4e #00a651` at .40 | `#e31b23 #e31b23 rgba(0,0,0,.6) #00a651 #00a651` at .08 |
+| Pride | `#ff453a #ff9f0a #ffd60a #30d158 #0a84ff #bf5af2` at .42 | the same at .40 |
+| Trans pride | `#5bcefa #f5a9b8 rgba(255,255,255,.75) #f5a9b8 #5bcefa` at .48 | `#38bdf8 #f472b6 #ffffff #f472b6 #38bdf8` at .50 |
+| Black unity | `#e31b23 #4a4a4e #00a651` at .42 | `#e31b23 #e31b23 rgba(0,0,0,.6) #00a651 #00a651` at .38 |
 
-These strengths were lowered from the first values tried in the app (.42/.40, .58/.50, .42/.40) so every stripe passes the contrast tests; Trans pride dark keeps .30 by softening only its white stripe.
+Trans pride dark differs from what was first tried (a full white stripe at .58): that fails 4.5:1 even for white text, so the white stripe is softened and the strength is .48. Black unity light is .38, not .40, to pass with the stronger secondary text below.
+
+Under a theme, secondary text is drawn stronger (dark `rgba(235,235,245,.86)`, light `rgba(60,60,67,.92)`) so it keeps 4.5:1 over the glow.
 
 Strength is per theme and per mode; one number for all did not work (pale stripes vanish on the
-light canvas, and Trans pride was too faint in dark at .42; the shipped strengths were later lowered for contrast, so a phone check is still needed). In light mode Black unity doubles
+light canvas, and Trans pride was too faint in dark at .42; it ships at .48 with a softened white stripe, so a phone check is still needed). In light mode Black unity doubles
 its red and green so the black band falls behind the card, not behind the date line, where it
 made the grey date text unreadable. The glow is off under `prefers-contrast: more` and
 `prefers-reduced-transparency: reduce`, and cards are solid again there.

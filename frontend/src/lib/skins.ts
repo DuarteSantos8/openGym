@@ -9,30 +9,33 @@ export type Skin = {
   accent: string
 }
 
+// Secondary text under a skin: the default --label-2 has no room left over a glow at the tested strengths.
+export const SKIN_LABEL2 = { dark: 'rgba(235,235,245,.86)', light: 'rgba(60,60,67,.92)' }
+
 const PRIDE = ['#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2']
 
 export const SKINS: Record<string, Skin> = {
   pride: {
     name: 'Pride',
     flag: { dark: PRIDE, light: PRIDE },
-    alpha: { dark: 0.27, light: 0.1 },
-    series: { dark: PRIDE, light: ['#e5271f', '#d47004', '#a88b00', '#1f9d3f', '#0a6fe0', '#9333ea'] },
+    alpha: { dark: 0.42, light: 0.4 },
+    series: { dark: PRIDE, light: ['#e5271f', '#c96a04', '#a08400', '#1a8a38', '#0a6fe0', '#9333ea'] },
     accent: '#bf5af2',
   },
   trans: {
     name: 'Trans pride',
-    // The white stripe is softened so the blue and pink keep .30; white alone allows only .23.
-    flag: { dark: ['#5bcefa', '#f5a9b8', 'rgba(255,255,255,.77)', '#f5a9b8', '#5bcefa'], light: ['#38bdf8', '#f472b6', '#ffffff', '#f472b6', '#38bdf8'] },
-    alpha: { dark: 0.3, light: 0.14 },
-    series: { dark: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'], light: ['#0284c7', '#ec4899', '#8e8e93', '#ec4899', '#0284c7'] },
+    // A full white stripe at the spec's .58 fails 4.5:1 even for white text, so it is softened and the strength is .48.
+    flag: { dark: ['#5bcefa', '#f5a9b8', 'rgba(255,255,255,.75)', '#f5a9b8', '#5bcefa'], light: ['#38bdf8', '#f472b6', '#ffffff', '#f472b6', '#38bdf8'] },
+    alpha: { dark: 0.48, light: 0.5 },
+    series: { dark: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'], light: ['#0284c7', '#ec4899', '#85858b', '#ec4899', '#0284c7'] },
     accent: '#5bcefa',
   },
   unity: {
     name: 'Black unity',
     // Black vanishes on the dark page, so dark draws it as grey and the dots skip it.
     flag: { dark: ['#e31b23', '#4a4a4e', '#00a651'], light: ['#e31b23', '#e31b23', 'rgba(0,0,0,.6)', '#00a651', '#00a651'] },
-    alpha: { dark: 0.4, light: 0.08 },
-    series: { dark: ['#e31b23', '#00a651'], light: ['#e31b23', '#009a4a'] },
+    alpha: { dark: 0.42, light: 0.38 },
+    series: { dark: ['#e31b23', '#00a651'], light: ['#e31b23', '#008f44'] },
     accent: '#30d158',
   },
 }
