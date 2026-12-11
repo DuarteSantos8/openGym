@@ -12,8 +12,8 @@
 // there is no countdown card and no buttons there, so hold() just calls the notification off.
 //
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
-import { t } from './i18n-core.js'
-import { argb } from './format.js'
+import { t } from './i18n-core.ts'
+import { argb } from './format.ts'
 import { accentPair } from './accent.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { REST_SOUNDS } from './rest-sounds.js'
@@ -220,6 +220,14 @@ export function voicesNative() {
     .then(plugin => (plugin ? plugin.RestAlert.voices() : null))
     .then(res => (res && Array.isArray(res.voices) ? res.voices.filter(v => v && typeof v.id === 'string') : null))
     .catch(() => null)
+}
+
+/** Opens the phone's speech voice install or TTS settings screen (Android). */
+export function installVoicesNative() {
+  if (!MOBILE) return Promise.resolve(false)
+  return restPlugin()
+    .then(plugin => (plugin ? plugin.RestAlert.installVoices().then(r => r?.opened !== false) : false))
+    .catch(() => false)
 }
 
 /** Stops whatever the phone is saying. */

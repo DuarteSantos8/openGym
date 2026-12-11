@@ -8,7 +8,7 @@ import { chime, unlock } from '../lib/sound.js'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null }
+  const state = { S: null, mobile: false, platform: null, voices: [] }
   state.snapshot = () => ({
     S: state.S,
     user: null,
@@ -39,7 +39,11 @@ vi.mock('../lib/api.js', () => ({
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
+vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.mobile }, nativePlatform: () => Promise.resolve(mocks.platform), isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
+vi.mock('../lib/rest-alert.js', async importOriginal => {
+  const real = await importOriginal()
+  return { ...real, voicesNative: () => Promise.resolve(mocks.voices) }
+})
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
@@ -266,5 +270,37 @@ describe('Settings — which sound', () => {
     expect(rowTitled('Whistle').querySelector('.lrow-k')).toBeTruthy()
     act(() => { rowTitled('Same as the rest (Chime (louder))').click() })
     expect('restSoundByKind' in mocks.S).toBe(false)
+  })
+})
+
+describe('Settings — Voice download hint refreshes when language changes', () => {
+  const origLang = Object.getOwnPropertyDescriptor(navigator, 'language')
+  afterEach(async () => {
+    mocks.mobile = false; mocks.platform = null; mocks.voices = []
+    if (origLang) Object.defineProperty(navigator, 'language', origLang)
+    else delete navigator.language
+    const { setLang } = await import('../lib/i18n.js')
+    await act(async () => { await setLang('en') })
+  })
+
+  it('shows the download hint when switching from a language with an automatic voice to one without', async () => {
+    const { setLang } = await import('../lib/i18n.js')
+    const { refreshVoices } = await import('../lib/speech.js')
+    Object.defineProperty(navigator, 'language', { value: 'en-GB', configurable: true })
+    mocks.mobile = true
+    mocks.platform = 'ios'
+    mocks.S.spokenCues = true
+    mocks.voices = [
+      { id: 'serena', name: 'Serena', lang: 'en-GB', online: false, quality: 'premium' },
+      { id: 'de-std', name: 'Helena', lang: 'de-DE', online: false },
+    ]
+    await setLang('en')
+    await refreshVoices()
+    mount()
+    expect(rowTitled('Voice').querySelector('.lrow-s')).toBeNull()
+
+    await act(async () => { await setLang('de') })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    expect(rowTitled('Stimme').querySelector('.lrow-s').textContent).toBe('Bessere Stimmen brauchen einen Download. Tippe auf Stimme, um zu sehen wie.')
   })
 })

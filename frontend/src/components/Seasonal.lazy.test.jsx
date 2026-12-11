@@ -30,7 +30,7 @@ const files = (dir, out = []) => {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n)
     if (statSync(p).isDirectory()) { if (n !== 'locales' && n !== 'node_modules') files(p, out) }
-    else if (/\.(js|jsx)$/.test(n) && !/\.test\./.test(n)) out.push(p)
+    else if (/\.(js|jsx|ts|tsx)$/.test(n) && !/\.test\./.test(n)) out.push(p)
   }
   return out
 }

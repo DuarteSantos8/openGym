@@ -122,12 +122,16 @@ struct ClockSample: Codable, Equatable {
 enum ClockOffset {
     static let keep = 8
     static let window: Double = 5 * 60 * 1000
+    /// Beyond this it is a clock that is wrong (or stale), not off: ignored, matching Wear OS and watch-sync.js.
+    static let maxOff: Double = 12 * 3600 * 1000
 
     /// The samples with one more, the last `keep` kept. A sample that makes no sense (a phone with
-    /// no clock in its snapshot, NaN) is not added.
+    /// no clock in its snapshot, NaN, or gap past `maxOff`) is not added.
     static func add(_ samples: [ClockSample], phoneNow: Double?, watchNow: Double) -> [ClockSample] {
         guard let p = phoneNow, p > 0, p.isFinite, watchNow.isFinite else { return samples }
-        return Array((samples + [ClockSample(gap: watchNow - p, at: watchNow)]).suffix(keep))
+        let gap = watchNow - p
+        guard abs(gap) <= maxOff else { return samples }
+        return Array((samples + [ClockSample(gap: gap, at: watchNow)]).suffix(keep))
     }
 
     static func offset(_ samples: [ClockSample], now: Double) -> Double {

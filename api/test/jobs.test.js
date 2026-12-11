@@ -701,3 +701,37 @@ test('a failed provider call says what went wrong, and keeps the provider’s wo
   assert.equal(logged.message, USER_MESSAGE.provider);
   assert.match(logged.detail, /fixture: simulated crash/, 'the reason is kept in the instance log');
 });
+
+test('expiring an old proposal mid-job still reports the active job and last outcome', async () => {
+  const p = await holdingProvider();
+  try {
+    p.use();
+    const uid = 'u-expire-midjob';
+    writeState(DIR, uid, sampleState());
+    jobs.enqueue(uid, { kind: 'review' });
+    await p.until(1);
+    p.answer('{"coach_contract":1,"summary":"First","changes":[{"id":"c1","type":"sets","target":{"routineId":"r1","exId":"0001"},"after":4,"why":"more volume"}]}');
+    await settle(uid);
+
+    // Expire the old proposal, then start a new job while it is still pending.
+    const rec = jobs.readUser(uid);
+    rec.pending.expiresAt = Date.now() - 1;
+    fs.writeFileSync(`${DIR}/coach/${uid}.json`, JSON.stringify(rec));
+
+    const { id: nextId } = jobs.enqueue(uid, { kind: 'review' });
+    await p.until(1);
+
+    const s = jobs.status(uid);
+    assert.equal(s.pending, null);
+    assert.equal(s.job?.id, nextId);
+    assert.equal(s.job?.state, 'running');
+    assert.equal(s.last?.outcome, 'expired');
+
+    p.answer(NOCHANGE);
+    const done = await settle(uid);
+    assert.equal(done.job, null);
+    assert.equal(done.last?.outcome, 'nochange');
+  } finally {
+    p.close();
+  }
+});

@@ -3,11 +3,12 @@
 // tests in frontend/src/lib/*.test.js; here we pin JSON shape + the user-facing edge cases
 // (rest-day override, missing routine, zero-workout history, no synced state, superset links).
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
+import { z } from 'zod'
 import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
-import { EXDB, exOr } from '../../frontend/src/lib/exercises.js'
+import { EXDB, exOr } from '../../frontend/src/lib/exercises.ts'
 import { _seedStateForTests } from '../src/state.js'
 import { TOOLS } from '../src/tools.js'
-import { bestSetOf } from '../../frontend/src/lib/onerm.js'
+import { bestSetOf } from '../../frontend/src/lib/onerm.ts'
 
 // Re-stated here so the assertions stand alone without reaching into lib internals to learn
 // the demo state's exact values.
@@ -248,6 +249,19 @@ describe('get_routine', () => {
     expect(c.speed_unit).toBe('kmh')
     expect(c.incline).toBe(7)
   })
+
+  test('resolves custom cardio mode without explicit mode and formats distance summaries cleanly', () => {
+    S.customEx = [{ id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' }]
+    S.routines[0].ex.push({ id: 'c-run', sets: 1 })
+    S.routines[0].ex.push({ id: '1234', mode: 'distance', sets: 3, m: 40, weight: 50 })
+    const r = call('get_routine', { routine_id: S.routines[0].id })
+    const customCardio = r.exercises[r.exercises.length - 2]
+    const distance = r.exercises[r.exercises.length - 1]
+    expect(customCardio.mode).toBe('cardio')
+    expect(distance.mode).toBe('distance')
+    expect(distance.summary).toBe('3 × 40 m · 50 kg')
+    expect(exOr('c-run').missing).toBe(true)
+  })
 })
 
 /* ---------- get_week_plan ---------- */
@@ -334,6 +348,18 @@ describe('get_week_plan — coach week and pins', () => {
     expect(r.days[2]).toMatchObject({ routine_names: ['Pull Day'], planned_by: 'weekday' })
     expect(r.today_routine_ids).toEqual([rid('Push Day')])
     expect(r.today_routine_names).toEqual(['Push Day'])
+  })
+
+  test('a date given several routines in the app (dayPlanIds) lists them all as an override; a stale list is ignored', () => {
+    S.dayPlan = { '2026-07-29': rid('Leg Day') }
+    S.dayPlanIds = { '2026-07-29': [rid('Leg Day'), rid('Push Day')] }
+    let r = call('get_week_plan')
+    expect(r.days[2]).toMatchObject({ routine_names: ['Leg Day', 'Push Day'], planned_by: 'override' })
+    S.dayPlan = { '2026-07-29': rid('Pull Day') }   // an older app changed the day
+    r = call('get_week_plan')
+    expect(r.days[2]).toMatchObject({ routine_names: ['Pull Day'], planned_by: 'override' })
+    delete S.dayPlanIds
+    S.dayPlan = {}
   })
 
   test('a weekday holding several routines (combine routines) lists them all; the singular fields keep the first', () => {
@@ -620,6 +646,26 @@ describe('get_workout', () => {
     expect(w.entries[0].mode).toBe('cardio')
     expect(w.entries[0].sets[0].label).toBe('20 min @ 8 km/h')
   })
+
+  test('indexes custom exercises when reading workout entries and set labels', () => {
+    S.customEx = [
+      { id: 'c-bw', n: 'Ring Dip', custom: true, bp: 'chest', eq: 'body weight' },
+      { id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' },
+    ]
+    S.workouts = [{
+      id: 'w-custom', d: '2026-07-25', start: 0, end: 1800000, routineId: 'x', name: 'Custom',
+      bw: 78, vol: 0, prs: [],
+      entries: [
+        { id: 'c-bw', target: { sets: 2, reps: 10 }, sets: [{ w: 0, r: 10, done: true }] },
+        { id: 'c-run', target: { sets: 1, min: 20, speed: 9 }, sets: [{ min: 20, speed: 9, done: true }] },
+      ]
+    }]
+    const w = call('get_workout', { workout_id: 'w-custom' })
+    expect(w.entries[0].sets[0].label).toBe('10')
+    expect(w.entries[1].mode).toBe('cardio')
+    expect(w.entries[1].sets[0].label).toBe('20 min @ 9 km/h')
+    expect(exOr('c-bw').missing).toBe(true)
+  })
 })
 
 /* ---------- get_bodyweight ---------- */
@@ -752,6 +798,20 @@ describe('estimate_1rm', () => {
     expect(bestSetOf(S.workouts[0].entries[0])).toBeNull()
     expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === ASSISTED_PULL_UP)).toBeUndefined()
     expect(call('estimate_1rm', { exercise_id: ASSISTED_PULL_UP }).best).toBeNull()
+  })
+
+  test('excludes custom assisted exercises from estimate_1rm and pr_table', () => {
+    S.customEx = [{ id: 'c-dip', n: 'Assisted Dip', custom: true, assisted: true, bp: 'chest' }]
+    S.workouts = [{
+      id: 'w1', d: '2026-07-06', start: Date.parse('2026-07-06T10:00:00'), end: Date.parse('2026-07-06T11:00:00'), name: 'S',
+      entries: [{ id: 'c-dip', target: { id: 'c-dip' }, sets: [{ done: true, w: 30, r: 8 }, { done: true, w: 25, r: 8 }] }]
+    }]
+    _seedStateForTests(S)
+    const one = call('estimate_1rm', { exercise_id: 'c-dip' })
+    expect(one.best).toBeNull()
+    expect(one.trend).toEqual([])
+    expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === 'c-dip')).toBeUndefined()
+    expect(exOr('c-dip').missing).toBe(true)
   })
 
   test('exercises with no reps-mode history get null best + empty trend (not a 0 estimate)', () => {
@@ -1067,7 +1127,8 @@ describe('preview_session', () => {
     expect(e.prescription).toMatchObject({ kind: 'first', sets: 3, reps: 8, row_reps: [8, 8, 8] })
     expect(e.opening_sets.map(s => s.r)).toEqual([8, 8, 8])
     expect(e.opening_sets.map(s => !!s.failure)).toEqual([false, false, true])
-    expect(e.planned.summary).toBe('3–5 × 8–12 · 50 kg')
+    // The plan line marks a set to failure (history.js failureSuffix): "(+)" when only some sets go there.
+    expect(e.planned.summary).toBe('3–5 × 8–12(+) · 50 kg')
   })
 
   test('defaults to the routine scheduled for today', () => {
@@ -1296,6 +1357,31 @@ describe('preview_session', () => {
   test('an unknown routine_id is an error, not an empty session', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     expect(() => call('preview_session', { routine_id: 'nope' })).toThrow(/no routine with id/)
+  })
+
+  test('keeps custom exercises indexed through preview mapping and formats distance and mph cardio labels', () => {
+    S.customEx = [{ id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' }]
+    S.unit = 'lb'
+    S.speedUnit = 'mph'
+    S.routines = [{
+      id: 'r-preview', name: 'Preview', emoji: 'barbell', prog: 'off',
+      ex: [
+        { id: 'c-run', sets: 1 },
+        { id: '1234', mode: 'distance', sets: 3, m: 40, weight: 50 },
+        { id: '3666', mode: 'cardio', sets: 1, min: 20, speed: 9.66 },
+      ]
+    }]
+    S.week = { [WD]: 'r-preview' }
+    S.dayPlan = {}
+    S.workouts = []
+    S.exWeights = {}
+    _seedStateForTests(S)
+    const out = call('preview_session')
+    expect(out.exercises[0].mode).toBe('cardio')
+    expect(out.exercises[1].planned.summary).toBe('3 × 40 m · 50 lb')
+    expect(out.exercises[2].planned.summary).toBe('1 × 20 min @ 6 mph')
+    expect(out.exercises[2].opening_sets[0].label).toBe('20 min @ 6 mph')
+    expect(exOr('c-run').missing).toBe(true)
   })
 })
 
@@ -1576,5 +1662,157 @@ describe('get_measurements', () => {
     seed()
     expect(call('get_measurements', { from: '2099-01-01' })).toMatchObject({ count: 0, entries: [], latest: null, note: expect.any(String) })
     expect(() => call('get_measurements', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
+  })
+})
+
+/* ---------- notes and attached media (#1585) ---------- */
+
+describe('get_workout notes and attached media (#1585)', () => {
+  const ref = h => ({ kind: 'image', hash: h.repeat(32), mime: 'image/webp', size: 90000, width: 720, height: 960, at: 1 })
+  test('the session note, each exercise note with its pin, and a count of the photos', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 1)
+    w0.note = '  Gym was packed  '
+    w0.entries[0].note = 'Swapped for the plate-loaded row machine'
+    w0.entries[0].notePin = true
+    w0.entries[1].note = 'RIR 0'
+    delete w0.entries[1].notePin
+    w0.media = [ref('a1'), ref('c3'), ref('a1')]
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.note).toBe('Gym was packed')
+    expect(w.entries[0]).toMatchObject({ note: 'Swapped for the plate-loaded row machine', note_pinned: true })
+    expect(w.entries[1].note).toBe('RIR 0')
+    expect('note_pinned' in w.entries[1]).toBe(false)
+    // The same file twice is one photo, as the app shows it; nothing to fetch it by.
+    expect(w.attached_media).toBe(2)
+    const json = JSON.stringify(w)
+    for (const leak of ['a1a1a1', 'c3c3c3', '"media"', 'image/webp']) expect(json).not.toContain(leak)
+  })
+  test('blank notes and no media add no fields', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 0)
+    w0.note = '   '
+    w0.entries[0].note = ''
+    w0.entries[0].notePin = true
+    delete w0.media
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('note' in w).toBe(false)
+    expect('note' in w.entries[0]).toBe(false)
+    expect('note_pinned' in w.entries[0]).toBe(false)
+    expect('attached_media' in w).toBe(false)
+  })
+})
+
+/* ---------- heart rate and per-set timestamps (#1837) ---------- */
+
+describe('get_workout tick times and heart rate (#1837)', () => {
+  test('a set carries its tick time and reading; the session its window and hr', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    const [s0, s1] = w0.entries[0].sets
+    s0.at = 1764885600000
+    s0.hr = { avg: 132.4, max: 151.6 }
+    delete s1.at; delete s1.hr
+    w0.start = 1764885000000
+    w0.end = 1764889200000
+    w0.hr = { avg: 118, max: 158, src: 'watch', n: 640 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.entries[0].sets[0]).toMatchObject({ at: 1764885600000, hr: { avg: 132, max: 152 } })
+    expect('at' in w.entries[0].sets[1]).toBe(false)
+    expect('hr' in w.entries[0].sets[1]).toBe(false)
+    expect(w).toMatchObject({ started_at: 1764885000000, finished_at: 1764889200000, hr: { avg: 118, max: 158, src: 'watch', n: 640 } })
+  })
+  test('an implausible reading is dropped, as the app drops it', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 0))
+    w0.entries[0].sets[0].hr = { avg: 300, max: 310 }
+    w0.hr = { avg: 150, max: 120 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('hr' in w.entries[0].sets[0]).toBe(false)
+    expect('hr' in w).toBe(false)
+  })
+})
+
+/* ---------- per side and bodyweight in get_routine (#1614) ---------- */
+
+describe('get_routine says per side and bodyweight (#1614)', () => {
+  test('a per-side slot reads as the total with the split, a bodyweight one as such', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 24, repsMin: 16, side: true, bodyweight: true, weight: 10, inc: 2.5 })
+    delete cfg.pyramid
+    _seedStateForTests(S)
+    const ex = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(ex).toMatchObject({ side: true, reps: 24, reps_min: 16, reps_per_side: 12, bodyweight: true, weight: 10, increment: 2.5 })
+    expect(ex.summary).toMatch(/side/)
+    delete cfg.side
+    cfg.bodyweight = false
+    _seedStateForTests(S)
+    const off = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(off.side).toBeUndefined()
+    expect(off.bodyweight).toBe(false)
+  })
+})
+
+/* ---------- routine folders (#1740) ---------- */
+
+describe('list_routines and get_routine say the folder (#1740)', () => {
+  test('each routine\'s folder in Plan\'s spelling, and the folders in use', () => {
+    S.routines[0].folder = 'ABF'
+    if (S.routines[1]) S.routines[1].folder = ' abf '
+    if (S.routines[2]) S.routines[2].folder = ''
+    _seedStateForTests(S)
+    const list = call('list_routines')
+    expect(list.folders).toEqual(['ABF'])
+    expect(list.routines[0].folder).toBe('ABF')
+    if (S.routines[1]) expect(list.routines[1].folder).toBe('ABF')
+    if (S.routines[2]) expect(list.routines[2].folder).toBeNull()
+    expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBe('ABF')
+  })
+})
+
+/* ---------- warm-ups in get_routine (#1631) ---------- */
+
+describe('get_routine says a slot\'s warm-ups in the shape the routine tools take them (#1631)', () => {
+  test('own, auto, the older count, and the setting', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 5, weight: 100, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+    delete cfg.pyramid
+    const read = () => { _seedStateForTests(S); return call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups }
+    expect(read()).toEqual({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    cfg.warmup = 'auto'
+    expect(read()).toEqual({ mode: 'auto' })
+    delete cfg.warmup; cfg.warmupRows = []; cfg.warmupSets = 2
+    expect(read()).toEqual({ mode: 'count', count: 2 })
+    delete cfg.warmupSets
+    expect(read().mode).toBe('setting')
+  })
+})
+
+describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () => {
+  test('follows the formula picked in Settings unless the call names one', () => {
+    S.oneRmFormula = 'brzycki'
+    _seedStateForTests(S)
+    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(r.formula).toBe('brzycki')
+    expect(r.best.est).toBeCloseTo(LEG_PRESS_BEST.brzycki, 1)
+    expect(call('estimate_1rm', { exercise_id: LEG_PRESS_ID, formula: 'epley' }).formula).toBe('epley')
+  })
+  test('takes every formula the app has, weighted included', () => {
+    const t = TOOLS.find(x => x.name === 'estimate_1rm')
+    for (const f of ['epley', 'brzycki', 'lombardi', 'oconner', 'mayhew', 'wathan', 'lander', 'weighted']) {
+      expect(z.object(t.schema).safeParse({ formula: f }).success).toBe(true)
+    }
+    expect(z.object(t.schema).safeParse({ formula: 'guess' }).success).toBe(false)
+    expect(call('estimate_1rm', { exercise_id: LEG_PRESS_ID, formula: 'weighted' }).best.est).toBeGreaterThan(0)
+  })
+  test('every estimate carries low and high around it', () => {
+    const one = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(one.best.low).toBeLessThan(one.best.est)
+    expect(one.best.high).toBeGreaterThan(one.best.est)
+    for (const p of call('estimate_1rm', {}).pr_table) {
+      expect(p.low).toBeLessThanOrEqual(p.est)
+      expect(p.high).toBeGreaterThanOrEqual(p.est)
+      if (p.r === 1) expect([p.low, p.high]).toEqual([p.est, p.est])
+    }
   })
 })

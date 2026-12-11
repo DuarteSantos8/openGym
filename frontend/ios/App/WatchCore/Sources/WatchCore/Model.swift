@@ -172,6 +172,8 @@ struct SetRow: Codable, Equatable {
     /// The set's id in the running workout (protocol 2, #1162): events name the set by it, so a set
     /// added or taken out elsewhere never moves a tick onto another set's place.
     var sid: String? = nil
+    /// The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839).
+    var rest: Double? = nil
 
     /// The side up next on a per-side set ("L", then "R"), or nil.
     var sideUp: String? {
@@ -179,6 +181,14 @@ struct SetRow: Codable, Equatable {
         if !s.L.done { return "L" }
         if !s.R.done { return "R" }
         return nil
+    }
+
+    /// The weight and reps for the active side on a per-side set, else the row's own.
+    var activeNumbers: (w: Double?, r: Double?) {
+        if let side = sideUp, let sides = sides {
+            return (sides[side].w ?? w, sides[side].r ?? r)
+        }
+        return (w, r)
     }
 }
 

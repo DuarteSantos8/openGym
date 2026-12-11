@@ -88,7 +88,11 @@ export function wavInfo(b) {
   while (i + 8 <= b.length) {
     const id = ascii(b, i, 4);
     const len = b.readUInt32LE(i + 4);
-    if (id === 'fmt ') { if (b.readUInt16LE(i + 8) !== 1) return { ok: false }; byteRate = b.readUInt32LE(i + 16); }
+    if (id === 'fmt ') {
+      if (len < 16 || i + 24 > b.length || i + 8 + len > b.length) return { ok: false };
+      if (b.readUInt16LE(i + 8) !== 1) return { ok: false };
+      byteRate = b.readUInt32LE(i + 16);
+    }
     else if (id === 'data') dataLen = Math.min(len, b.length - i - 8);
     else return { ok: false, chunk: id };
     i += 8 + len + (len & 1);

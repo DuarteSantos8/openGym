@@ -136,3 +136,20 @@ describe('timed holds on the finish summary', () => {
     expect(Object.keys(row).sort()).toEqual(['id', 'last', 'next', 'today', 'trend'])
   })
 })
+
+// QA 1.4.7: "Next time: 50 kg × 9 · same again" after a clean 50 × 8 under accumulation. The rule
+// climbs its rep range at the same weight; that is its step up.
+describe('next time under accumulation', () => {
+  it('more reps at the same weight, where the rule moved up, reads as a step up', async () => {
+    const { buildSessionEntries } = await import('./session-start.js')
+    const { buildCompletedWorkout } = await import('./finish-workout.ts')
+    const cfg = { id: '0025', sets: 3, reps: 10, repsMin: 8, inc: 2.5, prog: 'accumulation', tm: 100 }
+    const st = { unit: 'kg', exWeights: {}, routines: [{ id: 'A', name: 'Day A', ex: [cfg] }], workouts: [], week: {}, dayPlan: {} }
+    const entries = buildSessionEntries(st, st.routines[0]).map(e => ({ ...e, rid: 'A', sets: e.sets.map(s => ({ ...s, done: true })) }))
+    const w = buildCompletedWorkout({ id: 'w1', d: '2026-08-01', start: 1000, routineIds: ['A'], name: 'x', entries }, { end: 1001 })
+    st.workouts.push(w)
+    const [row] = finishCompare(st, w)
+    expect(row.today.map(s => [s.w, s.r])).toEqual([[65, 8], [65, 8], [65, 8]])
+    expect(row.next).toMatchObject({ w: 65, r: 9, kind: 'up' })
+  })
+})

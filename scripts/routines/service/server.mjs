@@ -588,8 +588,10 @@ export function createApp(cfg, deps = {}) {
     let rel
     try { rel = decodeURIComponent(urlPath.slice(cfg.base.length)) } catch { return send(res, 400, 'Bad path', { 'content-type': 'text/plain' }) }
     if (rel.includes('\0') || rel.split('/').some(p => p === '..' || p.startsWith('.'))) return send(res, 404, 'Not found', { 'content-type': 'text/plain' })
-    let file = path.join(cfg.siteDir, rel)
-    if (!file.startsWith(path.resolve(cfg.siteDir))) return send(res, 404, 'Not found', { 'content-type': 'text/plain' })
+    const rootDir = path.resolve(cfg.siteDir)
+    const prefix = rootDir.endsWith(path.sep) ? rootDir : rootDir + path.sep
+    let file = path.resolve(rootDir, rel)
+    if (file !== rootDir && !file.startsWith(prefix)) return send(res, 404, 'Not found', { 'content-type': 'text/plain' })
     let st
     try { st = fs.statSync(file) } catch { return send(res, 404, 'Not found', { 'content-type': 'text/plain' }) }
     if (st.isDirectory()) {

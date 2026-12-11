@@ -1,18 +1,19 @@
 import { create } from 'zustand'
-import { uid } from '../lib/format.js'
+import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
 import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
-import { t } from '../lib/i18n.js'
+import { t, onLangChange } from '../lib/i18n.js'
 import { deviceId } from '../lib/push.js'
-import { MOBILE } from '../lib/mobile.js'
+import { MOBILE, onAppActive } from '../lib/mobile.js'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
+import { refreshVoices } from '../lib/speech.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
@@ -555,8 +556,14 @@ export const useUI = create((set, get) => ({
     const endsAt = from + total * 1000
     workDone = onDone
     pageHiddenAt = document.hidden ? Date.now() : null   // see startRest: a stale hide is not a catch-up
-    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}) } })
+    // A hold started by hand rings at its end too, for a phone locked mid-plank (#1824): a hold
+    // that runs itself books its chain below, a hand hold had nothing. The rest after it replaces it.
+    const booked = !auto && MOBILE && !useStore.getState().tourSandbox
+    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}), ...(booked ? { booked: true } : {}) } })
     if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
+    else if (booked) {
+      armRestAlert(endsAt, { title: autoWords.done(label || t('Hold')), totalSec: total, countdown: false, ...alertPrefs(useStore.getState().S) })
+    }
     runWork(set, get)
     // Started late (the phone was locked through the count-in): caught up now, not in a second.
     if (from < Date.now() - 1000) workTick?.()
@@ -604,8 +611,9 @@ export const useUI = create((set, get) => ({
     stopWorkTicking()
     workDone = null
     set({ work: null })
-    // The chain's alerts for this hold (its end, the ones after it) go with it.
-    if (wk?.auto && MOBILE) disarmRestAlert()
+    // The chain's alerts for this hold (its end, the ones after it) go with it, as does a hand
+    // hold's own end.
+    if ((wk?.auto || wk?.booked) && MOBILE) disarmRestAlert()
   },
   // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
   // the alerts booked for its end. Resume carries on from the seconds it held.
@@ -625,6 +633,7 @@ export const useUI = create((set, get) => ({
     const endsAt = resumedEnd(wk)
     set({ work: { ...rest, endsAt } })
     if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
+    else if (wk.booked && MOBILE) armRestAlert(endsAt, { title: autoWords.done(wk.label || t('Hold')), totalSec: wk.total, countdown: false, ...alertPrefs(useStore.getState().S) })
     runWork(set, get)
   },
 
@@ -782,8 +791,17 @@ const autoResumeWhenFree = () => {
   useUI.getState().resumeCountIn()
 }
 useUI.subscribe((s, prev) => { if (s.sheets !== prev.sheets && s.countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
-// A workout finished or discarded mid count-in takes the count-in with it.
-try { useStore.subscribe?.(st => { if (!st?.S?.active && useUI.getState().countIn) useUI.getState().stopCountIn() }) } catch { /* a test's stand-in store */ }
+// A workout finished, discarded, or cleared on account handover takes its timers with it.
+try {
+  useStore.subscribe?.((st, prev) => {
+    const ui = useUI.getState()
+    if (!st?.S?.active && ui.countIn) ui.stopCountIn()
+    if (prev?.S?.active && !st?.S?.active) {
+      if (ui.timer) ui.stopRest()
+      if (ui.work) ui.stopWork()
+    }
+  })
+} catch { /* a test's stand-in store */ }
 if (typeof document !== 'undefined') document.addEventListener('focusout', () => { if (useUI.getState().countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
 
 // A reload in the middle of a rest (pull to refresh, a WebView restart, an update) used to drop
@@ -897,6 +915,14 @@ bindNativeRest(ev => {
 
 // Spoken cues read the profile (on or off, the rate, the running workout) from the store.
 bindCueState(() => useStore.getState?.()?.S)
+
+// The phone's voice list for the automatic voice (#1390): at load, and again whenever the app
+// comes back (a voice may have been downloaded or deleted in iPhone Settings meanwhile).
+if (MOBILE) {
+  refreshVoices().catch(() => {})
+  onAppActive(() => refreshVoices().catch(() => {}))
+  onLangChange(() => refreshVoices().catch(() => {}))
+}
 
 // A workout that begins gets its first set announced (#1210): only a rest announced anything
 // before, so the first exercise went unsaid until its first set was done. The id already running

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { BandChips, bandsSheet } from './Bands.jsx'
+import { BAND_COLORS, BAND_PALETTE, cleanBand, inBandPalette } from '../lib/bands.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -68,5 +69,53 @@ describe('the band editor', () => {
       type(name, 'Mini')
       expect(useStore.getState().S.bands[0].name).toBe('Mini')
     } finally { useUI.setState({ openSheet: was }) }
+  })
+})
+
+// .cognative on Discord: three greens on one rack could not be told apart. The editor offers each
+// hue light, middle and dark, and any colour at all through the system picker; band.color stays
+// the #rrggbb it always was.
+describe('band colours', () => {
+  const openEditor = bands => {
+    useStore.setState(s => ({ S: { ...s.S, bands } }))
+    let sheet = null
+    const was = useUI.getState().openSheet
+    useUI.setState({ openSheet: fn => { sheet = fn } })
+    bandsSheet()
+    useUI.setState({ openSheet: was })
+    mount(sheet(() => {}))
+    act(() => host.querySelector('.bandrow-main').click())
+  }
+  it('offers light, middle and dark of every hue, the old eight among them', () => {
+    expect(BAND_PALETTE).toHaveLength(3)
+    expect(new Set(BAND_PALETTE.map(r => r.length)).size).toBe(1)
+    const all = BAND_PALETTE.flat()
+    expect(new Set(all).size).toBe(all.length)
+    for (const c of BAND_COLORS) expect(all).toContain(c)
+    for (const c of all) expect(c).toMatch(/^#[0-9a-f]{6}$/)
+    // three greens a person can tell apart
+    expect(BAND_PALETTE.map(r => r[7])).toEqual(['#a8e6b8', '#27ae60', '#145c32'])
+  })
+  it('picks a swatch and a colour from the picker, stored as a hex', () => {
+    openEditor([{ id: 'g', name: 'Green', color: '#27ae60' }])
+    const sw = [...host.querySelectorAll('.bandswatches [role=radio]')]
+    expect(sw).toHaveLength(BAND_PALETTE.flat().length)
+    expect(host.querySelector('.bandswatches [aria-checked=true]').getAttribute('aria-label')).toBe('#27ae60')
+    act(() => sw.find(b => b.getAttribute('aria-label') === '#145c32').click())
+    expect(useStore.getState().S.bands[0].color).toBe('#145c32')
+    const input = host.querySelector('input[type=color]')
+    expect(input.closest('.bandcustom').classList.contains('on')).toBe(false)
+    act(() => {
+      input.value = '#7FFF00'
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(useStore.getState().S.bands[0].color).toBe('#7fff00')
+    expect(host.querySelector('.bandswatches [aria-checked=true]')).toBeNull()
+    expect(host.querySelector('.bandcustom').classList.contains('on')).toBe(true)
+  })
+  it('keeps any hex a band was saved with, as an older app does', () => {
+    expect(cleanBand({ id: 'x', name: 'Lime', color: '#7FFF00' }).color).toBe('#7fff00')
+    expect(inBandPalette('#7fff00')).toBe(false)
+    expect(inBandPalette('#A82828')).toBe(true)
   })
 })

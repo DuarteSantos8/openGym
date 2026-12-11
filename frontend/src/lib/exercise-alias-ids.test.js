@@ -4,7 +4,7 @@
    ids already in state are never rewritten. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { mergePlan, parsePlan } from './plan-share.js'
 import { applyChangeSet, CONSENT_VERSION } from './coach.js'
 import { HEVY_ID_MAP, parseHevyWorkouts } from './import-hevy.js'
