@@ -123,6 +123,11 @@ describe('the workout CSV', () => {
     expect(back.workouts[0].entries[0].sets.map(s => s.speed)).toEqual([11.3, 9.4, 12.5])
   })
 
+  it('keeps note markers raw in the CSV', () => {
+    const csv = workoutsCSV({ unit: 'kg', workouts: [{ id: 'm', d: '2026-03-04', start: 1, note: '**a**', entries: [{ id: '0025', sets: [{ w: 10, r: 5, done: true }] }] }] })
+    expect(csv).toContain('**a**')
+  })
+
   it('survives commas, quotes and line breaks in names and notes', () => {
     const grip = body.find(r => r[col('exercise_id')] === 'cx1')
     expect(grip[col('exercise')]).toBe('Grip Trainer, "Heavy"')
