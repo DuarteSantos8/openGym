@@ -27,6 +27,46 @@ describe('syncReminder and the background check', () => {
     expect(scheduled.length).toBeGreaterThan(0)
     expect(mocks.arm).toHaveBeenCalledWith(state, scheduled)
   })
+  it('disarms the previous background check before replacing reused notification IDs', async () => {
+    const state = S({ on: true, nudge: true, time: '08:00' })
+    const scheduled = Promise.withResolvers()
+    const scheduleStarted = Promise.withResolvers()
+    mocks.schedule.mockImplementationOnce(() => { scheduleStarted.resolve(); return scheduled.promise })
+    const first = syncReminder(state)
+    await scheduleStarted.promise
+    const second = syncReminder({ ...state, reminder: { ...state.reminder, time: '09:00' } })
+    try {
+      expect(mocks.arm.mock.calls).toEqual([[state, []]])
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(mocks.schedule).toHaveBeenCalledOnce()
+    } finally {
+      scheduled.resolve()
+      await Promise.all([first, second])
+    }
+    expect(mocks.arm.mock.calls.map(([, notifications]) => notifications.length > 0)).toEqual([false, true, false, true])
+  })
+  it('lets the next refresh retry after the previous disarm stops answering', async () => {
+    vi.useFakeTimers()
+    const disarm = Promise.withResolvers()
+    const started = Promise.withResolvers()
+    const state = S({ on: true, nudge: true, time: '08:00' })
+    mocks.arm.mockImplementationOnce(() => { started.resolve(); return disarm.promise })
+    const first = syncReminder(state)
+    await started.promise
+    const second = syncReminder(state)
+    let result
+    first.then(value => { result = value })
+    try {
+      await vi.advanceTimersByTimeAsync(4000)
+      expect(result).toBe(false)
+    } finally {
+      disarm.resolve(false)
+      vi.useRealTimers()
+      await first
+    }
+    expect(await second).toBe(true)
+    expect(mocks.schedule).toHaveBeenCalledOnce()
+  })
   it('the reminder off, or no permission: the check is handed nothing', async () => {
     await syncReminder(S({ on: false }))
     mocks.perm = 'denied'

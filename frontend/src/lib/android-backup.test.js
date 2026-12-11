@@ -13,6 +13,7 @@ const legacy = read('res/xml/backup_rules.xml')
 const modern = read('res/xml/data_extraction_rules.xml')
 const EXCLUDE = /<exclude\s+domain="file"\s+path="opengym-media\/"\s*\/>/
 const TOKEN = /<exclude\s+domain="file"\s+path="opengym-remote\.json"\s*\/>/
+const JOURNAL = /<exclude\s+domain="file"\s+path="opengym-remote-deleted\.json"\s*\/>/
 
 describe('Android backup rules', () => {
   it('the manifest names both rule files', () => {
@@ -29,11 +30,11 @@ describe('Android backup rules', () => {
     // An <include> would turn either list into an allowlist and drop everything else.
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
-    // Device transfer takes everything but the pairing, the gym reminder's places and the
-    // health file.
+    // Device transfer takes everything but the pairing, the gym reminder's places, the
+    // health file and this device's client certificate selection.
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(3)
+    expect(transfer.match(/<exclude/g)).toHaveLength(4)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -50,6 +51,20 @@ describe('Android backup rules', () => {
     expect(legacy).toMatch(TOKEN)
     expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(TOKEN)
     expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(TOKEN)
+  })
+
+  it('carries the credential-free deletion journal so restore can finish confirmed cleanup', () => {
+    expect(legacy).not.toMatch(JOURNAL)
+    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).not.toMatch(JOURNAL)
+    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).not.toMatch(JOURNAL)
+  })
+
+  it('client certificate selections stay with the Android credential store on this device', () => {
+    const alias = /<exclude\s+domain="sharedpref"\s+path="opengym_client_certificate\.xml"\s*\/>/
+    expect(legacy).toMatch(alias)
+    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(alias)
+    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(alias)
+    expect(read('java/ch/duartesantos/opengym/ClientCertificates.java')).toMatch(/PREFS = "opengym_client_certificate"/)
   })
 
   it('what was read from Health Connect stays on this phone: out of every backup and transfer', () => {

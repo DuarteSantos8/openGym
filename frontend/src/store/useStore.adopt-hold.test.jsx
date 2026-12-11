@@ -24,7 +24,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
     readFile: async ({ path, directory }) => {
       const k = directory + '/' + path
-      if (!h.files.has(k)) throw new Error('File does not exist')
+      if (!h.files.has(k)) throw Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' })
       return { data: h.files.get(k) }
     },
     writeFile: async ({ path, directory, data }) => { h.files.set(directory + '/' + path, data); return { uri: 'file://' + path } },

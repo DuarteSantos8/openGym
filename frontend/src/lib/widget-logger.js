@@ -206,7 +206,10 @@ const plugin = () => pluginP || (pluginP = (async () => {
 
 let getStateRef = null
 let draining = null
-const storeReady = () => getStateRef?.()?.ready !== false
+const storeReady = () => {
+  const st = getStateRef?.()
+  return st?.ready !== false && !st?.mobileDisconnectPending
+}
 
 /** Takes the widget's taps from the native queue, applies them, acks them once they are on disk. */
 export function drainWidgetEvents () {
@@ -216,8 +219,9 @@ export function drainWidgetEvents () {
       const p = await plugin()
       if (!p || !getStateRef || !storeReady()) return []
       const { events = [] } = (await p.WidgetBridge.drain()) || {}
+      if (!storeReady()) return []
       const done = applyWidgetEvents(events, getStateRef)
-      if (done.length) await getStateRef()?.saveNow?.()
+      if (done.length && await getStateRef()?.saveNow?.() === false) return []
       if (done.length) await p.WidgetBridge.ack({ ids: done })
       return done
     } catch { return [] } finally { draining = null }
@@ -234,7 +238,9 @@ export async function startWidgetActions ({ useStore }) {
   const p = await plugin()
   if (!p) return () => {}
   getStateRef = () => useStore.getState()
-  const off = useStore.subscribe((s, prev) => { if (s.ready && !prev.ready) drainWidgetEvents() })
+  const off = useStore.subscribe((s, prev) => {
+    if (s.ready && (!prev.ready || (s.user && prev.mobileDisconnectPending && !s.mobileDisconnectPending))) drainWidgetEvents()
+  })
   const sub = await p.WidgetBridge.addListener('widgetEvent', () => { drainWidgetEvents() }).catch(() => null)
   const onVisible = () => { if (document.visibilityState === 'visible') drainWidgetEvents() }
   document.addEventListener('visibilitychange', onVisible)

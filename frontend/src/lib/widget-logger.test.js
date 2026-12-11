@@ -122,6 +122,23 @@ describe('applying the widget\'s taps', () => {
     expect(bridge.ack).toHaveBeenCalledWith({ ids: ['e1'] })
   })
 
+  it('leaves widget taps queued if disconnect begins during the native drain', async () => {
+    const st = store(S(A()))
+    const ack = vi.fn()
+    let first = true
+    W._setWidgetActionsForTest({ drain: async () => {
+      if (first) { first = false; st.mobileDisconnectPending = true }
+      return { events: [tap({ id: 'disconnect-widget-tick' })] }
+    }, ack }, () => st)
+    expect(await W.drainWidgetEvents()).toEqual([])
+    expect(st.saveNow).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+
+    st.mobileDisconnectPending = false
+    expect(await W.drainWidgetEvents()).toEqual(['disconnect-widget-tick'])
+    expect(st.saveNow).toHaveBeenCalledTimes(1)
+  })
+
   it('waits while the store has not got its copy back', async () => {
     const st = { ...store(S(A())), ready: false }
     const bridge = { drain: vi.fn(async () => ({ events: [tap()] })), ack: vi.fn() }

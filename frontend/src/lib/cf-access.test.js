@@ -4,24 +4,39 @@
    server it was entered for — the pairing itself included — and on nothing else. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./mobile.js', () => ({ MOBILE: true, loadRemoteFile: async () => null, saveRemoteFile: async () => {} }))
+vi.mock('./mobile.js', () => ({ MOBILE: true, loadRemoteFile: async () => null, saveRemoteFile: async () => true }))
 const backing = new Map()
-const plug = { failGet: 0, setArgs: [] }
+const plug = { failGet: 0, beforeGet: null, failRemove: false, setArgs: [] }
 vi.mock('@aparajita/capacitor-secure-storage', () => ({
   SecureStorage: {
-    get: async k => { if (plug.failGet > 0) { plug.failGet--; throw new Error('errSecInteractionNotAllowed') } return backing.has(k) ? backing.get(k) : null },
+    get: async k => {
+      if (plug.failGet > 0) { plug.failGet--; throw new Error('errSecInteractionNotAllowed') }
+      const value = backing.get(k) ?? null
+      await plug.beforeGet?.()
+      return value
+    },
     set: async (k, v, ...rest) => { plug.setArgs.push(rest); backing.set(k, v) },
-    remove: async k => { backing.delete(k) }
+    remove: async k => { if (plug.failRemove) throw new Error('storage unavailable'); backing.delete(k) }
   }
 }))
 
 import { api, pairRedeem, setRemoteAuth, cfAccessRefusal } from './api.js'
-import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
+import { accessHeaders, clearCfAccess, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
 import { forgetRemote } from './remote.js'
 
 const ok = body => vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } }))
 
-afterEach(async () => { vi.useRealTimers(); vi.unstubAllGlobals(); setRemoteAuth('', null); plug.failGet = 0; plug.setArgs.length = 0; await saveCfAccess({}); backing.clear() })
+afterEach(async () => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  setRemoteAuth('', null)
+  plug.failGet = 0
+  plug.beforeGet = null
+  plug.failRemove = false
+  plug.setArgs.length = 0
+  await saveCfAccess({})
+  backing.clear()
+})
 
 const GYM = 'https://gym.example.com'
 
@@ -172,6 +187,27 @@ describe('a Cloudflare Access token that could not be read', () => {
     expect(plug.setArgs.length).toBe(1)
     await loadCfAccess({ pairedBase: GYM })
     expect(plug.setArgs.length).toBe(1)
+  })
+
+  it('does not restore a legacy token read before a failed disconnect cleanup', async () => {
+    backing.set('cfAccess', JSON.stringify({ clientId: 'old', clientSecret: 'fixture' }))
+    const started = Promise.withResolvers()
+    const release = Promise.withResolvers()
+    plug.beforeGet = () => { started.resolve(); return release.promise }
+    const loading = loadCfAccess({ pairedBase: GYM })
+    await started.promise
+    plug.failRemove = true
+    try { await expect(clearCfAccess()).rejects.toThrow('storage unavailable') }
+    finally { release.resolve() }
+    expect(await loading).toBeNull()
+    expect(await loadCfAccess({ pairedBase: GYM })).toBeNull()
+    expect(plug.setArgs).toEqual([])
+    expect(await headersSent()).toBeUndefined()
+
+    plug.failRemove = false
+    await clearCfAccess()
+    await saveCfAccess({ clientId: 'new', clientSecret: 'fixture', server: GYM })
+    expect(await headersSent()).toBe('new')
   })
 })
 

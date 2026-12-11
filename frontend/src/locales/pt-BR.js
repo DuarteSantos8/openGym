@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Nenhum certificado foi escolhido. Confira se o Android tem um certificado que este servidor aceita.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Não foi possível ler os requisitos do servidor para o certificado de cliente. Confira o endereço HTTPS e tente novamente.",
+  "Enter an HTTPS server address first.": "Digite primeiro um endereço de servidor HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Confira o endereço do servidor, a confiança da conexão TLS e o certificado de cliente. Depois, tente novamente.",
+  "Install a valid client certificate in Android settings, then try again.": "Instale um certificado de cliente válido nas configurações do Android e tente novamente.",
   "Have a look": "Dar uma olhada",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",

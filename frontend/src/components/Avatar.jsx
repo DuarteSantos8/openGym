@@ -206,17 +206,21 @@ function AvatarCropSheet({ file, close }) {
 
   const save = async () => {
     if (!pic || busy) return
+    const isCurrent = useStore.getState().captureMediaSession()
     setBusy(true)
     try {
       const out = await renderAvatar(pic, VIEW, crop)
+      if (!isCurrent()) return
       // Pending: the sync sends it to a server that keeps avatars (media.avatar); anywhere else it
       // stays here, which is all a phone without a server or a guest needs.
       await mediaStore.put(out.media.hash, out.blob, { mime: out.media.mime, pending: true })
+      if (!isCurrent()) return
       update(s => { setAvatarPhoto(s, out.media) })
       close()
       toast(t('Picture set. Looking sharp.'))
     } catch (e) {
-      toast(avatarErrorText(e))
+      if (isCurrent()) toast(avatarErrorText(e))
+    } finally {
       setBusy(false)
     }
   }

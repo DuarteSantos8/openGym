@@ -213,6 +213,10 @@ curl -si -X OPTIONS https://HOST/api/pair/redeem \
   -H 'Access-Control-Request-Headers: content-type'
 ```
 
+If your proxy requires mTLS, add `--cert ./client.pem --key ./client.key`
+to the command using a test client credential accepted by the proxy. If the server certificate
+uses a private CA, also add `--cacert ./server-ca.pem` so curl can verify it.
+
 Expect `HTTP/2 204` (or `HTTP/1.1 204`) with exactly one `access-control-allow-origin:
 https://localhost` line. A `200` with no CORS headers, a `30x` or `401`, an HTML page or two
 `access-control-allow-origin` lines mean the proxy is in the way.
@@ -223,6 +227,16 @@ answered in openGym's place, it says that too. Since v1.3.11 the Android app als
 plain `http://` address on your LAN (type the `http://`; #428). Sign in on the web with a password
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
+
+#### Android client certificates
+
+The Android app can pair with an HTTPS reverse proxy that asks for a client certificate. Configure
+the proxy to verify the client certificate against your client CA, then forward `/api/` and its
+`OPTIONS` requests to openGym on the same origin. Use a server certificate the phone trusts
+and configure the app with the final HTTPS address, including any custom port. Avoid redirects
+on the API routes. The proxy check supplements openGym's own sign-in and pairing. See
+[certificate setup on Android](MOBILE.md#a-server-that-requires-a-client-certificate-android) and
+the [Nginx integration procedure](dev/ANDROID_MTLS.md).
 
 ## 4. Multiple users
 

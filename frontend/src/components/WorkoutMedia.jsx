@@ -71,6 +71,7 @@ export default function WorkoutMediaSection({ w, hint = false }) {
   const onFiles = async ev => {
     const picked = [...(ev.target.files || [])]
     ev.target.value = ''   // picking the same file again still fires onChange
+    const isCurrent = useStore.getState().captureMediaSession()
     // Only as many as still fit go through the ingest: a batch of twelve on a phone would
     // otherwise re-encode (and store as pending) six files nothing will ever name.
     const now = useStore.getState().S.workouts?.find(x => x && sameWorkout(x, w))
@@ -78,7 +79,8 @@ export default function WorkoutMediaSection({ w, hint = false }) {
     let added = 0
     let full = files.length < picked.length
     for (const file of files) {
-      const got = await pick(file)
+      const got = await pick(file, isCurrent)
+      if (!isCurrent()) return
       if (!got) continue
       let res
       update(s => { res = addWorkoutMedia(s, w, got) })

@@ -2,11 +2,14 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import ProgressPhotos from './ProgressPhotos.jsx'
 import { isoOf } from '../lib/format.js'
+
+const pick = vi.hoisted(() => vi.fn())
+vi.mock('../components/CustomMediaField.jsx', () => ({ useMediaPicker: () => ({ pick, canAdd: true, showAdd: true }) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -17,6 +20,7 @@ const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoO
 
 let host, root
 beforeEach(() => {
+  pick.mockReset()
   localStorage.clear()
   const dayPhotos = {}
   for (let i = 1; i <= 11; i++) dayPhotos[ref(i).hash] = { d: ago(3 + i * 9), m: ref(i), _ts: 1 }
@@ -60,5 +64,24 @@ describe('progress-photo gallery', () => {
     act(() => btn('Cancel').click())
     expect(host.querySelector('.pp-stick')).toBeNull()
     expect(btn('Take photo')).toBeTruthy()
+  })
+
+  it('stops a batch when the account changes during its first import', async () => {
+    const first = Promise.withResolvers()
+    pick.mockReturnValueOnce(first.promise).mockResolvedValue(ref(99))
+    const input = host.querySelector('input[type="file"]')
+    act(() => btn('Add photos').click())
+    Object.defineProperty(input, 'files', { value: ['first', 'second'].map(name => new File(['story'], `${name}.png`, { type: 'image/png' })) })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    const sheet = useUI.getState().sheets.at(-1).render(() => {})
+    const saving = sheet.props.save(sheet.props.items.map(item => ({ ...item, d: ago(1) })))
+    expect(pick).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      useStore.setState({ user: { id: 'other' } })
+      first.resolve(null)
+      await saving
+    })
+    expect(pick).toHaveBeenCalledTimes(1)
+    expect(useStore.getState().S.dayPhotos).not.toHaveProperty(ref(99).hash)
   })
 })

@@ -75,8 +75,9 @@ function FilmSetSheet({ at, title, close }) {
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = ''   // picking the same file again still fires onChange
     if (!file) return
-    const got = await pick(file)
-    if (!got) return
+    const isCurrent = useStore.getState().captureMediaSession()
+    const got = await pick(file, isCurrent)
+    if (!got || !isCurrent()) return
     if (got.kind !== 'video') { toast(t('That’s a photo. Pick a video for a set.')); return }
     let res
     update(s => { res = attachSetVideo(s, at, got, { local: filmsLocally(s, user, config) }) })

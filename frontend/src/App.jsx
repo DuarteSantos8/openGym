@@ -6,7 +6,7 @@ import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { bindUI } from './components/ui.jsx'
+import { bindUI, Button } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.js'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
@@ -155,7 +155,7 @@ function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
   const navType = useNavigationType()
-  const { S, user, ready } = useStore()
+  const { S, user, ready, mobileProfileReady, mobileRecoveryPending, mobileDisconnectPending, boot } = useStore()
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
@@ -396,11 +396,17 @@ function Shell() {
   useRoutineLinks(setupDone)
   useTourOffer(setupDone, loadTour)
   // The boot screen in index.html covers the start; it goes once there is something to show.
-  useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
-  if (!ready && !authed) return (
+  // On mobile, local recovery and ownership checks precede showing cached workouts.
+  const booting = !ready && (MOBILE ? !mobileProfileReady : !authed)
+  useEffect(() => { if (!booting || mobileRecoveryPending) hideBoot() }, [booting, mobileRecoveryPending])
+  if (mobileRecoveryPending || booting) return (
     <div id="app">
-      <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>
+      <div style={{ paddingTop: '44vh', display: 'grid', justifyItems: 'center', gap: 12 }}>
         <BrandMark height={28} />
+        {mobileRecoveryPending && <>
+          <div role="alert">{t('Could not save')}</div>
+          <Button onClick={boot}>{t('Try again')}</Button>
+        </>}
       </div>
     </div>
   )
@@ -452,33 +458,36 @@ function Shell() {
 
   return (
     <>
-      {/* One page per route, keyed on it: a view that throws is contained, and switching tabs
-          re-mounts the boundary, so the tab bar is always a way out. While an edge swipe back
-          is under way the page it goes back to sits underneath (Page `under`), and as the swipe
-          lands it simply stays: same key, same parent, so React keeps it instead of mounting
-          the route again. */}
-      <div id="app">
-        <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
-        {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}
+      <div inert={mobileDisconnectPending} style={{ display: 'contents' }}>
+        {/* One page per route, keyed on it: a view that throws is contained, and switching tabs
+            re-mounts the boundary, so the tab bar is always a way out. While an edge swipe back
+            is under way the page it goes back to sits underneath (Page `under`), and as the swipe
+            lands it simply stays: same key, same parent, so React keeps it instead of mounting
+            the route again. */}
+        <div id="app">
+          <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
+          {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}
+        </div>
+        {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
+            would ride along with the page for the length of it. Decides for itself when to show —
+            including on the sign-in screen, when the server has just ended the session. */}
+        <SyncBanner />
+        {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
+        {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
+        <RestTimer />
+        {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
+        <CircuitPlayer />
+        <Modals />
+        <Toast />
+        <TimerFlash />
+        {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
+        {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
+            over a running workout or the first-launch screens. */}
+        {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
+        {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
+        {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
       </div>
-      {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
-          would ride along with the page for the length of it. Decides for itself when to show —
-          including on the sign-in screen, when the server has just ended the session. */}
-      <SyncBanner />
-      {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
-      {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
-      <RestTimer />
-      {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
-      <CircuitPlayer />
-      <Modals />
-      <Toast />
-      <TimerFlash />
-      {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
-      {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
-          over a running workout or the first-launch screens. */}
-      {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
-      {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
-      {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
+      {mobileDisconnectPending && <div role="status" style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'var(--bg)', display: 'grid', placeItems: 'center' }}>{t('Syncing…')}</div>}
     </>
   )
 }

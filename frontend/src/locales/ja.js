@@ -1,5 +1,19 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "サーバーから現在のクライアント証明書の要件を取得できませんでした。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "証明書は選択されませんでした。このサーバーが受け付ける証明書が Android にあるか確認してください。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "サーバーのクライアント証明書の要件を取得できませんでした。HTTPS アドレスを確認して、もう一度お試しください。",
+  "Choose without server filters": "サーバーの条件で絞り込まずに選択",
+  "Client certificate (mTLS)": "クライアント証明書（mTLS）",
+  "Client certificate selected": "クライアント証明書を選択済み",
+  "No client certificate selected": "クライアント証明書が選択されていません",
+  "Select client certificate": "クライアント証明書を選択",
+  "Change client certificate": "クライアント証明書を変更",
+  "Clear client certificate": "クライアント証明書の選択を解除",
+  "Enter an HTTPS server address first.": "先に HTTPS サーバーのアドレスを入力してください。",
+  "Check the server address, TLS trust and client certificate, then try again.": "サーバーのアドレス、TLS の信頼設定、クライアント証明書を確認してから、もう一度お試しください。",
+  "Install a valid client certificate in Android settings, then try again.": "Android の設定で有効なクライアント証明書をインストールしてから、もう一度お試しください。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",

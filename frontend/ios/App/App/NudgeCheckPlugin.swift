@@ -33,6 +33,7 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Also in Info.plist (BGTaskSchedulerPermittedIdentifiers).
     static let taskId = "ch.opengym.app.nudge-check"
     private static let account = "nudge-check"
+    private static let planLock = NSLock()
 
     @objc func arm(_ call: CAPPluginCall) {
         guard let server = call.getString("server"), !server.isEmpty else {
@@ -41,18 +42,28 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let config: [String: Any] = [
             "server": server,
+            "pairingId": call.getString("pairingId") ?? "",
+            "planId": UUID().uuidString,
             "headers": call.getObject("headers") ?? [:],
             "entries": call.getArray("entries") ?? [],
         ]
-        guard NudgeCheckPlugin.save(config) else {
+        Self.planLock.lock()
+        defer { Self.planLock.unlock() }
+        var saved = false
+        _ = PairingFilePlugin.withCurrentPairing(config) {
+            saved = Self.save(config)
+            if saved { Self.schedule(config) }
+        }
+        guard saved else {
             call.reject("could not keep the check")
             return
         }
-        NudgeCheckPlugin.schedule(config)
         call.resolve()
     }
 
     @objc func disarm(_ call: CAPPluginCall) {
+        Self.planLock.lock()
+        defer { Self.planLock.unlock() }
         NudgeCheckPlugin.clear()
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: NudgeCheckPlugin.taskId)
         call.resolve()
@@ -87,18 +98,24 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
         try? BGTaskScheduler.shared.submit(request)
     }
 
+    private static func withCurrentPlan(_ plan: [String: Any], _ run: () -> Void) -> Bool {
+        planLock.lock()
+        defer { planLock.unlock() }
+        guard ReminderPairing.samePlan(plan, as: load()) else { return false }
+        return PairingFilePlugin.withCurrentPairing(plan, run)
+    }
+
     private static func run(_ task: BGAppRefreshTask) {
-        guard var config = load(), let server = config["server"] as? String else {
+        guard let plan = load(), let server = plan["server"] as? String else {
             task.setTaskCompleted(success: true)
             return
         }
         // The days whose notifications fire within the next twelve hours: what a check now can still save.
-        let soon = upcoming(config).filter { (($0["at"] as? Double ?? 0) / 1000) - Date().timeIntervalSince1970 < 12 * 3600 }
-        let headers = config["headers"] as? [String: String] ?? [:]
+        let soon = upcoming(plan).filter { (($0["at"] as? Double ?? 0) / 1000) - Date().timeIntervalSince1970 < 12 * 3600 }
+        let headers = plan["headers"] as? [String: String] ?? [:]
         let group = DispatchGroup()
         var tasks: [URLSessionDataTask] = []
         var settled: Set<String> = []
-        let lock = NSLock()
         for entry in soon {
             guard let date = entry["date"] as? String,
                   var parts = URLComponents(string: server + "/api/nudge-check") else { continue }
@@ -106,34 +123,42 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let url = parts.url else { continue }
             var request = URLRequest(url: url, timeoutInterval: 20)
             for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
-            group.enter()
-            let t = URLSession.shared.dataTask(with: request) { data, response, _ in
-                defer { group.leave() }
-                guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
-                      let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-                let ids = idsToCancel(entry, answer)
-                if !ids.isEmpty {
-                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids.map { String($0) })
+            _ = withCurrentPlan(plan) {
+                group.enter()
+                let t = URLSession.shared.dataTask(with: request) { data, response, _ in
+                    defer { group.leave() }
+                    guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
+                          let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+                    let ids = idsToCancel(entry, answer)
+                    _ = withCurrentPlan(plan) {
+                        if !ids.isEmpty {
+                            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids.map { String($0) })
+                        }
+                        if answer["done"] as? Bool == true { settled.insert(date) }
+                    }
                 }
-                if answer["done"] as? Bool == true { lock.lock(); settled.insert(date); lock.unlock() }
+                tasks.append(t)
+                t.resume()
             }
-            tasks.append(t)
-            t.resume()
         }
         task.expirationHandler = { tasks.forEach { $0.cancel() } }
         group.notify(queue: .main) {
-            // A day settled is not checked again; the rest is asked about again closer to its time.
-            let left = upcoming(config).filter { !settled.contains($0["date"] as? String ?? "") }
-            config["entries"] = left
-            _ = save(config)
-            if let next = left.first, let at = next["at"] as? Double {
-                let fires = Date(timeIntervalSince1970: at / 1000)
-                BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskId)
-                let request = BGAppRefreshTaskRequest(identifier: taskId)
-                // Still well ahead of it: once more, half an hour before. Otherwise the usual hour.
-                let again = fires.timeIntervalSinceNow > 45 * 60 ? fires.addingTimeInterval(-30 * 60) : fires.addingTimeInterval(-3600)
-                request.earliestBeginDate = max(again, Date().addingTimeInterval(15 * 60))
-                try? BGTaskScheduler.shared.submit(request)
+            _ = withCurrentPlan(plan) {
+                // A day settled is not checked again; the rest is asked again closer to its time.
+                let left = upcoming(plan).filter { !settled.contains($0["date"] as? String ?? "") }
+                var config = plan
+                config["entries"] = left
+                config["planId"] = UUID().uuidString
+                guard save(config) else { return }
+                if let next = left.first, let at = next["at"] as? Double {
+                    let fires = Date(timeIntervalSince1970: at / 1000)
+                    BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskId)
+                    let request = BGAppRefreshTaskRequest(identifier: taskId)
+                    // Still well ahead of it: once more, half an hour before. Otherwise the usual hour.
+                    let again = fires.timeIntervalSinceNow > 45 * 60 ? fires.addingTimeInterval(-30 * 60) : fires.addingTimeInterval(-3600)
+                    request.earliestBeginDate = max(again, Date().addingTimeInterval(15 * 60))
+                    try? BGTaskScheduler.shared.submit(request)
+                }
             }
             task.setTaskCompleted(success: true)
         }

@@ -9,15 +9,18 @@ import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { syncMedia } from '../lib/media-sync.js'
 import { limitsFrom } from '../lib/media-limits.js'
 
-/** `read`: what lib/backup-media.js readBackupFile answered. `onDone` after the import. */
-export async function confirmBackupImport(read, { onDone } = {}) {
+/** `read`: what lib/backup-media.js readBackupFile answered for the session being restored. */
+export async function confirmBackupImport(read, { onDone, isCurrent = useStore.getState().captureMediaSession() } = {}) {
+  if (!isCurrent()) return
   const toast = m => useUI.getState().toast(m)
   const { importConflict, importBackup } = useStore.getState()
   const apply = async mergeWith => {
+    if (!isCurrent()) return
     if (read.files.length) {
       const { storeBackupMedia } = await import('../lib/backup-media.js')
-      await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
+      await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config), isCurrent })
     }
+    if (!isCurrent()) return
     importBackup(read.state, { mergeWith })
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
@@ -29,6 +32,7 @@ export async function confirmBackupImport(read, { onDone } = {}) {
   // another device meanwhile, would be deleted from the profile by the replace — said, with the
   // choice to merge those in instead (useStore importConflict / importBackup).
   const conflict = await importConflict(read.state)
+  if (!isCurrent()) return
   if (conflict) {
     const n = conflict.workouts
     menuSheet({

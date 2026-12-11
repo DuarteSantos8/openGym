@@ -1,5 +1,19 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "서버의 현재 클라이언트 인증서 요구 사항을 받지 못했습니다.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "인증서를 선택하지 않았습니다. Android에 이 서버에서 허용하는 인증서가 있는지 확인하세요.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "서버의 클라이언트 인증서 요구 사항을 확인할 수 없습니다. HTTPS 주소를 확인한 후 다시 시도하세요.",
+  "Choose without server filters": "서버 필터 없이 선택",
+  "Client certificate (mTLS)": "클라이언트 인증서(mTLS)",
+  "Client certificate selected": "클라이언트 인증서가 선택됨",
+  "No client certificate selected": "선택된 클라이언트 인증서 없음",
+  "Select client certificate": "클라이언트 인증서 선택",
+  "Change client certificate": "클라이언트 인증서 변경",
+  "Clear client certificate": "클라이언트 인증서 선택 해제",
+  "Enter an HTTPS server address first.": "먼저 HTTPS 서버 주소를 입력하세요.",
+  "Check the server address, TLS trust and client certificate, then try again.": "서버 주소, TLS 신뢰 설정, 클라이언트 인증서를 확인한 후 다시 시도하세요.",
+  "Install a valid client certificate in Android settings, then try again.": "Android 설정에서 유효한 클라이언트 인증서를 설치한 후 다시 시도하세요.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12월에 휴대폰을 흔들면 스노볼처럼 눈이 휘몰아쳐요.",

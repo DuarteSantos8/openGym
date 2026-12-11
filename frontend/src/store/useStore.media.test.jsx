@@ -8,12 +8,13 @@
    reads what is pending — except in the test that registers a runner of its own. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+vi.mock('../lib/api.js', () => ({ api: vi.fn(), apiBlob: vi.fn(), apiUpload: vi.fn(), setRemoteAuth: vi.fn() }))
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
+import { createMediaSync } from '../lib/media-sync.js'
 import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.js'
 import { DEF, useStore } from './useStore.js'
 
@@ -112,7 +113,7 @@ describe('owed photos and videos', () => {
   it('the attempt before a sign-out includes the photos and videos waiting', async () => {
     await signedInWithPendingPhoto()
     const settle = vi.fn(async () => { await media.markSynced(A) })
-    registerMediaRunner({ settle })
+    registerMediaRunner({ settle, drainWrites: vi.fn() })
     const r = await useStore.getState().signOut()
     expect(settle).toHaveBeenCalledTimes(1)
     expect(r).toEqual({ owed: false })
@@ -131,6 +132,68 @@ describe('owed photos and videos', () => {
     await useStore.getState().resetDemo()
     await tick()
     expect(await media.list()).toEqual([])
+  })
+})
+
+describe('media downloads during sign-out', () => {
+  const missing = () => Promise.reject(Object.assign(new Error('missing'), { status: 404 }))
+
+  beforeEach(() => {
+    useStore.setState({ S: clone(DEF), user: USER, ready: true })
+    api.mockResolvedValue({ ok: true })
+  })
+
+  it('refuses new downloads while settling', async () => {
+    const apiBlob = vi.fn(missing)
+    const sync = createMediaSync({ store: useStore, apiBlob, remoteBase: () => null })
+    const signingOut = useStore.getState().signOut({ force: true })
+    await expect(sync.fetchToStore(A)).rejects.toMatchObject({ code: 'unavailable' })
+    await signingOut
+    expect(apiBlob).not.toHaveBeenCalled()
+  })
+
+  it('refuses a download after settling and allows retries if sign-out fails', async () => {
+    const apiBlob = vi.fn(missing)
+    const sync = createMediaSync({ store: useStore, apiBlob, remoteBase: () => null })
+    let duringLogout
+    api.mockImplementation(async path => {
+      if (path === '/api/logout/all') {
+        duringLogout = sync.fetchToStore(A)
+        throw new Error('offline')
+      }
+      return { ok: true }
+    })
+    await expect(useStore.getState().signOutAll({ force: true })).rejects.toThrow('offline')
+    await expect(duringLogout).rejects.toMatchObject({ code: 'unavailable' })
+    expect(apiBlob).not.toHaveBeenCalled()
+    await expect(sync.fetchToStore(A)).rejects.toMatchObject({ code: 'missing' })
+    expect(apiBlob).toHaveBeenCalledOnce()
+  })
+
+  it('waits for existing media writes before clearing a profile without media references', async () => {
+    let finishWrite
+    const writing = new Promise(resolve => { finishWrite = resolve })
+    const drainWrites = vi.fn(() => writing)
+    registerMediaRunner({ settle: vi.fn(), drainWrites })
+
+    const signingOut = useStore.getState().signOut({ force: true })
+    await vi.waitFor(() => expect(drainWrites).toHaveBeenCalledOnce())
+    expect(useStore.getState().user).toEqual(USER)
+    finishWrite()
+    await signingOut
+    expect(useStore.getState().user).toBeNull()
+  })
+
+  it.each([
+    ['/api/logout', st => st.signOut({ force: true })],
+    ['/api/logout/all', st => st.signOutAll({ force: true })],
+    ['/api/account/delete', st => st.deleteAccount(USER.name)],
+  ])('keeps the web session intact when the media drain fails before %s', async (path, leave) => {
+    registerMediaRunner({ settle: vi.fn(), drainWrites: vi.fn().mockRejectedValue(new Error('Media writes did not finish')) })
+
+    await expect(leave(useStore.getState())).rejects.toThrow('Media writes did not finish')
+    expect(api.mock.calls.some(([requested]) => requested === path)).toBe(false)
+    expect(useStore.getState().user).toEqual(USER)
   })
 })
 

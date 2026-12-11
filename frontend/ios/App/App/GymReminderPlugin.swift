@@ -98,12 +98,22 @@ public class GymReminderPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func server(_ call: CAPPluginCall) {
         let server = call.getString("server") ?? ""
-        if server.isEmpty {
-            GymReminderCenter.clearServer()
-        } else {
-            _ = GymReminderCenter.saveServer(["server": server, "headers": call.getObject("headers") ?? [:]])
+        let auth: [String: Any] = [
+            "server": server,
+            "pairingId": call.getString("pairingId") ?? "",
+            "planId": UUID().uuidString,
+            "headers": call.getObject("headers") ?? [:],
+        ]
+        DispatchQueue.main.async {
+            if server.isEmpty {
+                GymReminderCenter.clearServer()
+            } else {
+                var saved = false
+                _ = PairingFilePlugin.withCurrentPairing(auth) { saved = GymReminderCenter.saveServer(auth) }
+                guard saved else { call.reject("could not keep the check"); return }
+            }
+            call.resolve()
         }
-        call.resolve()
     }
 
     @objc func get(_ call: CAPPluginCall) {
@@ -247,9 +257,8 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         SecItemDelete(serverQuery() as CFDictionary)
     }
 
-    /// Whether the paired server says `today` was trained or excused. Calls back false without a
-    /// server, offline, on any error and after 3 seconds, always on the main queue.
-    func trainedElsewhere(today: String, _ done: @escaping (Bool) -> Void) {
+    /// False lets local status decide. Nil means the pending arrival belonged to a replaced plan.
+    func trainedElsewhere(today: String, _ done: @escaping (Bool?) -> Void) {
         guard let auth = GymReminderCenter.loadServer(), var base = auth["server"] as? String, !base.isEmpty else { done(false); return }
         while base.hasSuffix("/") { base.removeLast() }
         guard var parts = URLComponents(string: base + "/api/nudge-check") else { done(false); return }
@@ -269,14 +278,24 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
                 if finished { return }
                 finished = true
                 session.invalidateAndCancel()
-                done(v)
+                guard ReminderPairing.samePlan(auth, as: GymReminderCenter.loadServer()),
+                      PairingFilePlugin.withCurrentPairing(auth, { done(v) }) else {
+                    done(nil)
+                    return
+                }
             }
         }
-        session.dataTask(with: request) { data, response, _ in
-            guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
-                  let a = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { finish(false); return }
-            finish((a["date"] as? String) == today && (a["done"] as? Bool) == true)
-        }.resume()
+        guard PairingFilePlugin.withCurrentPairing(auth, {
+            session.dataTask(with: request) { data, response, _ in
+                guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
+                      let a = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { finish(false); return }
+                finish((a["date"] as? String) == today && (a["done"] as? Bool) == true)
+            }.resume()
+        }) else {
+            session.invalidateAndCancel()
+            done(false)
+            return
+        }
         // The hard stop, whatever URLSession does with DNS or a half-open socket.
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { finish(false) }
     }
@@ -495,7 +514,7 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         guard why == nil else { done(); return }
         let today = GymReminderRules.isoOf(now)
         trainedElsewhere(today: today) { [weak self] elsewhere in
-            guard let self = self else { done(); return }
+            guard let self = self, let elsewhere = elsewhere else { done(); return }
             if elsewhere {
                 // Remember it, so the next region event today needs no network.
                 var s = self.status

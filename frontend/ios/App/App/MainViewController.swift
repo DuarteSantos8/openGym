@@ -45,6 +45,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SaveImagePlugin())
         bridge?.registerPluginInstance(RestAlertPlugin())
         bridge?.registerPluginInstance(DeviceAuthPlugin())
+        bridge?.registerPluginInstance(PairingFilePlugin())
         bridge?.registerPluginInstance(OidcBrowserPlugin())
         bridge?.registerPluginInstance(AnimationPacksPlugin())
         bridge?.registerPluginInstance(NudgeCheckPlugin())

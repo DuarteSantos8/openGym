@@ -46,11 +46,14 @@ export default function OwnSounds({ slot = 'rest' }) {
     const f = ev.target.files && ev.target.files[0]
     ev.target.value = ''
     if (!f) return
+    const isCurrent = useStore.getState().captureMediaSession()
     setBusy(true)
     try {
       const { ingestSoundFile } = await loadIngest()
       const out = await ingestSoundFile(f)
+      if (!isCurrent()) return
       await mediaStore.put(out.media.hash, out.blob, { mime: 'audio/wav', pending: true })
+      if (!isCurrent()) return
       let id = null
       update(s => {
         id = addSound(s, { name: nameFromFile(f.name), m: out.media })
@@ -58,7 +61,7 @@ export default function OwnSounds({ slot = 'rest' }) {
       })
       if (id) { previewOwn(out.media); toast(t('Added and picked. Tap it any time to hear it.')) }
     } catch (e) {
-      toast(soundErrorText(e))
+      if (isCurrent()) toast(soundErrorText(e))
     } finally {
       setBusy(false)
     }

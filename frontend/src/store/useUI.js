@@ -607,6 +607,14 @@ export const useUI = create((set, get) => ({
     // The chain's alerts for this hold (its end, the ones after it) go with it.
     if (wk?.auto && MOBILE) disarmRestAlert()
   },
+  discardProfileTimers() {
+    get().stopWork()
+    get().stopRest()
+    get().stopCountIn()
+    // The device may still hold timer records that have not been restored at startup.
+    saveWork(null)
+    saveRest(null)
+  },
   // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
   // the alerts booked for its end. Resume carries on from the seconds it held.
   pauseWork() {
@@ -836,7 +844,6 @@ export function restoreRest(now = Date.now()) {
 }
 // A practice rest from the tour is never kept for the next start; its end (null) is.
 useUI.subscribe((s, prev) => { if (s.timer !== prev.timer && (!s.timer || !useStore.getState().tourSandbox)) saveRest(s.timer) })
-restoreRest()
 
 // The hold (a timed set) the same way: a reload or the app being killed mid-plank used to drop
 // the bar and the seconds with it. Kept beside the rest, with the set it belongs to (`owner`);
@@ -881,7 +888,13 @@ export function restoreWork(now = Date.now()) {
   return true
 }
 useUI.subscribe((s, prev) => { if (s.work !== prev.work && (!s.work || !useStore.getState().tourSandbox) && (!s.work || !prev.work || s.work.owner !== prev.work.owner || s.work.endsAt !== prev.work.endsAt || s.work.alerted !== prev.work.alerted || s.work.paused !== prev.work.paused || s.work.auto !== prev.work.auto)) saveWork(s.work) })
-restoreWork()
+const restoreProfileTimers = () => { restoreRest(); restoreWork() }
+const profileReady = state => state.ready !== false || state.mobileProfileReady
+if (MOBILE && !profileReady(useStore.getState())) {
+  const off = useStore.subscribe?.(state => {
+    if (profileReady(state)) { off?.(); restoreProfileTimers() }
+  })
+} else restoreProfileTimers()
 
 // Buttons on the rest notification (pause, ±15s, skip) change the countdown in the
 // service first, then mirror that into the in-app timer. skip ends it. Seconds round up, as the

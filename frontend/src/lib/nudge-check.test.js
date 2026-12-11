@@ -28,7 +28,7 @@ const S = (reminder = { on: true, nudge: true, time: '08:00' }) => ({ reminder }
 
 beforeEach(() => {
   mocks.MOBILE = true
-  mocks.auth = { base: 'https://gym.example.com', headers: { Authorization: 'Bearer tok' } }
+  mocks.auth = { base: 'https://gym.example.com', headers: { Authorization: 'Bearer tok' }, pairingId: 'current-pairing' }
   mocks.arm.mockClear(); mocks.disarm.mockClear()
   _resetNudgeCheck()
 })
@@ -66,7 +66,7 @@ describe('idsToCancel', () => {
 describe('armNudgeCheck', () => {
   it('a paired phone with the reminder and the nudge on hands over the server, its headers and the days', async () => {
     expect(await armNudgeCheck(S(), scheduled, NOW)).toBe(true)
-    expect(mocks.arm).toHaveBeenCalledWith({ server: 'https://gym.example.com', headers: { Authorization: 'Bearer tok' }, entries: [today, tomorrow] })
+    expect(mocks.arm).toHaveBeenCalledWith({ server: 'https://gym.example.com', headers: { Authorization: 'Bearer tok' }, pairingId: 'current-pairing', entries: [today, tomorrow] })
     expect(mocks.disarm).not.toHaveBeenCalled()
   })
   it('takes it back when there is nothing to check: not paired, the nudge or the reminder off, nothing scheduled', async () => {

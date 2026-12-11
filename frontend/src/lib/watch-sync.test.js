@@ -3,7 +3,7 @@
 // watch's events applied once each through the workout screen's own actions, drained from the
 // native queue and acknowledged only when done.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.js'
+import { ackedIds, buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.js'
 import { readWatchPrefs } from './watch-settings.js'
 
 const state = (over = {}) => ({
@@ -130,6 +130,113 @@ describe('the native queue', () => {
     bindWatchActions({ setDone: () => order.push('applied') })
     await drainWatchEvents()
     expect(order).toEqual(['applied', 'saved', 'ack'])
+  })
+
+  it('leaves watch events queued if disconnect begins during a native drain', async () => {
+    let mobileDisconnectPending = false
+    const S = state()
+    const events = [{ id: 'disconnect-watch-tick', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }]
+    const p = plugin(events)
+    p.drain.mockImplementationOnce(async () => { mobileDisconnectPending = true; return { events } })
+    _setWatchPluginForTest(p, () => ({ S, ready: true, mobileDisconnectPending }))
+    const setDone = vi.fn()
+    bindWatchActions({ setDone })
+    expect(await drainWatchEvents()).toEqual([])
+    expect(setDone).not.toHaveBeenCalled()
+    expect(p.ack).not.toHaveBeenCalled()
+
+    mobileDisconnectPending = false
+    expect(await drainWatchEvents()).toEqual(['disconnect-watch-tick'])
+    expect(setDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('discards deferred events from before a deleted account’s cutoff and keeps new and retained-workout events', async () => {
+    let mobileDisconnectPending = true
+    let watchDeletionCutoff = 0
+    const S = state()
+    const p = plugin([
+      { id: 'deleted-weigh-in', type: 'weighIn', w: 70, at: 1100, off: 200 },
+      { id: 'legacy-weigh-in', type: 'weighIn', w: 71 },
+      { id: 'old-start', type: 'start', wid: 'watch-old', at: 1000 },
+      { id: 'retained-tick', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, at: 900 },
+      { id: 'guest-weigh-in', type: 'weighIn', w: 72, at: 1100 },
+    ])
+    _setWatchPluginForTest(p, () => ({ S, ready: true, mobileDisconnectPending, watchDeletionCutoff }))
+    const weighIn = vi.fn(), start = vi.fn(), setDone = vi.fn()
+    bindWatchAppActions({ weighIn, start })
+    bindWatchActions({ setDone })
+    expect(await drainWatchEvents()).toEqual([])
+    expect(p.ack).not.toHaveBeenCalled()
+
+    watchDeletionCutoff = 1000
+    mobileDisconnectPending = false
+    await drainWatchEvents()
+    expect(weighIn.mock.calls).toEqual([[{ w: 72, at: 1100 }]])
+    expect(start).not.toHaveBeenCalled()
+    expect(setDone).toHaveBeenCalledOnce()
+    expect(p.ack).toHaveBeenCalledWith({ ids: ['deleted-weigh-in', 'legacy-weigh-in', 'old-start', 'retained-tick', 'guest-weigh-in'] })
+  })
+
+  it('does not apply the previous pairing’s drain if the same account has paired on another port', async () => {
+    let server = 'https://gym.example.com'
+    const { promise: reading, resolve: onRead } = Promise.withResolvers()
+    const { promise: read, resolve: finishRead } = Promise.withResolvers()
+    const p = plugin([])
+    p.drain.mockImplementationOnce(() => { onRead(); return read })
+    _setWatchPluginForTest(p, () => ({ S: state(), ready: true, user: { id: 'A' }, sync: { server } }))
+    const weighIn = vi.fn()
+    bindWatchAppActions({ weighIn })
+    const old = drainWatchEvents()
+    await reading
+    server += ':8443'
+    finishRead({ events: [{ id: 'late-weigh-in', type: 'weighIn', w: 70, at: 1000 }] })
+
+    expect(await old).toEqual([])
+    expect(weighIn).not.toHaveBeenCalled()
+    expect(p.ack).not.toHaveBeenCalled()
+  })
+
+  it('does not acknowledge a previous pairing’s save when the app has switched to the guest profile', async () => {
+    let user = { id: 'A' }
+    const { promise: saving, resolve: onSave } = Promise.withResolvers()
+    const { promise: saved, resolve: finishSave } = Promise.withResolvers()
+    const p = plugin([])
+    p.drain.mockResolvedValueOnce({ events: [{ id: 'saving-weigh-in', type: 'weighIn', w: 70, at: 1000 }] })
+    const saveNow = () => { onSave(); return saved }
+    _setWatchPluginForTest(p, () => ({ S: state(), ready: true, user, saveNow }))
+    bindWatchAppActions({ weighIn: vi.fn() })
+    const old = drainWatchEvents()
+    await saving
+    user = null
+    finishSave(true)
+
+    expect(await old).toEqual([])
+    expect(p.ack).not.toHaveBeenCalled()
+    expect(ackedIds()).toEqual([])
+  })
+
+  it('only includes a watch event in outgoing snapshots after its state is durable', async () => {
+    const saving = Promise.withResolvers()
+    const saved = Promise.withResolvers()
+    const p = plugin([{ id: 'durable-watch-event', type: 'weighIn', w: 70, at: 1000 }])
+    const saveNow = vi.fn().mockImplementationOnce(() => { saving.resolve(); return saved.promise }).mockResolvedValue(true)
+    _setWatchPluginForTest(p, () => ({ S: state(), ready: true, saveNow }))
+    const weighIn = vi.fn()
+    bindWatchAppActions({ weighIn })
+    const pending = drainWatchEvents()
+    await saving.promise
+    const whileSaving = ackedIds()
+    saved.resolve(false)
+
+    expect(await pending).toEqual([])
+    expect(whileSaving).toEqual([])
+    expect(ackedIds()).toEqual([])
+    expect(p.ack).not.toHaveBeenCalled()
+
+    expect(await drainWatchEvents()).toEqual(['durable-watch-event'])
+    expect(weighIn).toHaveBeenCalledOnce()
+    expect(ackedIds()).toEqual(['durable-watch-event'])
+    expect(p.ack).toHaveBeenCalledWith({ ids: ['durable-watch-event'] })
   })
 
   it('off the iPhone app there is no plugin and nothing happens', async () => {

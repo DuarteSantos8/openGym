@@ -28,7 +28,7 @@ describe('media store (memory backend)', () => {
 
   it('keeps a file as pending, and a second put of the same hash only updates the record', async () => {
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp' })
-    expect(await store.list()).toEqual([{ hash: H1, mime: 'image/webp', size: 3, putAt: clock, shownAt: 0, pending: true, rejected: false }])
+    expect(await store.list()).toEqual([{ hash: H1, mime: 'image/webp', size: 3, putAt: clock, shownAt: 0, localPick: true, pending: true, rejected: false }])
     clock += 5
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp', pending: false })
     expect((await store.get(H1)).pending).toBe(false)
@@ -71,6 +71,31 @@ describe('media store (memory backend)', () => {
     expect(urls.live.size).toBe(0)
   })
 
+  it('does not return a file or publish its object URL when deletion wins an in-flight read', async () => {
+    const backend = memoryBackend()
+    const { promise: reading, resolve: onRead } = Promise.withResolvers()
+    const { promise: finish, resolve: finishRead } = Promise.withResolvers()
+    const getBlob = backend.getBlob
+    let started = 0
+    vi.spyOn(backend, 'getBlob').mockImplementation(async hash => {
+      const blob = await getBlob(hash)
+      if (++started === 2) onRead()
+      await finish
+      return blob
+    })
+    const store = createMediaStore(backend, { now: () => clock, objectURL: urls })
+    await store.put(H1, new Blob(['photo']), { mime: 'image/webp' })
+    const get = store.get(H1)
+    const url = store.url(H1)
+    await reading
+    clock++
+    try { await expect(store.retainOnly(new Set(), { strict: true })).resolves.toBe(1) }
+    finally { finishRead() }
+
+    await expect(Promise.all([get, url])).resolves.toEqual([null, null])
+    expect(urls.made).toEqual([])
+  })
+
   it('types a MOV as video/mp4 where the browser would not play it as what it is', async () => {
     await store.put(H1, new Blob(['mov']), { mime: 'video/quicktime' })
     await store.url(H1)
@@ -94,7 +119,7 @@ describe('media store (memory backend)', () => {
     expect((await store.list())[0].shownAt).toBe(clock)
   })
 
-  it('retainOnly keeps the set, and whatever was put at or after the given moment', async () => {
+  it('retainOnly keeps the set and local files picked at the cutoff', async () => {
     await store.put(H1, new Blob(['1']), { mime: 'image/webp' })
     await store.put(H2, new Blob(['2']), { mime: 'image/webp' })
     const since = clock
@@ -103,6 +128,61 @@ describe('media store (memory backend)', () => {
     const removed = await store.retainOnly(new Set([H1]), { keepPutAfter: since + 1 })
     expect(removed).toBe(1)
     expect((await store.list()).map(r => r.hash).sort()).toEqual([H1, H3])
+  })
+
+  it('removes a downloaded file stamped in the same millisecond as sign-out', async () => {
+    await store.put(H1, new Blob(['download']), { mime: 'image/webp', pending: false })
+    await store.put(H2, new Blob(['local pick']), { mime: 'image/webp' })
+
+    expect(await store.retainOnly(new Set(), { keepPutAfter: clock })).toBe(1)
+    expect((await store.list()).map(r => r.hash)).toEqual([H2])
+  })
+
+  it('keeps a local pick at the cutoff even when synchronization completes during cleanup', async () => {
+    const backend = memoryBackend()
+    const { promise: removing, resolve: onRemove } = Promise.withResolvers()
+    const { promise: finish, resolve: finishRemoval } = Promise.withResolvers()
+    const remove = backend.remove
+    vi.spyOn(backend, 'remove').mockImplementation(async hash => {
+      if (hash === H1) { onRemove(); await finish }
+      return remove(hash)
+    })
+    const store = createMediaStore(backend, { now: () => clock })
+    await store.put(H1, new Blob(['old']), { mime: 'image/webp' })
+    clock++
+    await store.put(H2, new Blob(['picked']), { mime: 'image/webp' })
+    await store.put(H3, new Blob(['downloaded']), { mime: 'image/webp', pending: false })
+
+    const sweep = store.retainOnly(new Set(), { strict: true, keepPutAfter: clock })
+    await removing
+    try { await store.markSynced(H2) } finally { finishRemoval() }
+
+    expect(await sweep).toBe(2)
+    expect(await store.list()).toMatchObject([{ hash: H2, pending: false }])
+  })
+
+  it('keeps a file picked again during the cutoff sweep', async () => {
+    const backend = memoryBackend()
+    let removingFirst, finishRemoval
+    const firstRemovalStarted = new Promise(resolve => { removingFirst = resolve })
+    const pauseRemoval = new Promise(resolve => { finishRemoval = resolve })
+    const remove = backend.remove
+    backend.remove = async hash => {
+      if (hash === H1) { removingFirst(); await pauseRemoval }
+      await remove(hash)
+    }
+    const store = createMediaStore(backend, { now: () => clock })
+    const photo = new Blob(['photo'])
+    await store.put(H1, new Blob(['earlier']), { mime: 'image/webp', pending: false })
+    await store.put(H2, photo, { mime: 'image/webp', pending: false })
+
+    const sweep = store.retainOnly(new Set(), { keepPutAfter: clock })
+    await firstRemovalStarted
+    await store.put(H2, photo, { mime: 'image/webp' })
+    finishRemoval()
+
+    expect(await sweep).toBe(1)
+    expect(await store.get(H2)).toMatchObject({ pending: true, size: photo.size })
   })
 
   it('marks synced and rejected, and lists what is pending', async () => {
@@ -139,5 +219,54 @@ describe('media store (memory backend)', () => {
     expect(s.backendName).toBe('memory')
     await s.put(H1, new Blob(['x']), { mime: 'image/png' })
     expect(await s.has(H1)).toBe(true)
+  })
+
+  it('retries persistent storage during strict cleanup and keeps newer fallback picks', async () => {
+    const disk = { ...memoryBackend(), name: 'disk', persistent: true, open: vi.fn().mockResolvedValue(false) }
+    const photo = new Blob(['photo'])
+    await disk.put({ hash: H1, mime: 'image/webp', size: 3, putAt: clock - 1 }, new Blob(['old']))
+    await disk.put({ hash: H2, mime: 'image/webp', size: photo.size, putAt: clock - 1, pending: false }, photo)
+    const store = createMediaStore(disk, { now: () => clock })
+    await store.put(H2, photo, { mime: 'image/webp' })
+    await store.put(H3, new Blob(['new']), { mime: 'image/webp' })
+
+    await expect(store.retainOnly(new Set(), { strict: true })).rejects.toThrow('Media storage unavailable')
+    expect(store.persistent).toBe(false)
+    expect(await store.list()).toMatchObject([{ hash: H2, pending: true }, { hash: H3, pending: true }])
+
+    disk.open.mockResolvedValue(true)
+    await expect(store.retainOnly(new Set(), { strict: true })).resolves.toBe(1)
+    expect(store.persistent).toBe(true)
+    expect(await disk.all()).toMatchObject([{ hash: H2, putAt: clock, pending: true }, { hash: H3, pending: true }])
+    expect(await store.get(H3)).toMatchObject({ blob: expect.any(Blob), pending: true })
+  })
+
+  it('leaves strict cleanup pending if a put stalls and can retry after it eventually finishes', async () => {
+    const backend = memoryBackend()
+    const { promise: writing, resolve: onWrite } = Promise.withResolvers()
+    const { promise: finish, resolve: finishWrite } = Promise.withResolvers()
+    const put = backend.put
+    vi.spyOn(backend, 'put').mockImplementation(async (...args) => { onWrite(); await finish; return put(...args) })
+    const remove = vi.spyOn(backend, 'remove')
+    const store = createMediaStore(backend, { now: () => clock })
+    const pick = store.put(H1, new Blob(['photo']), { mime: 'image/webp' })
+    await writing
+    let result
+    const sweep = store.retainOnly(new Set(), { strict: true }).then(
+      count => { result = count },
+      error => { result = error },
+    )
+    try {
+      await vi.advanceTimersByTimeAsync(60000)
+      expect(result).toMatchObject({ message: 'Media writes did not finish' })
+      expect(remove).not.toHaveBeenCalled()
+    } finally { finishWrite() }
+    await Promise.all([pick, sweep])
+    expect(await store.has(H1)).toBe(true)
+    expect(remove).not.toHaveBeenCalled()
+
+    clock += 60000
+    await expect(store.retainOnly(new Set(), { strict: true })).resolves.toBe(1)
+    expect(await store.has(H1)).toBe(false)
   })
 })

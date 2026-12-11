@@ -51,16 +51,38 @@ export function accessHeaders(creds) {
 let lastPaired = ''
 let unreadable = false
 let retryTimer = null
+let generation = 0
+let suspended = false
+let writes = Promise.resolve()
+function writeSecret(run) {
+  const result = writes.then(run)
+  writes = result.then(() => {}, () => {})
+  return result
+}
+
+export function suspendCfAccess() {
+  generation++
+  suspended = true
+  clearTimeout(retryTimer)
+  setAccessHeaders({}, '')
+  unreadable = false
+  lastPaired = ''
+}
+
 const RETRY_MS = [3000, 10000, 30000]
 export async function loadCfAccess({ pairedBase = '', attempt = 0 } = {}) {
+  if (suspended) return null
+  const owner = generation
   if (pairedBase) lastPaired = pairedBase
   let creds = null
   try {
     const raw = await secureRead(KEY)
+    if (owner !== generation) return null
     let v = null
     try { v = raw ? JSON.parse(raw) : null } catch { /* garbled: as if never set */ }
     if (v && typeof v === 'object') creds = { clientId: clean(v.clientId), clientSecret: clean(v.clientSecret), origin: originOf(v.origin) }
   } catch {
+    if (owner !== generation) return null
     unreadable = true
     clearTimeout(retryTimer)
     if (attempt < RETRY_MS.length) retryTimer = setTimeout(() => { loadCfAccess({ pairedBase: lastPaired, attempt: attempt + 1 }).catch(() => {}) }, RETRY_MS[attempt])
@@ -73,14 +95,20 @@ export async function loadCfAccess({ pairedBase = '', attempt = 0 } = {}) {
   if (!creds.origin && originOf(pairedBase)) { creds.origin = originOf(pairedBase); rewrite = true }
   setAccessHeaders(accessHeaders(creds), creds.origin)
   if (rewrite) {
-    try { await store(creds); setMark({ kc: KEYCHAIN_V }) } catch { /* bound again on the next start */ }
+    try {
+      await writeSecret(async () => {
+        if (owner !== generation) return
+        await store(creds)
+        if (owner === generation) setMark({ kc: KEYCHAIN_V })
+      })
+    } catch { /* bound again on the next start */ }
   }
-  return creds
+  return owner === generation ? creds : null
 }
 
 // Read the token again when the last read failed, or when none is in use though one was saved on
 // this phone: on a return to the app and before "Try again" (store/useStore.js). Cheap otherwise.
-export function needsCfAccessReload() { return unreadable || (!accessHeadersActive() && !!mark()) }
+export function needsCfAccessReload() { return !suspended && (unreadable || (!accessHeadersActive() && !!mark())) }
 export async function reloadCfAccess() {
   if (!needsCfAccessReload()) return false
   const c = await loadCfAccess({ pairedBase: lastPaired })
@@ -91,21 +119,33 @@ export async function reloadCfAccess() {
 // refused by the caller (CfAccessSheet), and here as well.
 export async function saveCfAccess({ clientId, clientSecret, server } = {}) {
   const creds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
-  if (!creds.clientId || !creds.clientSecret) {
-    await secureRemove(KEY)
-    setAccessHeaders({}, '')
-    setMark(null)
-    unreadable = false
-    lastPaired = ''
-    return null
-  }
+  if (!creds.clientId || !creds.clientSecret) return clearCfAccess()
   if (!creds.origin) throw new Error('A Cloudflare Access token needs the server it is for')
-  await store(creds)
-  setMark({ kc: KEYCHAIN_V })
-  unreadable = false
-  setAccessHeaders(accessHeaders(creds), creds.origin)
+  const owner = ++generation
+  clearTimeout(retryTimer)
+  await writeSecret(async () => {
+    if (owner !== generation) return
+    await store(creds)
+    if (owner !== generation) return
+    lastPaired = creds.origin
+    suspended = false
+    unreadable = false
+    setMark({ kc: KEYCHAIN_V })
+    setAccessHeaders(accessHeaders(creds), creds.origin)
+  })
   return creds
 }
 
-// Disconnecting from the server takes its token along: the next server is a fresh start.
-export const clearCfAccess = () => saveCfAccess({})
+// Clear the live token immediately. A disconnect keeps its durable cleanup record until the
+// platform confirms removal, and an older read or migration cannot restore the live headers.
+export async function clearCfAccess() {
+  suspendCfAccess()
+  const owner = generation
+  await writeSecret(async () => {
+    await secureRemove(KEY, { strict: true })
+    if (owner !== generation) return
+    setMark(null)
+    suspended = false
+  })
+  return null
+}

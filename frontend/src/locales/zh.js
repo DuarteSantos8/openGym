@@ -1,5 +1,19 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "未收到服务器当前的客户端证书要求。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "未选择证书。请确认 Android 中有此服务器接受的证书。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "无法读取服务器的客户端证书要求。请检查 HTTPS 地址，然后重试。",
+  "Choose without server filters": "不使用服务器筛选条件",
+  "Client certificate (mTLS)": "客户端证书（mTLS）",
+  "Client certificate selected": "已选择客户端证书",
+  "No client certificate selected": "未选择客户端证书",
+  "Select client certificate": "选择客户端证书",
+  "Change client certificate": "更换客户端证书",
+  "Clear client certificate": "清除客户端证书选择",
+  "Enter an HTTPS server address first.": "请先输入 HTTPS 服务器地址。",
+  "Check the server address, TLS trust and client certificate, then try again.": "请检查服务器地址、TLS 信任设置和客户端证书，然后重试。",
+  "Install a valid client certificate in Android settings, then try again.": "请在 Android 设置中安装有效的客户端证书，然后重试。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月摇一摇手机，雪花就会像水晶球里一样狂舞。",

@@ -130,12 +130,14 @@ function WebDavManage({ cfg, close }) {
     toast(r.ok ? t('Backed up to {0}', host) : t(errorText(r.error)))
   }
   const restore = async () => {
+    const isCurrent = useStore.getState().captureMediaSession()
     setBusy(true)
     let list
-    try { list = await listBackups() } catch (e) { setBusy(false); toast(t(errorText(e))); return }
+    try { list = await listBackups() } catch (e) { setBusy(false); if (isCurrent()) toast(t(errorText(e))); return }
     setBusy(false)
+    if (!isCurrent()) return
     if (!list.length) { toast(t('No openGym backups in that folder yet.')); return }
-    useUI.getState().openSheet(c => <RestoreList list={list} close={c} />)
+    useUI.getState().openSheet(c => <RestoreList list={list} close={c} isCurrent={isCurrent} />)
   }
   const forget = confirmForget
   return <>
@@ -164,19 +166,21 @@ function WebDavManage({ cfg, close }) {
   </>
 }
 
-function RestoreList({ list, close }) {
+function RestoreList({ list, close, isCurrent }) {
   const [busy, setBusy] = useState(null)
   const pick = async b => {
+    if (!isCurrent()) return
     setBusy(b.name)
     try {
       const text = await fetchBackup(b.name)
       const { readBackupFile } = await import('../lib/backup-media.js')
       const read = await readBackupFile(new File([text], b.name, { type: 'application/json' }))
+      if (!isCurrent()) return
       close()
-      await confirmBackupImport(read)
+      await confirmBackupImport(read, { isCurrent })
     } catch (e) {
-      if (e instanceof DavError) toast(t(errorText(e)))
-      else { const { backupImportError } = await import('../lib/backup-media.js'); toast(backupImportError(e)) }
+      if (e instanceof DavError) { if (isCurrent()) toast(t(errorText(e))) }
+      else { const { backupImportError } = await import('../lib/backup-media.js'); if (isCurrent()) toast(backupImportError(e)) }
     } finally { setBusy(null) }
   }
   return <>

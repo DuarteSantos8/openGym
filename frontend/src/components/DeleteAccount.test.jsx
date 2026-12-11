@@ -17,7 +17,10 @@ const mocks = vi.hoisted(() => {
   state.deleteAccount = vi.fn(async () => {})
   state.passkeyAssertion = vi.fn(async () => ({ cid: 'c1', credential: { id: 'k1' } }))
   state.api = vi.fn(async path => { if (path === '/api/account/passkeys') return state.proofs; return {} })
-  state.snapshot = () => ({ user: { id: 'u1', name: 'Mallory' }, deleteAccount: state.deleteAccount })
+  state.snapshot = () => ({
+    user: { id: 'u1', name: 'Mallory' }, deleteAccount: state.deleteAccount,
+    captureMediaSession: () => { const session = state.session; return () => state.session === session },
+  })
   state.lock = 'set'
   state.deviceLock = vi.fn(async () => state.lock)
   state.confirmDeviceOwner = vi.fn(async () => 'ok')
@@ -84,6 +87,7 @@ function sheet(props = {}) {
 
 beforeEach(() => {
   mocks.MOBILE = false
+  mocks.session = 'original'
   mocks.webauthn = true
   mocks.proofs = { passkeys: [{ id: 'k1' }], password: true }
   mocks.api.mockClear()
@@ -149,6 +153,19 @@ describe('DeleteAccountSheet', () => {
     expect(mocks.deleteAccount).toHaveBeenCalledWith('Mallory', { current: 'correct horse battery staple' })
   })
 
+  it('confirms deletion and warns when the phone still owes local cleanup', async () => {
+    mocks.MOBILE = true
+    mocks.deleteAccount.mockResolvedValue({ localCleanupPending: true })
+    const { p, host } = sheet()
+    await toProof(host)
+    type(password(host), 'correct horse battery staple')
+    await submit(host)
+
+    expect(p.close).toHaveBeenCalledOnce()
+    expect(p.done).toHaveBeenCalledOnce()
+    expect(mocks.toast).toHaveBeenCalledWith('Your account is gone. Thanks for every rep. Could not save')
+  })
+
   it('a wrong password is said, and nothing is gone', async () => {
     mocks.deleteAccount.mockRejectedValue(fail(403, { error: 'your current password is not right', code: 'current-wrong' }))
     const { p, host } = sheet()
@@ -203,6 +220,22 @@ describe('DeleteAccountSheet', () => {
     expect(mocks.deleteAccount).toHaveBeenCalledWith('Mallory', {})
     expect(mocks.confirmDeviceOwner.mock.invocationCallOrder[0]).toBeLessThan(mocks.deleteAccount.mock.invocationCallOrder[0])
     expect(p.done).toHaveBeenCalled()
+  })
+
+  it('does not send a proof that returns after the mobile pairing has changed', async () => {
+    mocks.MOBILE = true
+    mocks.proofs = { passkeys: [], password: false }
+    const confirmed = Promise.withResolvers()
+    mocks.confirmDeviceOwner.mockReturnValueOnce(confirmed.promise)
+    const { p, host } = sheet()
+    await toProof(host)
+    await act(async () => { button(host, 'Delete forever').click() })
+    expect(mocks.confirmDeviceOwner).toHaveBeenCalledOnce()
+
+    mocks.session = 'replacement'
+    await act(async () => { confirmed.resolve('ok') })
+    expect(mocks.deleteAccount).not.toHaveBeenCalled()
+    expect(p.done).not.toHaveBeenCalled()
   })
 
   it('backed out of the phone’s lock, or failed: nothing is sent and the sheet stays', async () => {

@@ -80,8 +80,13 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       if (typeof r.size === 'number' && buf.byteLength !== r.size) return null
       try {
         const t = tx('readwrite')
-        const { blob: _old, ...rest } = r
-        t.objectStore(STORE).put({ ...rest, data: buf })
+        const store = t.objectStore(STORE)
+        const current = store.get(hash)
+        current.onsuccess = () => {
+          // A delete or metadata update can finish while the old Blob is being read.
+          const row = current.result
+          if (row?.blob && !row.data) store.put({ ...meta(row), data: buf })
+        }
         await done(t)
       } catch { /* still readable this time; the next read tries again */ }
       return new Blob([buf], { type: r.mime || '' })

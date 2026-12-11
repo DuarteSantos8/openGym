@@ -48,4 +48,12 @@ describe('native Coach transport timeouts', () => {
     expect(r.headers.get('x-none')).toBe(null)
     expect(r.url).toBe('https://gym.test/api/me')
   })
+
+  it('does not dispatch a write aborted while the Capacitor bridge is being loaded', async () => {
+    const controller = new AbortController()
+    const request = nativeFetch('https://gym.test/api/data', { method: 'PUT', body: '{}', signal: controller.signal })
+    controller.abort()
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' })
+    expect(native.request).not.toHaveBeenCalled()
+  })
 })

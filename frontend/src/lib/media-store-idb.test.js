@@ -94,4 +94,24 @@ describe('the IndexedDB media backend', () => {
     expect(row.data).toBeInstanceOf(ArrayBuffer)
     expect(await bytesOf(await be.getBlob('h4'))).toEqual([7, 8])
   })
+
+  test.each(['delete', 'patch'])('legacy conversion preserves a concurrent %s', async operation => {
+    const idb = fakeIdb()
+    const be = idbBackend({ idb })
+    await be.open()
+    const read = Promise.withResolvers()
+    const started = Promise.withResolvers()
+    idb.rows.set('legacy', { hash: 'legacy', size: 2, pending: true, blob: {
+      arrayBuffer() { started.resolve(); return read.promise },
+    } })
+    const converting = be.getBlob('legacy')
+    await started.promise
+    if (operation === 'delete') await be.remove('legacy')
+    else await be.patch('legacy', { pending: false })
+    read.resolve(new Uint8Array([7, 8]).buffer)
+    await converting
+
+    if (operation === 'delete') expect(idb.rows.has('legacy')).toBe(false)
+    else expect(idb.rows.get('legacy')).toMatchObject({ pending: false, data: expect.any(ArrayBuffer) })
+  })
 })

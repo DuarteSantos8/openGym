@@ -3,19 +3,22 @@
      the 25 MB cap applies. A device-to-device transfer has no such cap, and a phone moved to a
      new one should arrive with its photos and videos, so that section is left out: without one,
      a transfer takes everything, as before, except the pairing (opengym-remote.json), which holds
-     the session token for the server and stays out of both. A new phone pairs again. The gym
+     the session token for the server and stays out of both. The credential-free deletion journal
+     can finish a confirmed wipe after restore. A new phone pairs again. The gym
      reminder's places (opengym_gym_reminder.xml, #614) stay out of both too: they never leave the phone.
-     Neither does what was read from Health Connect (opengym-health.json, lib/health-sync.js). -->
+     Neither do Health Connect data or client certificate selections tied to this device. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="opengym-media/" />
         <exclude domain="file" path="opengym-remote.json" />
         <exclude domain="file" path="opengym-health.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
+        <exclude domain="sharedpref" path="opengym_client_certificate.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="opengym-remote.json" />
         <exclude domain="file" path="opengym-health.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
+        <exclude domain="sharedpref" path="opengym_client_certificate.xml" />
     </device-transfer>
 </data-extraction-rules>

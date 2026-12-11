@@ -245,6 +245,7 @@ export default function ProgressPhotos() {
   const [picked, setPicked] = useState([])   // up to COMPARE_MAX photo keys, in tap order
   const { pick, busy, canAdd, showAdd } = useMediaPicker()
   const fileRef = useRef(null)
+  const fileSession = useRef(null)
   const listRef = useRef(null)
   const today = todayISO()
   const nudge = photoNudge(photos, today)
@@ -266,16 +267,20 @@ export default function ProgressPhotos() {
   const canDay = serverTakesDayPhotos(user, config)
   // Several photos at once (#557), each with its own day (#940); see AddPhotosSheet.
   const onFiles = async ev => {
+    const isCurrent = fileSession.current ?? useStore.getState().captureMediaSession()
+    fileSession.current = null
     const files = [...(ev.target.files || [])].slice(0, MAX_AT_ONCE)
     ev.target.value = ''
-    if (!files.length) return
+    if (!files.length || !isCurrent()) return
     const items = await Promise.all(files.map(async file => ({ file, ...(await photoDateOfFile(file, today)) })))
-    useUI.getState().openSheet(close => <AddPhotosSheet items={items} close={close} save={save} />)
+    if (isCurrent()) useUI.getState().openSheet(close => <AddPhotosSheet items={items} close={close} save={items => save(items, isCurrent)} />)
   }
-  const save = async items => {
+  const save = async (items, isCurrent) => {
+    if (!isCurrent()) return
     const n = { added: 0, noRoom: 0 }
     for (const it of items) {
-      const got = await pick(it.file)
+      const got = await pick(it.file, isCurrent)
+      if (!isCurrent()) return
       if (!got) continue
       let res
       update(s => { res = fileProgressPhoto(s, it.d, got, { canDay }) })
@@ -285,8 +290,15 @@ export default function ProgressPhotos() {
     if (n.added) { toast(tn('{0} photo added', '{0} photos added', n.added)); syncMedia({ force: true }) }
     if (n.noRoom) toast(t('Your server keeps photos only on days with a workout. An update lets it keep them for any day.'))
   }
-  const openCamera = () => useUI.getState().openSheet(close => <PhotoCamera photos={photos} close={close}
-    onUse={file => save([{ file, d: todayISO() }])} />, { kind: 'viewer' })
+  const openCamera = () => {
+    const isCurrent = useStore.getState().captureMediaSession()
+    useUI.getState().openSheet(close => <PhotoCamera photos={photos} close={close}
+      onUse={file => save([{ file, d: todayISO() }], isCurrent)} />, { kind: 'viewer' })
+  }
+  const openFiles = () => {
+    fileSession.current = useStore.getState().captureMediaSession()
+    fileRef.current?.click()
+  }
   const jumpTo = iso => {
     const el = listRef.current?.querySelector(`[data-day="${iso}"]`)
     if (!el) return
@@ -308,7 +320,7 @@ export default function ProgressPhotos() {
     {!comparing && (showAdd || photos.length >= 2) && <div className="pp-actions">
       {showAdd && <>
         <Button variant="primary" icon="camera" disabled={!canAdd || busy} onClick={openCamera}>{t('Take photo')}</Button>
-        <Button variant="tinted" icon="image" disabled={!canAdd || busy} onClick={() => fileRef.current?.click()}>
+        <Button variant="tinted" icon="image" disabled={!canAdd || busy} onClick={openFiles}>
           {busy ? t('Loading…') : t('Add photos')}
         </Button>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />

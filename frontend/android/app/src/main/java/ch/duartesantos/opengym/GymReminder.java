@@ -464,7 +464,7 @@ final class GymReminder {
     static boolean trainedElsewhere(Context ctx, String today) {
         JSONObject auth = server(ctx);
         String base = auth == null ? "" : auth.optString("server", "").replaceAll("/+$", "");
-        if (base.isEmpty()) return false;
+        if (base.isEmpty() || !PairingFilePlugin.isCurrent(ctx, auth)) return false;
         if (!online(ctx)) {
             note(ctx, "server check skipped (offline)");
             return false;
@@ -477,7 +477,8 @@ final class GymReminder {
         });
         long t0 = System.currentTimeMillis();
         Future<Boolean> f = ex.submit(() -> {
-            HttpURLConnection c = (HttpURLConnection) new URL(base + "/api/nudge-check?date=" + URLEncoder.encode(today, "UTF-8")).openConnection();
+            URL url = new URL(base + "/api/nudge-check?date=" + URLEncoder.encode(today, "UTF-8"));
+            HttpURLConnection c = ClientCertificateConnection.open(ctx, auth, url);
             try {
                 c.setConnectTimeout((int) SERVER_CHECK_MS);
                 c.setReadTimeout((int) SERVER_CHECK_MS);
@@ -489,14 +490,14 @@ final class GymReminder {
                         c.setRequestProperty(k, headers.optString(k));
                     }
                 }
-                if (c.getResponseCode() != 200) return false;
+                if (!PairingFilePlugin.isCurrent(ctx, auth) || c.getResponseCode() != 200) return false;
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 try (InputStream in = c.getInputStream()) {
                     byte[] buf = new byte[1024];
                     for (int n; (n = in.read(buf)) > 0 && out.size() < 8192;) out.write(buf, 0, n);
                 }
                 JSONObject a = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
-                return today.equals(a.optString("date", null)) && Boolean.TRUE.equals(a.opt("done"));
+                return PairingFilePlugin.isCurrent(ctx, auth) && today.equals(a.optString("date", null)) && Boolean.TRUE.equals(a.opt("done"));
             } finally {
                 c.disconnect();
             }

@@ -22,14 +22,21 @@ export default function OwnExerciseMedia({ ex }) {
   const config = useStore(s => s.config)
   const { pick, busy, busyLabel, warning, note, showAdd, canAdd } = useMediaPicker()
   const fileRef = useRef(null)
+  const fileSession = useRef(null)
   if (!ex || ex.missing || isCustomEx(ex)) return null
   // A signed-in app on a server from before this would see the file swept: nothing is offered.
   if (!serverTakesExMedia(user, config)) return null
   const onFile = async ev => {
+    const isCurrent = fileSession.current ?? useStore.getState().captureMediaSession()
+    fileSession.current = null
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = ''
-    const got = await pick(file)
-    if (got) update(s => { setExMedia(s, ex.id, got) })
+    const got = await pick(file, isCurrent)
+    if (got && isCurrent()) update(s => { setExMedia(s, ex.id, got) })
+  }
+  const openPicker = () => {
+    fileSession.current = useStore.getState().captureMediaSession()
+    fileRef.current?.click()
   }
   const m = own?.m
   return <div className="sect-b own-media">
@@ -37,7 +44,7 @@ export default function OwnExerciseMedia({ ex }) {
       subtitle={m ? t('Only you see it. It travels with your account.') : t('Show how you do it, on your own machine. Only you see it.')}>
       <div className="cmf-act">
         {m && <span className="cmf-thumb"><CustomThumb ex={{ custom: true, media: m }} /></span>}
-        {showAdd && <Button variant="tinted" size="sm" icon={busy ? undefined : 'camera'} disabled={!canAdd} aria-label={busy ? undefined : nameIn(t('Your photo or video'), m ? t('Change') : t('Add'))} onClick={() => fileRef.current?.click()}>
+        {showAdd && <Button variant="tinted" size="sm" icon={busy ? undefined : 'camera'} disabled={!canAdd} aria-label={busy ? undefined : nameIn(t('Your photo or video'), m ? t('Change') : t('Add'))} onClick={openPicker}>
           {busy ? busyLabel : m ? t('Change') : t('Add')}
         </Button>}
         {m && <Button variant="ghost" size="sm" icon="xmark" aria-label={nameIn(t('Your photo or video'), t('Remove'))} title={t('Remove')} disabled={busy}
