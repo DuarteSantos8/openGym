@@ -5002,5 +5002,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce){
   :root[data-skin]::before{display:none}
   :root[data-skin] body{background:var(--bg)}
-  :root[data-skin] .card:not(.sheet .card){background:var(--surface)}
+  :root[data-skin][data-theme] .card:not(.sheet .card){background:var(--surface)} /* [data-theme] ties the light rule, later wins */
 }
+/* The workout (.whdr, list and swipe) and the Coach (.chat-hdr, .ob) show no glow, which keeps it off the sets
+   and the chat; cards there go solid so they match the plain page. */
+:root[data-skin]:has(.whdr,.chat-hdr,.ob)::before{display:none}
+:root[data-skin][data-theme]:has(.whdr,.chat-hdr,.ob) .card:not(.sheet .card){background:var(--surface)}
