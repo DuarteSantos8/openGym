@@ -86,6 +86,14 @@ describe('NoteField', () => {
     expect(btn('Link address')).toBeNull()
   })
 
+  it('the bar carries data-swap from the first render of link mode, so typing never replays the fade', () => {
+    phone(true)
+    const ta = mount({ initial: 'see docs now' })
+    act(() => { ta.focus() })
+    press(btn('Insert link'))
+    expect(host.querySelector('[role=toolbar]').hasAttribute('data-swap')).toBe(true)
+  })
+
   it('Escape in the link field cancels and restores the selection', () => {
     const ta = mount({ initial: 'see docs now' })
     ta.focus(); sel(ta, 4, 8)

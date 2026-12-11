@@ -1193,12 +1193,13 @@ body.chips-dragging *{cursor:inherit}
 }
 :root[data-theme="light"] .note-foot{background:var(--bg)}
 .note-foot .input{height:44px;padding-block:0;padding-inline:12px}
-.note-foot>.btn{width:auto;height:44px;padding:0 14px}
+.note-foot>.btn{flex:none;width:auto;height:44px;padding:0 14px;white-space:nowrap}
 .note-foot>.input+.btn{margin-inline-start:8px}
 .note-foot>.btn.note-save{margin-inline-start:auto}
 .note-save .icn{display:none}
 /* the word grows with the text size and the glyphs do not: Save becomes a 44 px check */
-@media (max-width:339px){.note-foot>.note-save{width:44px;padding:0}.note-save span{display:none}.note-save .icn{display:block}}
+/* "Speichern" and the like do not fit beside five buttons under 390 px: the check shows up to 389 px wide. */
+@media (max-width:389px){.note-foot>.note-save{width:44px;padding:0}.note-save span{display:none}.note-save .icn{display:block}}
 .text-big .note-foot>.note-save{width:44px;padding:0}
 .text-big .note-save span{display:none}
 .text-big .note-save .icn{display:block}
@@ -1215,10 +1216,12 @@ body.chips-dragging *{cursor:inherit}
 .sheet:has(.note-foot)>.note-foot{order:1}
 
 .note-wrap{position:relative;border-radius:var(--r);background:var(--surface);overflow:hidden}
+/* margin:0 on purpose: a caller's margin class on the textarea would open a gap inside the frame; margins go through `style`, which NoteField moves to the frame. */
 .note-wrap>textarea{display:block;margin:0;background:transparent;border-radius:0;box-shadow:none}
 .note-wrap>textarea:focus{box-shadow:none}
 .note-wrap::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--acc);opacity:0;transition:opacity var(--fast)}
 .note-wrap:has(>textarea:focus)::after{opacity:1}
+@supports not selector(:has(*)){.note-wrap:focus-within::after{opacity:1}}
 .note-bar{height:44px;padding-inline:4px;background:var(--surface-2);box-shadow:inset 0 .5px 0 var(--sep)}
 .note-bar .note-btn{color:var(--label-2)}
 .note-wrap:has(>textarea:focus) .note-btn{color:var(--label)}

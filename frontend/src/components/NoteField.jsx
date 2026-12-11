@@ -76,9 +76,9 @@ const NoteField = forwardRef(function NoteField ({ value, onChange, maxLength, o
   const openLink = () => {
     const [start, end] = sel()
     saved.current = { start, end }
+    swapped.current = true // before the render, so the bar carries data-swap from the first frame and no later keystroke replays the fade
     flushSync(() => { setUrl(''); setLink(true) })
     field.current?.focus()
-    swapped.current = true
   }
   const closeLink = () => { setLink(false); ta.current.focus(); ta.current.setSelectionRange(saved.current.start, saved.current.end); swapped.current = true }
   const addLink = () => {

@@ -86,6 +86,14 @@ describe('keeping the focused field above the keyboard', () => {
     expect(input.getBoundingClientRect().bottom).toBeLessThanOrEqual(579 - 16)
   })
 
+  it('keeps a sticky foot clear too: footInset raises the line the field must clear', () => {
+    setKeyboard(336)
+    const { sheet, input } = sheetWithField(800, 200, 379)
+    const moved = revealAboveKeyboard(input, window, 54)
+    expect(moved).toBe(800 + 44 - (579 - 16 - 54))
+    expect(sheet.scrollTop).toBe(moved)
+  })
+
   it('leaves a field that is already clear alone', () => {
     setKeyboard(336)
     const { sheet, input } = sheetWithField(260, 200, 379)
