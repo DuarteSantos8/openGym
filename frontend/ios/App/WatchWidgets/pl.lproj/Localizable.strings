@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Wygląda na to, że wyszedłeś z siłowni";
 "Keep going" = "Dalej";
 "Finish now" = "Zakończ teraz";
+"Workout" = "Trening";
 "Back" = "Wstecz";
 "Saved" = "Zapisano";
 "Hours" = "Godziny";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone w zasięgu";
 "No set for %lld min. Still at it?" = "Brak serii od %lld min. Dalej ćwiczysz?";
 "A skipped set is still waiting." = "Pominięta seria wciąż czeka.";
+"Double tap now" = "Zrób teraz podwójne stuknięcie";
+"Today’s workout" = "Dzisiejszy trening";
+"Workout action" = "Akcja treningu";
+"Pause workout" = "Wstrzymaj trening";
+"Resume workout" = "Wznów trening";
 "Active\nkcal" = "Aktywne\nkcal";
 "Metrics" = "Pomiary";
 "Zones" = "Strefy";

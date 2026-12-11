@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Näyttää siltä, että lähdit salilta";
 "Keep going" = "Jatka";
 "Finish now" = "Lopeta nyt";
+"Workout" = "Treeni";
 "Back" = "Takaisin";
 "Saved" = "Tallennettu";
 "Hours" = "Tunnit";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone lähellä";
 "No set for %lld min. Still at it?" = "Ei sarjaa %lld min. Vieläkö jatkat?";
 "A skipped set is still waiting." = "Ohitettu sarja odottaa vielä.";
+"Double tap now" = "Napauta nyt kahdesti";
+"Today’s workout" = "Päivän treeni";
+"Workout action" = "Treenin toiminto";
+"Pause workout" = "Keskeytä treeni";
+"Resume workout" = "Jatka treeniä";
 "Active\nkcal" = "Aktiiv.\nkcal";
 "Metrics" = "Mittarit";
 "Zones" = "Alueet";

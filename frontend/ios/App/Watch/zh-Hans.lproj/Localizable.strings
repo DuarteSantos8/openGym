@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "看起来你离开健身房了";
 "Keep going" = "继续";
 "Finish now" = "现在结束";
+"Workout" = "训练";
 "Back" = "返回";
 "Saved" = "已保存";
 "Hours" = "小时";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone 在附近";
 "No set for %lld min. Still at it?" = "已经 %lld 分钟没有记录组了。还在练吗？";
 "A skipped set is still waiting." = "还有一组跳过的在等你。";
+"Double tap now" = "现在轻点两下";
+"Today’s workout" = "今日训练";
+"Workout action" = "训练操作";
+"Pause workout" = "暂停训练";
+"Resume workout" = "继续训练";
 "Active\nkcal" = "活动\n千卡";
 "Metrics" = "指标";
 "Zones" = "区间";

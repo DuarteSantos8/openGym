@@ -217,6 +217,11 @@ struct WatchSettings: Codable, Equatable {
     var onAccent: String?
     /// The phone's Settings → Workout → Forgotten workouts (1.4.5); nil from an older phone.
     var forgotten: ForgottenSettings?
+    /// What Double Tap and the Action Button do (GestureAction ids, Gestures.swift); nil or unknown: the input's default (Skip rest for Double Tap, Smart for the Action Button).
+    var doubleTap: String?
+    var actionButton: String?
+    /// The phone's "test it" ping (ms stamp); a new value shows the watch's test button.
+    var gestureTest: Double?
     /// The Overview may offer "Add note" (the phone applies workoutNote); nil from an older phone.
     var workoutNote: Bool?
     /// A workout started here asks the daily check-in first (#1535, the phone's "Ask on the watch

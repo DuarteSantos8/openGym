@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "लगता है आप जिम से निकल गए";
 "Keep going" = "जारी रखें";
 "Finish now" = "अभी खत्म करें";
+"Workout" = "वर्कआउट";
 "Back" = "पीछे";
 "Saved" = "सहेजा गया";
 "Hours" = "घंटे";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone पहुँच में";
 "No set for %lld min. Still at it?" = "%lld मिनट से कोई सेट नहीं। अभी भी लगे हैं?";
 "A skipped set is still waiting." = "छोड़ा गया एक सेट अभी बाकी है।";
+"Double tap now" = "अब डबल टैप करें";
+"Today’s workout" = "आज का वर्कआउट";
+"Workout action" = "वर्कआउट कार्रवाई";
+"Pause workout" = "वर्कआउट रोकें";
+"Resume workout" = "वर्कआउट फिर शुरू करें";
 "Active\nkcal" = "सक्रिय\nkcal";
 "Metrics" = "मेट्रिक्स";
 "Zones" = "ज़ोन";

@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Salondan çıkmışsın gibi görünüyor";
 "Keep going" = "Devam et";
 "Finish now" = "Şimdi bitir";
+"Workout" = "Antrenman";
 "Back" = "Geri";
 "Saved" = "Kaydedildi";
 "Hours" = "Saat";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone menzilde";
 "No set for %lld min. Still at it?" = "%lld dakikadır set yok. Hâlâ orada mısın?";
 "A skipped set is still waiting." = "Atlanan bir set hâlâ bekliyor.";
+"Double tap now" = "Şimdi çift dokun";
+"Today’s workout" = "Bugünün antrenmanı";
+"Workout action" = "Antrenman eylemi";
+"Pause workout" = "Antrenmanı duraklat";
+"Resume workout" = "Antrenmana devam et";
 "Active\nkcal" = "Aktif\nkcal";
 "Metrics" = "Ölçümler";
 "Zones" = "Bölgeler";

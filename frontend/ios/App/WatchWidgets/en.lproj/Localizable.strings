@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Looks like you left the gym";
 "Keep going" = "Keep going";
 "Finish now" = "Finish now";
+"Workout" = "Workout";
 "Back" = "Back";
 "Saved" = "Saved";
 "Hours" = "Hours";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone in reach";
 "No set for %lld min. Still at it?" = "No set for %lld min. Still at it?";
 "A skipped set is still waiting." = "A skipped set is still waiting.";
+"Double tap now" = "Double tap now";
+"Today’s workout" = "Today’s workout";
+"Workout action" = "Workout action";
+"Pause workout" = "Pause workout";
+"Resume workout" = "Resume workout";
 "Active\nkcal" = "Active\nkcal";
 "Metrics" = "Metrics";
 "Zones" = "Zones";
