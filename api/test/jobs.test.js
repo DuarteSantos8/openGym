@@ -711,7 +711,7 @@ test('expiring an old proposal mid-job still reports the active job and last out
     writeState(DIR, uid, sampleState());
     jobs.enqueue(uid, { kind: 'review' });
     await p.until(1);
-    p.answer('{"coach_contract":1,"summary":"First","changes":[{"id":"c1","type":"sets","target":{"routineId":"r1","exId":"0001"},"after":4,"why":"more volume"}]}');
+    p.answer(JSON.stringify({ coach_contract: 1, summary: 'First', kept: JSON.parse(NOCHANGE).kept, changes: [{ id: 'c1', type: 'sets', target: { routineId: 'r1', exId: '0001' }, after: 4, why: 'more volume' }] }));
     await settle(uid);
 
     // Expire the old proposal, then start a new job while it is still pending.

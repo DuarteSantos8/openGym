@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { EVIDENCE } from '../../../api/coach/core/evidence.js'
 
 /* The line under a review change: the numbers the app checked (as stored on the change, never
