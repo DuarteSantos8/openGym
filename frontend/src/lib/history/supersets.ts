@@ -1,6 +1,8 @@
 // Supersets: pairing and unpairing adjacent exercises, the display units they form, a saved
 // session's sections, and moving an exercise or a whole unit up or down.
 import { syncSupersetMeta } from '../superset-meta.js'
+import { setsDoneActive, setUnitsTotal } from './volume.ts'
+import type { Workout } from '../../types/model.ts'
 import type { SessionSection } from '../../types/history.ts'
 
 /** A routine exercise or a workout entry, as far as supersets go: its group id, and its routine. */
@@ -86,6 +88,17 @@ export function supersetUnits(items: Grouped[]): number[][] {
     else units.push([i])
   })
   return units
+}
+
+// What the admin's "training now" row shows of a running workout. Sent by the workout screen's
+// beacon (POST /api/activity) and with every sync (`live` beside the state on PUT /api/data).
+export function livePresence(A: Workout): { name: string | undefined, exIdx: number, exTotal: number, setsDone: number, setsTotal: number, startedAt: number | undefined } {
+  const units = supersetUnits(A.entries)
+  const cur = Math.min(Number(A.cur), Math.max(0, A.entries.length - 1))
+  return {
+    name: A.name, exIdx: units.findIndex(u => u.includes(cur)) + 1, exTotal: units.length,
+    setsDone: setsDoneActive(A), setsTotal: setUnitsTotal(A.entries), startedAt: A.start
+  }
 }
 
 // A saved session's entries in the sections its detail sheet shows: one per routine (by `rid`, in
