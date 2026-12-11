@@ -87,6 +87,18 @@ struct ActiveWorkout: Codable, Equatable {
     var muscleNames: [String: String]? = nil
     /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
     var note: String? = nil
+    /// Profile's plate inventory (pairs per denomination), sent once on active when customised.
+    var plateInv: [PlateCount]? = nil
+}
+
+struct PlateCount: Codable, Equatable {
+    var w: Double
+    var n: Int
+
+    init(w: Double, n: Int) {
+        self.w = w
+        self.n = n
+    }
 }
 
 struct RestInfo: Codable, Equatable {
@@ -120,6 +132,14 @@ struct Entry: Codable, Equatable {
     var unit: String?
     /// What it trains, with the phone's weights (1 for a main muscle, less for a helper). Older phones never send it.
     var muscles: [String: Double]? = nil
+    /// Standing exercise setup note (`S.exNotes`), e.g. "Seat 4, pin 6", for the Exercise Blueprint sheet.
+    var note: String? = nil
+    /// Short form cues (up to 3), for the Exercise Blueprint sheet.
+    var cues: [String]? = nil
+    /// Bar weight in the exercise's display unit (0 for Smith/single-stack), for live on-watch plate math.
+    var bar: Double? = nil
+    /// "bar" (two sides) or "single" (single stack), nil when not plate-loaded.
+    var loadKind: String? = nil
 
     var isTimed: Bool { mode == "time" }
     var isCardio: Bool { mode == "cardio" }

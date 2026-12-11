@@ -106,7 +106,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.55) // "Start hold" beside ‹ › on a 40 mm, German longer still
             .foregroundStyle(dimmed ? accent : onAccent)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: Theme.tap)
             .glass(Capsule(), tint: accent, fill: dimmed ? Color.clear : accent, dimmed: dimmed)
             .overlay(Capsule().stroke(accent, lineWidth: dimmed ? 1.5 : 0))
@@ -232,6 +232,34 @@ struct LockButton: View {
     var body: some View {
         if health.running {
             EdgeButton(systemImage: "drop.fill", label: Text("Lock")) { WKInterfaceDevice.current().enableWaterLock() }
+        }
+    }
+}
+
+/// OLED-safe top edge wash that signals workout phase while keeping most of the canvas pure black.
+/// Drops immediately to EmptyView in Always On Display (`isLuminanceReduced || SessionStore.demoAOD`).
+struct BezelAura: View {
+    enum Mask { case top, full }
+    let color: Color
+    let opacity: Double
+    let mask: Mask
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
+
+    var body: some View {
+        if !dimmed && opacity > 0 {
+            LinearGradient(
+                stops: [
+                    .init(color: color.opacity(opacity), location: 0),
+                    .init(color: color.opacity(opacity * 0.45), location: 0.24),
+                    .init(color: color.opacity(0), location: mask == .full ? 0.62 : 0.48),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }

@@ -589,11 +589,17 @@ enum SessionCore {
         guard beatsBest(e, done, best) else { return nil }
         let u = e.weightUnit(unit)
         if e.isTimed {
-            return RecordLine(name: e.name, kind: .hold, old: best.sec ?? 0, new: done.compactMap { $0.sec }.max() ?? 0, unit: u)
+            let b = best.sec ?? 0
+            let maxSec = done.compactMap { $0.sec }.max() ?? 0
+            if maxSec > b {
+                return RecordLine(name: e.name, kind: .hold, old: b, new: maxSec, unit: u)
+            }
+            let maxW = done.filter { ($0.sec ?? 0) == b }.compactMap { $0.w }.max() ?? (best.w ?? 0)
+            return RecordLine(name: e.name, kind: .weight, old: best.w ?? 0, new: maxW, unit: u)
         }
         let bw = best.w ?? 0, br = best.r ?? 0
         let assisted = e.assisted == true
-        let past = done.compactMap { $0.w }.filter { $0 > 0 && (assisted ? $0 < bw : $0 > bw) }
+        let past = done.filter { ($0.r ?? 0) > 0 }.compactMap { $0.w }.filter { $0 > 0 && (assisted ? $0 < bw : $0 > bw) }
         if let w = assisted ? past.min() : past.max() {
             return RecordLine(name: e.name, kind: .weight, old: bw, new: w, unit: u)
         }
@@ -606,13 +612,19 @@ enum SessionCore {
     static func beatsBest(_ e: Entry, _ done: [SetRow], _ best: BestSet) -> Bool {
         if e.isTimed {
             guard let b = best.sec, b > 0 else { return false }
-            return done.contains { ($0.sec ?? 0) > b }
+            let bw = best.w ?? 0
+            return done.contains {
+                let s = $0.sec ?? 0
+                return s > b || (s == b && ($0.w ?? 0) > bw)
+            }
         }
-        guard !e.isCardio, let bw = best.w, let br = best.r, bw > 0 || br > 0 else { return false }
+        guard !e.isCardio else { return false }
+        let bw = best.w ?? 0, br = best.r ?? 0
+        guard bw > 0 || br > 0 else { return false }
         let assisted = e.assisted == true
         return done.contains { row in
             let w = row.w ?? 0, r = row.r ?? 0
-            if w != bw { return w > 0 && (assisted ? w < bw : w > bw) }
+            if w != bw { return r > 0 && w > 0 && (assisted ? w < bw : w > bw) }
             return r > br
         }
     }

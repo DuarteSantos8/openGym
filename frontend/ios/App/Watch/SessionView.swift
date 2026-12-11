@@ -19,18 +19,46 @@ enum SessionTab: Hashable {
 struct SessionView: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
             TabView(selection: $store.tab) {
-                OverviewPage().tag(SessionTab.overview)
-                LivePage().tag(SessionTab.set)
+                OverviewPage().modifier(DemoEnvironment()).tag(SessionTab.overview)
+                LivePage().modifier(DemoEnvironment()).tag(SessionTab.set)
                 MetricsStack(health: store.health).tag(SessionTab.metrics)
                 MusicPage().tag(SessionTab.music)
             }
             .tabViewStyle(.page)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SessionBadges().environmentObject(store) }
+            }
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    if store.prFlash && !dimmed {
+                        HStack(spacing: 4) {
+                            Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
+                            Text("New record")
+                                .font(.system(.caption2, design: .rounded).weight(.bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(Theme.onGreen)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Theme.yellow))
+                        .shadow(color: .black.opacity(0.65), radius: 6, y: 2)
+                        .padding(.bottom, 16)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                        .allowsHitTesting(false)
+                    }
+                }
+                .animation(Motion.fade(reduceMotion, dimmed), value: store.prFlash)
+            }
+        }
+        .onChange(of: store.prFlash) { on in
+            if #available(watchOS 10, *), on {
+                AccessibilityNotification.Announcement(store.L("New record")).post()
             }
         }
         // Wrist down on the Overview: the set is what the next glance is for.
@@ -84,23 +112,37 @@ struct SetPill: View {
 struct SyncPill: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var showWaiting = false
 
     var body: some View {
         let state = store.sync
-        if state.count > 0 {
-            HStack(spacing: 2) {
-                Image(systemName: state == .away(state.count) ? "iphone.slash" : "arrow.up")
-                    .font(.system(size: 11, weight: .bold))
-                Text(verbatim: "\(state.count)").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+        let visible = state.count > 0 && (store.isDemo || state == .away(state.count) || showWaiting)
+        Group {
+            if visible {
+                HStack(spacing: 2) {
+                    Image(systemName: state == .away(state.count) ? "iphone.slash" : "arrow.up")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(verbatim: "\(state.count)").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                }
+                .foregroundStyle(Theme.orange)
+                .padding(.horizontal, 5)
+                .frame(minHeight: 16)
+                .background(Capsule().fill(dimmed ? Color.clear : Theme.orange.opacity(0.18)))
+                .overlay(Capsule().stroke(Theme.orange.opacity(0.6), lineWidth: dimmed ? 1 : 0))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Waiting to sync"))
+                .accessibilityValue(Text(verbatim: "\(state.count)"))
             }
-            .foregroundStyle(Theme.orange)
-            .padding(.horizontal, 5)
-            .frame(minHeight: 16)
-            .background(Capsule().fill(dimmed ? Color.clear : Theme.orange.opacity(0.18)))
-            .overlay(Capsule().stroke(Theme.orange.opacity(0.6), lineWidth: dimmed ? 1 : 0))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Waiting to sync"))
-            .accessibilityValue(Text(verbatim: "\(state.count)"))
+        }
+        // Only surface waiting-to-sync after 1.8 s so normal fast acks on wrist taps never flash ↑ 1.
+        .task(id: state) {
+            if case .waiting = state, !store.isDemo {
+                showWaiting = false
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                if !Task.isCancelled { showWaiting = true }
+            } else {
+                showWaiting = false
+            }
         }
     }
 }
@@ -142,6 +184,7 @@ struct SyncLine: View {
 /// with a short fade (the rest is an entrance), never a cut.
 struct LivePage: View {
     @EnvironmentObject var store: SessionStore
+    @Environment(\.accent) private var accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
 
@@ -155,8 +198,34 @@ struct LivePage: View {
         return store.entry != nil ? .set : .done
     }
 
+    private var isWarmup: Bool {
+        guard let ref = store.shownRef, let e = store.shownEntry, e.sets.indices.contains(ref.set) else { return false }
+        return e.sets[ref.set].warmup
+    }
+
+    @ViewBuilder private var aura: some View {
+        switch panel {
+        case .hold:
+            if !dimmed, store.tab == .set, let end = store.holdEndsAt {
+                TimelineView(.periodic(from: store.holdStartedAt ?? end, by: 1)) { ctx in
+                    let close = end.timeIntervalSince(ctx.date) <= 5
+                    BezelAura(color: close ? Theme.orange : Theme.teal, opacity: close ? 0.40 : 0.34, mask: .full)
+                }
+            }
+        case .rest:
+            BezelAura(color: accent, opacity: 0.34, mask: .full)
+        case .set, .fix:
+            BezelAura(color: isWarmup ? Theme.warmup : accent, opacity: isWarmup ? 0.32 : 0.28, mask: .top)
+        case .count:
+            BezelAura(color: accent, opacity: 0.28, mask: .top)
+        case .done:
+            BezelAura(color: accent, opacity: 0.28, mask: .top)
+        }
+    }
+
     var body: some View {
         ZStack {
+            aura
             switch panel {
             case .count:
                 if let from = store.holdCountFrom {
@@ -174,6 +243,7 @@ struct LivePage: View {
             }
         }
         .animation(Motion.fade(reduceMotion, dimmed), value: panel)
+        .animation(Motion.fade(reduceMotion, dimmed), value: isWarmup)
     }
 }
 
@@ -187,12 +257,13 @@ struct AllDonePanel: View {
     var body: some View {
         let rate = store.canRateLast
         VStack(spacing: rate ? 4 : 8) {
+            Spacer(minLength: 4)
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: rate ? 28 : 40))
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text("All sets done")
-                .font(.system(.headline, design: .rounded))
+                .font(.system(.title3, design: .rounded).weight(.bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
@@ -200,6 +271,7 @@ struct AllDonePanel: View {
             if rate {
                 EffortChips(label: true, tall: false).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
             }
+            Spacer(minLength: 4)
             Button { if store.touchAllowed { store.tab = .overview } } label: {
                 Label { Text("Finish workout") } icon: { Image(systemName: "flag.checkered") }
             }
@@ -214,6 +286,7 @@ struct AllDonePanel: View {
 
 struct OverviewPage: View {
     @EnvironmentObject var store: SessionStore
+    @Environment(\.accent) private var accent
     @State private var confirmDiscard = false
 
     var body: some View {
@@ -275,6 +348,7 @@ struct OverviewPage: View {
         // CI screenshots: "-OpenGymWatchScroll end" shows the bottom of the Overview (Finish, note, Discard).
         .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("overview-end", anchor: .bottom) } }
         }
+        .background(BezelAura(color: accent, opacity: 0.28, mask: .top))
         .confirmationDialog(Text("Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { store.discard() }
             Button("Cancel", role: .cancel) {}

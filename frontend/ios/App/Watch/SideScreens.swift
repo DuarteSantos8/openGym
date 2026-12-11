@@ -53,6 +53,7 @@ struct MetricsPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
+        .background(BezelAura(color: Theme.yellow, opacity: 0.24, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -163,7 +164,7 @@ extension View {
     }
 }
 
-/// The whole workout's heart rate: its average as the big number, and the line of every reading.
+/// The whole workout's heart rate: its average as the big number, and the line with bounded Y/X axes.
 struct PulsePage: View {
     @ObservedObject var health: WorkoutManager
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -171,20 +172,16 @@ struct PulsePage: View {
     var body: some View {
         let samples = health.heartSamples
         GeometryReader { g in
-            // Same hero as the Metrics page; the line takes whatever height is left, down to the page dots.
-            let hero = min(68, max(40, g.size.height * 0.3))
+            let hero = min(64, max(38, g.size.height * 0.27))
             VStack(alignment: .leading, spacing: 4) {
                 MetricRow(value: Text(verbatim: Metrics.average(samples).map(String.init) ?? "‒‒‒"),
                           unit: Text(Image(systemName: "heart.fill")) + Text(verbatim: " ") + Text("avg"),
                           size: hero, color: Theme.red)
                     .accessibilityLabel(Text("Heart rate"))
-                if let r = Metrics.range(samples) {
-                    HStack(spacing: 14) {
-                        MetricRow(value: Text(verbatim: "\(r.upperBound)"), unit: Text("max"), size: hero * 0.6, color: .white)
-                        MetricRow(value: Text(verbatim: "\(r.lowerBound)"), unit: Text("min"), size: hero * 0.6, color: .white)
-                    }
-                }
-                Sparkline(points: Metrics.downsample(samples.filter { $0.1 > 0 }, to: 60), color: Theme.red.opacity(dimmed ? 0.75 : 1), dot: !dimmed)
+                Sparkline(points: Metrics.downsample(samples.filter { $0.1.isFinite && $0.1 > 0 }, to: 60),
+                          color: Theme.red.opacity(dimmed ? 0.75 : 1),
+                          dot: !dimmed,
+                          dimmed: dimmed)
                     .frame(maxHeight: .infinity)
                     .padding(.bottom, 14)
                     .accessibilityHidden(true)
@@ -193,6 +190,7 @@ struct PulsePage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
+        .background(BezelAura(color: Theme.red, opacity: 0.30, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -257,6 +255,7 @@ struct ZonesPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
+        .background(BezelAura(color: now.map { Self.colors[$0 - 1] } ?? Theme.teal, opacity: 0.26, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -330,35 +329,109 @@ struct MusclesPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
+        .background(BezelAura(color: accent, opacity: 0.26, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
-/// A line through readings in time order, scaled to its own range. Static: nothing animates, and in Always On no end dot.
+/// A line through readings in time order with bounded Y (trailing 34 pt gutter) and X (0′..elapsed′) axes.
 private struct Sparkline: View {
     let points: [Metrics.Sample]
     let color: Color
     let dot: Bool
+    let dimmed: Bool
 
     var body: some View {
-        GeometryReader { g in
-            if let first = points.first, let last = points.last, points.count > 1 {
-                let t0 = first.0.timeIntervalSinceReferenceDate
-                let span = max(last.0.timeIntervalSinceReferenceDate - t0, 1)
-                let lo = points.map(\.1).min() ?? 0, hi = points.map(\.1).max() ?? 1
-                let range = max(hi - lo, 10)
-                let pad: CGFloat = 4
-                let xy: (Metrics.Sample) -> CGPoint = { p in
-                    CGPoint(x: pad + (g.size.width - 2 * pad) * (p.0.timeIntervalSinceReferenceDate - t0) / span,
-                            y: pad + (g.size.height - 2 * pad) * (1 - (p.1 - lo) / range))
+        if let first = points.first, let last = points.last, points.count > 1 {
+            let t0 = first.0.timeIntervalSinceReferenceDate
+            let span = max(last.0.timeIntervalSinceReferenceDate - t0, 1)
+            let loRaw = points.map(\.1).min() ?? 0
+            let hiRaw = points.map(\.1).max() ?? 1
+            let spanY = max(hiRaw - loRaw, 10)
+            let midVal = (hiRaw + loRaw) / 2
+            let yLo = midVal - spanY / 2
+            let yHi = midVal + spanY / 2
+            let hi = SafeNum.rounded(yHi)
+            let lo = SafeNum.rounded(yLo)
+            let mid = SafeNum.rounded(midVal)
+            let mins = max(1, SafeNum.rounded(span / 60))
+            let axisColor = Color.white.opacity(0.36)
+
+            HStack(alignment: .top, spacing: 4) {
+                VStack(spacing: 2) {
+                    Canvas { ctx, size in
+                        let pad: CGFloat = 5
+                        let plotW = max(1, size.width - 2 * pad)
+                        let plotH = max(1, size.height - 2 * pad)
+                        // 1 pt L-axes (>=3:1 contrast on pure OLED black)
+                        var lAxis = Path()
+                        lAxis.move(to: CGPoint(x: pad, y: pad))
+                        lAxis.addLine(to: CGPoint(x: pad, y: size.height - pad))
+                        lAxis.addLine(to: CGPoint(x: size.width - pad, y: size.height - pad))
+                        ctx.stroke(lAxis, with: .color(axisColor), lineWidth: 1)
+
+                        // Subtle mid reference line
+                        var midLine = Path()
+                        let midY = pad + plotH / 2
+                        midLine.move(to: CGPoint(x: pad, y: midY))
+                        midLine.addLine(to: CGPoint(x: size.width - pad, y: midY))
+                        ctx.stroke(midLine, with: .color(Color.white.opacity(dimmed ? 0.12 : 0.14)),
+                                   style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+
+                        let xy: (Metrics.Sample) -> CGPoint = { p in
+                            CGPoint(
+                                x: pad + plotW * CGFloat((p.0.timeIntervalSinceReferenceDate - t0) / span),
+                                y: pad + plotH * CGFloat(1 - (p.1 - yLo) / spanY)
+                            )
+                        }
+                        var trace = Path()
+                        trace.move(to: xy(first))
+                        for p in points.dropFirst() { trace.addLine(to: xy(p)) }
+                        ctx.stroke(trace, with: .color(color),
+                                   style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                        if dot {
+                            let pt = xy(last)
+                            ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 3.5, y: pt.y - 3.5, width: 7, height: 7)),
+                                     with: .color(color))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    HStack {
+                        Text(verbatim: "0′")
+                        Spacer(minLength: 4)
+                        Text(verbatim: "\(mins)′")
+                    }
+                    .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.label2)
+                    .lineLimit(1)
+                    .frame(height: 14)
                 }
-                Path { path in
-                    path.move(to: xy(first))
-                    for p in points.dropFirst() { path.addLine(to: xy(p)) }
+
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(verbatim: "\(hi)")
+                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
+                    Spacer(minLength: 0)
+                    Text(verbatim: "\(mid)")
+                        .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Theme.label2)
+                    Spacer(minLength: 0)
+                    Text(verbatim: "\(lo)")
+                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
                 }
-                .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                if dot { Circle().fill(color).frame(width: 7, height: 7).position(xy(last)) }
+                .lineLimit(1)
+                .frame(width: 34)
+                .padding(.bottom, 16)
             }
+            .environment(\.layoutDirection, .leftToRight)
+        } else {
+            Text(verbatim: "—")
+                .font(.footnote)
+                .foregroundStyle(Theme.label2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

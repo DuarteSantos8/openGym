@@ -167,6 +167,11 @@ export interface WatchEntry {
   unit?: WeightUnit
   /** What it trains, muscle slug → weight. */
   muscles?: Record<string, number>
+  /** The Exercise Blueprint: the exercise's own note, up to three cues, and the bar's weight with how it is loaded. */
+  note?: string
+  cues?: string[]
+  loadKind?: 'pairs' | 'single'
+  bar?: number
 }
 
 /** A session the watch can start by itself. */
@@ -198,6 +203,8 @@ export interface WatchActive {
   restAt?: Millis
   entries: WatchEntry[]
   muscleNames?: Record<string, string>
+  /** The lifter's own plates, once on active (the watch falls back to the standard rack without). */
+  plateInv?: unknown
   healthType?: string
   activeAt?: Millis
   leftGymAt?: Millis

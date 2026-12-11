@@ -210,10 +210,10 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   if (A && Array.isArray(A.entries)) {
     const win = garminWindow(A)
     const { progress, volume } = garminTotals(A)
-    // The Garmin watch has no Muscles page and shows no session note: both would only cost bytes
-    // (a long note filled the snapshot the watch has little room for, #1729).
-    const { entries, muscleNames, note: _note, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles'), A.unit), i })) }
+    // The Garmin watch has no Muscles page, Exercise Blueprint or session note: all of it would only cost
+    // bytes (a long note filled the snapshot the watch has little room for, #1729; under 3 KB).
+    const { entries, muscleNames, plateInv, note: _note, ...rest } = A
+    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles', 'note', 'cues', 'bar', 'loadKind'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready
