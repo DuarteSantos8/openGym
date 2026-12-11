@@ -540,7 +540,7 @@ function Routines({ S, update, nav }) {
           const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
           const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
             data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
-          const row = <div className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
+          const row = <div className="item plan-routine" data-vt="zoom" {...tappable(() => nav('/plan/r/' + r.id))}>
             <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
             <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
             <MiniBodyMap routines={[r]} body={S.body} />

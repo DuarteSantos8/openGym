@@ -3,7 +3,8 @@ import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
-import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
+import { flushSync } from 'react-dom'
+import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType, unstable_HistoryRouter as HistoryRouter, UNSAFE_createHashHistory as createHashHistory } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
@@ -33,6 +34,7 @@ import { pageMotion } from './lib/page-motion.js'
 import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.ts'
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.ts'
+import { wrapHistory, installTransitions, navMotion } from './lib/transitions.js'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
 import { startWatchRelay } from './lib/watch-relay.js'
 import { startPhoneWorkout, setSessionDeadline } from './lib/phone-workout.js'
@@ -118,6 +120,9 @@ const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => 
 const Stats = lazyView(() => import('./views/Stats.jsx'))
 const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
+// An exercise and a past workout as pages of their own (the iPhone openers, sheets.jsx).
+const ExercisePage = lazyView(() => import('./views/DetailPages.jsx').then(m => ({ default: m.ExercisePage })))
+const WorkoutPage = lazyView(() => import('./views/DetailPages.jsx').then(m => ({ default: m.WorkoutPage })))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 // The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
 const Community = lazyView(() => import('./views/Community.jsx'))
@@ -138,6 +143,7 @@ const prefetchViews = () => {
 const scrollPositions = new Map()
 
 document.documentElement.dataset.platform = platformFlag()   // index.css: the glass material is iOS only
+const IOS = document.documentElement.dataset.platform === 'ios'
 initFeel()   // the iPhone's press light and chip haptic (lib/feel.js); nothing elsewhere
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -422,7 +428,9 @@ function Shell() {
       <Route path="/workout" element={<Workout />} />
       <Route path="/stats" element={<Stats />} />
       <Route path="/history" element={<History />} />
+      <Route path="/history/:id" element={<WorkoutPage />} />
       <Route path="/library" element={<Library />} />
+      <Route path="/library/:id" element={<ExercisePage />} />
       <Route path="/muscles" element={<Muscles />} />
       {isOn(S, 'community') && <Route path="/community" element={<Community />} />}
       <Route path="/structural-balance" element={<StructuralBalance />} />
@@ -462,7 +470,7 @@ function Shell() {
           lands it simply stays: same key, same parent, so React keeps it instead of mounting
           the route again. */}
       <div id="app">
-        <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
+        <Page key={loc.pathname} loc={loc} render={view} motion={IOS ? navMotion(loc.pathname) : pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}
       </div>
       {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
@@ -506,7 +514,8 @@ function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
     const el = ref.current
     if (el) { el.style.transform = ''; el.style.transition = ''; el.style.visibility = '' }
   }, [under])
-  return <div ref={ref} className={'page' + (under ? ' under' : wasUnder.current ? '' : arrival.current === 'push' ? ' vpush' : arrival.current === 'pop' ? ' vpop' : ' vfade')}
+  // 'none': a View Transition animates it (lib/transitions.js), a class would start over when it ends
+  return <div ref={ref} className={'page' + (under ? ' under' : wasUnder.current || arrival.current === 'none' ? '' : arrival.current === 'push' ? ' vpush' : arrival.current === 'pop' ? ' vpop' : arrival.current === 'rise' ? ' vrise' : ' vfade')}
     data-path={loc.pathname} data-promoted={promoted ? '' : undefined}
     aria-hidden={under || undefined} inert={under || undefined}>
     <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>
@@ -653,5 +662,10 @@ export default function App() {
       autoGymHere()
     })
   }, [])
-  return <HashRouter><Shell /></HashRouter>
+  // iPhone: the same hash router on a history whose push, back and tab re-tap animate
+  // (lib/transitions.js). A router update is not deferred there, so a move can render inside the
+  // View Transition's callback. Everywhere else the router is what it was.
+  const [history] = useState(() => IOS ? wrapHistory(createHashHistory({ v5Compat: true }), { flush: flushSync, scrollOf: p => scrollPositions.get(p) || 0 }) : null)
+  useEffect(() => (IOS ? installTransitions() : undefined), [])
+  return IOS ? <HistoryRouter history={history} useTransitions={false}><Shell /></HistoryRouter> : <HashRouter><Shell /></HashRouter>
 }

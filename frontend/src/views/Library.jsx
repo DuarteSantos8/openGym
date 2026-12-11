@@ -1,7 +1,7 @@
 import { laddersSheet } from '../components/Ladders.jsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
 import { EXDB, BODYPARTS, allExercises, byCategories, byEquipment, togglePick, warmSearch, similarExercises } from '../lib/exercises.ts'
@@ -13,7 +13,7 @@ import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { said } from '../lib/a11y-name.js'
 import { Thumb } from '../components/Media.jsx'
-import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
+import { exerciseDetailSheet, openExerciseDetail, addToRoutineSheet, customExSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import ExerciseViewToggle from '../components/ExerciseViewToggle.jsx'
@@ -26,18 +26,27 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
 
+// What the list was narrowed to, for the history entry it was on: on the iPhone an exercise is a page
+// and the Library unmounts, so Back brings it back; a fresh visit starts clean (as Settings' search).
+let lastBrowse = { key: null }
+
 export default function Library() {
   const nav = useNavigate()
+  const loc = useLocation()
+  // "default" is the router's name for the first entry of a fresh load: a real entry all the same
+  const [key] = useState(() => (loc.key && loc.key !== 'back-preview' ? loc.key : window.history.state?.key || null))
+  const was = key && lastBrowse.key === key ? lastBrowse : {}
   const S = useStore(s => s.S)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
-  const [q, setQ] = useState('')
-  const [bp, setBp] = useState('')
+  const [q, setQ] = useState(was.q || '')
+  const [bp, setBp] = useState(was.bp || '')
   // Several picks each (Discord): cables or dumbbells, strength or stretching.
-  const [eq, setEq] = useState([])
-  const [cat, setCat] = useState([])
-  const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
-  const [shown, setShown] = useState(40)
+  const [eq, setEq] = useState(was.eq || [])
+  const [cat, setCat] = useState(was.cat || [])
+  const [showAll, setShowAll] = useState(!!was.showAll)   // ignore the active equipment profile for this session
+  const [shown, setShown] = useState(was.shown || 40)
+  lastBrowse = { key, q, bp, eq, cat, showAll, shown }
   const bpStrip = useRef(null)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
   const profile = activeProfile(S)
@@ -88,7 +97,7 @@ export default function Library() {
     // a sibling above it (card dismiss pass), so neither tap can land on the other.
     return <div key={e.id} className="item tap-host">
       <Thumb ex={e} />
-      <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
+      <button type="button" className="grow item-open tap-main" aria-haspopup={document.documentElement.dataset.platform === 'ios' ? undefined : 'dialog'} onClick={() => openExerciseDetail(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
       {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
       {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
       {profile && !showAll && <NotHereButton profile={profile} ex={e} />}
