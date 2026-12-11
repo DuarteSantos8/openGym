@@ -6153,4 +6153,10 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} serijos per savaitę, tavo intervalas – nuo {2} iki {3}",
+  "{0}: trained in one session a week": "{0}: treniruojama vienoje treniruotėje per savaitę",
+  "{0} sets on this exercise": "{0} serijos šiam pratimui",
+  "Based on {0}": "Remiantis: {0}",
+  "our rule": "mūsų taisyklė",
 }

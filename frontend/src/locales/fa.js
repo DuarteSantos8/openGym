@@ -6123,4 +6123,10 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} ست در هفته، محدودهٔ تو {2} تا {3} است",
+  "{0}: trained in one session a week": "{0}: در یک جلسه در هفته تمرین شده",
+  "{0} sets on this exercise": "{0} ست در این حرکت",
+  "Based on {0}": "بر پایهٔ {0}",
+  "our rule": "قاعدهٔ ما",
 }

@@ -6123,4 +6123,10 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} sérií týdně, tvůj rozsah je {2} až {3}",
+  "{0}: trained in one session a week": "{0}: trénováno v jednom tréninku týdně",
+  "{0} sets on this exercise": "{0} sérií v tomto cviku",
+  "Based on {0}": "Podle {0}",
+  "our rule": "naše pravidlo",
 }

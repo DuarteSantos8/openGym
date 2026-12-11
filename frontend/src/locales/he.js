@@ -6064,4 +6064,10 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  // Coach: the weekly review cites research (#1382)
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} סטים בשבוע, הטווח שלך הוא {2} עד {3}",
+  "{0}: trained in one session a week": "{0}: אומן באימון אחד בשבוע",
+  "{0} sets on this exercise": "{0} סטים בתרגיל הזה",
+  "Based on {0}": "מבוסס על {0}",
+  "our rule": "הכלל שלנו",
 }

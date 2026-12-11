@@ -6204,4 +6204,10 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} set i veckan, ditt intervall är {2} till {3}",
+  "{0}: trained in one session a week": "{0}: tränas i ett pass i veckan",
+  "{0} sets on this exercise": "{0} set på den här övningen",
+  "Based on {0}": "Bygger på {0}",
+  "our rule": "vår egen regel",
 }

@@ -6177,4 +6177,10 @@ export default {
   "Sets {0} to failure": "Sätze {0} bis zum Versagen",
   "The formulas say {0}.": "Die Formeln sagen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ein langes Bild mit jedem Satz. Je größer das Training, desto länger wird es.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} Sätze pro Woche, dein Bereich ist {2} bis {3}",
+  "{0}: trained in one session a week": "{0}: in einer Einheit pro Woche trainiert",
+  "{0} sets on this exercise": "{0} Sätze bei dieser Übung",
+  "Based on {0}": "Basiert auf {0}",
+  "our rule": "unsere Regel",
 }
