@@ -73,6 +73,24 @@ test('a conflict snapshot stored in another unit is brought into the unit of the
   assert.equal(cur.replaceConflicts.A.versions[0].workout.entries[0].sets[0].w, 100);
 });
 
+test('a label-only unit switch keeps the numbers in stored conflict snapshots', () => {
+  const workout = {
+    id: 'B', d: '2026-10-01', start: 1, end: 2, vol: 500,
+    entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+  };
+  const cur = {
+    _ts: NOW, unit: 'kg', workouts: [],
+    replaceConflicts: { A: { target: 'A', at: NOW, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: NOW, workout }] } },
+  };
+  const next = { _ts: NOW + 1, unit: 'lb', unitSet: { at: NOW + 1, convert: false }, workouts: [] };
+
+  stampPut(cur, next, { overRead: true, stamped: true, now: NOW + 1 });
+
+  assert.equal(next.unit, 'lb');
+  assert.deepEqual(next.replaceConflicts.A.versions, [{ key: 'B', at: NOW, workout }]);
+});
+
 test('the app stamps its own changes: only the records are joined', () => {
   const cur = stored();
   const next = clone(cur);

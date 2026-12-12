@@ -1496,7 +1496,9 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf). A stored copy
     // in another unit would put its weights into this document, and the version the person
     // keeps would come back as 100 lb for the 100 kg it was.
-    const curConflicts = convertConflictUnits(cur.replaceConflicts, unitOf(cur), unitOf(next), cur.exUnit);
+    const curConflicts = next.unitSet?.convert === false
+      ? cur.replaceConflicts
+      : convertConflictUnits(cur.replaceConflicts, unitOf(cur), unitOf(next), cur.exUnit);
     const c = mergeReplaceConflicts(curConflicts, next.replaceConflicts);
     if (c) next.replaceConflicts = c; else delete next.replaceConflicts;
     const before = !stamped && report ? content(next) : null;
