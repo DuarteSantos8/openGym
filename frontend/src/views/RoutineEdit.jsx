@@ -738,7 +738,7 @@ export default function RoutineEdit() {
       {/* A first variant (#1022): a copy of these exercises to change, trained every other time. */}
       {variants.length === 1 && <button type="button" className="lrow tap" disabled={!r.ex.length} onClick={addOneVariant}><Icon name="shuffle" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Add a variant')}</span>
         <span className="lrow-s">{t('Variants take turns each time you train the routine.')}</span></span></button>}
-      {/* A plan link and the printout carry the routine's own exercises, variant A. */}
+      {/* The share carries the saved routine's variants. The printout shows variant A. */}
       <button type="button" className="lrow tap" disabled={!stored.ex.length} onClick={() => shareRoutineSheet(stored)}><Icon name="share" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Share with a friend')}</span></span></button>
       <button type="button" className="lrow tap" disabled={!stored.ex.length} onClick={printRoutine}><Icon name="download" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Print / Save as PDF')}</span></span></button>
     </div>
