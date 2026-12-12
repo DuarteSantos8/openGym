@@ -8,7 +8,7 @@ import Stats from './Stats.jsx'
 import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES } from '../lib/page-layout.js'
 
 const mocks = vi.hoisted(() => ({ S: null, charts: [], user: null, sync: null }))
-vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S, user: mocks.user, sync: mocks.sync }) }))
+vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S, user: mocks.user, sync: mocks.sync, isGuest: () => false }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
