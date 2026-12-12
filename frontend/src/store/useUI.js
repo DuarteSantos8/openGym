@@ -771,7 +771,11 @@ export const useUI = create((set, get) => ({
     // A count-in from the play button is not the chain: Stop just cancels it, and "Stop auto"
     // does not switch the chain off for the rest of the workout.
     if (s.countIn?.manual) { s.stopCountIn(); return }
-    try { autoHooks?.stop?.() } catch { /* the session flag is all it is */ }
+    // The flag is the session's, so it is set without the workout screen too (the bar shows anywhere).
+    try {
+      if (autoHooks?.stop) autoHooks.stop()
+      else useStore.getState().update(st => { if (st.active) st.active.autoHoldsOff = true })
+    } catch { /* the session flag is all it is */ }
     if (s.countIn) { stopCountInTicking(); set({ countIn: null }); if (MOBILE) disarmRestAlert() }
     if (s.work?.auto) {
       set({ work: { ...s.work, auto: false } })

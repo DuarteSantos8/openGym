@@ -384,6 +384,14 @@ describe('timed holds that run themselves', () => {
       vi.advanceTimersByTime(30_000)
       expect(sets()[0]).toMatchObject({ done: true, sec: 30 })
     })
+    it('Stop auto switches the chain off with the workout screen gone too', () => {
+      start([hold(30), hold(30)])
+      useUI.getState().startCountIn(owner)
+      unbind()
+      useUI.getState().stopAuto()
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useStore.getState().S.active.autoHoldsOff).toBe(true)
+    })
     it('keeps the exercise’s length on a restart with the workout screen gone', () => {
       start([hold(30)], { autoHolds: false, countInSec: 10 })
       useUI.getState().startCountIn(owner, { manual: true })

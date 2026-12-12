@@ -20,9 +20,10 @@ import { useStore } from './useStore.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
 
 const owner = { idx: 0, i: 0, id: 'plank', plan: 30, label: 'Plank' }
-const booked = () => armRestAlert.mock.calls.at(-1)[1]
-let original
-const start = autoHolds => {
+// What the last booking carried: the alerts after the one it rings first.
+const booked = () => vi.mocked(armRestAlert).mock.calls.at(-1)?.[1] as { cues: { dt: number }[] }
+let original: ReturnType<typeof useStore.getState>['S']
+const start = (autoHolds: boolean) => {
   useStore.setState({ S: { ...original, autoHolds, countInSec: 5, active: { id: 'w', cur: 0, entries: [{ id: 'plank', target: { mode: 'time' }, sets: [{ sec: 30, done: false }] }] } } })
   useUI.getState().startCountIn(owner, { manual: true })
 }
@@ -30,7 +31,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   original = useStore.getState().S
   useUI.setState({ timer: null, work: null, countIn: null, sheets: [] })
-  armRestAlert.mockClear(); disarmRestAlert.mockClear()
+  vi.mocked(armRestAlert).mockClear(); vi.mocked(disarmRestAlert).mockClear()
 })
 afterEach(() => {
   useUI.getState().stopCountIn()
@@ -54,7 +55,7 @@ describe('the alerts of a hand-started count-in', () => {
     start(false)
     useUI.getState().goNow()
     expect(disarmRestAlert).toHaveBeenCalled()
-    disarmRestAlert.mockClear()
+    vi.mocked(disarmRestAlert).mockClear()
     start(false)
     useUI.getState().stopAuto()
     expect(disarmRestAlert).toHaveBeenCalled()
