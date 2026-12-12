@@ -6024,9 +6024,9 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
     ],
   })
 }
-// Finish and save without a question: exactly what Finish and save runs. The app itself does
-// not call it since the watch link went (ADR 0016); the tests of the finish path do.
-export const finishWorkoutNow = () => doFinishWorkout()
+// Finish and save without a question is what the finish sheet's "Finish and save" runs. The
+// app and the tests of the finish path both go through that sheet now, so no second way into
+// the save is left (ADR 0016 took the watch link away).
 function doFinishWorkout() {
   // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
