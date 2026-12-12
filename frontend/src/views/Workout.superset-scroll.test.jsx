@@ -335,8 +335,7 @@ describe('the superset card after a rating', () => {
     await act(async () => { queued[0]() })
     expect(seen).toEqual([partnerFirstRow()])
   })
-  // The installed app runs under the translucent status bar, and the connection bar sits below it
-  // while there is no server: a row up there is not on screen.
+  // The installed app runs under the translucent status bar: a row up there is not on screen.
   it('a row under the bars at the top counts as off screen', async () => {
     await mount(superset(), 1, {}, () => { rowsAt(30); topBars(59) })
     const scroll = dom.Element.prototype.scrollIntoView

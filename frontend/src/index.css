@@ -308,7 +308,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
 /* ---------------------------------------------------------------- layout -- */
 /* The status bar sits on the page's frosted ground, as the pinned headers do (Apple: obscure what is
    under the status bar, prefer a blur): what scrolls up passes under it, never behind the clock
-   (1.4.5, owner). Over the pinned headers (20), under the connection bar (45) and sheets. */
+   (1.4.5, owner). Over the pinned headers (20), under the tab bar and sheets. */
 body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-index:30;pointer-events:none;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
@@ -736,13 +736,12 @@ h4.sec{
 #tabbar button .icn{font-size:1.5625rem;--icon-stroke:1.65;color:var(--label)}
 #tabbar button.on{color:var(--acc-ink)}
 #tabbar button.on .icn{--icon-stroke:2;color:inherit;opacity:1}
-/* A sync problem: a dot on the Home tab and on the Settings gear. */
+/* A sync problem: a dot on the Home tab. */
 #tabbar .tab-ic{position:relative;display:inline-flex}
 .tab-dot{
   position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;
   background:var(--orange);box-shadow:0 0 0 2px var(--bg-el);pointer-events:none;
 }
-.iconbtn .tab-dot{top:5px;right:5px;box-shadow:0 0 0 2px var(--bg)}
 #tabbar button.start{margin-top:-24px}
 #tabbar button.start .cir{
   width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);

@@ -122,9 +122,9 @@ the tab headers changes shape and colour. Tap it for the sentence below and the 
 | *This phone is no longer paired with your server…* | A phone that an earlier version of the app unpaired by itself after its token was refused. The address is gone. | **Pair again**, typing the address. |
 | *On this phone only, not connected to a server* | Local mode, chosen at first launch or after Disconnect. Said quietly. | Nothing, or **Connect** to pair with a server. |
 
-The icon sits in the headers of Home, Plan, Start, Stats and Exercises. On every other screen, a
-problem (offline, an error, a refused phone, or changes still waiting after a few seconds) puts a
-small orange dot on the **Home** tab instead; Settings → Account → Server & sync says what it is.
+The icon sits in the headers of Home, Plan, Start, Stats and Exercises. A problem (offline, an
+error, a refused phone, or changes still waiting after a few seconds) also puts a small orange dot
+on the **Home** tab, on every screen that has the tab bar; Settings → Account → Server & sync says what it is.
 
 In every one of these states the phone keeps its data and every change you make. Pairing
 again with the **same account** merges what the phone kept with what the server has (new

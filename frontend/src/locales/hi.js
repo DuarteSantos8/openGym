@@ -2129,7 +2129,7 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'दोहराने को कुछ नहीं। इसकी एक्सरसाइज़ अब मौजूद नहीं हैं।',
   '{0} exercise no longer exists and was left out.': '{0} एक्सरसाइज़ अब मौजूद नहीं है और छोड़ दी गई।',
   '{0} exercises no longer exist and were left out.': '{0} एक्सरसाइज़ अब मौजूद नहीं हैं और छोड़ दी गईं।',
-  // --- show connection status, and the dot when it is off (#369, #330) ---
+  // --- the dot on the Home tab while the connection has trouble (#369, #330) ---
   'Connection problem': 'कनेक्शन में समस्या',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'बैकअप फ़ोल्डर',

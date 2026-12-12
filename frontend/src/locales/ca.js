@@ -1659,7 +1659,7 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'No hi ha res per repetir. Els exercicis ja no existeixen.',
   '{0} exercise no longer exists and was left out.': '{0} exercici ja no existeix i s\'ha deixat fora.',
   '{0} exercises no longer exist and were left out.': '{0} exercicis ja no existeixen i s\'han deixat fora.',
-  // --- show connection status, and the dot when it is off (#369, #330) ---
+  // --- the dot on the Home tab while the connection has trouble (#369, #330) ---
   'Connection problem': 'Problema de connexió',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Carpeta de còpia de seguretat',

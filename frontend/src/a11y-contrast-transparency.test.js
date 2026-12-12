@@ -124,17 +124,17 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
     expect(text(token(dark, '--label-dim'), hex(token(dark, '--surface-raised')))).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('the sync icon\'s tones read on the header ground, both themes', () => {
+  it('the sync icon\'s tones read on its button fill, both themes', () => {
     const tones = rule(css, '.sync-ic.sync-ok,.sync-ic.sync-busy,.sync-ic.sync-off,.sync-ic.sync-quiet,.sync-badge.sync-ok,.sync-badge.sync-busy,.sync-badge.sync-off,.sync-badge.sync-quiet')
     expect(tones).toContain('var(--label-2)')
     expect(rule(css, '.sync-ic.sync-wait,.sync-badge.sync-wait')).toContain('var(--gold-ink)')
     expect(rule(css, '.sync-ic.sync-bad,.sync-badge.sync-bad')).toContain('var(--red-ink)')
     for (const [theme, t] of [['dark', dark], ['light', light]]) {
-      const bg = hex(token(t, '--bg'))
+      const bg = hex(token(t, '--surface'))
       expect(ratio(over(rgba(token(t, '--label-2')), bg), bg), theme + ' --label-2').toBeGreaterThanOrEqual(4.5)
     }
     // the two inks are system colours in the dark theme; the light theme sets its own shades
-    const bg = hex(token(light, '--bg'))
+    const bg = hex(token(light, '--surface'))
     for (const name of ['--gold-ink', '--red-ink']) {
       const ink = hex(css.match(new RegExp(':root\\[data-theme="light"\\]\\{[^}]*' + name + ':(#[0-9a-f]{6})'))[1])
       expect(ratio(ink, bg), 'light ' + name).toBeGreaterThanOrEqual(4.5)

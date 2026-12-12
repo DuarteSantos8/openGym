@@ -2150,7 +2150,7 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'Inget att upprepa. Övningarna finns inte längre.',
   '{0} exercise no longer exists and was left out.': '{0} övning finns inte längre och utelämnades.',
   '{0} exercises no longer exist and were left out.': '{0} övningar finns inte längre och utelämnades.',
-  // --- show connection status, and the dot when it is off (#369, #330) ---
+  // --- the dot on the Home tab while the connection has trouble (#369, #330) ---
   'Connection problem': 'Anslutningsproblem',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Backupmapp',

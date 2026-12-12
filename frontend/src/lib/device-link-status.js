@@ -60,7 +60,7 @@ export function deviceRows(input, now) {
 
 // The top bar shows one symbol, not a row of them: the first device that is syncing, the watch
 // first, then the others (the AirPods heart rate). Only when none is: a watch in trouble, else the
-// server in trouble (it also has its own banner), else the server's cloud, else a dim phone.
+// server in trouble (the sync icon in the tab headers shows it too), else the server's cloud, else a dim phone.
 // Every watch (Apple, Wear OS, Zepp, any later one) has the one watch symbol; a heart rate shows
 // earbuds only when iOS names the device that measured it as earbuds, else (a strap, or no name)
 // the Bluetooth rune.

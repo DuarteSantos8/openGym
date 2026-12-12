@@ -1286,7 +1286,7 @@ export function removeActiveExercise(idx) {
 }
 
 // Whether a set row sits wholly between the fixed bars at the top and at the bottom: the status bar
-// and the connection bar above, the tab bar and the rest or hold bar below. The Cards header
+// above, the tab bar and the rest or hold bar below. The Cards header
 // scrolls with the page, so it takes nothing off the top, and a row is short enough to be all in
 // or all out.
 const rowOnScreen = el => {
