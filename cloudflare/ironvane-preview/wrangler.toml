@@ -1,0 +1,142 @@
+# IronVane — Cloudflare Workers + Static Assets
+#
+# ⚠ THIS WORKER IS PRODUCTION. Since 2026-12-11 (Vercel deployment deleted
+# by the owner, Cloudflare move approved) the Worker named
+# "ironvane-preview" serves https://ironvane.sorensadr.com. The name is a
+# historical accident from the preview phase; renaming the Worker is a
+# separate, deliberate migration, so the name stays until then.
+#
+# Environment layout — read this before deploying anything:
+#
+#   wrangler deploy -c wrangler.toml --env production
+#       THE production deploy. Worker "ironvane-preview", custom domain
+#       ironvane.sorensadr.com, production Render origins below. This is
+#       the only command in this file that touches production, and it
+#       says so in the command itself.
+#
+#   wrangler deploy            (top level, no --env)
+#   wrangler deploy -c wrangler.toml --env preview
+#       Both deploy the placeholder "ironvane-staging" Worker on
+#       workers.dev only: no custom domain, placeholder origins, so
+#       proxied paths answer 503 (src/router.js refuses placeholder
+#       origins). Neither can reach production data or the production
+#       hostname. Before 2026-12-11 "--env preview" WAS production;
+#       that trap is what this layout removes.
+#
+# Local dev (loopback API/MCP, synthetic data):
+#   npx wrangler dev -c wrangler.toml --env preview --port 8787 \
+#     --var PREVIEW_API_ORIGIN:http://127.0.0.1:10000 \
+#     --var PREVIEW_MCP_ORIGIN:http://127.0.0.1:3100
+#
+# Serves the Vite Cloud-edition SPA from Static Assets and proxies
+# /api/*, /mcp, /mcp/health and the /.well-known discovery paths
+# same-origin to the API/MCP origins, so the SPA, API, MCP transport and
+# OAuth discovery share one public origin. See README.md in this folder.
+#
+# NOTE on var names: PREVIEW_API_ORIGIN / PREVIEW_MCP_ORIGIN are the
+# router's configuration contract (src/router.js) from the preview phase.
+# In [env.production.vars] their VALUES are the production origins.
+# Renaming the vars is a code change for another day; do not "fix" the
+# values to match the names.
+
+# Top level = staging placeholder. A bare `wrangler deploy` must never be
+# able to overwrite production, so the default env is deliberately not
+# the production Worker and carries no route/domain binding.
+name = "ironvane-staging"
+main = "src/worker.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[vars]
+# Placeholder origins: the router answers 503 on proxied paths while
+# these hold REPLACE-WITH/*.invalid values; it never falls back to
+# production. Point these at a real non-production API/MCP (see
+# README.md "Staging API options") before using staging for real.
+PREVIEW_API_ORIGIN = "https://REPLACE-WITH-STAGING-API-ORIGIN.invalid"
+PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-STAGING-MCP-ORIGIN.invalid"
+PUBLIC_ORIGIN = "https://REPLACE-WITH-STAGING-HOST.invalid"
+
+[assets]
+# Clean Cloud-edition Vite output, plus separately licensed pictures and
+# demos only (see README.md and their NOTICE.md). Do not stage restricted
+# catalogue/media assets. Check final artifact size before deploying.
+# [assets] is inherited by every env below, production included — the
+# same inheritance the production deploy already relied on when it was
+# spelled "--env preview".
+directory = "../../frontend/dist"
+binding = "ASSETS"
+# The Worker implements the SPA fallback itself (extensionless paths ->
+# index.html; missing files with extensions -> honest 404), so asset
+# misses must reach the Worker instead of a platform SPA rewrite.
+not_found_handling = "none"
+# The router fetches /index.html explicitly; preserve that path instead of
+# letting the platform redirect it to / during the fallback.
+html_handling = "none"
+# Proxied paths always run the Worker first, even if an asset ever
+# shadowed them. All other asset hits are served directly (free,
+# unlimited) and never invoke the Worker — which is why static-asset
+# response headers live in frontend/public/_headers, not only in
+# src/router.js.
+run_worker_first = ["/api/*", "/mcp", "/mcp/health", "/.well-known/*"]
+
+# ---------------------------------------------------------------------------
+# PRODUCTION — https://ironvane.sorensadr.com
+# Deploy with:  npx wrangler deploy -c wrangler.toml --env production
+# Rollback:     npx wrangler rollback -c wrangler.toml --env production
+# ---------------------------------------------------------------------------
+[env.production]
+# Historical name, kept deliberately: this is the Worker the custom
+# domain is attached to. Renaming = new Worker + domain move.
+name = "ironvane-preview"
+workers_dev = true
+# The custom-domain binding, codified. Until now the attachment existed
+# only in Cloudflare account state (attached 2026-12-11 outside this
+# file), so this config alone could not recreate production. Declaring
+# it here makes a production deploy reproduce the same binding; it does
+# not move the domain anywhere new.
+routes = [
+  { pattern = "ironvane.sorensadr.com", custom_domain = true },
+]
+
+[env.production.vars]
+# Production origins (Render). Despite the PREVIEW_ prefix these are the
+# live API/MCP hosts; the API's /data disk is the authoritative workout
+# store. Changing either value repoints production traffic.
+PREVIEW_API_ORIGIN = "https://ironvane-api.onrender.com"
+PREVIEW_MCP_ORIGIN = "https://ironvane-mcp.onrender.com"
+# This Worker's public origin: OAuth issuer / OIDC redirect_uri /
+# passkey RP host all derive from it upstream. Must stay exactly this.
+PUBLIC_ORIGIN = "https://ironvane.sorensadr.com"
+
+# ---------------------------------------------------------------------------
+# PREVIEW / STAGING — placeholder, fail-safe, workers.dev only.
+# Kept under the old "--env preview" spelling so muscle memory and old
+# docs land on staging instead of production. No routes, no custom
+# domain, placeholder origins -> proxied paths 503 until a real
+# non-production backend exists (README.md "Staging API options").
+# ---------------------------------------------------------------------------
+[env.preview]
+name = "ironvane-staging"
+workers_dev = true
+
+[env.preview.vars]
+PREVIEW_API_ORIGIN = "https://REPLACE-WITH-STAGING-API-ORIGIN.invalid"
+PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-STAGING-MCP-ORIGIN.invalid"
+PUBLIC_ORIGIN = "https://REPLACE-WITH-STAGING-HOST.invalid"
+
+# Secrets (set with `wrangler secret put --env <env> <NAME>`; never
+# commit a value here):
+#   TRUST_PROXY_SECRET — ONLY if the reviewed-proxy pattern is adopted
+#   after measuring the CF-Connecting-IP chain (Worker -> API).
+
+# Frontend build variables (VITE_*) are build-time, not Worker vars.
+# Production build env: VITE_EDITION=cloud plus the PRODUCTION Supabase
+# project's VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (publishable
+# key only). A staging build must use a separate staging Supabase
+# project instead — see README.md "Supabase". Rebuild after setting
+# them; the values are inlined into the bundle. Deploying a staging-
+# built bundle with --env production (or vice versa) points sign-in at
+# the wrong Supabase project, so build and deploy env must match.
+
+[observability]
+enabled = true
