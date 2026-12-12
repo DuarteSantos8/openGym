@@ -9,8 +9,6 @@ const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
 const entry = (id, sets, target = { mode: 'reps' }, extra = {}) => ({ id, target, sets, ...extra })
 const S = (entries, extra = {}) => ({ unit: 'kg', spokenCues: true, active: { cur: 0, entries }, ...extra })
 
-afterEach(() => { speak.mockClear(); bindCueState(null) })
-
 describe('what comes next after a rest', () => {
   test('the same exercise, then the next one down the list', () => {
     const a = { entries: [entry(BENCH, [set(80, 8, true), set(80, 8)]), entry(SQUAT, [set(100, 5)])] }
@@ -82,8 +80,15 @@ describe('the moments', () => {
 
 const { _setClipPlayer, _resetCueQueue, isLastSet, speechMs } = await import('./spoken-cues.js')
 const { _resetPicks } = await import('./voice-styles.js')
+afterEach(() => {
+  speak.mockClear()
+  bindCueState(null)
+  _resetCueQueue()
+  _resetPicks()
+  vi.useRealTimers()
+})
+
 describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
-  afterEach(() => { _resetCueQueue(); _resetPicks(); vi.useRealTimers() })
   const two = () => S([entry(BENCH, [set(80, 8, true), set(80, 8), set(80, 8)])])
 
   test('the last work set of an exercise', () => {

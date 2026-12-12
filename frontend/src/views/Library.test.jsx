@@ -225,7 +225,7 @@ describe('Library gym filter while searching', () => {
 // EP23-T05: a Beginner's Library opens on the exercises that come with a form guide, as a chip
 // they can clear; nobody else gets it switched on for them, and a search is never a dead end.
 describe('Library: with form guide', () => {
-  const settle = async () => { await act(async () => { await new Promise(r => setTimeout(r, 0)) }); await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
+  const settle = () => act(() => vi.dynamicImportSettled())
   it('is on for a Beginner and shows only guided exercises until cleared', async () => {
     const { guidedIds } = await import('../lib/exercise-guide.js')
     const guided = new Set(guidedIds())

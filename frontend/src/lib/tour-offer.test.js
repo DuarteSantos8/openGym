@@ -15,11 +15,15 @@ let S0
 const fresh = () => useStore.setState(st => ({ user: null, S: { ...st.S, active: null, workouts: [] } }))
 const tick = async ms => { await vi.advanceTimersByTimeAsync(ms) }
 const fire = type => window.dispatchEvent(new Event(type))
+const route = hash => {
+  globalThis.location.hash = hash
+  fire('hashchange')
+}
 
-beforeEach(async () => {
-  // The hashchange of this line arrives on a real timer: it is over before a test starts.
-  if (window.location.hash !== '#/home') { window.location.hash = '#/home'; await new Promise(r => setTimeout(r, 40)) }
+beforeEach(() => {
   vi.useFakeTimers()
+  // Drive navigation events explicitly so Happy DOM cannot deliver one in the next test.
+  vi.stubGlobal('location', new URL('http://localhost/#/home'))
   localStorage.clear()
   S0 = useStore.getState().S
   fresh()
@@ -30,7 +34,9 @@ afterEach(() => {
   useUI.getState().closeAll()
   useStore.setState({ S: S0 })
   document.body.innerHTML = ''
+  vi.clearAllTimers()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('the first-run question waits for an idle app', () => {
@@ -45,6 +51,7 @@ describe('the first-run question waits for an idle app', () => {
     // answered (the card marks it), closed: a second watch has nothing left to ask
     markOffered(); closeTour()
     expect(offerDue()).toBe(null)
+    stop()
     stop = watchTourOffer({ onAsked: asked })
     await tick(10000)
     expect(tourState()).toBe(null)
@@ -108,27 +115,27 @@ describe('the first-run question waits for an idle app', () => {
     await tick(20000)
     expect(tourState()).toBe(null)
     // on the workout screen without a session (it redirects): still not there
-    fresh(); window.location.hash = '#/workout'
+    fresh(); route('#/workout')
     expect(offerBlocked(null)).toBe('workout')
   })
 
   // EP22: Find my plan is the person saying what they want. The question waits until Home.
   it('never over Find my plan, and it comes once they are back on Home', async () => {
-    window.location.hash = '#/start'
+    route('#/start')
     stop = watchTourOffer()
     expect(offerBlocked(null)).toBe('quiz')
     await tick(20000)
     expect(tourState()).toBe(null)
-    window.location.hash = '#/home'
+    route('#/home')
     expect(offerBlocked(null)).toBe('')
     await tick(OFFER_QUIET_MS + OFFER_SETTLE_MS + 500)
     expect(tourState()).not.toBe(null)
   })
 
   it('a screen that only starts like the quiz is not the quiz', () => {
-    window.location.hash = '#/starters'
+    route('#/starters')
     expect(offerBlocked(null)).toBe('')
-    window.location.hash = '#/start?x=1'
+    route('#/start?x=1')
     expect(offerBlocked(null)).toBe('quiz')
   })
 

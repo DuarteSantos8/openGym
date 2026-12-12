@@ -11,7 +11,7 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
+let DEF, useStore
 import { editCompletedSession } from '../lib/session-edit.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -23,15 +23,34 @@ const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([,
 const gets = () => api.mock.calls.filter(([, o]) => !o)
 const signedIn = (S, extra = {}) => useStore.setState({ S, user: { id: 'user-1' }, ready: true, ...extra })
 
-beforeEach(() => {
+let windowListeners, documentListeners
+
+beforeEach(async () => {
   localStorage.clear()
+  vi.useFakeTimers()
+  // Import a fresh store and capture the browser listeners installed during startup.
+  const windowAdd = vi.spyOn(window, 'addEventListener')
+  const documentAdd = vi.spyOn(document, 'addEventListener')
+  vi.resetModules()
+  try {
+    const store = await import('./useStore.js')
+    DEF = store.DEF
+    useStore = store.useStore
+  } finally {
+    windowListeners = windowAdd.mock.calls.slice()
+    documentListeners = documentAdd.mock.calls.slice()
+    windowAdd.mockRestore()
+    documentAdd.mockRestore()
+  }
   api.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 afterEach(() => {
+  for (const args of windowListeners) window.removeEventListener(...args)
+  for (const args of documentListeners) document.removeEventListener(...args)
+  vi.clearAllTimers()
   vi.useRealTimers()
   localStorage.clear()
-  useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 
 describe('pull against a revisioned server', () => {
@@ -172,7 +191,7 @@ describe('push against a revisioned server', () => {
     api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: big }))
 
     await useStore.getState().pushState()
-    await new Promise(r => setTimeout(r, 0))
+    await vi.dynamicImportSettled()
 
     expect(puts()).toHaveLength(1)
     expect(localStorage.getItem('gym_dirty')).not.toBeNull()
@@ -194,7 +213,6 @@ describe('push against a revisioned server', () => {
   })
 
   it('a replace meant for the server goes without a baseRev, the change after it with one', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('old')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 4, ts: 100 }))
     api.mockResolvedValueOnce({ ok: true, rev: 5 }).mockResolvedValueOnce({ ok: true, rev: 6 })
@@ -231,7 +249,6 @@ describe('push against a revisioned server', () => {
   })
 
   it('durably acknowledges only the snapshot sent, not a newer edit waiting for its PUT', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     let ack
@@ -274,7 +291,6 @@ describe('push against a revisioned server', () => {
 
 describe('ordering', () => {
   it('a change made before boot is through does not push until it is', async () => {
-    vi.useFakeTimers()
     useStore.setState({ S: clone(DEF), user: { id: 'user-1' }, ready: false })
     api.mockResolvedValue({ ok: true, rev: 1 })
 
@@ -293,7 +309,6 @@ describe('ordering', () => {
   // The change lands while the server copy is still on its way: it is merged into that copy
   // rather than overwritten by it, and the merge is what boot pushes.
   it('boot keeps a change made during its pull and pushes the merge', async () => {
-    vi.useFakeTimers()
     useStore.setState({ S: clone(DEF), user: { id: 'user-1' }, ready: false })
     localStorage.setItem('gym_user', JSON.stringify({ id: 'user-1' }))
     api.mockImplementation(async (path, opts) => {
@@ -321,7 +336,6 @@ describe('ordering', () => {
   })
 
   it('a pull sends a push still waiting in the debounce first', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockImplementation(async (path, opts) => opts ? { ok: true, rev: 2 } : { state: { ...clone(DEF), _ts: 100, routines: [routine('r')], _rev: 2 }, rev: 2 })
@@ -338,7 +352,6 @@ describe('ordering', () => {
   })
 
   it('coming back to the tab pulls, not twice within 15 s, and going online always does', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockResolvedValue({ state: { ...clone(DEF), _ts: 100, routines: [routine('r')], _rev: 1 }, rev: 1 })
@@ -389,7 +402,6 @@ describe('an edited workout between devices', () => {
   }
 
   it('an edit saved offline reaches the server with the next push, over a server that moved meanwhile', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, workouts: [logged()] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockRejectedValueOnce(new TypeError('Failed to fetch'))
@@ -436,7 +448,6 @@ describe('an edited workout between devices', () => {
   })
 
   it('an edit of a workout another device deleted: kept as a draft when the deletion arrived first', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, workouts: [logged()] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockResolvedValueOnce({ ok: true, rev: 2 })
@@ -457,7 +468,6 @@ describe('an edited workout between devices', () => {
   })
 
   it('an edit of a workout another device deleted: saved first, it comes back edited rather than lost', async () => {
-    vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, workouts: [logged()] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     edit(50)
@@ -473,7 +483,6 @@ describe('an edited workout between devices', () => {
 
 describe('removals and settings across a conflict', () => {
   it('a workout deleted on the other device stays deleted when this one comes back with a change', async () => {
-    vi.useFakeTimers()
     vi.setSystemTime(10000)
     // A deleted W through the store (update records when), then pushed.
     signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('W'), workout('keep')] })
@@ -499,7 +508,6 @@ describe('removals and settings across a conflict', () => {
   })
 
   it('a day of the plan set offline survives the other device syncing something later', async () => {
-    vi.useFakeTimers()
     vi.setSystemTime(10000)
     signedIn({ ...clone(DEF), _ts: 100 })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
@@ -519,7 +527,6 @@ describe('removals and settings across a conflict', () => {
 
 describe('a rotation pass a merge leaves complete', () => {
   it('starts its next pass, as the finish that completed it would have', async () => {
-    vi.useFakeTimers()
     const now = Date.parse('2026-09-12T10:00:00')
     vi.setSystemTime(now)
     const plan = {
