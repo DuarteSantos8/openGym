@@ -6,7 +6,7 @@ import { t } from '../lib/i18n.js'
 import { fmtAgo } from '../lib/format.ts'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
-import { useOnline, usePendingWaited, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, hostOf } from './ServerSync.jsx'
+import { useOnline, usePendingWaited, actionLabel, syncNowWithToast, pairAgain, signInAgain, hostOf } from './ServerSync.jsx'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 import { BUSY_SHOW_MS, syncIconState } from './sync-icon-state.ts'
@@ -70,7 +70,7 @@ export function SyncSheet({ close, nav, from }) {
   const busy = st.tone === 'busy'
   const ok = view.tone === 'ok'
   const act = ok ? syncNowWithToast : {
-    retry: syncNowWithToast, pair: pairAgain, connect: connectServer,
+    retry: syncNowWithToast, pair: pairAgain,
     // A guest goes to Settings, where signing in sits next to creating a profile.
     signin: () => (user || sync?.status === 'auth' ? signInAgain() : nav('/settings/account')),
   }[view.action]

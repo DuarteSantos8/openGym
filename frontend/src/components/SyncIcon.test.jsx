@@ -10,16 +10,17 @@ import { BUSY_SHOW_MS } from './sync-icon-state.ts'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
-  sync: null, user: null, guest: false, onboarding: false,
+  mobile: false, sync: null, user: null, guest: false, onboarding: false,
   openSheet: vi.fn(), toast: vi.fn(), nav: vi.fn(),
-  syncNowWithToast: vi.fn(), pairAgain: vi.fn(), connectServer: vi.fn(), signInAgain: vi.fn(),
+  syncNowWithToast: vi.fn(), pairAgain: vi.fn(), signInAgain: vi.fn(),
 }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ openSheet: mocks.openSheet, toast: mocks.toast }) } }))
+vi.mock('../lib/mobile.js', async orig => ({ ...(await orig()), get MOBILE() { return mocks.mobile } }))
 vi.mock('../lib/api.js', async orig => ({ ...(await orig()), webauthnOK: () => true }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('./ServerSync.jsx', async orig => ({
   ...(await orig()),
-  syncNowWithToast: mocks.syncNowWithToast, pairAgain: mocks.pairAgain, connectServer: mocks.connectServer, signInAgain: mocks.signInAgain,
+  syncNowWithToast: mocks.syncNowWithToast, pairAgain: mocks.pairAgain, signInAgain: mocks.signInAgain,
 }))
 vi.mock('../store/useStore.js', () => {
   const snap = () => ({ sync: mocks.sync, user: mocks.user, needsMobileOnboarding: mocks.onboarding, isGuest: () => mocks.guest })
@@ -104,7 +105,7 @@ describe('SyncIcon button and sheet', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.clearAllMocks()
-    mocks.user = { id: 'u' }; mocks.guest = false; mocks.onboarding = false; mocks.sync = sync('ok')
+    mocks.mobile = false; mocks.user = { id: 'u' }; mocks.guest = false; mocks.onboarding = false; mocks.sync = sync('ok')
     host = document.createElement('div'); root = createRoot(host)
     sheetHost = document.createElement('div'); sheetRoot = createRoot(sheetHost)
   })
@@ -145,9 +146,12 @@ describe('SyncIcon button and sheet', () => {
       ['pending', {}, 'retry', 'syncNowWithToast', 'Try again'],
       ['held', {}, 'retry', 'syncNowWithToast', 'Try again'],
       ['auth', {}, 'signin', 'signInAgain', 'Sign in'],
+      ['auth', { mobile: true }, 'pair', 'pairAgain', 'Pair again'],
     ]
-    for (const [status, extra, , fn, label] of cases) {
+    // No `connect` case: its only state is the quiet "kept local" one, which shows no icon.
+    for (const [status, { mobile = false, ...extra }, , fn, label] of cases) {
       vi.clearAllMocks()
+      mocks.mobile = mobile
       mocks.sync = sync(status, extra); render()
       if (status === 'pending') act(() => { vi.advanceTimersByTime(PENDING_GRACE_MS) })
       openSheet()
