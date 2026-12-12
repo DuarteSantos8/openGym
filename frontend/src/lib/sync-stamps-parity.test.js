@@ -573,3 +573,36 @@ describe('nutrition amount groups merge atomically on client and API', () => {
     }
   })
 })
+
+describe('replacement lineage preserves machine settings and bands', () => {
+  const workout = (id, fields) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', sets: [{ min: 20, speed: 5, done: true, ...fields }] }],
+  })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it.each([
+    ['incline', { incline: 0 }, { incline: 12 }],
+    ['level', { level: 2 }, { level: 8 }],
+    ['bands', { bands: ['b-red'] }, { bands: ['b-blue'] }],
+    ['per-side incline', { sides: { L: { incline: 2 } } }, { sides: { L: { incline: 8 } } }],
+  ])('retains distinct %s in both implementations', async (_name, first, second) => {
+    const C = await import('./replacement-lineage.js')
+    const a = workout('B', first), b = workout('C', second)
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(a, b)).toBe(true)
+      const result = engine.lineagePlan([a, b], claims, {})
+      expect(result.workouts.map(w => w.id)).toEqual(['C'])
+      expect(result.conflicts.A.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+    }
+    expect(C.canonicalWorkout(a)).toEqual(S.canonicalWorkout(a))
+    expect(C.canonicalWorkout(b)).toEqual(S.canonicalWorkout(b))
+    expect(C.lineagePlan([a, b], claims, {})).toEqual(S.lineagePlan([a, b], claims, {}))
+  })
+  it('does not turn flat or unordered equivalent band selections into conflicts', async () => {
+    const C = await import('./replacement-lineage.js')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(workout('B', {}), workout('C', { incline: 0, level: 0, bands: [] }))).toBe(false)
+      expect(engine.materiallyDifferent(workout('B', { bands: ['b-red', 'b-blue'] }), workout('C', { bands: ['b-blue', 'b-red', 'b-blue'] }))).toBe(false)
+    }
+  })
+})
