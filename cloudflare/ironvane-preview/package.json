@@ -1,0 +1,11 @@
+{
+  "name": "ironvane-preview-worker",
+  "private": true,
+  "scripts": {
+    "deploy:production": "wrangler deploy -c wrangler.toml --env production",
+    "deploy:preview": "wrangler deploy -c wrangler.toml --env preview",
+    "dev": "wrangler dev -c wrangler.toml --env preview",
+    "test": "node --test worker.test.mjs"
+  },
+  "type": "module"
+}
