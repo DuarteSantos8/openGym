@@ -55,6 +55,23 @@ describe('convertStateUnit', () => {
   it('is a no-op for the unit already in use', () => {
     expect(convertStateUnit(S, 'kg')).toBe(S)
   })
+  // The versions of a session two devices logged differently are whole workouts, held whole in
+  // the conflict records (lib/replacement-lineage.js). One of them goes back into the history
+  // when the person chooses it, so a snapshot left in the old unit comes back as 100 lb for the
+  // 100 kg it was.
+  it('converts the versions a conflict record holds, so a restored snapshot is in the profile\'s unit', () => {
+    const snapshot = { id: 'B', bw: 82.4, vol: 700, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] }
+    const state = { ...S, replaceConflicts: { A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: 1, workout: snapshot }] } } }
+    const out = convertStateUnit(state, 'lb')
+    const w = out.replaceConflicts.A.versions[0].workout
+    expect(w.entries[0].sets[0].w).toBe(176.5)
+    expect(w.bw).toBe(181.7)
+    expect(w.vol).toBe(workoutVolume({ entries: w.entries }))
+    expect(out.replaceConflicts.A.versions[0].key).toBe('B')
+    expect(out.replaceConflicts.A.target).toBe('A')
+    expect(snapshot.entries[0].sets[0].w).toBe(80)   // the input is not mutated
+  })
   it('converts a pyramid’s weight per set, leaving a set at 0 at 0 (#445)', () => {
     const state = { ...S, routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 12, weight: 0, pyramid: [12, 10, 8], pyramidWeight: [60, 0, 80] }] }] }
     expect(convertStateUnit(state, 'lb').routines[0].ex[0].pyramidWeight).toEqual([132.5, 0, 176.5])

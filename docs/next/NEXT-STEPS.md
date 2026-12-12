@@ -1,8 +1,12 @@
 # openGym Next: next development steps (as of 2026-12-09)
 
+## 0. Release takeover, 2026-12-12
+
+See the [finalization ledger](FINALIZATION-LEDGER.md#takeover-checkpoint-2026-12-12) for current branch, integration and accepted Phase B work. [Release blockers](../acceptance/RELEASE_BLOCKERS.md#takeover-release-gate-2026-12-12) records which hosted checks still require isolation and owner approval. The context below is historical.
+
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
-## 0. State as of 2026-12-09 (read this first)
+## Earlier state as of 2026-12-09
 
 `main` is at the merge of PR #241 (`6750dde`). The feature integration roadmap
 ([OPENGYM_FEATURE_INTEGRATION_ROADMAP.md](../roadmap/OPENGYM_FEATURE_INTEGRATION_ROADMAP.md)) is built:

@@ -232,6 +232,7 @@ const OWN_MERGE = new Set([
   ...OPTIONAL_COLLECTIONS,
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
+  'replaceLineage', 'replaceConflicts',
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'stacks', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'foodLog', 'exGoals', 'vitals', 'periodGoals', 'exStatsOff', 'gear',
 ]);
 // `modules` (frontend lib/modules.js) per module, as the app stamps it.
@@ -273,6 +274,774 @@ export function mergeEdits(a, b) {
   const out = { ...x };
   for (const [k, v] of Object.entries(y)) if (!((Number(out[k]) || 0) >= (Number(v) || 0))) out[k] = v;
   return Object.keys(out).length ? out : null;
+}
+
+// ---- The replacement lineage (frontend/src/lib/replacement-lineage.js, hand-copied) -------------
+//
+// A workout that replaced another says so, and a merge reads that to settle two devices that
+// replaced the same workout and to keep an edited original from coming back. The map is the
+// marker: { <replacementKey>: { replaces: <replacedKey>, at: <stamp> } }. It is durable where
+// the workout record is not, so the chain survives a middle record that is no longer in the
+// list. The rules below are the same ones the app applies, and the parity test compares them.
+export const REPLACEMENT_CONFLICT_MAX = 200;
+export const REPLACEMENT_CONFLICT_MAX_BYTES = 1024 * 1024;
+const MAX_CHAIN_DEPTH = 64;
+
+/** The key a workout is known by: its id, or its day and start when it has none. */
+export function workoutKeyOf(w) {
+  if (!isMap(w)) return null;
+  if (w.id != null) return String(w.id);
+  if (w.d == null && w.start == null) return null;
+  return `${w.d ?? ''}|${w.start ?? ''}`;
+}
+
+/** When a workout was last changed: its own stamp, or its end, or its start. */
+export const workoutTimeOf = w => Number(w?._ts) || Number(w?.end) || Number(w?.start) || 0;
+
+const SET_NUMBERS = ['w', 'r', 'sec', 'min', 'm', 'km', 'dist', 'speed'];
+const phaseOf = set => {
+  const p = set?.phase;
+  if (p === 'warmup' || p === 'warm-up' || p === 'warm_up') return 'warmup';
+  if (p === 'work') return 'work';
+  return set?.warmup === true ? 'warmup' : 'work';
+};
+const typeOf = set => (set?.type === 'dropset' || set?.type === 'restpause' ? set.type : 'straight');
+
+// Preserve optional logged settings without changing the digest of legacy flat/plain sets.
+function addMachineSettings(out, set) {
+  for (const field of ['incline', 'level']) {
+    const value = Number(set[field]);
+    if (Number.isFinite(value) && value > 0) out[field] = value;
+  }
+  // A band selection is a combination, not a sequence of clicks.
+  const bands = [...new Set(list(set.bands).filter(id =>
+    typeof id === 'string' && /^[\w.-]{1,40}$/.test(id) && !(id in Object.prototype)))].slice(0, 4).sort();
+  if (bands.length) out.bands = bands;
+}
+
+// Match workout-model.js modeForSet and isMissedAttempt. A legacy row without a rep count
+// is not a miss. Record only the positive case so other workout digests stay stable.
+const setModeToken = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+function explicitSetMode(row) {
+  const mode = setModeToken(row?.mode);
+  if (['reps', 'time', 'cardio', 'distance'].includes(mode)) return mode;
+  const unit = setModeToken(row?.unit);
+  if (['rep', 'reps', 'repetition', 'repetitions'].includes(unit)) return 'reps';
+  if (['sec', 'secs', 'second', 'seconds'].includes(unit)) return 'time';
+  if (['min', 'mins', 'minute', 'minutes'].includes(unit)) return 'cardio';
+  return null;
+}
+function inferredSetMode(row) {
+  const mode = explicitSetMode(row);
+  if (mode) return mode;
+  if (setModeToken(row?.mode) === 'amrap') return 'reps';
+  if (row?.min != null || row?.speed != null) return 'cardio';
+  if (row?.sec != null || row?.seconds != null || row?.durationSec != null) return 'time';
+  if (row?.m != null && row?.r == null) return 'distance';
+  if (row?.r != null || row?.reps != null || row?.actualReps != null) return 'reps';
+  return null;
+}
+const isWarmupForEffort = set => set.phase == null || set.phase === ''
+  ? set.warmup === true
+  : ['warmup', 'warm-up', 'warm_up'].includes(setModeToken(set.phase));
+const modeForSet = (set, target) => explicitSetMode(set) || inferredSetMode(target) || inferredSetMode(set) || 'reps';
+const isMissedAttempt = (set, target) => set.done === true && !isWarmupForEffort(set)
+  && set.r != null && set.r !== '' && Number(set.r) === 0
+  && modeForSet(set, target) === 'reps';
+
+function canonicalSide(side, target, warmup) {
+  if (!isMap(side)) return null;
+  const out = {};
+  for (const f of SET_NUMBERS) out[f] = Number(side[f]) || 0;
+  addMachineSettings(out, side);
+  out.done = side.done === true;
+  if (!warmup && isMissedAttempt(side, target)) out.missed = true;
+  out.rir = side.rir == null ? null : Number(side.rir);
+  out.rpe = side.rpe == null ? null : Number(side.rpe);
+  out.note = side.note ? String(side.note) : null;
+  // The intensifiers of one side (lib/workout-model.js sideOf): a drop set's weight drops and a
+  // rest-pause set's bursts ride on the side itself, and the volume of the session counts them.
+  // Without them two sides that differ only in their drops compared as one training.
+  out.type = typeOf(side);
+  if (Array.isArray(side.drops)) out.drops = side.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);
+  if (Array.isArray(side.clusters)) out.clusters = side.clusters.map(c => [Number(c?.r) || 0, Number(c?.restSec) || 0]);
+  return out;
+}
+
+/** The hashes of a set's own media: the form video filmed for it (v1.4.4). */
+const setMediaHashes = set => {
+  const seen = new Set();
+  for (const m of list(set?.media)) if (isMap(m) && typeof m.hash === 'string' && m.hash) seen.add(m.hash);
+  return [...seen].sort();
+};
+
+// Match frontend set-tags.js and tempo.js for saved annotations.
+const SET_TAGS = new Set(['red', 'orange', 'yellow', 'green', 'blue', 'purple']);
+function normalizeTempo(raw) {
+  if (raw == null) return null;
+  const text = String(raw).trim();
+  const parts = /^[0-9x]{4}$/i.test(text) ? text.split('') : text.split(/\s*[-/.:,\s]\s*/);
+  if (parts.length !== 4 || !parts.every(part => /^[0-9x]$/i.test(part)) || parts.every(part => part === '0')) return null;
+  return parts.join('-').toUpperCase();
+}
+
+function canonicalSet(set, entry) {
+  if (!isMap(set)) return null;
+  const target = entry.target || entry;
+  const out = { media: setMediaHashes(set) };
+  for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0;
+  addMachineSettings(out, set);
+  out.done = set.done === true;
+  if (!(isMap(set.sides) && set.sides.L && set.sides.R) && isMissedAttempt(set, target)) out.missed = true;
+  const mode = modeForSet(set, target);
+  const implied = out.min || out.speed ? 'cardio' : out.sec ? 'time' : out.m && !out.r ? 'distance' : 'reps';
+  if (mode !== implied) out.mode = mode;
+  out.rir = set.rir == null ? null : Number(set.rir);
+  out.rpe = set.rpe == null ? null : Number(set.rpe);
+  out.note = set.note ? String(set.note) : null;
+  out.phase = phaseOf(set);
+  if (set.failure === true && !isWarmupForEffort(set)) out.failure = true;
+  if (SET_TAGS.has(set.tag)) out.tag = set.tag;
+  const tempo = normalizeTempo(set.tempo) || normalizeTempo(entry.target?.tempo);
+  if (tempo) out.tempo = tempo;
+  out.type = typeOf(set);
+  if (isMap(set.sides)) {
+    const warmup = isWarmupForEffort(set);
+    out.sides = { L: canonicalSide(set.sides.L, target, warmup), R: canonicalSide(set.sides.R, target, warmup) };
+  }
+  if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);
+  if (Array.isArray(set.clusters)) out.clusters = set.clusters.map(c => [Number(c?.r) || 0, Number(c?.restSec) || 0]);
+  return out;
+}
+
+// The blocks of prep and recovery (lib/workout-model.js blockOf): 'mobility' before the
+// main work, 'cooldown' after it. An entry's own block, else the block of the target it was
+// built from. Work in such a block counts for no volume, no record and no progression.
+const ROUTINE_BLOCKS = ['mobility', 'cooldown'];
+const blockOf = item => {
+  const own = isMap(item) ? item.block : null;
+  return ROUTINE_BLOCKS.includes(own) ? own : null;
+};
+const isRecoveryBlockEntry = entry => !!(blockOf(entry) || blockOf(isMap(entry?.target) ? entry.target : null));
+// What a dumbbell weight meant when it was logged (lib/dumbbells.js dbLoadOf): 'each' is one
+// bell in each hand and the volume counts both, 'total' is both together and counts once.
+const dbLoadOf = value => {
+  const m = isMap(value) ? value.mode : value;
+  return m === 'each' || m === 'total' || m === 'as' ? m : null;
+};
+const entryDbLoad = entry => dbLoadOf(entry?.target?.dbLoad) || 'as';
+
+function canonicalEntry(entry) {
+  if (!isMap(entry)) return null;
+  // Mirror cleanBrand (frontend/src/lib/gym-split.js) and the client's locale-independent key.
+  const brand = typeof entry.brand === 'string' ? entry.brand.replace(/\s+/g, ' ').trim().slice(0, 40).toLowerCase() : '';
+  return {
+    id: entry.id == null ? null : String(entry.id),
+    note: entry.note ? String(entry.note) : null,
+    ...(brand ? { brand } : {}),
+    block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
+    dbLoad: entryDbLoad(entry),
+    sets: list(entry.sets).map(set => canonicalSet(set, entry)),
+  };
+}
+
+/** A circuit's result as what was run (lib/circuit.js runResult). */
+function canonicalCircuit(c) {
+  if (!isMap(c)) return null;
+  return {
+    mode: c.mode ?? null,
+    ids: list(c.ids).map(id => String(id)),
+    rounds: Number(c.rounds) || 0,
+    extra: Number(c.extra) || 0,
+    roundTimes: list(c.roundTimes).map(t => Number(t) || 0),
+    sec: Number(c.sec) || 0,
+  };
+}
+
+/**
+ * The hashes of a workout's photos and videos: which media, not in which order.
+ *
+ * The session's own list and the form video of each of its sets (v1.4.4): a form video is
+ * media of the session too, so two versions that differ only in one are two trainings and
+ * not one written twice.
+ */
+export function mediaHashesOf(w) {
+  const seen = new Set();
+  const add = m => { if (isMap(m) && typeof m.hash === 'string' && m.hash) seen.add(m.hash); };
+  for (const m of list(w?.media)) add(m);
+  for (const e of list(w?.entries)) for (const s of list(e?.sets)) for (const m of list(s?.media)) add(m);
+  return [...seen].sort();
+}
+
+/** A workout as what was trained: the same training written two ways is the same training. */
+export function canonicalWorkout(w) {
+  if (!isMap(w)) return null;
+  return {
+    d: w.d ?? null,
+    start: Number(w.start) || 0,
+    end: Number(w.end) || 0,
+    name: w.name ?? null,
+    note: w.note ? String(w.note) : null,
+    bw: w.bw ?? null,
+    gym: isMap(w.gym) ? (w.gym.id ?? null) : (w.gym ?? null),
+    autoEnded: w.autoEnded === true,
+    media: mediaHashesOf(w),
+    entries: list(w.entries).map(canonicalEntry),
+    circuits: list(w.circuits).map(canonicalCircuit),
+  };
+}
+
+/** Whether two versions of one original differ in what was trained. */
+export function materiallyDifferent(a, b) {
+  return JSON.stringify(canonicalWorkout(a)) !== JSON.stringify(canonicalWorkout(b));
+}
+
+/* ---- The units (frontend/src/lib/units.js) ---------------------------------------------------
+ *
+ * Every weight of a profile is in the profile's unit, so a copy in another unit is brought over
+ * before anything is compared: the client does it in frontend/src/lib/sync-merge.js inUnitOf.
+ * The server joins the records of a push, and one of those records holds whole workouts: the
+ * versions a conflict record keeps (frontend/src/lib/replacement-lineage.js). A stored copy in
+ * another unit would put its weights into a document in the other unit, and the version the
+ * person keeps would come back as 100 lb for the 100 kg it was.
+ *
+ * These are the rules of frontend/src/lib/units.js, hand-copied: the two runtimes share no
+ * module. The one thing the server cannot do is sum a session's cached volume again, which the
+ * client does from the sets with the exercise catalogue in hand; the number is kept as it is.
+ */
+const LB_PER_KG = 2.2046226218;
+const LB_KG = 0.45359237;
+const EXACT_STORE = 4;
+const EXACT_VIEW = 3;
+const STEP_PAIRS = [[0.1, 0.25], [0.25, 0.5], [0.5, 1], [1, 2], [1.25, 2.5], [2.5, 5], [5, 10], [10, 20]];
+
+const convertWeight = (value, from, to) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  if (to === 'lb') return Math.round(v * LB_PER_KG * 2) / 2;
+  return Math.round(v / LB_PER_KG * 4) / 4;
+};
+const convertExact = (value, from, to, places = EXACT_STORE) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  return Math.round((to === 'lb' ? v / LB_KG : v * LB_KG) * 10 ** places) / 10 ** places;
+};
+const convertStep = (value, from, to, places = EXACT_STORE) => {
+  if (from === to || !(Number(value) > 0)) return value;
+  const v = Number(value);
+  const pair = STEP_PAIRS.find(p => Math.abs(p[from === 'kg' ? 0 : 1] - v) < 1e-6);
+  return pair ? pair[to === 'kg' ? 0 : 1] : convertExact(v, from, to, places);
+};
+const convertBodyWeight = (value, from, to) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  return Math.round((to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG) * 10) / 10;
+};
+/** The unit an exercise is pinned to (frontend/src/lib/ex-unit.js), or null for the profile's. */
+const exUnitPin = (exUnit, id) => {
+  const v = isMap(exUnit) ? exUnit[id] : undefined;
+  const u = v && typeof v === 'object' ? v.unit : v;
+  return u === 'kg' || u === 'lb' ? u : null;
+};
+
+// A per-side row (frontend/src/lib/workout-model.js): the row keeps a scalar summary of its
+// two sides, and the summary is recomputed from them after a conversion.
+const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+const isSideSet = set => {
+  const s = objectOf(set);
+  return !!(s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R);
+};
+const setTypeOf = set => {
+  const source = objectOf(set);
+  return source.type === 'dropset' || source.type === 'restpause' ? source.type : 'straight';
+};
+const sideOf = value => {
+  const v = objectOf(value);
+  const out = { w: Number(v.w) || 0, r: Number(v.r) || 0, done: v.done === true };
+  if (v.rir != null) out.rir = v.rir;
+  if (v.rpe != null) out.rpe = v.rpe;
+  if (v.weightOrigin === 'manual') out.weightOrigin = 'manual';
+  if (v.type === 'dropset' || v.type === 'restpause') out.type = v.type;
+  if (v.cluster === true && v.type === 'restpause') out.cluster = true;
+  if (Array.isArray(v.drops)) out.drops = v.drops;
+  if (Array.isArray(v.clusters)) out.clusters = v.clusters;
+  return out;
+};
+const syncSideAggregate = row => {
+  const base = objectOf(row);
+  if (!isSideSet(base)) return { ...base };
+  const L = sideOf(base.sides.L);
+  const R = sideOf(base.sides.R);
+  const out = { ...base, sides: { L, R }, r: L.r + R.r, w: Math.max(L.w, R.w), done: L.done && R.done };
+  delete out.rir; delete out.rpe;
+  const rirs = [L.rir, R.rir].filter(v => v != null);
+  const rpes = [L.rpe, R.rpe].filter(v => v != null);
+  if (rirs.length) out.rir = Math.min(...rirs);
+  else if (rpes.length) out.rpe = Math.max(...rpes);
+  delete out.drops; delete out.clusters; delete out.type;
+  const sideType = setTypeOf(L) !== 'straight' ? setTypeOf(L) : setTypeOf(R);
+  if (sideType !== 'straight') out.type = sideType;
+  return out;
+};
+
+// Every weight of a set, a target or an entry, walked through `c` (frontend/src/lib/units.js).
+const mapSetWeights = (set, c, prev) => {
+  if (!set || typeof set !== 'object') return set;
+  const p = prev && typeof prev === 'object' ? prev : null;
+  const out = { ...set };
+  if (isSideSet(set)) return syncSideAggregate({ ...set, sides: {
+    L: mapSetWeights(set.sides.L, c, p?.sides?.L), R: mapSetWeights(set.sides.R, c, p?.sides?.R),
+  } });
+  if (out.w != null) out.w = c(out.w, p?.w);
+  if (Array.isArray(out.drops)) out.drops = out.drops.map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }));
+  return out;
+};
+const mapTargetWeights = (cfg, c, prev, cInc = c) => {
+  if (!cfg || typeof cfg !== 'object') return cfg;
+  const p = prev && typeof prev === 'object' ? prev : {};
+  const out = { ...cfg };
+  if (out.weight != null) out.weight = c(out.weight, p.weight);
+  if (out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc);
+  if (out.backoffStep > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep);
+  if (out.backoffFloor > 0) out.backoffFloor = c(out.backoffFloor, p.backoffFloor);
+  if (Array.isArray(out.backoffWeights)) out.backoffWeights = out.backoffWeights.map((w, i) => (w > 0 ? c(w, p.backoffWeights?.[i]) : w));
+  if (Array.isArray(out.warmup)) out.warmup = out.warmup.map((w, i) => (w && w.weight != null ? { ...w, weight: c(w.weight, p.warmup?.[i]?.weight) } : w));
+  if (out.tm > 0) out.tm = c(out.tm, p.tm);
+  if (out.waveAt && typeof out.waveAt === 'object' && out.waveAt.tm > 0) {
+    out.waveAt = { ...out.waveAt, tm: c(out.waveAt.tm, p.waveAt?.tm), ...(out.waveAt.base > 0 ? { base: c(out.waveAt.base, p.waveAt?.base) } : {}), ...(out.waveAt.load > 0 ? { load: c(out.waveAt.load, p.waveAt?.load) } : {}) };
+  }
+  if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w));
+  return out;
+};
+const mapPlanWeights = (plan, c, prev) => {
+  if (!(plan?.prog?.rpeW > 0)) return plan;
+  return { ...plan, prog: { ...plan.prog, rpeW: c(plan.prog.rpeW, prev?.prog?.rpeW) } };
+};
+const mapEntryWeights = (e, c, prev, cInc = c) => {
+  if (!e || typeof e !== 'object') return e;
+  const p = prev && typeof prev === 'object' ? prev : {};
+  return {
+    ...e,
+    ...(e.topW != null ? { topW: c(e.topW, p.topW) } : {}),
+    ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
+    ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
+    ...(e.plan ? { plan: mapPlanWeights(e.plan, c, p.plan) } : {}),
+    ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {}),
+  };
+};
+
+/** A workout as it stands in the other unit (frontend/src/lib/units.js convSession). */
+const convertWorkoutUnit = (w, from, to, exUnit) => {
+  if (!isMap(w)) return w;
+  const convOf = id => {
+    const pin = exUnitPin(exUnit, id);
+    return pin ? v => convertExact(v, from, to, pin === to ? EXACT_VIEW : EXACT_STORE) : v => convertWeight(v, from, to);
+  };
+  const incOf = id => (exUnitPin(exUnit, id) ? v => convertStep(v, from, to) : v => convertStep(v, from, to, 2));
+  const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id));
+  const out = { ...w, entries: (w.entries || []).map(convEntry) };
+  if (out.bw != null) out.bw = convertBodyWeight(out.bw, from, to);
+  // The cached volume is dropped, not carried over: it was summed in the unit the snapshot was
+  // written in, and the server cannot add it up again (it has no exercise catalogue). A copy
+  // that still carries it would overwrite the volume the client recalculated for this unit
+  // (review of PR #269); the client adds the volume back from the sets when it restores one.
+  delete out.vol;
+  return out;
+};
+
+/**
+ * The conflict records with every version's workout in `to`. A version is a whole workout and
+ * a workout is in the profile's unit, so a copy from another unit is brought over before the
+ * records are joined. Returns a new map; the one it is given is left as it is.
+ */
+export function convertConflictUnits(conflicts, from, to, exUnit = null) {
+  if (!isMap(conflicts) || from === to) return conflicts;
+  const out = {};
+  for (const [target, rec] of Object.entries(conflicts)) {
+    if (!isMap(rec)) { out[target] = rec; continue; }
+    out[target] = { ...rec, versions: list(rec.versions).map(v =>
+      (isMap(v) && isMap(v.workout) ? { ...v, workout: convertWorkoutUnit(v.workout, from, to, exUnit) } : v)) };
+  }
+  return out;
+}
+
+/** The unit a document is in. */
+const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg');
+
+/** A claim as it is stored, or null when it is not a claim at all. */
+export function normalizeClaim(c) {
+  if (!isMap(c) || c.replaces == null) return null;
+  return { replaces: String(c.replaces), at: Number(c.at) || 0 };
+}
+
+/** Both copies' lineage: every replacement either copy knows, the later claim winning. */
+export function mergeReplaceLineage(a, b) {
+  const x = isMap(a) ? a : {}, y = isMap(b) ? b : {};
+  const out = {};
+  for (const [k, v] of Object.entries(x)) { const c = normalizeClaim(v); if (c) out[k] = c; }
+  for (const [k, v] of Object.entries(y)) {
+    const c = normalizeClaim(v);
+    if (!c) continue;
+    const cur = out[k];
+    if (!cur || c.at > cur.at || (c.at === cur.at && c.replaces > cur.replaces)) out[k] = c;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function normalizeVersion(v) {
+  if (!isMap(v) || v.key == null || !isMap(v.workout)) return null;
+  return { key: String(v.key), at: Number(v.at) || 0, workout: clone(v.workout) };
+}
+
+// A version is one workout as it was at one time. Two versions of one workout that hold
+// different training are two versions and not one written twice, so the identity carries a
+// digest of what the version holds: the same training written the same way has the same
+// digest, and two versions that differ in anything that was trained do not.
+const FNV0 = 0x811c9dc5;
+const fnv = (h, s) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+const digestCache = new WeakMap();
+const digestOf = w => {
+  if (isMap(w)) {
+    const hit = digestCache.get(w);
+    if (hit != null) return hit;
+  }
+  const s = JSON.stringify(canonicalWorkout(w)) ?? '';
+  const d = `${fnv(FNV0, s).toString(36)}.${fnv(0x1b873593, s).toString(36)}`;
+  if (isMap(w)) digestCache.set(w, d);
+  return d;
+};
+/** The identity of a version: the workout it is, and what it holds. */
+const versionId = v => `${v.key}#${digestOf(v.workout)}`;
+/** The versions of one record in a fixed order: by workout, then by time, then by digest. */
+const versionSort = (a, b) => {
+  if (a.key !== b.key) return a.key < b.key ? -1 : 1;
+  if (a.at !== b.at) return a.at - b.at;
+  const da = digestOf(a.workout), db = digestOf(b.workout);
+  return da < db ? -1 : da > db ? 1 : 0;
+};
+/** The payload of a version in a fixed order: the same copy written two ways gives one text. */
+const stableJson = o => JSON.stringify(o, (_k, v) => (isMap(v) && !Array.isArray(v)
+  ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]]))
+  : v));
+/** The version of one identity that is kept: the later one, and on a tie the greater payload. */
+const hasVolume = v => Number.isFinite(v?.workout?.vol);
+// The later one wins; on a tie a copy that carries a volume the reader can trust beats one that
+// arrives without it (a snapshot converted from another unit drops the cache of that unit), and
+// only then the greater payload. Every step compares the two copies, never their order.
+const betterVersion = (a, b) => {
+  if (b.at > a.at) return b;
+  if (b.at < a.at) return a;
+  const av = hasVolume(a), bv = hasVolume(b);
+  if (av !== bv) return av ? a : b;
+  return stableJson(b.workout) > stableJson(a.workout) ? b : a;
+};
+/** One version of one identity in a map, the better of the two kept. */
+const putVersion = (map, nv) => {
+  const id = versionId(nv);
+  const cur = map.get(id);
+  map.set(id, cur ? betterVersion(cur, nv) : nv);
+};
+
+/**
+ * Both copies' conflict records: the versions unioned, the later resolution winning.
+ *
+ * The whole record is compared, not only the choice in it, so the answer does not depend on
+ * which copy was merged into which: the winner is the one the record written later names, and
+ * a tie goes to the greater key; two versions of one workout that hold different training are
+ * two versions and neither is dropped.
+ */
+export function mergeReplaceConflicts(a, b) {
+  const x = isMap(a) ? a : {}, y = isMap(b) ? b : {};
+  const out = {};
+  for (const target of [...new Set([...Object.keys(x), ...Object.keys(y)])].sort()) {
+    const versions = new Map();
+    let at = 0, winner = null, winnerAt = -1, kept = null, keptAt = -1;
+    for (const src of [x[target], y[target]]) {
+      if (!isMap(src)) continue;
+      for (const v of list(src.versions)) {
+        const nv = normalizeVersion(v);
+        if (!nv) continue;
+        putVersion(versions, nv);
+      }
+      at = Math.max(at, Number(src.at) || 0);
+      const w = src.winner != null ? String(src.winner) : null;
+      if (w != null) {
+        const sa = Number(src.at) || 0;
+        if (winner == null || sa > winnerAt || (sa === winnerAt && w > winner)) { winner = w; winnerAt = sa; }
+      }
+      const k = src.kept != null ? String(src.kept) : null;
+      if (k != null) {
+        const sa = Number(src.resolvedAt) || 0;
+        if (kept == null || sa > keptAt || (sa === keptAt && k > kept)) { kept = k; keptAt = sa; }
+      }
+    }
+    if (!versions.size && !winner) continue;
+    out[target] = {
+      target, at, winner: winner ?? null, kept,
+      resolvedAt: kept ? keptAt : null,
+      versions: [...versions.values()].sort(versionSort),
+    };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+const claimAt = (claims, key) => Number(claims?.[key]?.at) || 0;
+
+/**
+ * The families of the lineage: one original and everything that descends from it.
+ *
+ * Two records are one family when the map links them, whichever way the link points: a chain
+ * A -> B -> C and a pair of rivals A -> B, A -> C are both one family of one original, and a
+ * family is settled as a whole, so a choice made about one of them settles all of them.
+ */
+function familyGroups(pred) {
+  const up = new Map();
+  const find = k => {
+    let r = k;
+    while (up.has(r)) r = up.get(r);
+    let c = k;
+    while (up.has(c)) { const n = up.get(c); up.set(c, r); c = n; }
+    return r;
+  };
+  const union = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra === rb) return;
+    if (ra < rb) up.set(ra, rb); else up.set(rb, ra);
+  };
+  const nodes = new Set();
+  for (const [k, p] of pred) { nodes.add(k); nodes.add(p); union(k, p); }
+  const groups = new Map();
+  for (const n of [...nodes].sort()) {
+    const r = find(n);
+    const arr = groups.get(r) || [];
+    arr.push(n);
+    groups.set(r, arr);
+  }
+  return [...groups.values()].map(m => m.slice().sort());
+}
+
+/** The original of a family: the member that replaces nothing. A cycle names the earliest claim. */
+function familyRoot(members, pred, claims) {
+  const tops = members.filter(m => !pred.has(m));
+  const pool = tops.length ? tops : members;
+  let best = null, bestAt = 0;
+  for (const m of pool) {
+    const at = claimAt(claims, m);
+    if (best == null || at < bestAt || (at === bestAt && m > best)) { best = m; bestAt = at; }
+  }
+  return best;
+}
+
+/** Whether `m` descends from `ancestor` in the map, without looping forever. */
+function descendsFrom(m, ancestor, pred) {
+  let cur = m, steps = 0;
+  while (cur != null && steps++ < MAX_CHAIN_DEPTH) {
+    if (cur === ancestor) return true;
+    cur = pred.get(cur);
+  }
+  return false;
+}
+
+/** What the person chose for a family, and when. */
+function familyResolution(members, recs, root) {
+  let best = null;
+  for (const m of members) {
+    const rec = recs.get(m);
+    if (!isMap(rec) || rec.kept == null) continue;
+    const kept = String(rec.kept), at = Number(rec.resolvedAt) || 0;
+    const rank = m === root ? 1 : 0;
+    if (!best || rank > best.rank || (rank === best.rank && (at > best.at || (at === best.at && kept > best.kept)))) {
+      best = { kept, at, rank, from: m };
+    }
+  }
+  return best;
+}
+
+/**
+ * The version of a family that stays in the history: the person's explicit choice decides,
+ * until a replacement filed after it supersedes the version they chose.
+ */
+function familyWinner(members, pred, claims, res) {
+  const tips = members.filter(m => !members.some(o => o !== m && pred.get(o) === m));
+  const pool = tips.length ? tips : members;
+  if (res && members.includes(res.kept)) {
+    const kept = res.kept;
+    if (res.at > 0) {
+      const after = pool.filter(m => m !== kept && claimAt(claims, m) > res.at && descendsFrom(m, kept, pred));
+      if (after.length) return pickWinner(after, claims);
+    }
+    return kept;
+  }
+  return pickWinner(pool, claims);
+}
+
+/** The newest version of one workout the family's records still hold. */
+function latestVersionOf(members, recs, key) {
+  let best = null;
+  for (const m of members) {
+    const rec = recs.get(m);
+    if (!isMap(rec)) continue;
+    for (const v of list(rec.versions)) {
+      const nv = normalizeVersion(v);
+      if (!nv || nv.key !== key) continue;
+      if (!best || nv.at > best.at) best = nv;
+    }
+  }
+  return best;
+}
+
+/** Where a workout belongs in a list ordered by day and start. */
+const insertSorted = (list, w) => {
+  const key = x => [x?.d || '', Number(x?.start) || 0];
+  const [d, s] = key(w);
+  let i = list.length;
+  while (i > 0) {
+    const [pd, ps] = key(list[i - 1]);
+    if (pd < d || (pd === d && ps <= s)) break;
+    i--;
+  }
+  list.splice(i, 0, w);
+  return list;
+};
+
+/** The version that wins: the later replacement, and the greater key on a tie. */
+function pickWinner(keys, claims) {
+  let best = null;
+  for (const k of keys) {
+    if (best == null) { best = k; continue; }
+    const a = claimAt(claims, k), b = claimAt(claims, best);
+    if (a > b || (a === b && k > best)) best = k;
+  }
+  return best;
+}
+
+/**
+ * The key a removal of a workout is recorded under (lib/sync-merge.js workoutKey): its id, or
+ * its day and start when it has none.
+ */
+const removalKeyOf = w => (w?.id != null ? String(w.id) : `${w?.d}|${w?.start}`);
+
+/**
+ * What a merge does with the lineage it holds (frontend/src/lib/replacement-lineage.js).
+ *
+ * The removals the merge recorded (the stamps of the workouts taken out) are read too: a
+ * workout the person deleted is not put back by a merge.
+ */
+export function lineagePlan(workouts, lineage, conflicts, deleted) {
+  const claims = isMap(lineage) ? lineage : {};
+  const byKey = new Map();
+  for (const w of list(workouts)) {
+    const k = workoutKeyOf(w);
+    if (k == null || byKey.has(k)) continue;
+    byKey.set(k, w);
+  }
+  // The claim graph: who replaces whom.
+  const pred = new Map();
+  for (const [k, raw] of Object.entries(claims)) {
+    const c = normalizeClaim(raw);
+    if (!c) continue;
+    pred.set(k, c.replaces);
+  }
+  const recs = new Map();
+  for (const [target, rec] of Object.entries(isMap(conflicts) ? conflicts : {})) {
+    if (isMap(rec)) recs.set(target, rec);
+  }
+  // The families, each settled as a whole.
+  const dropped = new Set();
+  const restored = new Map();
+  const families = [];
+  for (const members of familyGroups(pred)) {
+    const root = familyRoot(members, pred, claims);
+    const res = familyResolution(members, recs, root);
+    let winner = familyWinner(members, pred, claims, res);
+    // The chosen version has to be somewhere: in the history, or in the record that holds it.
+    // A choice that names a version nobody holds any more cannot empty the history.
+    let archived = winner != null ? latestVersionOf(members, recs, winner) : null;
+    if (winner != null && !byKey.has(winner) && !archived) {
+      winner = familyWinner(members, pred, claims, null);
+      archived = winner != null ? latestVersionOf(members, recs, winner) : null;
+    }
+    if (winner == null) continue;
+    families.push({ root, members, res, winner });
+    for (const m of members) if (m !== winner) dropped.add(m);
+    // A newer archived edit outranks the live payload for the same winning identity.
+    const live = byKey.get(winner);
+    const v = archived;
+    if (v && (!live || v.at > workoutTimeOf(live))) {
+      // A workout the person deleted is not put back: the removal is newer than the version the
+      // record holds, so the version goes no further than the record. A removal that is not newer
+      // than a choice of this version is the drop of the round before: the choice wins.
+      const removed = Number((isMap(deleted) ? deleted : {})[removalKeyOf(v.workout)]) || 0;
+      const chosen = res && res.kept === winner ? Number(res.at) || 0 : 0;
+      if (!(removed > 0 && removed >= v.at && removed > chosen)) {
+        if (!live) byKey.set(winner, v.workout);
+        restored.set(winner, v.workout);
+      }
+    }
+  }
+  const out = {};
+  for (const [target, rec] of recs) out[target] = clone(rec);
+  for (const fam of families) {
+    const { root, members, res, winner } = fam;
+    const versions = [];
+    for (const m of members) {
+      const w = byKey.get(m);
+      if (!w) continue;
+      versions.push({ key: m, at: workoutTimeOf(w), workout: clone(w) });
+    }
+    const merged = new Map();
+    let prev = null;
+    for (const m of members) {
+      const rec = recs.get(m);
+      if (!isMap(rec)) continue;
+      if (!prev) prev = rec;
+      for (const v of list(rec.versions)) {
+        const nv = normalizeVersion(v);
+        if (nv) putVersion(merged, nv);
+      }
+    }
+    for (const v of versions) putVersion(merged, v);
+    const all = [...merged.values()].sort(versionSort);
+    const winnerRecord = all.find(v => v.key === winner);
+    const differs = all.some(v => v.key !== winner && materiallyDifferent(v.workout, winnerRecord?.workout));
+    const at = Math.max(Number(prev?.at) || 0, ...all.map(v => v.at || 0), claimAt(claims, winner));
+    if (!differs && !prev) continue;
+    for (const m of members) if (m !== root) delete out[m];
+    out[root] = {
+      target: root, at, winner,
+      kept: res ? res.kept : null,
+      resolvedAt: res ? res.at : null,
+      versions: all,
+    };
+  }
+  const kept = [];
+  for (const w of list(workouts)) {
+    const k = workoutKeyOf(w);
+    if (k == null || (!dropped.has(k) && !restored.has(k))) kept.push(w);
+  }
+  for (const w of restored.values()) {
+    if (dropped.has(workoutKeyOf(w))) continue;
+    insertSorted(kept, w);
+  }
+  return { workouts: kept, conflicts: Object.keys(out).length ? out : null, dropped: [...dropped] };
+}
+
+const byteLength = s => {
+  try { return new TextEncoder().encode(s).length; } catch { return s.length; }
+};
+
+/** How much room the conflict records take, and whether they are over the limit. */
+export function conflictUsage(conflicts) {
+  const map = isMap(conflicts) ? conflicts : {};
+  const entries = Object.keys(map).length;
+  const bytes = byteLength(JSON.stringify(map));
+  const unresolved = Object.values(map).filter(r => isMap(r) && r.kept == null).length;
+  return {
+    entries, bytes, unresolved,
+    maxEntries: REPLACEMENT_CONFLICT_MAX,
+    maxBytes: REPLACEMENT_CONFLICT_MAX_BYTES,
+    over: entries > REPLACEMENT_CONFLICT_MAX || bytes > REPLACEMENT_CONFLICT_MAX_BYTES,
+  };
 }
 
 /** The latest stamp a copy carries (sync-merge.js highestStamp). */
@@ -777,6 +1546,23 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // them stamped as one it changed (QA 2026-10-07), and such a stamp is dropped here.
     if (e) { delete e._wid; delete e._wids; }
     if (e && Object.keys(e).length) next.edited = e; else delete next.edited;
+    // The replacement lineage and the conflict records are joined with the stored ones, the way
+    // `deleted` and `edited` are: they never shrink, so a writer that knows nothing of them
+    // cannot erase what another device recorded. The workout list itself is never merged here
+    // (the server joins records, not lists): the rule that settles two replacements of one
+    // workout is the app's, in frontend/src/lib/sync-merge.js.
+    const l = mergeReplaceLineage(cur.replaceLineage, next.replaceLineage);
+    if (l) next.replaceLineage = l; else delete next.replaceLineage;
+    // The conflict records hold whole workouts, and a workout is in the profile's unit: the
+    // stored ones are brought into the unit of the document they are stored in, the way the
+    // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf). A stored copy
+    // in another unit would put its weights into this document, and the version the person
+    // keeps would come back as 100 lb for the 100 kg it was.
+    const curConflicts = next.unitSet?.convert === false
+      ? cur.replaceConflicts
+      : convertConflictUnits(cur.replaceConflicts, unitOf(cur), unitOf(next), cur.exUnit);
+    const c = mergeReplaceConflicts(curConflicts, next.replaceConflicts);
+    if (c) next.replaceConflicts = c; else delete next.replaceConflicts;
     const before = !stamped && report ? content(next) : null;
     if (!stamped) keepUnknown(cur, next);
     if (!stamped && overRead) {

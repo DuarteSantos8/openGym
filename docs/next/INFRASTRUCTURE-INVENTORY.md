@@ -464,6 +464,9 @@ on each save, so the service must run with exactly one writer and a persistent d
 > `API_TOKENS`, `TOKEN_READS_PER_MIN`, `TOKEN_WRITES_PER_HOUR`, `ACTIVITY_UPLOADS`,
 > `COMPOSE_PROFILES`, `MCP`, `MCP_PUBLIC_ORIGIN`.
 
+`TRUST_PROXY_SECRET` is documented in `docs/next/CLOUD-SERVER.md`, and its
+value is never committed.
+
 **Read by the API but absent from `.env.example`** (found in `api/`): `PORT`,
 `REMINDER_TICK_MS`, `STATE_CACHE_TTL_MS`, `OIDC_BURST_PER_MIN`, `OAUTH_ANON_PER_MIN`,
 `BODY_TIMEOUT_MS`, `ALLOWED_PRIVATE_IPS`, `COACH_CREDENTIAL_DIR`, `TMPDIR`.

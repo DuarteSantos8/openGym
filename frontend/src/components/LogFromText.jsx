@@ -51,6 +51,8 @@ export default function LogFromText({ onPick, onContinue, onContinueAll, pickedD
   const [text, setText] = useState('')
   const [picks, setPicks] = useState({})
   const shown = useDeferredValue(text)
+  // A paste can leave the previous sessions visible until the deferred parse catches up.
+  const previewPending = shown !== text
   const read = useMemo(() => readLogText(S, shown, { picks }), [S, shown, picks])
   // Several sessions in one text (A05): each on its own tab, reviewed and continued on its own,
   // never merged. The first tab shows the first session as before, later sessions past it.
@@ -201,10 +203,10 @@ export default function LogFromText({ onPick, onContinue, onContinueAll, pickedD
     </ul>}
     {shown.trim() && !understood && <div className="small ltx-out" role="status">{t('Nothing understood yet.')}</div>}
     <div style={{ height: 14 }} />
-    <Button variant="primary" disabled={!understood} onClick={() => onContinue(continued)}>{t('Continue')}</Button>
+    <Button variant="primary" disabled={previewPending || !understood} onClick={() => onContinue(continued)}>{t('Continue')}</Button>
     {read.sessions.length > 1 && onContinueAll && <>
       <div style={{ height: 8 }} />
-      <Button variant="primary" disabled={!anyUnderstood} onClick={() => onContinueAll(sessionsForAll(), read.sessions)}>{t('Log all workouts')}</Button>
+      <Button variant="primary" disabled={previewPending || !anyUnderstood} onClick={() => onContinueAll(sessionsForAll(), read.sessions)}>{t('Log all workouts')}</Button>
     </>}
   </>
 }

@@ -116,18 +116,28 @@ export function init() {
   // fs.watch is best-effort: the api server's atomic write at PUT /api/data is the source of
   // truth, and a stale read just gets corrected on the next change or the next tool call.
   try {
-    _watcher = fs.watch(file, () => {
+    const watcher = fs.watch(file, () => {
       // On change, simply clear the cache — the next getState() will re-read. Avoids reading
       // twice if the watcher fires multiple events for one atomic-write (rename + create).
       _state = undefined
       _loadedMtime = 0
     })
+    // On Windows, removing the containing directory emits EPERM after fs.watch succeeds.
+    // Retire the failed watcher and let the next read use the existing mtime fallback.
+    watcher.on('error', () => {
+      watcher.close()
+      if (_watcher !== watcher) return
+      _watcher = null
+      _state = undefined
+      _loadedMtime = 0
+    })
+    _watcher = watcher
     // Unref'd, or the watcher alone holds the event loop open and the process outlives the
     // client that spawned it — "exits when the LLM client disconnects" stops being true the
     // moment there is a state file to watch. Most clients kill the child anyway, but one that
     // merely closes the pipe would leak a process per session. Watching is unaffected: the
     // stdio transport is what keeps the loop alive while a client is actually attached.
-    _watcher.unref()
+    watcher.unref()
   } catch { /* fs.watch unsupported on this platform; tools will re-read on mtime change */ }
 }
 

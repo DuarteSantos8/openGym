@@ -2,6 +2,7 @@
 // state.js reads OPENGYM_DATA at module load and caches module-globally, so each case stubs the
 // env and imports a fresh copy. Temp dirs only; nothing here touches a real profile.
 import { describe, test, expect, afterEach, afterAll, vi } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -55,6 +56,36 @@ describe('a read failure is not "you never signed in"', () => {
     } finally { watch.mockRestore() }
   })
 
+  test('the disk reader survives a watched data directory being removed and restored', () => {
+    const dir = mk({ 'db.json': DB, 'state-alex.json': '{"unit":"lb"}' })
+    const stateModule = new URL('../src/state.js', import.meta.url)
+    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+      import assert from 'node:assert/strict'
+      import fs from 'node:fs'
+      import path from 'node:path'
+      import { setTimeout } from 'node:timers/promises'
+      import { getState } from ${JSON.stringify(stateModule.href)}
+
+      const dir = process.env.OPENGYM_DATA
+      const stateFile = path.join(dir, 'state-alex.json')
+      const dbFile = path.join(dir, 'db.json')
+      const db = fs.readFileSync(dbFile)
+      assert.equal(getState().unit, 'lb')
+      fs.unlinkSync(stateFile)
+      fs.unlinkSync(dbFile)
+      fs.rmdirSync(dir)
+      // Keep the subprocess alive long enough for the unref'd watcher to report the deletion.
+      await setTimeout(250)
+      assert.equal(getState(), null)
+      fs.mkdirSync(dir)
+      fs.writeFileSync(dbFile, db)
+      fs.writeFileSync(stateFile, '{"unit":"kg"}')
+      assert.equal(getState().unit, 'kg')
+    `], { env: { ...process.env, OPENGYM_DATA: dir, OPENGYM_UID: 'alex' }, encoding: 'utf8', timeout: 5000 })
+    expect(result.error).toBeUndefined()
+    expect(result.status, result.stderr).toBe(0)
+  })
+
   test('no state file at all is still null — that account really has never synced', async () => {
     const { getState } = await load(mk({ 'db.json': DB }))
     expect(getState()).toBeNull()
@@ -79,17 +110,20 @@ describe('a read failure is not "you never signed in"', () => {
     expect(err.message).toMatch(/cannot read state-alex\.json: EISDIR/)
   })
 
-  // Root reads a mode-000 file anyway (the GitLab CI container runs as root), so the failure this
-  // needs cannot be made there.
-  const asRoot = typeof process.getuid === 'function' && process.getuid() === 0
-  test.skipIf(asRoot)('a permission failure names the file, not the server\'s path', async () => {
+  test('a permission failure names the file, not the server\'s path', async () => {
     const dir = mk({ 'db.json': DB, 'state-alex.json': '{}' })
-    fs.chmodSync(path.join(dir, 'state-alex.json'), 0o000)
+    const file = path.join(dir, 'state-alex.json')
     const { getState } = await load(dir)
-    let err = null
-    try { getState() } catch (e) { err = e }
-    fs.chmodSync(path.join(dir, 'state-alex.json'), 0o600)
-    expect(err).toBeTruthy()
+    const readFile = fs.readFileSync
+    const read = vi.spyOn(fs, 'readFileSync').mockImplementation((requested, ...options) => {
+      if (requested === file) {
+        throw Object.assign(new Error(`permission denied, open '${file}'`), { code: 'EACCES' })
+      }
+      return readFile(requested, ...options)
+    })
+    let err
+    try { getState() } catch (e) { err = e } finally { read.mockRestore() }
+    expect(err).toBeInstanceOf(Error)
     expect(err.code).toBe('EIO')
     expect(err.message).toMatch(/cannot read state-alex\.json: EACCES/)
     expect(err.message).not.toContain(dir)

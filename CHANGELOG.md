@@ -6,6 +6,14 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 ## Unreleased
 
+**Workout history and routine sharing**
+- Review two versions of the same workout side by side and keep the one you trained. Your choice follows the workout across open tabs.
+- Oversized routine links download a plan file that respects your choice to include or hide weights.
+- Routine imports flag unusable variants in the preview before you add the plan.
+- Text workout import waits for the preview to catch up to your latest edit before it can save.
+- Closing a Trainer member row cancels any long press that is still pending.
+
+
 **One web app for every screen**
 - openGym is now one web app for desktop, Android, iPhone and iPad. Open your openGym address in the phone's browser and add it to the home screen: it opens full screen with its own icon and syncs like the desktop. There is no App Store, Google Play or APK app any more (docs/MOBILE.md).
 - Gone with the phone apps: the Apple Watch, Wear OS, Garmin and Zepp OS watch apps, Apple Health and Health Connect sync, widgets and the Live Activity, the gym reminder by location, alternative app icons, the in-app updater, and the F-Droid and openGym Offline builds. A phone without a server keeps working as a guest in the browser, where the server allows guests.

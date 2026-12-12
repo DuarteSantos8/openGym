@@ -1,5 +1,18 @@
 # Feature-to-test matrix (draft)
 
+## Release takeover coverage, 2026-12-12
+
+| Journey or contract | Evidence and release boundary |
+|---|---|
+| Account, local guest and persistence | Existing Playwright account suites exercise local loopback API and synthetic identity on Chromium and iPhone WebKit. Real staging identity, mail, provider sign-in, isolated account lifecycle and physical devices remain open. |
+| Workout completion, history, search and stats | Existing first-workout, app-navigator, history/control feedback, routine-weekly-sets and stats-excluded browser suites. Component checks pin Trainer timer teardown. Physical-device and assistive technology checks remain open. |
+| B09 routine variants and shared weights | Plan/link parser and UI tests, including oversized fallback with and without weights. The tested fallback carries variant data on Chromium and iPhone WebKit. Both import previews report malformed variants in the same two engines. Printing still renders variant A under the current approved scope. |
+| B10 programmes, B08 gear, B12 goals and B13 titles | Shared progression engine, MCP tool readback, gear contract, goal scope, and GPX/TCX/FIT fixture parity tests. Exercise real owned files only in an authorized isolated environment. |
+| Import, reconciliation and retained history | Existing log-from-text browser tests assert persisted IDs and dates under cancellation, duplicate data and explicit decisions. Replacement history browser coverage adds circuit comparisons, restore, second live tab and reload. |
+| Unit switching and machine settings | Browser settings conversion and store/server sync tests. Label-only changes preserve the entered value and volume. Converted snapshots follow the shared sync contract. |
+| Supabase and edge | Four migration files applied to disposable PostgreSQL WASM and existing RLS SQL assertions completed with synthetic-account rollback. The Node migration, Edge Functions and Worker fixture checks also ran locally. Hosted account, billing and recovery remain external gates. |
+| Mobile, tablet, desktop and accessibility | Rendered Playwright viewport, axe and keyboard suites. Emulated WebKit and touch profiles leave physical Safari and assisted-use validation open. Native watch apps are outside the universal web release. |
+
 ## Final candidate execution - 2026-12-05
 
 See the [complete final candidate evidence](FINAL-PUBLICATION-2026-12-05.md). Worker rows below retain their earlier revision-specific scope.

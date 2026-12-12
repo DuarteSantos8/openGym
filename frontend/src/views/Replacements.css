@@ -1,0 +1,39 @@
+/* The reconciliation surface (views/Replacements.jsx): two versions of one session side by side,
+   with what differs between them marked. */
+.repl-card {
+  background: var(--card, var(--panel, #16181d));
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.repl-day { font-weight: 600; }
+.repl-x { opacity: .72; font-size: 14px; margin: 6px 0 10px; }
+.repl-diff { font-weight: 600; font-size: 13px; opacity: .8; margin-bottom: 6px; }
+.repl-same { font-weight: 600; font-size: 13px; opacity: .6; margin-bottom: 6px; }
+.repl-cols { display: flex; flex-wrap: wrap; gap: 10px; }
+.repl-col {
+  flex: 1 1 240px;
+  min-width: 0;
+  border: 1px solid var(--line, rgba(255,255,255,.12));
+  border-radius: 12px;
+  padding: 10px;
+}
+.repl-row { display: flex; gap: 8px; font-size: 13px; padding: 2px 0; }
+.repl-lbl { flex: 0 0 38%; opacity: .65; }
+.repl-val { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.repl-row.differs .repl-val { color: var(--acc, var(--accent, #ff8a3d)); font-weight: 600; }
+.repl-kept {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green, #4ade80);
+  padding: 6px 0;
+}
+.repl-over {
+  background: var(--warn-bg, rgba(255,170,0,.14));
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.repl-done { font-weight: 600; opacity: .7; margin: 18px 0 8px; }
+.repl-note { font-size: 12px; opacity: .6; margin-top: 14px; }

@@ -53,6 +53,44 @@ test('a planner\'s queue and removed routine are stamped; a field it does not se
   assert.equal(next.edited.hints, undefined);
 });
 
+test('a conflict snapshot stored in another unit is brought into the unit of the document', () => {
+  // The conflict records hold whole workouts, and a workout is in the profile's unit. A stored
+  // copy in another unit would put its weights into this document, and the version the person
+  // keeps would come back as 100 lb for the 100 kg it was (frontend/src/lib/sync-merge.js
+  // inUnitOf does the same for the client).
+  const kg = { A: { target: 'A', at: NOW - 1000, winner: 'B', kept: null, resolvedAt: null,
+    versions: [{ key: 'B', at: NOW - 1000, workout: { id: 'B', d: '2026-10-01', start: 1, end: 2,
+      entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] } }] } };
+  const lb = { A: { target: 'A', at: NOW, winner: 'C', kept: null, resolvedAt: null,
+    versions: [{ key: 'C', at: NOW, workout: { id: 'C', d: '2026-10-01', start: 1, end: 2,
+      entries: [{ id: '0025', sets: [{ w: 220.5, r: 5, done: true }] }] } }] } };
+  const cur = { _ts: NOW, unit: 'kg', workouts: [], replaceConflicts: kg };
+  const next = { _ts: NOW + 1000, unit: 'lb', workouts: [], replaceConflicts: lb };
+  stampPut(cur, next, { overRead: true, stamped: true, now: NOW + 1000 });
+  const versions = next.replaceConflicts.A.versions;
+  assert.deepEqual(versions.map(v => [v.key, v.workout.entries[0].sets[0].w]), [['B', 220.5], ['C', 220.5]]);
+  // The stored copy is left as it was: the server stores the document it was sent.
+  assert.equal(cur.replaceConflicts.A.versions[0].workout.entries[0].sets[0].w, 100);
+});
+
+test('a label-only unit switch keeps the numbers in stored conflict snapshots', () => {
+  const workout = {
+    id: 'B', d: '2026-10-01', start: 1, end: 2, vol: 500,
+    entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+  };
+  const cur = {
+    _ts: NOW, unit: 'kg', workouts: [],
+    replaceConflicts: { A: { target: 'A', at: NOW, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: NOW, workout }] } },
+  };
+  const next = { _ts: NOW + 1, unit: 'lb', unitSet: { at: NOW + 1, convert: false }, workouts: [] };
+
+  stampPut(cur, next, { overRead: true, stamped: true, now: NOW + 1 });
+
+  assert.equal(next.unit, 'lb');
+  assert.deepEqual(next.replaceConflicts.A.versions, [{ key: 'B', at: NOW, workout }]);
+});
+
 test('the app stamps its own changes: only the records are joined', () => {
   const cur = stored();
   const next = clone(cur);
