@@ -141,8 +141,9 @@ release and people tasks. The round 3 browser check is
   reads them; they are deleted with their account.
 - A workout saved with `autoEnded` still shows "Ended by itself"; nothing sets the mark any more.
 - `finishWorkoutNow` (`sheets.jsx`) is not called by the app; three test files use it to reach the finish path.
-- `lib/anim-quality.js` is imported only by `scripts/media/make-pack-manifests.mjs`, a release script for the
-  store packs. Whether that script still has a use is an owner question.
+- The animation packs are gone from the app: `lib/anim-quality.js` and its tests went with B14b. The
+  release script `scripts/media/make-pack-manifests.mjs` for the store packs stays and holds the pack rule
+  itself now. Whether that script still has a use is an owner question.
 - `lib/live-activity.js` and `lib/live-glance.js` stay: "Show a strip in the workout" uses them.
 - About 119 exports are used only by tests (many are reset hooks), across 80 files that are mostly upstream's.
   They were left alone on purpose, to keep merges from upstream easy.

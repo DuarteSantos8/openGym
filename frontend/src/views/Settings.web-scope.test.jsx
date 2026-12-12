@@ -78,7 +78,7 @@ const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].map(e => e.text
 const nativeRootRows = ['Watches', 'AI Coach']
 const nativeAboutAndroidRows = ['Check for updates', 'Network log']
 const nativeAboutIosRows = ['Rate openGym on the App Store']
-const nativeWorkoutRows = ['Animation quality', 'Screen orientation', 'Ask “Still training?”', 'Time to answer']
+const nativeWorkoutRows = ['Screen orientation', 'Ask “Still training?”', 'Time to answer']
 const nativeReminderRows = ['Gym reminder']
 const nativeDataRows = ['Auto-backup on changes', 'Backup folder']
 
@@ -109,9 +109,9 @@ describe('the web-only release scope', () => {
 
   it('keeps the native-only rows off the Workout page a browser sees', () => {
     mount('workout')
-    // Animation quality downloads animation packs into the store apps; Screen orientation is
-    // the Android shell's; the forgotten-workout questions are asked by the phone (its own
-    // question, its own notification). The Live widget's settings page went with the shells.
+    // Screen orientation is the Android shell's; the forgotten-workout questions are asked by
+    // the phone (its own question, its own notification). The Live widget's settings page went
+    // with the shells, and the Animation quality row went with the animation packs.
     for (const row of [...nativeWorkoutRows, 'Live widget']) expect(titles(), row).not.toContain(row)
     expect(titles()).toContain('Exercise animations')
   })

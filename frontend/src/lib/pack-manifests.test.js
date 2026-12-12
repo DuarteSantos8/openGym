@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildPacks, drawingsFor, packManifest } from '../../../scripts/media/make-pack-manifests.mjs'
+import { buildPacks, drawingsFor, packManifest, PACK_QUALITIES, packId, packDrawingId } from '../../../scripts/media/make-pack-manifests.mjs'
 import { EXDB } from './exercises-data.js'
-import { PACK_QUALITIES, packId, packDrawingId, clipSources } from './anim-quality.js'
 import { gifSrc } from './exercises.js'
 
 /* The asset packs scripts/media/make-pack-manifests.mjs writes, from the catalogue's names alone:
@@ -33,13 +32,14 @@ describe('the packs', () => {
     expect(twins).toBeGreaterThan(900)
     expect(summary.sharedPerQuality).toBe([...male].filter(id => female.has(id)).length)
   })
-  it('the app’s path into an installed pack is the manifest’s destination for that drawing', () => {
+  it('the drawing a figure shows lands in that figure’s pack under the manifest’s destination', () => {
     const p = byId['anim-720-female']
     const dest = new Set(p.manifest.fileSelectors.map(s => s.fileDestination))
-    const base = 'http://localhost/_capacitor_file_/x'
     for (const ex of EXDB.slice(0, 500)) {
-      const src = clipSources({ ex, figure: 'female', choice: 720, installed: { [p.id]: base + '/anim-720-female' }, builtin: gifSrc(ex, 'female') }).sources[0]
-      expect(dest.has(src.slice(base.length + 1)), ex.id).toBe(true)
+      const id = packDrawingId(ex, 'female')
+      expect(dest.has(`${p.id}/${id}.webp`), ex.id).toBe(true)
+      // The app shows that same drawing as its own file, so the pack holds the one it wants.
+      expect(gifSrc(ex, 'female').split('/').pop().replace(/\.(mp4|webp)$/, ''), ex.id).toBe(id)
     }
   })
 })

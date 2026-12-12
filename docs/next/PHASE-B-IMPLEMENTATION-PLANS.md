@@ -205,14 +205,19 @@ Six independent items. Each is its own change with its own rollback.
 
 ### B14b — `lib/anim-quality.js` and `make-pack-manifests.mjs`
 
-- **Evidence** — no application import; the only importer is `scripts/media/make-pack-manifests.mjs:32`
+- **Evidence** — no application import; the only importer was `scripts/media/make-pack-manifests.mjs`
   plus its own tests.
-- **Affected files** — the module, the script and their tests, removed together.
+- **Affected files** — the module and its tests, removed together; the release script keeps the pack
+  rule it needs and stays.
 - **Data contract** — none; no stored data. **Migration** — none.
 - **Dependencies** — the owner must confirm store packs are gone for good.
-- **Edge cases** — release tooling that still invokes the script.
+- **Edge cases** — release tooling that still invokes the script: its output must not change.
 - **Regression tests** — the release scripts that must keep working.
-- **Acceptance** — no release step references the removed script. **Rollback** — restore both files.
+- **Acceptance** — no release step references the removed script. **Rollback** — restore the module and
+  the script's import.
+- **Done** — 2026-12-11 on `mimo/b14b-animation-pack-cleanup`: `lib/anim-quality.js`,
+  `anim-quality.test.js`, `anim-data-safety.test.js` and `fixtures/anim-safety-state.json` are gone;
+  `make-pack-manifests.mjs` holds the pack rule itself and writes the same manifests as before.
 
 ### B14c — The "Ended by itself" label
 

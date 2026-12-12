@@ -581,19 +581,24 @@ below means a future change the owner approves per item.
 
 ### B14b. `lib/anim-quality.js`
 
-- References: app runtime imports: none found. Only importer is the release
-  script `scripts/media/make-pack-manifests.mjs:32`, plus its own tests
+- References: app runtime imports: none found. The only importer was the
+  release script `scripts/media/make-pack-manifests.mjs`, plus its own tests
   (`anim-quality.test.js`, `anim-data-safety.test.js`,
   `pack-manifests.test.js`). Ledger confirmed.
 - Runtime usage: none in the shipped app. Test usage: unit tests of pack
   ids/quality choice.
 - Public interface: none shipped; the script is release tooling for store
   packs.
-- Compatibility/rollback: removing the module breaks the script; removing
-  both is the coherent unit. Data retention: none (no stored data). Rollback:
-  restore both files.
+- Compatibility/rollback: removing the module breaks the script, so the
+  script kept the pack rule and the module went alone. Data retention: none
+  (no stored data). Rollback: restore the module and the script's import.
 - Proposal: remove module + script + its tests together, only if the owner
   confirms store packs are gone for good (see also B15 media). Size **S**.
+- Answered 2026-12-11: **YES**, limited to the unused animation-pack code.
+  `lib/anim-quality.js`, `anim-quality.test.js`, `anim-data-safety.test.js` and
+  its fixture are gone (branch `mimo/b14b-animation-pack-cleanup`); the release
+  script stays, self-contained, and writes the same manifests as before.
+  Whether that script still has a use is still an owner question.
 
 ### B14c. The “Ended by itself” label
 
@@ -661,7 +666,8 @@ below means a future change the owner approves per item.
 > **B14a:** Remove `finishWorkoutNow` (tests drive the sheet instead)?
 > Answer **YES** or **NO**.
 > **B14b:** Remove `anim-quality.js` + `make-pack-manifests.mjs` + its tests?
-> Answer **YES** or **NO**.
+> Answer **YES** or **NO**. Answered **YES**, but only for the unused
+> animation-pack code: the module and its tests go, the release script stays.
 > **B14c:** Remove the “Ended by itself” legacy display and its locale
 > strings? Answer **YES** or **NO** (default NO — it shows legacy facts).
 > **B14d:** Bulk-remove test-only exports, remove-on-touch, or leave frozen?
@@ -727,7 +733,7 @@ arrives as its own owner-approved decision with its own packet.
 | B12 | Strength/activity goals distinct + opt-in all-activity? | **KEEP-DISTINCT** / **COUNT-ALL** |
 | B13 | Prefer embedded GPX/TCX name as proposed title? | **YES** / **NO** |
 | B14a | Remove `finishWorkoutNow`? | **YES** / **NO** |
-| B14b | Remove `anim-quality.js` + pack script + tests? | **YES** / **NO** |
+| B14b | Remove `anim-quality.js` + pack script + tests? | **YES, CODE ONLY** — answered 2026-12-11. `lib/anim-quality.js` and its tests are gone; `scripts/media/make-pack-manifests.mjs` stays for the owner to decide on later. |
 | B14c | Remove “Ended by itself” legacy display + strings? | **YES** / **NO** |
 | B14d | Test-only exports? | **BULK** / **ON-TOUCH** / **FROZEN** |
 | B14e | Legacy watch files/links? | **PURGE** / **LEAVE** |
