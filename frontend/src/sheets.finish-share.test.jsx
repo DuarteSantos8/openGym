@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutSheet } from './sheets.jsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []
@@ -20,6 +20,15 @@ function renderTopSheet() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
 }
 const settle = () => act(async () => {})
+// The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and save"
+// saves the session. The test drives that sheet, the same entry the app uses.
+function finishAndSave() {
+  act(() => finishWorkoutSheet())
+  renderTopSheet()
+  const item = [...host.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Finish and save')
+  expect(item).toBeTruthy()
+  act(() => item.click())
+}
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -38,7 +47,7 @@ afterEach(() => {
 
 describe('finish summary: Share', () => {
   it('sits beside the way out, which still comes right after the numbers', async () => {
-    act(() => finishWorkoutNow())
+    finishAndSave()
     renderTopSheet()
     await settle()
     const row = host.querySelector('.fin-actions')
@@ -53,7 +62,7 @@ describe('finish summary: Share', () => {
   })
 
   it('opens the picture sheet for the saved workout: four templates, three sizes, three looks', async () => {
-    act(() => finishWorkoutNow())
+    finishAndSave()
     renderTopSheet()
     await settle()
     const before = useUI.getState().sheets.length
