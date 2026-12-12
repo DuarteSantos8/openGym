@@ -9,6 +9,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Workout history and routine sharing**
 - Review two versions of the same workout side by side and keep the one you trained. Your choice follows the workout across open tabs.
 - Oversized routine links download a plan file that respects your choice to include or hide weights.
+- Routine imports flag unusable variants in the preview before you add the plan.
 - Closing a Trainer member row cancels any long press that is still pending.
 
 
