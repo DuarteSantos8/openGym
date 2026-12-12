@@ -274,7 +274,8 @@ export const isOwnRecord = rec => /^opengym-/.test(String(rec?.clientId || '')) 
 export const healthActivityId = (rec, src) => src + hashId(String(rec?.id || `${rec?.start}|${rec?.sport}`))
 
 // A workout logged in openGym over the same time (a treadmill run the watch also saved as a run).
-function overlapsWorkout(S, start, end) {
+// The period goals read it too (lib/period-goals.js): an activity over a workout is one session.
+export function overlapsWorkout(S, start, end) {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start), we = Number(w?.end) || ws
     if (ws > 0 && start < we && end > ws) return true

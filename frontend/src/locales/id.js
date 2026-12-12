@@ -6100,6 +6100,9 @@ export default {
   "Every month": "Setiap bulan",
   "Every year": "Setiap tahun",
   "All training": "Semua latihan",
+  "All activity": "Semua aktivitas",
+  "Workouts and activities": "Latihan dan aktivitas",
+  "Counts workouts and activities together.": "Menghitung latihan dan aktivitas secara bersama.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Angka Anda sendiri untuk sebulan atau setahun: sesi latihan, waktu, jarak, atau volume. Dimulai lagi di setiap bulan atau tahun baru.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Hitung minggu berdasarkan",

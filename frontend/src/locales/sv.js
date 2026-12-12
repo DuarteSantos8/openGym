@@ -6182,6 +6182,9 @@ export default {
   "Every month": "Varje månad",
   "Every year": "Varje år",
   "All training": "All träning",
+  "All activity": "All aktivitet",
+  "Workouts and activities": "Träningar och aktiviteter",
+  "Counts workouts and activities together.": "Räknar träningar och aktiviteter tillsammans.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Ditt eget tal för en månad eller ett år: pass, tid, distans eller volym. Det börjar om med varje ny månad eller nytt år.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Räkna veckor efter",

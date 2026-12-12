@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { useCircuit } from './store/useCircuit.js'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutSheet } from './sheets.jsx'
 import CircuitPlayer from './components/CircuitPlayer.jsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.js'
 
@@ -42,6 +42,20 @@ function runToTheEnd() {
   useCircuit.getState().tick()
 }
 const level = () => S().routines[0].ex[0].sgCircuit
+// The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and save"
+// saves the session. The test drives that sheet, the same entry the app uses.
+function finishAndSave() {
+  act(() => finishWorkoutSheet())
+  const sheet = useUI.getState().sheets.at(-1)
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  mounted.push(root)
+  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  const item = [...host.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Finish and save')
+  expect(item).toBeTruthy()
+  act(() => item.click())
+}
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -67,7 +81,7 @@ describe('run/walk: the next level comes with the save', () => {
     // noted on the session, not taken yet
     expect(level()).toMatchObject({ level: 1, n: 2 })
     expect(S().active.circuits[0].advance).toMatchObject({ rid: 'rw', sg: 'g', to: { level: 2, n: 0 } })
-    act(() => finishWorkoutNow())
+    finishAndSave()
     expect(level()).toMatchObject({ level: 2, n: 0 })
     // the saved workout keeps its result without the step
     const saved = S().workouts.at(-1)
@@ -92,7 +106,7 @@ describe('run/walk: the next level comes with the save', () => {
     useCircuit.getState().stop()
     if (useCircuit.getState().ask) useCircuit.getState().finish(0)
     expect(S().active.circuits[0].advance).toBeUndefined()
-    act(() => finishWorkoutNow())
+    finishAndSave()
     expect(level()).toMatchObject({ level: 1, n: 2 })
   })
 
@@ -125,7 +139,7 @@ describe('run/walk: the next level comes with the save', () => {
     expect(host.querySelector('[data-level-up]')).toBe(null)
     // the session still counts on the level once saved: 2 of 3
     expect(level()).toMatchObject({ level: 1, n: 1 })
-    act(() => finishWorkoutNow())
+    finishAndSave()
     expect(level()).toMatchObject({ level: 1, n: 2 })
   })
 })

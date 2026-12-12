@@ -6126,6 +6126,9 @@ export default {
   "Every month": "Kas mėnesį",
   "Every year": "Kasmet",
   "All training": "Visos treniruotės",
+  "All activity": "Visa veikla",
+  "Workouts and activities": "Treniruotės ir veikla",
+  "Counts workouts and activities together.": "Skaičiuoja treniruotes ir veiklą kartu.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Jūsų pačių skaičius mėnesiui ar metams: treniruotės, laikas, atstumas ar tūris. Su kiekvienu nauju mėnesiu ar metais skaičiuojama iš naujo.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Skaičiuoti savaites pagal",

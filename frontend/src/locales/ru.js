@@ -6139,6 +6139,9 @@ export default {
   "Every month": "Каждый месяц",
   "Every year": "Каждый год",
   "All training": "Все тренировки",
+  "All activity": "Вся активность",
+  "Workouts and activities": "Тренировки и активность",
+  "Counts workouts and activities together.": "Считает тренировки и активность вместе.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Ваше собственное число на месяц или год: тренировки, время, дистанция или объём. С каждым новым месяцем или годом счёт начинается заново.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Считать недели по",

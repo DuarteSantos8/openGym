@@ -6132,6 +6132,9 @@ export default {
   "Every month": "Щомісяця",
   "Every year": "Щороку",
   "All training": "Усі тренування",
+  "All activity": "Уся активність",
+  "Workouts and activities": "Тренування та активність",
+  "Counts workouts and activities together.": "Рахує тренування та активність разом.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Ваше власне число на місяць або рік: тренування, час, дистанція чи обсяг. З кожним новим місяцем або роком відлік починається знову.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Рахувати тижні за",

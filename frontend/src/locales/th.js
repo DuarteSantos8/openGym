@@ -6146,6 +6146,9 @@ export default {
   "Every month": "ทุกเดือน",
   "Every year": "ทุกปี",
   "All training": "การฝึกทั้งหมด",
+  "All activity": "กิจกรรมทั้งหมด",
+  "Workouts and activities": "การฝึกและกิจกรรม",
+  "Counts workouts and activities together.": "นับการฝึกและกิจกรรมรวมกัน",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "ตัวเลขของคุณเองสำหรับหนึ่งเดือนหรือหนึ่งปี: จำนวนครั้งที่ออกกำลังกาย เวลา ระยะทาง หรือปริมาณงาน เริ่มนับใหม่ทุกเดือนหรือทุกปีใหม่",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "นับสัปดาห์ตาม",

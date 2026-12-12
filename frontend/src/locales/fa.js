@@ -6101,6 +6101,9 @@ export default {
   "Every month": "هر ماه",
   "Every year": "هر سال",
   "All training": "همه تمرین‌ها",
+  "All activity": "همه فعالیت‌ها",
+  "Workouts and activities": "تمرین‌ها و فعالیت‌ها",
+  "Counts workouts and activities together.": "تمرین‌ها و فعالیت‌ها را با هم می‌شمارد.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "عدد خودت برای یک ماه یا یک سال: تمرینات، زمان، مسافت یا حجم تمرین. با هر ماه یا سال تازه از نو شروع می‌شود.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "شمارش هفته‌ها بر اساس",

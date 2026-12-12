@@ -6101,6 +6101,9 @@ export default {
   "Every month": "Každý měsíc",
   "Every year": "Každý rok",
   "All training": "Veškerý trénink",
+  "All activity": "Veškerá aktivita",
+  "Workouts and activities": "Tréninky a aktivity",
+  "Counts workouts and activities together.": "Počítá tréninky a aktivity dohromady.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Vlastní číslo na měsíc nebo rok: tréninky, čas, vzdálenost nebo objem. S každým novým měsícem nebo rokem začíná znovu.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Počítat týdny podle",

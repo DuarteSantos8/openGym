@@ -6135,6 +6135,9 @@ export default {
   "Every month": "Her ay",
   "Every year": "Her yıl",
   "All training": "Tüm antrenmanlar",
+  "All activity": "Tüm aktivite",
+  "Workouts and activities": "Antrenmanlar ve etkinlikler",
+  "Counts workouts and activities together.": "Antrenmanları ve etkinlikleri birlikte sayar.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Bir ay ya da bir yıl için kendi sayın: antrenman, süre, mesafe ya da hacim. Her yeni ay ya da yılla yeniden başlar.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Haftaları neye göre say",

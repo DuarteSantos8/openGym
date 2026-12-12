@@ -2,7 +2,7 @@
 // running this year", "100 hours of training this year", "500 t lifted this year". An idea from
 // Endurain's goals, reimplemented from its description; no code copied.
 //
-//   S.periodGoals = { '<id>': { period: 'month' | 'year', metric, target, kind?, _ts }, … }
+//   S.periodGoals = { '<id>': { period: 'month' | 'year', metric, target, kind?, scope?, _ts }, … }
 //
 // A stamped map like S.exGoals (lib/sync-merge.js STAMPED_MAPS, api/sync-stamps.js the same), so
 // a goal added on one device and another added on a second device both stay, and a removal,
@@ -27,13 +27,18 @@
 //      volume    lifted load as the Stats total sums it (lib/history.js sessionVolume): no
 //                warm-ups unless the profile counts them, no missed attempts, no mobility or
 //                cool-down block entries; read in kg whatever the profile's unit
+//  - A goal may carry the opt-in scope `scope: 'all-activity'`: it counts the workouts of the
+//    period and the activities of the period as one number, every sport counted (yoga and
+//    climbing too, which count nowhere else). A goal without the flag counts exactly what it
+//    always counted, so no goal changes its number when the flag arrives. An activity that lies
+//    over a workout logged here is the same session: it is counted once, as the workout.
 //  - Progress is the person's own number against their own target: no verdict, no colour of good
 //    or bad, nothing filled in (D20's spirit). The real total is reported past the target; only
 //    the fraction for a bar stops at 1.
 // Pure, from the profile.
 import { workoutDay, workoutDuration, sessionVolume } from './history.js'
 import { CARDIO_KINDS, unitsOf, entryCardio, kindOfEntry, kindOfSport } from './cardio-goals.js'
-import { activitiesOf } from './activities.js'
+import { activitiesOf, overlapsWorkout } from './activities.js'
 import { LONGEST_MS } from './lifetime.js'
 import { LB_KG } from './units.js'
 import { isoOf } from './format.js'
@@ -51,23 +56,33 @@ const DISTANCE_KINDS = CARDIO_KINDS.filter(k => unitsOf(k).includes('km'))
 /** The activities a metric may name: none for load, the ones with a distance for distance. */
 export const kindsFor = metric => (metric === 'volume' ? [] : metric === 'distance' ? DISTANCE_KINDS : CARDIO_KINDS)
 
+// The opt-in scope: the goal counts the workouts and the activities together. Only new code
+// reads it, so an old app counts a goal without it exactly as it always did.
+export const SCOPES = ['all-activity']
+
+/** The scopes a metric may take: the all-activity one for the sessions and the time, none for load or distance. */
+export const scopesFor = metric => (metric === 'workouts' || metric === 'duration') ? SCOPES : []
+
 const roundTarget = (metric, v) => (metric === 'distance' ? Math.round(v * 1000) / 1000 : Math.round(v))
 
-/** One stored goal read back, `{ period, metric, target, kind? }`, or null for a cleared or broken one. */
+/** One stored goal read back, `{ period, metric, target, kind?, scope? }`, or null for a cleared or broken one. */
 export function readPeriodGoal(g) {
   if (!isMap(g) || !PERIODS.includes(g.period) || !METRICS.includes(g.metric)) return null
   const target = roundTarget(g.metric, Number(g.target))
   if (!Number.isFinite(target) || target <= 0 || target > TARGET_MAX[g.metric]) return null
   const kinds = kindsFor(g.metric)
-  const kind = kinds.length && kinds.includes(g.kind) ? g.kind : null
+  // The scope is read only where it means something: load and distance keep their own meaning.
+  const scope = scopesFor(g.metric).includes(g.scope) ? g.scope : null
+  // A scoped goal names no activity of its own: it counts all of them.
+  const kind = scope ? null : (kinds.length && kinds.includes(g.kind) ? g.kind : null)
   if (g.metric === 'distance' && !kind) return null
-  return { period: g.period, metric: g.metric, ...(kind ? { kind } : {}), target }
+  return { period: g.period, metric: g.metric, ...(kind ? { kind } : {}), ...(scope ? { scope } : {}), target }
 }
 
-const keyOf = g => `${g.period}|${g.metric}|${g.kind || ''}`
+const keyOf = g => `${g.period}|${g.metric}|${g.kind || ''}|${g.scope || ''}`
 
 /**
- * The profile's goals, `[{ id, period, metric, target, kind? }]`: month goals first, then year
+ * The profile's goals, `[{ id, period, metric, target, kind?, scope? }]`: month goals first, then year
  * goals, each in the order they were added (by id). One per period, metric and activity, the one
  * set last when two devices added the same, and no more than PERIOD_GOALS_MAX.
  */
@@ -120,9 +135,15 @@ export function periodOf(period, now = Date.now()) {
   return { start: isoOf(new Date(y, m, 1, 12)), end: isoOf(new Date(y, m + 1, 0, 12)) }
 }
 
+// An activity that lies over a workout logged here is the same session, already counted as the
+// workout: it is not counted a second time.
+const overlapsActivity = (S, a) => a.at > 0 && overlapsWorkout(S, a.at, a.at + a.min * 60000)
+
 /**
- * What the profile did from `start` to `end` (ISO days, both included): `{ workouts, min, kg, by }`,
- * `by` the cardio per activity like lib/cardio-goals.js cardioWeekTotals, `{ min, km, n }` each.
+ * What the profile did from `start` to `end` (ISO days, both included): `{ workouts, min, kg, by, all }`,
+ * `by` the cardio per activity like lib/cardio-goals.js cardioWeekTotals, `{ min, km, n }` each,
+ * `all` the sessions and the minutes of the all-activity scope: the workouts of the period and
+ * the activities of the period, whatever their sport, each one counted once.
  */
 export function periodTotals(S, start, end) {
   // An exercise left out of statistics (R10, lib/stats-exclude.js) adds no volume or cardio; its
@@ -130,13 +151,17 @@ export function periodTotals(S, start, end) {
   S = statsS(S)
   const inside = d => !!d && d >= start && d <= end
   let workouts = 0, ms = 0, vol = 0
+  let actN = 0, actMin = 0
   const by = {}
   const add = (kind, min, km, n) => { const o = by[kind] || (by[kind] = { min: 0, km: 0, n: 0 }); o.min += min; o.km += km; o.n += n }
+  const counted = []
+  const timeCounted = []
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (!w || !inside(workoutDay(w))) continue
+    counted.push(w)
     workouts++
     const dur = workoutDuration(w)
-    if (dur >= 60000 && dur <= LONGEST_MS) ms += dur
+    if (dur >= 60000 && dur <= LONGEST_MS) { ms += dur; timeCounted.push(w) }
     vol += sessionVolume(w, S)
     const seen = new Set()
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
@@ -149,18 +174,38 @@ export function periodTotals(S, start, end) {
       }
     }
   }
+  // Only a workout this period counts can make an activity the same session: one that falls
+  // outside it (a session that started the night before and ran past midnight) would otherwise
+  // drop an activity with nothing counted in its place. The minutes are dropped only by a
+  // workout whose time the period actually counts: a timer left running past LONGEST_MS adds a
+  // session but no time, and must not take the activity's minutes with it.
+  const inThisPeriod = { ...S, workouts: counted }
+  const timeInThisPeriod = { ...S, workouts: timeCounted }
   for (const a of activitiesOf(S)) {
     const kind = kindOfSport(a.sport)
-    if (!kind || !inside(a.d)) continue
+    const inPeriod = inside(a.d)
+    // The all-activity count: every activity of the period, whatever its sport (yoga and
+    // climbing included, they count nowhere else), unless it lies over a workout logged here.
+    if (inPeriod) {
+      if (!overlapsActivity(inThisPeriod, a)) actN++
+      if (!overlapsActivity(timeInThisPeriod, a)) actMin += a.min
+    }
+    if (!kind || !inPeriod) continue
     add('any', a.min, a.km || 0, 1)
     if (kind !== 'any') add(kind, a.min, a.km || 0, 1)
   }
   for (const o of Object.values(by)) o.km = Math.round(o.km * 1000) / 1000
-  return { workouts, min: Math.round(ms / 60000), kg: S?.unit === 'lb' ? vol * LB_KG : vol, by }
+  const min = Math.round(ms / 60000)
+  return { workouts, min, kg: S?.unit === 'lb' ? vol * LB_KG : vol, by, all: { n: workouts + actN, min: min + actMin } }
 }
 
 /** What a goal has reached in periodTotals, in its stored unit. */
 export function goalDone(T, goal) {
+  // The all-activity scope: the workouts and the activities of the period as one number.
+  if (goal.scope === 'all-activity') {
+    if (goal.metric === 'workouts') return T.all?.n ?? T.workouts
+    if (goal.metric === 'duration') return T.all?.min ?? T.min
+  }
   const c = goal.kind ? T.by[goal.kind] || { min: 0, km: 0, n: 0 } : null
   if (goal.metric === 'workouts') return c ? c.n : T.workouts
   if (goal.metric === 'duration') return c ? Math.round(c.min) : T.min

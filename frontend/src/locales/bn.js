@@ -6214,6 +6214,9 @@ export default {
   "Every month": "প্রতি মাসে",
   "Every year": "প্রতি বছরে",
   "All training": "সব ট্রেনিং",
+  "All activity": "সব কার্যকলাপ",
+  "Workouts and activities": "ওয়ার্কআউট ও কার্যকলাপ",
+  "Counts workouts and activities together.": "ওয়ার্কআউট ও কার্যকলাপ একসাথে গণনা করে।",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "এক মাস বা এক বছরের জন্য আপনার নিজের সংখ্যা: ওয়ার্কআউট, সময়, দূরত্ব বা ভলিউম। প্রতিটি নতুন মাস বা বছরে এটি আবার শুরু হয়।",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "সপ্তাহ গোনা হবে",
