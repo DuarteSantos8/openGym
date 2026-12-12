@@ -33,8 +33,14 @@
   Cross-Origin-Resource-Policy: same-origin
   Cache-Control: public, max-age=2592000, immutable
 
-/exercise-photos/*
+/exercise-photos/index.json
+  Cache-Control: no-cache, must-revalidate
+
+/exercise-photos/files/*
   Cache-Control: public, max-age=2592000, immutable
 
-/exercise-demos/*
+/exercise-demos/index.json
+  Cache-Control: no-cache, must-revalidate
+
+/exercise-demos/files/*
   Cache-Control: public, max-age=2592000, immutable
