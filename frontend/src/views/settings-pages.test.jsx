@@ -439,6 +439,10 @@ describe('the search query', () => {
 })
 
 describe('the pages', () => {
+  it('shows what the count-in length is for under its row', () => {
+    mount('advanced')
+    expect(rowTitled('Count-in before holds').textContent).toContain('Time to get into position before a timed hold starts.')
+  })
   it('each search entry is a row on its page (guest in a browser)', () => {
     const byPage = {}
     for (const e of SEARCH) if (pageVisible(PAGES[e.page].parent || e.page, guestWeb) && (!e.when || e.when(guestWeb))) (byPage[e.page] ||= []).push(e.title)

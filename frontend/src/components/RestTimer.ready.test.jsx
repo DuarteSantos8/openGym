@@ -103,7 +103,8 @@ describe('RestTimer pause and resume', () => {
 describe('RestTimer count-in of another length', () => {
   it('counts a 10 second count-in down on the bar, and drops it when the hold starts', () => {
     const started = vi.fn()
-    const unbind = bindAuto({ startHold: started, countInSec: () => 10 })
+    useStore.setState({ S: { ...useStore.getState().S, countInSec: 10 } })
+    const unbind = bindAuto({ startHold: started })
     act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: 'plank', plan: 30, label: 'Plank' }, { manual: true }))
     mount()
     expect(host.querySelector('#timer.countin .t').textContent).toBe('10')

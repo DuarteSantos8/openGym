@@ -7,7 +7,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout, { deleteActiveSet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
@@ -202,5 +202,16 @@ describe('a count-in before the play button', () => {
     wait(10_000 + REST * 1000)
     expect(useUI.getState().countIn).toMatchObject({ total: 3, owner: { i: 1 } })
     expect(useUI.getState().countIn.manual).toBeFalsy()
+  })
+
+  it('follows its set when a row above it goes, and is dropped with its own', () => {
+    renderWorkout([plank(3)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 1, id: '1001', plan: 10, label: 'Plank' }, { manual: true }))
+    act(() => { deleteActiveSet(0, 0) })
+    expect(useUI.getState().countIn.owner.i).toBe(0)
+    act(() => { deleteActiveSet(0, 0) })
+    expect(useUI.getState().countIn).toBeNull()
+    wait(10_000)
+    expect(useUI.getState().work).toBeNull()
   })
 })

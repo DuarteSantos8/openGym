@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor, countInByHandFor, countInSecFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
+import { autoHoldsFor, countInByHandFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
@@ -1157,6 +1157,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
 let holdAt = null    // { owner, idx, i }: the row a running hold will write to (startTimed)
+let countFocus = null // { idx, i, cb }: the Focus view's progress callback, kept through a hand start's count-in
 let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
@@ -1168,6 +1169,10 @@ const shiftRowRefs = (idx, from, by) => {
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
+  // The hold a count-in is counting down to moves too, else it would start whichever row slid into its place.
+  if (countFocus && countFocus.idx === idx && countFocus.i >= from) countFocus = { ...countFocus, i: countFocus.i + by }
+  const ci = useUI.getState().countIn
+  if (ci?.owner && ci.owner.idx === idx && ci.owner.i >= from) setUI({ countIn: { ...ci, owner: { ...ci.owner, i: ci.owner.i + by } } })
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
@@ -1194,6 +1199,7 @@ export function deleteActiveSet(idx, i, { editing = false } = {}) {
   if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
   const rest = ui.timer
   if (rest && rest.forIdx === idx && inSpan(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  if (ui.countIn?.owner.idx === idx && inSpan(ui.countIn.owner.i)) { ui.stopCountIn(); stopped = true }
   shiftRowRefs(idx, start + count, -count)
   const n = setNumberAt(e.sets, i)
   const warm = isWarmupRow(row)
@@ -2213,7 +2219,7 @@ function ActiveWorkout() {
       unlock(S.sound)
       const row = e.sets[i]
       const plan = (!row.done && row.planSec) || row.sec || 45
-      manualFocusRef.current = { idx, i, cb: onFocusProgress }
+      countFocus = { idx, i, cb: onFocusProgress }
       useUI.getState().startCountIn({ idx, i, id: e.id, plan, label: exerciseNameText(exOr(e.id)) }, { manual: true })
       return
     }
@@ -2276,16 +2282,14 @@ function ActiveWorkout() {
     return !!en && modeOf({ ...(en.target || {}), id: en.id }) === 'time'
   }
   const autoStartRef = useRef(null)
-  // The Focus view's progress callback of a hold started by hand, kept through its count-in. It
-  // names its set, so a count-in that was cancelled never lends it to another hold.
-  const manualFocusRef = useRef(null)
   autoStartRef.current = (owner, startedAt) => {
     const live = useStore.getState().S.active
     const en = live?.entries?.[owner.idx]
     // Only the set it counted in for, while it is still that one and still open.
     if (!en || en.id !== owner.id || !en.sets?.[owner.i] || en.sets[owner.i].done || useUI.getState().work) return
-    const kept = manualFocusRef.current
-    manualFocusRef.current = null
+    // It names its set, so a count-in that was cancelled never lends it to another hold.
+    const kept = countFocus
+    countFocus = null
     const focus = kept && kept.idx === owner.idx && kept.i === owner.i ? kept.cb : undefined
     startTimed(owner.idx, owner.i, focus, { startedAt, counted: true })
   }
@@ -2297,11 +2301,6 @@ function ActiveWorkout() {
     },
     focus: owner => { if (!owner.current) update(s => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
     startHold: (owner, startedAt) => autoStartRef.current?.(owner, startedAt),
-    countInSec: owner => {
-      const live = useStore.getState().S
-      const en = live.active?.entries?.[owner.idx]
-      return countInSecFor(live, en && en.id === owner.id ? en.target : null)
-    },
     forecast: owner => forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
     stop: () => update(s => { if (s.active) s.active.autoHoldsOff = true }),
   }), [])
