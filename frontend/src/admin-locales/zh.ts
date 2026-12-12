@@ -11,7 +11,7 @@ export default {
   'Invite codes': '邀请码', 'New code': '新建邀请码', 'Already used': '已使用', 'used': '已使用', 'Activity log': '活动日志',
   'All': '全部', 'Sign-ins': '登录', 'Admin': '管理员', 'Failed': '失败', 'failed': '失败', 'Nothing logged yet.': '还没有记录。', 'Show more': '显示更多',
   'Could not load': '无法加载', 'Users': '用户', 'Training now': '正在训练', 'Active 7 days': '7 天内活跃', 'Disabled': '已停用', 'No users yet.': '还没有用户。',
-  'Try again': '重试', 'AI Coach': 'AI 教练', 'ready': '就绪', 'not ready': '未就绪', 'Set up the Coach': '设置教练',
+  'Try again': '重试', 'AI Coach': 'AI 教练', 'ready': '就绪', 'nochange': '无需更改', 'not ready': '未就绪', 'Set up the Coach': '设置教练',
   'Provider': '提供商', 'Endpoint': '端点', 'Credential': '凭据', 'Model': '模型', 'Test': '测试', 'Advanced': '高级', 'Activity': '活动', 'Limits': '限制',
   'Recent jobs': '最近的任务', 'Last failure': '上次失败', 'Jobs today': '今日任务', 'Last success': '上次成功', 'Plan': '计划', 'Review': '复查', 'scheduled': '已排定', 'No jobs yet.': '还没有任务。',
   'Test the Coach': '测试教练', 'Passed': '通过', 'Asking the provider…': '正在询问提供商…', 'Runtime': '运行时', 'missing': '缺失', 'connected': '已连接', 'not needed': '不需要', 'optional, none saved': '可选，未保存', "can't be read": '无法读取', 'needed': '需要',
