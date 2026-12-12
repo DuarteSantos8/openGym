@@ -2,7 +2,7 @@
 // The app reads GPX, TCX and FIT with lib/track-files.js and lib/fit-health.js now; this copy
 // stays so lib/track-files.test.js and lib/fit-health.test.js can check the new readers give the
 // same id and numbers on the same files (D16). Nothing in the app imports it.
-import { fileProblem, fingerprint, sportOf } from './addon-activity.js'
+import { fileProblem, sportOf } from './addon-activity.js'
 
 const metric = value => {
   const n = Number(value)
