@@ -13,7 +13,7 @@ const API = 'https://preview-api.example'
 const MCP = 'https://preview-mcp.example'
 const HOST = 'https://ironvane-preview.example'
 
-function rig({ apiStatus = 200, assetStatus = 404, upstreamHeaders = {} } = {}) {
+function rig({ apiStatus = 200, assetStatus = 404, shellStatus = 200, upstreamHeaders = {} } = {}) {
   const calls = []
   const fetchImpl = async (url, init = {}) => {
     calls.push({ url: String(url), init })
@@ -29,7 +29,7 @@ function rig({ apiStatus = 200, assetStatus = 404, upstreamHeaders = {} } = {}) 
     ASSETS: {
       fetch: async req => {
         const p = new URL(req.url).pathname
-        if (p === '/index.html' || p === '/') return new Response('<html>spa</html>', { status: 200, headers: { 'content-type': 'text/html' } })
+        if (p === '/index.html') return new Response(shellStatus === 200 ? '<html>spa</html>' : 'shell unavailable', { status: shellStatus, headers: shellStatus === 200 ? { 'content-type': 'text/html' } : shellStatus === 307 ? { location: '/' } : {} })
         return new Response('not found', { status: assetStatus })
       },
     },
@@ -187,4 +187,40 @@ test('_headers HSTS stays in sync with the router (asset hits bypass the Worker)
   const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8')
   assert.ok(headers.includes(`Strict-Transport-Security: ${HSTS}`), '_headers HSTS must equal router HSTS')
   assert.doesNotMatch(headers, /Strict-Transport-Security:[^\n]*preload/)
+})
+
+
+test('root, explicit index and deep links serve the real SPA shell', async () => {
+  const { env, fetchImpl } = rig()
+  for (const path of ['/', '/index.html', '/plan']) {
+    const res = await handle(new Request(`${HOST}${path}`), env, fetchImpl)
+    assert.equal(res.status, 200, path)
+    assert.match(await res.text(), /<html>spa<\/html>/)
+  }
+})
+
+test('a missing or redirecting SPA shell is never reported as a successful fallback', async () => {
+  for (const shellStatus of [307, 404, 500]) {
+    const { env, fetchImpl } = rig({ shellStatus })
+    for (const path of ['/', '/plan']) {
+      const res = await handle(new Request(`${HOST}${path}`), env, fetchImpl)
+      assert.equal(res.status, 503, path)
+      assert.equal(res.headers.get('cache-control'), 'no-store')
+    }
+  }
+})
+
+test('static asset configuration preserves explicit HTML requests', () => {
+  const config = readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8')
+  assert.match(config, /^html_handling = "none"$/m)
+  assert.match(config, /^not_found_handling = "none"$/m)
+})
+
+test('mutable photo and demo indexes must revalidate', () => {
+  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8')
+  for (const prefix of ['exercise-photos', 'exercise-demos']) {
+    assert.ok(headers.includes(`/${prefix}/index.json\n  Cache-Control: no-cache, must-revalidate`))
+    assert.ok(headers.includes(`/${prefix}/files/*\n  Cache-Control: public, max-age=2592000, immutable`))
+    assert.ok(!headers.includes(`/${prefix}/*\n`))
+  }
 })
