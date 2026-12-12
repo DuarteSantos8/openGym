@@ -64,18 +64,15 @@ describe('the tab bar across a store write', () => {
 })
 
 // A stuck sync shows as a dot on Home, the tab Settings opens from, and the tab's name says it.
-// The old "Show connection status" setting no longer matters.
 describe('the connection dot on Home', () => {
   const home = () => tabs()[0]
-  it('is there for any sync problem, with the old banner setting on or off', () => {
+  it('is there for any sync problem', () => {
     const original = useStore.getState().sync
     try {
       useStore.setState({ sync: { status: 'error', lastError: { status: 502 }, pending: true } })
       act(() => { root.render(<TabBar onStart={() => {}} />) })
       expect(home().querySelector('.tab-dot')).not.toBeNull()
       expect(home().getAttribute('aria-label')).toBe('Home, Connection problem')
-      act(() => { useStore.getState().update(s => { s.connStatus = false }, false) })
-      expect(home().querySelector('.tab-dot')).not.toBeNull()
       act(() => { useStore.setState({ sync: { status: 'ok', lastError: null, pending: false } }) })
       expect(home().querySelector('.tab-dot')).toBeNull()
       expect(home().getAttribute('aria-label')).toBeNull()

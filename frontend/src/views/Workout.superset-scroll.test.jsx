@@ -128,11 +128,11 @@ describe('the superset card after a rating', () => {
   // Where every row stands on a 659 px screen (linkedom lays nothing out): 400 is in view, 889 is
   // below the fold.
   const rowsAt = top => { dom.innerHeight = 659; dom.Element.prototype.getBoundingClientRect = () => ({ top, bottom: top + 44, left: 0, right: 390, width: 390, height: 44 }) }
-  // The height the bars at the top (--sat, --conn) measure at. linkedom lays nothing out, so the
+  // The height the bars at the top (--sat) measure at. linkedom lays nothing out, so the
   // element Workout.jsx sizes by them reports what the test says.
   const topBars = px => {
     Object.defineProperty(dom.HTMLElement.prototype, 'offsetHeight', {
-      configurable: true, get() { return this.style?.height === 'calc(var(--sat) + var(--conn))' ? px : 0 },
+      configurable: true, get() { return this.style?.height === 'var(--sat)' ? px : 0 },
     })
   }
 
@@ -343,7 +343,7 @@ describe('the superset card after a rating', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(scroll.mock.contexts[0]).toBe(partnerFirstRow())
     // The element it measured with is gone again.
-    expect([...document.body.children].some(el => el.style?.height === 'calc(var(--sat) + var(--conn))')).toBe(false)
+    expect([...document.body.children].some(el => el.style?.height === 'var(--sat)')).toBe(false)
   })
   it('the same row is on screen where nothing covers the top', async () => {
     await mount(superset(), 1, {}, () => { rowsAt(30); topBars(0) })

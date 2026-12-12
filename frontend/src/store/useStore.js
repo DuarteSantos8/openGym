@@ -244,20 +244,12 @@ export const DEF = {
   // started from nothing begins with it off (freshState below, v1.3.11): most people weigh in at
   // home in the morning, not at the gym, and the step cost a tap every workout.
   weighIn: true,
-  // The connection banner at the top (components/SyncBanner.jsx, #369/#330). Off hides it; a
-  // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
-  // key reads as on (`!== false`).
-  connStatus: true,
   // Whether "Share as image" puts this session's muscle map on the card (components/
   // ShareWorkout.jsx, #453). On by default; absent reads as on (`!== false`).
   shareMap: true,
   // The other parts of the share card switched off (lib/share-card.js SHARE_ELEMENTS: 'title',
   // 'hr', 'logo'...). Empty shows them all; absent reads as empty.
   shareHide: [],
-  // The quiet line a device with no server shows ("On this phone only…", "Guest mode…", #454).
-  // That is a choice, not a fault, so its × hides it for good; a real problem still shows the bar.
-  // Defaults on; an older profile without the key reads as on (`!== false`).
-  connLocal: true,
   // Where a planned session's reps come from (Settings → During a workout, lib/session-start.js):
   // 'plan' opens at the routine's own sets × reps and lets history and progression decide the
   // weight; 'last' carries the reps over from the last session, the way it always worked before,
@@ -522,7 +514,7 @@ export const useStore = create((set, get) => {
   const owesOwn = () => metaOf().owed || pushPending || pushTm !== null || !!pushing || localChanged()
   const owes = () => owesOwn() || (adoptHold && hasData(get().S))
 
-  /* The connection as the screens show it (components/SyncBanner.jsx, Settings). The flags are set
+  /* The connection as the screens show it (components/SyncIcon.jsx, Settings). The flags are set
      where each outcome is known; `status` is derived from them here, once, so no screen has to
      rank them:
        'local'   no server: a phone in local mode, a guest, nobody signed in

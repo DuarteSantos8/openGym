@@ -110,10 +110,10 @@ Keychain), never in synced data or backups.
 
 Settings → Account → **Server & sync** shows the server, the account, how things stand, when the phone
 last held exactly what the server holds, how many changes are still waiting, and a **Sync
-now** button that says how it went. Whenever the app is *not* connected, a line under the
-status bar says so on every screen, and stays until the condition is gone:
+now** button that says how it went. Whenever the app is *not* connected, the round sync icon in
+the tab headers changes shape and colour. Tap it for the sentence below and the action:
 
-| The line says | What it means | What to do |
+| The sheet says | What it means | What to do |
 |---|---|---|
 | *Offline. Your changes are saved on this device…* | No answer at all: no network, the server is down, or it did not answer within 20 s (60 s for an upload). | Nothing, it syncs by itself once the server is reachable. **Try again** checks at once. |
 | *Your server answered with an error (HTTP 502)…* | The server (or the proxy in front of it) answered with an error. The code is the one the server sent. | Check the server and its proxy logs; **Try again** once it is back. A 413 means the proxy's upload limit is too small (`client_max_body_size`). |
@@ -122,11 +122,9 @@ status bar says so on every screen, and stays until the condition is gone:
 | *This phone is no longer paired with your server…* | A phone that an earlier version of the app unpaired by itself after its token was refused. The address is gone. | **Pair again**, typing the address. |
 | *On this phone only, not connected to a server* | Local mode, chosen at first launch or after Disconnect. Said quietly. | Nothing, or **Connect** to pair with a server. |
 
-Don't want the line? Settings → Look & Home → **Show connection status** turns it off (it is on
-by default, and the setting travels with your profile). A phone kept local on purpose then shows
-nothing at all. On a phone with a server, a problem (offline, an error, a refused phone, or
-changes still waiting after a few seconds) puts a small orange dot on the **Home** tab and on
-the Settings gear instead; Settings → Account → Server & sync says what it is.
+The icon sits in the headers of Home, Plan, Start, Stats and Exercises. On every other screen, a
+problem (offline, an error, a refused phone, or changes still waiting after a few seconds) puts a
+small orange dot on the **Home** tab instead; Settings → Account → Server & sync says what it is.
 
 In every one of these states the phone keeps its data and every change you make. Pairing
 again with the **same account** merges what the phone kept with what the server has (new

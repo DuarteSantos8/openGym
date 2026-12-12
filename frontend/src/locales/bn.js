@@ -2172,8 +2172,6 @@ export default {
   '{0} exercise no longer exists and was left out.': '{0}টি ব্যায়াম আর নেই, তাই বাদ দেওয়া হয়েছে।',
   '{0} exercises no longer exist and were left out.': '{0}টি ব্যায়াম আর নেই, তাই বাদ দেওয়া হয়েছে।',
   // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'সংযোগের অবস্থা দেখান',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'বন্ধ: উপরের বারটি লুকানো থাকে। সিঙ্ক আটকে গেলে হোমে একটি বিন্দু তবুও সতর্ক করে।',
   'Connection problem': 'সংযোগে সমস্যা',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'ব্যাকআপ ফোল্ডার',

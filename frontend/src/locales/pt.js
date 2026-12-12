@@ -2130,8 +2130,6 @@ export default {
   '{0} exercise no longer exists and was left out.': '{0} exercício já não existe e ficou de fora.',
   '{0} exercises no longer exist and were left out.': '{0} exercícios já não existem e ficaram de fora.',
   // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'Mostrar o estado da ligação',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Desligado: a barra no topo fica oculta. Um ponto no Início continua a avisar quando a sincronização fica parada.',
   'Connection problem': 'Problema de ligação',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Pasta das cópias de segurança',

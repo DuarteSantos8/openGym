@@ -55,8 +55,8 @@ describe('Language on the first screen', () => {
   it('offers the same list as Settings', () => {
     expect(languageOptions().map(o => o.value)).toContain('pt-BR')
   })
-  it('stays fixed in the corner below any connection banner instead of losing to .btn.sm position:relative', () => {
+  it('stays fixed in the corner instead of losing to .btn.sm position:relative', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(css).toMatch(/\.btn\.sm\.lang-chip\{[^}]*position:fixed[^}]*top:calc\(var\(--sat\) \+ var\(--conn\) \+ 10px\)/)
+    expect(css).toMatch(/\.btn\.sm\.lang-chip\{[^}]*position:fixed[^}]*top:calc\(var\(--sat\) \+ 10px\)/)
   })
 })

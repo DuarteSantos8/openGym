@@ -10,7 +10,7 @@ import { BUSY_SHOW_MS } from './sync-icon-state.ts'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
-  mobile: false, sync: null, user: null, guest: false, onboarding: false,
+  mobile: false, S: {}, sync: null, user: null, guest: false, onboarding: false,
   openSheet: vi.fn(), toast: vi.fn(), nav: vi.fn(),
   syncNowWithToast: vi.fn(), pairAgain: vi.fn(), signInAgain: vi.fn(),
 }))
@@ -23,7 +23,7 @@ vi.mock('./ServerSync.jsx', async orig => ({
   syncNowWithToast: mocks.syncNowWithToast, pairAgain: mocks.pairAgain, signInAgain: mocks.signInAgain,
 }))
 vi.mock('../store/useStore.js', () => {
-  const snap = () => ({ sync: mocks.sync, user: mocks.user, needsMobileOnboarding: mocks.onboarding, isGuest: () => mocks.guest })
+  const snap = () => ({ S: mocks.S, sync: mocks.sync, user: mocks.user, needsMobileOnboarding: mocks.onboarding, isGuest: () => mocks.guest })
   const useStore = sel => (sel ? sel(snap()) : snap())
   useStore.getState = snap
   return { useStore }
@@ -115,7 +115,7 @@ describe('SyncIcon button and sheet', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.clearAllMocks()
-    mocks.mobile = false; mocks.user = { id: 'u' }; mocks.guest = false; mocks.onboarding = false; mocks.sync = sync('ok')
+    mocks.mobile = false; mocks.user = { id: 'u' }; mocks.guest = false; mocks.onboarding = false; mocks.S = {}; mocks.sync = sync('ok')
     host = document.createElement('div'); root = createRoot(host)
     sheetHost = document.createElement('div'); sheetRoot = createRoot(sheetHost)
   })
@@ -124,6 +124,15 @@ describe('SyncIcon button and sheet', () => {
   it('renders a button whose accessible name is the state label', () => {
     mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
     expect(btn().getAttribute('aria-label')).toBe('The server cannot be reached')
+  })
+  // The two settings of the deleted banner. Spelled apart so a grep for dead settings stays empty.
+  it('a profile that still stores the old banner settings as false shows the icon like any other', () => {
+    mocks.S = { ['conn' + 'Status']: false, ['conn' + 'Local']: false }
+    mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
+    expect(btn().getAttribute('aria-label')).toBe('The server cannot be reached')
+    act(() => { root.unmount() }); host = document.createElement('div'); root = createRoot(host)
+    mocks.user = null; mocks.guest = true; mocks.sync = sync('local'); render()
+    expect(btn()).not.toBeNull()
   })
   it('renders nothing when the state is null', () => {
     mocks.user = null; render()

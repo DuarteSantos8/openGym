@@ -1,5 +1,5 @@
-// The connection to the server, as the screens show it and act on it: the persistent indicator
-// (SyncBanner.jsx), the "Server & sync" block in Settings, and the question a sign-out or a
+// The connection to the server, as the screens show it and act on it: the sync icon in the tab headers
+// (SyncIcon.jsx), the "Server & sync" block in Settings, and the question a sign-out or a
 // disconnect asks when the server has not got everything yet. The store decides the state
 // (useStore.js, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState } from 'react'

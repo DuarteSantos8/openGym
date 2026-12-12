@@ -2155,8 +2155,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "אין על מה לחזור. התרגילים שלו כבר לא קיימים.",
   "{0} exercise no longer exists and was left out.": "{0} תרגיל כבר לא קיים והושמט.",
   "{0} exercises no longer exist and were left out.": "{0} תרגילים כבר לא קיימים והושמטו.",
-  "Show connection status": "הצגת מצב החיבור",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "כבוי: הפס בראש המסך מוסתר. נקודה במסך הבית עדיין מתריעה כשהסנכרון תקוע.",
   "Connection problem": "בעיית חיבור",
   "Backup folder": "תיקיית גיבוי",
   "Chosen folder": "התיקייה שנבחרה",

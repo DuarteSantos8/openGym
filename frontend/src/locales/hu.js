@@ -2133,8 +2133,6 @@ export default {
   '{0} exercise no longer exists and was left out.': '{0} gyakorlat már nem létezik, kimaradt.',
   '{0} exercises no longer exist and were left out.': '{0} gyakorlat már nem létezik, kimaradtak.',
   // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'Kapcsolat állapotának mutatása',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Kikapcsolva: a felső sáv rejtve marad. Ha a szinkronizálás elakad, egy pont a Kezdőlapon továbbra is jelez.',
   'Connection problem': 'Kapcsolati probléma',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Mentési mappa',

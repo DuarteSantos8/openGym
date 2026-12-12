@@ -2162,8 +2162,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "Intet at gentage. Dens øvelser findes ikke længere.",
   "{0} exercise no longer exists and was left out.": "{0} øvelse findes ikke længere og blev udeladt.",
   "{0} exercises no longer exist and were left out.": "{0} øvelser findes ikke længere og blev udeladt.",
-  "Show connection status": "Vis forbindelsesstatus",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "Fra: bjælken øverst skjules. En prik på Hjem advarer stadig, når synkroniseringen sidder fast.",
   "Connection problem": "Forbindelsesproblem",
   "Backup folder": "Backupmappe",
   "Chosen folder": "Valgt mappe",

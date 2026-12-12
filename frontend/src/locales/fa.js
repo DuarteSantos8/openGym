@@ -2132,8 +2132,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "چیزی برای تکرار نیست. تمریناتش دیگر وجود ندارد.",
   "{0} exercise no longer exists and was left out.": "{0} تمرین دیگر وجود ندارد و کنار گذاشته شد.",
   "{0} exercises no longer exist and were left out.": "{0} تمرین دیگر وجود ندارد و کنار گذاشته شد.",
-  "Show connection status": "نمایش وضعیت اتصال",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "خاموش: نوار در بالا پنهان است. هنگامی که همگام‌سازی متوقف می‌شود، یک نقطه در صفحه اصلی همچنان هشدار می‌دهد.",
   "Connection problem": "مشکل اتصال",
   "Backup folder": "پوشه پشتیبان",
   "Chosen folder": "پوشه انتخاب شده",

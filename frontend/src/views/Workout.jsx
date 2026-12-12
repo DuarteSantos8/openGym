@@ -1301,13 +1301,12 @@ const rowOnScreen = el => {
   return r.bottom <= bottom && r.top >= coveredTop()
 }
 // How much of the top of the screen the fixed bars cover. The installed app draws the page under
-// the translucent status bar (viewport-fit=cover), and the connection bar (SyncBanner) sits below
-// it while there is no server to reach. index.css keeps the two as --sat and --conn, but --sat is
+// the translucent status bar (viewport-fit=cover). index.css keeps its height as --sat, but --sat is
 // a max() of env() and --native-sat, and a custom property's computed value is the expression as
 // text ("max(0px,47px)"), not a length. So it is measured off an element that is that tall.
 const coveredTop = () => {
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:calc(var(--sat) + var(--conn));visibility:hidden;pointer-events:none'
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:var(--sat);visibility:hidden;pointer-events:none'
   document.body.appendChild(probe)
   const inset = probe.offsetHeight || 0
   probe.remove()

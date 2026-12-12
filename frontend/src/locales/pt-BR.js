@@ -2071,8 +2071,6 @@ export const PT_BR_OVERRIDES = {
   '{0} exercise no longer exists and was left out.': '{0} exercício não existe mais e ficou de fora.',
   '{0} exercises no longer exist and were left out.': '{0} exercícios não existem mais e ficaram de fora.',
   // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'Mostrar o status da conexão',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Desligado: a barra no topo fica oculta. Um ponto no Início continua avisando quando a sincronização fica parada.',
   'Connection problem': 'Problema de conexão',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Pasta de backup',
