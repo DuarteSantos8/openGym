@@ -76,7 +76,11 @@ describe('Watch or health app sheet', () => {
     await act(async () => buttonNamed('Import').click())
     const acts = Object.values(mocks.S.activities)
     expect(acts).toHaveLength(1)
-    expect(acts[0]).toMatchObject({ d: '2026-11-10' })
+    // The GPX timestamp is UTC, but the workout is grouped by the device's local day.
+    const started = new Date('2026-11-10T10:00:00Z')
+    const localDay = [started.getFullYear(), started.getMonth() + 1, started.getDate()]
+      .map(value => String(value).padStart(2, '0')).join('-')
+    expect(acts[0]).toMatchObject({ d: localDay })
     expect(mocks.toast).toHaveBeenCalledWith('Imported 1 new entry.')
     expect(close).toHaveBeenCalled()
   })

@@ -14,14 +14,9 @@
 #       the only command in this file that touches production, and it
 #       says so in the command itself.
 #
-#   wrangler deploy            (top level, no --env)
-#   wrangler deploy -c wrangler.toml --env preview
-#       Both deploy the placeholder "ironvane-staging" Worker on
-#       workers.dev only: no custom domain, placeholder origins, so
-#       proxied paths answer 503 (src/router.js refuses placeholder
-#       origins). Neither can reach production data or the production
-#       hostname. Before 2026-12-11 "--env preview" WAS production;
-#       that trap is what this layout removes.
+# A bare deploy targets the fail-closed staging shell.
+# wrangler deploy -c wrangler.toml --env preview deploys live staging to
+# workers.dev with the Railway services in the dedicated staging project.
 #
 # Local dev (loopback API/MCP, synthetic data):
 #   npx wrangler dev -c wrangler.toml --env preview --port 8787 \
@@ -109,20 +104,18 @@ PREVIEW_MCP_ORIGIN = "https://ironvane-mcp.onrender.com"
 PUBLIC_ORIGIN = "https://ironvane.sorensadr.com"
 
 # ---------------------------------------------------------------------------
-# PREVIEW / STAGING — placeholder, fail-safe, workers.dev only.
-# Kept under the old "--env preview" spelling so muscle memory and old
-# docs land on staging instead of production. No routes, no custom
-# domain, placeholder origins -> proxied paths 503 until a real
-# non-production backend exists (README.md "Staging API options").
+# LIVE STAGING — workers.dev only.
+# Railway labels the isolated project's initial environment "production".
+# These origins belong to project 54b731ec-d1fc-45e4-bf53-27d17b5d8def.
 # ---------------------------------------------------------------------------
 [env.preview]
 name = "ironvane-staging"
 workers_dev = true
 
 [env.preview.vars]
-PREVIEW_API_ORIGIN = "https://REPLACE-WITH-STAGING-API-ORIGIN.invalid"
-PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-STAGING-MCP-ORIGIN.invalid"
-PUBLIC_ORIGIN = "https://REPLACE-WITH-STAGING-HOST.invalid"
+PREVIEW_API_ORIGIN = "https://ironvane-api-production-c1ec7ab3.up.railway.app"
+PREVIEW_MCP_ORIGIN = "https://ironvane-mcp-production-ca6d73e3.up.railway.app"
+PUBLIC_ORIGIN = "https://ironvane-staging.sorensadr.workers.dev"
 
 # Secrets (set with `wrangler secret put --env <env> <NAME>`; never
 # commit a value here):
