@@ -2213,7 +2213,7 @@ function ActiveWorkout() {
       unlock(S.sound)
       const row = e.sets[i]
       const plan = (!row.done && row.planSec) || row.sec || 45
-      manualFocusRef.current = onFocusProgress
+      manualFocusRef.current = { idx, i, cb: onFocusProgress }
       useUI.getState().startCountIn({ idx, i, id: e.id, plan, label: exerciseNameText(exOr(e.id)) }, { manual: true })
       return
     }
@@ -2276,15 +2276,17 @@ function ActiveWorkout() {
     return !!en && modeOf({ ...(en.target || {}), id: en.id }) === 'time'
   }
   const autoStartRef = useRef(null)
-  // The Focus view's progress callback of a hold started by hand, kept through its count-in.
-  const manualFocusRef = useRef(undefined)
+  // The Focus view's progress callback of a hold started by hand, kept through its count-in. It
+  // names its set, so a count-in that was cancelled never lends it to another hold.
+  const manualFocusRef = useRef(null)
   autoStartRef.current = (owner, startedAt) => {
     const live = useStore.getState().S.active
     const en = live?.entries?.[owner.idx]
     // Only the set it counted in for, while it is still that one and still open.
     if (!en || en.id !== owner.id || !en.sets?.[owner.i] || en.sets[owner.i].done || useUI.getState().work) return
-    const focus = manualFocusRef.current
-    manualFocusRef.current = undefined
+    const kept = manualFocusRef.current
+    manualFocusRef.current = null
+    const focus = kept && kept.idx === owner.idx && kept.i === owner.i ? kept.cb : undefined
     startTimed(owner.idx, owner.i, focus, { startedAt, counted: true })
   }
   useEffect(() => useUI.getState().bindAuto?.({
