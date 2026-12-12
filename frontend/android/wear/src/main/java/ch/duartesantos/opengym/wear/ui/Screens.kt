@@ -695,6 +695,9 @@ fun SetPanel(onScreen: Boolean) {
         // at the normal text size (measured 196/176 with 28 sp numbers, less the boxes' shrink, plus 12 sp tags);
         // ~56 dp of that is text, which grows with the watch's font size (capped at 1.12×): the numbers fit their box instead.
         var spare = maxHeight.value - (if (round) 192 else 172) - (LocalDensity.current.fontScale - 1f) * 56
+        // Round: the first line starts below the clock's arc (clockTop), 26 dp on a 1.4" watch at the normal size.
+        val top = if (round) clockTop() else 26.dp
+        spare -= top.value - 26f
         // A per-side set being fixed: its L/R switch (26 dp and the gap) always shows.
         val sides = fixing && row.sides != null
         if (sides) spare -= 28
@@ -719,7 +722,7 @@ fun SetPanel(onScreen: Boolean) {
         // Still short (a fix with its effort on a small watch): the boxes' names go; "kg" and the spoken label stay.
         val boxLabels = spare >= -8
         Column(
-            Modifier.fillMaxSize().padding(start = if (round) 22.dp else 8.dp, end = if (round) 22.dp else 8.dp, top = 26.dp, bottom = if (round) 24.dp else 6.dp),
+            Modifier.fillMaxSize().padding(start = if (round) 22.dp else 8.dp, end = if (round) 22.dp else 8.dp, top = top, bottom = if (round) 24.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
@@ -766,7 +769,7 @@ fun SetPanel(onScreen: Boolean) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().insideCircle(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ArrowButton(left = true, enabled = WearStore.canStep(-1)) { WearStore.step(-1) }
                 when {
                     fixing -> PrimaryButton(stringResource(R.string.save), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, enabled = fix?.changed == true) { WearStore.saveFix() }
@@ -867,8 +870,8 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
     // The last set of the workout can still be rated here before Finish (#1637).
     val rate = atEnd && WearStore.canRateLast()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = if (LocalRound.current) clockTop() else 24.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (!atEnd && e != null) Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
         Box(Modifier.size(40.dp).clip(CircleShape).background(if (left && !atEnd) Og.Surface2 else a.accent), contentAlignment = Alignment.Center) {
             Glyph(if (left && !atEnd) G.NEXT else G.CHECK, if (left && !atEnd) Og.Label2 else a.on, 20.dp)
@@ -884,8 +887,8 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
         }
         if (atEnd) {
             // The thumb that logged the last set is still down: Finish waits for it, as the rest's buttons do.
-            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { if (WearStore.touchAllowed()) WearStore.page.value = Page.OVERVIEW }
-        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth().insideCircle(24.dp), icon = G.FLAG) { if (WearStore.touchAllowed()) WearStore.page.value = Page.OVERVIEW }
+        } else Row(Modifier.fillMaxWidth().insideCircle(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ArrowButton(true, WearStore.canStep(-1)) { WearStore.step(-1) }
             RowButton(stringResource(R.string.overview), Modifier.weight(1f), lines = 1) { WearStore.page.value = Page.OVERVIEW }
             ArrowButton(false, WearStore.canStep(1)) { WearStore.step(1) }
@@ -908,7 +911,7 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
     BoxWithConstraints(Modifier.fillMaxSize().background(Og.Bg)) {
         // On a round watch the number row starts under the clock's arc (26 dp, as on the set page). The number row (30 dp)
         // and five 2 dp gaps take 40 dp; the save bar is 34 dp tall, down to 28 so the four rows of keys keep 22 dp each.
-        val top = if (round) 26f else 4f
+        val top = if (round) clockTop().value else 4f
         val bottom = if (round) 10f else 4f
         val barH = (maxHeight.value - top - bottom - 40 - 4 * 22).coerceIn(28f, 34f)
         val keyH = ((maxHeight.value - top - bottom - 40 - barH) / 4).coerceAtLeast(22f).dp
@@ -990,7 +993,7 @@ fun RestView(rest: Rest) {
         val rate = WearStore.canRateLast() && (both || (rated == null && !dim))
         val next = s.settings.show?.showNext != false && (both || !rate)
         // Round: the clock's arc reaches lower at its ends, where ‹ sits: 6 dp more under it.
-        Column(Modifier.fillMaxSize().padding(start = if (round) 20.dp else 6.dp, end = if (round) 20.dp else 6.dp, top = if (round) 28.dp else 22.dp, bottom = if (round) 26.dp else 6.dp),
+        Column(Modifier.fillMaxSize().padding(start = if (round) 20.dp else 6.dp, end = if (round) 20.dp else 6.dp, top = if (round) clockTop() + 2.dp else 22.dp, bottom = if (round) 26.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             // The time left, the screen's one number (#1100): in the accent, as big as the room the rest leaves.
             // Never shorter than ‹, and on a round screen ‹ steps in from the curve (seen on a 40 mm watch: it
@@ -1020,14 +1023,14 @@ fun RestView(rest: Rest) {
                 else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
             }
             // −15, Skip, +15 mid-screen, where a round screen is widest. Always On hides them but keeps their place.
-            Row(Modifier.fillMaxWidth().alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().insideCircle(20.dp).alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 EdgeButton("−15 s", text = "−15", size = 40.dp, enabled = !dim) { WearStore.minusRest() }
                 RowButton(stringResource(R.string.skip), Modifier.weight(1f).height(40.dp), icon = G.NEXT, iconWhenTight = true, enabled = !dim) { WearStore.skipRest() }
                 EdgeButton("+15 s", text = "+15", size = 40.dp, enabled = !dim) { WearStore.addRest(15) }
             }
             // A fixed place for the effort, so rating it moves nothing below.
             // Round: the chips sit low, where the circle narrows; at a large font their outer corners met the edge (45 mm emulator).
-            if (rate) Box(Modifier.fillMaxWidth().padding(horizontal = if (round) 10.dp else 0.dp).height(if (roomy) 46.dp else 30.dp).alpha(if (dim) 0f else 1f), contentAlignment = Alignment.Center) {
+            if (rate) Box(Modifier.fillMaxWidth().padding(horizontal = if (round) 10.dp else 0.dp).height(if (roomy) 46.dp else 30.dp).insideCircle(14.dp).alpha(if (dim) 0f else 1f), contentAlignment = Alignment.Center) {
                 if (!dim) EffortChips(roomy)
             }
             if (next) UpNext(roomy)
@@ -1163,7 +1166,7 @@ fun HoldView(start: Long, end: Long) {
     val e = WearStore.entry()
     val side = WearStore.setIndex()?.let { e?.sets?.getOrNull(it)?.sideUp }
     val round = LocalRound.current
-    Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = 28.dp, bottom = if (round) 26.dp else 6.dp),
+    Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = if (round) clockTop() + 2.dp else 28.dp, bottom = if (round) 26.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(e?.name ?: "", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1172,12 +1175,17 @@ fun HoldView(start: Long, end: Long) {
             if (side == "R") Tag(stringResource(R.string.right), Og.Teal)
         }
         Spacer(Modifier.weight(1f))
-        Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = 46.sp, maxLines = 1,
+        // 46 sp, smaller when the room under the clock is short (a small watch at a large font: Stop was
+        // squeezed into the page dots, review 2026-12-11). What else is in the column: the name, "Hold",
+        // the bar, Stop and the paddings, about 150 dp at the normal size, the text in it growing with the font.
+        val fs = LocalDensity.current.fontScale
+        val room = LocalConfiguration.current.screenHeightDp - (if (round) clockTop().value + 28f else 34f) - 48f - 36f * fs - 16f
+        Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
         Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
-        if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp), icon = G.STOP) { WearStore.endHold(early = true) }
+        if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))
     }
 }
@@ -1316,9 +1324,9 @@ private fun Confirm(question: String, yes: String, danger: Boolean, onYes: () ->
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         Text(question, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        if (danger) RowButton(yes, Modifier.fillMaxWidth(), tint = Og.Red, onClick = onYes)
-        else PrimaryButton(yes, Modifier.fillMaxWidth(), onClick = onYes)
-        RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onNo)
+        if (danger) RowButton(yes, Modifier.fillMaxWidth().insideCircle(), tint = Og.Red, onClick = onYes)
+        else PrimaryButton(yes, Modifier.fillMaxWidth().insideCircle(24.dp), onClick = onYes)
+        RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth().insideCircle(), onClick = onNo)
     }
 }
 
@@ -1376,6 +1384,7 @@ private fun PulsePage() {
         val hero = ((maxHeight.value - 30f - (if (round) 26f else 12f)) * 0.3f).coerceIn(40f, 68f)  // below the 30 dp top padding, above the page dots, which a round screen's curve makes 26 dp
         val range = Metrics.range(samples)
         val avail = maxWidth.value - (if (round) maxWidth.value * TopLine.ROUND_INSET else 10f) - 16f  // the column's inner width
+        val pageW = maxWidth.value; val pageH = maxHeight.value
         Column(Modifier.fillMaxSize().padding(start = if (round) (maxWidth.value * TopLine.ROUND_INSET).dp else 10.dp, end = 16.dp, top = 30.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricRow(Metrics.average(samples)?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
@@ -1392,8 +1401,12 @@ private fun PulsePage() {
                     MetricRow(hi, maxL, null, sz, Og.Text); MetricRow(lo, minL, null, sz, Og.Text)
                 } else { MetricRow(hi, maxL, null, full, Og.Text); MetricRow(lo, minL, null, full, Og.Text) }
             }
+            // Round: the line ends above the closing curve, its right end inside the circle at that height
+            // (it ran into the bezel at both bottom corners, Google Play's "Watch shapes" review 2026-12-11).
+            val foot = if (round) pageH * 0.2f else 14f
+            val endIn = if (round) (RoundEdge.inset(pageW, pageH, pageH - foot) + 4f - 16f).coerceAtLeast(0f) else 0f
             Sparkline(Metrics.downsample(samples, 60), Og.Red.copy(alpha = if (dim) 0.75f else 1f), dot = !dim,
-                Modifier.fillMaxWidth().weight(1f).padding(bottom = 14.dp))
+                Modifier.fillMaxWidth().weight(1f).padding(end = endIn.dp, bottom = foot.dp))
         }
     } }
 }
@@ -1585,7 +1598,11 @@ fun MetricsPage() {
         val showHr = s.settings.show?.showHr != false
         val rows = (if (showHr) 1 else 0) + (if (showKcal) 1 else 0) + (if (sum.volume > 0) 1 else 0) + 1
         // The time is the hero (1.7 rows); the rows share what is left of the height, like the Apple Watch's page.
-        val unit = (maxHeight.value - 30f - (if (round) 26f else 12f)) / (2.04f + 0.95f * rows)
+        // Each line is RoundEdge.LINE of its size tall (measured on the 454 px emulator: 1.28 with the font's
+        // padding; at 0.95 a row the four rows ran 20 dp past the room, "SETS" was cut at the bottom edge,
+        // Google Play's "Watch shapes" review 2026-12-11). Round: the last row ends where the circle still
+        // leaves it room (15 % of the height above the bottom), not on the closing curve.
+        val unit = (maxHeight.value - 30f - (if (round) maxHeight.value * 0.15f else 12f)) / (RoundEdge.LINE * (1.7f + rows))
         val time = clock(((at - start) / 1000).coerceAtLeast(0))
         val fs = LocalDensity.current.fontScale
         // dp sizes, so the font scale is taken back out; the time also has to fit the width.
@@ -1640,8 +1657,13 @@ private fun MetricRow(value: String, unit: String?, glyph: G?, size: Float, colo
         // Measured: a row wider than its column (a long time, a long label) shrinks instead of wrapping.
         // Spare room: the measure came out short of what is drawn, more so with a larger font
         // (454 px emulator: "SETS" cut at its S at 1.0, again at the largest font size).
-        val need = rememberRowMeter().width(value, unit, glyph != null, size) * 1.12f * fs.coerceAtLeast(1f)
-        val s = if (need > maxWidth.value) size * maxWidth.value / need else size
+        // The label keeps 12 sp, so one shrink of the number can still leave the row too wide: shrunk again until it fits.
+        val meter = rememberRowMeter()
+        var s = size
+        repeat(4) {
+            val need = meter.width(value, unit, glyph != null, s) * 1.12f * fs.coerceAtLeast(1f)
+            if (need > maxWidth.value) s *= maxWidth.value / need
+        }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
             Text(value, style = Og.Number, fontSize = (s / fs).sp, color = color.copy(alpha = if (dim) 0.75f else 1f), maxLines = 1, softWrap = false)
             Spacer(Modifier.width(4.dp))
@@ -1733,6 +1755,9 @@ fun IdlePrompt() {
     val endsAt by WearStore.idleEndsAt.collectAsState()
     val clock = endsAt?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
     val list = rememberTransformingLazyColumnState()
+    // "Still training?" turning into "Looks like you left the gym" while it is up: the list kept its
+    // second row in place and pushed the longer title up under the clock. Back to the top instead.
+    LaunchedEffect(left) { list.scrollToItem(0) }
     OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 34.dp, bottom = 36.dp),
