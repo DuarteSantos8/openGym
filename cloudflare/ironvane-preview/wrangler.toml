@@ -57,14 +57,9 @@ PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-STAGING-MCP-ORIGIN.invalid"
 PUBLIC_ORIGIN = "https://REPLACE-WITH-STAGING-HOST.invalid"
 
 [assets]
-# The Vite build output, staged exactly as the old Vercel build staged it:
-#   cd frontend && npm ci && npm run build \
-#     && node ../scripts/catalogue/check-media.mjs \
-#     && node ../scripts/catalogue/stage-media.mjs dist --web \
-#     && node ../scripts/catalogue/stage-photos.mjs dist
-# Measured 2026-12-09 (production web commit b9e2f4aaf): 13,854 files,
-# 279 MB total, largest file 14.0 MiB — inside the Free-plan limits
-# (20,000 files, 25 MiB/file).
+# Clean Cloud-edition Vite output, plus separately licensed pictures and
+# demos only (see README.md and their NOTICE.md). Do not stage restricted
+# catalogue/media assets. Check final artifact size before deploying.
 # [assets] is inherited by every env below, production included — the
 # same inheritance the production deploy already relied on when it was
 # spelled "--env preview".
@@ -74,6 +69,9 @@ binding = "ASSETS"
 # index.html; missing files with extensions -> honest 404), so asset
 # misses must reach the Worker instead of a platform SPA rewrite.
 not_found_handling = "none"
+# The router fetches /index.html explicitly; preserve that path instead of
+# letting the platform redirect it to / during the fallback.
+html_handling = "none"
 # Proxied paths always run the Worker first, even if an asset ever
 # shadowed them. All other asset hits are served directly (free,
 # unlimited) and never invoke the Worker — which is why static-asset
