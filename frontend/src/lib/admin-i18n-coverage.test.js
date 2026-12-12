@@ -13,7 +13,7 @@ import { adminT } from './admin-i18n.js'
 afterEach(() => _setLangState('en', {}, null, null))
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', './audit.js']
+const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', '../views/AdminCommunity.jsx', '../components/AdminOidc.jsx', './audit.js']
   .map(file => path.resolve(here, file))
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
 
