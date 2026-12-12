@@ -6101,6 +6101,9 @@ export default {
   "Every month": "Mỗi tháng",
   "Every year": "Mỗi năm",
   "All training": "Mọi buổi tập",
+  "All activity": "Toàn bộ hoạt động",
+  "Workouts and activities": "Tập luyện và hoạt động",
+  "Counts workouts and activities together.": "Cộng tập luyện và hoạt động lại với nhau.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Con số của riêng bạn cho một tháng hoặc một năm: buổi tập, thời gian, quãng đường hoặc tổng khối lượng. Bắt đầu lại với mỗi tháng hoặc năm mới.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Tính tuần theo",

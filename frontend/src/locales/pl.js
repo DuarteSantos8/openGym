@@ -6135,6 +6135,9 @@ export default {
   "Every month": "Co miesiąc",
   "Every year": "Co rok",
   "All training": "Cały trening",
+  "All activity": "Cała aktywność",
+  "Workouts and activities": "Treningi i aktywność",
+  "Counts workouts and activities together.": "Liczy treningi i aktywność razem.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Twoja własna liczba na miesiąc lub rok: treningi, czas, dystans lub objętość. Zaczyna się od nowa z każdym nowym miesiącem lub rokiem.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Licz tygodnie według",

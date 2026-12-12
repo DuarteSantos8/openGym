@@ -6138,6 +6138,9 @@ export default {
   "Every month": "Minden hónapban",
   "Every year": "Minden évben",
   "All training": "Minden edzés",
+  "All activity": "Minden tevékenység",
+  "Workouts and activities": "Edzések és tevékenységek",
+  "Counts workouts and activities together.": "Az edzéseket és a tevékenységeket együtt számolja.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "A saját számod egy hónapra vagy egy évre: edzések, idő, táv vagy volumen. Minden új hónappal vagy évvel újraindul.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Hetek számolása",

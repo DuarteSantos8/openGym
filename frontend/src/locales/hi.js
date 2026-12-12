@@ -6135,6 +6135,9 @@ export default {
   "Every month": "हर महीने",
   "Every year": "हर साल",
   "All training": "सारी ट्रेनिंग",
+  "All activity": "सभी गतिविधि",
+  "Workouts and activities": "वर्कआउट और गतिविधियाँ",
+  "Counts workouts and activities together.": "वर्कआउट और गतिविधियों को एक साथ गिनता है।",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "एक महीने या एक साल के लिए आपकी अपनी संख्या: वर्कआउट, समय, दूरी या वॉल्यूम। हर नए महीने या साल के साथ यह फिर से शुरू होती है।",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "हफ़्ते गिनें",

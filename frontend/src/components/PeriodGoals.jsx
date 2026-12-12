@@ -11,7 +11,7 @@ import { fmtNum } from '../lib/format.js'
 import { LB_KG } from '../lib/units.js'
 import { KIND_LABEL, KIND_ICON, shownUnit, toShown, fromShown } from '../lib/cardio-goals.js'
 import {
-  PERIODS, METRICS, PERIOD_GOALS_MAX, TARGET_MAX, kindsFor, periodGoalsOf, withPeriodGoal, newPeriodGoalId, periodOf, periodTotals, goalDone,
+  PERIODS, METRICS, PERIOD_GOALS_MAX, TARGET_MAX, kindsFor, scopesFor, periodGoalsOf, withPeriodGoal, newPeriodGoalId, periodOf, periodTotals, goalDone,
 } from '../lib/period-goals.js'
 import Icon from './Icon.jsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.jsx'
@@ -23,8 +23,9 @@ const METRIC_ICON = { workouts: 'calendar', duration: 'timer', volume: 'dumbbell
 const PERIOD_LABEL = { month: 'Every month', year: 'Every year' }
 const PERIOD_NOW = { month: 'This month', year: 'This year' }
 
-const nameOf = g => (g.kind ? `${t(KIND_LABEL[g.kind])} · ${t(KIND_METRIC[g.metric])}` : t(g.metric === 'duration' ? 'Training time' : METRIC_LABEL[g.metric]))
-const iconOf = g => (g.kind ? KIND_ICON[g.kind] : METRIC_ICON[g.metric])
+// The all-activity scope names no activity of its own: it counts all of them.
+const nameOf = g => (g.scope ? `${t('All activity')} · ${t(KIND_METRIC[g.metric])}` : g.kind ? `${t(KIND_LABEL[g.kind])} · ${t(KIND_METRIC[g.metric])}` : t(g.metric === 'duration' ? 'Training time' : METRIC_LABEL[g.metric]))
+const iconOf = g => (g.scope ? 'sparkles' : g.kind ? KIND_ICON[g.kind] : METRIC_ICON[g.metric])
 
 /** How a goal's numbers show: the unit, stored to shown and back, the stepper's step. */
 function shownOf(S, g) {
@@ -43,25 +44,30 @@ function shownOf(S, g) {
 const amountText = (v, u) => (u === 'h' ? t('{0} h', fmtNum(v)) : u === 'n' ? fmtNum(v) : `${fmtNum(v)} ${u}`)
 
 function GoalEditor({ S, goals, edit, setEdit, update }) {
-  const { id, period, metric, kind, val } = edit
+  const { id, period, metric, kind, scope, val } = edit
   const sh = shownOf(S, { metric, kind })
-  // Another period, metric or activity: the number that goal already has, else none.
+  // Another period, metric, activity or scope: the number that goal already has, else none.
   const pick = change => {
     const next = { ...edit, ...change }
     const kinds = kindsFor(next.metric)
     if (!kinds.length) next.kind = null
     else if (next.metric === 'distance' && !kinds.includes(next.kind)) next.kind = 'run'
     else if (next.kind && !kinds.includes(next.kind)) next.kind = null
-    const had = goals.find(g => g.period === next.period && g.metric === next.metric && (g.kind || null) === next.kind)
-    next.val = had ? shownOf(S, had).show(had.target) : (next.metric === edit.metric && next.kind === edit.kind ? edit.val : 0)
+    // The all-activity scope is opt-in and names no activity: only the sessions and the time take it.
+    if (next.scope && !scopesFor(next.metric).includes(next.scope)) next.scope = null
+    if (next.scope) next.kind = null
+    next.kind = next.kind || null
+    next.scope = next.scope || null
+    const had = goals.find(g => g.period === next.period && g.metric === next.metric && (g.kind || null) === next.kind && (g.scope || null) === next.scope)
+    next.val = had ? shownOf(S, had).show(had.target) : (next.metric === edit.metric && (next.kind || null) === (edit.kind || null) && (next.scope || null) === (edit.scope || null) ? edit.val : 0)
     setEdit(next)
   }
   const ok = val > 0
   const commit = () => {
     if (!ok) return
-    const goal = { period, metric, ...(kind ? { kind } : {}), target: sh.back(val) }
-    // One goal per period, metric and activity: saving over another one replaces it.
-    const other = goals.find(g => g.id !== id && g.period === period && g.metric === metric && (g.kind || null) === kind)
+    const goal = { period, metric, ...(kind ? { kind } : {}), ...(scope ? { scope } : {}), target: sh.back(val) }
+    // One goal per period, metric, activity and scope: saving over another one replaces it.
+    const other = goals.find(g => g.id !== id && g.period === period && g.metric === metric && (g.kind || null) === (kind || null) && (g.scope || null) === (scope || null))
     update(s => {
       let m = s.periodGoals
       if (other) m = withPeriodGoal(m, other.id, null)
@@ -71,6 +77,7 @@ function GoalEditor({ S, goals, edit, setEdit, update }) {
   }
   const remove = () => { update(s => { s.periodGoals = withPeriodGoal(s.periodGoals, id, null) }); setEdit(null) }
   const kinds = kindsFor(metric)
+  const scopes = scopesFor(metric)
   return <div data-period-goal-edit>
     <h3>{id ? nameOf(goals.find(g => g.id === id) || edit) : t('Add a goal')}</h3>
     <Segmented value={period} onChange={p => pick({ period: p })} options={PERIODS.map(p => ({ value: p, label: t(PERIOD_LABEL[p]) }))} />
@@ -79,12 +86,15 @@ function GoalEditor({ S, goals, edit, setEdit, update }) {
     {kinds.length > 0 && <>
       <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Activity')}</div>
       <div className="chips rec-kinds" role="radiogroup" aria-label={t('Activity')} style={{ margin: '0 0 4px', flexWrap: 'wrap' }}>
-        {metric !== 'distance' && <button type="button" role="radio" aria-checked={!kind} data-kind="" className={'chip nocap ichip' + (!kind ? ' on' : '')}
-          onClick={() => pick({ kind: null })}><Icon name={METRIC_ICON[metric]} />{t('All training')}</button>}
+        {scopes.length > 0 && <button type="button" role="radio" aria-checked={scope === 'all-activity'} data-scope="all-activity" className={'chip nocap ichip' + (scope === 'all-activity' ? ' on' : '')}
+          onClick={() => pick({ scope: 'all-activity', kind: null })}><Icon name="sparkles" />{t('All activity')}</button>}
+        {metric !== 'distance' && <button type="button" role="radio" aria-checked={!kind && !scope} data-kind="" className={'chip nocap ichip' + (!kind && !scope ? ' on' : '')}
+          onClick={() => pick({ kind: null, scope: null })}><Icon name={METRIC_ICON[metric]} />{t('All training')}</button>}
         {kinds.map(k => <button key={k} type="button" role="radio" aria-checked={kind === k} data-kind={k}
-          className={'chip nocap ichip' + (kind === k ? ' on' : '')} onClick={() => pick({ kind: k })}>
+          className={'chip nocap ichip' + (kind === k ? ' on' : '')} onClick={() => pick({ kind: k, scope: null })}>
           <Icon name={KIND_ICON[k]} />{t(KIND_LABEL[k])}</button>)}
       </div>
+      {scope && <div className="small muted" style={{ margin: '0 0 4px' }}>{t('Counts workouts and activities together.')}</div>}
     </>}
     <div style={{ height: 12 }} />
     <Stepper label={t('Goal')} value={val} min={0} max={sh.show(TARGET_MAX[metric])} step={sh.step} decimal={!!sh.decimal}
@@ -108,10 +118,10 @@ export function PeriodGoalSheet() {
     <p className="small muted" style={{ marginTop: 0 }}>{t('Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.')}</p>
     {goals.length > 0 && <Section>{goals.map(g => {
       const sh = shownOf(S, g)
-      return <Row key={g.id} icon={iconOf(g)} title={nameOf(g)} subtitle={t(PERIOD_LABEL[g.period])} value={amountText(sh.show(g.target), sh.u)}
-        accessory="chevron" onClick={() => setEdit({ id: g.id, period: g.period, metric: g.metric, kind: g.kind || null, val: sh.show(g.target) })} />
+      return <Row key={g.id} icon={iconOf(g)} title={nameOf(g)} subtitle={g.scope ? `${t('Workouts and activities')} · ${t(PERIOD_LABEL[g.period])}` : t(PERIOD_LABEL[g.period])} value={amountText(sh.show(g.target), sh.u)}
+        accessory="chevron" onClick={() => setEdit({ id: g.id, period: g.period, metric: g.metric, kind: g.kind || null, scope: g.scope || null, val: sh.show(g.target) })} />
     })}</Section>}
-    {goals.length < PERIOD_GOALS_MAX && <Button icon="plus" onClick={() => setEdit({ id: null, period: 'month', metric: 'workouts', kind: null, val: 0 })}>{t('Add a goal')}</Button>}
+    {goals.length < PERIOD_GOALS_MAX && <Button icon="plus" onClick={() => setEdit({ id: null, period: 'month', metric: 'workouts', kind: null, scope: null, val: 0 })}>{t('Add a goal')}</Button>}
     <div style={{ height: 12 }} />
   </div>
 }
@@ -137,7 +147,7 @@ export default function PeriodGoalsCard({ S, now = Date.now() }) {
           const done = goalDone(totals, g)
           const v = sh.show(done), gv = sh.show(g.target)
           const name = nameOf(g)
-          return <li key={g.id} className="cardio-goal-row" data-goal={g.id}>
+          return <li key={g.id} className="cardio-goal-row" data-goal={g.id} data-scope={g.scope || undefined}>
             <Icon name={iconOf(g)} />
             <span className="cg-name">{name}</span>
             <span className="cg-num">{t('{0} of {1}', fmtNum(v), amountText(gv, sh.u))}</span>
