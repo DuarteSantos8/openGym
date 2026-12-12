@@ -167,6 +167,12 @@ async function serveAssets(request, env) {
     return withSecurityHeaders(new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } }), { https })
   }
   const indexRes = await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), { method: 'GET' }))
+  if (indexRes.status !== 200) {
+    return withSecurityHeaders(new Response('SPA shell unavailable', {
+      status: 503,
+      headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' },
+    }), { https })
+  }
   const res = withSecurityHeaders(indexRes, { html: true, https })
   const headers = new Headers(res.headers)
   headers.set('cache-control', 'no-cache, must-revalidate')
