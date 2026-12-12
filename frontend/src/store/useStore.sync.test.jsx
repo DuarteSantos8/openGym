@@ -11,7 +11,7 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
+let DEF, useStore
 import { editCompletedSession } from '../lib/session-edit.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -23,8 +23,11 @@ const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([,
 const gets = () => api.mock.calls.filter(([, o]) => !o)
 const signedIn = (S, extra = {}) => useStore.setState({ S, user: { id: 'user-1' }, ready: true, ...extra })
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear()
+  // Reset the module as well as storage so queued sync work cannot cross test cases.
+  vi.resetModules()
+  ;({ DEF, useStore } = await import('./useStore.js'))
   api.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
