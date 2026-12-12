@@ -278,6 +278,27 @@ describe('the replacement-lineage rules match on both sides', () => {
     expect(S.materiallyDifferent(each, each)).toBe(false)
   })
 
+  it('brings the versions a conflict record holds into the unit of the document, like the client', async () => {
+    // The stored records of a push hold whole workouts, and a workout is in the profile's unit:
+    // the server brings the stored ones into the unit of the document it stores, the way the
+    // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf).
+    const U = await import('./units.js')
+    const kg = { A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: 1, workout: { id: 'B', bw: 82.4, vol: 700, entries: [{
+        id: '0025', topW: 80, target: { id: '0025', weight: 80, inc: 2.5, backoffStep: 5, tm: 100 },
+        sets: [{ w: 80, r: 5, done: true, type: 'dropset', drops: [{ w: 60, r: 5 }] }],
+      }] } }] } }
+    const client = U.convertStateUnit({ unit: 'kg', replaceConflicts: kg }, 'lb').replaceConflicts
+    const server = S.convertConflictUnits(kg, 'kg', 'lb')
+    // The cached volume is the one thing the server cannot sum again (it has no exercise
+    // catalogue); the client recomputes it from the converted sets. Every other number is the
+    // same on both sides.
+    const withoutVol = m => JSON.parse(JSON.stringify(m, (k, v) => (k === 'vol' ? undefined : v)))
+    expect(withoutVol(server)).toEqual(withoutVol(client))
+    // The stored copy is left as it was.
+    expect(kg.A.versions[0].workout.entries[0].sets[0].w).toBe(80)
+  })
+
   it('merges the lineage and the conflict records the same way', async () => {
     const C = await import('./replacement-lineage.js')
     for (let seed = 1; seed <= 60; seed++) {

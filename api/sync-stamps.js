@@ -426,6 +426,173 @@ export function materiallyDifferent(a, b) {
   return JSON.stringify(canonicalWorkout(a)) !== JSON.stringify(canonicalWorkout(b));
 }
 
+/* ---- The units (frontend/src/lib/units.js) ---------------------------------------------------
+ *
+ * Every weight of a profile is in the profile's unit, so a copy in another unit is brought over
+ * before anything is compared: the client does it in frontend/src/lib/sync-merge.js inUnitOf.
+ * The server joins the records of a push, and one of those records holds whole workouts: the
+ * versions a conflict record keeps (frontend/src/lib/replacement-lineage.js). A stored copy in
+ * another unit would put its weights into a document in the other unit, and the version the
+ * person keeps would come back as 100 lb for the 100 kg it was.
+ *
+ * These are the rules of frontend/src/lib/units.js, hand-copied: the two runtimes share no
+ * module. The one thing the server cannot do is sum a session's cached volume again, which the
+ * client does from the sets with the exercise catalogue in hand; the number is kept as it is.
+ */
+const LB_PER_KG = 2.2046226218;
+const LB_KG = 0.45359237;
+const EXACT_STORE = 4;
+const EXACT_VIEW = 3;
+const STEP_PAIRS = [[0.1, 0.25], [0.25, 0.5], [0.5, 1], [1, 2], [1.25, 2.5], [2.5, 5], [5, 10], [10, 20]];
+
+const convertWeight = (value, from, to) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  if (to === 'lb') return Math.round(v * LB_PER_KG * 2) / 2;
+  return Math.round(v / LB_PER_KG * 4) / 4;
+};
+const convertExact = (value, from, to, places = EXACT_STORE) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  return Math.round((to === 'lb' ? v / LB_KG : v * LB_KG) * 10 ** places) / 10 ** places;
+};
+const convertStep = (value, from, to, places = EXACT_STORE) => {
+  if (from === to || !(Number(value) > 0)) return value;
+  const v = Number(value);
+  const pair = STEP_PAIRS.find(p => Math.abs(p[from === 'kg' ? 0 : 1] - v) < 1e-6);
+  return pair ? pair[to === 'kg' ? 0 : 1] : convertExact(v, from, to, places);
+};
+const convertBodyWeight = (value, from, to) => {
+  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value;
+  const v = Number(value);
+  return Math.round((to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG) * 10) / 10;
+};
+/** The unit an exercise is pinned to (frontend/src/lib/ex-unit.js), or null for the profile's. */
+const exUnitPin = (exUnit, id) => {
+  const v = isMap(exUnit) ? exUnit[id] : undefined;
+  const u = v && typeof v === 'object' ? v.unit : v;
+  return u === 'kg' || u === 'lb' ? u : null;
+};
+
+// A per-side row (frontend/src/lib/workout-model.js): the row keeps a scalar summary of its
+// two sides, and the summary is recomputed from them after a conversion.
+const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+const isSideSet = set => {
+  const s = objectOf(set);
+  return !!(s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R);
+};
+const setTypeOf = set => {
+  const source = objectOf(set);
+  return source.type === 'dropset' || source.type === 'restpause' ? source.type : 'straight';
+};
+const sideOf = value => {
+  const v = objectOf(value);
+  const out = { w: Number(v.w) || 0, r: Number(v.r) || 0, done: v.done === true };
+  if (v.rir != null) out.rir = v.rir;
+  if (v.rpe != null) out.rpe = v.rpe;
+  if (v.weightOrigin === 'manual') out.weightOrigin = 'manual';
+  if (v.type === 'dropset' || v.type === 'restpause') out.type = v.type;
+  if (v.cluster === true && v.type === 'restpause') out.cluster = true;
+  if (Array.isArray(v.drops)) out.drops = v.drops;
+  if (Array.isArray(v.clusters)) out.clusters = v.clusters;
+  return out;
+};
+const syncSideAggregate = row => {
+  const base = objectOf(row);
+  if (!isSideSet(base)) return { ...base };
+  const L = sideOf(base.sides.L);
+  const R = sideOf(base.sides.R);
+  const out = { ...base, sides: { L, R }, r: L.r + R.r, w: Math.max(L.w, R.w), done: L.done && R.done };
+  delete out.rir; delete out.rpe;
+  const rirs = [L.rir, R.rir].filter(v => v != null);
+  const rpes = [L.rpe, R.rpe].filter(v => v != null);
+  if (rirs.length) out.rir = Math.min(...rirs);
+  else if (rpes.length) out.rpe = Math.max(...rpes);
+  delete out.drops; delete out.clusters; delete out.type;
+  const sideType = setTypeOf(L) !== 'straight' ? setTypeOf(L) : setTypeOf(R);
+  if (sideType !== 'straight') out.type = sideType;
+  return out;
+};
+
+// Every weight of a set, a target or an entry, walked through `c` (frontend/src/lib/units.js).
+const mapSetWeights = (set, c, prev) => {
+  if (!set || typeof set !== 'object') return set;
+  const p = prev && typeof prev === 'object' ? prev : null;
+  const out = { ...set };
+  if (isSideSet(set)) return syncSideAggregate({ ...set, sides: {
+    L: mapSetWeights(set.sides.L, c, p?.sides?.L), R: mapSetWeights(set.sides.R, c, p?.sides?.R),
+  } });
+  if (out.w != null) out.w = c(out.w, p?.w);
+  if (Array.isArray(out.drops)) out.drops = out.drops.map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }));
+  return out;
+};
+const mapTargetWeights = (cfg, c, prev, cInc = c) => {
+  if (!cfg || typeof cfg !== 'object') return cfg;
+  const p = prev && typeof prev === 'object' ? prev : {};
+  const out = { ...cfg };
+  if (out.weight != null) out.weight = c(out.weight, p.weight);
+  if (out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc);
+  if (out.backoffStep > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep);
+  if (out.backoffFloor > 0) out.backoffFloor = c(out.backoffFloor, p.backoffFloor);
+  if (Array.isArray(out.backoffWeights)) out.backoffWeights = out.backoffWeights.map((w, i) => (w > 0 ? c(w, p.backoffWeights?.[i]) : w));
+  if (Array.isArray(out.warmup)) out.warmup = out.warmup.map((w, i) => (w && w.weight != null ? { ...w, weight: c(w.weight, p.warmup?.[i]?.weight) } : w));
+  if (out.tm > 0) out.tm = c(out.tm, p.tm);
+  if (out.waveAt && typeof out.waveAt === 'object' && out.waveAt.tm > 0) {
+    out.waveAt = { ...out.waveAt, tm: c(out.waveAt.tm, p.waveAt?.tm), ...(out.waveAt.base > 0 ? { base: c(out.waveAt.base, p.waveAt?.base) } : {}), ...(out.waveAt.load > 0 ? { load: c(out.waveAt.load, p.waveAt?.load) } : {}) };
+  }
+  if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w));
+  return out;
+};
+const mapPlanWeights = (plan, c, prev) => {
+  if (!(plan?.prog?.rpeW > 0)) return plan;
+  return { ...plan, prog: { ...plan.prog, rpeW: c(plan.prog.rpeW, prev?.prog?.rpeW) } };
+};
+const mapEntryWeights = (e, c, prev, cInc = c) => {
+  if (!e || typeof e !== 'object') return e;
+  const p = prev && typeof prev === 'object' ? prev : {};
+  return {
+    ...e,
+    ...(e.topW != null ? { topW: c(e.topW, p.topW) } : {}),
+    ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
+    ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
+    ...(e.plan ? { plan: mapPlanWeights(e.plan, c, p.plan) } : {}),
+    ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {}),
+  };
+};
+
+/** A workout as it stands in the other unit (frontend/src/lib/units.js convSession). */
+const convertWorkoutUnit = (w, from, to, exUnit) => {
+  if (!isMap(w)) return w;
+  const convOf = id => {
+    const pin = exUnitPin(exUnit, id);
+    return pin ? v => convertExact(v, from, to, pin === to ? EXACT_VIEW : EXACT_STORE) : v => convertWeight(v, from, to);
+  };
+  const incOf = id => (exUnitPin(exUnit, id) ? v => convertStep(v, from, to) : v => convertStep(v, from, to, 2));
+  const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id));
+  const out = { ...w, entries: (w.entries || []).map(convEntry) };
+  if (out.bw != null) out.bw = convertBodyWeight(out.bw, from, to);
+  return out;
+};
+
+/**
+ * The conflict records with every version's workout in `to`. A version is a whole workout and
+ * a workout is in the profile's unit, so a copy from another unit is brought over before the
+ * records are joined. Returns a new map; the one it is given is left as it is.
+ */
+export function convertConflictUnits(conflicts, from, to, exUnit = null) {
+  if (!isMap(conflicts) || from === to) return conflicts;
+  const out = {};
+  for (const [target, rec] of Object.entries(conflicts)) {
+    if (!isMap(rec)) { out[target] = rec; continue; }
+    out[target] = { ...rec, versions: list(rec.versions).map(v =>
+      (isMap(v) && isMap(v.workout) ? { ...v, workout: convertWorkoutUnit(v.workout, from, to, exUnit) } : v)) };
+  }
+  return out;
+}
+
+/** The unit a document is in. */
+const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg');
+
 /** A claim as it is stored, or null when it is not a claim at all. */
 export function normalizeClaim(c) {
   if (!isMap(c) || c.replaces == null) return null;
@@ -1300,7 +1467,8 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf). A stored copy
     // in another unit would put its weights into this document, and the version the person
     // keeps would come back as 100 lb for the 100 kg it was.
-    const c = mergeReplaceConflicts(cur.replaceConflicts, next.replaceConflicts);
+    const curConflicts = convertConflictUnits(cur.replaceConflicts, unitOf(cur), unitOf(next), cur.exUnit);
+    const c = mergeReplaceConflicts(curConflicts, next.replaceConflicts);
     if (c) next.replaceConflicts = c; else delete next.replaceConflicts;
     const before = !stamped && report ? content(next) : null;
     if (!stamped) keepUnknown(cur, next);
