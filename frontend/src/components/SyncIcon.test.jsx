@@ -121,7 +121,7 @@ describe('SyncIcon button and sheet', () => {
   })
   afterEach(() => { act(() => { root.unmount(); sheetRoot.unmount() }); vi.useRealTimers() })
 
-  const motion = el => ['sync-swap', 'sync-alert', 'sync-back'].filter(c => el.classList.contains(c))
+  const motion = el => ['sync-swap', 'sync-alert', 'sync-warn', 'sync-back'].filter(c => el.classList.contains(c))
   const off = () => sync('offline', { server: 'https://gym.example.com' })
   it('the first mount has no motion; ok to offline shakes and rings (alert)', () => {
     mocks.sync = sync('ok'); render()
@@ -140,6 +140,13 @@ describe('SyncIcon button and sheet', () => {
     act(() => { vi.advanceTimersByTime(1200) })
     expect(motion(btn())).toEqual(['sync-swap'])
     expect(btn().querySelector('svg').getAttribute('data-icon')).toBe('cloud')
+  })
+  it('ok to waiting past the grace rings once (warn), no shake', () => {
+    mocks.sync = sync('ok'); render()
+    mocks.sync = sync('pending'); render()
+    act(() => { vi.advanceTimersByTime(PENDING_GRACE_MS) })
+    expect(btn().classList.contains('sync-wait')).toBe(true)
+    expect(motion(btn())).toEqual(['sync-warn'])
   })
   it('busy to ok is every slow save, not a recovery; ok to busy swaps', () => {
     mocks.sync = sync('ok'); render()

@@ -37,7 +37,7 @@ export function useSyncIcon(from) {
 // How long the check stays after a recovery before the cloud comes back.
 const CHECK_MS = 1200
 
-// The kind of change that just happened while mounted ('' | 'swap' | 'alert' | 'back'), and the
+// The kind of change that just happened while mounted ('' | 'swap' | 'alert' | 'warn' | 'back'), and the
 // glyph to draw. Never on first mount: a tab switch must not animate. Sticky until the next change,
 // so a re-render does not cut the running keyframes.
 function useSyncMotion(st) {
@@ -49,7 +49,7 @@ function useSyncMotion(st) {
     if (p && (p.icon !== st.icon || p.tone !== st.tone)) {
       const bad = st.tone === 'bad' || st.tone === 'off'
       // From busy is every slow save, not a recovery.
-      const kind = bad && p.tone !== st.tone ? 'alert' : st.tone === 'ok' && (p.tone === 'bad' || p.tone === 'off' || p.tone === 'wait') ? 'back' : p.icon !== st.icon ? 'swap' : ''
+      const kind = bad && p.tone !== st.tone ? 'alert' : st.tone === 'wait' && p.tone !== 'wait' ? 'warn' : st.tone === 'ok' && (p.tone === 'bad' || p.tone === 'off' || p.tone === 'wait') ? 'back' : p.icon !== st.icon ? 'swap' : ''
       if (kind) m.current = { kind, n: m.current.n + 1 }
     }
     prev.current = { icon: st.icon, tone: st.tone }

@@ -367,6 +367,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .sync-ic.sync-wait{background:var(--yellow);color:#000}
 .sync-ic.sync-bad{background:var(--red);color:#fff}
 .sync-ic.sync-bad::after{border-color:var(--red)}
+.sync-ic.sync-wait::after{border-color:var(--yellow)}
 @keyframes sync-turn{to{transform:rotate(360deg)}}
 .sync-busy .icn{animation:sync-turn 1s linear infinite;transform-origin:center}
 /* scale and translate are their own properties, so they compose with the busy turn's transform. */
@@ -375,13 +376,15 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 @keyframes sync-shake{25%{translate:-2px}50%{translate:2px}75%{translate:-1px}}
 @keyframes sync-pop{45%{scale:1.18}}
 @keyframes sync-ring{from{opacity:.5;transform:scale(1)}to{opacity:0;transform:scale(1.5)}}
-.iconbtn.sync-ic{transition:background var(--fast),transform var(--fast),color 200ms var(--ease)}
+/* Fill and glyph change together: one timing, or going red arrives in two steps. */
+.iconbtn.sync-ic{transition:background-color 200ms var(--ease),color 200ms var(--ease),transform var(--fast)}
 .sync-swap .icn{animation:sync-swap 200ms var(--ease)}
 .sync-busy.sync-swap .icn{animation:sync-swap 200ms var(--ease),sync-turn 1s linear infinite}
 .sync-alert .icn{animation:sync-swap 200ms var(--ease),sync-shake 320ms var(--ease) 100ms}
 .sync-back .icn{animation:sync-fade 200ms var(--ease),sync-pop 360ms var(--ease)}
 .sync-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;pointer-events:none}
-.sync-ic.sync-alert::after{animation:sync-ring 480ms var(--ease)}
+.sync-ic.sync-alert::after,.sync-ic.sync-warn::after{animation:sync-ring 480ms var(--ease)}
+.sync-warn .icn{animation:sync-swap 200ms var(--ease)}
 .sync-txt{display:grid;justify-items:center;gap:8px}
 /* The fade wrapper must not shrink the action: it stays as wide as the sheet. */
 .sync-act{justify-self:stretch;display:grid}
