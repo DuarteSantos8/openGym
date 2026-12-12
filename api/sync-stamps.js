@@ -319,12 +319,42 @@ function addMachineSettings(out, set) {
   if (bands.length) out.bands = bands;
 }
 
-function canonicalSide(side) {
+// Match workout-model.js modeForSet and isMissedAttempt. A legacy row without a rep count
+// is not a miss. Record only the positive case so other workout digests stay stable.
+const setModeToken = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+function explicitSetMode(row) {
+  const mode = setModeToken(row?.mode);
+  if (['reps', 'time', 'cardio', 'distance'].includes(mode)) return mode;
+  const unit = setModeToken(row?.unit);
+  if (['rep', 'reps', 'repetition', 'repetitions'].includes(unit)) return 'reps';
+  if (['sec', 'secs', 'second', 'seconds'].includes(unit)) return 'time';
+  if (['min', 'mins', 'minute', 'minutes'].includes(unit)) return 'cardio';
+  return null;
+}
+function inferredSetMode(row) {
+  const mode = explicitSetMode(row);
+  if (mode) return mode;
+  if (setModeToken(row?.mode) === 'amrap') return 'reps';
+  if (row?.min != null || row?.speed != null) return 'cardio';
+  if (row?.sec != null || row?.seconds != null || row?.durationSec != null) return 'time';
+  if (row?.m != null && row?.r == null) return 'distance';
+  if (row?.r != null || row?.reps != null || row?.actualReps != null) return 'reps';
+  return null;
+}
+const isWarmupForEffort = set => set.phase == null || set.phase === ''
+  ? set.warmup === true
+  : ['warmup', 'warm-up', 'warm_up'].includes(setModeToken(set.phase));
+const isMissedAttempt = (set, target) => set.done === true && !isWarmupForEffort(set)
+  && set.r != null && set.r !== '' && Number(set.r) === 0
+  && (explicitSetMode(set) || inferredSetMode(target) || inferredSetMode(set) || 'reps') === 'reps';
+
+function canonicalSide(side, target) {
   if (!isMap(side)) return null;
   const out = {};
   for (const f of SET_NUMBERS) out[f] = Number(side[f]) || 0;
   addMachineSettings(out, side);
   out.done = side.done === true;
+  if (isMissedAttempt(side, target)) out.missed = true;
   out.rir = side.rir == null ? null : Number(side.rir);
   out.rpe = side.rpe == null ? null : Number(side.rpe);
   out.note = side.note ? String(side.note) : null;
@@ -354,29 +384,24 @@ function normalizeTempo(raw) {
   return parts.join('-').toUpperCase();
 }
 
-function canonicalSet(set, target) {
+function canonicalSet(set, entry) {
   if (!isMap(set)) return null;
+  const target = entry.target || entry;
   const out = { media: setMediaHashes(set) };
   for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0;
   addMachineSettings(out, set);
   out.done = set.done === true;
+  if (!(isMap(set.sides) && set.sides.L && set.sides.R) && isMissedAttempt(set, target)) out.missed = true;
   out.rir = set.rir == null ? null : Number(set.rir);
   out.rpe = set.rpe == null ? null : Number(set.rpe);
   out.note = set.note ? String(set.note) : null;
   out.phase = phaseOf(set);
-  if (set.failure === true) {
-    // Match workout-model.js isFailureSet: an explicit phase wins over the legacy flag.
-    const phase = typeof set.phase === 'string' ? set.phase.trim().toLowerCase() : '';
-    const warmup = set.phase == null || set.phase === ''
-      ? set.warmup === true
-      : ['warmup', 'warm-up', 'warm_up'].includes(phase);
-    if (!warmup) out.failure = true;
-  }
+  if (set.failure === true && !isWarmupForEffort(set)) out.failure = true;
   if (SET_TAGS.has(set.tag)) out.tag = set.tag;
-  const tempo = normalizeTempo(set.tempo) || normalizeTempo(target?.tempo);
+  const tempo = normalizeTempo(set.tempo) || normalizeTempo(entry.target?.tempo);
   if (tempo) out.tempo = tempo;
   out.type = typeOf(set);
-  if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) };
+  if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L, target), R: canonicalSide(set.sides.R, target) };
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);
   if (Array.isArray(set.clusters)) out.clusters = set.clusters.map(c => [Number(c?.r) || 0, Number(c?.restSec) || 0]);
   return out;
@@ -406,7 +431,7 @@ function canonicalEntry(entry) {
     note: entry.note ? String(entry.note) : null,
     block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
     dbLoad: entryDbLoad(entry),
-    sets: list(entry.sets).map(set => canonicalSet(set, entry.target)),
+    sets: list(entry.sets).map(set => canonicalSet(set, entry)),
   };
 }
 

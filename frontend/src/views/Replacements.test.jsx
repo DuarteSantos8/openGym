@@ -265,6 +265,18 @@ describe('the differences it shows', () => {
     expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
   })
 
+  it('shows which completed load was a missed attempt', () => {
+    const row = { w: 100, done: true }
+    mocks.S = record([
+      { key: 'B', at: T + 1000, workout: session('B', { entries: [{ id: '0028', sets: [row] }] }) },
+      { key: 'C', at: T + 2000, workout: session('C', { entries: [{ id: '0028', sets: [{ ...row, r: 0 }] }] }) },
+    ])
+    const h = render()
+    const missed = h.querySelector('[data-repl-version="C"] .repl-row.differs .repl-val')
+    expect(missed?.textContent || '').toContain('Missed')
+    expect(h.querySelector('[data-repl-version="B"] .repl-row.differs .repl-val').textContent).not.toContain('Missed')
+  })
+
   it('shows and highlights the existing failure mark when that is the only difference', () => {
     const set = { w: 100, r: 5, done: true }
     mocks.S = record([

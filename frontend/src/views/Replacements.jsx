@@ -23,6 +23,7 @@ import { fmtClock as fmtCircuitTime } from '../lib/circuit-copy.js'
 import { setLabel } from '../lib/history.js'
 import { setTagName, setTagOf } from '../lib/set-tags.js'
 import { tempoOf } from '../lib/tempo.js'
+import { isMissedAttempt, isSideSet } from '../lib/workout-model.js'
 import { canonicalWorkout, conflictUsage, choiceStands } from '../lib/replacement-lineage.js'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -150,10 +151,15 @@ function fieldValue(field, w, ctx) {
         if (!label) return ''
         const tag = setTagOf(s)
         const tempo = tempoOf(e.target, s)
+        const target = e.target || e
+        const missed = isSideSet(s)
+          ? ['L', 'R'].filter(side => isMissedAttempt(s.sides[side], target)).map(side => t('Missed') + ' ' + t(side)).join(', ')
+          : isMissedAttempt(s, target) && t('Missed')
         return [
           s?.note ? label + ' (' + String(s.note) + ')' : label,
           tag && setTagName(tag.id),
           tempo && t('Tempo') + ' ' + tempo,
+          missed,
         ].filter(Boolean).join(' · ')
       }).filter(Boolean)
       return sets.length ? head + ': ' + sets.join(', ') : head

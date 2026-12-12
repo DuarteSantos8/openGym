@@ -574,6 +574,46 @@ describe('nutrition amount groups merge atomically on client and API', () => {
   })
 })
 
+describe('replacement lineage preserves recorded misses', () => {
+  const workout = (id, set, target) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', target, sets: [set] }],
+  })
+  const load = { w: 100, done: true }
+  const split = left => ({ w: 100, r: 5, done: true, sides: { L: left, R: { ...load, r: 5 } } })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it.each([
+    ['full set', load, { ...load, r: 0 }],
+    ['completed side', split(load), split({ ...load, r: 0 })],
+  ])('distinguishes an omitted count from a miss for a %s', async (_name, missing, missed) => {
+    const C = await import('./replacement-lineage.js')
+    const first = workout('B', missing)
+    const second = workout('C', missed)
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(first, second)).toBe(true)
+      const result = engine.lineagePlan([first, second], claims, {})
+      expect(result.conflicts.A.versions.map(v => v.workout)).toEqual([first, second])
+    }
+    expect(C.canonicalWorkout(first)).toEqual(S.canonicalWorkout(first))
+    expect(C.canonicalWorkout(second)).toEqual(S.canonicalWorkout(second))
+  })
+
+  it.each([
+    ['unticked row', { ...load, done: false }],
+    ['warm-up', { ...load, warmup: true }],
+    ['explicit phase', { ...load, phase: ' WARM_UP ' }],
+    ['timed target', load, { unit: 'seconds' }],
+    ['cardio by result', { ...load, min: 0 }],
+    ['distance target', split(load), { mode: 'distance' }],
+  ])('does not treat a zero on a %s as a miss', async (_name, set, target) => {
+    const C = await import('./replacement-lineage.js')
+    const zero = set.sides ? split({ ...load, r: 0 }) : { ...set, r: 0 }
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(workout('B', set, target), workout('C', zero, target))).toBe(false)
+    }
+  })
+})
+
 describe('replacement lineage preserves logged failure', () => {
   const workout = (id, fields = {}) => ({
     id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,

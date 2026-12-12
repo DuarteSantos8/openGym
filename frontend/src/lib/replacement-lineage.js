@@ -83,7 +83,7 @@
 // told when the map is over them; the eviction itself is a later, separately approved step.
 // See docs/next/REPLACEMENT-LINEAGE-RETENTION.md.
 
-import { isFailureSet, isRecoveryBlockEntry } from './workout-model.js'
+import { isFailureSet, isMissedAttempt, isRecoveryBlockEntry, isSideSet } from './workout-model.js'
 import { setTagOf } from './set-tags.js'
 import { tempoOf } from './tempo.js'
 import { entryDbLoad } from './dumbbells.js'
@@ -155,12 +155,13 @@ function addMachineSettings(out, set) {
   if (bands.length) out.bands = bands
 }
 
-function canonicalSide(side) {
+function canonicalSide(side, target) {
   if (!isMap(side)) return null
   const out = {}
   for (const f of SET_NUMBERS) out[f] = Number(side[f]) || 0
   addMachineSettings(out, side)
   out.done = side.done === true
+  if (isMissedAttempt(side, target)) out.missed = true
   out.rir = side.rir == null ? null : Number(side.rir)
   out.rpe = side.rpe == null ? null : Number(side.rpe)
   out.note = side.note ? String(side.note) : null
@@ -181,12 +182,14 @@ const setMediaHashes = set => {
   return [...seen].sort()
 }
 
-function canonicalSet(set, target) {
+function canonicalSet(set, entry) {
   if (!isMap(set)) return null
+  const target = entry.target || entry
   const out = { media: setMediaHashes(set) }
   for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0
   addMachineSettings(out, set)
   out.done = set.done === true
+  if (!isSideSet(set) && isMissedAttempt(set, target)) out.missed = true
   out.rir = set.rir == null ? null : Number(set.rir)
   out.rpe = set.rpe == null ? null : Number(set.rpe)
   out.note = set.note ? String(set.note) : null
@@ -194,10 +197,10 @@ function canonicalSet(set, target) {
   if (isFailureSet(set)) out.failure = true
   const tag = setTagOf(set)
   if (tag) out.tag = tag.id
-  const tempo = tempoOf(target, set)
+  const tempo = tempoOf(entry.target, set)
   if (tempo) out.tempo = tempo
   out.type = typeOf(set)
-  if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) }
+  if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L, target), R: canonicalSide(set.sides.R, target) }
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0])
   if (Array.isArray(set.clusters)) out.clusters = set.clusters.map(c => [Number(c?.r) || 0, Number(c?.restSec) || 0])
   return out
@@ -217,7 +220,7 @@ function canonicalEntry(entry) {
     // one bell in each hand and the volume counts both, "total" is both together and counts
     // once. The same number means two different loads.
     dbLoad: entryDbLoad(entry),
-    sets: list(entry.sets).map(set => canonicalSet(set, entry.target)),
+    sets: list(entry.sets).map(set => canonicalSet(set, entry)),
   }
 }
 
