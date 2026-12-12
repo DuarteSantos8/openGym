@@ -298,6 +298,24 @@ describe('the differences it shows', () => {
     expect(h.querySelector('[data-repl-version="B"] .repl-row.differs .repl-val').textContent).not.toContain('Missed')
   })
 
+  it.each([
+    ['single set', { done: true }, { done: false }, 'Completed', 'Planned'],
+    ['split set', { done: false, sides: { L: { w: 100, r: 5, done: true }, R: { w: 100, r: 5, done: false } } },
+      { done: false, sides: { L: { w: 100, r: 5, done: false }, R: { w: 100, r: 5, done: true } } },
+      'L Completed, R Planned', 'L Planned, R Completed'],
+  ])('highlights differences in completion for a %s', (_kind, first, second, firstLabel, secondLabel) => {
+    const withSet = (id, status) => session(id, {
+      entries: [{ id: '0028', sets: [{ w: 100, r: 5, ...status }] }],
+    })
+    mocks.S = record([
+      { key: 'B', at: T + 1000, workout: withSet('B', first) },
+      { key: 'C', at: T + 2000, workout: withSet('C', second) },
+    ])
+    const h = render()
+    expect(h.querySelector('[data-repl-version="B"] .repl-row.differs .repl-val')?.textContent).toContain(firstLabel)
+    expect(h.querySelector('[data-repl-version="C"] .repl-row.differs .repl-val')?.textContent).toContain(secondLabel)
+  })
+
   it('shows and highlights the existing failure mark when that is the only difference', () => {
     const set = { w: 100, r: 5, done: true }
     mocks.S = record([

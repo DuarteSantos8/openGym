@@ -97,6 +97,8 @@ function exerciseLabel(entry, customEx) {
   return String(own?.n || own?.name || entry.id || '')
 }
 
+const completionLabel = set => t(set.done === true ? 'Completed' : 'Planned')
+
 /** What differs between two versions of one session, in the order a person reads it. */
 export function differenceFields(a, b) {
   const ca = canonicalWorkout(a), cb = canonicalWorkout(b)
@@ -155,8 +157,12 @@ function fieldValue(field, w, ctx) {
         const tag = setTagOf(s)
         const tempo = tempoOf(e.target, s)
         const target = e.target || e
+        const split = isSideSet(s)
+        const completion = split
+          ? ['L', 'R'].map(side => t(side) + ' ' + completionLabel(s.sides[side])).join(', ')
+          : completionLabel(s)
         let missed = ''
-        if (isSideSet(s)) {
+        if (split) {
           if (!isWarmupRow(s)) {
             missed = ['L', 'R'].filter(side => isMissedAttempt(s.sides[side], target)).map(side => t('Missed') + ' ' + t(side)).join(', ')
           }
@@ -164,6 +170,7 @@ function fieldValue(field, w, ctx) {
           missed = t('Missed')
         }
         return [
+          completion,
           s?.note ? label + ' (' + String(s.note) + ')' : label,
           tag && setTagName(tag.id),
           tempo && t('Tempo') + ' ' + tempo,
