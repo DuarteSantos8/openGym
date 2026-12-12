@@ -286,6 +286,20 @@ describe('the differences it shows', () => {
     expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
   })
 
+  it('shows a mode difference even when the saved numbers are identical', () => {
+    const row = { w: 100, r: 5, sec: 30, done: true }
+    const edit = (id, mode) => session(id, {
+      entries: [{ id: '0028', target: { mode: 'time' }, sets: [{ ...row, mode }] }],
+    })
+    mocks.S = record([
+      { key: 'B', at: T + 1000, workout: edit('B', 'reps') },
+      { key: 'C', at: T + 2000, workout: edit('C', 'time') },
+    ])
+    const h = render()
+    expect(h.querySelector('[data-repl-version="B"] .repl-row.differs .repl-val')?.textContent || '').toContain('100×5')
+    expect(h.querySelector('[data-repl-version="C"] .repl-row.differs .repl-val')?.textContent || '').toContain('0:30')
+  })
+
   it('shows which completed load was a missed attempt', () => {
     const row = { w: 100, done: true }
     mocks.S = record([

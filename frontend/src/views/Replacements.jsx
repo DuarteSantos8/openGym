@@ -25,7 +25,7 @@ import { entryDbLoad } from '../lib/dumbbells.js'
 import { cleanBrand } from '../lib/gym-split.js'
 import { setTagName, setTagOf } from '../lib/set-tags.js'
 import { tempoOf } from '../lib/tempo.js'
-import { isMissedAttempt, isSideSet, isWarmupRow } from '../lib/workout-model.js'
+import { isMissedAttempt, isSideSet, isWarmupRow, modeForSet } from '../lib/workout-model.js'
 import { canonicalWorkout, conflictUsage, choiceStands } from '../lib/replacement-lineage.js'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -152,11 +152,11 @@ function fieldValue(field, w, ctx) {
       const head = e?.note ? name + ' (' + String(e.note) + ')' : name
       const loggedLoad = entryDbLoad(e) === 'as' ? null : e.target
       const sets = (Array.isArray(e?.sets) ? e.sets : []).map(s => {
-        const label = setLabel(e?.id, s, loggedLoad)
+        const target = e.target || e
+        const label = setLabel(e?.id, s, { ...loggedLoad, mode: modeForSet(s, target) })
         if (!label) return ''
         const tag = setTagOf(s)
         const tempo = tempoOf(e.target, s)
-        const target = e.target || e
         const split = isSideSet(s)
         const completion = split
           ? ['L', 'R'].map(side => t(side) + ' ' + completionLabel(s.sides[side])).join(', ')

@@ -598,6 +598,26 @@ describe('replacement lineage settles newer archived edits', () => {
   })
 })
 
+describe('replacement lineage preserves the effective set mode', () => {
+  const workout = (id, row, target) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', target, sets: [{ w: 100, r: 5, done: true, ...row }] }],
+  })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it('keeps both equal-numbered versions when their effective modes differ', async () => {
+    const C = await import('./replacement-lineage.js')
+    const reps = workout('B', { mode: 'reps', sec: 30 }, { mode: 'time' })
+    const time = workout('C', { sec: 30 }, { unit: 'seconds' })
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(reps, time)).toBe(true)
+      expect(engine.lineagePlan([reps, time], claims, {}).conflicts.A.versions.map(v => v.workout)).toEqual([reps, time])
+      expect(engine.materiallyDifferent(time, workout('C', { mode: 'time', sec: 30 }))).toBe(false)
+    }
+    expect(C.canonicalWorkout(reps)).toEqual(S.canonicalWorkout(reps))
+    expect(C.canonicalWorkout(time)).toEqual(S.canonicalWorkout(time))
+  })
+})
+
 describe('replacement lineage preserves recorded misses', () => {
   const workout = (id, set, target) => ({
     id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,

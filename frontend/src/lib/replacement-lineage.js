@@ -83,7 +83,7 @@
 // told when the map is over them; the eviction itself is a later, separately approved step.
 // See docs/next/REPLACEMENT-LINEAGE-RETENTION.md.
 
-import { isFailureSet, isMissedAttempt, isRecoveryBlockEntry, isSideSet, isWarmupRow } from './workout-model.js'
+import { isFailureSet, isMissedAttempt, isRecoveryBlockEntry, isSideSet, isWarmupRow, modeForSet } from './workout-model.js'
 import { setTagOf } from './set-tags.js'
 import { tempoOf } from './tempo.js'
 import { entryDbLoad } from './dumbbells.js'
@@ -191,6 +191,10 @@ function canonicalSet(set, entry) {
   addMachineSettings(out, set)
   out.done = set.done === true
   if (!isSideSet(set) && isMissedAttempt(set, target)) out.missed = true
+  const mode = modeForSet(set, target)
+  // Keep the previous digest when the existing canonical numbers already imply the mode.
+  const implied = out.min || out.speed ? 'cardio' : out.sec ? 'time' : out.m && !out.r ? 'distance' : 'reps'
+  if (mode !== implied) out.mode = mode
   out.rir = set.rir == null ? null : Number(set.rir)
   out.rpe = set.rpe == null ? null : Number(set.rpe)
   out.note = set.note ? String(set.note) : null

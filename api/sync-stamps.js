@@ -344,9 +344,10 @@ function inferredSetMode(row) {
 const isWarmupForEffort = set => set.phase == null || set.phase === ''
   ? set.warmup === true
   : ['warmup', 'warm-up', 'warm_up'].includes(setModeToken(set.phase));
+const modeForSet = (set, target) => explicitSetMode(set) || inferredSetMode(target) || inferredSetMode(set) || 'reps';
 const isMissedAttempt = (set, target) => set.done === true && !isWarmupForEffort(set)
   && set.r != null && set.r !== '' && Number(set.r) === 0
-  && (explicitSetMode(set) || inferredSetMode(target) || inferredSetMode(set) || 'reps') === 'reps';
+  && modeForSet(set, target) === 'reps';
 
 function canonicalSide(side, target, warmup) {
   if (!isMap(side)) return null;
@@ -392,6 +393,9 @@ function canonicalSet(set, entry) {
   addMachineSettings(out, set);
   out.done = set.done === true;
   if (!(isMap(set.sides) && set.sides.L && set.sides.R) && isMissedAttempt(set, target)) out.missed = true;
+  const mode = modeForSet(set, target);
+  const implied = out.min || out.speed ? 'cardio' : out.sec ? 'time' : out.m && !out.r ? 'distance' : 'reps';
+  if (mode !== implied) out.mode = mode;
   out.rir = set.rir == null ? null : Number(set.rir);
   out.rpe = set.rpe == null ? null : Number(set.rpe);
   out.note = set.note ? String(set.note) : null;
