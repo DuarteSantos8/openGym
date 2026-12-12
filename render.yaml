@@ -16,8 +16,8 @@ services:
     dockerfilePath: ./api/Dockerfile
     dockerContext: ./api
     healthCheckPath: /api/health
-    # Deploy a commit only once its checks are green, and only when the server itself changed.
-    autoDeployTrigger: checksPass
+    # Deploy the approved commit manually after CI passes.
+    autoDeployTrigger: off
     buildFilter:
       paths:
         - api/**
@@ -66,7 +66,7 @@ services:
     dockerfilePath: ./mcp/Dockerfile
     dockerContext: .
     healthCheckPath: /mcp/health
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: off
     buildFilter:
       paths:
         - mcp/**
