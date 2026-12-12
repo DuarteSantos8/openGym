@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
+import { dayReminderPush, notificationLanguage, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
 
 test('localizes every server-generated notification in pt-BR', () => {
   assert.deepEqual(restTimerPush('pt-BR'), {
@@ -66,6 +66,18 @@ test('localizes every server-generated notification in eu', () => {
   });
 });
 
+
+test('resolves automatic push language per device and gives an explicit language priority', () => {
+  const basque = { locale: 'eu' };
+  const czech = { locale: 'cs' };
+  const auto = { lang: 'en', langAuto: true };
+  assert.equal(dayReminderPush(notificationLanguage(auto, basque)).title, 'Gaur entrenamendua duzu');
+  assert.equal(restTimerPush(notificationLanguage(auto, czech)).title, 'Pauza skončila 💪');
+  assert.equal(notificationLanguage(auto, {}), 'en');
+  assert.equal(notificationLanguage(auto, { locale: ['eu'] }), 'en');
+  assert.equal(notificationLanguage({ lang: 'pt-BR', langAuto: false }, basque), 'pt-BR');
+  assert.equal(notificationLanguage({ lang: 'pt-BR' }, basque), 'pt-BR');
+});
 
 test('keeps the existing English copy as the fallback', () => {
   assert.deepEqual(restTimerPush('fr'), restTimerPush('en'));
