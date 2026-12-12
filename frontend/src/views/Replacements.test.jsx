@@ -111,6 +111,26 @@ describe('a superseded choice is offered again', () => {
   })
 })
 
+it('offers a new choice when the previously kept workout was deleted', () => {
+  mocks.S.replaceLineage = {
+    B: { replaces: 'A', at: T + 1000 },
+    C: { replaces: 'A', at: T + 2000 },
+  }
+  mocks.S.deleted = { workouts: { B: T + 4000 } }
+  mocks.S.replaceConflicts.A = {
+    target: 'A', at: T + 2000, winner: 'B', kept: 'B', resolvedAt: T + 3000,
+    versions: [
+      { key: 'B', at: T + 1000, workout: session('B') },
+      { key: 'C', at: T + 2000, workout: session('C') },
+    ],
+  }
+
+  const h = render()
+  expect(h.querySelector('.repl-done')).toBeNull()
+  expect(h.querySelector('.repl-kept')).toBeNull()
+  expect(h.querySelector('[data-repl-version="B"] button')?.textContent).toBe('Keep this version')
+})
+
 describe('the reconciliation surface', () => {
   it('says there is nothing to reconcile when there is nothing to reconcile', () => {
     const h = render()

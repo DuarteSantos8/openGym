@@ -98,6 +98,20 @@ describe('a superseded choice can be made again', () => {
   })
 })
 
+it('restores a previously kept workout only when the person explicitly chooses it again', () => {
+  useStore.setState({ S: conflictState() })
+  expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+  useStore.getState().update(state => { state.workouts = [] })
+  const deleted = useStore.getState().S
+  expect(deleted.deleted.workouts.B).toBeGreaterThan(deleted.replaceConflicts.A.resolvedAt)
+
+  expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+
+  const after = useStore.getState().S
+  expect(ids(after.workouts)).toEqual(['B'])
+  expect(after.replaceConflicts.A.resolvedAt).toBeGreaterThan(deleted.deleted.workouts.B)
+})
+
 describe('the version the person chose is the one that stays', () => {
   it('choosing the older rival leaves it as the only active version', () => {
     useStore.setState({ S: conflictState() })

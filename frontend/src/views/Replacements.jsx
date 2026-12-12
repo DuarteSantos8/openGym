@@ -170,14 +170,11 @@ function fieldValue(field, w, ctx) {
   return ''
 }
 
-function ConflictCard({ rec, resolve, ctx }) {
+function ConflictCard({ rec, resolve, ctx, keptStands = false }) {
   const versions = versionsOf(rec)
   if (versions.length < 2) return null
   const fields = differingFields(versions, ctx)
   const kept = rec.kept ?? null
-  // A choice a later replacement superseded is not what the history holds: it is offered again
-  // rather than shown as kept (review of PR #269).
-  const keptStands = kept != null && choiceStands(ctx?.S, rec.target, kept)
   const day = canonicalWorkout(versions[0].workout)?.d
   return <div className="repl-card" data-repl-target={rec.target}>
     <div className="repl-day">{day ? fmtDate(day) : rec.target}</div>
@@ -214,10 +211,13 @@ export default function Replacements() {
   const ctx = useMemo(() => ({
     profiles: S.equipProfiles || [],
     customEx: S.customEx || [],
-    S,
   }), [S])
-  const open = records.filter(r => r?.kept == null)
-  const done = records.filter(r => r?.kept != null)
+  const open = []
+  const done = []
+  for (const rec of records) {
+    if (rec?.kept != null && choiceStands(S, rec.target, rec.kept)) done.push(rec)
+    else open.push(rec)
+  }
   return <>
     <div className="hdr">
       <button className="iconbtn" data-back="/history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="chevronLeft" /></button>
@@ -229,7 +229,7 @@ export default function Replacements() {
     {records.length ? <>
       {open.map(r => <ConflictCard key={r.target} rec={r} resolve={resolve} ctx={ctx} />)}
       {done.length > 0 && <div className="repl-done">{t('Kept')}</div>}
-      {done.map(r => <ConflictCard key={r.target} rec={r} resolve={resolve} ctx={ctx} />)}
+      {done.map(r => <ConflictCard key={r.target} rec={r} resolve={resolve} ctx={ctx} keptStands />)}
       <p className="repl-note">{t('The version you did not keep stays here until the records are cleared.')}</p>
     </> : <EmptyState icon="history" text={t('There is nothing to reconcile.')} />}
   </>
