@@ -1256,6 +1256,7 @@ export default {
   "These are added as new routines. Nothing you already have is touched.": "De tilføjes som nye rutiner. Intet af det, du allerede har, bliver rørt.",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} øvelse i filen er ikke i dit bibliotek og blev udeladt.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} øvelser i filen er ikke i dit bibliotek og blev udeladt.",
+  "Some routine variants will be left out.": "Nogle rutinevarianter bliver udeladt.",
   "Use this weekly schedule": "Brug denne ugeplan",
   "Replaces your current Mon–Sun assignments.": "Erstatter dine nuværende fordelinger man.–søn.",
   "Added {0} routine to your plan": "{0} rutine tilføjet til din plan",

@@ -1261,6 +1261,7 @@ export default {
   "These are added as new routines. Nothing you already have is touched.": "Ini ditambahkan sebagai rutinitas baru. Tidak ada sesuatu pun yang kamu miliki yang disentuh.",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} latihan di berkas tidak ada di katalog dan dilewati.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} latihan di berkas tidak ada di katalog dan dilewati.",
+  "Some routine variants will be left out.": "Beberapa varian rutinitas akan dilewati.",
   "Use this weekly schedule": "Gunakan jadwal mingguan ini",
   "Replaces your current Mon–Sun assignments.": "Menggantikan tugas Senin-Minggu kamu saat ini.",
   "Added {0} routine to your plan": "Menambahkan {0} rutinitas ke rencanamu",

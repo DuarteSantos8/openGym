@@ -1222,6 +1222,7 @@ export default {
   'These are added as new routines. Nothing you already have is touched.': 'Přidají se jako nové sestavy. Na nic, co už máš, se nesáhne.',
   '{0} exercise in the file isn’t in your library and was left out.': '{0} cvik ze souboru není v tvé knihovně, a proto byl vynechán.',
   '{0} exercises in the file aren’t in your library and were left out.': 'Cviky ze souboru, které nejsou v tvé knihovně, byly vynechány: {0}.',
+  "Some routine variants will be left out.": "Některé varianty rutiny budou vynechány.",
   'Use this weekly schedule': 'Použít tento týdenní rozvrh',
   'Replaces your current Mon–Sun assignments.': 'Nahradí současné rozvržení Po–Ne.',
   'Added {0} routine to your plan': 'Do plánu přidána {0} sestava',

@@ -1027,6 +1027,7 @@ export default {
   "These are added as new routines. Nothing you already have is touched.": "این موارد به عنوان روتین‌های جدید اضافه می‌شوند و تغییری در برنامه‌های قبلی شما ایجاد نمی‌شود.",
   "{0} exercise in the file isn’t in your library and was left out.": "تمرین {0} در فایل در کتابخانه شما نیست و حذف شده است.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} تمرین موجود در فایل در کتابخانه شما نیست و حذف شده است.",
+  "Some routine variants will be left out.": "برخی از نسخه‌های برنامهٔ تمرینی کنار گذاشته می‌شوند.",
   "Use this weekly schedule": "از این برنامه هفتگی استفاده کنید",
   "Replaces your current Mon–Sun assignments.": "جلسه‌های تعیین‌شده از دوشنبه تا یکشنبه را جایگزین می‌کند.",
   "Added {0} routines to your plan": "{0} روتین به برنامه شما اضافه شد",

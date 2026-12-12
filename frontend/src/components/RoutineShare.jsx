@@ -128,6 +128,9 @@ function RoutinePreview({ parsed, close }) {
         ? '{0} exercise in the file isn’t in your library and was left out.'
         : '{0} exercises in the file aren’t in your library and were left out.', parsed.dropped)}
     </div>}
+    {parsed.droppedVariants > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 12, lineHeight: 1.4 }}>
+      {t('Some routine variants will be left out.')}
+    </div>}
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('Added as a new routine. Nothing you already have is touched.')}</div>
     <Button variant="primary" icon="plus" onClick={add}>{t('Add to my routines')}</Button>
     <div style={{ height: 8 }} />

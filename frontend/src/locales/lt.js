@@ -1223,6 +1223,7 @@ export default {
   "These are added as new routines. Nothing you already have is touched.": "Jos bus pridėtos kaip naujos programos. Jūsų turimos programos lieka nepaliestos.",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} pratimas faile nėra jūsų bibliotekoje ir buvo praleistas.",
   "{0} exercises in the file aren’t in your library and were left out.": { one: "{0} pratimas faile nėra jūsų bibliotekoje ir buvo praleistas.", few: "{0} pratimai faile nėra jūsų bibliotekoje ir buvo praleisti.", many: "{0} pratimo faile nėra jūsų bibliotekoje ir buvo praleisti.", other: "{0} pratimų faile nėra jūsų bibliotekoje ir buvo praleisti." },
+  "Some routine variants will be left out.": "Kai kurie treniruotės rutinos variantai bus praleisti.",
   "Use this weekly schedule": "Naudoti šį savaitės grafiką",
   "Replaces your current Mon–Sun assignments.": "Pakeičia jūsų dabartines paskirstymo nuo pirmadienio iki sekmadienio užduotis.",
   "Added {0} routine to your plan": "Į jūsų programą pridėta {0} programa",

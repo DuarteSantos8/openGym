@@ -148,6 +148,19 @@ describe('an incoming routine link', () => {
     expect(m.navs.at(-1)).toBe('/plan/r/' + m.S.routines[1].id)
   })
 
+  it('warns in the preview when a variant in a link cannot be imported', async () => {
+    const data = routineLinkBundle(m.S, push)
+    data.routines[0].variants = [
+      { id: 'base', name: 'Broken', ex: push.ex },
+      { id: 'vB', name: 'B', ex: push.ex },
+    ]
+    expect(await openRoutinePayload(await encodePayload(data))).toBe(true)
+    await openSheet()
+    expect(host.textContent).toContain('Some routine variants will be left out.')
+    await click(button('Add to my routines'))
+    expect(m.S.routines.at(-1).variants.map(v => v.id)).toEqual(['vB'])
+  })
+
   it('shows a friend’s own exercise as they typed it, and catalogue names in their casing', async () => {
     m.S.customEx = [{ id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true }]
     const pull = { id: 'r2', name: 'Pull', ex: [{ id: 'c-turm', sets: 3, reps: 10, weight: 40 }, { id: BENCH, sets: 3, reps: 8, weight: 80 }] }
