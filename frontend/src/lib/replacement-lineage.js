@@ -83,6 +83,9 @@
 // told when the map is over them; the eviction itself is a later, separately approved step.
 // See docs/next/REPLACEMENT-LINEAGE-RETENTION.md.
 
+import { isRecoveryBlockEntry } from './workout-model.js'
+import { entryDbLoad } from './dumbbells.js'
+
 const clone = o => JSON.parse(JSON.stringify(o))
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const list = v => (Array.isArray(v) ? v : [])
@@ -183,7 +186,34 @@ function canonicalEntry(entry) {
   return {
     id: entry.id == null ? null : String(entry.id),
     note: entry.note ? String(entry.note) : null,
+    // Whether the exercise was prep or recovery (lib/workout-model.js isRecoveryBlockEntry):
+    // work in a mobility or a cool-down block counts for no volume, no record and no
+    // progression, so the same sets in that block and in the main work are two trainings and
+    // not one session written twice.
+    block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
+    // What a dumbbell weight meant when it was logged (lib/dumbbells.js entryDbLoad): "each" is
+    // one bell in each hand and the volume counts both, "total" is both together and counts
+    // once. The same number means two different loads.
+    dbLoad: entryDbLoad(entry),
     sets: list(entry.sets).map(canonicalSet),
+  }
+}
+
+/**
+ * A circuit's result as what was run (lib/circuit.js runResult): the stations, the rounds
+ * done, the reps of the round after them (the AMRAP score) and the time each round took.
+ * A session that ran on the clock is not a session of weighed sets, and its score is what it
+ * trained.
+ */
+function canonicalCircuit(c) {
+  if (!isMap(c)) return null
+  return {
+    mode: c.mode ?? null,
+    ids: list(c.ids).map(id => String(id)),
+    rounds: Number(c.rounds) || 0,
+    extra: Number(c.extra) || 0,
+    roundTimes: list(c.roundTimes).map(t => Number(t) || 0),
+    sec: Number(c.sec) || 0,
   }
 }
 
@@ -222,6 +252,7 @@ export function canonicalWorkout(w) {
     autoEnded: w.autoEnded === true,
     media: mediaHashesOf(w),
     entries: list(w.entries).map(canonicalEntry),
+    circuits: list(w.circuits).map(canonicalCircuit),
   }
 }
 

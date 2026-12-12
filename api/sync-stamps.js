@@ -347,12 +347,44 @@ function canonicalSet(set) {
   return out;
 }
 
+// The blocks of prep and recovery (lib/workout-model.js blockOf): 'mobility' before the
+// main work, 'cooldown' after it. An entry's own block, else the block of the target it was
+// built from. Work in such a block counts for no volume, no record and no progression.
+const ROUTINE_BLOCKS = ['mobility', 'cooldown'];
+const blockOf = item => {
+  const own = isMap(item) ? item.block : null;
+  return ROUTINE_BLOCKS.includes(own) ? own : null;
+};
+const isRecoveryBlockEntry = entry => !!(blockOf(entry) || blockOf(isMap(entry?.target) ? entry.target : null));
+// What a dumbbell weight meant when it was logged (lib/dumbbells.js dbLoadOf): 'each' is one
+// bell in each hand and the volume counts both, 'total' is both together and counts once.
+const dbLoadOf = value => {
+  const m = isMap(value) ? value.mode : value;
+  return m === 'each' || m === 'total' || m === 'as' ? m : null;
+};
+const entryDbLoad = entry => dbLoadOf(entry?.target?.dbLoad) || 'as';
+
 function canonicalEntry(entry) {
   if (!isMap(entry)) return null;
   return {
     id: entry.id == null ? null : String(entry.id),
     note: entry.note ? String(entry.note) : null,
+    block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
+    dbLoad: entryDbLoad(entry),
     sets: list(entry.sets).map(canonicalSet),
+  };
+}
+
+/** A circuit's result as what was run (lib/circuit.js runResult). */
+function canonicalCircuit(c) {
+  if (!isMap(c)) return null;
+  return {
+    mode: c.mode ?? null,
+    ids: list(c.ids).map(id => String(id)),
+    rounds: Number(c.rounds) || 0,
+    extra: Number(c.extra) || 0,
+    roundTimes: list(c.roundTimes).map(t => Number(t) || 0),
+    sec: Number(c.sec) || 0,
   };
 }
 
@@ -385,6 +417,7 @@ export function canonicalWorkout(w) {
     autoEnded: w.autoEnded === true,
     media: mediaHashesOf(w),
     entries: list(w.entries).map(canonicalEntry),
+    circuits: list(w.circuits).map(canonicalCircuit),
   };
 }
 
@@ -1262,6 +1295,11 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // workout is the app's, in frontend/src/lib/sync-merge.js.
     const l = mergeReplaceLineage(cur.replaceLineage, next.replaceLineage);
     if (l) next.replaceLineage = l; else delete next.replaceLineage;
+    // The conflict records hold whole workouts, and a workout is in the profile's unit: the
+    // stored ones are brought into the unit of the document they are stored in, the way the
+    // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf). A stored copy
+    // in another unit would put its weights into this document, and the version the person
+    // keeps would come back as 100 lb for the 100 kg it was.
     const c = mergeReplaceConflicts(cur.replaceConflicts, next.replaceConflicts);
     if (c) next.replaceConflicts = c; else delete next.replaceConflicts;
     const before = !stamped && report ? content(next) : null;

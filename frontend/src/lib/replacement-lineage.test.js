@@ -616,3 +616,55 @@ describe('the versions kept, the payload and the programme', () => {
     expect(merged.programmes.p.name).toBe('Push')
   })
 })
+
+describe('what was trained counts, not only what was typed', () => {
+  // The comparison answers "are these two versions one session written twice, or two
+  // trainings?". What the person trained is more than the number on the row: the same sets in
+  // a mobility block are prep and not training, the same dumbbell number means two bells or
+  // one, and a run on the clock is scored, not weighed. A version that held what was trained
+  // was dropped as a copy of the other one, and the training was lost.
+
+  it('a mobility block and the main work are two trainings', () => {
+    // The block is written on the entry when the session is finished (lib/finish-workout.js)
+    // and read by lib/workout-model.js isRecoveryBlockEntry: work in that block counts for
+    // no volume, no record and no progression.
+    const mobility = session('A', { entries: [{ id: '0028', block: 'mobility', sets: [set(100, 5)] }] })
+    const work = session('B', { entries: [{ id: '0028', sets: [set(100, 5)] }] })
+    expect(materiallyDifferent(mobility, work)).toBe(true)
+    expect(materiallyDifferent(mobility, session('C', { entries: [{ id: '0028', block: 'mobility', sets: [set(100, 5)] }] }))).toBe(false)
+    // The block of the target the entry was built from counts too.
+    const fromTarget = session('D', { entries: [{ id: '0028', target: { id: '0028', block: 'cooldown' }, sets: [set(100, 5)] }] })
+    expect(materiallyDifferent(fromTarget, work)).toBe(true)
+  })
+
+  it('a dumbbell weight logged each and one logged total are two trainings', () => {
+    // The meaning rides on the entry's target (lib/dumbbells.js entryDbLoad): "each" is one
+    // bell in each hand and the volume counts both, "total" is both together and counts once.
+    const each = session('A', { entries: [{ id: '0028', target: { id: '0028', dbLoad: 'each' }, sets: [set(20, 8)] }] })
+    const total = session('B', { entries: [{ id: '0028', target: { id: '0028', dbLoad: 'total' }, sets: [set(20, 8)] }] })
+    const asEntered = session('C', { entries: [{ id: '0028', target: { id: '0028' }, sets: [set(20, 8)] }] })
+    expect(materiallyDifferent(each, total)).toBe(true)
+    expect(materiallyDifferent(each, asEntered)).toBe(true)
+    expect(materiallyDifferent(asEntered, session('D', { entries: [{ id: '0028', sets: [set(20, 8)] }] }))).toBe(false)
+  })
+
+  it('two runs on the clock with different scores are two trainings', () => {
+    // The result of a circuit is what was run (lib/circuit.js runResult): the stations, the
+    // rounds done, the reps of the round after them (the AMRAP score) and the round times.
+    const amrap = (extra) => session('A', { circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra, roundTimes: [300, 300, 290], sec: 890 }] })
+    expect(materiallyDifferent(amrap(2), amrap(8))).toBe(true)
+    expect(materiallyDifferent(amrap(2), amrap(2))).toBe(false)
+    const timed = session('B', { circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra: 2, roundTimes: [300, 300, 310], sec: 910 }] })
+    expect(materiallyDifferent(amrap(2), timed)).toBe(true)
+  })
+
+  it('keeps both versions of a session that differ in what was trained', () => {
+    // The merge drops the loser of a family of replacements; a version that holds a different
+    // training has to be kept whole in the conflict record, or the training is lost.
+    const a = device([session('B', { entries: [{ id: '0028', block: 'mobility', sets: [set(100, 5)] }], _ts: T + 1000 })], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 1000)
+    const b = device([session('C', { entries: [{ id: '0028', sets: [set(100, 5)] }], _ts: T + 2000 })], claim('C', 'A', T + 2000), { A: T + 2000 }, T + 2000)
+    const merged = mergeStates(a, b)
+    expect(merged.replaceConflicts).toBeTruthy()
+    expect(merged.replaceConflicts.A.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+  })
+})

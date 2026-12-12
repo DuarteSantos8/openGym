@@ -253,6 +253,29 @@ describe('the replacement-lineage rules match on both sides', () => {
     expect(S.materiallyDifferent(sides(80), sides(60))).toBe(true)
     expect(S.materiallyDifferent(sides(80), sides(80))).toBe(false)
     expect(S.materiallyDifferent(sides(80), sides(60))).toBe(C.materiallyDifferent(sides(80), sides(60)))
+    // What was trained, not only what was typed: the block of an exercise (lib/workout-model.js
+    // isRecoveryBlockEntry), the meaning of a dumbbell weight (lib/dumbbells.js entryDbLoad) and
+    // the result of a run on the clock (lib/circuit.js runResult) are part of the training, and
+    // the two copies of the rules have to read them the same way.
+    const training = (over) => ({
+      id: 't', d: '2026-03-03', start: 1, end: 2,
+      entries: [{ id: '0028', sets: [{ w: 20, r: 8, done: true }] }],
+      circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra: 2, roundTimes: [300, 300, 290], sec: 890 }],
+      ...over,
+    })
+    const mobility = training({ entries: [{ id: '0028', block: 'mobility', sets: [{ w: 20, r: 8, done: true }] }] })
+    const cooldown = training({ entries: [{ id: '0028', target: { id: '0028', block: 'cooldown' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const each = training({ entries: [{ id: '0028', target: { id: '0028', dbLoad: 'each' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const total = training({ entries: [{ id: '0028', target: { id: '0028', dbLoad: 'total' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const more = training({ circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra: 8, roundTimes: [300, 300, 290], sec: 890 }] })
+    for (const [x, y] of [[mobility, training({})], [cooldown, training({})], [each, total], [training({}), more], [mobility, each]]) {
+      expect(S.canonicalWorkout(x)).toEqual(C.canonicalWorkout(x))
+      expect(S.canonicalWorkout(y)).toEqual(C.canonicalWorkout(y))
+      expect(S.materiallyDifferent(x, y)).toBe(true)
+      expect(S.materiallyDifferent(x, y)).toBe(C.materiallyDifferent(x, y))
+    }
+    expect(S.materiallyDifferent(mobility, mobility)).toBe(false)
+    expect(S.materiallyDifferent(each, each)).toBe(false)
   })
 
   it('merges the lineage and the conflict records the same way', async () => {
