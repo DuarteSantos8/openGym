@@ -19,10 +19,12 @@ const httpError = status => Object.assign(new Error('HTTP ' + status), { status 
 beforeEach(() => {
   localStorage.clear()
   api.mockReset()
+  toast.mockClear()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 
-afterEach(() => {
+afterEach(async () => {
+  await vi.dynamicImportSettled()
   localStorage.clear()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
