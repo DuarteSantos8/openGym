@@ -272,7 +272,7 @@ export default {
   'asked for, but the provider has no end_session_endpoint': '已请求，但提供商没有 end_session_endpoint',
   'Signing keys': '签名密钥', 'Linked profiles': '已关联的个人资料', 'Last good answer': '上次正常响应',
   'Identity provider': '身份提供商', 'Checking…': '检查中…', 'Check now': '立即检查',
-  ' (with a secret)': ' （含密钥）', ' (public, PKCE only)': ' （公开，仅 PKCE）',
+  ' (with a secret)': '（含密钥）', ' (public, PKCE only)': '（公开，仅 PKCE）',
   'Sign-in with {0} is working: the provider answered and its signing keys are loaded.': '使用 {0} 登录正常：提供商已响应，签名密钥已加载。',
   'The provider has not answered properly yet, so nobody can sign in with {0}. The last error says why.': '提供商尚未正常响应，因此没有人能通过 {0} 登录。上次错误说明了原因。',
   'Last error ({0}): {1}': '上次错误（{0}）：{1}',

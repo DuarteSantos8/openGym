@@ -6,6 +6,7 @@ import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
 import zhPack from '../admin-locales/zh.ts'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
+import { MODERATION_ACTIONS, MODERATION_REASON_LABELS } from './admin-moderation.ts'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
 import { _setLangState } from './i18n-core.js'
 import { adminT } from './admin-i18n.js'
@@ -18,12 +19,11 @@ const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', '../views/AdminC
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
 
 // Keys reached through a value rather than a literal adminT('...') call: status pills, client
-// suffixes, on/off, the paused marker, and moderation actions/reasons from the API.
+// suffixes, on/off and the paused marker. The moderation tokens come from admin-moderation.ts.
 const ADMIN_DYNAMIC_KEYS = [
   'live', 'pending', 'hidden', 'removed', 'withdrawn',
   ' (with a secret)', ' (public, PKCE only)', 'on', 'off',
-  ' (paused)', 'a deleted profile', 'auto',
-  'auto-hide', 'ban', 'unban', 'reports'
+  ' (paused)', 'a deleted profile', 'auto'
 ]
 
 function placeholders(value) {
@@ -61,7 +61,7 @@ describe('admin localization coverage', () => {
       const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
       expect(mismatched).toEqual([])
 
-      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts, ...ADMIN_DYNAMIC_KEYS]
+      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts, ...ADMIN_DYNAMIC_KEYS, ...Object.values(MODERATION_REASON_LABELS), ...Object.values(MODERATION_ACTIONS)]
       const missingDynamic = [...new Set(dynamic.filter(key => !(key in pack)))]
       expect(missingDynamic).toEqual([])
       const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]

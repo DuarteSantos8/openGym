@@ -6,6 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtDate, isoOf } from '../lib/format.js'
 import { libraryOf, adminShared, moderateShared, banSharing } from '../lib/shared-api.js'
+import { MODERATION_ACTIONS, MODERATION_REASON_LABELS } from '../lib/admin-moderation.ts'
 import { TYPE, typeWords } from '../lib/shared-items.js'
 import { Button } from '../components/ui.jsx'
 import { adminHasPack, adminT } from '../lib/admin-i18n.js'
@@ -13,15 +14,8 @@ import { getLang } from '../lib/i18n-core.js'
 import { useLang } from '../lib/i18n.js'
 
 const day = ms => fmtDate(isoOf(new Date(ms || 0)))
-const reasonWords = () => ({
-  spam: adminT('spam'), offensive: adminT('rude or not okay'), 'not-theirs': adminT('not theirs'),
-  licensed: adminT('licensed material'), personal: adminT('personal data'), other: adminT('other'),
-  reports: adminT('reports'),
-})
-const verbWords = () => ({
-  approve: adminT('Approve'), hide: adminT('Hide'), restore: adminT('Restore'), remove: adminT('Remove for good'),
-  'auto-hide': adminT('auto-hide'), ban: adminT('ban'), unban: adminT('unban'),
-})
+const reasonWords = () => Object.fromEntries(Object.entries(MODERATION_REASON_LABELS).map(([reason, label]) => [reason, adminT(label)]))
+const verbWords = () => Object.fromEntries(Object.entries(MODERATION_ACTIONS).map(([action, label]) => [action, adminT(label)]))
 
 export default function AdminCommunity({ tick }) {
   useLang()
