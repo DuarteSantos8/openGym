@@ -368,7 +368,8 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .sync-ic.sync-bad{background:var(--red);color:#fff}
 .sync-ic.sync-bad::after{border-color:var(--red)}
 .sync-ic.sync-wait::after{border-color:var(--yellow)}
-@keyframes sync-turn{to{transform:rotate(360deg)}}
+/* The glyph is a counter-clockwise arrow: it turns the way it points. */
+@keyframes sync-turn{to{transform:rotate(-360deg)}}
 .sync-busy .icn{animation:sync-turn 1s linear infinite;transform-origin:center}
 /* scale and translate are their own properties, so they compose with the busy turn's transform. */
 @keyframes sync-swap{from{opacity:0;scale:.8}}
