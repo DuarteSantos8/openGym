@@ -1453,6 +1453,19 @@ describe('get_programme', () => {
     expect(r.running).toMatchObject({ id: 'P', advance: 'sessions', week: 1, sessions_done: 0, sessions_per_week: 1 })
   })
 
+  test('advertises and reports the each-scheduled-routine mode', () => {
+    const rid = S.routines[0].id
+    S.programmes = { P: { ...block(), advance: 'sessions_each' } }
+    S.week = { 1: [rid] }
+    S.programme = { id: 'P', startedOn: FAKE_TODAY_ISO, cycle: 1, saved: { week: {} } }
+    _seedStateForTests(S)
+
+    const result = call('get_programme')
+    expect(result.programmes[0].advance).toBe('sessions_each')
+    expect(result.running).toMatchObject({ advance: 'sessions_each', sessions_done: 0, sessions_per_week: 1 })
+    expect(TOOLS.find(tool => tool.name === 'get_programme').description).toContain('sessions_each')
+  })
+
   test('a profile without programmes answers empty', () => {
     const r = call('get_programme')
     expect(r).toMatchObject({ running: null, programmes: [] })

@@ -5,6 +5,7 @@ import { logoutOwed, trackCookieCleanup } from '../lib/cookie-cleanup.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
+import { applyExerciseMerges, mergedInto } from '../lib/exercise-merge.js'
 import { syncGymInventory } from '../lib/gym-inventory.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
@@ -12,7 +13,10 @@ import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, repairReplacementLoads } from '../lib/sync-merge.js'
+import { insertChronological } from '../lib/backfill.js'
+import { workoutKeyOf, workoutTimeOf, materiallyDifferent, lineagePlan, choiceStands, withVolume } from '../lib/replacement-lineage.js'
+import { rebuildPrHistory } from '../lib/workout-date.js'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
@@ -106,6 +110,12 @@ export const DEF = {
   // schedule into `week` or `rotation` above, so everything that reads those follows it.
   programmes: {}, programme: null,
   exWeights: {}, workouts: [], active: null, customEx: [], gifSize: 'full',
+  // The replacement lineage (lib/replacement-lineage.js): { <replacementKey>: { replaces, at } },
+  // what a workout replaced, so a merge can settle two devices that replaced the same one and
+  // keep an edited original from coming back. The conflict records: { <replacedKey>: { … } },
+  // one per original two devices logged differently, each version whole, so nothing is lost.
+  // Both are additive: a profile that never replaced a workout has neither, and does not need them.
+  replaceLineage: {}, replaceConflicts: {},
   // Stats activity heatmap metric. Profiles without this key continue to open on time.
   heatmapMetric: 'time',
   // Settings → Units → "Count warm-ups in volume" (#719): off keeps volume to work sets.
@@ -1529,7 +1539,7 @@ export const useStore = create((set, get) => {
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
-    update(mut, push = true, { checkSyncLimit = false } = {}) {
+    update(mut, push = true, { checkSyncLimit = false, at = null } = {}) {
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
       // whatever the producer did not touch, so a write into one of those would change history.
@@ -1547,7 +1557,10 @@ export const useStore = create((set, get) => {
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.js stampChange).
-      S._ts = stampChange(prev, S, Date.now())
+      // The time of the change is the wall clock, unless the caller names one: a change that
+      // settles a conflict has to carry the same time as the removals it records, and that time
+      // comes from the copy's own stamps rather than from a clock that can run behind.
+      S._ts = stampChange(prev, S, at ?? Date.now())
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push, true, checkSyncLimit)
     },
@@ -1566,6 +1579,83 @@ export const useStore = create((set, get) => {
       let removed = false
       get().update(S => { removed = deleteEditedWorkout(S) })
       return removed
+    },
+    // A session two devices logged differently: the person keeps one of the two versions
+    // (lib/replacement-lineage.js). ONE change does the whole thing, so no device ever sees a
+    // moment with two records or with none: the kept version goes back into the history if a
+    // merge had dropped it, the other versions are taken out of it, and the lineage keeps only
+    // every claim, while the conflict record holds the choice, so another device cannot bring
+    // the superseded version back. The choice syncs as an ordinary change. Choosing the same
+    // version again changes nothing.
+    resolveReplacementConflict(target, chosenKey) {
+      const rec = get().S.replaceConflicts?.[target]
+      if (!rec || !Array.isArray(rec.versions) || !rec.versions.length) return false
+      const key = String(chosenKey)
+      const mine = rec.versions.filter(v => v?.key === key)
+      if (!mine.length) return false
+      // The same choice again changes nothing while it still stands. A later replacement may have
+      // superseded it: the history then holds another version, and choosing this one again has to
+      // restore it and move the resolution on (review of PR #269).
+      if (rec.kept === key && choiceStands(get().S, target, key)) return true
+      const others = [...new Set(rec.versions.map(v => String(v?.key)))].filter(k => k !== key)
+      // The time of the change: the same monotonic time the removals below are stamped with, so
+      // the answer is never older than what this device has already seen. The wall clock can run
+      // behind, and a device that saw another device's resolution at T+10000 and then chose at
+      // wall T+5000 would otherwise be overruled by the answer it had already seen.
+      const at = Math.max(Date.now(), highestStamp(get().S) + 1)
+      get().update(S => {
+        // What the history holds now of the versions: the edit made here is a version of its
+        // own, and the record takes it before the version is taken out of the history, so
+        // nothing is lost. A version taken out of the history with the record still holding the
+        // older one would lose the edit, and choosing it again would bring the older one back.
+        // The edits the record already held stay in it: they are versions too.
+        const live = new Map((S.workouts || []).map(w => [workoutKeyOf(w), w]))
+        const versions = [...(rec.versions || [])]
+        for (const k of new Set(versions.map(v => String(v?.key)))) {
+          const w = live.get(k)
+          if (!w) continue
+          // The same training the record already holds for that version: nothing to add.
+          if (versions.some(v => v?.key === k && !materiallyDifferent(v.workout, w))) continue
+          versions.push({ key: k, at: workoutTimeOf(w), workout: clone(w) })
+        }
+        const kept = versions.filter(v => v?.key === key).sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0))[0]
+        // The kept version is in the history again, if the merge had dropped it.
+        if (!live.has(key)) {
+          S.workouts = insertChronological(S.workouts || [], withVolume(clone(kept.workout)))
+        }
+        // The versions that were not kept are out of it.
+        if (others.length) S.workouts = (S.workouts || []).filter(w => !others.includes(workoutKeyOf(w)))
+        // The lineage keeps every claim it has. A claim says what was filed, and the choice in
+        // the conflict record says which version won: deleting a claim here undid nothing,
+        // because the merge joins the claim back from the copy that still holds it, and the
+        // choice with it. The kept version gets a claim of its own only when it has none: a
+        // claim it already has names the record it replaced, and that is not ours to change.
+        const lineage = { ...(S.replaceLineage || {}) }
+        if (key !== target && !lineage[key]) lineage[key] = { replaces: target, at: Number(kept?.at) || at }
+        S.replaceLineage = lineage
+        S.replaceConflicts = { ...(S.replaceConflicts || {}), [target]: { ...rec, kept: key, resolvedAt: at, versions } }
+        // The rules settle the family once the record says what was chosen: the chosen version is
+        // the only active one, and a replacement that had superseded it leaves the history.
+        const plan = lineagePlan(S.workouts, S.replaceLineage, S.replaceConflicts, S.deleted?.workouts)
+        S.workouts = plan.workouts
+        if (plan.conflicts) S.replaceConflicts = plan.conflicts
+
+        // Restoring a snapshot follows the same exercise redirects as a cross-device merge.
+        applyExerciseMerges(S)
+        // Rebuild against the settled history. A removed descendant outside the original
+        // conflict record might have held a best that prevented the chosen session from leading.
+        const active = new Set(S.workouts)
+        const discarded = [...live.values()].filter(workout => !active.has(workout))
+        const touched = [...versions.map(v => v?.workout), ...discarded]
+          .flatMap(w => (w?.entries || []).map(e => e?.id))
+          .filter(id => id != null)
+          .map(id => mergedInto(S, id))
+        const keptWorkout = S.workouts.find(w => workoutKeyOf(w) === key)
+        S.workouts = rebuildPrHistory(S.workouts, touched, keptWorkout)
+        for (const v of versions) if (v?.key !== key) discarded.push(v?.workout)
+        repairReplacementLoads(S, discarded)
+      }, true, { at })
+      return true
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a

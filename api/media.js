@@ -307,6 +307,24 @@ export function mp4Info(fd, size) {
  * frontend/src/lib/media-refs.js has to agree with it; api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
+/**
+ * The workouts the conflict records hold: the versions of a session two devices logged
+ * differently, each whole, so that the one the person did not keep is still there. Their
+ * media is media of the account: a photo or a form video that only a conflict-held version
+ * names is kept exactly as long as the version itself.
+ */
+export function conflictWorkouts(state) {
+  const out = [];
+  if (!state || typeof state !== 'object') return out;
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const conflicts = isObj(state.replaceConflicts) ? state.replaceConflicts : {};
+  for (const rec of Object.values(conflicts)) {
+    if (!isObj(rec) || !Array.isArray(rec.versions)) continue;
+    for (const v of rec.versions) if (isObj(v) && isObj(v.workout)) out.push(v.workout);
+  }
+  return out;
+}
+
 export function referencedHashes(state) {
   const out = new Set();
   if (!state || typeof state !== 'object') return out;
@@ -316,12 +334,18 @@ export function referencedHashes(state) {
   for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
     if (isObj(c) && isObj(c.media)) ref(c.media);
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
+  // The logged sessions, and the versions of a session two devices logged differently that only
+  // the conflict record holds (conflictWorkouts): the media of a version the person did not
+  // keep is media of the account all the same, and is walked exactly like the media of a
+  // session that is in the list. Without it a conflict-only photo or form video was not
+  // referenced, so it was never uploaded and the sweep took it away.
+  const workouts = [...(Array.isArray(state.workouts) ? state.workouts : []), ...conflictWorkouts(state)];
+  for (const w of workouts) {
     if (!isObj(w) || !Array.isArray(w.media)) continue;
     for (const m of w.media) if (isObj(m)) ref(m);
   }
   // A set's own form video (v1.4.4): every entry of every set's `media` list, by the same rule.
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
+  for (const w of workouts) {
     if (!isObj(w) || !Array.isArray(w.entries)) continue;
     for (const e of w.entries) {
       if (!isObj(e) || !Array.isArray(e.sets)) continue;

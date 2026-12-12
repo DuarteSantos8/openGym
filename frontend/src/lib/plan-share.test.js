@@ -53,14 +53,17 @@ describe('an import keeps the routine metadata a plan file carries', () => {
     const s = target()
     const out = mergePlan(s, parsed)
     expect(out.droppedFields, 'an unknown field is reported').toContain('futureField')
+    expect(out.droppedVariants).toBe(1)
     expect(s.routines[0].variants).toHaveLength(1)
   })
 
   it('counts a variant the importer cannot address, such as the base one', () => {
     const bundle = withVariants()
     bundle.routines[0].variants.push({ id: 'base', name: 'A again', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] })
+    const parsed = parsePlan(bundle, 'kg')
+    expect(parsed.droppedVariants).toBe(1)
     const s = target()
-    const out = mergePlan(s, parsePlan(bundle, 'kg'))
+    const out = mergePlan(s, parsed)
     expect(out.droppedVariants).toBe(1)
     expect(s.routines[0].variants.map(v => v.id)).toEqual(['vB'])
   })

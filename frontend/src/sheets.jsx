@@ -124,6 +124,7 @@ import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { BASE_VARIANT, hasVariants, nextVariant, routineAs, variantOf, variantsOf } from './lib/routine-variants.js'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
+import { replacementClaim, claimTime } from './lib/replacement-lineage.js'
 import { logTextEntries } from './lib/log-text.js'
 import { saveLogTextSessions } from './lib/log-text-sessions.js'
 import { createRegistry, reconcileSessions, recordDecision, markSaved, markFailed, sameSessionContent, wouldWriteTwice } from './lib/log-text-reconcile.js'
@@ -3925,6 +3926,9 @@ function PlanImport({ bundle, close }) {
         ? '{0} exercise in the file isn’t in your library and was left out.'
         : '{0} exercises in the file aren’t in your library and were left out.', bundle.dropped)}
     </div>}
+    {bundle.droppedVariants > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 14, lineHeight: 1.4 }}>
+      {t('Some routine variants will be left out.')}
+    </div>}
     {bundle.scheduledDays > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
       <Switch checked={schedule} onChange={setSchedule} />
@@ -6063,6 +6067,12 @@ function doFinishWorkout() {
       const replaced = A.backfill.replaceId ? s.workouts.find(x => x.id === A.backfill.replaceId) : null
       const touched = [...new Set([...(replaced?.entries || []), ...w.entries].map(e => e?.id).filter(id => id != null))]
       s.workouts = rebuildPrHistory(completeBackfill(s.workouts, A, w), touched, w)
+      // What this session replaced, recorded where a merge can read it (lib/replacement-lineage.js).
+      // Without it two devices that each re-logged the same day and each chose Replace would
+      // both keep their session, and an edit of the original on a device that had been away
+      // would bring it back beside the replacement.
+      const claim = replacementClaim(replaced, w, claimTime(s))
+      if (claim) s.replaceLineage = { ...(s.replaceLineage || {}), [claim.key]: { replaces: claim.replaces, at: claim.at } }
       shown = s.workouts.find(x => x === w || (w.id != null && x.id === w.id)) || w
       // Not the record of an exercise left out of statistics (R10, lib/stats-exclude.js).
       prs.push(...statsPrs(st, shown))

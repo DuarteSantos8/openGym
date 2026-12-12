@@ -35,6 +35,7 @@ import { MEDIA_CREDIT, isPrintPicture, loadPrintPictures } from './print-picture
 import { normalizeAliases } from './exercise-aliases.js'
 import { cleanKit } from './equipment.js'
 import { bundleProgramme, importedProgramme, programmeById, programmeRoutineIds, programmesOf, IMPORT_MAX_PROGRAMMES } from './programmes.js'
+import { extraVariants } from './routine-variants.js'
 
 const PLAN_FMT = 1
 // Programmes (#159) ride in a plan file as `programmes`, versioned on their own (`programme_fmt`)
@@ -411,12 +412,13 @@ export function parsePlan(raw, destinationUnit = 'kg') {
   // reported as one variant that could not be carried; null or absent means the routine has none.
   const routines = data.routines.filter(r => r && Array.isArray(r.ex)).map(r => {
     const { variants, ...rest } = r
-    if (variants != null && !Array.isArray(variants)) droppedVariants++
+    const kept = extraVariants(r)
+    droppedVariants += Array.isArray(variants) ? variants.length - kept.length : Number(variants != null)
     return {
       ...rest,
       ex: cleanList(r.ex),
       ...(Array.isArray(variants)
-        ? { variants: variants.filter(v => { const ok = !!v && typeof v === 'object' && Array.isArray(v.ex); if (!ok) droppedVariants++; return ok }).map(v => ({ ...v, ex: cleanList(v.ex) })) }
+        ? { variants: kept.map(v => ({ ...v, ex: cleanList(v.ex) })) }
         : {}),
     }
   })
@@ -524,13 +526,12 @@ export function mergePlan(s, bundle, { schedule, additive = false } = {}) {
   // the merge — but it is reported rather than dropped in silence (B09).
   const KEPT = new Set(['id', 'name', 'emoji', 'prog', 'excludeFromProgression', 'ex', 'variants'])
   const droppedFields = new Set()
-  let droppedVariants = 0
+  let droppedVariants = Number.isSafeInteger(source.droppedVariants) && source.droppedVariants > 0 ? source.droppedVariants : 0
   source.routines.forEach(r => {
     for (const k of Object.keys(r || {})) if (!KEPT.has(k)) droppedFields.add(k)
     // Variants ride through as the routine's own do: each variant's exercises are remapped to this
     // profile's ids exactly like the routine's. A malformed one is counted, never silently lost.
-    const keptVariants = (Array.isArray(r.variants) ? r.variants : [])
-      .filter(v => v && typeof v === 'object' && typeof v.id === 'string' && !!v.id && v.id !== 'base' && Array.isArray(v.ex))
+    const keptVariants = extraVariants(r)
     droppedVariants += (Array.isArray(r.variants) ? r.variants.length : 0) - keptVariants.length
     const routine = {
       name: r.name || t('Shared routine'),

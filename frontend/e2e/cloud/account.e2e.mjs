@@ -225,6 +225,9 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     await expect(rows.getByText('Not reached', { exact: true })).toHaveCount(7 - reached)
     await expect(rows.nth(3)).toContainText(reached ? 'Reached' : 'Not reached')
     await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+    // Closing the sheet starts an asynchronous history rewind on Learn. Wait for its entry
+    // to be spent before the next same-document navigation can race that rewind on WebKit.
+    await expect.poll(() => p.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
   }
   const link = async p => {
     await signIn(p)

@@ -55,7 +55,11 @@ async function paste(page, text, sessions = 2) {
   await expect(page.locator('[data-log-text-sessions] [role="tab"]')).toHaveCount(sessions)
 }
 
-const logAll = page => click(topDialog(page).getByRole('button', { name: 'Log all workouts' }))
+const logAll = async page => {
+  const button = topDialog(page).getByRole('button', { name: 'Log all workouts' })
+  await expect(button).toBeEnabled()
+  await click(button)
+}
 
 const review = page => page.locator('[data-log-decisions]')
 const rows = page => page.locator('[data-log-decisions] fieldset[data-log-decision]')

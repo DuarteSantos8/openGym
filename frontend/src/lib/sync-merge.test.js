@@ -529,6 +529,19 @@ describe('two copies in different units', () => {
     expect(m.unit).toBe('lb')
     expect(m.workouts.find(w => w.id === 'w-kg').entries[0].sets[0].w).toBe(convertWeight(70, 'kg', 'lb'))
   })
+
+  // The versions a conflict record holds are whole workouts: a copy in another unit brings them
+  // into the unit of the merge, or the version the person keeps comes back in the wrong one.
+  it('brings the versions a conflict record holds into the unit of the merge', () => {
+    const conflict = (unit, w) => ({ A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: 1, workout: { id: 'B', entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }] } }] } })
+    const kgCopy = base({ _ts: 300, replaceConflicts: conflict('kg', 70) })
+    const lbCopy = { ...convertStateUnit(base({ _ts: 200, replaceConflicts: conflict('kg', 70) }), 'lb'), unitSet: { at: 200, convert: true } }
+    for (const m of [mergeStates(kgCopy, lbCopy), mergeStates(lbCopy, kgCopy)]) {
+      expect(m.unit).toBe('lb')
+      expect(m.replaceConflicts.A.versions[0].workout.entries[0].sets[0].w).toBe(convertWeight(70, 'kg', 'lb'))
+    }
+  })
 })
 
 // QA, v1.3.9 (t8): "Reset everything" on one device; another pushed a change of its own, got the
@@ -589,6 +602,37 @@ describe('a reset holds against a copy that has not seen it', () => {
   })
 })
 
+// Review of PR #269: a stale device's conflict record was dropped whole when the reset knew its
+// target or any one of its versions, and with it every version the reset never saw.
+describe('a reset keeps the conflict versions it never saw', () => {
+  const R = 5000
+  const w = (id, end) => ({ id, d: '2026-09-01', start: end - 10, end, entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] })
+  const reset = { ...base({ _ts: R, resetAt: R }), workouts: [w('A', 1000)] }
+  const stale = base({
+    _ts: 9000,
+    workouts: [w('B', 8000), w('C', 9000)],
+    replaceLineage: { B: { replaces: 'A', at: 8000 }, C: { replaces: 'B', at: 9000 } },
+    replaceConflicts: { A: { target: 'A', at: 9000, kept: null, resolvedAt: null, versions: [
+      { key: 'B', at: 8000, workout: w('B', 8000) },
+      { key: 'C', at: 9000, workout: w('C', 9000) },
+    ] } },
+  })
+
+  it('keeps the versions the reset never knew, though it wiped the original they replace', () => {
+    const out = sinceReset(stale, R, resetIdsOf(reset))
+    expect(out.replaceConflicts?.A?.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+    expect(ids(out.workouts).sort()).toEqual(['B', 'C'])
+  })
+
+  it('still drops a record whose every version the reset knew', () => {
+    const known = { ...stale, replaceConflicts: { A: { target: 'A', at: 9000, kept: null, resolvedAt: null, versions: [
+      { key: 'A', at: 1000, workout: w('A', 1000) },
+    ] } } }
+    const out = sinceReset(known, R, resetIdsOf(reset))
+    expect(out.replaceConflicts?.A).toBeUndefined()
+  })
+})
+
 // Review of the reset rule: judging by dates dropped a CSV import of old sessions, an Apple Health
 // weigh-in history, a workout logged on a device whose clock runs behind, and anything undated.
 // The reset now names what it wiped (resetIds), and only that goes.
@@ -643,6 +687,58 @@ describe('a reset names what it wiped', () => {
     expect(ids(m.workouts)).toEqual(['undated'])
     expect(ids(m.routines)).toEqual(['r-unstamped'])
     expect(ids(m.customEx)).toEqual(['c-unstamped'])
+  })
+
+  // The replacement lineage and the conflict records name workouts that are no longer in the
+  // history: the original a replacement replaced, and the versions a conflict record holds. A
+  // reset wipes those as well, so their names are recorded and filtered like the other names.
+  it('names the replacement maps it wiped, so a conflict about a gone session does not come back', () => {
+    const conflicted = {
+      _ts: R - 1000, unit: 'kg', workouts: [],            // the surviving session was deleted before the reset
+      replaceLineage: { C: { replaces: 'A', at: R - 2000 } },
+      replaceConflicts: { A: { target: 'A', at: R - 2000, winner: 'C', kept: null, resolvedAt: null,
+        versions: [
+          { key: 'B', at: R - 2000, workout: { id: 'B', d: '2026-09-01', start: 1, end: 2, entries: [] } },
+          { key: 'C', at: R - 2000, workout: { id: 'C', d: '2026-09-01', start: 1, end: 2, entries: [] } },
+        ] } },
+    }
+    const resetIds = resetIdsOf(conflicted)
+    expect(resetIds.replaceLineage).toEqual(['C'])
+    expect(resetIds.replaceConflicts).toEqual(['A', 'B', 'C'])
+    const reset = base({ _ts: R, resetAt: R, resetIds })
+    const stale = { ...clone(conflicted), _ts: R + 10 }
+    const m = mergeStates(reset, stale)
+    expect(m.replaceConflicts).toBeUndefined()
+    expect(m.replaceLineage).toBeUndefined()
+    expect(m.workouts).toEqual([])
+  })
+
+  it('wipes workouts named by reset lineage even when a stale device still holds them live', () => {
+    const archived = w('B', R - 3200)
+    const active = w('C', R - 3100)
+    const claimOnly = w('E', R - 4000)
+    const independent = w('new', R + 10)
+    const conflicted = base({
+      workouts: [active],
+      replaceLineage: { B: { replaces: 'A', at: R - 3200 }, C: { replaces: 'A', at: R - 3100 }, E: { replaces: 'earlier', at: R - 4000 } },
+      replaceConflicts: { A: { target: 'A', at: R - 3100, winner: 'C', versions: [
+        { key: 'B', at: R - 3200, workout: archived },
+        { key: 'C', at: R - 3100, workout: active },
+      ] } },
+    })
+    const resetIds = resetIdsOf(conflicted)
+    expect(resetIds.workouts).toEqual(['C'])
+    const reset = base({ resetAt: R, resetIds })
+    const stale = base({
+      _ts: R + 10,
+      workouts: [archived, claimOnly, independent],
+      replaceLineage: { B: { replaces: 'A', at: R - 3200 }, E: { replaces: 'earlier', at: R - 4000 } },
+    })
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(ids(merged.workouts)).toEqual(['new'])
+      expect(merged.replaceLineage).toBeUndefined()
+      expect(merged.replaceConflicts).toBeUndefined()
+    }
   })
 
   it('the stamp only moves forward: kept by a backup merged over it (keepReset), and with a copy that carries none', () => {

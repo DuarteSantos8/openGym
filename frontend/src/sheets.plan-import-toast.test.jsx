@@ -53,4 +53,17 @@ describe('Plan import sheet — the toast counts what it added', () => {
     act(() => { buttonFor(host, 'Add to my plan').click() })
     expect(useUI.getState().toastMsg).toBe('Added 2 routines to your plan')
   })
+
+  it('warns about malformed variants before importing a plan file', () => {
+    const push = routine('a', 'Push')
+    push.variants = [
+      { id: 'vB', name: 'B', ex: push.ex },
+      { id: 'vC', name: 'Broken', ex: 'not a list' },
+    ]
+    planImportSheet(bundleOf([push]))
+    const host = renderTop()
+    expect(host.textContent).toContain('Some routine variants will be left out.')
+    act(() => { buttonFor(host, 'Add to my plan').click() })
+    expect(useStore.getState().S.routines[0].variants.map(v => v.id)).toEqual(['vB'])
+  })
 })
