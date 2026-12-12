@@ -773,7 +773,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const invalidLift = !Number.isFinite(w) || w < 0 || w > maxW || !Number.isFinite(rawReps) || rawReps < 0 || (!repsAreSeconds && rawReps > MAX_REPS)
     // The exported set number and side identify which set a drop extends. Skipping a parent
     // must not move its drops to the last surviving set or to the other side.
-    const liftSetKey = own && (invalidLift || isDrop) ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo, side]) : null
+    const liftSetKey = own ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo, side]) : null
     if (invalidLift || (isDrop && rejectedLiftSets.has(liftSetKey))) {
       if (own && !isDrop) rejectedLiftSets.add(liftSetKey)
       skipped++
@@ -931,6 +931,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!day.ex.has(id)) day.ex.set(id, [])
     const list = day.ex.get(id)
     const prev = list[list.length - 1]
+    // Repeated entries for the same exercise restart at set 1 in an openGym export.
+    if (own && !isDrop) rejectedLiftSets.delete(liftSetKey)
     // A drop is a row of its own in our file, under the set it belongs to (and its side).
     if (isDrop && prev && !isCardio && !timed) {
       const into = (side === 'L' || side === 'R') && prev.sides ? prev.sides[side] : prev

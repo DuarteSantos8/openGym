@@ -131,6 +131,17 @@ describe('numbers that are not numbers', () => {
     expect(sides.R).toMatchObject({ done: false })
     expect(sides.R.drops).toBeUndefined()
   })
+
+  it('keeps the drops of a valid set when a repeated exercise restarts the numbering', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', '80abc'), nativeSet(1, 'drop', 60),
+      nativeSet(2, 'normal', 85), nativeSet(1, 'normal', 90), nativeSet(1, 'drop', 50))
+    expect(p).toMatchObject({ skipped: 2, invalidLiftRows: 2 })
+    const { sets } = p.workouts[0].entries[0]
+    expect(sets).toHaveLength(2)
+    expect(sets[0].w).toBe(85)
+    expect(sets[0].drops).toBeUndefined()
+    expect(sets[1]).toMatchObject({ w: 90, drops: [{ w: 50, r: 5 }] })
+  })
 })
 
 describe('a quote mark inside a cell', () => {
