@@ -79,13 +79,16 @@ VITE_EDITION=cloud \
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co \
 VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key> \
   npm run build
-node ../scripts/catalogue/check-media.mjs
-node ../scripts/catalogue/stage-media.mjs dist --web
 node ../scripts/catalogue/stage-photos.mjs dist
+test ! -e dist/exercise-media
 ```
 
-This staging sequence is the exact `buildCommand` the old
-`frontend/vercel.json` used. `VITE_*` values are inlined at build
+Do not use the old Vercel media-staging sequence for the Cloud edition.
+ADR 0009 excludes the Gym visual assets in `catalogue/media/` from public
+Cloud builds. The separately licensed `catalogue/photos/` and
+`catalogue/demos/` have their own attribution notices; retain those notices
+and review unresolved source-licence claims before publication. The final
+artifact must not contain `exercise-media/`. `VITE_*` values are inlined at build
 time — rebuild whenever they change. Only publishable/public config
 may be used; the build itself refuses a privileged Supabase credential
 (`publicCloudConfig` in `frontend/vite.config.js`).
