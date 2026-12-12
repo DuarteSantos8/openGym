@@ -142,7 +142,8 @@ Staging API/MCP origin config (staging instance only):
   `MCP=on`, `TRUST_PROXY=cloudflare` (verify the `CF-Connecting-IP`
   chain end-to-end; adopt the `TRUST_PROXY_SECRET` reviewed-proxy
   pattern only if throttling keys on Worker egress instead of the real
-  client), `OIDC_ISSUER`/`OIDC_CLIENT_ID` from the staging Supabase
+  client, and only as `docs/next/CLOUD-SERVER.md` describes it),
+  `OIDC_ISSUER`/`OIDC_CLIENT_ID` from the staging Supabase
   project. `ORIGIN_ALIASES` unset.
 - MCP: `ORIGIN=https://<staging-host>`, `OPENGYM_API_URL` → the
   staging API's private address. `MCP_PUBLIC_ORIGIN` unset;
