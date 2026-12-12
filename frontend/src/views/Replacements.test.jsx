@@ -67,6 +67,32 @@ describe('the circuit result is part of what differs', () => {
   })
 })
 
+describe('circuit details distinguish otherwise equal scores', () => {
+  it.each([
+    [{ ids: ['custom-second'] }, 'First station', 'Second station'],
+    [{ roundTimes: [75] }, 'Round 1 1:00', 'Round 1 1:15'],
+    [{ sec: 100 }, 'Duration 1:30', 'Duration 1:40'],
+  ])('marks the changed detail for %j', (change, first, second) => {
+    const circuit = { mode: 'amrap', ids: ['custom-first'], rounds: 1, extra: 2, roundTimes: [60], sec: 90 }
+    const withCircuit = (id, data) => session(id, { circuits: [data] })
+    mocks.S.customEx = [
+      { id: 'custom-first', n: 'First station' },
+      { id: 'custom-second', n: 'Second station' },
+    ]
+    mocks.S.replaceConflicts.A = {
+      target: 'A', at: T, winner: 'B', kept: null, resolvedAt: null,
+      versions: [
+        { key: 'B', at: T, workout: withCircuit('B', circuit) },
+        { key: 'C', at: T + 1, workout: withCircuit('C', { ...circuit, ...change }) },
+      ],
+    }
+
+    const columns = render().querySelectorAll('.repl-col')
+    expect(columns[0].querySelector('.repl-row.differs .repl-val')?.textContent).toContain(first)
+    expect(columns[1].querySelector('.repl-row.differs .repl-val')?.textContent).toContain(second)
+  })
+})
+
 describe('a superseded choice is offered again', () => {
   it('shows the button instead of the kept label', () => {
     mocks.S = {

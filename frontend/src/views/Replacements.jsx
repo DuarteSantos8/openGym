@@ -19,6 +19,7 @@ import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { EXIDX } from '../lib/exercises.js'
 import { fmtDate, fmtClock, fmtNum } from '../lib/format.js'
+import { fmtClock as fmtCircuitTime } from '../lib/circuit-copy.js'
 import { setLabel } from '../lib/history.js'
 import { canonicalWorkout, conflictUsage, choiceStands } from '../lib/replacement-lineage.js'
 import { Button } from '../components/ui.jsx'
@@ -153,14 +154,17 @@ function fieldValue(field, w, ctx) {
   if (field === 'note') return c.note || ''
   if (field === 'media') return mediaOf(w).map(m => (mediaKindLabel(m.kind) + ' ' + m.id).trim()).join(', ')
   if (field === 'circuits') {
-    // What the circuit scored, as data: its mode, the rounds done and the reps after them.
-    return (Array.isArray(c.circuits) ? c.circuits : []).map(x => {
-      const parts = []
-      if (x?.mode) parts.push(String(x.mode).toUpperCase())
-      if (Number(x?.rounds) > 0) parts.push(String(x.rounds))
-      if (Number(x?.extra) > 0) parts.push('+' + x.extra)
-      return parts.join(' ')
-    }).filter(Boolean).join(', ')
+    return c.circuits.filter(Boolean).map(x => {
+      const score = [
+        x.mode && String(x.mode).toUpperCase(),
+        x.rounds > 0 && String(x.rounds),
+        x.extra > 0 && '+' + x.extra,
+      ].filter(Boolean).join(' ')
+      const stations = x.ids.map(id => exerciseLabel({ id }, ctx?.customEx)).join(', ')
+      const rounds = x.roundTimes.map((sec, i) => t('Round {0}', i + 1) + ' ' + fmtCircuitTime(sec))
+      const duration = x.sec > 0 && t('Duration') + ' ' + fmtCircuitTime(x.sec)
+      return [score, stations, ...rounds, duration].filter(Boolean).join(' · ')
+    }).filter(Boolean).join(' / ')
   }
   if (field === 'bodyweight') return c.bw == null ? '' : fmtNum(c.bw)
   return ''
