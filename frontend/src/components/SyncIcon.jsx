@@ -61,7 +61,7 @@ export function SyncAnnounce() {
     if (status !== 'auth' && status !== 'held') { toasted = null; return }
     if (st && toasted !== status) { toasted = status; useUI.getState().toast(st.view.line) }
   }, [status, !!st])
-  return st ? <span className="vh" role="status" aria-live="polite">{st.label}</span> : null
+  return st ? <span className="vh" role="status" aria-live="polite">{st.view.line}</span> : null
 }
 
 // The round icon in a header. A tap opens the sheet; the sheet is the only place that acts.

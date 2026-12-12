@@ -66,8 +66,8 @@ export function usePendingWaited(status) {
 /* One state of `sync`, in words:
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
-     banner  the sentence the persistent indicator shows, or null when there is nothing to say
-     action  what the indicator offers: 'retry' | 'pair' | 'signin' | 'connect' | null
+     banner  the sentence the header icon shows, or null when there is nothing to say
+     action  what the icon offers: 'retry' | 'pair' | 'signin' | 'connect' | null
    `mobile` is the build (a phone pairs, a browser signs in); `online` whether the device has a
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear

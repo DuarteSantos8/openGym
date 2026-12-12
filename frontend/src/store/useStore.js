@@ -925,7 +925,7 @@ export const useStore = create((set, get) => {
       markOwed(false)
       toldTooLarge = false
       confirmed(S)
-      // Back from offline with changes that were waiting: say so once — the banner that promised
+      // Back from offline with changes that were waiting: say so once — the status line that promised
       // "syncs when you're back online" has just kept its word.
       if (offlineChanges) {
         offlineChanges = false

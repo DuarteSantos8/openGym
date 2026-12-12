@@ -368,7 +368,6 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 @keyframes sync-swap{from{opacity:0}}
 .sync-swap .icn{animation:sync-swap 160ms var(--ease)}
 .sync-busy.sync-swap .icn{animation:sync-swap 160ms var(--ease),sync-turn 1s linear infinite}
-@media (prefers-reduced-motion:reduce){.sync-busy .icn,.sync-busy.sync-swap .icn{animation:none}}
 .sync-sh{display:grid;justify-items:center;gap:8px;text-align:center;padding:4px 0}
 .sync-sh h3,.sync-sh p{margin:0}
 .sync-sh .btn{margin-top:8px}

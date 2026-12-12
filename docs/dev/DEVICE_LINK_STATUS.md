@@ -179,7 +179,7 @@ what was happening, so the sign became a picture of the device itself, glowing w
 - One symbol, never a row (order set with the user on 2026-11-13, refined 2026-11-14): the first
   device that is syncing, the watch first (Apple Watch, Wear OS, Zepp relay; live or in a quiet rest),
   then a Bluetooth source that is live (today the AirPods heart rate; a strap later). Only when none
-  is: a watch in trouble; else the server in trouble (it also has the sync banner); else a cloud when
+  is: a watch in trouble; else the server in trouble (it also has the sync icon); else a cloud when
   signed in to a server; else a dim phone. So a watch left off the wrist does not hide AirPods that
   measure.
 - Bluetooth live: the rune itself turns the status green with a soft glow behind it.

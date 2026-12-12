@@ -247,6 +247,19 @@ describe('SyncAnnounce', () => {
     expect(live.className).toBe('vh')
     expect(live.textContent).toBe('The server cannot be reached')
   })
+  it('a busy turn shown and over does not change the live text', () => {
+    vi.useFakeTimers()
+    try {
+      render()
+      const live = host.querySelector('[role="status"]')
+      expect(live.textContent).toBe('All synced')
+      mocks.sync = sync('ok', { busy: true }); render()
+      act(() => { vi.advanceTimersByTime(BUSY_SHOW_MS) })
+      expect(live.textContent).toBe('All synced')
+      mocks.sync = sync('ok'); render()
+      expect(live.textContent).toBe('All synced')
+    } finally { vi.useRealTimers() }
+  })
   it('renders nothing when the state is null', () => {
     mocks.user = null; render()
     expect(host.innerHTML).toBe('')
