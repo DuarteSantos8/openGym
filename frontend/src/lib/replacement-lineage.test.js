@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeStates } from './sync-merge.js'
 import {
-  canonicalWorkout, conflictUsage, lineagePlan, materiallyDifferent, mergeReplaceConflicts,
+  canonicalWorkout, claimTime, conflictUsage, lineagePlan, materiallyDifferent, mergeReplaceConflicts,
   mergeReplaceLineage, replacementClaim, workoutKeyOf,
 } from './replacement-lineage.js'
 
@@ -39,6 +39,48 @@ const device = (workouts, lineage = {}, deleted = {}, ts = T) => ({
 })
 
 const claim = (by, replaces, at) => ({ [by]: { replaces, at } })
+
+// Review of PR #269: a replacement filed on a device whose clock runs behind a choice it has
+// already seen carried the device's own time, so the rules read it as older than the choice and
+// refused it, and the history could be left empty.
+describe('a replacement filed after a choice is never older than it', () => {
+  const original = session('A')
+  const chosen = session('B', { entries: bench(100, 5), _ts: T + 1000 })
+  const later = session('D', { start: T + 1000, end: T + 2000, _ts: T + 2000, entries: bench(90, 5) })
+  const resolved = device([chosen], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 10000)
+  resolved.replaceConflicts = { A: { target: 'A', at: T + 1000, winner: 'B', kept: 'B', resolvedAt: T + 10000,
+    versions: [{ key: 'B', at: T + 1000, workout: chosen }] } }
+
+  it('stamps the claim after every claim and resolution the copy knows', () => {
+    expect(claimTime(resolved, T + 5000)).toBeGreaterThan(T + 10000)
+    expect(replacementClaim(chosen, later, claimTime(resolved, T + 5000)).at).toBeGreaterThan(T + 10000)
+  })
+
+  it('lets the genuinely later replacement win instead of leaving the choice standing', () => {
+    const at = claimTime(resolved, T + 5000)
+    const behind = device([later], { ...claim('B', 'A', T + 1000), D: { replaces: 'B', at } }, { A: T + 1000, B: at }, T + 5000)
+    for (const [x, y] of [[resolved, behind], [behind, resolved]]) {
+      expect(ids(mergeStates(x, y).workouts)).toEqual(['D'])
+    }
+  })
+
+  it('still keeps the choice when nothing was filed after it', () => {
+    expect(ids(mergeStates(resolved, device([], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 2000)).workouts)).toEqual(['B'])
+  })
+})
+
+// Review of PR #269: a snapshot converted by the server arrives without its cached volume.
+describe('a version restored without its cached volume gets it back', () => {
+  it('adds the volume from the sets', () => {
+    const withoutVol = session('B', { entries: bench(100, 5), _ts: T + 1000 })
+    delete withoutVol.vol
+    const plan = lineagePlan([], claim('B', 'A', T + 1000), { A: { target: 'A', at: T + 1000, winner: 'B', kept: 'B', resolvedAt: T + 2000,
+      versions: [{ key: 'B', at: T + 1000, workout: withoutVol }] } }, { workouts: { A: T + 1000 } })
+    expect(plan.workouts.map(w => w.id)).toEqual(['B'])
+    expect(Number.isFinite(plan.workouts[0].vol)).toBe(true)
+    expect(plan.workouts[0].vol).toBeGreaterThan(0)
+  })
+})
 
 describe('A-1: two devices replace the same workout', () => {
   const original = session('A')

@@ -571,6 +571,11 @@ const convertWorkoutUnit = (w, from, to, exUnit) => {
   const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id));
   const out = { ...w, entries: (w.entries || []).map(convEntry) };
   if (out.bw != null) out.bw = convertBodyWeight(out.bw, from, to);
+  // The cached volume is dropped, not carried over: it was summed in the unit the snapshot was
+  // written in, and the server cannot add it up again (it has no exercise catalogue). A copy
+  // that still carries it would overwrite the volume the client recalculated for this unit
+  // (review of PR #269); the client adds the volume back from the sets when it restores one.
+  delete out.vol;
   return out;
 };
 
@@ -649,7 +654,17 @@ const stableJson = o => JSON.stringify(o, (_k, v) => (isMap(v) && !Array.isArray
   ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]]))
   : v));
 /** The version of one identity that is kept: the later one, and on a tie the greater payload. */
-const betterVersion = (a, b) => (b.at > a.at || (b.at === a.at && stableJson(b.workout) > stableJson(a.workout)) ? b : a);
+const hasVolume = v => Number.isFinite(v?.workout?.vol);
+// The later one wins; on a tie a copy that carries a volume the reader can trust beats one that
+// arrives without it (a snapshot converted from another unit drops the cache of that unit), and
+// only then the greater payload. Every step compares the two copies, never their order.
+const betterVersion = (a, b) => {
+  if (b.at > a.at) return b;
+  if (b.at < a.at) return a;
+  const av = hasVolume(a), bv = hasVolume(b);
+  if (av !== bv) return av ? a : b;
+  return stableJson(b.workout) > stableJson(a.workout) ? b : a;
+};
 /** One version of one identity in a map, the better of the two kept. */
 const putVersion = (map, nv) => {
   const id = versionId(nv);

@@ -606,8 +606,23 @@ export function sinceReset(S, at, ids) {
       out.replaceLineage = clone(Object.fromEntries(Object.entries(out.replaceLineage).filter(([k]) => !gone.has(k) && !goneClaims.has(k))))
     }
     if (isMap(out.replaceConflicts)) {
-      out.replaceConflicts = clone(Object.fromEntries(Object.entries(out.replaceConflicts).filter(([k, rec]) =>
-        !gone.has(k) && !goneConflicts.has(k) && !list(rec?.versions).some(v => gone.has(String(v?.key)) || goneConflicts.has(String(v?.key))))))
+      // The reset names the versions it knew: those go, and the record stays for whatever it
+      // never saw. Dropping the whole record because it knew the original, or one version of
+      // it, took with it the workouts a device logged after the reset, which nothing brings
+      // back (review of PR #269).
+      const kept = {}
+      for (const [k, rec] of Object.entries(out.replaceConflicts)) {
+        const versions = list(rec?.versions).filter(v => !gone.has(String(v?.key)) && !goneConflicts.has(String(v?.key)))
+        if (!versions.length) continue
+        const next = { ...rec, versions }
+        // A choice the reset wiped cannot stand: the version it named is gone.
+        if (next.kept != null && !versions.some(v => String(v?.key) === String(next.kept))) {
+          delete next.kept
+          delete next.resolvedAt
+        }
+        kept[k] = next
+      }
+      out.replaceConflicts = kept
     }
   } else {
     const after = v => (Number(v) || 0) > at

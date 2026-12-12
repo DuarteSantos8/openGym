@@ -48,6 +48,38 @@ beforeEach(() => {
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 
+// Review of PR #269: a choice a later replacement superseded could not be made again, because
+// the action answered "already chosen" while the history held another version.
+describe('a superseded choice can be made again', () => {
+  const superseded = () => ({
+    ...clone(DEF),
+    _ts: T + 30000,
+    workouts: [session('D', { entries: bench(90, 5), _ts: T + 30000 })],
+    replaceLineage: { B: { replaces: 'A', at: T + 1000 }, D: { replaces: 'B', at: T + 30000 } },
+    replaceConflicts: { A: { target: 'A', at: T + 1000, winner: 'B', kept: 'B', resolvedAt: T + 5000,
+      versions: [{ key: 'B', at: T + 1000, workout: session('B', { entries: bench(100, 5), _ts: T + 1000 }) }] } },
+    deleted: { workouts: { A: T + 1000 } },
+  })
+
+  it('restores the version and moves the resolution on', () => {
+    useStore.setState({ S: superseded() })
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    const after = useStore.getState().S
+    expect(ids(after.workouts)).toEqual(['B'])
+    expect(after.replaceConflicts.A.kept).toBe('B')
+    expect(after.replaceConflicts.A.resolvedAt).toBeGreaterThan(T + 30000)
+  })
+
+  it('still answers "already chosen" while the choice stands', () => {
+    const standing = conflictState()
+    useStore.setState({ S: standing })
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    const before = JSON.stringify(useStore.getState().S)
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    expect(JSON.stringify(useStore.getState().S)).toBe(before)
+  })
+})
+
 describe('the version the person chose is the one that stays', () => {
   it('choosing the older rival leaves it as the only active version', () => {
     useStore.setState({ S: conflictState() })

@@ -124,7 +124,7 @@ import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { BASE_VARIANT, hasVariants, nextVariant, routineAs, variantOf, variantsOf } from './lib/routine-variants.js'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
-import { replacementClaim } from './lib/replacement-lineage.js'
+import { replacementClaim, claimTime } from './lib/replacement-lineage.js'
 import { logTextEntries } from './lib/log-text.js'
 import { saveLogTextSessions } from './lib/log-text-sessions.js'
 import { createRegistry, reconcileSessions, recordDecision, markSaved, markFailed, sameSessionContent, wouldWriteTwice } from './lib/log-text-reconcile.js'
@@ -6068,7 +6068,7 @@ function doFinishWorkout() {
       // Without it two devices that each re-logged the same day and each chose Replace would
       // both keep their session, and an edit of the original on a device that had been away
       // would bring it back beside the replacement.
-      const claim = replacementClaim(replaced, w)
+      const claim = replacementClaim(replaced, w, claimTime(s))
       if (claim) s.replaceLineage = { ...(s.replaceLineage || {}), [claim.key]: { replaces: claim.replaces, at: claim.at } }
       shown = s.workouts.find(x => x === w || (w.id != null && x.id === w.id)) || w
       // Not the record of an exercise left out of statistics (R10, lib/stats-exclude.js).

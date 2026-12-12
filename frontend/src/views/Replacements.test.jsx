@@ -45,6 +45,46 @@ beforeEach(() => {
   mocks.resolved = []
 })
 
+// Review of PR #269: a choice a later replacement superseded was labelled kept and could not be
+// made again.
+// Review of PR #269: two versions that differ only in what the circuit scored read as
+// "No differences" with empty columns.
+describe('the circuit result is part of what differs', () => {
+  it('shows the scores of two versions that differ only there', () => {
+    const withCircuit = (extra) => session('B', { circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra }] })
+    mocks.S = {
+      unit: 'kg', workouts: [], replaceLineage: {}, replaceConflicts: {
+        A: { target: 'A', at: T, winner: 'B', kept: null, resolvedAt: null, versions: [
+          { key: 'B', at: T + 1000, workout: withCircuit(2) },
+          { key: 'C', at: T + 2000, workout: { ...withCircuit(8), id: 'C' } },
+        ] },
+      } }
+    const h = render()
+    expect(h.textContent).not.toContain('No differences')
+    expect(h.textContent).toContain('Circuit')
+    expect(h.textContent).toContain('+2')
+    expect(h.textContent).toContain('+8')
+  })
+})
+
+describe('a superseded choice is offered again', () => {
+  it('shows the button instead of the kept label', () => {
+    mocks.S = {
+      unit: 'kg',
+      workouts: [session('D', { _ts: T + 30000 })],
+      replaceLineage: { B: { replaces: 'A', at: T + 1000 }, D: { replaces: 'B', at: T + 30000 } },
+      replaceConflicts: { A: { target: 'A', at: T + 1000, winner: 'B', kept: 'B', resolvedAt: T + 5000, versions: [
+        { key: 'B', at: T + 1000, workout: session('B') },
+        { key: 'D', at: T + 30000, workout: session('D', { _ts: T + 30000 }) },
+      ] } },
+    }
+    const h = render()
+    expect(h.querySelectorAll('.repl-col')).toHaveLength(2)
+    expect(h.querySelector('.repl-kept')).toBeNull()
+    expect(h.textContent).toContain('Keep this version')
+  })
+})
+
 describe('the reconciliation surface', () => {
   it('says there is nothing to reconcile when there is nothing to reconcile', () => {
     const h = render()

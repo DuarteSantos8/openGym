@@ -20,14 +20,14 @@ import { t, exerciseNameFor } from '../lib/i18n.js'
 import { EXIDX } from '../lib/exercises.js'
 import { fmtDate, fmtClock, fmtNum } from '../lib/format.js'
 import { setLabel } from '../lib/history.js'
-import { canonicalWorkout, conflictUsage } from '../lib/replacement-lineage.js'
+import { canonicalWorkout, conflictUsage, choiceStands } from '../lib/replacement-lineage.js'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import './Replacements.css'
 
 // What can differ between two versions of one session, and what each is called on the screen.
-const FIELDS = ['day', 'time', 'name', 'gym', 'exercises', 'note', 'media', 'bodyweight']
+const FIELDS = ['day', 'time', 'name', 'gym', 'exercises', 'note', 'media', 'circuits', 'bodyweight']
 const FIELD_LABEL = {
   day: () => t('Day'),
   time: () => t('Time'),
@@ -36,6 +36,7 @@ const FIELD_LABEL = {
   exercises: () => t('Exercises'),
   note: () => t('Note'),
   media: () => t('Photos and videos'),
+  circuits: () => t('Circuit'),
   bodyweight: () => t('Body weight'),
 }
 
@@ -102,6 +103,10 @@ export function differenceFields(a, b) {
   if (JSON.stringify(ca.entries) !== JSON.stringify(cb.entries)) out.push('exercises')
   if (ca.note !== cb.note) out.push('note')
   if (JSON.stringify(ca.media) !== JSON.stringify(cb.media)) out.push('media')
+  // A session that ran on the clock is not a session of weighed sets: two versions that differ
+  // only in what the circuit scored are two trainings, and the person has to see which is which
+  // (review of PR #269).
+  if (JSON.stringify(ca.circuits) !== JSON.stringify(cb.circuits)) out.push('circuits')
   if (ca.bw !== cb.bw) out.push('bodyweight')
   return out
 }
@@ -147,6 +152,16 @@ function fieldValue(field, w, ctx) {
   }
   if (field === 'note') return c.note || ''
   if (field === 'media') return mediaOf(w).map(m => (mediaKindLabel(m.kind) + ' ' + m.id).trim()).join(', ')
+  if (field === 'circuits') {
+    // What the circuit scored, as data: its mode, the rounds done and the reps after them.
+    return (Array.isArray(c.circuits) ? c.circuits : []).map(x => {
+      const parts = []
+      if (x?.mode) parts.push(String(x.mode).toUpperCase())
+      if (Number(x?.rounds) > 0) parts.push(String(x.rounds))
+      if (Number(x?.extra) > 0) parts.push('+' + x.extra)
+      return parts.join(' ')
+    }).filter(Boolean).join(', ')
+  }
   if (field === 'bodyweight') return c.bw == null ? '' : fmtNum(c.bw)
   return ''
 }
@@ -156,6 +171,9 @@ function ConflictCard({ rec, resolve, ctx }) {
   if (versions.length < 2) return null
   const fields = differingFields(versions, ctx)
   const kept = rec.kept ?? null
+  // A choice a later replacement superseded is not what the history holds: it is offered again
+  // rather than shown as kept (review of PR #269).
+  const keptStands = kept != null && choiceStands(ctx?.S, rec.target, kept)
   const day = canonicalWorkout(versions[0].workout)?.d
   return <div className="repl-card" data-repl-target={rec.target}>
     <div className="repl-day">{day ? fmtDate(day) : rec.target}</div>
@@ -173,7 +191,7 @@ function ConflictCard({ rec, resolve, ctx }) {
             <span className="repl-val">{value}</span>
           </div>
         })}
-        {kept === v.key
+        {keptStands && kept === v.key
           ? <div className="repl-kept">{t('Kept')}</div>
           : <Button variant="tinted" onClick={() => resolve(rec.target, v.key)}>{t('Keep this version')}</Button>}
       </div>)}
@@ -192,7 +210,8 @@ export default function Replacements() {
   const ctx = useMemo(() => ({
     profiles: S.equipProfiles || [],
     customEx: S.customEx || [],
-  }), [S.equipProfiles, S.customEx])
+    S,
+  }), [S])
   const open = records.filter(r => r?.kept == null)
   const done = records.filter(r => r?.kept != null)
   return <>

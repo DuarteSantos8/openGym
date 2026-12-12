@@ -14,7 +14,7 @@ import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { insertChronological } from '../lib/backfill.js'
-import { workoutKeyOf, workoutTimeOf, materiallyDifferent } from '../lib/replacement-lineage.js'
+import { workoutKeyOf, workoutTimeOf, materiallyDifferent, lineagePlan, choiceStands, withVolume } from '../lib/replacement-lineage.js'
 import { rebuildPrHistory } from '../lib/workout-date.js'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
@@ -1592,7 +1592,10 @@ export const useStore = create((set, get) => {
       const key = String(chosenKey)
       const mine = rec.versions.filter(v => v?.key === key)
       if (!mine.length) return false
-      if (rec.kept === key) return true
+      // The same choice again changes nothing while it still stands. A later replacement may have
+      // superseded it: the history then holds another version, and choosing this one again has to
+      // restore it and move the resolution on (review of PR #269).
+      if (rec.kept === key && choiceStands(get().S, target, key)) return true
       const others = [...new Set(rec.versions.map(v => String(v?.key)))].filter(k => k !== key)
       // The time of the change: the same monotonic time the removals below are stamped with, so
       // the answer is never older than what this device has already seen. The wall clock can run
@@ -1618,7 +1621,7 @@ export const useStore = create((set, get) => {
         // The kept version is in the history again, if the merge had dropped it.
         let keptWorkout = (S.workouts || []).find(w => workoutKeyOf(w) === key)
         if (!keptWorkout) {
-          keptWorkout = clone(kept.workout)
+          keptWorkout = withVolume(clone(kept.workout))
           S.workouts = insertChronological(S.workouts || [], keptWorkout)
         }
         // The versions that were not kept are out of it.
@@ -1645,6 +1648,11 @@ export const useStore = create((set, get) => {
         if (key !== target && !lineage[key]) lineage[key] = { replaces: target, at: Number(kept?.at) || at }
         S.replaceLineage = lineage
         S.replaceConflicts = { ...(S.replaceConflicts || {}), [target]: { ...rec, kept: key, resolvedAt: at, versions } }
+        // The rules settle the family once the record says what was chosen: the chosen version is
+        // the only active one, and a replacement that had superseded it leaves the history.
+        const plan = lineagePlan(S.workouts, S.replaceLineage, S.replaceConflicts, S.deleted)
+        S.workouts = plan.workouts
+        if (plan.conflicts) S.replaceConflicts = plan.conflicts
       }, true, { at })
       return true
     },

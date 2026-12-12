@@ -602,6 +602,37 @@ describe('a reset holds against a copy that has not seen it', () => {
   })
 })
 
+// Review of PR #269: a stale device's conflict record was dropped whole when the reset knew its
+// target or any one of its versions, and with it every version the reset never saw.
+describe('a reset keeps the conflict versions it never saw', () => {
+  const R = 5000
+  const w = (id, end) => ({ id, d: '2026-09-01', start: end - 10, end, entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] })
+  const reset = { ...base({ _ts: R, resetAt: R }), workouts: [w('A', 1000)] }
+  const stale = base({
+    _ts: 9000,
+    workouts: [w('B', 8000), w('C', 9000)],
+    replaceLineage: { B: { replaces: 'A', at: 8000 }, C: { replaces: 'B', at: 9000 } },
+    replaceConflicts: { A: { target: 'A', at: 9000, kept: null, resolvedAt: null, versions: [
+      { key: 'B', at: 8000, workout: w('B', 8000) },
+      { key: 'C', at: 9000, workout: w('C', 9000) },
+    ] } },
+  })
+
+  it('keeps the versions the reset never knew, though it wiped the original they replace', () => {
+    const out = sinceReset(stale, R, resetIdsOf(reset))
+    expect(out.replaceConflicts?.A?.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+    expect(ids(out.workouts).sort()).toEqual(['B', 'C'])
+  })
+
+  it('still drops a record whose every version the reset knew', () => {
+    const known = { ...stale, replaceConflicts: { A: { target: 'A', at: 9000, kept: null, resolvedAt: null, versions: [
+      { key: 'A', at: 1000, workout: w('A', 1000) },
+    ] } } }
+    const out = sinceReset(known, R, resetIdsOf(reset))
+    expect(out.replaceConflicts?.A).toBeUndefined()
+  })
+})
+
 // Review of the reset rule: judging by dates dropped a CSV import of old sessions, an Apple Health
 // weigh-in history, a workout logged on a device whose clock runs behind, and anything undated.
 // The reset now names what it wiped (resetIds), and only that goes.

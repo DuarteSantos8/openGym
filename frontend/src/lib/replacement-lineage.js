@@ -85,6 +85,7 @@
 
 import { isRecoveryBlockEntry } from './workout-model.js'
 import { entryDbLoad } from './dumbbells.js'
+import { workoutVolume } from './history.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -624,7 +625,7 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
       // is the choice too.
       const removed = v ? Number((isMap(deleted) ? deleted : {})[removalKeyOf(v.workout)]) || 0 : 0
       const chosen = res && res.kept === winner ? Number(res.at) || 0 : 0
-      if (v && !(removed > 0 && removed >= v.at && removed > chosen)) { byKey.set(winner, v.workout); restored.set(winner, v.workout) }
+      if (v && !(removed > 0 && removed >= v.at && removed > chosen)) { const w = withVolume(v.workout); byKey.set(winner, w); restored.set(winner, w) }
     }
   }
   // The conflict records: the ones already there, plus a record for every family whose
@@ -683,6 +684,31 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
   return { workouts: kept, conflicts: Object.keys(out).length ? out : null, dropped: [...dropped] }
 }
 
+/**
+ * Whether a choice still decides: the version the person chose is the one the rules keep for its
+ * family. False once a replacement filed after the choice supersedes it, so the choice can be
+ * made again (review of PR #269). A record no claim describes still stands: nothing supersedes it.
+ */
+/**
+ * A version that came from another unit may arrive without its cached volume: the server cannot
+ * add one up (it has no exercise catalogue), so a converted snapshot drops the cache of the unit
+ * it was written in rather than carry a wrong number (review of PR #269). The volume is derived
+ * from the sets, so it is added back here when the version goes into the history.
+ */
+export function withVolume(w) {
+  if (!isMap(w) || Number.isFinite(w.vol)) return w
+  return { ...w, vol: workoutVolume(w) }
+}
+
+export function choiceStands(S, target, key) {
+  const rec = isMap(S?.replaceConflicts) ? S.replaceConflicts[target] : null
+  if (!rec || rec.kept == null || String(rec.kept) !== String(key)) return false
+  const plan = lineagePlan(S?.workouts, S?.replaceLineage, S?.replaceConflicts, S?.deleted)
+  const out = isMap(plan.conflicts) ? plan.conflicts[target] : null
+  const winner = out?.winner ?? rec.winner ?? null
+  return winner == null || String(winner) === String(key)
+}
+
 // ---- The retention limits ------------------------------------------------------------------------
 
 const byteLength = s => {
@@ -713,9 +739,24 @@ export function conflictUsage(conflicts) {
  * The claim a filed replacement writes: the key it is, the key it replaced, and when it was
  * filed. Null when there was no replacement, or when the record it replaced is not there.
  */
-export function replacementClaim(replaced, w) {
+/**
+ * The time a newly filed claim carries: after every claim and every resolution this copy knows.
+ * A device whose clock runs behind a choice it has already seen would otherwise file a
+ * replacement that reads as older than that choice, and the rules would refuse it (review of
+ * PR #269). Pure: it is a function of what it is given.
+ */
+export function claimTime(S, now = Date.now()) {
+  let at = Number(now) || 0
+  for (const c of Object.values(isMap(S?.replaceLineage) ? S.replaceLineage : {})) at = Math.max(at, Number(c?.at) || 0)
+  for (const r of Object.values(isMap(S?.replaceConflicts) ? S.replaceConflicts : {})) at = Math.max(at, Number(r?.resolvedAt) || 0)
+  return at + 1
+}
+
+export function replacementClaim(replaced, w, at) {
   const key = workoutKeyOf(w)
   const replaces = workoutKeyOf(replaced)
   if (key == null || replaces == null) return null
-  return { key, replaces, at: workoutTimeOf(w) }
+  // The claim is never older than the change that filed it: `at` is the causal change time
+  // (claimTime), and the workout's own time is only the floor.
+  return { key, replaces, at: Math.max(workoutTimeOf(w), Number(at) || 0) }
 }
