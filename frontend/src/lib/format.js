@@ -36,9 +36,34 @@ export function fmtDate(iso, long, withYear = false) {
 }
 // Short weekday name for a getDay() index (0 = Sunday), in the profile's language. Never slice
 // the translated full name: "星期一".slice(0, 2) is "星期" for every day.
+//
+// CLDR's "short" is not always short: pt-PT returns "segunda", which blows out a seven-column
+// row on a phone. When the whole set is longer than four characters, use the compact DAYS keys
+// the locale packs already carry (pt: Se/Te/Qa/...); a locale without them falls back to the
+// English two-letter keys, which still fit.
 const WEEKDAY_SHORT = { weekday: 'short' }
-export const weekdayShort = d =>
-  formatter(Intl.DateTimeFormat, dateLocale(), WEEKDAY_SHORT).format(new Date(2024, 0, 7 + d, 12))
+const WEEKDAY_MAX = 4
+const compactWeekdays = new Map()
+const shortEnough = locale => {
+  let ok = compactWeekdays.get(locale)
+  if (ok === undefined) {
+    const fmt = formatter(Intl.DateTimeFormat, locale, WEEKDAY_SHORT)
+    ok = [0, 1, 2, 3, 4, 5, 6].every(d => fmt.format(new Date(2024, 0, 7 + d, 12)).length <= WEEKDAY_MAX)
+    compactWeekdays.set(locale, ok)
+  }
+  return ok
+}
+const dayIndex = d => {
+  const n = Number(d)
+  return Number.isFinite(n) ? ((Math.trunc(n) % 7) + 7) % 7 : 0
+}
+export const weekdayShort = d => {
+  const i = dayIndex(d)
+  const locale = dateLocale()
+  return shortEnough(locale)
+    ? formatter(Intl.DateTimeFormat, locale, WEEKDAY_SHORT).format(new Date(2024, 0, 7 + i, 12))
+    : t(DAYS[i])
+}
 export function fmtChatTimestamp(at, now = Date.now()) {
   const d = new Date(at)
   const day = isoOf(d)
