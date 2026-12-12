@@ -122,6 +122,10 @@ describe('the differences it shows', () => {
   const mediaValue = col => [...col.querySelectorAll('.repl-row')]
     .find(r => r.querySelector('.repl-lbl')?.textContent === 'Photos and videos')
     ?.querySelector('.repl-val')?.textContent
+  // What the exercises row of one column says.
+  const exerciseValue = col => [...col.querySelectorAll('.repl-row')]
+    .find(r => r.querySelector('.repl-lbl')?.textContent === 'Exercises')
+    ?.querySelector('.repl-val')?.textContent
   const record = (versions) => ({
     unit: 'kg', workouts: [], replaceLineage: {},
     replaceConflicts: { A: { target: 'A', at: T, winner: 'C', kept: null, resolvedAt: null, versions } },
@@ -172,6 +176,22 @@ describe('the differences it shows', () => {
     expect(h.textContent).toContain('felt light')
     expect(h.textContent).toContain('last set shaky')
     expect(h.textContent).toContain('last set steady')
+    expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
+  })
+
+  it('shows the sets as they were logged, the drops of a drop set and all', () => {
+    // The comparison reads the canonical form, in which a drop set's drops are tuples. A label
+    // built from that reads "100x5" for two versions that differ in their drops, so the person
+    // cannot tell which one is theirs.
+    const drop = (drops) => ({ w: 100, r: 5, done: true, type: 'dropset', drops })
+    mocks.S = record([
+      { key: 'C', at: T + 2000, workout: session('C', { entries: [{ id: '0028', sets: [drop([{ w: 80, r: 5 }, { w: 60, r: 5 }])] }] }) },
+      { key: 'B', at: T + 1000, workout: session('B', { entries: [{ id: '0028', sets: [drop([{ w: 80, r: 5 }])] }] }) },
+    ])
+    const h = render()
+    const values = [...h.querySelectorAll('.repl-col')].map(exerciseValue)
+    expect(values[0]).toContain('↘')
+    expect(values[0]).not.toEqual(values[1])
     expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
   })
 
