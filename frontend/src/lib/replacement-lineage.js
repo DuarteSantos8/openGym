@@ -641,16 +641,19 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
     // The chosen version has to be somewhere: in the history, or in the record that holds it.
     // A choice that names a version nobody holds any more cannot empty the history, so the
     // rules pick instead and the record keeps saying what the person chose.
-    if (winner != null && !byKey.has(winner) && !latestVersionOf(members.map(m => recs.get(m)), winner)) {
+    const records = members.map(m => recs.get(m))
+    let archived = winner != null ? latestVersionOf(records, winner) : null
+    if (winner != null && !byKey.has(winner) && !archived) {
       winner = familyWinner(members, pred, claims, null)
+      archived = winner != null ? latestVersionOf(records, winner) : null
     }
     if (winner == null) continue
     families.push({ root, members, res, winner })
     for (const m of members) if (m !== winner) dropped.add(m)
-    // The chosen version goes back into the history when the merge had dropped it and only the
-    // conflict record still holds it: the person's choice is what the history shows.
-    if (!byKey.has(winner)) {
-      const v = latestVersionOf(members.map(m => recs.get(m)), winner)
+    // A newer archived edit outranks the live payload for the same winning identity.
+    const live = byKey.get(winner)
+    const v = archived
+    if (v && (!live || v.at > workoutTimeOf(live))) {
       // A workout the person deleted is not put back: the removal is newer than the version the
       // record holds, so the version goes no further than the record. The record keeps it, so
       // nothing is lost and an explicit choice can still restore it.
@@ -660,9 +663,9 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
       // this version afterwards, and that choice wins. A removal of the same time as the choice
       // is the choice too.
       const chosen = res && res.kept === winner ? Number(res.at) || 0 : 0
-      if (v && !removedAfterChoice(v, deleted, chosen)) {
+      if (!removedAfterChoice(v, deleted, chosen)) {
         const w = withVolume(v.workout)
-        byKey.set(winner, w)
+        if (!live) byKey.set(winner, w)
         restored.set(winner, w)
       }
     }
@@ -714,7 +717,7 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
   const kept = []
   for (const w of list(workouts)) {
     const k = workoutKeyOf(w)
-    if (k == null || !dropped.has(k)) kept.push(w)
+    if (k == null || (!dropped.has(k) && !restored.has(k))) kept.push(w)
   }
   for (const w of restored.values()) {
     if (dropped.has(workoutKeyOf(w))) continue
@@ -747,7 +750,11 @@ export function choiceStands(S, target, key) {
   const plan = lineagePlan(S.workouts, S.replaceLineage, S.replaceConflicts, deleted)
   const out = plan.conflicts?.[target] ?? rec
   if (out.winner != null && String(out.winner) !== chosen) return false
-  if (plan.workouts.some(w => workoutKeyOf(w) === chosen)) return true
+  const planned = plan.workouts.find(w => workoutKeyOf(w) === chosen)
+  if (planned) {
+    const live = list(S.workouts).find(w => workoutKeyOf(w) === chosen)
+    return !live || live === planned
+  }
 
   // A tombstone keeps an inactive winner out of history until explicitly chosen again.
   const v = latestVersionOf([out], chosen)

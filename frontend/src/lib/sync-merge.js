@@ -84,7 +84,7 @@ import { mergeAdvent } from './advent.js'
 import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll, readingsOf, settleDay, absorbLegacyEdit, putReading } from './weigh-ins.js'
 import { applyExerciseMerges, mergedInto } from './exercise-merge.js'
-import { lineagePlan, mergeReplaceConflicts, mergeReplaceLineage, workoutKeyOf } from './replacement-lineage.js'
+import { lineagePlan, mergeReplaceConflicts, mergeReplaceLineage } from './replacement-lineage.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
@@ -1328,9 +1328,13 @@ export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
     // The removals the merge recorded go with it: a workout the person deleted is not put
     // back by the merge out of the conflict record (lib/replacement-lineage.js).
     const plan = lineagePlan(out.workouts, lineage, conflicts, deleted?.workouts)
+    if (lineage) {
+      // Replacing a live winner with a newer snapshot can invalidate its old load too.
+      const active = new Set(plan.workouts)
+      for (const w of out.workouts) if (!active.has(w)) discarded.push(w)
+    }
     if (plan.dropped.length) {
       const dropped = new Set(plan.dropped)
-      for (const w of out.workouts) if (dropped.has(workoutKeyOf(w))) discarded.push(w)
       // A previous merge can already have hidden the workout while still carrying its load.
       for (const rec of Object.values(plan.conflicts || {})) {
         for (const v of list(rec?.versions)) if (dropped.has(v?.key)) discarded.push(v.workout)

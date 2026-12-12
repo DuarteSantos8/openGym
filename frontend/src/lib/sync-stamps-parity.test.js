@@ -574,6 +574,30 @@ describe('nutrition amount groups merge atomically on client and API', () => {
   })
 })
 
+describe('replacement lineage settles newer archived edits', () => {
+  const workout = (weight, at) => ({
+    id: 'B', d: '2026-12-12', start: 100, end: 200, _ts: at, vol: weight * 5,
+    entries: [{ id: '0028', sets: [{ w: weight, r: 5, done: true }] }],
+  })
+  const lineage = { B: { replaces: 'A', at: 300 } }
+
+  it('uses the newer snapshot for a live winner without losing either edit', async () => {
+    const C = await import('./replacement-lineage.js')
+    const live = workout(100, 300)
+    const archived = workout(120, 400)
+    const records = { A: { target: 'A', at: 400, winner: 'B', kept: 'B', resolvedAt: 350,
+      versions: [{ key: 'B', at: 400, workout: archived }] } }
+    for (const engine of [C, S]) {
+      const plan = engine.lineagePlan([live], lineage, records)
+      expect(plan.workouts).toEqual([archived])
+      expect(plan.conflicts.A.versions.map(v => v.workout)).toEqual([live, archived])
+      const newerLive = workout(130, 450)
+      expect(engine.lineagePlan([newerLive], lineage, records).workouts).toEqual([newerLive])
+    }
+    expect(C.lineagePlan([live], lineage, records)).toEqual(S.lineagePlan([live], lineage, records))
+  })
+})
+
 describe('replacement lineage preserves recorded misses', () => {
   const workout = (id, set, target) => ({
     id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,

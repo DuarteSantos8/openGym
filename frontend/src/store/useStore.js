@@ -1624,12 +1624,7 @@ export const useStore = create((set, get) => {
           S.workouts = insertChronological(S.workouts || [], withVolume(clone(kept.workout)))
         }
         // The versions that were not kept are out of it.
-        const taken = []
-        if (others.length) S.workouts = (S.workouts || []).filter(w => {
-          const k = workoutKeyOf(w)
-          if (others.includes(k)) { taken.push(w); return false }
-          return true
-        })
+        if (others.length) S.workouts = (S.workouts || []).filter(w => !others.includes(workoutKeyOf(w)))
         // The lineage keeps every claim it has. A claim says what was filed, and the choice in
         // the conflict record says which version won: deleting a claim here undid nothing,
         // because the merge joins the claim back from the copy that still holds it, and the
@@ -1649,7 +1644,8 @@ export const useStore = create((set, get) => {
         applyExerciseMerges(S)
         // Rebuild against the settled history. A removed descendant outside the original
         // conflict record might have held a best that prevented the chosen session from leading.
-        const discarded = [...taken, ...plan.dropped.map(k => live.get(k))]
+        const active = new Set(S.workouts)
+        const discarded = [...live.values()].filter(workout => !active.has(workout))
         const touched = [...versions.map(v => v?.workout), ...discarded]
           .flatMap(w => (w?.entries || []).map(e => e?.id))
           .filter(id => id != null)

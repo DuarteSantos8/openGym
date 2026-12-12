@@ -98,6 +98,24 @@ describe('a superseded choice can be made again', () => {
   })
 })
 
+it('reconciles a newer archived edit when the person chooses the already selected workout', () => {
+  const state = conflictState()
+  const live = session('B', { entries: bench(100, 5), _ts: T + 1000 })
+  const archived = session('B', { entries: bench(120, 5), _ts: T + 4000 })
+  state.workouts = [live]
+  state.exWeights = { '0028': { w: 100, d: live.d } }
+  state.replaceConflicts.A.kept = 'B'
+  state.replaceConflicts.A.resolvedAt = T + 3000
+  state.replaceConflicts.A.versions.push({ key: 'B', at: T + 4000, workout: archived })
+  useStore.setState({ S: state })
+
+  expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+  const after = useStore.getState().S
+  expect(after.workouts[0].entries).toEqual(archived.entries)
+  expect(after.exWeights['0028']).toEqual({ w: 120, d: archived.d })
+  expect(after.replaceConflicts.A.versions.filter(v => v.key === 'B').map(v => v.workout.entries)).toEqual([live.entries, archived.entries])
+})
+
 it('restores a previously kept workout only when the person explicitly chooses it again', () => {
   useStore.setState({ S: conflictState() })
   expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)

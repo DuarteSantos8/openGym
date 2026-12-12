@@ -952,21 +952,27 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
     let winner = familyWinner(members, pred, claims, res);
     // The chosen version has to be somewhere: in the history, or in the record that holds it.
     // A choice that names a version nobody holds any more cannot empty the history.
-    if (winner != null && !byKey.has(winner) && !latestVersionOf(members, recs, winner)) {
+    let archived = winner != null ? latestVersionOf(members, recs, winner) : null;
+    if (winner != null && !byKey.has(winner) && !archived) {
       winner = familyWinner(members, pred, claims, null);
+      archived = winner != null ? latestVersionOf(members, recs, winner) : null;
     }
     if (winner == null) continue;
     families.push({ root, members, res, winner });
     for (const m of members) if (m !== winner) dropped.add(m);
-    // The chosen version goes back into the history when only the conflict record holds it.
-    if (!byKey.has(winner)) {
-      const v = latestVersionOf(members, recs, winner);
+    // A newer archived edit outranks the live payload for the same winning identity.
+    const live = byKey.get(winner);
+    const v = archived;
+    if (v && (!live || v.at > workoutTimeOf(live))) {
       // A workout the person deleted is not put back: the removal is newer than the version the
       // record holds, so the version goes no further than the record. A removal that is not newer
       // than a choice of this version is the drop of the round before: the choice wins.
-      const removed = v ? Number((isMap(deleted) ? deleted : {})[removalKeyOf(v.workout)]) || 0 : 0;
+      const removed = Number((isMap(deleted) ? deleted : {})[removalKeyOf(v.workout)]) || 0;
       const chosen = res && res.kept === winner ? Number(res.at) || 0 : 0;
-      if (v && !(removed > 0 && removed >= v.at && removed > chosen)) { byKey.set(winner, v.workout); restored.set(winner, v.workout); }
+      if (!(removed > 0 && removed >= v.at && removed > chosen)) {
+        if (!live) byKey.set(winner, v.workout);
+        restored.set(winner, v.workout);
+      }
     }
   }
   const out = {};
@@ -1007,7 +1013,7 @@ export function lineagePlan(workouts, lineage, conflicts, deleted) {
   const kept = [];
   for (const w of list(workouts)) {
     const k = workoutKeyOf(w);
-    if (k == null || !dropped.has(k)) kept.push(w);
+    if (k == null || (!dropped.has(k) && !restored.has(k))) kept.push(w);
   }
   for (const w of restored.values()) {
     if (dropped.has(workoutKeyOf(w))) continue;
