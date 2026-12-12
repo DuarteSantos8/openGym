@@ -100,6 +100,15 @@ export async function disablePush() {
   await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {})
 }
 
+// Boot and Settings can overlap. Let each sync read the server's row after the previous
+// sync has finished, so an older request cannot overwrite a more recent locale.
+let pendingSync = Promise.resolve()
+export function syncPushSubscription(locale) {
+  const result = pendingSync.then(() => syncSubscription(locale))
+  pendingSync = result.catch(() => {})
+  return result
+}
+
 /* Brings the server's copy of this browser's subscription back in line with the browser's.
    Called on signed-in boot, when the locale changes and when Settings opens. The browser keeps its subscription
    through anything that happens on the server — a row pruned after a dead send, a rebuilt
@@ -114,7 +123,7 @@ export async function disablePush() {
    - the server has the endpoint under another account → a fresh subscription, sent once more
      (register above); if that is refused too, it throws with `refused` set.
    Network failures propagate — the caller decides what "unknown" means for it. */
-export async function syncPushSubscription(locale) {
+async function syncSubscription(locale) {
   if (!pushSupported() || Notification.permission !== 'granted') return false
   const reg = await readyWorker()
   let sub = await reg.pushManager.getSubscription()

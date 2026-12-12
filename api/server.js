@@ -444,7 +444,7 @@ function userNow(tz) {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: tz, hour12: false,
       year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).formatToParts(new Date());
+    }).formatToParts(new Date(Date.now()));
     const g = t => parts.find(p => p.type === t)?.value;
     const date = `${g('year')}-${g('month')}-${g('day')}`;
     // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
 
@@ -32,6 +33,7 @@ async function startServer(t, subs = [], state) {
     creds: [], subs, invites: []
   }));
   let args = ['server.js'];
+  const stdio = ['ignore', 'pipe', 'pipe'];
   if (state) {
     fs.writeFileSync(path.join(dataDir, 'state-u_test_1.json'), JSON.stringify(state));
     // Capture the actual payloads sent by the API without contacting any push service.
@@ -40,13 +42,14 @@ async function startServer(t, subs = [], state) {
       const { appendFileSync } = require('node:fs');
       require('web-push').sendNotification = async ({ endpoint }, body) =>
         appendFileSync(process.env.DATA_DIR + '/push-log', JSON.stringify([endpoint, JSON.parse(body)]) + '\\n');`;
-    args = ['--import', 'data:text/javascript,' + encodeURIComponent(capture), ...args];
+    args = ['--import', './test/fake-clock.mjs', '--import', 'data:text/javascript,' + encodeURIComponent(capture), ...args];
+    stdio.push('ipc');
   }
   const child = spawn(process.execPath, args, {
-    cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: API, stdio,
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...(state ? { REMINDER_TICK_MS: '250' } : {}) }
   });
-  const h = { api: '', dataDir, log: '' };
+  const h = { api: '', child, dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -107,10 +110,15 @@ test('test pushes and day reminders use each browser locale for automatic langua
   });
 
   const statePath = path.join(h.dataDir, 'state-u_test_1.json');
+  const now = new Date().setUTCHours(12, 0, 0, 0);
+  const clockSet = once(h.child, 'message', { signal: AbortSignal.timeout(5000) });
+  h.child.send({ now });
+  const [ack] = await clockSet;
+  assert.deepEqual(ack, { now });
   fs.writeFileSync(statePath, JSON.stringify({
     ...state, routines: [{ id: 'r1', name: 'Training', ex: [] }],
     week: Object.fromEntries(Array.from({ length: 7 }, (_, day) => [day, 'r1'])),
-    reminder: { on: true, time: new Date().toISOString().slice(11, 16), tz: 'UTC' },
+    reminder: { on: true, time: '12:00', tz: 'UTC' },
   }));
   for (let i = 0; i < 50 && Object.keys(bodies('day-reminder')).length < 3; i++) {
     await new Promise(resolve => setTimeout(resolve, 100));
