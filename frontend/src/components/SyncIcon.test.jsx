@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSyncIcon, useSyncTrouble } from './SyncIcon.jsx'
 import { PENDING_GRACE_MS } from './ServerSync.jsx'
-import SyncIcon from './SyncIcon.jsx'
+import SyncIcon, { SyncAnnounce } from './SyncIcon.jsx'
 import { BUSY_SHOW_MS } from './sync-icon-state.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -69,6 +69,15 @@ describe('useSyncIcon and useSyncTrouble', () => {
     act(() => { vi.advanceTimersByTime(PENDING_GRACE_MS) })
     expect(last().icon?.tone).toBe('wait')
   })
+  it('from seeds the first render only: a later pending gets its grace again', () => {
+    const from = { tone: 'wait' }
+    function Seeded() { seen.push({ icon: useSyncIcon(from) }); return null }
+    mocks.sync = sync('pending'); act(() => { root.render(<Seeded />) })
+    expect(last().icon?.tone).toBe('wait')
+    mocks.sync = sync('ok'); act(() => { root.render(<Seeded />) })
+    mocks.sync = sync('pending'); act(() => { root.render(<Seeded />) })
+    expect(last().icon?.tone).toBe('ok')
+  })
   it('trouble is true for off, bad and wait; false for ok, busy, quiet and null', () => {
     for (const [status, want] of [['offline', true], ['error', true], ['auth', true], ['held', true], ['ok', false]] ) {
       mocks.sync = sync(status); render()
@@ -95,6 +104,7 @@ describe('SyncIcon button and sheet', () => {
   const btn = () => host.querySelector('button.sync-ic')
   // The sheet the tap opened, rendered as the app's sheet host would.
   const openSheet = () => {
+    act(() => { sheetRoot.render(null) }) // a new sheet, as the app mounts it, not the last one reused
     act(() => { btn().click() })
     const fn = mocks.openSheet.mock.calls.at(-1)[0]
     const close = vi.fn()
@@ -178,6 +188,19 @@ describe('SyncIcon button and sheet', () => {
     mocks.sync = sync('ok'); act(() => { sheetRoot.render(mocks.openSheet.mock.calls.at(-1)[0](vi.fn())) })
     expect(sheetHost.querySelector('h3').textContent).toBe('All synced')
   })
+})
+
+describe('SyncAnnounce', () => {
+  let host
+  let root
+  const render = (el = <SyncAnnounce />) => act(() => { root.render(el) })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.user = { id: 'u' }; mocks.guest = false; mocks.onboarding = false; mocks.sync = sync('ok')
+    host = document.createElement('div'); root = createRoot(host)
+  })
+  afterEach(() => { act(() => root.unmount()) })
+
   it('entering auth or held toasts the line once, not again on re-render or remount', () => {
     render()
     mocks.sync = sync('auth'); render(); render()
@@ -197,5 +220,18 @@ describe('SyncIcon button and sheet', () => {
     expect(live.getAttribute('aria-live')).toBe('polite')
     expect(live.className).toBe('vh')
     expect(live.textContent).toBe('The server cannot be reached')
+  })
+  it('renders nothing when the state is null', () => {
+    mocks.user = null; render()
+    expect(host.innerHTML).toBe('')
+  })
+  it('two SyncIcons mounted at once: one live region in the document, one toast on entering auth', () => {
+    // A fresh element each time: the mocked store is not reactive, and React skips an identical one.
+    const all = () => <><SyncAnnounce /><SyncIcon /><SyncIcon /></>
+    render(all())
+    mocks.sync = sync('auth'); render(all())
+    expect(host.querySelectorAll('[role="status"]').length).toBe(1)
+    expect(host.querySelectorAll('button.sync-ic').length).toBe(2)
+    expect(mocks.toast).toHaveBeenCalledTimes(1)
   })
 })

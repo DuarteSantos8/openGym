@@ -19,7 +19,11 @@ export function useSyncIcon(from) {
   const guest = useStore(s => s.isGuest())
   const onboarding = useStore(s => s.needsMobileOnboarding)
   const online = useOnline()
-  const waited = usePendingWaited(sync?.status) || (sync?.status === 'pending' && from?.tone === 'wait')
+  // `from` seeds these two once; read on later renders it would skip the grace of a later pending.
+  const [carriedWait, setCarriedWait] = useState(from?.tone === 'wait')
+  const status = sync?.status
+  useEffect(() => { if (status !== 'pending') setCarriedWait(false) }, [status])
+  const waited = usePendingWaited(status) || (status === 'pending' && carriedWait)
   const busy = !!sync?.busy
   const [busyShown, setBusyShown] = useState(!!from?.spin)
   useEffect(() => {
@@ -36,27 +40,30 @@ export function useSyncTrouble() {
   return tone === 'off' || tone === 'bad' || tone === 'wait'
 }
 
-// The status the last toast was for. Module level: every tab header mounts its own SyncIcon, and a
-// tab change must not say it again.
+// The status the last toast was for. Module level, so a remount never says it again.
 let toasted = null
 
-// The round icon in a header. A tap opens the sheet; the sheet is the only place that acts.
-export default function SyncIcon() {
+// Mounted once in App: the spoken status and the toast when the server turns us away. Headers come
+// and go (deeper screens have none), so neither can live in the icon.
+export function SyncAnnounce() {
   const st = useSyncIcon()
-  const nav = useNavigate()
   const status = useStore(s => s.sync?.status)
   useEffect(() => {
     if (status !== 'auth' && status !== 'held') { toasted = null; return }
     if (st && toasted !== status) { toasted = status; useUI.getState().toast(st.view.line) }
   }, [status, !!st])
+  return st ? <span className="vh" role="status" aria-live="polite">{st.label}</span> : null
+}
+
+// The round icon in a header. A tap opens the sheet; the sheet is the only place that acts.
+export default function SyncIcon() {
+  const st = useSyncIcon()
+  const nav = useNavigate()
   if (!st) return null
-  return <>
-    <button type="button" className={'iconbtn sync-ic sync-' + st.tone} aria-label={st.label}
-      onClick={() => useUI.getState().openSheet(close => <SyncSheet close={close} nav={nav} from={st} />)}>
-      <Icon name={st.icon} />
-    </button>
-    <span className="vh" role="status" aria-live="polite">{st.label}</span>
-  </>
+  return <button type="button" className={'iconbtn sync-ic sync-' + st.tone} aria-label={st.label}
+    onClick={() => useUI.getState().openSheet(close => <SyncSheet close={close} nav={nav} from={st} />)}>
+    <Icon name={st.icon} />
+  </button>
 }
 
 // Reads the state itself, so it stays true while open: offline turns to synced under the finger.
@@ -64,7 +71,7 @@ export function SyncSheet({ close, nav, from }) {
   const st = useSyncIcon(from)
   const sync = useStore(s => s.sync)
   const user = useStore(s => s.user)
-  useEffect(() => { if (!st) close() }, [st])
+  useEffect(() => { if (!st) close() }, [!st])
   if (!st) return null
   const { view } = st
   const busy = st.tone === 'busy'
