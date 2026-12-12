@@ -701,6 +701,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   const unmatched = new Set()
   const rowNotes = new Map()         // session key -> Strong's Note rows, as [exact title, name key, text]
   const rejectedLiftSets = new Set()
+  let leftParent = null
   let sets = 0, skipped = preSkipped, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let invalidLiftRows = 0
   let sawLb = false, sawKg = false
@@ -755,6 +756,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const sessionKey = sessionKeyOf(when, r)
     const type = cell(r, 'setType')
     const isDrop = own && /^drop$/i.test(type)
+    const parentKey = own ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo]) : null
+    // The export writes L before R, with each side's drops immediately after it. Advance on
+    // parent rows even if they get rejected, so a later set cannot supply the rejected half.
+    const pairedLeft = side === 'R' && leftParent?.key === parentKey ? leftParent.row : null
+    if (own && !isDrop) leftParent = side === 'L' ? { key: parentKey, row: null } : null
 
     // Record the declared units even on rejected rows, so unitless rows can inherit them.
     const weightKg = cell(r, 'weightKg'), weightLb = cell(r, 'weightLb')
@@ -773,7 +779,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const invalidLift = !Number.isFinite(w) || w < 0 || w > maxW || !Number.isFinite(rawReps) || rawReps < 0 || (!repsAreSeconds && rawReps > MAX_REPS)
     // The exported set number and side identify which set a drop extends. Skipping a parent
     // must not move its drops to the last surviving set or to the other side.
-    const liftSetKey = own ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo, side]) : null
+    const liftSetKey = own ? `${parentKey}:${side}` : null
     if (invalidLift || (isDrop && rejectedLiftSets.has(liftSetKey))) {
       if (own && !isDrop) rejectedLiftSets.add(liftSetKey)
       skipped++
@@ -942,14 +948,13 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     }
     if (own && (side === 'L' || side === 'R') && !isCardio && !timed) {
       const half = { w, r: reps || 0, done: true, ...(set.rir != null ? { rir: set.rir } : {}), ...(set.rpe != null ? { rpe: set.rpe } : {}) }
-      // The other side of the set the previous row started: same set number, side not yet filled.
-      if (prev && prev._sides && prev._no === setNo && !prev._sides.includes(side)) {
-        prev.sides[side] = half
-        prev._sides.push(side)
+      if (side === 'R' && prev && prev === pairedLeft) {
+        prev.sides.R = half
         continue
       }
-      const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
+      const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } } }
       row.sides[side] = half
+      if (side === 'L') leftParent.row = row
       if (set.tempo) row.tempo = set.tempo
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true
@@ -1012,7 +1017,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const d = day.d
     const entries = [...day.ex.entries()].map(([id, ss]) => {
       // Drops and sides are in the row's unit too. Per-side rows get their summary from the sides.
-      const conv2 = ss.map(({ u, _no, _sides, ...s }) => {
+      const conv2 = ss.map(({ u, ...s }) => {
         if (s.w === undefined && !s.sides) return s
         const c = x => convRow({ w: x, u })
         const drops = d => (Array.isArray(d) ? { drops: d.map(x => ({ ...x, w: c(x.w) })) } : {})

@@ -142,6 +142,30 @@ describe('numbers that are not numbers', () => {
     expect(sets[0].drops).toBeUndefined()
     expect(sets[1]).toMatchObject({ w: 90, drops: [{ w: 50, r: 5 }] })
   })
+
+  it('keeps the sides and drops of repeated sets with their own occurrence', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 'pending', 'L'), nativeSet(1, 'drop', 20, 'L'),
+      nativeSet(1, 'normal', 40, 'R'), nativeSet(1, 'normal', 50, 'L'),
+      nativeSet(1, 'drop', 25, 'L'), nativeSet(1, 'normal', 55, 'R'))
+    expect(p).toMatchObject({ skipped: 2, invalidLiftRows: 2 })
+    const { sets } = p.workouts[0].entries[0]
+    expect(sets).toHaveLength(2)
+    expect(sets[0]).toMatchObject({ done: false, sides: { L: { done: false }, R: { w: 40, done: true } } })
+    expect(sets[0].sides.L.drops).toBeUndefined()
+    expect(sets[1]).toMatchObject({ done: true, sides: {
+      L: { w: 50, done: true, drops: [{ w: 25, r: 5 }] }, R: { w: 55, done: true },
+    } })
+  })
+
+  it('does not fill a rejected right side with a right-only set of the same number', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 30, 'L'), nativeSet(1, 'normal', 'pending', 'R'),
+      nativeSet(1, 'normal', 45, 'R'))
+    expect(p).toMatchObject({ skipped: 1, invalidLiftRows: 1 })
+    const { sets } = p.workouts[0].entries[0]
+    expect(sets).toHaveLength(2)
+    expect(sets[0]).toMatchObject({ done: false, sides: { L: { w: 30, done: true }, R: { done: false } } })
+    expect(sets[1]).toMatchObject({ done: false, sides: { L: { done: false }, R: { w: 45, done: true } } })
+  })
 })
 
 describe('a quote mark inside a cell', () => {
