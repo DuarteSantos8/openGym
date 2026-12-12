@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { logPastWorkoutSheet, finishWorkoutNow } from './sheets.jsx'
+import { logPastWorkoutSheet, finishWorkoutSheet } from './sheets.jsx'
 import { todayISO } from './lib/format.js'
 import { pickDate } from './components/DateField.test-util.js'
 
@@ -25,6 +25,15 @@ function mountTopSheet() {
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+// The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and
+// save" saves the session. The test drives that sheet, the same entry the app uses.
+const finishAndSave = () => {
+  act(() => finishWorkoutSheet())
+  const sheet = mountTopSheet()
+  const item = [...sheet.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Finish and save')
+  expect(item).toBeTruthy()
+  act(() => item.click())
+}
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 describe('log a past workout', () => {
@@ -138,7 +147,7 @@ describe('log a past workout', () => {
     expect(useStore.getState().S.active.entries[0].sessionTarget?.id).toBe('once')
     expect(useStore.getState().S.active.entries[0].sets.map(s => [s.w, s.r])).toEqual([[35, 8]])
     act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: s.S.active.entries.map(e => ({ ...e, sets: e.sets.map(row => ({ ...row, done: true })) })) } } })))
-    act(() => finishWorkoutNow())
+    finishAndSave()
     const saved = useStore.getState().S.workouts.find(w => w.d === iso)
     expect(saved).toBeTruthy()
     expect(useStore.getState().S.sessionTargets.once.used).toBe(saved.id)
@@ -230,7 +239,7 @@ describe('log a past workout', () => {
       expect(A.entries.map(e => e.id)).toEqual(['0043', '0025'])
       expect(A.entries[0]).toMatchObject({ note: 'felt heavy', sets: [{ w: 140, r: 5, done: true }, { w: 140, r: 5, done: true }, { w: 140, r: 5, done: true }] })
       expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['old'])
-      act(() => finishWorkoutNow())
+      finishAndSave()
       const saved = useStore.getState().S.workouts.find(w => w.d === '2020-01-02')
       expect(saved).toMatchObject({ name: 'Leg day', note: 'Good one.' })
       expect(saved.entries.map(e => [e.id, e.sets.length])).toEqual([['0043', 3], ['0025', 2]])
@@ -240,7 +249,7 @@ describe('log a past workout', () => {
     it('names no new record for an exercise left out of statistics (R10) in the summary', () => {
       useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {}, customEx: [], exAliases: {}, workouts: [], exStatsOff: { '0043': { off: true, _ts: 1 } } } }))
       fromText('2020-01-02', 'Squat 140x5x3\nBench 80x8')
-      act(() => finishWorkoutNow())
+      finishAndSave()
       const summary = mountTopSheet()
       const prs = [...summary.querySelectorAll('.accent')].map(el => el.textContent).filter(x => x.includes('New PR'))
       expect(prs).toHaveLength(1)
