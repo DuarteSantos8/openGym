@@ -42,6 +42,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -231,7 +233,10 @@ fun OgTimeText() {
     val holdCount by WearStore.holdCountIn.collectAsState()
     val go by WearStore.goAt.collectAsState()
     val pg by WearStore.page.collectAsState()
-    if (countIn != null || go != null || (holdCount != null && pg == Page.SET)) return
+    // The keypad's number row and its ‹ sit at the top of the screen, where the clock's arc ran over them
+    // on a small watch (review 2026-12-11 sweep): no clock while it is open, as on the system's own keypads.
+    val keypad by WearStore.keypadOpen.collectAsState()
+    if (countIn != null || go != null || (holdCount != null && pg == Page.SET) || (keypad && pg == Page.SET)) return
     // At the largest text sizes the curved line ran off its arc into the title below: it grows at most 10 %.
     val d = LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.1f))) {
@@ -282,7 +287,8 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
     val sync = rememberSync()
     // The first snapshot swaps "Not synced yet" for the routines: start at the top, not mid-list.
     val empty = today == null && others.isEmpty()
-    LaunchedEffect(empty) { if (!empty) list.scrollToItem(0) }
+    // To the very top (scrollToItem centres the item: a tall Today card stood half under the clock).
+    LaunchedEffect(empty) { if (!empty) list.scrollBy(-100_000f) }
     val ctx = LocalContext.current
     // Idle, nothing else looks at the link: check it every 30 s while this screen is up (stops when it leaves).
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); PhoneLink.refreshNear(ctx) } }
@@ -902,6 +908,7 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
 @Composable
 fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Double>, start: Double, onSave: (Double) -> Unit, onClose: () -> Unit) {
     var pad by remember { mutableStateOf(Keypad(decimals)) }
+    DisposableEffect(Unit) { WearStore.keypadOpen.value = true; onDispose { WearStore.keypadOpen.value = false } }
     val a = LocalAccent.current
     val view = LocalView.current
     val typed = pad.text.isNotEmpty()
@@ -909,12 +916,15 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
     val round = LocalRound.current
     val said = stringResource(R.string.save)
     BoxWithConstraints(Modifier.fillMaxSize().background(Og.Bg)) {
-        // On a round watch the number row starts under the clock's arc (26 dp, as on the set page). The number row (30 dp)
-        // and five 2 dp gaps take 40 dp; the save bar is 34 dp tall, down to 28 so the four rows of keys keep 22 dp each.
-        val top = if (round) clockTop().value else 4f
-        val bottom = if (round) 10f else 4f
+        // On a round watch the number row starts under the clock's arc (as on the set page). The number row (30 dp)
+        // and five 2 dp gaps take 40 dp; the save bar is 34 dp tall, down to 28 so the four rows of keys keep 22 dp each (20 on a small watch).
+        // Round: the save bar ends above the page dots (it ran over them, review 2026-12-11 sweep), the number
+        // row starts under the clock as far as the keys leave room (number row, 4 x 20 dp keys, the bar: 148 dp).
+        val bottom = if (!round) 4f else if (maxHeight.value >= 210) 22f else 18f
+        val top = if (round) minOf(clockTop().value, maxHeight.value - 148f - bottom).coerceAtLeast(20f) else 4f
+        val pageW = maxWidth.value; val pageH = maxHeight.value
         val barH = (maxHeight.value - top - bottom - 40 - 4 * 22).coerceIn(28f, 34f)
-        val keyH = ((maxHeight.value - top - bottom - 40 - barH) / 4).coerceAtLeast(22f).dp
+        val keyH = ((maxHeight.value - top - bottom - 40 - barH) / 4).coerceAtLeast(20f).dp
         // The bar's rounded ends inside the circle at its height (2 dp clear): a circle of radius R - h/2 holds their centres.
         val barW = if (!round) androidx.compose.ui.unit.Dp.Unspecified else {
             val r = barH / 2; val big = maxWidth.value / 2 - 2f; val dy = maxHeight.value / 2 - bottom - r
@@ -922,7 +932,14 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
         }
         Column(Modifier.fillMaxSize().padding(start = if (round) 26.dp else 6.dp, end = if (round) 26.dp else 6.dp, top = top.dp, bottom = bottom.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.height(30.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Round: the row steps in until the round ‹ (30 dp) is inside the circle at its height, 4 dp clear
+            // (its outer edge met the bezel on a 1.4" watch, review 2026-12-11 sweep).
+            val rowIn = if (!round) 0f else {
+                val r = minOf(pageW, pageH) / 2 - 15f - 4f
+                val dy = pageH / 2 - (top + 15f)
+                (pageW / 2 - kotlin.math.sqrt((r * r - dy * dy).coerceAtLeast(0f)) - 15f - 26f).coerceAtLeast(0f)
+            }
+            Row(Modifier.height(30.dp).fillMaxWidth().padding(horizontal = rowIn.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 EdgeButton(stringResource(R.string.cancel), glyph = G.LEFT, size = 30.dp, onClick = onClose)
                 BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     val text = if (typed) pad.text else fmt(start)
@@ -1318,15 +1335,25 @@ private fun OverviewRowView(row: ch.duartesantos.opengym.wear.OverviewRow, enabl
     }
 }
 
-/** A question with two answers, as a card instead of a system dialog. */
+/**
+ * A question with two answers, as a card instead of a system dialog. A list (OgList), so on a small
+ * watch at a large font, where the three no longer fit, it scrolls and each row stays inside the circle
+ * (Cancel was cut off at the bottom and the question sat under the clock, review 2026-12-11 sweep).
+ */
 @Composable
 private fun Confirm(question: String, yes: String, danger: Boolean, onYes: () -> Unit, onNo: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-        Text(question, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        if (danger) RowButton(yes, Modifier.fillMaxWidth().insideCircle(), tint = Og.Red, onClick = onYes)
-        else PrimaryButton(yes, Modifier.fillMaxWidth().insideCircle(24.dp), onClick = onYes)
-        RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth().insideCircle(), onClick = onNo)
+    val list = rememberTransformingLazyColumnState()
+    OgList(
+        state = list, modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 30.dp, bottom = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        item { Text(question, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp)) }
+        item {
+            if (danger) RowButton(yes, Modifier.fillMaxWidth(), tint = Og.Red, onClick = onYes)
+            else PrimaryButton(yes, Modifier.fillMaxWidth(), onClick = onYes)
+        }
+        item { RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onNo) }
     }
 }
 
@@ -1757,7 +1784,7 @@ fun IdlePrompt() {
     val list = rememberTransformingLazyColumnState()
     // "Still training?" turning into "Looks like you left the gym" while it is up: the list kept its
     // second row in place and pushed the longer title up under the clock. Back to the top instead.
-    LaunchedEffect(left) { list.scrollToItem(0) }
+    LaunchedEffect(left) { list.scrollBy(-100_000f) }
     OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 34.dp, bottom = 36.dp),

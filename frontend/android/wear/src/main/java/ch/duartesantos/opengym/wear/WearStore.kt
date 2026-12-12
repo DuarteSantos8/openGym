@@ -68,6 +68,8 @@ object WearStore {
     val holdCountIn: StateFlow<Long?> = _holdCountIn
     /** "Go!" in the full ring, for a moment as a workout or a hold starts. */
     val goAt = MutableStateFlow<Long?>(null)
+    /** The keypad is open (ui/Screens.kt KeypadView): the clock steps aside, its number row needs the top of a small round screen. */
+    val keypadOpen = MutableStateFlow(false)
     private val _summary = MutableStateFlow<WorkoutSummary?>(null)
     val summary: StateFlow<WorkoutSummary?> = _summary
     private val _heartRate = MutableStateFlow<Int?>(null)

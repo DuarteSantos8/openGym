@@ -263,7 +263,8 @@ The watch app goes into the phone app's listing (same package), as its own bundl
      scaled until its corners are inside, at any screen and font size), fades out before it reaches
      the clock and as it comes in over the page dots, and a list's last row rests 25 % of the screen
      above the bottom. Fixed screens use `Modifier.insideCircle()` for their low rows (‹ Done ›, Stop,
-     the rest's buttons, a question's answers) and `clockTop()` for their first line.
+     the rest's buttons) and `clockTop()` for their first line; the questions (discard, skip a set)
+     are lists, so they scroll where they do not fit.
      Check every screen on a round emulator at the normal and the largest font size, 454 px and
      384 px (`adb shell wm size 384x384`, `settings put system font_scale 1.3`), with the demo
      screens above; the masked contact sheets make the corners easy to see.
