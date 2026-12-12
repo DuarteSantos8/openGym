@@ -60,8 +60,10 @@ test('keyboard search respects dialog focus, Escape and the destination back sta
   await page.keyboard.press('Control+k')
   await expect(sheet(page)).toBeVisible()
   await search(page).fill('history')
-  await result(page, '/history').focus()
-  await page.keyboard.press('Enter')
+  // The key goes to the result itself, not to whatever holds focus by the time it is sent: the
+  // sheet moves focus into the search field and re-renders its results when the deferred help
+  // chunk resolves, and on WebKit that lands between a separate focus() and a page-level press.
+  await result(page, '/history').press('Enter')
   await expect(page).toHaveURL(/#\/history$/)
   await expect(page.getByRole('heading', { name: 'History', level: 1, exact: true })).toBeVisible()
   await expect(sheet(page)).toHaveCount(0)
