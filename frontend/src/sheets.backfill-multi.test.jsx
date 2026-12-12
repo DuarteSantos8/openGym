@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { logPastWorkoutSheet, finishWorkoutNow } from './sheets.jsx'
+import { logPastWorkoutSheet, finishWorkoutSheet } from './sheets.jsx'
 import { todayISO } from './lib/format.js'
 import { pickDate } from './components/DateField.test-util.js'
 import { _setLangState } from './lib/i18n-core.js'
@@ -22,6 +22,15 @@ function mountTopSheet() {
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+// The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and
+// save" saves the session. The test drives that sheet, the same entry the app uses.
+const finishAndSave = () => {
+  act(() => finishWorkoutSheet())
+  const sheet = mountTopSheet()
+  const item = [...sheet.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Finish and save')
+  expect(item).toBeTruthy()
+  act(() => item.click())
+}
 const typeText = (el, value) => act(() => {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
@@ -249,7 +258,7 @@ describe('log every session at once', () => {
     const A = useStore.getState().S.active
     expect(A).toMatchObject({ d: '2020-01-02', name: 'Leg day', routineIds: [] })
     expect(useStore.getState().S.workouts).toEqual([])
-    act(() => finishWorkoutNow())
+    finishAndSave()
     expect(useStore.getState().S.workouts).toHaveLength(1)
     expect(useStore.getState().S.active).toBeNull()
   })
