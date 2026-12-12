@@ -15,8 +15,8 @@
 //
 // A figure's pack holds every drawing that figure shows: per catalogue exercise its drawing for
 // that figure, or its own when it is drawn once (those go into both packs). The rule is
-// packDrawingId in frontend/src/lib/anim-quality.js, the one the app resolves with, so a pack
-// can never miss a file the app asks it for.
+// packDrawingId below, the one lib/exercises.js gifSrc resolves with, so a pack can never miss a
+// file the app shows.
 //
 // --layout: where a file lands inside the pack. `pack` (the default) puts it under the pack's
 // own id, so two packs installed together (the male and the female pack of a quality, which
@@ -29,7 +29,19 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { EXDB } from '../../frontend/src/lib/exercises-data.js'
-import { PACK_QUALITIES, FIGURES, packId, packDrawingId } from '../../frontend/src/lib/anim-quality.js'
+
+// The pack ids and the rule that says which drawing a figure shows. They lived in
+// frontend/src/lib/anim-quality.js next to the app's pack resolution; the app has no pack
+// resolution any more, and the release tooling keeps the rule here on its own.
+export const PACK_QUALITIES = [240, 360, 480, 720, 1080]
+export const FIGURES = ['male', 'female']
+export const packId = (px, figure) => `anim-${px}-${figure === 'female' ? 'female' : 'male'}`
+export function packDrawingId(ex, figure) {
+  const twin = figure === 'female' ? ex?.fv : figure === 'male' ? ex?.mv : null
+  if (twin) return twin
+  const own = typeof ex?.gif === 'string' && ex.gif ? ex.gif.replace(/\.[a-z0-9]+$/i, '') : ex?.id
+  return own ? String(own) : null
+}
 
 /** The drawing ids a figure shows, sorted. */
 export function drawingsFor(catalogue, figure) {

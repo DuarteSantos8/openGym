@@ -53,6 +53,16 @@ Nothing in this ledger is marked complete because its code was written.
 | B10 each scheduled routine | P1 | #256 | `397b92149` | merged by the owner | head `5a6032c1`; `tests-ok` green; the MCP schema finding fixed in `ffd401eab` and its thread resolved |
 | B12 all-activity goal scope | P4 | #255 | `c2a7d288b` | merged by this session | head `4574f29e3`; two review findings fixed test-first (`93e5095af`, `3f2311aa4`); pt-BR fingerprint reconciled to `64b677dd...`; check-locales 25 locales / 6184 keys; full frontend 996 files / 11,408 tests, 0 failed; `tests-ok` green; all threads resolved |
 
+## 2. Open pull requests (all drafts; none merged without owner authorization)
+
+| Item | Priority | Branch | PR | Head | State | Test evidence |
+|---|---|---|---|---|---|---|
+| B09 routine variants in plan files | P0 | mimo/b09-variant-preservation | #252 | `0983ede3` (the fix `3b0a13d0` plus a merge of `main`) | implemented, tested, marked ready by the owner; merge authorized and waiting on CI | local 984 files / 11,331 tests, 0 failed; the P1 review thread answered and resolved; CI running on the current head |
+| B08 gear lifespan in hours | P3 | mimo/b08-gear-hours | #254 | `436402b5` | implemented, tested | frontend 987 files / 11,336 tests, 0 failed; mcp 206 tests, 1 environment failure |
+| B12 all-activity goal scope | P4 | mimo/b12-all-activity-goal | #255 | `1a79eff3` | implemented, tested | frontend 987 files / 11,337 tests, 0 failed |
+| B10 each scheduled routine | P1 | mimo/b10-each-scheduled-routine | #256 | `096384af` | implemented, tested | frontend 986 files / 11,335 tests, 0 failed; api 1,582 tests with the 16 known environment failures |
+| Cross-tab replacement lineage (documentation) | P1 | mimo/cross-tab-replacement-lineage | #257 | `a26019a7` | documentation only | no code change; validation of the decision packet |
+| B14b unused animation-pack code | P6 | mimo/b14b-animation-pack-cleanup | #265 | `e946c5779` | implemented, tested | frontend 986 files / 11,336 tests, 0 failed; check-locales 25 packs in sync; check-source-strings --strict clean; npm run build green; the kept release script writes the same manifests as before |
 ## 2. Open pull requests
 
 Heads and states are as last observed; re-check before acting on any row.
@@ -72,6 +82,7 @@ Heads and states are as last observed; re-check before acting on any row.
 
 | Item | Priority | State | Why |
 |---|---|---|---|
+| B14a `finishWorkoutNow` test-only export | P6 | in progress | branch mimo/b14a-finish-workout-export; the four test files must drive the sheet |
 | B14b unused animation-pack code | P6 | in progress | cleanup limited to verified unused animation-pack code and assets; the manifest build script is preserved pending a decision |
 | B14c "Ended by itself" label | P6 | closed by decision | the label stays: removing it would hide history facts on legacy records |
 | B14d test-only exports | P6 | analysed, not started | 942 exports across 344 files; 159 deletable; no removal without an owner decision |

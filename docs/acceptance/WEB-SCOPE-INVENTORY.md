@@ -50,8 +50,7 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
 - `lib/mobile.js` file persistence (`nativeSave`/`nativeLoad`), auto-backup and the backup
   folder picker (lines 59-530); `lib/watch-sync.js` (Apple Watch/Wear OS/Garmin link);
   `lib/widgets.js` + `widget-logger.js` + `widget-links.js` (home-screen widgets);
-  `lib/health-sync.js` (Apple Health/Health Connect); `lib/anim-quality.js`/`anim-packs.js`
-  (downloadable store animation packs; `components/Animations.jsx:105` returns null off mobile);
+  `lib/health-sync.js` (Apple Health/Health Connect);
   `lib/channel.js` build flavours; `lib/live-activity.js`; `lib/gym-reminder.js` (geofence);
   `lib/update.js` (sideload APK installer); `lib/scan.js` ML Kit scanner; `lib/system-bars.js`,
   `lib/orientation.js`, `lib/device-auth.js`, `lib/app-icon.js`.
@@ -79,8 +78,8 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
   dynamic `@capacitor/*` import, so the web build folds it away (header comment, lines 1-25).
 - `views/Settings.jsx` rows follow one pattern: `MOBILE ? native control : web control or
   nothing` (e.g. About page's updater row, Data page's `Auto-backup on changes` at
-  `{MOBILE && <Row .../>}`, Workout page's `Animation quality`). The Settings root and pages are
-  driven by `pageVisible` (section 3), so the same JSX serves web and phones.
+  `{MOBILE && <Row .../>}`). The Settings root and pages are driven by `pageVisible` (section 3),
+  so the same JSX serves web and phones.
 - `components/LiveWidgetSettings.jsx` branches on `os = MOBILE ? platformNow() : null`
   (:268): the phone gets the status/try section, the browser the preview-and-configure lede.
 - `lib/integrations.js:132` `cardState` is the adapter for the health-store cards.

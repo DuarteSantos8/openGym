@@ -36,9 +36,8 @@ describe('printPictureSource', () => {
     expect(printPictureSource({ ...S, exFigure: 'female' }, id).url).toBe(`exercise-media/still/${EXIDX[id].fv}.webp`)
   })
 
-  it('in the phone app with larger built-in animations, still picks the 180 px still', async () => {
+  it('in the app build with webp clips, still picks the 180 px still', async () => {
     vi.resetModules()
-    vi.stubEnv('VITE_BUILTIN_CLIP_PX', '1080')
     vi.stubEnv('VITE_CLIP_EXT', 'webp')
     const pics = await import('./print-pictures.js')
     const { gifSrc, EXIDX: idx } = await import('./exercises.js')

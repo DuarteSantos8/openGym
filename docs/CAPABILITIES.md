@@ -538,7 +538,7 @@ Same rule: each confirmed in the code first, then fixed with a test that failed 
 | Plan files, routine links and the printout carry variant A only (N21) | A shared routine loses its B to D | `lib/plan-share.js`, `lib/routine-link.js` | agent, M (format change, owner call) |
 | Health Connect lap table and column names (`exercise_laps_table`, `parent_key`, `lap_start_time`, `lap_end_time`, `lap_length`) are inferred, not read from a real export | A real export may name them differently; without the table a file reads as before, with no laps | `lib/health-connect.js` | owner provides a file (4c), agent S |
 | The a11y e2e was not run on WebKit here (the container has no WebKit) | Safari users are the ones the baseline protects most | `e2e/a11y.e2e.mjs` | CI or owner, S |
-| Clean-up kept on purpose so far: `finishWorkoutNow` used only by tests, `lib/anim-quality.js` used only by a release script, the "Ended by itself" label nothing sets, about 119 test-only exports, old `watch-<uid>.json` files, bearer sessions from old pairings | Dead weight; each needs an owner yes because it touches upstream code or is a breaking change | NEXT-STEPS section 0a | agent after owner yes, S each |
+| Clean-up kept on purpose so far: `finishWorkoutNow` used only by tests, the "Ended by itself" label nothing sets, about 119 test-only exports, old `watch-<uid>.json` files, bearer sessions from old pairings | Dead weight; each needs an owner yes because it touches upstream code or is a breaking change | NEXT-STEPS section 0a | agent after owner yes, S each |
 
 ### 4b. Owner decisions still open
 
