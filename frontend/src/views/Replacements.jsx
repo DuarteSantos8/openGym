@@ -21,6 +21,8 @@ import { EXIDX } from '../lib/exercises.js'
 import { fmtDate, fmtClock, fmtNum } from '../lib/format.js'
 import { fmtClock as fmtCircuitTime } from '../lib/circuit-copy.js'
 import { setLabel } from '../lib/history.js'
+import { entryDbLoad } from '../lib/dumbbells.js'
+import { cleanBrand } from '../lib/gym-split.js'
 import { setTagName, setTagOf } from '../lib/set-tags.js'
 import { tempoOf } from '../lib/tempo.js'
 import { isMissedAttempt, isSideSet, isWarmupRow } from '../lib/workout-model.js'
@@ -144,10 +146,11 @@ function fieldValue(field, w, ctx) {
     // here too, or the person cannot tell which one is theirs.
     const entries = Array.isArray(w?.entries) ? w.entries : []
     return entries.map(e => {
-      const name = exerciseLabel(e, ctx?.customEx)
+      const name = [exerciseLabel(e, ctx?.customEx), cleanBrand(e?.brand)].filter(Boolean).join(' · ')
       const head = e?.note ? name + ' (' + String(e.note) + ')' : name
+      const loggedLoad = entryDbLoad(e) === 'as' ? null : e.target
       const sets = (Array.isArray(e?.sets) ? e.sets : []).map(s => {
-        const label = setLabel(e?.id, s, null)
+        const label = setLabel(e?.id, s, loggedLoad)
         if (!label) return ''
         const tag = setTagOf(s)
         const tempo = tempoOf(e.target, s)

@@ -429,9 +429,12 @@ const entryDbLoad = entry => dbLoadOf(entry?.target?.dbLoad) || 'as';
 
 function canonicalEntry(entry) {
   if (!isMap(entry)) return null;
+  // Mirror cleanBrand (frontend/src/lib/gym-split.js) and the client's locale-independent key.
+  const brand = typeof entry.brand === 'string' ? entry.brand.replace(/\s+/g, ' ').trim().slice(0, 40).toLowerCase() : '';
   return {
     id: entry.id == null ? null : String(entry.id),
     note: entry.note ? String(entry.note) : null,
+    ...(brand ? { brand } : {}),
     block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
     dbLoad: entryDbLoad(entry),
     sets: list(entry.sets).map(set => canonicalSet(set, entry)),

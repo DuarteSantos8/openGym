@@ -155,6 +155,27 @@ describe('the reconciliation surface', () => {
     expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
   })
 
+  it.each([
+    ['logged machine brand', 'Life Fitness', 'Technogym',
+      { brand: 'Life Fitness' }, { brand: 'Technogym' }],
+    ['logged dumbbell load meaning', '20 each', '20 total',
+      { target: { dbLoad: 'each' } }, { target: { dbLoad: 'total' } }],
+  ])('shows and highlights the %s in both choices', (_field, first, second, a, b) => {
+    const workout = (key, fields) => session(key, {
+      entries: [{ id: '0289', sets: [{ w: 20, r: 8, done: true }], ...fields }],
+    })
+    mocks.S.replaceConflicts.A = {
+      target: 'A', at: T, winner: 'B', kept: null, resolvedAt: null,
+      versions: [
+        { key: 'B', at: T, workout: workout('B', a) },
+        { key: 'C', at: T + 1, workout: workout('C', b) },
+      ],
+    }
+    const columns = render().querySelectorAll('.repl-col')
+    expect(columns[0].querySelector('.repl-row.differs .repl-val')?.textContent).toContain(first)
+    expect(columns[1].querySelector('.repl-row.differs .repl-val')?.textContent).toContain(second)
+  })
+
   it('keeps the version the person chose, in one atomic call', () => {
     mocks.S = {
       unit: 'kg', workouts: [], replaceLineage: {}, replaceConflicts: {

@@ -724,4 +724,22 @@ describe('replacement lineage preserves machine settings and bands', () => {
       expect(engine.materiallyDifferent(workout('B', { bands: ['b-red', 'b-blue'] }), workout('C', { bands: ['b-blue', 'b-red', 'b-blue'] }))).toBe(false)
     }
   })
+
+  it('retains distinct logged equipment brands and recognizes equivalent names', async () => {
+    const C = await import('./replacement-lineage.js')
+    const branded = (id, brand) => {
+      const w = workout(id, {})
+      return { ...w, gym: { id: 'gym' }, entries: [{ ...w.entries[0], brand }] }
+    }
+    const life = branded('B', ' Life   Fitness '), techno = branded('C', 'Technogym')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(life, techno)).toBe(true)
+      expect(engine.materiallyDifferent(life, branded('C', 'life fitness'))).toBe(false)
+      expect(engine.materiallyDifferent(branded('B', ' '), branded('C', null))).toBe(false)
+      const result = engine.lineagePlan([life, techno], claims, {})
+      expect(result.conflicts.A.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+    }
+    expect(C.canonicalWorkout(life)).toEqual(S.canonicalWorkout(life))
+    expect(C.lineagePlan([life, techno], claims, {})).toEqual(S.lineagePlan([life, techno], claims, {}))
+  })
 })

@@ -87,6 +87,7 @@ import { isFailureSet, isMissedAttempt, isRecoveryBlockEntry, isSideSet, isWarmu
 import { setTagOf } from './set-tags.js'
 import { tempoOf } from './tempo.js'
 import { entryDbLoad } from './dumbbells.js'
+import { cleanBrand } from './gym-split.js'
 import { workoutVolume } from './history.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -211,9 +212,13 @@ function canonicalSet(set, entry) {
 
 function canonicalEntry(entry) {
   if (!isMap(entry)) return null
+  // Brand determines which gym history applies. Case is immaterial, and the digest must agree
+  // across environments independently of their locale.
+  const brand = cleanBrand(entry.brand).toLowerCase()
   return {
     id: entry.id == null ? null : String(entry.id),
     note: entry.note ? String(entry.note) : null,
+    ...(brand ? { brand } : {}),
     // Whether the exercise was prep or recovery (lib/workout-model.js isRecoveryBlockEntry):
     // work in a mobility or a cool-down block counts for no volume, no record and no
     // progression, so the same sets in that block and in the main work are two trainings and
