@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
   const state = {
     S: null,
     user: null,
+    sync: null,
     timer: null,
     work: null,
     startWork: vi.fn(),
@@ -50,6 +51,8 @@ const mocks = vi.hoisted(() => {
   state.storeSnapshot = () => ({
     S: state.S,
     user: state.user,
+    sync: state.sync,
+    isGuest: () => false,
     update: mut => {
       const next = structuredClone(state.S)
       mut(next)
@@ -4154,5 +4157,16 @@ describe('Start workout: other routines by folder', () => {
     await start([r('a', 'Push'), r('b', 'Pull')])
     expect(container.querySelectorAll('.plan-folder').length).toBe(0)
     expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
+  })
+})
+
+describe('Start workout: the sync button', () => {
+  it('shows in the header for a signed-in user', async () => {
+    mocks.S = { ...workout([], 0, { routines: [] }), active: null, week: {}, dayPlan: {} }
+    mocks.user = { id: 'u' }; mocks.sync = { status: 'ok', pending: false, lastError: null, busy: false }
+    installDom()
+    await act(async () => { root.render(React.createElement(Workout)) })
+    expect(container.querySelector('.hdr .hdr-actions button').getAttribute('aria-label')).toBe('All synced')
+    mocks.user = null; mocks.sync = null
   })
 })

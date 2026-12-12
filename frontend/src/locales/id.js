@@ -2161,8 +2161,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "Tidak ada yang perlu diulang. Latihannya sudah tidak ada lagi.",
   "{0} exercise no longer exists and was left out.": "{0} latihan sudah dihapus dan tidak disertakan.",
   "{0} exercises no longer exist and were left out.": "{0} latihan sudah dihapus dan tidak disertakan.",
-  "Show connection status": "Tampilkan status koneksi",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "Nonaktif: bilah status di bagian atas disembunyikan. Titik indikator di Beranda tetap muncul jika sinkronisasi terkendala.",
   "Connection problem": "Masalah koneksi",
   "Backup folder": "Folder cadangan",
   "Chosen folder": "Folder yang dipilih",

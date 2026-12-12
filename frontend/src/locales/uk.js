@@ -2126,9 +2126,7 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'Нічого повторювати. Його вправ більше немає.',
   '{0} exercise no longer exists and was left out.': '{0} вправи більше немає, її пропущено.',
   '{0} exercises no longer exist and were left out.': { one: '{0} вправи більше немає, її пропущено.', few: 'Вправ, яких більше немає, пропущено: {0}.', many: 'Вправ, яких більше немає, пропущено: {0}.' },
-  // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'Показувати стан з’єднання',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Вимк.: смугу вгорі приховано. Крапка на «Головній» однаково попередить, якщо синхронізація застрягла.',
+  // --- the dot on the Home tab while the connection has trouble (#369, #330) ---
   'Connection problem': 'Проблема зі з’єднанням',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Папка резервних копій',

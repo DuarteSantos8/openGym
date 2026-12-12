@@ -2106,8 +2106,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "Nėra ką kartoti. Jo pratimų daugiau nebeliko.",
   "{0} exercise no longer exists and was left out.": "Pratimas {0} daugiau neegzistuoja ir buvo praleistas.",
   "{0} exercises no longer exist and were left out.": { one: "Pratimas {0} daugiau neegzistuoja ir buvo praleistas.", few: "Pratimai {0} daugiau neegzistuoja ir buvo praleisti.", many: "Pratimo {0} daugiau neegzistuoja ir buvo praleisti.", other: "Pratimų {0} daugiau neegzistuoja ir buvo praleisti." },
-  "Show connection status": "Rodyti ryšio būseną",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "Išjungta: viršutinė juosta paslėpta. Taškas pagrindiniame ekrane vis tiek įspės, jei sinchronizacija sustos.",
   "Connection problem": "Ryšio problema",
   "Backup folder": "Atsarginių kopijų aplankas",
   "Chosen folder": "Pasirinktas aplankas",

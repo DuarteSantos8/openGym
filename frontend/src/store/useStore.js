@@ -244,20 +244,12 @@ export const DEF = {
   // started from nothing begins with it off (freshState below, v1.3.11): most people weigh in at
   // home in the morning, not at the gym, and the step cost a tap every workout.
   weighIn: true,
-  // The connection banner at the top (components/SyncBanner.jsx, #369/#330). Off hides it; a
-  // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
-  // key reads as on (`!== false`).
-  connStatus: true,
   // Whether "Share as image" puts this session's muscle map on the card (components/
   // ShareWorkout.jsx, #453). On by default; absent reads as on (`!== false`).
   shareMap: true,
   // The other parts of the share card switched off (lib/share-card.js SHARE_ELEMENTS: 'title',
   // 'hr', 'logo'...). Empty shows them all; absent reads as empty.
   shareHide: [],
-  // The quiet line a device with no server shows ("On this phone only…", "Guest mode…", #454).
-  // That is a choice, not a fault, so its × hides it for good; a real problem still shows the bar.
-  // Defaults on; an older profile without the key reads as on (`!== false`).
-  connLocal: true,
   // Where a planned session's reps come from (Settings → During a workout, lib/session-start.js):
   // 'plan' opens at the routine's own sets × reps and lets history and progression decide the
   // weight; 'last' carries the reps over from the last session, the way it always worked before,
@@ -411,6 +403,7 @@ export const useStore = create((set, get) => {
   let toldTooLarge = false
   let toldNoRoom = false   // the save itself was refused — said once per streak, like the above
   let pushing = null       // the PUT in flight, so a second push waits for it instead of racing it
+  let busyN = 0            // pushes and "Sync now" runs in flight: sync.busy is this above zero
   let pushAgain = false    // a push asked for while one was in flight — run once more after it
   let pulling = null       // the GET in flight, so two resume signals make one request
   let configFetch = null   // the /api/config in flight, so two callers make one request
@@ -521,7 +514,7 @@ export const useStore = create((set, get) => {
   const owesOwn = () => metaOf().owed || pushPending || pushTm !== null || !!pushing || localChanged()
   const owes = () => owesOwn() || (adoptHold && hasData(get().S))
 
-  /* The connection as the screens show it (components/SyncBanner.jsx, Settings). The flags are set
+  /* The connection as the screens show it (components/SyncIcon.jsx, Settings). The flags are set
      where each outcome is known; `status` is derived from them here, once, so no screen has to
      rank them:
        'local'   no server: a phone in local mode, a guest, nobody signed in
@@ -598,6 +591,15 @@ export const useStore = create((set, get) => {
     pushAgain = false
     pulling = null
     adopting = null
+    busyN = 0   // the ones in flight belong to the session that is over; they no longer lower it
+    if (get()?.sync) setSync({ busy: false })
+  }
+  // Raise busy for one run; the function returned lowers it, unless a new session has reset the count.
+  const raiseBusy = () => {
+    const tok = currentSession()
+    busyN++
+    setSync({ busy: true })
+    return () => { if (tok === syncSession) { busyN--; setSync({ busy: busyN > 0 }) } }
   }
   // The session of the account and server this device syncs with now. Every way to another
   // account starts one on its own (newSession: setUser, the owner changing in another tab, a new
@@ -923,7 +925,7 @@ export const useStore = create((set, get) => {
       markOwed(false)
       toldTooLarge = false
       confirmed(S)
-      // Back from offline with changes that were waiting: say so once — the banner that promised
+      // Back from offline with changes that were waiting: say so once — the status line that promised
       // "syncs when you're back online" has just kept its word.
       if (offlineChanges) {
         offlineChanges = false
@@ -1553,7 +1555,7 @@ export const useStore = create((set, get) => {
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold, busy: false }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -1924,12 +1926,14 @@ export const useStore = create((set, get) => {
       if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
       if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
+      const lower = raiseBusy()
       pushing = doPush(tok).finally(() => {
         // A session started since has let go of this push already (newSession), and its own
         // push in flight, if any, is not this one's to clear or to follow up.
         if (tok !== syncSession) return
         pushing = null
         if (pushAgain) { pushAgain = false; get().pushState() }
+        lower()   // after the follow-up raised its own, so the icon does not blink between the two
       })
       return pushing
     },
@@ -2005,8 +2009,11 @@ export const useStore = create((set, get) => {
       if (!get().user) { setSync({}); return get().sync }
       // Held for a sign-in's question: "Sync now" is asking it (again), and the sync follows.
       if (adoptHold) { await get().resumeAdoption(); if (adoptHold) return get().sync }
-      if (pulling) await pulling
-      await get().pullState()
+      const lower = raiseBusy()
+      try {
+        if (pulling) await pulling
+        await get().pullState()
+      } finally { lower() }
       return get().sync
     },
 

@@ -10,8 +10,8 @@ Status: design agreed with the user on 2026-11-12. Visual design still to come (
 ## Why
 
 Mid-workout, a lifter who ticks a set on the watch has no way to know whether the phone got it, or
-whether the heart rate is coming from anywhere. Today the answers are scattered: a warning bar for
-the server only when it breaks (`components/SyncBanner.jsx`), "Last heard from the watch" deep in
+whether the heart rate is coming from anywhere. Today the answers are scattered: a sync icon for
+the server (`components/SyncIcon.jsx`), "Last heard from the watch" deep in
 Watch settings (`views/WatchSettings.jsx`), a small crossed-out phone on the Apple Watch only when
 sets are waiting (`OfflineSign`), one line of text on the Wear OS and Garmin home screens. The goal
 is one simple, honest answer in the place the lifter is looking.
@@ -33,7 +33,7 @@ is one simple, honest answer in the place the lifter is looking.
   Android straps, strap battery, signal strength) are a separate, later feature.
 - Not building the phone half of the Garmin link (docs/GARMIN.md "to do"); that is its own project.
 - No connect/pair/settings actions inside the sheet beyond one pointer to where a device is set up.
-- No change to Settings → Watch, the SyncBanner or the integration cards.
+- No change to Settings → Watch, the sync icon or the integration cards.
 
 ## Anti-goals (would be a failure even if it works)
 
@@ -179,7 +179,7 @@ what was happening, so the sign became a picture of the device itself, glowing w
 - One symbol, never a row (order set with the user on 2026-11-13, refined 2026-11-14): the first
   device that is syncing, the watch first (Apple Watch, Wear OS, Zepp relay; live or in a quiet rest),
   then a Bluetooth source that is live (today the AirPods heart rate; a strap later). Only when none
-  is: a watch in trouble; else the server in trouble (it also has the sync banner); else a cloud when
+  is: a watch in trouble; else the server in trouble (it also has the sync icon); else a cloud when
   signed in to a server; else a dim phone. So a watch left off the wrist does not hide AirPods that
   measure.
 - Bluetooth live: the rune itself turns the status green with a soft glow behind it.

@@ -2105,8 +2105,6 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'Není co opakovat. Cviky z tohoto tréninku už neexistují.',
   '{0} exercise no longer exists and was left out.': '{0} cvik už neexistuje a byl vynechán.',
   '{0} exercises no longer exist and were left out.': { one: '{0} cvik už neexistuje a byl vynechán.', few: '{0} cviky už neexistují a byly vynechány.', other: '{0} cviků už neexistuje a bylo vynecháno.' },
-  'Show connection status': 'Zobrazovat stav připojení',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Vypnuto: lišta nahoře je skrytá. Tečka na obrazovce Domů i tak upozorní, když se synchronizace zasekne.',
   'Connection problem': 'Problém s připojením',
   'Backup folder': 'Složka pro zálohy',
   'Chosen folder': 'Vybraná složka',

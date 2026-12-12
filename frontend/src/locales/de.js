@@ -2149,9 +2149,7 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'Nichts zu wiederholen. Seine Übungen gibt es nicht mehr.',
   '{0} exercise no longer exists and was left out.': '{0} Übung gibt es nicht mehr und wurde ausgelassen.',
   '{0} exercises no longer exist and were left out.': '{0} Übungen gibt es nicht mehr und wurden ausgelassen.',
-  // --- show connection status, and the dot when it is off (#369, #330) ---
-  'Show connection status': 'Verbindungsstatus anzeigen',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Aus: Die Leiste oben ist ausgeblendet. Ein Punkt auf Start warnt trotzdem, wenn die Synchronisierung hängt.',
+  // --- the dot on the Home tab while the connection has trouble (#369, #330) ---
   'Connection problem': 'Verbindungsproblem',
   // --- auto-backup into a folder chosen on Android (#161) ---
   'Backup folder': 'Backup-Ordner',

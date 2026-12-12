@@ -2105,8 +2105,6 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': 'Không có gì để lặp lại. Các bài tập không còn tồn tại.',
   '{0} exercise no longer exists and was left out.': '{0} bài tập không còn tồn tại nên đã bị loại bỏ.',
   '{0} exercises no longer exist and were left out.': '{0} bài tập không còn tồn tại nên đã bị loại bỏ.',
-  'Show connection status': 'Hiển thị trạng thái kết nối',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': 'Tắt: thanh trên cùng sẽ ẩn. Chấm nhỏ ở Trang chủ vẫn sẽ cảnh báo khi việc đồng bộ bị gián đoạn.',
   'Connection problem': 'Sự cố kết nối',
   'Backup folder': 'Thư mục sao lưu',
   'Chosen folder': 'Thư mục đã chọn',

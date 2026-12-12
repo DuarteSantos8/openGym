@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
-    config: {}, user: null, coachLocal: { mode: 'off' },
+    config: {}, user: null, isGuest: () => false, coachLocal: { mode: 'off' },
   })
   return state
 })

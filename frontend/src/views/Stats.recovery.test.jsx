@@ -35,7 +35,7 @@ vi.mock('../lib/recovery.ts', async importOriginal => {
 })
 
 vi.mock('../store/useStore.js', () => ({
-  useStore: selector => selector({ S: mocks.S }),
+  useStore: selector => selector({ S: mocks.S, isGuest: () => false }),
 }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({

@@ -2155,8 +2155,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "Ei toistettavaa. Sen liikkeitä ei enää ole.",
   "{0} exercise no longer exists and was left out.": "{0} liike jäi pois, koska sitä ei enää ole.",
   "{0} exercises no longer exist and were left out.": "{0} liikettä jäi pois, koska niitä ei enää ole.",
-  "Show connection status": "Näytä yhteyden tila",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "Pois päältä: yläpalkki on piilotettu. Koti-näkymän piste varoittaa silti, jos synkronointi jumittaa.",
   "Connection problem": "Yhteysongelma",
   "Backup folder": "Varmuuskopiokansio",
   "Chosen folder": "Valittu kansio",

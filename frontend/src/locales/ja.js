@@ -1828,8 +1828,6 @@ export default {
   "Nothing to repeat. Its exercises no longer exist.": "種目がすべて削除されているため、繰り返せません。",
   "{0} exercise no longer exists and was left out.": "{0}種目は削除されているため除外しました。",
   "{0} exercises no longer exist and were left out.": "{0}種目は削除されているため除外しました。",
-  "Show connection status": "接続状態を表示",
-  "Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.": "オフにすると上部のバーを非表示にします。同期が進まない場合は、引き続きホームの点でお知らせします。",
   "Connection problem": "接続の問題",
   "Backup folder": "バックアップフォルダー",
   "Chosen folder": "選択したフォルダー",

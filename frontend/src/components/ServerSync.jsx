@@ -1,5 +1,5 @@
-// The connection to the server, as the screens show it and act on it: the persistent indicator
-// (SyncBanner.jsx), the "Server & sync" block in Settings, and the question a sign-out or a
+// The connection to the server, as the screens show it and act on it: the sync icon in the tab headers
+// (SyncIcon.jsx), the "Server & sync" block in Settings, and the question a sign-out or a
 // disconnect asks when the server has not got everything yet. The store decides the state
 // (useStore.js, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState } from 'react'
@@ -46,11 +46,28 @@ export function useOnline() {
   return online
 }
 
+// How long a change may sit unsent while the server is reachable before it is worth a word: the
+// push after an edit, or the one boot owes, lands well within this, and saying "not synced" for
+// every one of them would only teach people to ignore the line.
+export const PENDING_GRACE_MS = 5000
+
+// Whether a 'pending' sync has lasted past the grace: before that it is just a sync on its way.
+export function usePendingWaited(status) {
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    setWaited(false)
+    if (status !== 'pending') return
+    const tm = setTimeout(() => setWaited(true), PENDING_GRACE_MS)
+    return () => clearTimeout(tm)
+  }, [status])
+  return waited
+}
+
 /* One state of `sync`, in words:
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
-     banner  the sentence the persistent indicator shows, or null when there is nothing to say
-     action  what the indicator offers: 'retry' | 'pair' | 'signin' | 'connect' | null
+     banner  the sentence the header icon shows, or null when there is nothing to say
+     action  what the icon offers: 'retry' | 'pair' | 'signin' | 'connect' | null
    `mobile` is the build (a phone pairs, a browser signs in); `online` whether the device has a
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear

@@ -52,6 +52,7 @@ import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.jsx'
 import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
+import SyncIcon from '../components/SyncIcon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
@@ -142,7 +143,8 @@ function StartChooser() {
   const idSet = new Set(todayIds)
   const others = S.routines.filter(r => !idSet.has(r.id))
   return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div></div>
+    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div>
+      <div className="hdr-actions"><SyncIcon /></div></div>
     {todayRoutines.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
       <h2 className="accent">{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
       <div className="row between" style={{ marginBottom: 12 }}>
@@ -1284,7 +1286,7 @@ export function removeActiveExercise(idx) {
 }
 
 // Whether a set row sits wholly between the fixed bars at the top and at the bottom: the status bar
-// and the connection bar above, the tab bar and the rest or hold bar below. The Cards header
+// above, the tab bar and the rest or hold bar below. The Cards header
 // scrolls with the page, so it takes nothing off the top, and a row is short enough to be all in
 // or all out.
 const rowOnScreen = el => {
@@ -1299,13 +1301,12 @@ const rowOnScreen = el => {
   return r.bottom <= bottom && r.top >= coveredTop()
 }
 // How much of the top of the screen the fixed bars cover. The installed app draws the page under
-// the translucent status bar (viewport-fit=cover), and the connection bar (SyncBanner) sits below
-// it while there is no server to reach. index.css keeps the two as --sat and --conn, but --sat is
+// the translucent status bar (viewport-fit=cover). index.css keeps its height as --sat, but --sat is
 // a max() of env() and --native-sat, and a custom property's computed value is the expression as
 // text ("max(0px,47px)"), not a length. So it is measured off an element that is that tall.
 const coveredTop = () => {
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:calc(var(--sat) + var(--conn));visibility:hidden;pointer-events:none'
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:var(--sat);visibility:hidden;pointer-events:none'
   document.body.appendChild(probe)
   const inset = probe.offsetHeight || 0
   probe.remove()

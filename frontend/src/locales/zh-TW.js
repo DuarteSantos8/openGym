@@ -2124,8 +2124,6 @@ export default {
   'Nothing to repeat. Its exercises no longer exist.': '沒有可重複的內容。其中的動作已不存在。',
   '{0} exercise no longer exists and was left out.': '有 {0} 個動作已不存在，已略過。',
   '{0} exercises no longer exist and were left out.': '有 {0} 個動作已不存在，已略過。',
-  'Show connection status': '顯示連線狀態',
-  'Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.': '關閉：隱藏頂端的提示列。同步卡住時，「首頁」上的小圓點仍會提醒你。',
   'Connection problem': '連線問題',
   'Backup folder': '備份資料夾',
   'Chosen folder': '所選資料夾',

@@ -107,9 +107,6 @@
      the bars does not count them twice. */
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
-  /* height of the connection indicator under the status bar, 0 while there is none — set by
-     components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
-  --conn:0px;
 }
 
 :root[data-theme="light"] {
@@ -311,12 +308,12 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
 /* ---------------------------------------------------------------- layout -- */
 /* The status bar sits on the page's frosted ground, as the pinned headers do (Apple: obscure what is
    under the status bar, prefer a blur): what scrolls up passes under it, never behind the clock
-   (1.4.5, owner). Over the pinned headers (20), under the connection bar (45) and sheets. */
+   (1.4.5, owner). Over the pinned headers (20), under the tab bar and sheets. */
 body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-index:30;pointer-events:none;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
 #app{
-  padding:calc(var(--sat) + var(--conn) + 8px) var(--pad) calc(88px + var(--sab));
+  padding:calc(var(--sat) + 8px) var(--pad) calc(88px + var(--sab));
   max-width:560px;margin:0 auto;
 }
 /* Android 15 with the keyboard up: room to scroll the last field on a page above the keys.
@@ -362,47 +359,41 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
   visibility:hidden;pointer-events:none;will-change:transform;
 }
 
-/* Connection indicator (components/SyncBanner.jsx): pinned under the status bar for as long as
-   the app is not connected to a server. It carries the page's own ground and blur, like the
-   pinned workout header, so rows scrolling under it read as under it; --conn is the height of
-   its row, which #app and the pinned headers leave free. Above those headers (20, 40), below the
-   tab bar (50), the timer and every sheet. The sentence is never cut: its last words are the ones
-   that say the changes are kept, so a narrow phone gets a third line rather than an ellipsis. */
-.conn-bar{
-  position:fixed;inset-inline-start:0;inset-inline-end:0;top:0;z-index:45;
-  padding:var(--sat) var(--pad) 0;
-  background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
-  -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
-}
-.conn-row{max-width:560px;margin:0 auto;padding:6px 0}
-.conn{
-  display:flex;align-items:center;gap:9px;width:100%;text-align:start;min-height:34px;
-  padding-block:6px;padding-inline:12px 8px;border-radius:var(--r);
-  background:linear-gradient(rgba(255,214,10,0.16),rgba(255,214,10,0.16)),var(--surface);background:color-mix(in srgb,var(--yellow) 16%,var(--surface));color:var(--label);font-size:var(--fs-footnote);line-height:1.3;
-}
-.conn .icn{flex:none;font-size:var(--fs-callout);color:var(--label-2)}
-.conn-t{flex:1;min-width:0;overflow-wrap:break-word}
-.conn-a{flex:none;padding:4px 10px;border-radius:99px;background:var(--surface-3);font-weight:600;white-space:nowrap}
-button.conn:active{filter:brightness(1.12)}
-.conn-bar.off .conn{background:var(--surface);background:color-mix(in srgb,var(--label-3) 18%,var(--surface))}
-.conn-bar.bad .conn{background:linear-gradient(rgba(255,69,58,0.16),rgba(255,69,58,0.16)),var(--surface);background:color-mix(in srgb,var(--red) 16%,var(--surface))}
-.conn-bar.bad .conn .icn{color:var(--red)}
-/* a deliberate local setup: said, not flagged — one small line, no fill */
-.conn-bar.quiet .conn-row{padding:2px 0 4px}
-.conn-bar.quiet .conn{min-height:26px;padding-block:2px;padding-inline:4px 2px;background:none;color:var(--label-2);font-size:var(--fs-caption);gap:6px}
-.conn-bar.quiet .conn .icn{font-size:var(--fs-footnote);color:var(--label-3)}
-.conn-bar.quiet .conn-a{padding:2px 9px;font-size:var(--fs-caption);color:var(--acc-ink);background:var(--acc-soft)}
-/* light: the green ink on its own 16% tint was 4.1:1; a shade darker is 5.7:1 */
-:root[data-theme="light"] .conn-bar.quiet .conn-a{color:color-mix(in srgb,var(--acc-ink) 80%,#000)}
-@supports not (color: color-mix(in srgb, red 50%, blue)){:root[data-theme="light"] .conn-bar.quiet .conn-a{color:var(--acc-ink)}}
-/* its × (#454): beside the line, not inside its button, so hiding it never also connects */
-.conn-bar.quiet .conn-row{display:flex;align-items:center;gap:2px}
-.conn-x{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:99px;color:var(--label-3);font-size:var(--fs-caption)}
-.conn-x:active{background:var(--surface-2)}
-:root[data-theme="light"] .conn-bar:not(.quiet) .conn-a{background:var(--surface)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .conn-bar{background:var(--bg)}
-}
+/* The sync icon (SyncIcon.jsx). Text-grade ink tokens, so every tone holds 4.5:1 in both themes. */
+.sync-ic.sync-ok,.sync-ic.sync-busy,.sync-ic.sync-off,.sync-ic.sync-quiet,.sync-badge.sync-ok,.sync-badge.sync-busy,.sync-badge.sync-off,.sync-badge.sync-quiet{color:var(--label)}
+.sync-ic.sync-wait,.sync-badge.sync-wait{color:var(--gold-ink)}
+.sync-ic.sync-bad,.sync-badge.sync-bad{color:var(--red-ink)}
+/* Trouble fills the whole header button: a coloured glyph alone was too easy to miss in the gym. */
+.sync-ic.sync-wait{background:var(--yellow);color:#000}
+.sync-ic.sync-bad{background:var(--red);color:#fff}
+.sync-ic.sync-bad::after{border-color:var(--red)}
+.sync-ic.sync-wait::after{border-color:var(--yellow)}
+/* The glyph is a counter-clockwise arrow: it turns the way it points. */
+@keyframes sync-turn{to{transform:rotate(-360deg)}}
+.sync-busy .icn{animation:sync-turn 1s linear infinite;transform-origin:center}
+/* scale and translate are their own properties, so they compose with the busy turn's transform. */
+@keyframes sync-swap{from{opacity:0;scale:.8}}
+@keyframes sync-fade{from{opacity:0}}
+@keyframes sync-shake{25%{translate:-2px}50%{translate:2px}75%{translate:-1px}}
+@keyframes sync-pop{45%{scale:1.18}}
+@keyframes sync-ring{from{opacity:.5;transform:scale(1)}to{opacity:0;transform:scale(1.5)}}
+/* Fill and glyph change together: one timing, or going red arrives in two steps. */
+.iconbtn.sync-ic{transition:background-color 200ms var(--ease),color 200ms var(--ease),transform var(--fast)}
+.sync-swap .icn{animation:sync-swap 200ms var(--ease)}
+.sync-busy.sync-swap .icn{animation:sync-swap 200ms var(--ease),sync-turn 1s linear infinite}
+.sync-alert .icn{animation:sync-swap 200ms var(--ease),sync-shake 320ms var(--ease) 100ms}
+.sync-back .icn{animation:sync-fade 200ms var(--ease),sync-pop 360ms var(--ease)}
+.sync-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;pointer-events:none}
+.sync-ic.sync-alert::after,.sync-ic.sync-warn::after{animation:sync-ring 480ms var(--ease)}
+.sync-warn .icn{animation:sync-swap 200ms var(--ease)}
+.sync-txt{display:grid;justify-items:center;gap:8px}
+/* The fade wrapper must not shrink the action: it stays as wide as the sheet. */
+.sync-act{justify-self:stretch;display:grid}
+.sync-fade{animation:sync-fade 200ms var(--ease)}
+.sync-sh{display:grid;justify-items:center;gap:8px;text-align:center;padding:4px 0}
+.sync-sh h3,.sync-sh p{margin:0}
+.sync-sh .btn{margin-top:8px}
+.sync-badge{width:56px;height:56px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:var(--fs-title2);transition:color 200ms var(--ease)}
 /* large title, the way a nav bar does it */
 .hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px}
 /* The title block gives way, the button on the right never does: a flex item will not shrink
@@ -434,6 +425,7 @@ button.conn:active{filter:brightness(1.12)}
    in two and Ladders ran off the screen (full QA 146). Each keeps one line, and the row wraps. */
 .hdr.lib-hdr .lib-hdr-btns{flex-wrap:wrap;row-gap:6px;min-width:0}
 .hdr.lib-hdr .lib-hdr-btns .btn{white-space:nowrap}
+.hdr.lib-hdr>.sync-ic{margin-inline-start:auto}
 
 .iconbtn{
   width:36px;height:36px;border-radius:50%;flex:none;
@@ -449,14 +441,11 @@ button.conn:active{filter:brightness(1.12)}
 .iconbtn,.chip,.seg button,.helpbtn{position:relative}
 .iconbtn::before,.chip::before,.seg button::before,.helpbtn::before{content:'';position:absolute;inset:-6px}
 .seg button::before{inset:-6px 0}
-/* More of the same (tap-target probe, 1.4.5 UX round): the guest line's × was 26 px, the links
+/* More of the same (tap-target probe, 1.4.5 UX round): the links
    under About 15 px tall, a small button 35, a switch 31. Each keeps its painted size and gets a
    target of about 44 px. Vertical only where a neighbour sits beside it. */
-.conn-x,button.conn,.btn.sm,.sp-back,.sw,.bw-rate,.weekly-volume-toggle,.slevel-about,.sp-version a{position:relative}
-.conn-x::before,button.conn::before,.btn.sm::before,.sp-back::before,.sw::before,.bw-rate::before,.weekly-volume-toggle::before,.slevel-about::before,.sp-version a::before{content:'';position:absolute;inset:-5px 0}
-/* The ×: up and down by 9, and sideways out to the screen edge (the bar's own padding), not
-   back over the line beside it: 9 px to the left took the right edge of its "Sign in" pill. */
-.conn-x::before{inset:-9px;inset-inline:-2px calc(-1 * var(--pad))}
+.btn.sm,.sp-back,.sw,.bw-rate,.weekly-volume-toggle,.slevel-about,.sp-version a{position:relative}
+.btn.sm::before,.sp-back::before,.sw::before,.bw-rate::before,.weekly-volume-toggle::before,.slevel-about::before,.sp-version a::before{content:'';position:absolute;inset:-5px 0}
 .sw::before{inset:-7px 0}
 .bw-rate::before{inset:-6px 0}
 .weekly-volume-toggle::before{inset:-11px 0}
@@ -772,14 +761,14 @@ h4.sec{
 #tabbar button .icn{font-size:1.5625rem;--icon-stroke:1.65;color:var(--label)}
 #tabbar button.on{color:var(--acc-ink)}
 #tabbar button.on .icn{--icon-stroke:2;color:inherit;opacity:1}
-/* A connection problem while the banner is switched off (Settings → Show connection status):
-   a dot on the Home tab and on the Settings gear. */
+/* A sync problem: a dot on the Home tab. */
 #tabbar .tab-ic{position:relative;display:inline-flex}
 .tab-dot{
   position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;
   background:var(--orange);box-shadow:0 0 0 2px var(--bg-el);pointer-events:none;
 }
-.iconbtn .tab-dot{top:5px;right:5px;box-shadow:0 0 0 2px var(--bg)}
+@keyframes tab-dot-in{from{opacity:0;transform:scale(.4)}}
+.tab-dot-in{animation:tab-dot-in 240ms var(--ease)}
 #tabbar button.start{margin-top:-24px}
 #tabbar button.start .cir{
   width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);
@@ -1363,25 +1352,24 @@ body.chips-dragging *{cursor:inherit}
 /* ------------------------------------------------------------- workout --- */
 /* Workout header. In list mode it is pinned: pulled up over #app's top padding so it sits flush
    with the screen edge from the first pixel, and given the page's own ground plus a light blur so
-   the rows scrolling underneath read as underneath. The connection indicator, when there is
-   one, sits over its top (--conn) and its content starts below it. */
+   the rows scrolling underneath read as underneath. */
 /* Stats' sticky index (Stats.jsx StatsIndex, P5): the page ground with the bars' frost, edge to
    edge, held under the status bar; each part keeps its heading clear of it when jumped to. */
 .stats-index{
-  position:sticky;top:calc(var(--sat) + var(--conn));z-index:20;
+  position:sticky;top:var(--sat);z-index:20;
   margin:-6px calc(-1 * var(--pad)) 10px;padding:6px var(--pad) 8px;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
 /* A jump to a part, and a control reached by Tab, stop clear of the sticky index. One root
    padding does both; a scroll-margin on the parts as well would add up to twice the gap. */
-:root:has(.stats-index){scroll-padding-top:calc(var(--sat) + var(--conn) + 62px)}
+:root:has(.stats-index){scroll-padding-top:calc(var(--sat) + 62px)}
 .stats-sect+.stats-sect{margin-top:26px}
 .stats-sect-h{font-size:var(--fs-title3);font-weight:700;letter-spacing:var(--ls-title);line-height:var(--lh-title);margin:0 2px 12px}
 .whdr.stick{
   position:sticky;top:0;z-index:20;
-  margin:calc(-1 * (var(--sat) + var(--conn) + 8px)) calc(-1 * var(--pad)) 6px;
-  padding:calc(var(--sat) + var(--conn) + 8px) var(--pad) 0;
+  margin:calc(-1 * (var(--sat) + 8px)) calc(-1 * var(--pad)) 6px;
+  padding:calc(var(--sat) + 8px) var(--pad) 0;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
@@ -1685,10 +1673,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    by .pp-cap, a fixed block of its own (a shadow painted up from the buttons was not drawn on iOS
    Safari): the photos scrolling by read as under it. */
 .pp-actions.stick{
-  position:sticky;top:calc(var(--sat) + var(--conn) + 8px);z-index:20;
+  position:sticky;top:calc(var(--sat) + 8px);z-index:20;
   margin:0 calc(-1 * var(--pad)) 16px;padding:8px var(--pad);background:var(--bg);
 }
-.pp-cap{position:fixed;inset-inline:0;top:0;height:calc(var(--sat) + var(--conn) + 8px);background:var(--bg);z-index:19;pointer-events:none}
+.pp-cap{position:fixed;inset-inline:0;top:0;height:calc(var(--sat) + 8px);background:var(--bg);z-index:19;pointer-events:none}
 .pp-nudge{display:flex;align-items:center;gap:8px;margin:0 2px 14px;font-size:var(--fs-footnote);color:var(--label-2);line-height:var(--lh-small)}
 .pp-nudge .icn{flex:none;color:var(--acc-ink)}
 .pp-nudge.done{color:var(--label)}
@@ -3422,12 +3410,12 @@ button.cal-wk:active{background:var(--press-fill)}
 /* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
    measures the header (--whdr-h on .workout-list, safe area included) because it grows when
    the session name wraps; the fallback is the height of a one-line header. */
-.wl-unit{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
+.wl-unit{scroll-margin-top:calc(var(--whdr-h, var(--sat) + 80px) + 16px)}
 /* A superset is one unit, so finishing a member and moving to the next scrolls to that member's
    own row (Workout.jsx), not the unit: the row needs the same clearance under the sticky header,
    since scroll-margin does not inherit from the .wl-unit around it. Scoped to the list so Cards,
    which has no pinned header, is untouched. */
-.workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
+.workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + 80px) + 16px)}
 .wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
 .wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
@@ -3511,8 +3499,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* --------------------------------------------------- desktop (≥1000px) --- */
 .cols{display:block}
 @media (min-width:1000px){
-  #app{max-width:1080px;padding-top:calc(var(--conn) + 32px);padding-bottom:calc(128px + var(--sab))}
-  .conn-row{max-width:640px}   /* the width of the .narrow pages below it */
+  #app{max-width:1080px;padding-top:32px;padding-bottom:calc(128px + var(--sab))}
   body.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #app{padding-bottom:calc(40px + var(--sab))}
   body.no-tabbar.resting #app{padding-bottom:calc(130px + var(--sab))}
@@ -3673,7 +3660,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .plan-link{margin-top:24px}
 .plan-empty{padding:28px 20px}
 /* Stats: the card Plan links to clears the sticky banners when it is scrolled to */
-#weekly-volume{scroll-margin-top:calc(var(--sat) + var(--conn) + 96px)}
+#weekly-volume{scroll-margin-top:calc(var(--sat) + 96px)}
 
 /* ------------------------------------------------- duration wheel picker -- */
 /* components/DurationWheel.jsx: two scroll-snap wheels under one highlight band. --dw-item is
@@ -4713,7 +4700,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    status bar on the page's own frosted ground, edge to edge. Pinned, it drops the wallpaper's clock
    and tightens; on a short phone it is compact from the start, so it never eats the screen. */
 .gl-sticky-mark{height:1px;margin-bottom:-1px}
-.gl-sticky{position:sticky;top:calc(var(--sat) + var(--conn));z-index:15;display:flex;flex-direction:column;gap:10px;
+.gl-sticky{position:sticky;top:var(--sat);z-index:15;display:flex;flex-direction:column;gap:10px;
   margin:0 calc(-1 * var(--pad)) 12px;padding:6px var(--pad) 10px;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
@@ -4904,14 +4891,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    Same opaque fills, on every translucent surface. */
 @media (prefers-reduced-transparency: reduce){
   .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
-  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #tabbar,#timer,#toast,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
   .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
   .tr-bulk{background:var(--bg-el)}
   #tabbar{background:var(--bg-el)}
   :root[data-theme="light"] #tabbar{background:#f9f9fb}
   #timer{background:var(--surface-raised)}
   #toast{background:var(--surface-2)}
-  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
+  .whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
   /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
      darker pill so its white text no longer depends on what the picture shows behind it. */
   .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -4919,9 +4906,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
-   notch and any connection banner (--conn). The button's own ::before already widens the hit area;
+   notch. The button's own ::before already widens the hit area;
    min-height keeps it at 44 px. Qualified with .btn.sm so it beats `.btn.sm { position: relative }`. */
-.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
