@@ -14,7 +14,8 @@ what is wrong when it is not. A round icon in the header does both and gives the
 
 - A round cloud icon in the header of the five tab screens: Home, Plan, Start workout, Stats,
   Exercises.
-- Always there when the device uses a server. Grey when all is synced, colour only on trouble.
+- Always there when the device uses a server. Quiet when all is synced; on trouble the whole
+  button fills red or yellow.
 - A tap opens a bottom sheet with the full sentence, "Last synced", the server's host, and the
   one action (Try again, Pair again, Sign in).
 - The banner is deleted, with the room it reserves (`--conn`).
