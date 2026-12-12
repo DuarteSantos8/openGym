@@ -214,4 +214,16 @@ describe('a count-in before the play button', () => {
     wait(10_000)
     expect(useUI.getState().work).toBeNull()
   })
+
+  it('starts, ticks and rests a hand-started hold when the screen is left mid count-in', () => {
+    renderWorkout([plank(2)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+    tapStart()
+    act(() => root.unmount())
+    root = null
+    wait(10_000)
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, false])
+    expect(useUI.getState().timer).toMatchObject({ total: REST })
+  })
 })

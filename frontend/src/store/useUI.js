@@ -11,7 +11,7 @@ import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNativ
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
-import { chainCues, countInSecFor, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
+import { autoHoldsFor, chainCues, countInSecFor, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
@@ -89,22 +89,24 @@ const autoCountIn = owner => {
 }
 // The count-in is over (or skipped, or there is none): its hold starts, as the workout screen's
 // play button would. One from the play button was asked for, so it starts even with that screen
-// gone (minimized mid count-in): as a hold restored after a reload does, which the screen binds
-// its own handler to on the way back (bindWork). The chain starts nothing without its screen.
+// gone (minimized mid count-in), through the start the screen had when it was tapped
+// (manualStart): the set, its rest and the rest of the flow go as for any hold left running. The
+// chain starts nothing without its screen.
+let manualStart = null
 const startCounted = (owner, at, manual) => {
-  try {
-    if (autoHooks?.startHold) autoHooks.startHold(owner, at)
-    else if (manual && ownerSet(owner)) useUI.getState().startWork(owner.plan, owner.label, null, { idx: owner.idx, i: owner.i, id: owner.id }, { startedAt: at })
-  } catch { /* the play button still works */ }
+  const start = autoHooks?.startHold || (manual ? manualStart : null)
+  try { start?.(owner, at) } catch { /* the play button still works */ }
 }
 const autoForecast = owner => { try { return autoHooks?.forecast?.(owner) || [] } catch { return [] } }
 // The count-in and the hold of a chain, booked with the phone the same way (no countdown card:
 // that one is the rest's, with the rest's buttons). Only the phone app, and not the tour.
-// `goOnly`: the count-in of a hold started by hand rings "go" and no more. That hold rings nothing
-// of its own, so an "end" booked with it would still ring after an early Done or a Cancel.
-const bookAutoChain = (start, at, owner, { goOnly = false } = {}) => {
+// `manual`: the count-in of a hold started by hand. Where the chain does not carry on after it, it
+// rings "go" and no more: that hold rings nothing of its own, so an "end" booked with it would
+// still ring after an early Done or a Cancel.
+const bookAutoChain = (start, at, owner, { manual = false } = {}) => {
   if (!MOBILE || !owner || useStore.getState().tourSandbox) return
   const { S } = useStore.getState()
+  const goOnly = manual && !autoHoldsFor(S, S.active?.entries?.[owner.idx]?.target)
   const chain = chainCues({ start, at, name: owner.label, plan: owner.plan, forecast: autoForecast(owner), words: autoWords })
   armRestAlert(at, { title: chain.title, totalSec: Math.max(1, Math.round((at - Date.now()) / 1000)), countdown: false, cues: goOnly ? [] : chain.cues, ...alertPrefs(S) })
 }
@@ -660,6 +662,7 @@ export const useUI = create((set, get) => ({
   startCountIn(owner, { from = Date.now(), manual = false } = {}) {
     if (!owner) return
     stopCountInTicking()
+    if (manual && autoHooks?.startHold) manualStart = autoHooks.startHold
     try { autoHooks?.focus?.(owner) } catch { /* the marker just stays */ }
     // A hand start has no rest in front of it that the count-in would end, so it ends it itself.
     if (manual) get().stopRest()
@@ -679,7 +682,7 @@ export const useUI = create((set, get) => ({
       return
     }
     set({ countIn: { owner, total: sec, left: null, endsAt, ...flag }, autoSay: '' })
-    bookAutoChain('countin', endsAt, owner, { goOnly: manual })
+    bookAutoChain('countin', endsAt, owner, { manual })
     runCountIn(set, get)
   },
   stopCountIn() {
@@ -701,7 +704,7 @@ export const useUI = create((set, get) => ({
     if (!ci?.paused) return
     const endsAt = resumedEnd(ci)
     set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt, ...(ci.manual ? { manual: true } : {}) } })
-    bookAutoChain('countin', endsAt, ci.owner, { goOnly: !!ci.manual })
+    bookAutoChain('countin', endsAt, ci.owner, { manual: !!ci.manual })
     runCountIn(set, get)
   },
   // No count-in left to sit through: the hold starts now.
