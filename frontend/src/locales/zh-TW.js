@@ -6128,6 +6128,9 @@ export default {
   "Every month": "每月",
   "Every year": "每年",
   "All training": "所有訓練",
+  "All activity": "全部活動",
+  "Workouts and activities": "訓練和活動",
+  "Counts workouts and activities together.": "訓練和活動一起計算。",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "為一個月或一年設定你自己的數字：訓練次數、時間、距離或總訓練量。每到新的一個月或一年就重新開始計算。",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "週數計算方式",
@@ -6247,4 +6250,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "任一次排定訓練",
+  "Each Scheduled Routine": "每一個排定課表",
+  "{0} ×{1} remaining": "還差 {0} ×{1}",
+  "All scheduled routines completed": "所有排定課表皆已完成",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "每週訓練次數：{0}。當每個排定課表都依排程要求的次數完成時，本週才算結束，因此錯過的訓練會等你。暫停會把它停住。",
 }

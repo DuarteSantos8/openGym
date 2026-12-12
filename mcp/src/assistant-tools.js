@@ -164,7 +164,7 @@ export const createProgrammeTool = {
   name: 'create_programme',
   description: [
     `Create a programme: the plan the user trains by now, run as a block of 1 to ${PROGRAMME_LIMITS.maxWeeks} weeks, each week with optional targets (a %1RM or an RPE per exercise, an RPE for the whole week, a deload week).`,
-    'Its weeks are calendar weeks unless advance is "sessions": then a week ends once the sessions it asks for (each routine on its weekdays, or the loop once round) are done, on any days. Only when the user asked for that.',
+    'Its weeks are calendar weeks unless advance is "sessions": then a week ends once the sessions it asks for (each routine on its weekdays, or the loop once round) are done, on any days; or "sessions_each": the same, but every scheduled routine has to be done as often as the schedule asks for it, not just any of them. Only when the user asked for that.',
     'The programme takes the current schedule (get_week_plan), so set up the routines and their weekdays first. `weeks` is a number for plain weeks, or one object per week.',
     `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts today: pass start_date with the user\'s own date, which is required unless the profile says its time zone. A programme cannot be backdated.`,
     'Call with dry_run: true first, show the weeks, and save once the user agrees. get_programme reads it back.',
@@ -172,7 +172,7 @@ export const createProgrammeTool = {
   schema: {
     name: z.string().min(1).max(PROGRAMME_LIMITS.maxName),
     weeks: z.union([z.number().int().min(1).max(PROGRAMME_LIMITS.maxWeeks), z.array(weekSchema).min(1).max(PROGRAMME_LIMITS.maxWeeks)]),
-    advance: z.enum(['calendar', 'sessions']).optional().describe('How its weeks move on: calendar (the default) or sessions done.'),
+    advance: z.enum(['calendar', 'sessions', 'sessions_each']).optional().describe('How its weeks move on: calendar (the default), sessions (any of the sessions it asks for) or sessions_each (each scheduled routine).'),
     start: z.boolean().optional().describe('Start it. Only when the user asked to start it.'),
     start_date: isoDate().optional().describe('With start: true, today\'s date where the user is, YYYY-MM-DD, for when this server is in another time zone. A programme is not backdated or scheduled ahead.'),
     dry_run: z.boolean().optional(),

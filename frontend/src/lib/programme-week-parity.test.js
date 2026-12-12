@@ -71,6 +71,20 @@ describe('the week the Coach is told is the week the app shows', () => {
     }
   })
 
+  it('by each scheduled routine (B10): what is credited, what is owed, and the week', () => {
+    const S = profile({ id: 'P', at: 1, advance: 'sessions_each', days: { 1: ['A'], 3: ['A'], 4: ['B'], 5: ['C'] }, weeks: weeks(3) }, { workouts: structuredClone(log) })
+    startProgramme(S, 'P', '2026-10-19', ms('2026-10-19', 8))
+    agree(S)
+    pauseProgramme(S, '2026-10-24', ms('2026-10-24'))
+    agree(S)
+    resumeProgramme(S, '2026-11-02', ms('2026-11-02', 9))
+    agree(S)
+    repeatWeek(S, '2026-11-04', ms('2026-11-04', 20))
+    agree(S)
+    setProgrammeAdvance(S, 'P', 'sessions', '2026-11-10', ms('2026-11-10'))
+    agree(S)
+  })
+
   it('by sessions without a mark, and after switching either way while running', () => {
     const S = profile({ id: 'P', at: 1, advance: 'sessions', days: { 1: ['A'], 4: ['B'] }, weeks: weeks(6) }, { workouts: structuredClone(log) })
     S.programme = { id: 'P', startedOn: '2026-10-19', cycle: 1, bump: 0 }

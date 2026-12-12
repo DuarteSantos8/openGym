@@ -6135,6 +6135,9 @@ export default {
   "Every month": "Co miesiąc",
   "Every year": "Co rok",
   "All training": "Cały trening",
+  "All activity": "Cała aktywność",
+  "Workouts and activities": "Treningi i aktywność",
+  "Counts workouts and activities together.": "Liczy treningi i aktywność razem.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Twoja własna liczba na miesiąc lub rok: treningi, czas, dystans lub objętość. Zaczyna się od nowa z każdym nowym miesiącem lub rokiem.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Licz tygodnie według",
@@ -6254,4 +6257,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Dowolna zaplanowana sesja",
+  "Each Scheduled Routine": "Każdy zaplanowany plan treningowy",
+  "{0} ×{1} remaining": "Pozostało {0} ×{1}",
+  "All scheduled routines completed": "Wszystkie zaplanowane plany treningowe ukończone",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Sesje w tygodniu: {0}. Tydzień kończy się, gdy każdy zaplanowany plan treningowy zostanie wykonany tyle razy, ile prosi rozpiska, więc pominięta sesja na ciebie poczeka. Pauza go wstrzymuje.",
 }

@@ -31,6 +31,9 @@ const STARTER_COPY = {
 }
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+// What a requirement is called on the running card: the routine's own name, or a plain word when
+// it has none.
+const routineName = (S, id) => (S.routines || []).find(r => r.id === id)?.name || t('Routine')
 const rpeText = (rpe, S) => { const r = rpeAs(rpe, effortOf(S)); return `${r.k} ${fmtNum(r.v)}` }
 
 export function weekSummary(w, S) {
@@ -100,9 +103,14 @@ function RunningCard({ S, nav }) {
     </div>
     {!st.done && <div className="prog-bar" aria-hidden="true"><span style={{ width: `${(through / st.weeks) * 100}%` }} /></div>}
     {st.sessions && <div className="small" style={{ marginTop: 6 }}>{t('Sessions done: {0} of {1}', st.sessions.done, st.sessions.of)}</div>}
+    {/* By each scheduled routine (B10): what this week still owes, routine by routine. */}
+    {st.sessions?.remaining?.length > 0 && <div className="small" style={{ marginTop: 4 }}>
+      {st.sessions.remaining.map(r => <div key={r.id}>{t('{0} ×{1} remaining', routineName(S, r.id), r.need)}</div>)}
+    </div>}
     {st.again && <div className="small" style={{ marginTop: 6 }}>{t('Next week is week {0} again.', st.week)}</div>}
     {!st.done && st.current && <div className="small dim" style={{ marginTop: 6 }}>{weekSummary(st.current, S)}</div>}
     {st.done ? <>
+      {st.advance === 'sessions_each' && <div className="small" style={{ marginTop: 6 }}>{t('All scheduled routines completed')}</div>}
       <div className="small" style={{ margin: '8px 0' }}>{t('“{0}” is done. Nicely lifted. What next?', p.name || t('Programme'))}</div>
       <div className="prog-actions">
         <Button size="sm" variant="tinted" onClick={() => update(s => { repeatProgramme(s, todayISO(), REPEAT_BUMP) })}>{t('Again, a bit heavier')}</Button>
@@ -285,7 +293,11 @@ export function ProgrammeEdit() {
       {/* R7: weeks by the calendar (the default) or by the sessions they ask for. */}
       <Row icon="steps" title={t('Count weeks by')}>
         <Segmented className="seg-inline" value={advanceOf(p)}
-          options={[{ value: 'calendar', label: t('Calendar') }, { value: 'sessions', label: t('Sessions') }]}
+          options={[
+            { value: 'calendar', label: t('Calendar') },
+            { value: 'sessions', label: t('Any Scheduled Session') },
+            { value: 'sessions_each', label: t('Each Scheduled Routine') },
+          ]}
           onChange={v => update(s => { setProgrammeAdvance(s, id, v) })} />
       </Row>
       <Row icon={p.sequence ? 'swap' : 'calendar'} title={p.sequence ? t('Rotation') : t('Schedule')}
@@ -293,9 +305,11 @@ export function ProgrammeEdit() {
       <Row icon="download" title={t('Use my current plan')} subtitle={t('The schedule in your plan right now becomes this programme’s.')}
         onClick={() => edit(cur => { const { days, sequence, ...rest } = cur; return { ...rest, ...currentSchedule(S) } })} />
     </div>
-    <Section title={t('Weeks')} footer={advanceOf(p) === 'sessions'
-      ? t('Sessions a week: {0}. A week ends once they are done, on any days, so a missed one waits for you. A pause holds it.', sessionsPerWeek(S, p))
-      : t('The week is the calendar week: week 1 is the one you start in. A pause holds it.')}>
+    <Section title={t('Weeks')} footer={advanceOf(p) === 'sessions_each'
+      ? t('Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.', sessionsPerWeek(S, p))
+      : advanceOf(p) === 'sessions'
+        ? t('Sessions a week: {0}. A week ends once they are done, on any days, so a missed one waits for you. A pause holds it.', sessionsPerWeek(S, p))
+        : t('The week is the calendar week: week 1 is the one you start in. A pause holds it.')}>
       {p.weeks.map((w, i) => <Row key={i} title={t('Week {0}', i + 1)} subtitle={weekSummary(w, S)} accessory="chevron"
         icon={w.deload ? 'chartLineSlash' : 'chartLine'} iconTint={w.deload ? 'var(--orange)' : undefined}
         className={running && st.week === i + 1 && !st.done ? 'prog-now' : ''} onClick={() => weekSheet(id, i)} />)}

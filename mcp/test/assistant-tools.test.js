@@ -137,6 +137,28 @@ test('a programme that moves on by sessions starts at week 1 with none of its se
   expect(r).toMatchObject({ saved: true, started: true, programme: { advance: 'sessions' }, running: { week: 1, weeks: 3, sessions_done: 0, sessions_per_week: 2 } })
 })
 
+// B10: the registered tool has to offer the mode the engine knows. Left out of the schema, an
+// assistant asking for it is turned away before the helper that supports it is ever reached.
+test('the create_programme schema offers every way a programme can advance', () => {
+  for (const mode of ['calendar', 'sessions', 'sessions_each']) {
+    expect(createProgrammeTool.schema.advance.safeParse(mode).success, mode).toBe(true)
+  }
+  expect(createProgrammeTool.schema.advance.safeParse('nonsense').success).toBe(false)
+  expect(createProgrammeTool.description, 'and says what the new one means').toMatch(/sessions_each/)
+})
+
+test('a programme created through the tool keeps the each-scheduled-routine mode', async () => {
+  _resetWriteWindow()
+  const state = { unit: 'kg', routines: [{ id: 'r1', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }] }, { id: 'r2', name: 'B', ex: [{ id: '0025', sets: 3, reps: 5 }] }], week: { 1: ['r1'], 4: ['r2'] } }
+  const fetchImpl = async (url, opts) => {
+    if (url.endsWith('/api/me')) return new Response(JSON.stringify({ user: { id: 'test-uid' } }))
+    if (opts.method === 'GET') return new Response(JSON.stringify({ state, rev: 1 }))
+    return new Response(JSON.stringify({ rev: 2 }))
+  }
+  const r = await createProgrammeTool.handler({ name: 'Each', weeks: 3, advance: 'sessions_each', start: true, start_date: '2026-12-07' }, { env: { OPENGYM_URL: 'https://example.invalid', OPENGYM_TOKEN: 'synthetic' }, fetchImpl, now: new Date('2026-12-07T08:00:00') })
+  expect(r).toMatchObject({ saved: true, started: true, programme: { advance: 'sessions_each' }, running: { week: 1, weeks: 3 } })
+})
+
 // The reverse case: the person and the server are on the same Sunday, and a workout imported from a
 // zone ahead is dated Monday. The date the assistant gives is the person's, and wins.
 test('a today the caller gives wins over a workout dated ahead, and has to be a possible today', () => {

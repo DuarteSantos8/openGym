@@ -6135,6 +6135,9 @@ export default {
   "Every month": "हर महीने",
   "Every year": "हर साल",
   "All training": "सारी ट्रेनिंग",
+  "All activity": "सभी गतिविधि",
+  "Workouts and activities": "वर्कआउट और गतिविधियाँ",
+  "Counts workouts and activities together.": "वर्कआउट और गतिविधियों को एक साथ गिनता है।",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "एक महीने या एक साल के लिए आपकी अपनी संख्या: वर्कआउट, समय, दूरी या वॉल्यूम। हर नए महीने या साल के साथ यह फिर से शुरू होती है।",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "हफ़्ते गिनें",
@@ -6254,4 +6257,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "कोई भी निर्धारित सत्र",
+  "Each Scheduled Routine": "प्रत्येक निर्धारित रूटीन",
+  "{0} ×{1} remaining": "{0} ×{1} शेष",
+  "All scheduled routines completed": "सभी निर्धारित रूटीन पूरे हो गए",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "प्रति सप्ताह सत्र: {0}। सप्ताह तभी समाप्त होता है जब प्रत्येक निर्धारित रूटीन उतनी बार पूरा हो जितनी बार सूची मांगती है, इसलिए छूटा हुआ सत्र आपका इंतज़ार करता है। विराम लेने पर यह रुक जाता है।",
 }

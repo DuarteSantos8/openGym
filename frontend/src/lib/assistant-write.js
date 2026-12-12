@@ -264,7 +264,7 @@ export function createProgramme(S, input, { today, exact = true, now = Date.now(
     weeks.push(week)
   }
   if (targets > PROGRAMME_LIMITS.maxTargets) problems.push({ field: 'weeks', problem: `at most ${PROGRAMME_LIMITS.maxTargets} targets in all` })
-  if (input?.advance != null && !['calendar', 'sessions'].includes(input.advance)) problems.push({ field: 'advance', problem: 'calendar or sessions' })
+  if (input?.advance != null && !['calendar', 'sessions', 'sessions_each'].includes(input.advance)) problems.push({ field: 'advance', problem: 'calendar, sessions or sessions_each' })
   if (input?.start != null && typeof input.start !== 'boolean') problems.push({ field: 'start', problem: 'true or false' })
   const startOn = input?.start_date == null ? today : input.start_date
   if (input?.start_date != null && input?.start !== true) problems.push({ field: 'start_date', problem: 'only with start: true' })
@@ -280,7 +280,7 @@ export function createProgramme(S, input, { today, exact = true, now = Date.now(
     else if (first && startOn < first) problems.push({ field: 'start_date', problem: 'is in the past: a programme starts today (the app can move its start later)' })
   }
   if (problems.length) return { problems }
-  const programme = saveProgramme(S, { ...draft, ...(list ? { weeks } : {}), ...(input?.advance === 'sessions' ? { advance: 'sessions' } : {}) })
+  const programme = saveProgramme(S, { ...draft, ...(list ? { weeks } : {}), ...(input?.advance === 'sessions' || input?.advance === 'sessions_each' ? { advance: input.advance } : {}) })
   if (!programme) return { problems: [{ field: 'programme', problem: 'could not be stored' }] }
   const started = input?.start === true ? startProgramme(S, programme.id, startOn, now) : false
   return { programme, started, startedOn: started ? startOn : null, schedule: currentSchedule(S) }

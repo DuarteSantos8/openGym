@@ -355,8 +355,9 @@ export function programmesOut(S, now) {
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
-        // Its weeks move on by sessions done rather than by the calendar (R7); absent for the calendar.
-        ...(p.advance === 'sessions' ? { advance: 'sessions' } : {}),
+        // Its weeks move on by sessions done rather than by the calendar (R7), by any N or by each
+        // scheduled routine (B10); absent for the calendar.
+        ...(p.advance === 'sessions' || p.advance === 'sessions_each' ? { advance: p.advance } : {}),
         ...(running ? { running: runningOut(run, st, weeks.length || 1) } : {})
       };
     });
@@ -369,6 +370,8 @@ function runningOut(run, st, weeks) {
     ...(st.done ? { done: true } : {}),
     // By sessions: how many of this week's are done, of how many it asks for.
     ...(st.sessions ? { sessions: { done: st.sessions.done, of: st.sessions.of } } : {}),
+    // By each scheduled routine (B10): what this week still owes, so the Coach can name it.
+    ...(st.sessions?.remaining ? { remaining: st.sessions.remaining.map(r => ({ routineId: ident(r.id), need: r.need })) } : {}),
     // By the calendar: this week runs once more next week.
     ...(st.again ? { again: true } : {})
   };

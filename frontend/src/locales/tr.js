@@ -6135,6 +6135,9 @@ export default {
   "Every month": "Her ay",
   "Every year": "Her yıl",
   "All training": "Tüm antrenmanlar",
+  "All activity": "Tüm aktivite",
+  "Workouts and activities": "Antrenmanlar ve etkinlikler",
+  "Counts workouts and activities together.": "Antrenmanları ve etkinlikleri birlikte sayar.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Bir ay ya da bir yıl için kendi sayın: antrenman, süre, mesafe ya da hacim. Her yeni ay ya da yılla yeniden başlar.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Haftaları neye göre say",
@@ -6254,4 +6257,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Planlanmış herhangi bir seans",
+  "Each Scheduled Routine": "Planlanmış her rutin",
+  "{0} ×{1} remaining": "{0} ×{1} kaldı",
+  "All scheduled routines completed": "Planlanmış tüm rutinler tamamlandı",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Haftada seans: {0}. Bir hafta, planlanmış her rutin programın istediği kadar yapıldığında biter, bu yüzden kaçırdığın seans seni bekler. Duraklatma onu tutar.",
 }

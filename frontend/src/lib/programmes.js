@@ -33,10 +33,23 @@
 // and a workout logged after the fact counts by the day and time it happened, so one dated inside
 // the run counts and one dated before it does not. Today's own session counts once it is finished.
 //
+// OR EACH SCHEDULED ROUTINE (B10, `advance: 'sessions_each'`). A week then ends only when every
+// routine its schedule holds has been done as often as the schedule asks for it: A on Monday and
+// Wednesday asks for two sessions of A, and four sessions of A never stand in for the B and C the
+// week also asks for. A workout credits each of its routines at most once, a routine's credits are
+// capped at its own slots, and the workout that ends a week is never reused for the next one.
+// Programmes on `advance: 'sessions'` keep counting any N sessions, exactly as they always have.
+//
+// THE WEEK MATHS IS ONE ENGINE. api/coach/core/programme-progress.js holds it; the app and the Coach
+// both read that file, so the week the Coach is told is the week the app shows and there is no
+// second implementation to drift.
+//
 // THE MARK. `Run.from` says where the count picks up: week `week`, with `n` of its sessions
 // already done, from day `d` (and on that day from the moment `ts`, so a session done that
 // morning before the start is not the programme's). Starting a sessions programme writes one;
-// pausing writes one and nothing counts until resuming writes the next. A sessions run without
+// pausing writes one and nothing counts until resuming writes the next. By each scheduled routine
+// the mark also carries `r`, what has been credited per routine, because a bare count cannot say
+// which routines are done; a mark without it credits nothing of the new mode's week. A sessions run without
 // one (written by an older app or another tool) counts from its start date. A calendar run has
 // a mark only once a week was repeated or the way it moves on was changed while it ran: then the
 // week is `week` plus the calendar weeks since `d`, never less than `week`.
@@ -57,6 +70,7 @@
 // RPE come to (rpeWeight) is shown beside it as a suggestion. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
 import { isoOf, todayISO, uid, weekKey, MONDAY, SUNDAY } from './format.js'
+import { programmeProgress, sessionsPerWeekOf, advanceOf as advanceModeOf, isSessionsAdvance } from '../../../api/coach/core/programme-progress.js'
 import { queueOf } from './queue.js'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.js'
 import { best1RM, rpePct } from './onerm.js'
@@ -149,17 +163,19 @@ export const programmesOf = S => Object.values(isMap(S?.programmes) ? S.programm
 
 export const programmeById = (S, id) => normalizeProgramme(isMap(S?.programmes) ? S.programmes[id] : null)
 
-/** How a programme's weeks move on: 'sessions' when it says so, else the calendar (every programme before R7). */
-export const advanceOf = p => (p?.advance === 'sessions' ? 'sessions' : 'calendar')
+/**
+ * How a programme's weeks move on: 'sessions' or 'sessions_each' when it says so, else the
+ * calendar (every programme before R7). The reading itself lives with the engine the Coach runs
+ * too (api/coach/core/programme-progress.js), so the two can never disagree (B10).
+ */
+export const advanceOf = advanceModeOf
 
 /**
  * The sessions one week of `p` asks for: every routine its schedule holds that still exists, each
  * routine of each weekday or each session of the loop once round (a rest day is not a session).
  */
 export function sessionsPerWeek(S, p) {
-  const have = new Set((S?.routines || []).map(r => r.id))
-  const slots = Array.isArray(p?.sequence) ? p.sequence : Object.values(isMap(p?.days) ? p.days : {}).flatMap(v => [].concat(v ?? []))
-  return slots.filter(id => id !== REST && have.has(id)).length
+  return sessionsPerWeekOf(p, new Set((S?.routines || []).map(r => r.id)))
 }
 
 /** The routine ids a programme schedules that still exist, each once, in schedule order. */
@@ -268,34 +284,18 @@ export function programmeStatus(S, today = todayISO()) {
   if (!isMap(run) || !isISO(run.startedOn)) return null
   const p = programmeById(S, run.id)
   if (!p) return null
-  const ws = wsOf(S)
-  const paused = isISO(run.pausedOn)
-  const at = paused && run.pausedOn < today ? run.pausedOn : today
-  const advance = advanceOf(p)
-  const mark = markOf(run)
-  const weeks = p.weeks.length
-  let week, sessions = null, again = false
-  if (advance === 'sessions') {
-    const of = Math.max(1, sessionsPerWeek(S, p))
-    const from = mark || { week: 1, n: 0, d: run.startedOn }
-    const n = from.n + sessionsSince(S, p, from, at, paused ? run.pausedOn : null)
-    week = from.week + Math.floor(n / of)
-    sessions = { done: n % of, of }
-  } else if (mark) {
-    const since = weeksBetween(mark.d, at, ws)
-    week = mark.week + Math.max(0, since)
-    again = since < 0
-  } else {
-    week = Math.max(1, weeksBetween(run.startedOn, at, ws) + 1)
-  }
-  const done = week > weeks
+  // The week maths is the canonical engine the Coach reads too (B10): one implementation of the
+  // rule, by the calendar, by any-N sessions and by each scheduled routine.
+  const st = programmeProgress(S, p, run, today)
+  if (!st) return null
+  const done = st.done
   return {
-    programme: p, run, week: Math.min(week, weeks), weeks, done,
-    paused, cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
-    current: done || paused ? null : p.weeks[week - 1],
-    advance,
-    ...(sessions && !done ? { sessions } : {}),
-    ...(again && !done ? { again: true } : {}),
+    programme: p, run, week: st.week, weeks: st.weeks, done,
+    paused: st.paused, cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
+    current: done || st.paused ? null : p.weeks[st.week - 1],
+    advance: st.advance,
+    ...(st.sessions ? { sessions: st.sessions } : {}),
+    ...(st.again ? { again: true } : {}),
   }
 }
 
@@ -341,18 +341,27 @@ export function startProgramme(s, id, today = todayISO(), now = Date.now(), { cy
   if (s.programme) endProgramme(s, today)
   const saved = snapshot(s)
   applySchedule(s, p, today, now)
-  s.programme = { id, startedOn: today, cycle, bump, saved, ...(advanceOf(p) === 'sessions' ? { from: { week: 1, n: 0, d: today, ts: now } } : {}) }
+  s.programme = { id, startedOn: today, cycle, bump, saved, ...(isSessionsAdvance(advanceOf(p)) ? { from: markFor(advanceOf(p), 1, today, now) } : {}) }
   return true
 }
 
-// A sessions run's mark for "from now on, where it stands now".
-const markHere = (st, today, now) => ({ week: st.week, n: st.sessions?.done || 0, d: today, ts: now })
+// A sessions run's mark for "from now on, where it stands now". By any-N it is the count; by each
+// scheduled routine (B10) it also carries what has been credited per routine, because a bare count
+// cannot say which routines are done. `st` is the status it starts from, none for a fresh start.
+const markFor = (advance, week, today, now, st) => {
+  if (advance === 'sessions_each') {
+    const credited = { ...(st?.sessions?.credited || {}) }
+    return { week, n: Object.values(credited).reduce((a, b) => a + b, 0), r: credited, d: today, ts: now }
+  }
+  return { week, n: st?.sessions?.done || 0, d: today, ts: now }
+}
+const markHere = (st, today, now) => markFor(st.advance, st.week, today, now, st)
 
 /** Pauses the running programme: its targets stop, and by sessions nothing counts until it resumes. */
 export function pauseProgramme(s, today = todayISO(), now = Date.now()) {
   if (!isMap(s.programme) || isISO(s.programme.pausedOn)) return
   const st = programmeStatus(s, today)
-  const mark = st?.advance === 'sessions' && !st.done ? { from: markHere(st, today, now) } : {}
+  const mark = isSessionsAdvance(st?.advance) && !st.done ? { from: markHere(st, today, now) } : {}
   s.programme = { ...s.programme, pausedOn: today, ...mark }
 }
 
@@ -367,7 +376,7 @@ export function resumeProgramme(s, today = todayISO(), now = Date.now()) {
   const gap = Math.max(0, weeksBetween(run.pausedOn, today, wsOf(s)))
   const { pausedOn, ...rest } = run
   const next = { ...rest, startedOn: addDays(run.startedOn, gap * 7) }
-  if (st?.advance === 'sessions') { if (!st.done) next.from = markHere(st, today, now) }
+  if (isSessionsAdvance(st?.advance)) { if (!st.done) next.from = markHere(st, today, now) }
   else if (markOf(run)) next.from = { ...run.from, d: addDays(run.from.d, gap * 7) }
   s.programme = next
 }
@@ -382,7 +391,7 @@ export function repeatableWeek(S, today = todayISO()) {
   const st = programmeStatus(S, today)
   if (!st || st.paused) return null
   if (st.done) return st.weeks
-  const trained = st.advance === 'sessions'
+  const trained = isSessionsAdvance(st.advance)
     ? st.sessions.done > 0
     : sessionsSince(S, st.programme, { d: weekKey(today, wsOf(S)) }, today) > 0
   if (trained) return st.week
@@ -402,8 +411,8 @@ export function repeatWeek(s, today = todayISO(), now = Date.now()) {
   const thisWeek = weekKey(today, wsOf(s))
   s.programme = {
     ...s.programme,
-    from: st.advance === 'sessions'
-      ? { week, n: 0, d: today, ts: now }
+    from: isSessionsAdvance(st.advance)
+      ? markFor(st.advance, week, today, now)
       : { week, d: !st.done && week === st.week ? addDays(thisWeek, 7) : thisWeek },
   }
   return week
@@ -419,7 +428,7 @@ export function setProgrammeAdvance(s, id, advance, today = todayISO(), now = Da
   if (!p) return null
   const st = s.programme?.id === id ? programmeStatus(s, today) : null
   const next = { ...p }
-  if (advance === 'sessions') next.advance = 'sessions'
+  if (advance === 'sessions' || advance === 'sessions_each') next.advance = advance
   else delete next.advance
   const saved = saveProgramme(s, next)
   if (st && advanceOf(next) !== st.advance) {
@@ -427,7 +436,7 @@ export function setProgrammeAdvance(s, id, advance, today = todayISO(), now = Da
     const at = st.paused && s.programme.pausedOn < today ? s.programme.pausedOn : today
     s.programme = {
       ...s.programme,
-      from: advanceOf(next) === 'sessions' ? { week, n: 0, d: today, ts: now } : { week, d: weekKey(at, wsOf(s)) },
+      from: isSessionsAdvance(advanceOf(next)) ? markFor(advanceOf(next), week, today, now) : { week, d: weekKey(at, wsOf(s)) },
     }
   }
   return saved
@@ -461,7 +470,8 @@ export function repeatProgramme(s, today = todayISO(), bump = 0, now = Date.now(
   s.programme = { ...run, startedOn: today, ...next }
   delete s.programme.pausedOn
   delete s.programme.from
-  if (advanceOf(programmeById(s, run.id)) === 'sessions') s.programme.from = { week: 1, n: 0, d: today, ts: now }
+  const adv = advanceOf(programmeById(s, run.id))
+  if (isSessionsAdvance(adv)) s.programme.from = markFor(adv, 1, today, now)
   return true
 }
 
@@ -557,7 +567,7 @@ export function importedProgramme(p, ridMap, exMap = {}, now = Date.now()) {
     id: 'x', name: p.name, weeks: p.weeks, days: p.days,
     ...(Array.isArray(p.sequence) ? { sequence: p.sequence.slice(0, IMPORT_MAX_SEQUENCE) } : {}),
     // How its weeks move on is part of the programme (R7); only the value this app knows.
-    ...(p.advance === 'sessions' ? { advance: 'sessions' } : {}),
+    ...(p.advance === 'sessions' || p.advance === 'sessions_each' ? { advance: p.advance } : {}),
   })
   if (!n) return null
   // Own keys only: an id like "constructor" must not find Object's.

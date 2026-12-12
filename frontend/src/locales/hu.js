@@ -6138,6 +6138,9 @@ export default {
   "Every month": "Minden hónapban",
   "Every year": "Minden évben",
   "All training": "Minden edzés",
+  "All activity": "Minden tevékenység",
+  "Workouts and activities": "Edzések és tevékenységek",
+  "Counts workouts and activities together.": "Az edzéseket és a tevékenységeket együtt számolja.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "A saját számod egy hónapra vagy egy évre: edzések, idő, táv vagy volumen. Minden új hónappal vagy évvel újraindul.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Hetek számolása",
@@ -6257,4 +6260,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Bármelyik ütemezett edzés",
+  "Each Scheduled Routine": "Minden ütemezett rutin",
+  "{0} ×{1} remaining": "{0} ×{1} van hátra",
+  "All scheduled routines completed": "Minden ütemezett rutin teljesítve",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Edzések hetente: {0}. A hét akkor ér véget, ha minden ütemezett rutin annyiszor készült el, ahányszor a terv kéri, így a kihagyott edzés megvár. A szünet megállítja.",
 }

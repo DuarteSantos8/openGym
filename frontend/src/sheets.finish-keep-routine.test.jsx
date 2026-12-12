@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutSheet } from './sheets.jsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -24,6 +24,15 @@ function renderTopSheet() {
 // The photo section asks the media store whether it can keep files; let that answer land.
 const settle = () => act(async () => {})
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+// The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and save"
+// saves the session. The test drives that sheet, the same entry the app uses.
+function finishAndSave() {
+  act(() => finishWorkoutSheet())
+  renderTopSheet()
+  const item = [...host.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Finish and save')
+  expect(item).toBeTruthy()
+  act(() => item.click())
+}
 
 function install(entries) {
   const st = clone(DEF)
@@ -50,7 +59,7 @@ afterEach(() => {
 describe('finish summary: keep an added exercise in the routine', () => {
   it('offers it, and one tap adds it with the setup of the session', async () => {
     install([clone(bench), clone(raise)])
-    act(() => finishWorkoutNow())
+    finishAndSave()
     renderTopSheet()
     await settle()
     expect(host.querySelector('[data-keep-in-routine]')).toBeTruthy()
@@ -67,7 +76,7 @@ describe('finish summary: keep an added exercise in the routine', () => {
   it('with two added, a switch each picks which ones the routine keeps (N8)', async () => {
     const row = { id: '0027', rid: 'r1', addedInSession: true, target: { sets: 3, reps: 8, weight: 50 }, sets: [{ w: 50, r: 8, done: true }] }
     install([clone(bench), clone(raise), clone(row)])
-    act(() => finishWorkoutNow())
+    finishAndSave()
     renderTopSheet()
     await settle()
     const keep = host.querySelector('[data-keep-in-routine]')
@@ -81,7 +90,7 @@ describe('finish summary: keep an added exercise in the routine', () => {
 
   it('says nothing when the session added nothing', async () => {
     install([clone(bench)])
-    act(() => finishWorkoutNow())
+    finishAndSave()
     renderTopSheet()
     await settle()
     expect(host.querySelector('[data-keep-in-routine]')).toBeNull()

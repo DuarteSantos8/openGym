@@ -6182,6 +6182,9 @@ export default {
   "Every month": "Varje månad",
   "Every year": "Varje år",
   "All training": "All träning",
+  "All activity": "All aktivitet",
+  "Workouts and activities": "Träningar och aktiviteter",
+  "Counts workouts and activities together.": "Räknar träningar och aktiviteter tillsammans.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Ditt eget tal för en månad eller ett år: pass, tid, distans eller volym. Det börjar om med varje ny månad eller nytt år.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Räkna veckor efter",
@@ -6301,4 +6304,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Valfritt planerat pass",
+  "Each Scheduled Routine": "Varje planerad rutin",
+  "{0} ×{1} remaining": "{0} ×{1} kvar",
+  "All scheduled routines completed": "Alla planerade rutiner är klara",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Pass per vecka: {0}. En vecka slutar när varje planerad rutin är gjord så många gånger som schemat kräver, så det pass du hoppar över väntar på dig. En paus håller den.",
 }

@@ -6101,6 +6101,9 @@ export default {
   "Every month": "Mỗi tháng",
   "Every year": "Mỗi năm",
   "All training": "Mọi buổi tập",
+  "All activity": "Toàn bộ hoạt động",
+  "Workouts and activities": "Tập luyện và hoạt động",
+  "Counts workouts and activities together.": "Cộng tập luyện và hoạt động lại với nhau.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Con số của riêng bạn cho một tháng hoặc một năm: buổi tập, thời gian, quãng đường hoặc tổng khối lượng. Bắt đầu lại với mỗi tháng hoặc năm mới.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Tính tuần theo",
@@ -6220,4 +6223,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Bất kỳ buổi tập nào đã lên lịch",
+  "Each Scheduled Routine": "Từng lịch tập đã lên lịch",
+  "{0} ×{1} remaining": "Còn {0} ×{1}",
+  "All scheduled routines completed": "Đã hoàn thành mọi lịch tập đã lên lịch",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Số buổi mỗi tuần: {0}. Một tuần kết thúc khi mọi lịch tập đã lên lịch được thực hiện đủ số lần mà lịch yêu cầu, nên buổi bạn bỏ lỡ sẽ chờ bạn. Tạm dừng sẽ giữ tuần lại.",
 };

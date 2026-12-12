@@ -6190,6 +6190,9 @@ export default {
   "Every month": "كل شهر",
   "Every year": "كل سنة",
   "All training": "كل التدريب",
+  "All activity": "كل النشاط",
+  "Workouts and activities": "التدريبات والأنشطة",
+  "Counts workouts and activities together.": "يعد التدريبات والأنشطة معًا.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "رقمك الخاص لشهر أو لسنة: التمارين أو الوقت أو المسافة أو حجم التدريب. يبدأ من جديد مع كل شهر أو سنة جديدة.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "احسب الأسابيع حسب",
@@ -6309,4 +6312,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "أي جلسة مجدولة",
+  "Each Scheduled Routine": "كل روتين مجدول",
+  "{0} ×{1} remaining": "{0} ×{1} متبقية",
+  "All scheduled routines completed": "اكتملت جميع الروتينات المجدولة",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "جلسات في الأسبوع: {0}. ينتهي الأسبوع عند إتمام كل روتين مجدول بعدد المرات التي يطلبها الجدول، لذا ينتظرك ما فاتك. الإيقاف المؤقت يوقفه.",
 }

@@ -352,6 +352,13 @@ describe('createProgramme', () => {
     expect(createProgramme(S, { name: 'Bad', weeks: 2, advance: 'moon' }, { today: TODAY }).problems[0].field).toBe('advance')
     expect(JSON.stringify(S)).toBe(before)
   })
+  it('moves on by each scheduled routine when asked (B10)', () => {
+    const S = profile()
+    const r = createProgramme(S, { name: 'Each', weeks: 2, advance: 'sessions_each', start: true }, { today: TODAY, now: 9 })
+    expect(r.programme.advance).toBe('sessions_each')
+    expect(S.programme.from).toEqual({ week: 1, n: 0, r: {}, d: TODAY, ts: 9 })
+    expect(createProgramme(S, { name: 'Bad', weeks: 2, advance: 'moon' }, { today: TODAY }).problems[0].field).toBe('advance')
+  })
   it('never sets a prototype through a target key', () => {
     const S = profile({ routines: [{ id: 'r1', name: 'Push', ex: [{ id: '__proto__', sets: 3, reps: 8 }] }], week: { 1: ['r1'] } })
     const r = createProgramme(S, { name: 'A', weeks: [{ targets: [{ exercise_id: '__proto__', pct_1rm: 70 }] }] }, { today: TODAY })

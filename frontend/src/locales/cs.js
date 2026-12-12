@@ -6101,6 +6101,9 @@ export default {
   "Every month": "Každý měsíc",
   "Every year": "Každý rok",
   "All training": "Veškerý trénink",
+  "All activity": "Veškerá aktivita",
+  "Workouts and activities": "Tréninky a aktivity",
+  "Counts workouts and activities together.": "Počítá tréninky a aktivity dohromady.",
   "Your own number for a month or a year: workouts, time, distance or volume. It starts again with each new month or year.": "Vlastní číslo na měsíc nebo rok: tréninky, čas, vzdálenost nebo objem. S každým novým měsícem nebo rokem začíná znovu.",
   // Programme weeks by sessions done, and repeat a week (R7).
   "Count weeks by": "Počítat týdny podle",
@@ -6220,4 +6223,9 @@ export default {
   "Unchanged": "Unchanged",
   "Workout to replace": "Workout to replace",
   "A workout to replace no longer exists. Nothing was written.": "A workout to replace no longer exists. Nothing was written.",
+  "Any Scheduled Session": "Jakýkoli naplánovaný trénink",
+  "Each Scheduled Routine": "Každá naplánovaná sestava",
+  "{0} ×{1} remaining": "Zbývá {0} ×{1}",
+  "All scheduled routines completed": "Všechny naplánované sestavy jsou hotové",
+  "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Tréninků týdně: {0}. Týden končí, až je každá naplánovaná sestava odcvičena tolikrát, kolikrát ji rozvrh žádá, takže vynechaný trénink na vás počká. Pauza ho zastaví.",
 }

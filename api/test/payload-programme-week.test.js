@@ -44,6 +44,16 @@ test('by sessions: the programme says so, and the running one counts this week\'
   assert.equal(payload.cleanPlan({ ...S, programmes: { p1: { ...S.programmes.p1, advance: undefined } } }, NOW).programmes[0].advance, undefined);
 });
 
+test('by each scheduled routine (B10): the programme says so, and what this week still owes is named', () => {
+  const S = base({ advance: 'sessions_each', days: { 1: ['push'], 3: ['push'], 4: ['legs'] } },
+    { startedOn: '2026-10-19', from: { week: 1, n: 0, r: {}, d: '2026-10-19', ts: Date.parse('2026-10-19T08:00:00Z') } },
+    { workouts: [W('2026-10-19', 'push'), W('2026-10-20', 'push'), W('2026-10-21', 'push')] });
+  const [p] = payload.cleanPlan(S, NOW).programmes;
+  assert.equal(p.advance, 'sessions_each');
+  // Push twice a week and Legs once: three Push sessions are capped at Push's two slots, so Legs is what is owed.
+  assert.deepEqual(p.running, { startedOn: '2026-10-19', week: 1, sessions: { done: 2, of: 3 }, remaining: [{ routineId: 'legs', need: 1 }] });
+});
+
 test('the copy answers null with nothing running, its programme gone, or no date', () => {
   assert.equal(programmeWeek({ programme: null }, '2026-10-29'), null);
   assert.equal(programmeWeek(base({}, { id: 'gone', startedOn: '2026-10-19' }), '2026-10-29'), null);

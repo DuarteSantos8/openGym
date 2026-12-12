@@ -65,10 +65,11 @@ describe('how the weeks move on', () => {
     render(<ProgrammeEdit />)
     expect(button('Calendar').getAttribute('aria-pressed')).toBe('true')
     expect(host.textContent).toContain('The week is the calendar week')
-    click(button('Sessions'))
+    // B10 renamed this option to "Any Scheduled Session", to tell it apart from "Each Scheduled Routine".
+    click(button('Any Scheduled Session'))
     expect(mocks.S.programmes.P.advance).toBe('sessions')
     render(<ProgrammeEdit />)
-    expect(button('Sessions').getAttribute('aria-pressed')).toBe('true')
+    expect(button('Any Scheduled Session').getAttribute('aria-pressed')).toBe('true')
     expect(host.textContent).toContain('Sessions a week: 3.')
     click(button('Calendar'))
     expect(mocks.S.programmes.P.advance).toBeUndefined()
