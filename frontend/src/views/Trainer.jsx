@@ -62,6 +62,9 @@ function metaLine(s, today) {
 
 function MemberRow({ m, today, selecting, picked, onPick, onOpen, current, showGym }) {
   const hold = useRef(null)
+  // A press still pending when the row goes away must not fire: its callback would run against a
+  // tree that is gone, and after the environment is torn down that throws.
+  useEffect(() => () => { clearTimeout(hold.current); hold.current = null }, [])
   const start = () => { clearTimeout(hold.current); hold.current = setTimeout(() => { hold.current = 'fired'; onPick(m, true) }, 450) }
   const end = () => { if (hold.current !== 'fired') clearTimeout(hold.current) }
   const click = () => {
