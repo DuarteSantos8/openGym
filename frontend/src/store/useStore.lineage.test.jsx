@@ -125,6 +125,102 @@ describe('the version the person chose is the one that stays', () => {
     expect(merged.replaceConflicts.A.versions.map(v => v.key)).toContain('B')
   })
 
+  it('keeps the edit made to a version it takes out of the history', () => {
+    // The version C was edited here (120 kg). The record still holds the 80 kg the merge saw,
+    // and taking the version out of the history must not lose the edit: the record takes it
+    // first, so choosing the version again brings the edit back.
+    useStore.setState({
+      S: {
+        ...clone(DEF),
+        _ts: T + 3000,
+        workouts: [session('C', { entries: bench(120, 5), _ts: T + 3000 })],
+        replaceLineage: { C: { replaces: 'A', at: T + 2000 } },
+        replaceConflicts: {
+          A: {
+            target: 'A', at: T + 2000, winner: 'C', kept: null, resolvedAt: null,
+            versions: [
+              { key: 'B', at: T + 1000, workout: session('B', { entries: bench(100, 5) }) },
+              { key: 'C', at: T + 2000, workout: session('C', { entries: bench(80, 3) }) },
+            ],
+          },
+        },
+      },
+    })
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    const after = useStore.getState().S
+    const c = after.replaceConflicts.A.versions.find(v => v.key === 'C')
+    expect(c.workout.entries[0].sets[0].w).toBe(120)
+    // Choosing the version again brings the edit back, not the one the merge had seen.
+    useStore.setState({ S: clone(after) })
+    expect(useStore.getState().resolveReplacementConflict('A', 'C')).toBe(true)
+    const again = useStore.getState().S
+    expect(again.workouts.find(w => w.id === 'C').entries[0].sets[0].w).toBe(120)
+  })
+
+  it('is never older than the resolution this device has already seen', () => {
+    // This device saw the other device's resolution (at T+10000) and its own clock says T+5000.
+    // The answer the person gives here is the later one, whatever the clock says.
+    const seen = {
+      ...clone(DEF),
+      _ts: T + 10000,
+      workouts: [session('B', { entries: bench(100, 5), _ts: T + 1000 })],
+      replaceLineage: { B: { replaces: 'A', at: T + 1000 } },
+      replaceConflicts: {
+        A: {
+          target: 'A', at: T + 10000, winner: 'C', kept: 'C', resolvedAt: T + 10000,
+          versions: [
+            { key: 'B', at: T + 1000, workout: session('B', { entries: bench(100, 5) }) },
+            { key: 'C', at: T + 2000, workout: session('C', { entries: bench(80, 3) }) },
+          ],
+        },
+      },
+    }
+    useStore.setState({ S: seen })
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(T + 5000)
+    try {
+      expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    } finally {
+      clock.mockRestore()
+    }
+    const mine = useStore.getState().S
+    expect(mine.replaceConflicts.A.kept).toBe('B')
+    expect(mine.replaceConflicts.A.resolvedAt).toBeGreaterThan(T + 10000)
+    // The other device's answer is the earlier one, so this device's choice is the one that holds.
+    for (const merged of [mergeStates(mine, seen), mergeStates(seen, mine)]) {
+      expect(merged.replaceConflicts.A.kept).toBe('B')
+    }
+  })
+
+  it('rebuilds the badges of the exercises the versions trained', () => {
+    // The kept version (120 kg, on the earlier day) leads now, so the badge the later record
+    // holds is stale. Every other edit of a session rebuilds them (lib/workout-date.js).
+    const later = { ...session('Y', { entries: bench(100, 5), prs: ['0028'] }), d: '2026-03-05', start: T + 4 * 86400000, end: T + 4 * 86400000 + 3600000, _ts: T + 3000 }
+    const keptVersion = { ...session('X', { entries: bench(120, 5) }), d: '2026-03-01', start: T, end: T + 3600000, _ts: T + 1000 }
+    const otherVersion = { ...session('Z', { entries: bench(80, 3) }), d: '2026-03-02', start: T + 86400000, end: T + 86400000 + 3600000, _ts: T + 2000 }
+    useStore.setState({
+      S: {
+        ...clone(DEF),
+        _ts: T + 3000,
+        workouts: [later],
+        replaceLineage: {},
+        replaceConflicts: {
+          A: {
+            target: 'A', at: T + 2000, winner: 'X', kept: null, resolvedAt: null,
+            versions: [
+              { key: 'X', at: T + 1000, workout: keptVersion },
+              { key: 'Z', at: T + 2000, workout: otherVersion },
+            ],
+          },
+        },
+      },
+    })
+    expect(useStore.getState().resolveReplacementConflict('A', 'X')).toBe(true)
+    const after = useStore.getState().S
+    // The badge the later record held is stale: the kept version leads now.
+    expect(after.workouts.find(w => w.id === 'Y').prs).toEqual([])
+    expect(after.workouts.find(w => w.id === 'X').prs).toEqual(['0028'])
+  })
+
   it('choosing the same version again changes nothing', () => {
     useStore.setState({ S: conflictState() })
     useStore.getState().resolveReplacementConflict('A', 'B')
