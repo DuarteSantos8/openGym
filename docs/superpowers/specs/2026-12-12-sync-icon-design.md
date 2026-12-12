@@ -39,10 +39,10 @@ what is wrong when it is not. A round icon in the header does both and gives the
 |---|---|---|---|
 | `ok` | cloud | same as the other header icons (`--label`) | Sync now |
 | a push or "Sync now" in flight for 400 ms or more, while `ok` or `pending` | reset, turning | same | none ("Syncing…") |
-| `pending` past 5 s, `held` | reset | yellow | Try again |
+| `pending` past 5 s, `held` | reset | button filled yellow, black glyph | Try again |
 | `offline` (device or server) | cloudSlash | same | Try again |
-| `error` | warning | red | Try again |
-| `auth` | lock | red | Pair again / Sign in |
+| `error` | warning | button filled red, white glyph | Try again |
+| `auth` | lock | button filled red, white glyph | Pair again / Sign in |
 | guest in a browser | lock | same | Sign in |
 | phone kept local, openGym Offline, public demo, onboarding | no icon | | |
 

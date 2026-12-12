@@ -137,6 +137,14 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
       expect(ratio(hex(token(t, '--label')), bb), theme + ' --label on --bg').toBeGreaterThanOrEqual(4.5)
     }
     expect(rule(css, '.sync-badge')).toContain('background:var(--bg)')
+    // in trouble the header button is filled: the glyph is a graphic, 3:1 on the fill and the fill 3:1 on the page
+    expect(rule(css, '.sync-ic.sync-wait')).toBe('background:var(--yellow);color:#000')
+    expect(rule(css, '.sync-ic.sync-bad')).toBe('background:var(--red);color:#fff')
+    for (const [theme, t] of [['dark', dark], ['light', light]]) {
+      expect(ratio(hex('#000'), hex(token(t, '--yellow'))), theme + ' black on yellow').toBeGreaterThanOrEqual(3)
+      expect(ratio(hex('#fff'), hex(token(t, '--red'))), theme + ' white on red').toBeGreaterThanOrEqual(3)
+      expect(ratio(hex(token(t, '--red')), hex(token(t, '--bg'))), theme + ' red on page').toBeGreaterThanOrEqual(3)
+    }
     const darkInk = { '--gold-ink': '--yellow', '--red-ink': '--red' } // dark: var(--yellow) / var(--red)
     for (const name of ['--gold-ink', '--red-ink']) {
       const bb = hex(token(dark, '--bg'))
