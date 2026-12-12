@@ -90,7 +90,7 @@ for test quality, `scripts/ci/test-report.mjs` for runtime/coverage/slowest-test
 
 ### The failures, and what they really are
 
-All 26 failing tests on this host are environmental, and I verified each cause rather than assuming it.
+The three suites reported 27 failing tests in total (9 frontend, 17 API, 1 MCP). The evidence below documents likely environment-related causes, but two of the 17 API failures are not accounted for by the recorded category counts. The baseline is not fully verified.
 
 **Frontend - 9 failures, all one cause.** All nine are in `frontend/src/lib/api-base.test.js`, in the block
 *"the web container refuses a BASE_PATH it cannot serve"*. The test shells out with
@@ -103,8 +103,8 @@ exact mechanism:
 
 `api-base.test.js:255` expects `0`, gets `null`. This is the missing POSIX `sh`, not a defect.
 
-**API - 17 failures; 16 are the owner's known baseline, 1 is an artefact of my sparse checkout.**
-I classified every one by its assertion, not by its name:
+**API - 17 failures; the owner's earlier report lists 16 on a full checkout.**
+The recorded category counts account for 15 failures; the underlying individual results need reconciliation:
 
 | Cause | Count | Evidence |
 |---|---|---|
@@ -114,11 +114,12 @@ I classified every one by its assertion, not by its name:
 | Unix domain sockets | 2 | `server-recovery.test.js:142,166` - `no ... admin.sock` |
 | Windows temp-dir teardown race | 1 | `server-nudge.test.js:109` - `ENOTEMPTY, Directory not empty` on `rmSync` |
 | Missing `catalogue/media/NOTICE.md` | 1 | `proxy-secret-deployment.test.js:68` - `ENOENT ... catalogue\media\NOTICE.md` |
+| Unclassified in the recorded counts | 2 | Full individual failure output is needed to identify the two outstanding cases; no cause is asserted. |
 
-The last one is **not** a defect on `main`: it needs the `catalogue/media/` tree, which my sparse checkout
-deliberately excludes (`docs/next/PHASE-B-C-PREPARATION.md:101` says the same). On a full checkout it
-passes, which is exactly why the owner recorded 16. So: **16 on pristine `main`, 17 here, and the delta is
-my checkout, not the code.**
+The missing-file case is consistent with this sparse checkout excluding `catalogue/media/`
+(`docs/next/PHASE-B-C-PREPARATION.md:101`). The earlier 16-failure report does not identify the two
+unclassified cases or prove that this run has the same baseline. Reconcile the original failure output
+or rerun on a complete checkout before declaring the API baseline verified.
 
 **MCP - 1 failure.** `mcp/test/state.test.js:92`: *"a permission failure names the file, not the server's
 path"*. The test `chmod 0o600`s a state file and expects the read to fail; on Windows the mode bits do not
@@ -335,14 +336,12 @@ compares the two implementations. **Two do not.**
   `blockOf`/`isRecoveryBlockEntry`, `isMissedAttempt`/`isMissedSet` and `sumTargetOf`, but omits two
   pairs that `docs/acceptance/WEB-SCOPE-INVENTORY.md:89` does list. A future agent reading only `CLAUDE.md`
   gets an incomplete inventory of the copy-pairs it must keep in step.
-- **low - `frontend/src/lib/menu-items.js` duplicates logic that `frontend/src/sheets.jsx` still has
-  inline.** `lib/menu-items.js` exports `menuItemsOf`, a recursive flattener for the menu sheet
-  (`flat = list => (list || []).flatMap(g => g.more ? flat(g.more) : (g.items || []))`). The production
-  component keeps its own one-level version inline at `frontend/src/sheets.jsx:239`:
-  `.map(g => g.more ? g : { title: g.title, items: (g.items || []).filter(Boolean) })`. `menuItemsOf` is
-  imported by tests only (`lib/menu-items.test.js`, `views/Workout.test.jsx`,
-  `views/Workout.superset-scroll.test.jsx`); the shipped code does not use it. The helper and its comment
-  (*"For code and tests that look a row up by label"*) suggest it was intended to be the single source.
+- **informational - `menuItemsOf` is a test-support utility, not duplicate production rendering.**
+  `frontend/src/lib/menu-items.js` deliberately flattens all actions, including folded ones, so tests
+  can inspect mocked menus. `MenuSheet` in `frontend/src/sheets.jsx:238-254` retains section titles and
+  implements the collapsed More interaction, including focus and single-item behavior. These contracts
+  are distinct; replacing grouped rendering with the flattened helper would lose behavior. Keep the
+  helper for its legitimate test consumers.
 - **informational - the duplication is not accidental, and the repository says so.** `CLAUDE.md:137` and
   `docs/ARCHITECTURE.md:104-105` both exist to stop a future agent from "fixing" it.
 
@@ -512,9 +511,8 @@ module's references by path, to find modules that no non-test file imports.
   referenced (the brand kit, the media packs and the screenshots all have consumers or an explicit
   `NOTICE.md`/`README.md`).
 
-**Suggested next step.** Fix the one stale comment in `exercise-muscle-batch-1.js` and either wire
-`menuItemsOf` into `sheets.jsx` or delete it - a helper only the tests use invites the belief that
-production code depends on it.
+**Suggested next step.** Fix the stale comment in `exercise-muscle-batch-1.js`. Keep `menuItemsOf`
+as a test-support helper; it intentionally exposes a different view of the menu than production rendering.
 
 ---
 
@@ -604,7 +602,8 @@ than falling back silently.
   explicitly a round record (*"Written during the final merge-readiness round"*), so this is not an error -
   but it is the document a new agent is most likely to read first, and its numbers no longer match reality.
   Its statement *"The 16 API and 1 MCP failures on this Windows host are environment-inherent"* is, however,
-  **confirmed correct** by my run.
+  consistent with several observed failures, but not fully verified by this run: two API failures remain
+  unclassified (section 2).
 - **low - `CLAUDE.md`'s list of duplicated pairs is incomplete.** See section 6.
 - **informational (positive) - the generated-doc pipeline is policed.**
   `scripts/build-api-docs.mjs --check` and `scripts/build-coach-assets.mjs --check` both pass in CI and
@@ -640,8 +639,8 @@ Ranked by correctness and maintenance risk. "Verified" means I measured it on th
 
 ### What I looked for and did not find
 
-No critical issue surfaced. Specifically: the build is green; the three suites are green apart from
-environment-caused failures I classified individually; every lockfile matches its manifest exactly; the
+No critical issue was identified within the completed checks, but the test baseline is not fully verified:
+two API failures remain unclassified. The build is green; every lockfile matches its manifest exactly; the
 generated documents, the Coach assets and the release versions are all in sync; the merge functions are
 pure; the state cache and the reminder tick are both bounded and tested; there is no `TODO`/`FIXME`/`KNOWN`
 defect marker anywhere in `api/` or `frontend/src/lib/`; and the frontend has no unreferenced application
@@ -653,8 +652,8 @@ module.
 - The **E2E suite (section 3)** was not executed here; it needs a Linux browser install. Its findings come from
   the Playwright configuration, the CI workflow, and the repository's own measured record of the two
   cancelled shards.
-- The **API failure count is 17 here and 16 on a full checkout**; the difference is
-  `api/test/proxy-secret-deployment.test.js`, which needs the `catalogue/media/` tree that this worktree's
-  sparse checkout excludes.
+- The **API failure count is 17 here; the owner previously reported 16 on a full checkout**.
+  `api/test/proxy-secret-deployment.test.js` requires the excluded `catalogue/media/` tree, but two API
+  failures in this run remain unclassified. A complete-checkout rerun or original logs are needed.
 - Counts of "modules", "views" and "locale packs" come from the filesystem walk described in each section,
   not from the repository's own scripts.
