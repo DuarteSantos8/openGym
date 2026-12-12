@@ -6,17 +6,22 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtDate, isoOf } from '../lib/format.js'
 import { libraryOf, adminShared, moderateShared, banSharing } from '../lib/shared-api.js'
-import { typeWords } from '../lib/shared-items.js'
+import { TYPE, typeWords } from '../lib/shared-items.js'
 import { Button } from '../components/ui.jsx'
-import { adminT } from '../lib/admin-i18n.js'
+import { adminHasPack, adminT } from '../lib/admin-i18n.js'
+import { getLang } from '../lib/i18n-core.js'
 import { useLang } from '../lib/i18n.js'
 
 const day = ms => fmtDate(isoOf(new Date(ms || 0)))
 const reasonWords = () => ({
   spam: adminT('spam'), offensive: adminT('rude or not okay'), 'not-theirs': adminT('not theirs'),
   licensed: adminT('licensed material'), personal: adminT('personal data'), other: adminT('other'),
+  reports: adminT('reports'),
 })
-const verbWords = () => ({ approve: adminT('Approve'), hide: adminT('Hide'), restore: adminT('Restore'), remove: adminT('Remove for good') })
+const verbWords = () => ({
+  approve: adminT('Approve'), hide: adminT('Hide'), restore: adminT('Restore'), remove: adminT('Remove for good'),
+  'auto-hide': adminT('auto-hide'), ban: adminT('ban'), unban: adminT('unban'),
+})
 
 export default function AdminCommunity({ tick }) {
   useLang()
@@ -32,7 +37,10 @@ export default function AdminCommunity({ tick }) {
   if (!on) return null
   const reasons = reasonWords()
   const verbs = verbWords()
-  const words = typeWords()
+  // Type words come from the main packs, which cover every app language. Use them only when the
+  // admin page itself has a pack; elsewhere the rest of the sentence falls back to English.
+  const localizedTypes = adminHasPack(getLang())
+  const words = localizedTypes ? typeWords() : null
   const act = (item, action) => {
     const verb = verbs[action]
     openSheet(close => <ReasonSheet title={adminT('{0} “{1}”?', verb, item.title)}
@@ -59,9 +67,9 @@ export default function AdminCommunity({ tick }) {
     </div>
     {d && !d.items.length && <div className="adm-empty">{tab === 'reported' ? adminT('No reports. Quiet in here.') : tab === 'pending' ? adminT('Nothing waiting.') : adminT('Nobody shared anything yet.')}</div>}
     {(d?.items || []).map(it => {
-      const typeWord = words[it.type]?.[1] || it.type
+      const typeWord = (localizedTypes && words[it.type]?.[1]) || TYPE[it.type]?.one || it.type
       const owner = it.owner.name || adminT('a deleted profile')
-      const paused = it.owner.banned ? adminT('(paused)') : ''
+      const paused = it.owner.banned ? adminT(' (paused)') : ''
       const mod = it.mod ? adminT(', last: {0} by {1} ({2})', verbs[it.mod.action] || it.mod.action, it.mod.by || adminT('auto'), reasons[it.mod.reason] || it.mod.reason || '') : ''
       return <div key={it.id} style={{ padding: '10px 0', borderBottom: 'var(--hair) solid var(--sep)', opacity: it.status === 'removed' || it.status === 'withdrawn' ? 0.55 : 1 }}>
         <div className="row between" style={{ gap: 8 }}>
@@ -86,6 +94,7 @@ export default function AdminCommunity({ tick }) {
 }
 
 function ReasonSheet({ title, lead, confirm, danger, optional, onDone, close }) {
+  useLang()
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const ok = optional || reason.trim().length > 0

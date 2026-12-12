@@ -17,6 +17,15 @@ const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', '../views/AdminC
   .map(file => path.resolve(here, file))
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
 
+// Keys reached through a value rather than a literal adminT('...') call: status pills, client
+// suffixes, on/off, the paused marker, and moderation actions/reasons from the API.
+const ADMIN_DYNAMIC_KEYS = [
+  'live', 'pending', 'hidden', 'removed', 'withdrawn',
+  ' (with a secret)', ' (public, PKCE only)', 'on', 'off',
+  ' (paused)', 'a deleted profile', 'auto',
+  'auto-hide', 'ban', 'unban', 'reports'
+]
+
 function placeholders(value) {
   return [...value.matchAll(/\{\d+\}/g)].map(match => match[0]).sort()
 }
@@ -52,7 +61,7 @@ describe('admin localization coverage', () => {
       const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
       expect(mismatched).toEqual([])
 
-      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
+      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts, ...ADMIN_DYNAMIC_KEYS]
       const missingDynamic = [...new Set(dynamic.filter(key => !(key in pack)))]
       expect(missingDynamic).toEqual([])
       const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
@@ -80,7 +89,7 @@ describe('admin localization coverage', () => {
           if (/[A-Za-z]/.test(text) && !technicalText.has(text)) rawJsx.push(text)
         }
         if (node.type === 'JSXExpressionContainer' && ['JSXElement', 'JSXFragment'].includes(parent?.type) && parent.openingElement?.name?.name !== 'code') renderedLiterals(node.expression, technicalText, rawJsx)
-        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder'].includes(node.name?.name)) {
+        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder', 'lead', 'confirm', 'label'].includes(node.name?.name)) {
           if (node.value?.type === 'StringLiteral') rawProps.push(node.value.value)
           else if (node.value?.type === 'JSXExpressionContainer') renderedLiterals(node.value.expression, technicalText, rawProps)
         }
