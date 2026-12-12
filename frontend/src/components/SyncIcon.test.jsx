@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSyncIcon, useSyncTrouble } from './SyncIcon.jsx'
+import { PENDING_GRACE_MS } from './ServerSync.jsx'
 import { BUSY_SHOW_MS } from './sync-icon-state.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -42,10 +43,17 @@ describe('useSyncIcon and useSyncTrouble', () => {
     mocks.sync = sync('ok', { busy: false }); render()
     expect(last().icon).toMatchObject({ tone: 'ok', spin: false })
   })
+  it('the first render after busy ends does not spin, even before the state resets', () => {
+    mocks.sync = sync('ok', { busy: true }); render()
+    act(() => { vi.advanceTimersByTime(BUSY_SHOW_MS) })
+    seen.length = 0
+    mocks.sync = sync('ok', { busy: false }); render()
+    expect(seen[0].icon?.spin).toBe(false)
+  })
   it('pending turns into wait only after the grace', () => {
     mocks.sync = sync('pending'); render()
     expect(last().icon?.tone).toBe('ok')
-    act(() => { vi.advanceTimersByTime(5000) })
+    act(() => { vi.advanceTimersByTime(PENDING_GRACE_MS) })
     expect(last().icon?.tone).toBe('wait')
   })
   it('trouble is true for off, bad and wait; false for ok, busy, quiet and null', () => {

@@ -19,7 +19,7 @@ export function useSyncIcon() {
     const tm = setTimeout(() => setBusyShown(true), BUSY_SHOW_MS)
     return () => clearTimeout(tm)
   }, [busy])
-  return syncIconState(sync, { online, waited, busyShown, user, guest, demo: DEMO, onboarding: !!onboarding, mobile: MOBILE })
+  return syncIconState(sync, { online, waited, busyShown: busy && busyShown, user, guest, demo: DEMO, onboarding: !!onboarding, mobile: MOBILE })
 }
 
 // True when the icon is in a state that needs a look: the Home tab's dot follows it.

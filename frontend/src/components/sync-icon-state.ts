@@ -24,7 +24,7 @@ export function syncIconState(sync: Sync, o: Opts): SyncIconState | null {
   // Before the grace a pending push is just a sync on its way: it reads as synced.
   const view = connectionView(status === 'pending' && !o.waited ? { ...sync, status: 'ok' } : sync, { online: o.online, mobile: o.mobile })
   if (!view || (view.tone === 'quiet' && o.mobile)) return null
-  const quiet = (icon: SyncIconState['icon'], tone: SyncIconState['tone'], spin: boolean, label: string): SyncIconState => ({ icon, tone, spin, label, view })
-  if (o.busyShown && (view.tone === 'ok' || (status === 'pending' && view.tone === 'wait'))) return quiet('reset', 'busy', true, t('Syncing…'))
-  return quiet(view.icon as SyncIconState['icon'], view.tone as SyncIconState['tone'], false, view.line)
+  const state = (icon: SyncIconState['icon'], tone: SyncIconState['tone'], spin: boolean, label: string): SyncIconState => ({ icon, tone, spin, label, view })
+  if (o.busyShown && (view.tone === 'ok' || (status === 'pending' && view.tone === 'wait'))) return state('reset', 'busy', true, t('Syncing…'))
+  return state(view.icon as SyncIconState['icon'], view.tone as SyncIconState['tone'], false, view.line)
 }
