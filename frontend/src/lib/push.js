@@ -36,15 +36,19 @@ export function deviceId() {
 
 // The worker re-registers a subscription the push service rotated (public/sw.js,
 // pushsubscriptionchange), usually with no page open, and it cannot read localStorage. It finds
-// the device id here instead, in a cache of its own that its activate sweep leaves alone. Left
+// the device id and locale here instead, in a cache that its activate sweep leaves alone. Left
 // every time this browser holds a subscription the server should have, so a browser subscribed
 // before the worker looked for it has it by its next boot.
 const DEVICE_CACHE = 'opengym-device'
 const DEVICE_URL = '/opengym-device-id'
-async function shareDeviceId() {
+const LOCALE_URL = '/opengym-push-locale'
+async function sharePushPreferences(locale) {
   const id = deviceId()
-  if (!id) return
-  try { await (await caches.open(DEVICE_CACHE)).put(DEVICE_URL, new Response(id)) } catch { /* no Cache API: the worker sends none, as before */ }
+  try {
+    const cache = await caches.open(DEVICE_CACHE)
+    if (id) await cache.put(DEVICE_URL, new Response(id))
+    if (locale) await cache.put(LOCALE_URL, new Response(locale))
+  } catch { /* no Cache API: the worker sends neither */ }
 }
 
 // The worker is registered at boot; on https it is there within a moment, but a promise that
@@ -54,7 +58,7 @@ const readyWorker = (ms = 8000) => Promise.race([
   new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms))
 ])
 
-const post = sub => api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() }) })
+const post = (sub, locale) => api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId(), locale }) })
 
 /* Hands the server this browser's subscription. A 409 means the server has this endpoint filed
    under another account with keys other than the ones sent, and moves it only for a caller that
@@ -65,26 +69,26 @@ const post = sub => api('/api/push/subscribe', { method: 'POST', body: JSON.stri
    with `refused` set, so Settings shows the switch off with the server's own words. One that
    never reached it (offline, or the browser would not subscribe) is thrown as it is, and
    Settings reads the browser's side, which by then holds nothing: off as well. */
-async function register(reg, key, sub) {
-  try { return await post(sub) } catch (e) { if (e.status !== 409) throw e }
+async function register(reg, key, sub, locale) {
+  try { return await post(sub, locale) } catch (e) { if (e.status !== 409) throw e }
   try {
     await sub.unsubscribe().catch(() => {})
     const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
-    try { return await post(fresh) } catch (e) { await fresh.unsubscribe().catch(() => {}); throw e }
+    try { return await post(fresh, locale) } catch (e) { await fresh.unsubscribe().catch(() => {}); throw e }
   } catch (e) {
     throw e.status ? Object.assign(e, { refused: true }) : e
   }
 }
 
-export async function enablePush() {
+export async function enablePush(locale) {
   if (!pushSupported()) throw new Error('Push notifications are not supported in this browser')
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Notifications permission was not granted')
   const reg = await readyWorker()
   const { key } = await api('/api/push/public-key')
   const subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
-  await shareDeviceId()
-  await register(reg, key, subscription)
+  await sharePushPreferences(locale)
+  await register(reg, key, subscription, locale)
 }
 
 export async function disablePush() {
@@ -97,12 +101,12 @@ export async function disablePush() {
 }
 
 /* Brings the server's copy of this browser's subscription back in line with the browser's.
-   Called once per signed-in boot and when Settings opens. The browser keeps its subscription
+   Called on signed-in boot, when the locale changes and when Settings opens. The browser keeps its subscription
    through anything that happens on the server — a row pruned after a dead send, a rebuilt
    db.json, a regenerated VAPID key — and the toggle used to read "on" from the browser's side
    while nothing was ever going to arrive. Resolves to whether the server now holds it:
    - no permission or no subscription here → false, nothing to do;
-   - the server already has this endpoint under this browser's device id → true, no write;
+   - the server already has this endpoint with this browser's device id and locale → true, no write;
    - the server has it under no device id or another one → sent again with this one, true;
    - the server lost it → re-registered, true;
    - the server's key changed → the old subscription is useless; unsubscribe, subscribe against
@@ -110,18 +114,18 @@ export async function disablePush() {
    - the server has the endpoint under another account → a fresh subscription, sent once more
      (register above); if that is refused too, it throws with `refused` set.
    Network failures propagate — the caller decides what "unknown" means for it. */
-export async function syncPushSubscription() {
+export async function syncPushSubscription(locale) {
   if (!pushSupported() || Notification.permission !== 'granted') return false
   const reg = await readyWorker()
   let sub = await reg.pushManager.getSubscription()
   if (!sub) return false
-  await shareDeviceId()
+  await sharePushPreferences(locale)
   const { key } = await api('/api/push/public-key')
   const mine = sub.options?.applicationServerKey
   if (mine && key && bytesToUrlBase64(mine) !== key.replace(/=+$/, '')) {
     await sub.unsubscribe().catch(() => {})
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
-    await register(reg, key, sub)
+    await register(reg, key, sub, locale)
     return true
   }
   // A row the server stores under no device id, or another one, is sent again with this
@@ -131,9 +135,10 @@ export async function syncPushSubscription() {
   // a rotated subscription with no id to hand, and the check used to stop at "subscribed". An api
   // from before this answer sends no deviceId at all (not null): it cannot say, and a re-send it
   // never reports back would be a db.json write on every boot.
-  const { subscribed, deviceId: storedAs } = await api('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
+  const { subscribed, deviceId: storedAs, locale: storedLocale } = await api('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
   const id = deviceId()
-  if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub)
+  const newLocale = locale && storedLocale !== undefined && storedLocale !== locale
+  if (!subscribed || (id && storedAs !== undefined && storedAs !== id) || newLocale) await register(reg, key, sub, locale)
   return true
 }
 

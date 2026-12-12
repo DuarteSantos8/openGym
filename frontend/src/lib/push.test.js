@@ -11,7 +11,7 @@ vi.mock('./api.js', () => ({
   api: vi.fn(async (path, opts) => {
     calls.push([path, opts?.method || 'GET', opts?.body ? JSON.parse(opts.body) : null])
     if (path === '/api/push/public-key') return { key: KEY }
-    if (path.startsWith('/api/push/status')) return serverHas ? { subscribed: true, deviceId: serverDevice === MINE ? localStorage.getItem('gym_device') : serverDevice } : { subscribed: false }
+    if (path.startsWith('/api/push/status')) return serverHas ? { subscribed: true, deviceId: serverDevice === MINE ? localStorage.getItem('gym_device') : serverDevice, locale: serverLocale } : { subscribed: false }
     if (path === '/api/push/subscribe' && subscribeAnswers.length) {
       const a = subscribeAnswers.shift()
       if (a instanceof Error) throw a
@@ -30,6 +30,7 @@ let serverHas = true
 // The device id the server's row carries when it holds the endpoint; MINE is this browser's own.
 const MINE = Symbol('this browser')
 let serverDevice = MINE
+let serverLocale
 let sub = null
 // A subscription the push service hands out; the one a test starts with is e1, and every one
 // made after it (pushManager.subscribe) is a new endpoint with new keys, as a real one is.
@@ -59,6 +60,7 @@ beforeEach(() => {
   reg.pushManager.subscribe.mockClear()
   serverHas = true
   serverDevice = MINE
+  serverLocale = undefined
   sub = null
   localStorage.clear()
   Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg) }, configurable: true })
@@ -145,6 +147,20 @@ describe('syncPushSubscription', () => {
     sub = makeSub(KEY)
     expect(await syncPushSubscription()).toBe(true)
     expect(calls.map(c => c[1] + ' ' + c[0].split('?')[0])).toEqual(['GET /api/push/public-key', 'GET /api/push/status'])
+  })
+
+  it('updates the stored locale on the existing endpoint and skips writes once it matches', async () => {
+    const { syncPushSubscription } = await import('./push.js')
+    sub = makeSub(KEY)
+    serverLocale = null
+    expect(await syncPushSubscription('eu')).toBe(true)
+    expect(posts()).toEqual([sub.endpoint])
+    expect(calls.at(-1)[2].locale).toBe('eu')
+    serverLocale = 'eu'
+    expect(await syncPushSubscription('eu')).toBe(true)
+    expect(posts()).toHaveLength(1)
+    expect(reg.pushManager.subscribe).not.toHaveBeenCalled()
+    expect(sub.unsubscribe).not.toHaveBeenCalled()
   })
 
   // A row from before device ids (or one the worker re-sent without its id) read as stored, so it
