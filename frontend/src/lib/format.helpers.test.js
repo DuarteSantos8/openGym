@@ -2,8 +2,10 @@
 // a duration that may be unknown, names cased for a toast, volume and plain numbers.
 import { afterEach, describe, expect, it } from 'vitest'
 import { fmtDateRange, durPart, capWords, fmtVol, fmtNum, setWeightDecimals, weekdayShort } from './format.js'
-import { DATE_LOCALES, _setLangState } from './i18n-core.js'
-import ptPack from '../locales/pt.js'
+import { DATE_LOCALES, baseLang, _setLangState } from './i18n-core.js'
+
+const packs = import.meta.glob('../locales/*.js', { eager: true })
+const packFor = lang => packs[`../locales/${baseLang(lang)}.js`]?.default || {}
 
 const NOW = new Date('2026-10-19T12:00:00')
 
@@ -16,15 +18,23 @@ describe('weekdayShort', () => {
     expect([1, 2, 3, 4, 5, 6, 0].map(weekdayShort)).toEqual(['周一', '周二', '周三', '周四', '周五', '周六', '周日'])
   })
   it('falls back to the compact keys when CLDR short is a whole word', () => {
-    _setLangState('pt', ptPack, null, null)
+    _setLangState('pt', packFor('pt'), null, null)
     expect([1, 2, 3, 4, 5, 6, 0].map(weekdayShort)).toEqual(['Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá', 'Do'])
   })
   it('keeps every locale inside four characters', () => {
     for (const lang of Object.keys(DATE_LOCALES)) {
-      _setLangState(lang, {}, null, null)
-      const longest = Math.max(...[0, 1, 2, 3, 4, 5, 6].map(d => weekdayShort(d).length))
+      _setLangState(lang, packFor(lang), null, null)
+      const longest = Math.max(...[0, 1, 2, 3, 4, 5, 6].map(d => [...weekdayShort(d)].length))
       expect(longest, lang).toBeLessThanOrEqual(4)
     }
+  })
+  it('normalizes an invalid day index instead of throwing', () => {
+    _setLangState('en', {}, null, null)
+    expect(weekdayShort(undefined)).toBe('Sun')
+    expect(weekdayShort(NaN)).toBe('Sun')
+    expect(weekdayShort(-1)).toBe('Sat')
+    expect(weekdayShort(7)).toBe('Sun')
+    expect(weekdayShort(1.5)).toBe('Mon')
   })
 })
 

@@ -42,14 +42,14 @@ export function fmtDate(iso, long, withYear = false) {
 // the locale packs already carry (pt: Se/Te/Qa/...); a locale without them falls back to the
 // English two-letter keys, which still fit.
 const WEEKDAY_SHORT = { weekday: 'short' }
-const WEEKDAY_MAX = 4
-const compactWeekdays = new Map()
+const WEEKDAY_MAX = 4 // a Latin-script heuristic; CJK short names are 1-2 characters
+const shortFits = new Map()
 const shortEnough = locale => {
-  let ok = compactWeekdays.get(locale)
+  let ok = shortFits.get(locale)
   if (ok === undefined) {
     const fmt = formatter(Intl.DateTimeFormat, locale, WEEKDAY_SHORT)
     ok = [0, 1, 2, 3, 4, 5, 6].every(d => fmt.format(new Date(2024, 0, 7 + d, 12)).length <= WEEKDAY_MAX)
-    compactWeekdays.set(locale, ok)
+    shortFits.set(locale, ok)
   }
   return ok
 }
