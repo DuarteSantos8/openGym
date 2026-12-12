@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
+import { autoHoldsFor, countInByHandFor, countInSecFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
@@ -2202,9 +2202,21 @@ function ActiveWorkout() {
   // checks the set off through the normal path, so rest, supersets and the finish prompt all
   // behave exactly as they do for a reps set.
   // `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.js).
-  const startTimed = (idx, i, onFocusProgress, { startedAt = null } = {}) => {
+  // `counted`: the count-in is already behind it (the chain's, or the one a hand start went through).
+  const startTimed = (idx, i, onFocusProgress, { startedAt = null, counted = false } = {}) => {
     if (editing) return
     const e = A.entries[idx]
+    // Started by hand with "Count-in also when starting by hand" on: the same count-in the chain
+    // uses, then this same function again to start the hold. The chain is not started by it; after
+    // the hold, autoHoldsFor says what comes next, as for any hold started by hand.
+    if (!counted && !startedAt && !useUI.getState().work && countInByHandFor(useStore.getState().S, e.target)) {
+      unlock(S.sound)
+      const row = e.sets[i]
+      const plan = (!row.done && row.planSec) || row.sec || 45
+      manualFocusRef.current = onFocusProgress
+      useUI.getState().startCountIn({ idx, i, id: e.id, plan, label: exerciseNameText(exOr(e.id)) }, { manual: true })
+      return
+    }
     // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
     // get the audio context running while it still counts as a gesture (iOS, #152).
     unlock(S.sound)
@@ -2264,12 +2276,16 @@ function ActiveWorkout() {
     return !!en && modeOf({ ...(en.target || {}), id: en.id }) === 'time'
   }
   const autoStartRef = useRef(null)
+  // The Focus view's progress callback of a hold started by hand, kept through its count-in.
+  const manualFocusRef = useRef(undefined)
   autoStartRef.current = (owner, startedAt) => {
     const live = useStore.getState().S.active
     const en = live?.entries?.[owner.idx]
     // Only the set it counted in for, while it is still that one and still open.
     if (!en || en.id !== owner.id || !en.sets?.[owner.i] || en.sets[owner.i].done || useUI.getState().work) return
-    startTimed(owner.idx, owner.i, undefined, { startedAt })
+    const focus = manualFocusRef.current
+    manualFocusRef.current = undefined
+    startTimed(owner.idx, owner.i, focus, { startedAt, counted: true })
   }
   useEffect(() => useUI.getState().bindAuto?.({
     peek: () => {
@@ -2279,6 +2295,11 @@ function ActiveWorkout() {
     },
     focus: owner => { if (!owner.current) update(s => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
     startHold: (owner, startedAt) => autoStartRef.current?.(owner, startedAt),
+    countInSec: owner => {
+      const live = useStore.getState().S
+      const en = live.active?.entries?.[owner.idx]
+      return countInSecFor(live, en && en.id === owner.id ? en.target : null)
+    },
     forecast: owner => forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
     stop: () => update(s => { if (s.active) s.active.autoHoldsOff = true }),
   }), [])

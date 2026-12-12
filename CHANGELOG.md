@@ -4,6 +4,11 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- Holds: set how long the get-ready before a timed hold lasts, in Settings → Workout → Count-in before holds (none, 3, 5, 10 or 15 seconds, 3 as before). An exercise can have its own in its settings, next to "Holds start by themselves". It counts in before holds that start by themselves, and the lock screen alerts follow the new length.
+- Holds: "Count-in also when starting by hand" (off by default). With it on, the play button on a hold counts in first, then starts the hold, so there is time to get onto the fingerboard. Go now skips it, Cancel drops it, and it does not switch on holds that start by themselves. The watch apps keep their own 3 seconds for now.
+
 ## v1.4.6 (2026-11-30)
 
 - Advent calendar: a present every Saturday. On 5 December openGym's little sister, openNutrition, says hello, with the way to the openGym Discord, where its news lands in #announcements. On the 12th the Christmas 2026 app icon, only for whoever opens that door, and theirs to keep. On the 19th the festive flame for your streak, a flame in a Santa hat. Door 24 is a thank-you to everyone who helped openGym along this year.

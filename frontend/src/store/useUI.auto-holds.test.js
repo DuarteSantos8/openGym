@@ -10,7 +10,7 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate,
 
 import { useUI, bindAuto } from './useUI.js'
 import { useStore } from './useStore.js'
-import { nextAutoHold } from '../lib/auto-holds.js'
+import { countInSecFor, nextAutoHold } from '../lib/auto-holds.js'
 
 const REST = 60
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
@@ -40,6 +40,7 @@ const hooks = {
   focus: vi.fn(),
   startHold: (owner, startedAt) => useUI.getState().startWork(owner.plan, 'Plank', (e, o) => done(owner, e, o), { idx: owner.idx, i: owner.i, id: owner.id }, { startedAt, auto: true }),
   forecast: () => [],
+  countInSec: owner => countInSecFor(useStore.getState().S, useStore.getState().S.active.entries[owner.idx].target),
   stop: vi.fn(() => useStore.getState().update(s => { s.active.autoHoldsOff = true }, true)),
 }
 
@@ -242,6 +243,121 @@ describe('timed holds that run themselves', () => {
     expect(sets()[2]).toMatchObject({ done: true, sec: 20, at: t0 + 1000 * (REST + 33 + REST + 23) })
     expect(useUI.getState().work).toBeNull()
     expect(useUI.getState().countIn).toBeNull()
+  })
+
+  describe('the count-in length', () => {
+    it('is 3 seconds with nothing set, a longer one from Settings, held to its own end', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 10 })
+      useUI.getState().startRest(REST, 0)
+      vi.advanceTimersByTime(REST * 1000)
+      expect(useUI.getState().countIn).toMatchObject({ total: 10, left: 10 })
+      vi.advanceTimersByTime(9000)
+      expect(useUI.getState().countIn).toMatchObject({ left: 1 })
+      expect(useUI.getState().work).toBeNull()
+      vi.advanceTimersByTime(1000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30, auto: true })
+    })
+    it('lets the exercise’s own length win', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 10 })
+      useStore.getState().update(s => { s.active.entries[0].target.countInSec = 5 }, true)
+      useUI.getState().startRest(REST, 0)
+      vi.advanceTimersByTime(REST * 1000)
+      expect(useUI.getState().countIn).toMatchObject({ total: 5 })
+    })
+    it('is none at 0: the hold starts when the rest ends, with nothing counted', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 0 })
+      useUI.getState().startRest(REST, 0)
+      vi.advanceTimersByTime(REST * 1000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().timer).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30, auto: true, owner: { idx: 0, i: 1 } })
+    })
+    it('catches a longer count-in up from the clock after a locked phone', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 15 })
+      const t0 = Date.now()
+      useUI.getState().startRest(REST, 0)
+      vi.setSystemTime(t0 + 1000 * (REST + 15 + 10))
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30, left: 20 })
+    })
+    it('pauses and resumes a longer count-in at the second it held', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 10 })
+      useUI.getState().startRest(REST, 0)
+      vi.advanceTimersByTime(REST * 1000 + 4000)
+      useUI.getState().pauseAuto()
+      expect(useUI.getState().countIn).toMatchObject({ paused: true, left: 6, total: 10 })
+      vi.advanceTimersByTime(60_000)
+      expect(useUI.getState().work).toBeNull()
+      useUI.getState().resumeAuto()
+      vi.advanceTimersByTime(5000)
+      expect(useUI.getState().countIn).toMatchObject({ left: 1 })
+      vi.advanceTimersByTime(1000)
+      expect(useUI.getState().work).toMatchObject({ total: 30 })
+    })
+    it('takes Restart back to a count-in of the same length, and Go now past it', () => {
+      start([hold(30, { done: true }), hold(30)], { countInSec: 5 })
+      useUI.getState().startRest(REST, 0)
+      vi.advanceTimersByTime(REST * 1000 + 5000)
+      expect(useUI.getState().work).not.toBeNull()
+      useUI.getState().restartHold()
+      expect(useUI.getState().work).toBeNull()
+      expect(useUI.getState().countIn).toMatchObject({ total: 5 })
+      useUI.getState().goNow()
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30 })
+    })
+  })
+
+  describe('a hold started by hand that counts in first', () => {
+    const owner = { idx: 0, i: 0, id: 'plank', plan: 30, label: 'Plank' }
+    it('counts in, then starts the hold, without turning the chain on', () => {
+      start([hold(30), hold(30)], { autoHolds: false, countInByHand: true, countInSec: 5 })
+      useUI.getState().startCountIn(owner, { manual: true })
+      expect(useUI.getState().countIn).toMatchObject({ total: 5, left: 5, manual: true })
+      vi.advanceTimersByTime(4000)
+      expect(useUI.getState().work).toBeNull()
+      vi.advanceTimersByTime(1000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30, owner: { idx: 0, i: 0 } })
+      // The hold's end rests and stops there: with holds not starting by themselves nothing counts in.
+      vi.advanceTimersByTime(30_000)
+      expect(sets()[0]).toMatchObject({ done: true, sec: 30 })
+      vi.advanceTimersByTime(REST * 1000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().timer).toMatchObject({ ready: true })
+    })
+    it('skips the count-in with Go now', () => {
+      start([hold(30)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+      useUI.getState().startCountIn(owner, { manual: true })
+      vi.advanceTimersByTime(2000)
+      useUI.getState().goNow()
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ total: 30 })
+    })
+    it('ends the rest it was started over, and keeps its mark through a pause and a restart', () => {
+      start([hold(30), hold(30)], { autoHolds: false, countInByHand: true, countInSec: 5 })
+      useUI.getState().startRest(REST, 0)
+      useUI.getState().startCountIn(owner, { manual: true })
+      expect(useUI.getState().timer).toBeNull()
+      vi.advanceTimersByTime(2000)
+      useUI.getState().pauseAuto()
+      useUI.getState().resumeAuto()
+      expect(useUI.getState().countIn).toMatchObject({ manual: true })
+      useUI.getState().restartHold()
+      expect(useUI.getState().countIn).toMatchObject({ manual: true, total: 5, left: 5 })
+    })
+    it('Stop only cancels it: the chain is not switched off for the workout', () => {
+      start([hold(30)], { autoHolds: true, countInByHand: true, countInSec: 5 })
+      useUI.getState().startCountIn(owner, { manual: true })
+      useUI.getState().stopAuto()
+      expect(useUI.getState().countIn).toBeNull()
+      expect(hooks.stop).not.toHaveBeenCalled()
+      expect(useStore.getState().S.active.autoHoldsOff).toBeUndefined()
+      vi.advanceTimersByTime(10_000)
+      expect(useUI.getState().work).toBeNull()
+    })
   })
 
   it('starts nothing without the workout screen, or with the setting off', () => {

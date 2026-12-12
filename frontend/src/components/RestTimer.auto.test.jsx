@@ -66,6 +66,26 @@ describe('the count-in', () => {
   })
 })
 
+describe('a longer or a hand-started count-in', () => {
+  it('counts a 10 second count-in from its own total, the bar full at the start', () => {
+    show({ countIn: { owner, left: null, total: 10, endsAt: Date.now() + 10_000 } })
+    expect(host.querySelector('#timer.countin .t').textContent).toBe('10')
+    expect(host.querySelector('#timer .bar i').style.transform).toBe('scaleX(1)')
+  })
+  it('holds a count-in of 0 that waits under a sheet without breaking the bar', () => {
+    show({ countIn: { owner, left: 0, total: 0, endsAt: 0, paused: true, waiting: true } })
+    expect(host.querySelector('#timer .bar i').style.transform).toBe('scaleX(0)')
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Waiting till you close that')
+  })
+  it('offers Cancel, not Stop auto, for the count-in of the play button', () => {
+    const s = show({ countIn: { owner, left: 5, total: 5, endsAt: Date.now() + 5000, manual: true } })
+    expect(buttons()).toEqual(['Go now', 'Pause', 'Restart', 'Cancel'])
+    expect(host.querySelector('#timer .autorow').getAttribute('aria-label')).toBe('Count-in before holds')
+    press('Cancel')
+    expect(s.stopAuto).toHaveBeenCalledOnce()
+  })
+})
+
 describe('a hold that runs itself', () => {
   it('has Done and the chain’s row instead of Cancel', () => {
     const s = show({ work: { left: 20, total: 30, endsAt: Date.now() + 20_000, label: 'Plank', owner, auto: true } })

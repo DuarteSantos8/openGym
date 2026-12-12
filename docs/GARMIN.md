@@ -169,7 +169,8 @@ settings, streak and discarded) down to what a Connect IQ message carries:
 - **today's routine** with its exercises (so the watch can start it with the phone away), the
   **other routines by name** only (up to 8; the watch asks the phone to start those);
 - settings (`restHaptics`, `lang`, `show`, and since v1.4.5 `accent` / `onAccent`, `crown`,
-  `effort`, `autoHolds`, each only when the phone has it: `garminLook`), the streak, the last few
+  `effort`, `autoHolds`, each only when the phone has it: `garminLook`; the phone's count-in length
+  is not sent, the watch counts in 3 seconds), the streak, the last few
   discarded ids;
 - at most **3 KB as JSON** (`GARMIN_MAX_BYTES`; 4 KB until the 1.4.5 watch round: in the
   simulator an Instinct 2 runs out of memory parsing 3.5 KB), cutting the least useful parts first.
