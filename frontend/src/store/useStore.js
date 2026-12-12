@@ -13,7 +13,7 @@ import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, repairReplacementLoads } from '../lib/sync-merge.js'
 import { insertChronological } from '../lib/backfill.js'
 import { workoutKeyOf, workoutTimeOf, materiallyDifferent, lineagePlan, choiceStands, withVolume } from '../lib/replacement-lineage.js'
 import { rebuildPrHistory } from '../lib/workout-date.js'
@@ -1649,15 +1649,15 @@ export const useStore = create((set, get) => {
         applyExerciseMerges(S)
         // Rebuild against the settled history. A removed descendant outside the original
         // conflict record might have held a best that prevented the chosen session from leading.
-        const touched = [
-          ...versions.map(v => v?.workout),
-          ...taken,
-          ...plan.dropped.map(k => live.get(k)),
-        ].flatMap(w => (w?.entries || []).map(e => e?.id))
+        const discarded = [...taken, ...plan.dropped.map(k => live.get(k))]
+        const touched = [...versions.map(v => v?.workout), ...discarded]
+          .flatMap(w => (w?.entries || []).map(e => e?.id))
           .filter(id => id != null)
           .map(id => mergedInto(S, id))
         const keptWorkout = S.workouts.find(w => workoutKeyOf(w) === key)
         S.workouts = rebuildPrHistory(S.workouts, touched, keptWorkout)
+        for (const v of versions) if (v?.key !== key) discarded.push(v?.workout)
+        repairReplacementLoads(S, discarded)
       }, true, { at })
       return true
     },

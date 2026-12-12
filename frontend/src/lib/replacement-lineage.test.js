@@ -96,6 +96,38 @@ describe('A-1: two devices replace the same workout', () => {
     }
   })
 
+  it('recomputes the kept load from the surviving history, even when a stale copy reappears', () => {
+    const heavy = session('B', { entries: bench(200, 5), _ts: T + 1000 })
+    const a = {
+      ...device([heavy], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 1000),
+      exWeights: { '0028': { w: 200, d: heavy.d } },
+    }
+    const b = {
+      ...device([laptop], claim('C', 'A', T + 2000), { A: T + 2000 }, T + 2000),
+      exWeights: { '0028': { w: 80, d: laptop.d }, unrelated: { w: 34, d: laptop.d } },
+    }
+    for (const merged of [mergeStates(a, b), mergeStates(b, a)]) {
+      expect(ids(merged.workouts)).toEqual(['C'])
+      expect(merged.exWeights).toEqual(b.exWeights)
+      expect(mergeStates(merged, a).exWeights).toEqual(b.exWeights)
+      const staleCache = { ...merged, exWeights: a.exWeights }
+      expect(mergeStates(staleCache, b).exWeights).toEqual(b.exWeights)
+    }
+  })
+
+  it('still considers a kept load from another day instead of the discarded set', () => {
+    const heavy = session('B', { entries: bench(200, 5), _ts: T + 1000 })
+    const a = {
+      ...device([heavy], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 1000),
+      exWeights: { '0028': { w: 200, d: heavy.d } },
+    }
+    const b = {
+      ...device([laptop], claim('C', 'A', T + 2000), { A: T + 2000 }, T + 2000),
+      exWeights: { '0028': { w: 110, d: '2026-02-01' } },
+    }
+    expect(mergeStates(a, b).exWeights).toEqual(b.exWeights)
+  })
+
   it('records both versions whole, so neither is lost', () => {
     const merged = mergeStates(device([phone], claim('B', 'A', T + 1000), { A: T + 1000 }),
       device([laptop], claim('C', 'A', T + 2000), { A: T + 2000 }))
@@ -645,9 +677,9 @@ describe('the versions kept, the payload and the programme', () => {
     expect(new TextEncoder().encode(body).length).toBeLessThan(5 * 1024 * 1024)
   })
 
-  it('leaves the kept loads and the programme of the person alone', () => {
+  it('leaves unrelated confirmed loads and the programme of the person alone', () => {
     const a = device([session('B', { entries: bench(100, 5), _ts: T + 1000 })], claim('B', 'A', T + 1000), { A: T + 1000 }, T + 1000)
-    a.exWeights = { '0028': { w: 100, d: '2026-03-03' } }
+    a.exWeights = { '0028': { w: 100, d: '2026-02-26' } }
     a.programmes = { p: { name: 'Push', weeks: 3 } }
     const b = device([session('C', { entries: bench(80, 3), _ts: T + 2000 })], claim('C', 'A', T + 2000), { A: T + 2000 }, T + 2000)
     b.exWeights = { '0028': { w: 80, d: '2026-03-03' } }

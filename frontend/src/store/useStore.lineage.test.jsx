@@ -129,6 +129,20 @@ describe('the version the person chose is the one that stays', () => {
     }
   })
 
+  it('uses the selected history instead of the discarded version for the kept load', () => {
+    const state = conflictState()
+    const conflict = state.replaceConflicts.A
+    const heavy = conflict.versions.find(v => v.key === 'B').workout
+    heavy.entries = bench(200, 5)
+    state.exWeights = { '0028': { w: 80, d: heavy.d } }
+    useStore.setState({ S: state })
+
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    expect(useStore.getState().S.exWeights['0028']).toEqual({ w: 200, d: heavy.d })
+    expect(useStore.getState().resolveReplacementConflict('A', 'C')).toBe(true)
+    expect(useStore.getState().S.exWeights['0028']).toEqual({ w: 80, d: heavy.d })
+  })
+
   it('does not restore a deleted workout from an unrelated replacement family', () => {
     const state = conflictState()
     const removed = session('Y', { _ts: T + 1000 })

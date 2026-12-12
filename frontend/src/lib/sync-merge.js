@@ -83,8 +83,8 @@ import { readDayNote as readNote } from './day-notes.js'
 import { mergeAdvent } from './advent.js'
 import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll, readingsOf, settleDay, absorbLegacyEdit, putReading } from './weigh-ins.js'
-import { applyExerciseMerges } from './exercise-merge.js'
-import { lineagePlan, mergeReplaceConflicts, mergeReplaceLineage } from './replacement-lineage.js'
+import { applyExerciseMerges, mergedInto } from './exercise-merge.js'
+import { lineagePlan, mergeReplaceConflicts, mergeReplaceLineage, workoutKeyOf } from './replacement-lineage.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
@@ -215,17 +215,45 @@ function mergeExWeights(n = {}, o = {}) {
 }
 
 // The kept load of an exercise that a kept workout edit touched (see mergeStates): the best set in
-// the merged history, or the editing copy's own kept load when that is better still — the other
-// copy's may be the very typo the edit corrected. `sources` are the exWeights of each copy whose
-// edit was kept. Nothing left to read removes the key, as the edit itself did.
-function correctedExWeight(id, workouts, sources) {
+// the merged history, or an unaffected copy's kept load when that is better still — the other
+// copy's may be the very typo the edit corrected. Candidates are the kept loads whose sources
+// are still valid. Nothing left to read removes the key, as the edit itself did.
+function correctedExWeight(id, workouts, candidates) {
   let best = null
   const consider = c => { if (c && c.w > 0 && (!best || beatsWeight(id, c.w, best.w))) best = c }
   for (const w of workouts) {
     for (const e of list(w?.entries)) if (e?.id === id) consider({ w: bestWeightForEntry(e), d: w.d })
   }
-  for (const src of sources) consider(src?.[id])
+  for (const candidate of candidates) consider(candidate)
   return best
+}
+
+// The stored weight and day are the only way to match a kept load to a discarded workout.
+// Keep the best active set or a confirmation that can still stand on its own.
+export function repairReplacementLoads(state, discarded, sourcesFor = () => [state.exWeights]) {
+  if (!state.exWeights) return
+  const byExercise = new Map()
+  for (const workout of discarded) {
+    for (const entry of list(workout?.entries)) {
+      if (entry?.id == null) continue
+      const id = mergedInto(state, entry.id)
+      if (!state.exWeights[id]) continue
+      const w = bestWeightForEntry(entry)
+      if (!(w > 0)) continue
+      if (!byExercise.has(id)) byExercise.set(id, [])
+      byExercise.get(id).push({ w, d: workout.d, originalId: entry.id })
+    }
+  }
+  for (const [id, loads] of byExercise) {
+    const cameFromDiscarded = kept => loads.some(({ w, d }) => kept?.w === w && (!kept.d || !d || kept.d === d))
+    if (!cameFromDiscarded(state.exWeights[id])) continue
+    const sourceIds = new Set([id, ...loads.map(load => load.originalId)])
+    const candidates = sourcesFor(id).flatMap(src => [...sourceIds].map(key => src?.[key]))
+      .filter(kept => kept && !cameFromDiscarded(kept))
+    const kept = correctedExWeight(id, state.workouts, candidates)
+    if (kept) state.exWeights[id] = clone(kept)
+    else delete state.exWeights[id]
+  }
 }
 
 /**
@@ -1290,6 +1318,7 @@ export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
       for (const src of by) editedBy.get(e.id).add(src)
     }
   }
+  const discarded = []
   // The replacement lineage (lib/replacement-lineage.js): a workout a replacement claims is
   // dropped whatever its own edit stamp says, and two replacements of one original settle on
   // one winner, the other kept whole in the conflict records so nothing is lost. The chain is
@@ -1302,13 +1331,21 @@ export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
     // The removals the merge recorded go with it: a workout the person deleted is not put
     // back by the merge out of the conflict record (lib/replacement-lineage.js).
     const plan = lineagePlan(out.workouts, lineage, conflicts, deleted?.workouts)
+    if (plan.dropped.length) {
+      const dropped = new Set(plan.dropped)
+      for (const w of out.workouts) if (dropped.has(workoutKeyOf(w))) discarded.push(w)
+      // A previous merge can already have hidden the workout while still carrying its load.
+      for (const rec of Object.values(plan.conflicts || {})) {
+        for (const v of list(rec?.versions)) if (dropped.has(v?.key)) discarded.push(v.workout)
+      }
+    }
     out.workouts = plan.workouts
     if (lineage) out.replaceLineage = lineage; else delete out.replaceLineage
     if (plan.conflicts) out.replaceConflicts = plan.conflicts; else delete out.replaceConflicts
   }
   out.exWeights = clone(mergeExWeights(n.exWeights, o.exWeights))
   for (const [id, sources] of editedBy) {
-    const kept = correctedExWeight(id, out.workouts, sources)
+    const kept = correctedExWeight(id, out.workouts, [...sources].map(src => src?.[id]))
     if (kept) out.exWeights[id] = clone(kept)
     else delete out.exWeights[id]
   }
@@ -1366,6 +1403,9 @@ export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
   // An exercise merged into another on either copy (#656, lib/exercise-merge.js exMerged): what
   // the other copy still logged against it moves over too.
   applyExerciseMerges(out)
+  if (discarded.length) {
+    repairReplacementLoads(out, discarded, id => editedBy.has(id) ? [...editedBy.get(id)] : [n.exWeights, o.exWeights])
+  }
   mergeOptionalCollections(a0, b0, out, { prefer })
   return out
 }
