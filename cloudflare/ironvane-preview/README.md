@@ -14,9 +14,8 @@
 > npx wrangler deploy -c wrangler.toml --env production
 > ```
 >
-> `wrangler deploy` with no `--env`, and `--env preview`, deploy a
-> placeholder `ironvane-staging` Worker (workers.dev only, placeholder
-> origins, proxied paths answer 503) and cannot touch production.
+> The bare deploy targets the staging shell with unconfigured origins and HTTP 503 on proxied paths.
+> Use the explicit preview environment for live staging on workers.dev. It routes to isolated Railway services.
 > Before this layout, `--env preview` *was* the production deploy —
 > if you find that command in old notes, it no longer means production.
 >
@@ -32,8 +31,8 @@ opengym.ch failover Worker) and does not touch it.
 
 - `wrangler.toml` — env layout: `production` = Worker
   `ironvane-preview` + custom domain `ironvane.sorensadr.com` +
-  production Render origins; top level and `preview` = placeholder
-  `ironvane-staging`. Static Assets from `../../frontend/dist`
+  production Render origins. The top level is the fail-closed staging shell.
+  The preview environment is the live staging configuration. Static Assets from `../../frontend/dist`
   (inherited by every env).
 - `src/worker.js` / `src/router.js` — the proxy: `/mcp` +
   `/mcp/health` → MCP origin; the four `/.well-known` discovery paths
@@ -114,44 +113,14 @@ custom domain binding is declared in `wrangler.toml`
 true }]` under `[env.production]`), so a production deploy reproduces
 the same binding it already serves.
 
-## Staging API options (decision needed)
+## Live staging origins
 
-No staging API host exists yet, which is why the staging envs carry
-placeholder origins. Two options:
-
-**A. Revive the frozen Railway candidate for staging.** The Railway
-stack (`ironvane-web`/`ironvane-api`/`ironvane-mcp`) was frozen
-2026-11-28 with a stale Nov 27/28 copy of production `/data`. Only
-after that copy is archived/reconciled: refresh or replace it with
-synthetic data, set the staging origin config below, and point the
-staging env's `PREVIEW_API_ORIGIN` / `PREVIEW_MCP_ORIGIN` at its
-public hosts. Usage-based cost; can be suspended between test
-sessions. Never point staging at the production Render origins —
-staging would become write-capable against production data.
-
-**B. New Render staging services.** Create `ironvane-api-preview` +
-`ironvane-mcp-preview` from `render.yaml`'s shape (Docker, `/data`
-disk on the API, health checks `/api/health` and `/mcp/health`),
-manual deploy of a pinned commit, synthetic `/data`. Always-on cost
-(~$7+/mo per service at Starter). Keeps staging on the same platform
-as production.
-
-Staging API/MCP origin config (staging instance only):
-
-- API: `ORIGIN=https://<staging-host>`, `RP_ID=<staging-host>`,
-  `MCP=on`, `TRUST_PROXY=cloudflare` (verify the `CF-Connecting-IP`
-  chain end-to-end; adopt the `TRUST_PROXY_SECRET` reviewed-proxy
-  pattern only if throttling keys on Worker egress instead of the real
-  client, and only as `docs/next/CLOUD-SERVER.md` describes it),
-  `OIDC_ISSUER`/`OIDC_CLIENT_ID` from the staging Supabase
-  project. `ORIGIN_ALIASES` unset.
-- MCP: `ORIGIN=https://<staging-host>`, `OPENGYM_API_URL` → the
-  staging API's private address. `MCP_PUBLIC_ORIGIN` unset;
-  `MCP_ALLOWED_ORIGINS` left at default.
-
-When a staging backend exists, set the staging env's vars and
-`PUBLIC_ORIGIN` to the real staging host and deploy with
-`npx wrangler deploy -c wrangler.toml --env preview`.
+Use the preview environment for the dedicated Railway project in Soren-Staging.
+The Railway hostnames contain the default environment label, production.
+They belong to the isolated staging project 54b731ec-d1fc-45e4-bf53-27d17b5d8def.
+The API has its own synthetic /data volume and staging Supabase OAuth issuer.
+MCP uses the API's private Railway address. For deployment and recovery, see
+[hosted release operations](../../docs/next/HOSTED-RELEASE-OPERATIONS.md).
 
 ## Supabase (separate staging project)
 

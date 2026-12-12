@@ -11,7 +11,12 @@ The acceptance environment is the Soren-Staging workspace and organization. The 
 
 ## Production deployment after separate approval
 
-Use the established Render services, production Supabase project and ironvane-preview Worker. Record both active Render deployment IDs and the production Worker version, check the production backup and record the OAuth redirect and Site URL. Build the approved revision with the production Supabase URL, publishable key and entitlement public key. Review newly pending Supabase migrations, their backward compatibility with the prior deployment and the restore plan before applying them. Roll out Render and Cloudflare in the order in [Cloud production operations](CLOUD-SERVER.md). Use the production Worker command only after confirming the build and account against that runbook. Check app, API, MCP, OAuth and a synthetic workout after each switch.
+1. Confirm the approved Git SHA and green CI. Verify live Render auto deploy is off for both services, Cloudflare has no automatic build tied to the merge, and Supabase has no automatic production migration tied to this branch. Record the current API and MCP deployment IDs, the Cloudflare version, Supabase OAuth settings and the verified backup checksum.
+2. In the production Supabase project, review the migration diff and backward compatibility with the prior deployment before applying approved migrations or deploying changed Edge Functions. Keep the production OAuth issuer, callback, Site URL, DNS and signing keys in their established configuration.
+3. In Render, manually deploy the approved commit to ironvane-api, preserving its existing volume. Wait for writable health and verify OAuth discovery. Then manually deploy the same commit to ironvane-mcp and check its health and an authorized tool call.
+4. Build Cloud edition from the approved commit using the production Supabase URL, publishable key and entitlement public key. Stage licensed catalog assets. Verify the artifact's project reference and run the production Wrangler dry run from the Worker directory using the explicit config file.
+5. From the Worker directory, deploy to ironvane-preview using the explicit production environment. The exact command and expected production routes are in the [Worker deployment instructions](../../cloudflare/ironvane-preview/README.md#deploy-production). Preserve the existing Cloudflare custom domain and DNS.
+6. Verify the public frontend, both routed health checks, OAuth sign-in and a synthetic workout sync. Repeat the MCP smoke against the production origin with an approved test identity. Monitor errors and compare the active revision IDs to the release record.
 
 ## Rollback and recovery
 
