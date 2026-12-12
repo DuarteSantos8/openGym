@@ -161,4 +161,10 @@ describe('Settings — How you train (Plan & schedule)', () => {
     mount({ queue: { ids: ['a', 'b'], since: Date.now(), rotationId: 'r1' }, rotation: { id: 'r1', sequence: ['a', 'b'], label: 'x' } })
     expect(buildRow()).toBeUndefined()
   })
+
+  it('shows the real start weekday in the Plan & schedule root-row preview', () => {
+    mocks.S = baseS({ weekStart: 6 })
+    act(() => root.render(<Settings />))
+    expect(host.textContent).toContain('Fixed Week · Sat')
+  })
 })
