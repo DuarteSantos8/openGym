@@ -34,6 +34,11 @@ export function fmtDate(iso, long, withYear = false) {
   if (Number.isNaN(d.getTime())) return d.toLocaleDateString(dateLocale(), options)
   return formatter(Intl.DateTimeFormat, dateLocale(), options).format(d)
 }
+// Short weekday name for a getDay() index (0 = Sunday), in the profile's language. Never slice
+// the translated full name: "星期一".slice(0, 2) is "星期" for every day.
+const WEEKDAY_SHORT = { weekday: 'short' }
+export const weekdayShort = d =>
+  formatter(Intl.DateTimeFormat, dateLocale(), WEEKDAY_SHORT).format(new Date(2024, 0, 7 + d, 12))
 export function fmtChatTimestamp(at, now = Date.now()) {
   const d = new Date(at)
   const day = isoOf(d)

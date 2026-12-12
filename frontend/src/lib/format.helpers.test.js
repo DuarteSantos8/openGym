@@ -1,9 +1,20 @@
 // The small formatting helpers most screens lean on and no other test pins down: a span of days,
 // a duration that may be unknown, names cased for a toast, volume and plain numbers.
 import { afterEach, describe, expect, it } from 'vitest'
-import { fmtDateRange, durPart, capWords, fmtVol, fmtNum, setWeightDecimals } from './format.js'
+import { fmtDateRange, durPart, capWords, fmtVol, fmtNum, setWeightDecimals, weekdayShort } from './format.js'
+import { _setLangState } from './i18n-core.js'
 
 const NOW = new Date('2026-10-19T12:00:00')
+
+describe('weekdayShort', () => {
+  afterEach(() => _setLangState('en', {}, null, null))
+  it('uses the locale short name instead of slicing the full one', () => {
+    _setLangState('en', {}, null, null)
+    expect([1, 2, 3, 4, 5, 6, 0].map(weekdayShort)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+    _setLangState('zh', {}, null, null)
+    expect([1, 2, 3, 4, 5, 6, 0].map(weekdayShort)).toEqual(['周一', '周二', '周三', '周四', '周五', '周六', '周日'])
+  })
+})
 
 describe('fmtDateRange', () => {
   it('leaves the year out for a span inside the current year', () => {
