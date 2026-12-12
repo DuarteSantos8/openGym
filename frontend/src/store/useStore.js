@@ -14,7 +14,7 @@ import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { insertChronological } from '../lib/backfill.js'
-import { workoutKeyOf, workoutTimeOf } from '../lib/replacement-lineage.js'
+import { workoutKeyOf, workoutTimeOf, materiallyDifferent } from '../lib/replacement-lineage.js'
 import { rebuildPrHistory } from '../lib/workout-date.js'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
@@ -1600,16 +1600,20 @@ export const useStore = create((set, get) => {
       // wall T+5000 would otherwise be overruled by the answer it had already seen.
       const at = Math.max(Date.now(), highestStamp(get().S) + 1)
       get().update(S => {
-        // What the history holds now of every version: the edit made here is the version, and
-        // the record takes it before the version is taken out of the history, so nothing is
-        // lost. A version taken out of the history with the record still holding the older one
-        // would lose the edit, and choosing it again would bring the older one back.
+        // What the history holds now of the versions: the edit made here is a version of its
+        // own, and the record takes it before the version is taken out of the history, so
+        // nothing is lost. A version taken out of the history with the record still holding the
+        // older one would lose the edit, and choosing it again would bring the older one back.
+        // The edits the record already held stay in it: they are versions too.
         const live = new Map((S.workouts || []).map(w => [workoutKeyOf(w), w]))
-        const versions = (rec.versions || []).map(v => {
-          const w = live.get(String(v?.key))
-          if (!w) return v
-          return { ...v, at: Math.max(Number(v?.at) || 0, workoutTimeOf(w)), workout: clone(w) }
-        })
+        const versions = [...(rec.versions || [])]
+        for (const k of new Set(versions.map(v => String(v?.key)))) {
+          const w = live.get(k)
+          if (!w) continue
+          // The same training the record already holds for that version: nothing to add.
+          if (versions.some(v => v?.key === k && !materiallyDifferent(v.workout, w))) continue
+          versions.push({ key: k, at: workoutTimeOf(w), workout: clone(w) })
+        }
         const kept = versions.filter(v => v?.key === key).sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0))[0]
         // The kept version is in the history again, if the merge had dropped it.
         let keptWorkout = (S.workouts || []).find(w => workoutKeyOf(w) === key)

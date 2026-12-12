@@ -148,13 +148,42 @@ describe('the version the person chose is the one that stays', () => {
     })
     expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
     const after = useStore.getState().S
-    const c = after.replaceConflicts.A.versions.find(v => v.key === 'C')
-    expect(c.workout.entries[0].sets[0].w).toBe(120)
+    // The edit made here is a version of its own, beside the one the merge had seen: both are
+    // kept, so nothing is lost.
+    const cs = after.replaceConflicts.A.versions.filter(v => v.key === 'C')
+    expect(cs.map(v => v.workout.entries[0].sets[0].w).sort((a, b) => a - b)).toEqual([80, 120])
     // Choosing the version again brings the edit back, not the one the merge had seen.
     useStore.setState({ S: clone(after) })
     expect(useStore.getState().resolveReplacementConflict('A', 'C')).toBe(true)
     const again = useStore.getState().S
     expect(again.workouts.find(w => w.id === 'C').entries[0].sets[0].w).toBe(120)
+  })
+
+  it('keeps the edits the record already held when the version is edited again here', () => {
+    // The record holds two edits of the version C (the merge kept the one before the last one)
+    // and the history holds a third. The record takes the third and keeps the two.
+    useStore.setState({
+      S: {
+        ...clone(DEF),
+        _ts: T + 4000,
+        workouts: [session('C', { entries: bench(130, 5), _ts: T + 4000 })],
+        replaceLineage: { C: { replaces: 'A', at: T + 2000 } },
+        replaceConflicts: {
+          A: {
+            target: 'A', at: T + 3000, winner: 'C', kept: null, resolvedAt: null,
+            versions: [
+              { key: 'B', at: T + 1000, workout: session('B', { entries: bench(100, 5) }) },
+              { key: 'C', at: T + 2000, workout: session('C', { entries: bench(80, 3) }) },
+              { key: 'C', at: T + 3000, workout: session('C', { entries: bench(90, 4) }) },
+            ],
+          },
+        },
+      },
+    })
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+    const after = useStore.getState().S
+    const cs = after.replaceConflicts.A.versions.filter(v => v.key === 'C')
+    expect(cs.map(v => v.workout.entries[0].sets[0].w).sort((a, b) => a - b)).toEqual([80, 90, 130])
   })
 
   it('is never older than the resolution this device has already seen', () => {
