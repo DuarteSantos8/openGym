@@ -18,6 +18,20 @@ The acceptance environment is the Soren-Staging workspace and organization. The 
 5. From the Worker directory, deploy to ironvane-preview using the explicit production environment. The exact command and expected production routes are in the [Worker deployment instructions](../../cloudflare/ironvane-preview/README.md#deploy-production). Preserve the existing Cloudflare custom domain and DNS.
 6. Verify the public frontend, both routed health checks, OAuth sign-in and a synthetic workout sync. Repeat the MCP smoke against the production origin with an approved test identity. Monitor errors and compare the active revision IDs to the release record.
 
+## Production trigger inventory
+
+Verify these controls from the provider dashboards immediately before authorizing a merge or deploy.
+
+| Surface | Trigger and observed state |
+|---|---|
+| Render API and MCP | Both services track main. Their live Git auto-deploy triggers were off. A service deployment can still be initiated from the Render dashboard, API or deploy hook. Record the selected commit and both service deployment IDs. Keep deploy-hook URLs private. |
+| Render Blueprint | The ironvane Blueprint tracks main and render.yaml. Live auto-sync was off and the Blueprint was paused. A manual sync can still apply the declared service settings. Ensure both definitions have autoDeployTrigger set to off before any sync. Keep Blueprint sync and service deployment separate release actions. |
+| Supabase production | The GitHub integration tracks main at repository root with Deploy production enabled and automatic preview branching off. A merge to main can start production synchronization. Keep merges blocked until the owner separately approves handling the live trigger. Other production write paths include dashboard SQL and Edge Function operations, migration or function deployment via CLI, and Management API calls. |
+| Supabase staging | The separate staging project receives its own schema, functions and auth configuration. Confirm the project reference before a CLI or dashboard mutation. |
+| Cloudflare production | The ironvane-preview Worker had no Git build triggers. Production changes can still start from the named Wrangler production environment, the dashboard or Worker API version deployments, or a separately authorized custom domain or DNS edit. Approve the target Worker, version and account before changing traffic. |
+| GitHub | Tests, Windows acceptance, dependency audit and release checks validate changes. The Pages, Docker publication and GitLab mirror jobs are guarded to the upstream repository identity. The enabled external Supabase integration still receives changes to main. Do not publish a release, merge to main, enable auto-merge or use provider deploy hooks as part of staging review. |
+| Railway staging | Git branch activity can create deployments in the isolated Railway project. Ensure the branch and project identity match the acceptance candidate. Use the deployment's source commit as evidence and confirm Free-plan headroom. |
+
 ## Rollback and recovery
 
 Redeploy the previously recorded Cloudflare Worker version at 100% of traffic. Check the served entry chunk and both health routes from the public hostname. If an origin release also needs rollback, select its recorded known-good deployment in Render or Railway. A code rollback uses the current data volume. Verify an existing synthetic account can sign in and read its saved workout after the switch. If data itself must be restored, follow the procedure below for the affected store. A user workout export restores that user's application data and cannot restore credentials, server metadata or a provider volume.
@@ -26,6 +40,14 @@ Redeploy the previously recorded Cloudflare Worker version at 100% of traffic. C
 ### Data recovery
 
 1. Identify the affected store, the backup timestamp and the last known successful write. Keep the active data intact while testing. Restore to a disposable target scoped to the correct environment. Use synthetic fixtures for staging, and an approved production recovery target for a production snapshot.
-2. For the API volume, verify the encrypted archive checksum, authenticate and decrypt it with the separately held recovery key, and extract it into an empty directory. Compare all files against the saved manifest. The [archive and manifest procedure](../deployment/DATA_MIGRATION.md#procedure) shows the file verification steps. Use the current provider's volume tools for the actual restore. Keep the Render source and Railway destination from that historical migration out of a routine restore.
+2. For an off-host API volume backup, use the encrypted envelope procedure below. A provider-native snapshot can be restored through that provider to a disposable target. For a historical plain archive, check its recorded digest and compare extracted files against its manifest using the [archive verification steps](../deployment/DATA_MIGRATION.md#procedure). The historical Render-to-Railway transfer is a migration. Use the current provider's volume tools for a routine restore.
 3. Boot the pinned API with the extracted directory as its data directory on an isolated listener. Verify writable health, account sign-in and representative workouts before attaching the recovered volume. For Supabase data, use an approved snapshot and [Supabase database restore procedure](https://supabase.com/docs/guides/platform/backups), verify schema and identity isolation on the disposable target, and confirm application compatibility before restoring in place.
 4. After approval to restore the affected environment, record the recovery point and checksums and preserve the displaced volume or snapshot. Recheck API health, hosted sign-in, a representative workout sync and scoped MCP access after the switch.
+
+
+#### Encrypted staging volume snapshots
+
+1. Create a tar of the staging API data and compare before-and-after SHA-256 file manifests. Repeat the snapshot if writes changed the manifest. Include the stable manifest in the encrypted payload.
+2. Encrypt the payload on the source host with a fresh 256-bit AES-GCM key and 12-byte nonce. Wrap the data key to the operator's RSA-3072 public key using OAEP-SHA256. The IRONVANE2 envelope has a 9-byte authenticated header, 384-byte wrapped key, 12-byte nonce, 16-byte authentication tag and ciphertext. Encrypt the JSON payload containing the Base64 tar and the text manifest. Keep the recovery private key in protected storage separately from the archive.
+3. Write the encrypted envelope as a Base64 value to the unbound, staging-only ironvane-staging-backups Cloudflare KV namespace with 30-day expiration. Record the object key and SHA-256 of the decoded envelope. Fetch it back, decode Base64 and verify SHA-256 before attempting recovery.
+4. With the approved recovery private key, unwrap the data key and authenticate the envelope before writing the decrypted archive. Extract into an empty disposable directory, verify each file digest, then boot the pinned API on an isolated listener and verify its recovered state. The rehearsed key is Windows DPAPI-protected and requires the operator's original Windows identity and machine. Require separately recoverable key custody before adopting this procedure for production.
