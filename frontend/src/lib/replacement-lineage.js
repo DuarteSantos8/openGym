@@ -140,10 +140,23 @@ const phaseOf = set => {
 
 const typeOf = set => (set?.type === 'dropset' || set?.type === 'restpause' ? set.type : 'straight')
 
+// Preserve optional logged settings without changing the digest of legacy flat/plain sets.
+function addMachineSettings(out, set) {
+  for (const field of ['incline', 'level']) {
+    const value = Number(set[field])
+    if (Number.isFinite(value) && value > 0) out[field] = value
+  }
+  // A band selection is a combination, not a sequence of clicks.
+  const bands = [...new Set(list(set.bands).filter(id =>
+    typeof id === 'string' && /^[\w.-]{1,40}$/.test(id) && !(id in Object.prototype)))].slice(0, 4).sort()
+  if (bands.length) out.bands = bands
+}
+
 function canonicalSide(side) {
   if (!isMap(side)) return null
   const out = {}
   for (const f of SET_NUMBERS) out[f] = Number(side[f]) || 0
+  addMachineSettings(out, side)
   out.done = side.done === true
   out.rir = side.rir == null ? null : Number(side.rir)
   out.rpe = side.rpe == null ? null : Number(side.rpe)
@@ -169,6 +182,7 @@ function canonicalSet(set) {
   if (!isMap(set)) return null
   const out = { media: setMediaHashes(set) }
   for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0
+  addMachineSettings(out, set)
   out.done = set.done === true
   out.rir = set.rir == null ? null : Number(set.rir)
   out.rpe = set.rpe == null ? null : Number(set.rpe)
