@@ -10,6 +10,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Review two versions of the same workout side by side and keep the one you trained. Your choice follows the workout across open tabs.
 - Oversized routine links download a plan file that respects your choice to include or hide weights.
 - Routine imports flag unusable variants in the preview before you add the plan.
+- Text workout import waits for the preview to catch up to your latest edit before it can save.
 - Closing a Trainer member row cancels any long press that is still pending.
 
 
