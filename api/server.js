@@ -17,7 +17,7 @@ import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
-import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
+import { dayReminderPush, notificationLanguage, nudgePush, pushLocaleOf, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
 import {
@@ -350,7 +350,7 @@ async function sendPush(userId, payload, deviceId) {
   let subs = db.subs.filter(s => s.userId === userId);
   if (deviceId) subs = subs.filter(s => !s.deviceId || s.deviceId === deviceId);
   if (!subs.length) return;
-  const body = JSON.stringify(payload);
+  const body = typeof payload === 'function' ? null : JSON.stringify(payload);
   let dirty = false;
   let next = 0;
   const worker = async () => {
@@ -370,7 +370,7 @@ async function sendPush(userId, payload, deviceId) {
       // rather than risking it being dropped for the sake of shaving off latency that TTL doesn't
       // actually control anyway.
       try {
-        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body,
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body ?? JSON.stringify(payload(sub)),
           { urgency: 'high', timeout: PUSH_TIMEOUT_MS, agent: PUSH_AGENT });
       } catch (e) {
         console.error('push send failed', userId, e.statusCode, e.body || e.message);
@@ -394,6 +394,11 @@ async function sendPush(userId, payload, deviceId) {
   if (dirty) { try { saveDb(); } catch (e) { console.error('push: could not save db.json', e.message); } }
 }
 
+function sendLocalizedPush(userId, render, deviceId) {
+  const state = readStateCached(userId);
+  return sendPush(userId, sub => render(notificationLanguage(state, sub)), deviceId);
+}
+
 // Rest-timer alerts: client schedules on start/extend, cancels on skip or on-screen completion —
 // this only fires when the tab was backgrounded/suspended and never got to cancel it itself.
 // One timer per device, not per account: a phone resting in the gym and a desktop tab at home
@@ -406,7 +411,7 @@ const restKey = (userId, deviceId) => `${userId}:${deviceId || ''}`;
 // devices they train with. Each request with a new id used to leave another hour-long timer (and
 // its push to every id-less subscription) behind, without limit; past this many, the oldest goes.
 const MAX_REST_TIMERS_PER_USER = 5;
-function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
+function scheduleRestTimer(userId, deviceId, sec, next = null) {
   const k = restKey(userId, deviceId);
   const t = restTimers.get(k);
   if (t) clearTimeout(t);
@@ -417,7 +422,7 @@ function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
   }
   restTimers.set(k, setTimeout(() => {
     restTimers.delete(k);
-    sendPush(userId, restTimerPush(lang, next), deviceId);
+    sendLocalizedPush(userId, lang => restTimerPush(lang, next), deviceId);
   }, sec * 1000));
 }
 function cancelRestTimer(userId, deviceId) {
@@ -691,7 +696,7 @@ setInterval(() => {
       console.log('reminder firing', user.id, rid);
       user.lastReminder = now.date;
       saveDb();
-      sendPush(user.id, dayReminderPush(S.lang, routine));
+      sendLocalizedPush(user.id, lang => dayReminderPush(lang, routine));
     } catch (e) {
       console.error('reminder tick', user.id, e);
     }
@@ -3296,6 +3301,7 @@ const routes = {
     // No usable id in the request (none, or not a short token) leaves the id the row already
     // has: the request is a re-send, not a request to forget which device the row is.
     const storedDevice = deviceId || prev?.deviceId;
+    const locale = pushLocaleOf(body.locale) || (prev?.userId === user.id ? pushLocaleOf(prev.locale) : undefined);
     db.subs = db.subs.filter(s => s.endpoint !== sub.endpoint);
     // A browser holds one subscription per device, so this cap is far above real use. Without
     // it a single account could pile up endpoints without limit — every one of them a target
@@ -3305,7 +3311,7 @@ const routes = {
       const drop = new Set(mine.slice(0, mine.length - MAX_SUBS_PER_USER + 1).map(s => s.endpoint));
       db.subs = db.subs.filter(s => !drop.has(s.endpoint));
     }
-    db.subs.push({ userId: user.id, endpoint: sub.endpoint, keys, ...(storedDevice ? { deviceId: storedDevice } : {}), created: prev?.created || new Date().toISOString() });
+    db.subs.push({ userId: user.id, endpoint: sub.endpoint, keys, ...(storedDevice ? { deviceId: storedDevice } : {}), ...(locale ? { locale } : {}), created: prev?.created || new Date().toISOString() });
     saveDb();
     json(res, 200, { ok: true });
   },
@@ -3322,7 +3328,7 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     const endpoint = new URL(req.url, 'http://x').searchParams.get('endpoint') || '';
     const row = db.subs.find(s => s.userId === user.id && s.endpoint === endpoint);
-    json(res, 200, row ? { subscribed: true, deviceId: row.deviceId || null } : { subscribed: false });
+    json(res, 200, row ? { subscribed: true, deviceId: row.deviceId || null, locale: pushLocaleOf(row.locale) || null } : { subscribed: false });
   },
 
   'POST /api/push/unsubscribe': async (req, res) => {
@@ -3338,7 +3344,7 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     if (pushThrottled(res, PUSH_TESTS, user)) return;
-    await sendPush(user.id, testPush(readStateCached(user.id)?.lang));
+    await sendLocalizedPush(user.id, testPush);
     json(res, 200, { ok: true });
   },
 
@@ -3354,7 +3360,7 @@ const routes = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
     if (!(n >= 1)) return json(res, 400, { error: 'seconds required' });
     const sec = Math.min(3600, Math.round(n));
-    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, readStateCached(user.id)?.lang, typeof body.next === 'string' ? body.next : null);
+    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, typeof body.next === 'string' ? body.next : null);
     json(res, 200, { ok: true });
   },
 
