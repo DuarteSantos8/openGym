@@ -598,6 +598,19 @@ describe('replacement lineage preserves recorded misses', () => {
     expect(C.canonicalWorkout(second)).toEqual(S.canonicalWorkout(second))
   })
 
+  it('does not record a miss on a side when makeWarmupAt moves its parent into warm-up', async () => {
+    const C = await import('./replacement-lineage.js')
+    const { makeWarmupAt } = await import('./history.js')
+    const warmup = makeWarmupAt([split({ ...load, r: 0 })], 0)[0]
+    const first = workout('B', { ...warmup, sides: { ...warmup.sides, L: load } })
+    const second = workout('C', warmup)
+    expect(second.entries[0].sets[0]).toMatchObject({ phase: 'warmup', sides: { L: { r: 0, done: true } } })
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(first, second)).toBe(false)
+      expect(engine.lineagePlan([first, second], claims, {}).conflicts).toBeNull()
+    }
+  })
+
   it.each([
     ['unticked row', { ...load, done: false }],
     ['warm-up', { ...load, warmup: true }],

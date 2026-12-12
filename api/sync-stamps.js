@@ -348,13 +348,13 @@ const isMissedAttempt = (set, target) => set.done === true && !isWarmupForEffort
   && set.r != null && set.r !== '' && Number(set.r) === 0
   && (explicitSetMode(set) || inferredSetMode(target) || inferredSetMode(set) || 'reps') === 'reps';
 
-function canonicalSide(side, target) {
+function canonicalSide(side, target, warmup) {
   if (!isMap(side)) return null;
   const out = {};
   for (const f of SET_NUMBERS) out[f] = Number(side[f]) || 0;
   addMachineSettings(out, side);
   out.done = side.done === true;
-  if (isMissedAttempt(side, target)) out.missed = true;
+  if (!warmup && isMissedAttempt(side, target)) out.missed = true;
   out.rir = side.rir == null ? null : Number(side.rir);
   out.rpe = side.rpe == null ? null : Number(side.rpe);
   out.note = side.note ? String(side.note) : null;
@@ -401,7 +401,10 @@ function canonicalSet(set, entry) {
   const tempo = normalizeTempo(set.tempo) || normalizeTempo(entry.target?.tempo);
   if (tempo) out.tempo = tempo;
   out.type = typeOf(set);
-  if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L, target), R: canonicalSide(set.sides.R, target) };
+  if (isMap(set.sides)) {
+    const warmup = isWarmupForEffort(set);
+    out.sides = { L: canonicalSide(set.sides.L, target, warmup), R: canonicalSide(set.sides.R, target, warmup) };
+  }
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);
   if (Array.isArray(set.clusters)) out.clusters = set.clusters.map(c => [Number(c?.r) || 0, Number(c?.restSec) || 0]);
   return out;
