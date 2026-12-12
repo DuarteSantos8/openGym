@@ -44,6 +44,13 @@ const serviceText = (text, name) => text.split(/(?=^  - type: )/m)
 const service = (text, name) => readBlueprint(serviceText(text, name));
 const apiService = (text = read(file)) => service(text, 'ironvane-api');
 
+test('the production Blueprint keeps Git-triggered deployments off for both services', () => {
+  const text = read(file);
+  for (const name of ['ironvane-api', 'ironvane-mcp']) {
+    assert.equal(service(text, name).scalars.autoDeployTrigger, 'off', name);
+  }
+});
+
 test('the hosted MCP service uses a private upstream and does not mount a disk', () => {
   const { scalars, env } = service(read(file), 'ironvane-mcp');
   assert.equal(scalars.name, 'ironvane-mcp');
