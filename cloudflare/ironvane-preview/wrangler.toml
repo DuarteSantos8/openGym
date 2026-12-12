@@ -120,9 +120,9 @@ name = "ironvane-staging"
 workers_dev = true
 
 [env.preview.vars]
-PREVIEW_API_ORIGIN = "https://REPLACE-WITH-STAGING-API-ORIGIN.invalid"
-PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-STAGING-MCP-ORIGIN.invalid"
-PUBLIC_ORIGIN = "https://REPLACE-WITH-STAGING-HOST.invalid"
+PREVIEW_API_ORIGIN = "https://ironvane-api-production-c1ec7ab3.up.railway.app"
+PREVIEW_MCP_ORIGIN = "https://ironvane-mcp-production-ca6d73e3.up.railway.app"
+PUBLIC_ORIGIN = "https://ironvane-staging.sorensadr.workers.dev"
 
 # Secrets (set with `wrangler secret put --env <env> <NAME>`; never
 # commit a value here):
