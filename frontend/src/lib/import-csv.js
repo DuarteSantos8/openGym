@@ -700,8 +700,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   const created = new Map()
   const unmatched = new Set()
   const rowNotes = new Map()         // session key -> Strong's Note rows, as [exact title, name key, text]
-  const rejectedLiftSets = new Set()
-  let leftParent = null
+  let nativeParent = null
   let sets = 0, skipped = preSkipped, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let invalidLiftRows = 0
   let sawLb = false, sawKg = false
@@ -757,10 +756,12 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const type = cell(r, 'setType')
     const isDrop = own && /^drop$/i.test(type)
     const parentKey = own ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo]) : null
-    // The export writes L before R, with each side's drops immediately after it. Advance on
-    // parent rows even if they get rejected, so a later set cannot supply the rejected half.
-    const pairedLeft = side === 'R' && leftParent?.key === parentKey ? leftParent.row : null
-    if (own && !isDrop) leftParent = side === 'L' ? { key: parentKey, row: null } : null
+    // The export writes L before R, with each parent's drops immediately after it. Advance on
+    // every parent row, even if it is rejected, so drops and halves cannot move to another set.
+    const previousParent = nativeParent?.key === parentKey ? nativeParent : null
+    const pairedLeft = side === 'R' && previousParent?.side === 'L' ? previousParent.row : null
+    const dropParent = isDrop && previousParent?.side === side ? previousParent : null
+    if (own && !isDrop) nativeParent = { key: parentKey, side }
 
     // Record the declared units even on rejected rows, so unitless rows can inherit them.
     const weightKg = cell(r, 'weightKg'), weightLb = cell(r, 'weightLb')
@@ -777,11 +778,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const repsAreSeconds = cell(r, 'loggingMode').toLowerCase() === 'time' && !explicitSecs
     const maxW = rowUnit === 'lb' || (!rowUnit && unit === 'lb') ? MAX_KG / LB_TO_KG : MAX_KG
     const invalidLift = !Number.isFinite(w) || w < 0 || w > maxW || !Number.isFinite(rawReps) || rawReps < 0 || (!repsAreSeconds && rawReps > MAX_REPS)
-    // The exported set number and side identify which set a drop extends. Skipping a parent
-    // must not move its drops to the last surviving set or to the other side.
-    const liftSetKey = own ? `${parentKey}:${side}` : null
-    if (invalidLift || (isDrop && rejectedLiftSets.has(liftSetKey))) {
-      if (own && !isDrop) rejectedLiftSets.add(liftSetKey)
+    if (invalidLift || dropParent?.invalidLift) {
+      if (own && !isDrop) nativeParent.invalidLift = true
       skipped++
       invalidLiftRows++
       continue
@@ -805,6 +803,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (secs < 0 || mins < 0 || km < 0 || mins > 24 * 60 || km > MAX_KM) { skipped++; continue }
     // Sessions outside the days you chose stay in the file.
     if (!inRange(when.d, from, to)) { excluded++; continue }
+    if (isDrop && !dropParent?.lift) { skipped++; continue }
     const warmup = /warm/i.test(type) || order === 'w' || /^(yes|true|1)$/i.test(cell(r, 'warmup'))
     const key = fileId ? 'id:' + fileId : keyOf(name)
     // The match is cached per exact title, not per word bag: the bag drops "weighted", so
@@ -937,31 +936,33 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!day.ex.has(id)) day.ex.set(id, [])
     const list = day.ex.get(id)
     const prev = list[list.length - 1]
-    // Repeated entries for the same exercise restart at set 1 in an openGym export.
-    if (own && !isDrop) rejectedLiftSets.delete(liftSetKey)
-    // A drop is a row of its own in our file, under the set it belongs to (and its side).
-    if (isDrop && prev && !isCardio && !timed) {
-      const into = (side === 'L' || side === 'R') && prev.sides ? prev.sides[side] : prev
+    if (isDrop) {
+      if (isCardio || timed) { skipped++; continue }
+      const into = dropParent.lift
       into.type = 'dropset'
       into.drops = [...(into.drops || []), { w, r: reps || 0 }]
       continue
     }
     if (own && (side === 'L' || side === 'R') && !isCardio && !timed) {
       const half = { w, r: reps || 0, done: true, ...(set.rir != null ? { rir: set.rir } : {}), ...(set.rpe != null ? { rpe: set.rpe } : {}) }
+      nativeParent.lift = half
       if (side === 'R' && prev && prev === pairedLeft) {
         prev.sides.R = half
         continue
       }
       const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } } }
       row.sides[side] = half
-      if (side === 'L') leftParent.row = row
+      if (side === 'L') nativeParent.row = row
       if (set.tempo) row.tempo = set.tempo
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true
       if (set.tag) row.tag = set.tag
       if (set.note) row.note = set.note
       list.push(row)
-    } else list.push(set)
+    } else {
+      list.push(set)
+      if (own && !isCardio && !timed) nativeParent.lift = set
+    }
     // A note written against a set belongs to the exercise that day; the app keeps one per entry.
     if (setNoteRaw) notesSeen++
     if (setNote) {

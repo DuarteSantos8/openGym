@@ -111,6 +111,24 @@ describe('numbers that are not numbers', () => {
   }
   const nativeWorkout = (...sets) => parseImport([WORKOUT_COLUMNS.join(','), ...sets].join('\n'), kg)
 
+  it.each(['', 'L', 'R'])('skips a leading orphan drop (side %j) and keeps the remaining sets', side => {
+    const p = nativeWorkout(nativeSet(1, 'drop', 20, side), nativeSet(2, 'normal', 50), nativeSet(2, 'drop', 25))
+    expect(p).toMatchObject({ skipped: 1, invalidLiftRows: 0 })
+    const { sets } = p.workouts[0].entries[0]
+    expect(sets).toHaveLength(1)
+    expect(sets[0]).toMatchObject({ w: 50, drops: [{ w: 25, r: 5 }] })
+  })
+
+  it('does not attach orphan drops to a different set or side', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 50, 'L'), nativeSet(2, 'drop', 20, 'L'),
+      nativeSet(1, 'drop', 22, 'R'), nativeSet(1, 'drop', 25, 'L'),
+      nativeSet(1, 'normal', 55, 'R'), nativeSet(1, 'drop', 30, 'R'))
+    expect(p).toMatchObject({ skipped: 2, invalidLiftRows: 0 })
+    expect(p.workouts[0].entries[0].sets).toMatchObject([{ done: true, sides: {
+      L: { w: 50, drops: [{ w: 25, r: 5 }] }, R: { w: 55, drops: [{ w: 30, r: 5 }] },
+    } }])
+  })
+
   it('omits a rejected set and its drops, preserving the previous set and its own drop', () => {
     const p = nativeWorkout(nativeSet(1, 'normal', 100), nativeSet(1, 'drop', 70),
       nativeSet(2, 'normal', '80abc'), nativeSet(2, 'drop', 60), nativeSet(2, 'drop', 40),
