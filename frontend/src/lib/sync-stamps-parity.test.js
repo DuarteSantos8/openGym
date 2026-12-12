@@ -297,6 +297,13 @@ describe('the replacement-lineage rules match on both sides', () => {
     expect(withoutVol(server)).toEqual(withoutVol(client))
     // The stored copy is left as it was.
     expect(kg.A.versions[0].workout.entries[0].sets[0].w).toBe(80)
+    // An exercise pinned to its own unit (frontend/src/lib/ex-unit.js) converts exactly, not on
+    // the plate grid, and the two copies of the rules have to read the pin the same way.
+    const pinned = { '0025': { unit: 'lb', _ts: 1 } }
+    const clientPinned = U.convertStateUnit({ unit: 'kg', exUnit: pinned, replaceConflicts: kg }, 'lb').replaceConflicts
+    const serverPinned = S.convertConflictUnits(kg, 'kg', 'lb', pinned)
+    expect(withoutVol(serverPinned)).toEqual(withoutVol(clientPinned))
+    expect(serverPinned.A.versions[0].workout.entries[0].sets[0].w).toBe(176.37)
   })
 
   it('merges the lineage and the conflict records the same way', async () => {
