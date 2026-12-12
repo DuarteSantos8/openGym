@@ -489,6 +489,12 @@ const CATEGORY_BP = Object.assign(Object.create(null), {
 /* ----------------------------------------------------------- conversion --- */
 
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
+// For load and reps, an empty cell is allowed, but a number must use the whole cell.
+// Keep comma decimals and scientific notation from spreadsheet exports.
+const liftNumber = value => {
+  if (!value) return 0
+  return /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(value) ? Number(value.replace(',', '.')) : NaN
+}
 // An effort rating out of someone else's export. A blank cell means "not rated" and has to
 // stay absent rather than becoming 0 — and 0 itself means opposite things on the two scales:
 // RIR 0 is a set taken to failure and worth keeping, while RPE has no 0 (the scale is 1–10),
@@ -694,7 +700,9 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   const created = new Map()
   const unmatched = new Set()
   const rowNotes = new Map()         // session key -> Strong's Note rows, as [exact title, name key, text]
+  let nativeParent = null
   let sets = 0, skipped = preSkipped, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
+  let invalidLiftRows = 0
   let sawLb = false, sawKg = false
   // What the summary lets you choose (lib/import-choices.js): every name the file uses with what it
   // became and what the automatic match would make it, and what was left out on purpose.
@@ -723,7 +731,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       const st = parseWhen(cell(r, 'startTime'))
       if (st && st.t != null) when = { d: when.d, t: st.t }
     }
-    const order = cell(r, 'setNo').toLowerCase()
+    const setNo = cell(r, 'setNo')
+    const order = setNo.toLowerCase()
     if (order === 'rest timer') continue
     // Strong's note on an exercise for that workout is a row of its own; it joins the entry once
     // the sets have placed it.
@@ -738,24 +747,46 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       continue
     }
 
-    // explicit kg/lb columns beat a generic column plus a unit column
-    let w = 0, rowUnit = ''
+    // Our own file names the exercise by id. Keep a safe one so the exercise can be recognised
+    // on another device. A key of Object.prototype would find a function in every index.
+    const rawId = own ? cell(r, 'exerciseId') : ''
+    const fileId = /^[A-Za-z0-9][\w.-]{0,63}$/.test(rawId) && !(rawId in Object.prototype) ? rawId : ''
+    const side = own ? cell(r, 'side').toUpperCase() : ''
+    const sessionKey = sessionKeyOf(when, r)
+    const type = cell(r, 'setType')
+    const isDrop = own && /^drop$/i.test(type)
+    const parentKey = own ? JSON.stringify([sessionKey, fileId, fileId ? '' : name.toLowerCase(), setNo]) : null
+    // The export writes L before R, with each parent's drops immediately after it. Advance on
+    // every parent row, even if it is rejected, so drops and halves cannot move to another set.
+    const previousParent = nativeParent?.key === parentKey ? nativeParent : null
+    const pairedLeft = side === 'R' && previousParent?.side === 'L' ? previousParent.row : null
+    const dropParent = isDrop && previousParent?.side === side ? previousParent : null
+    if (own && !isDrop) nativeParent = { key: parentKey, side }
+
+    // Record the declared units even on rejected rows, so unitless rows can inherit them.
+    const weightKg = cell(r, 'weightKg'), weightLb = cell(r, 'weightLb')
+    const u = cell(r, 'weightUnit').toLowerCase()
     // Anneal writes both; its Weight_LBS is the stored value and Weight_KG a two-decimal copy.
-    if (source === 'Anneal' && map.weightLb !== undefined && cell(r, 'weightLb')) { w = num(cell(r, 'weightLb')); rowUnit = 'lb' }
-    else if (map.weightKg !== undefined && cell(r, 'weightKg')) { w = num(cell(r, 'weightKg')); rowUnit = 'kg' }
-    else if (map.weightLb !== undefined && cell(r, 'weightLb')) { w = num(cell(r, 'weightLb')); rowUnit = 'lb' }
-    else {
-      w = num(cell(r, 'weight'))
-      const u = cell(r, 'weightUnit').toLowerCase()
-      rowUnit = u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
-    }
+    const usePounds = weightLb && (source === 'Anneal' || !weightKg)
+    const rowUnit = usePounds ? 'lb' : weightKg ? 'kg' : u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
     if (rowUnit === 'lb') sawLb = true
     if (rowUnit === 'kg') sawKg = true
-
-    let reps = Math.round(num(cell(r, 'reps')))
-    let secs = num(cell(r, 'seconds'))
+    const w = liftNumber(usePounds ? weightLb : weightKg || cell(r, 'weight'))
+    const rawReps = liftNumber(cell(r, 'reps'))
+    const explicitSecs = num(cell(r, 'seconds'))
     // Anneal's Reps column holds seconds when Logging_Mode says the set was timed.
-    if (cell(r, 'loggingMode').toLowerCase() === 'time' && !secs) { secs = reps; reps = 0 }
+    const repsAreSeconds = cell(r, 'loggingMode').toLowerCase() === 'time' && !explicitSecs
+    const maxW = rowUnit === 'lb' || (!rowUnit && unit === 'lb') ? MAX_KG / LB_TO_KG : MAX_KG
+    const invalidLift = !Number.isFinite(w) || w < 0 || w > maxW || !Number.isFinite(rawReps) || rawReps < 0 || (!repsAreSeconds && rawReps > MAX_REPS)
+    if (invalidLift || dropParent?.invalidLift) {
+      if (own && !isDrop) nativeParent.invalidLift = true
+      skipped++
+      invalidLiftRows++
+      continue
+    }
+
+    const reps = repsAreSeconds ? 0 : Math.round(rawReps)
+    const secs = repsAreSeconds ? Math.round(rawReps) : explicitSecs
     // FitNotes keeps a hold (a plank, a dead hang) only in its Time column, "0:01:30": the set's
     // own time, as exact seconds. Its treadmill rows have a distance and stay cardio below.
     const fnSecs = /^FitNotes/.test(source) && map.seconds === undefined ? clockSeconds(cell(r, 'time')) : 0
@@ -769,19 +800,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         ? toKm(cell(r, 'distanceM'), 'm')
         : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
     if (!w && !reps && !mins && !km) { skipped++; continue }
-    // Nobody lifts a negative weight or 2 t, nor does 1,000 reps in a set; a cell like that is
-    // broken, and kept it would show as an infinite PR or a NaN chart. Skip the row, say so.
-    const maxW = rowUnit === 'lb' || (!rowUnit && unit === 'lb') ? MAX_KG / LB_TO_KG : MAX_KG
-    if (w < 0 || reps < 0 || secs < 0 || mins < 0 || km < 0 || w > maxW || reps > MAX_REPS || mins > 24 * 60 || km > MAX_KM) { skipped++; continue }
+    if (secs < 0 || mins < 0 || km < 0 || mins > 24 * 60 || km > MAX_KM) { skipped++; continue }
     // Sessions outside the days you chose stay in the file.
     if (!inRange(when.d, from, to)) { excluded++; continue }
-    const warmup = /warm/i.test(cell(r, 'setType')) || order === 'w' || /^(yes|true|1)$/i.test(cell(r, 'warmup'))
-
-    // Our own file names the exercise by id: a catalogue id is taken as it is, and a custom one
-    // keeps its id too, so the same exercise on another device is the same exercise. Never a key
-    // of Object.prototype ("constructor" would find a function in every index).
-    const rawId = own ? cell(r, 'exerciseId') : ''
-    const fileId = /^[A-Za-z0-9][\w.-]{0,63}$/.test(rawId) && !(rawId in Object.prototype) ? rawId : ''
+    if (isDrop && !dropParent?.lift) { skipped++; continue }
+    const warmup = /warm/i.test(type) || order === 'w' || /^(yes|true|1)$/i.test(cell(r, 'warmup'))
     const key = fileId ? 'id:' + fileId : keyOf(name)
     // The match is cached per exact title, not per word bag: the bag drops "weighted", so
     // "Triceps Dip" and "Triceps Dip (Weighted)" would share one match, the first title's.
@@ -873,7 +896,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     }
     // A "failure" set type (Hevy's CSV writes one) is the app's set taken to failure; not on
     // cardio, which has no effort to read it as.
-    if (!warmup && !isCardio && (/^(f|fail|failure)$/i.test(String(cell(r, 'setType') || '').trim()) || order === 'f')) set.failure = true
+    if (!warmup && !isCardio && (/^(f|fail|failure)$/i.test(type) || order === 'f')) set.failure = true
     // Timed holds have no effort field. Weighted reps can carry RIR or RPE; cardio can carry
     // RPE (not RIR) so the fatigue estimate can use the exported session effort. A set is kept
     // on one scale, so a file carrying both columns is read as RIR for reps work.
@@ -892,7 +915,6 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     // told apart by it (and by the name) and stay two workouts (#505). FitNotes has no times, and
     // a generic file may stamp each set with its own, so everything else stays one per day. Ours
     // writes the start on every row the way those two do.
-    const sessionKey = sessionKeyOf(when, r)
     let day = byDate.get(sessionKey)
     if (!day) {
       day = { d: when.d, ex: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', notes: new Map(), sg: new Map(), groups: new Map() }
@@ -914,32 +936,33 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!day.ex.has(id)) day.ex.set(id, [])
     const list = day.ex.get(id)
     const prev = list[list.length - 1]
-    const side = own ? cell(r, 'side').toUpperCase() : ''
-    const setNo = cell(r, 'setNo')
-    // A drop is a row of its own in our file, under the set it belongs to (and its side).
-    if (own && /^drop$/i.test(cell(r, 'setType')) && prev && !isCardio && !timed) {
-      const into = (side === 'L' || side === 'R') && prev.sides ? prev.sides[side] : prev
+    if (isDrop) {
+      if (isCardio || timed) { skipped++; continue }
+      const into = dropParent.lift
       into.type = 'dropset'
       into.drops = [...(into.drops || []), { w, r: reps || 0 }]
       continue
     }
     if (own && (side === 'L' || side === 'R') && !isCardio && !timed) {
       const half = { w, r: reps || 0, done: true, ...(set.rir != null ? { rir: set.rir } : {}), ...(set.rpe != null ? { rpe: set.rpe } : {}) }
-      // The other side of the set the previous row started: same set number, side not yet filled.
-      if (prev && prev._sides && prev._no === setNo && !prev._sides.includes(side)) {
-        prev.sides[side] = half
-        prev._sides.push(side)
+      nativeParent.lift = half
+      if (side === 'R' && prev && prev === pairedLeft) {
+        prev.sides.R = half
         continue
       }
-      const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
+      const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } } }
       row.sides[side] = half
+      if (side === 'L') nativeParent.row = row
       if (set.tempo) row.tempo = set.tempo
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true
       if (set.tag) row.tag = set.tag
       if (set.note) row.note = set.note
       list.push(row)
-    } else list.push(set)
+    } else {
+      list.push(set)
+      if (own && !isCardio && !timed) nativeParent.lift = set
+    }
     // A note written against a set belongs to the exercise that day; the app keeps one per entry.
     if (setNoteRaw) notesSeen++
     if (setNote) {
@@ -995,7 +1018,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const d = day.d
     const entries = [...day.ex.entries()].map(([id, ss]) => {
       // Drops and sides are in the row's unit too. Per-side rows get their summary from the sides.
-      const conv2 = ss.map(({ u, _no, _sides, ...s }) => {
+      const conv2 = ss.map(({ u, ...s }) => {
         if (s.w === undefined && !s.sides) return s
         const c = x => convRow({ w: x, u })
         const drops = d => (Array.isArray(d) ? { drops: d.map(x => ({ ...x, w: c(x.w) })) } : {})
@@ -1043,7 +1066,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     matchedIds,
     matchedSets: matched,
     created: created.size, unmatchedNames: [...unmatched].sort(),
-    sets, skipped, warmups, fileUnit, mixedUnits, converted, rpeSets, rirSets,
+    sets, skipped, invalidLiftRows, warmups, fileUnit, mixedUnits, converted, rpeSets, rirSets,
     from: dates[0] || null, to: dates[dates.length - 1] || null,
     // For the summary's choices: every name with its match, what was left out, what could be.
     names: own ? [] : names, excluded, notesSeen, effortSeen,

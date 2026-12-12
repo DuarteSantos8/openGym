@@ -611,6 +611,8 @@ function ImportSummary({ parsed: initial, text, close }) {
     } catch { return initial }
   }, [text, choices, initial])
   const isBW = parsed.kind === 'bodyweight'
+  const invalidLiftRows = parsed.invalidLiftRows || 0
+  const otherSkipped = (parsed.skipped || 0) - invalidLiftRows
   // Our own body CSV brings measurement check-ins along (#718); a day that has one keeps its
   // values, and only one the file cannot add anything to counts as already here (#1206).
   const checkIns = isBW ? parsed.measurements || [] : []
@@ -687,8 +689,11 @@ function ImportSummary({ parsed: initial, text, close }) {
     </div>}
     {/* Rows the parser could not use (no date or name, nothing measured, impossible numbers)
         are left out; say how many, so a short history does not look like a lost one. */}
-    {!isBW && parsed.skipped > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {tn('{0} row skipped (couldn’t read it)', '{0} rows skipped (couldn’t read them)', parsed.skipped)}
+    {!isBW && invalidLiftRows > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
+      {t('Weight')} / {t('Reps')} · {tn('{0} row skipped (couldn’t read it)', '{0} rows skipped (couldn’t read them)', invalidLiftRows)}
+    </div>}
+    {!isBW && otherSkipped > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
+      {tn('{0} row skipped (couldn’t read it)', '{0} rows skipped (couldn’t read them)', otherSkipped)}
     </div>}
     {/* A Liftosaur plan's progression is a script; it arrives as a note on each exercise. */}
     {plans?.scripted > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
@@ -740,7 +745,10 @@ export function importFromApp(file, onDone) {
     if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
     if (parsed.error === 'opengym') { toast(t('That’s an openGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
     if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
-    if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length && !parsed.activities?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
+    const empty = parsed.kind === 'bodyweight'
+      ? !parsed.bodyweight.length && !parsed.measurements?.length && !parsed.activities?.length
+      : !parsed.workouts.length && !parsed.routines?.routines?.length
+    if (empty && !parsed.invalidLiftRows) {
       toast(t('Nothing to import from that file')); return
     }
     const text = String(rd.result)
