@@ -70,6 +70,24 @@ describe('a superseded choice can be made again', () => {
     expect(after.replaceConflicts.A.resolvedAt).toBeGreaterThan(T + 30000)
   })
 
+  it('rebuilds badges after removing a live descendant outside the old conflict snapshots', () => {
+    const state = conflictState()
+    state.replaceLineage.D = { replaces: 'B', at: T + 5000 }
+    state.replaceConflicts.A.kept = 'B'
+    state.replaceConflicts.A.resolvedAt = T + 3000
+    state.workouts = [session('D', {
+      d: '2026-03-02', start: T - 86400000, entries: bench(120, 5), _ts: T + 5000,
+    })]
+    useStore.setState({ S: state })
+
+    expect(useStore.getState().resolveReplacementConflict('A', 'C')).toBe(true)
+
+    const after = useStore.getState().S
+    expect(ids(after.workouts)).toEqual(['C'])
+    expect(after.workouts[0].prs).toEqual(['0028'])
+    expect(after.replaceConflicts.A.versions.some(v => v.key === 'D')).toBe(true)
+  })
+
   it('still answers "already chosen" while the choice stands', () => {
     const standing = conflictState()
     useStore.setState({ S: standing })
@@ -95,6 +113,46 @@ describe('the version the person chose is the one that stays', () => {
       expect(ids(merged.workouts)).toEqual(['B'])
       expect(merged.replaceConflicts.A.kept).toBe('B')
     }
+  })
+
+  it('does not restore a deleted workout from an unrelated replacement family', () => {
+    const state = conflictState()
+    const removed = session('Y', { _ts: T + 1000 })
+    state.replaceLineage.Y = { replaces: 'X', at: T + 1000 }
+    state.replaceConflicts.X = {
+      target: 'X', winner: 'Y', kept: 'Y', at: T + 1000, resolvedAt: T + 3000,
+      versions: [{ key: 'Y', at: T + 1000, workout: removed }],
+    }
+    state.deleted.workouts.Y = T + 4000
+    useStore.setState({ S: state })
+
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+
+    const after = useStore.getState().S
+    expect(ids(after.workouts)).toEqual(['B'])
+    expect(after.deleted.workouts.Y).toBe(T + 4000)
+    expect(after.replaceConflicts.X.versions).toContainEqual({ key: 'Y', at: T + 1000, workout: removed })
+  })
+
+  it('follows exercise merges and rebuilds records when restoring a snapshot', () => {
+    const state = conflictState()
+    state.workouts = [session('D', {
+      d: '2026-03-05', start: T + 2 * 86400000, entries: bench(90, 5), prs: ['0028'],
+    })]
+    const version = state.replaceConflicts.A.versions.find(v => v.key === 'B')
+    version.workout.entries[0].id = 'custom-retired'
+    version.workout.entries[0].n = 'Retired exercise'
+    state.exMerged = { 'custom-retired': { into: '0028', at: T + 4000 } }
+    useStore.setState({ S: state })
+
+    expect(useStore.getState().resolveReplacementConflict('A', 'B')).toBe(true)
+
+    const after = useStore.getState().S
+    const restored = after.workouts.find(w => w.id === 'B')
+    expect(restored.entries[0]).toEqual(bench(100, 5)[0])
+    expect(restored.prs).toEqual(['0028'])
+    expect(after.workouts.find(w => w.id === 'D').prs).toEqual([])
+    expect(after.replaceConflicts.A.versions).toContainEqual(version)
   })
 
   it('choosing the original leaves the original as the only active version', () => {

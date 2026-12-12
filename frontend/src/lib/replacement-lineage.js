@@ -717,7 +717,7 @@ export function withVolume(w) {
 export function choiceStands(S, target, key) {
   const rec = isMap(S?.replaceConflicts) ? S.replaceConflicts[target] : null
   if (!rec || rec.kept == null || String(rec.kept) !== String(key)) return false
-  const plan = lineagePlan(S?.workouts, S?.replaceLineage, S?.replaceConflicts, S?.deleted)
+  const plan = lineagePlan(S?.workouts, S?.replaceLineage, S?.replaceConflicts, S?.deleted?.workouts)
   const out = isMap(plan.conflicts) ? plan.conflicts[target] : null
   const winner = out?.winner ?? rec.winner ?? null
   return winner == null || String(winner) === String(key)
