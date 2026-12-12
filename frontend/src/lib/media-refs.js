@@ -119,6 +119,24 @@ export function workoutMediaOf(w, max = WORKOUT_MEDIA_MAX) {
 }
 
 /**
+ * The workouts the conflict records hold: the versions of a session two devices logged
+ * differently, each whole, so that the one the person did not keep is still there. Their
+ * media is media of the account: a photo or a form video that only a conflict-held version
+ * names has to be kept, uploaded and swept no earlier than the version itself.
+ */
+export function conflictWorkouts(state) {
+  const out = []
+  if (!state || typeof state !== 'object') return out
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
+  const conflicts = isObj(state.replaceConflicts) ? state.replaceConflicts : {}
+  for (const rec of Object.values(conflicts)) {
+    if (!isObj(rec) || !Array.isArray(rec.versions)) continue
+    for (const v of rec.versions) if (isObj(v) && isObj(v.workout)) out.push(v.workout)
+  }
+  return out
+}
+
+/**
  * Every MediaRef-like object a state holds, as it stands (not normalised): each custom
  * exercise's `media`, each entry of each logged workout's `media` list and of each of its sets'
  * `media` list (a form video, lib/set-videos.js). The one walk behind referencedHashes,
@@ -133,11 +151,16 @@ export function stateMediaRefs(state) {
   for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
     if (isObj(c) && isObj(c.media)) out.push(c.media)
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
+  // The logged sessions, and the versions of a session two devices logged differently that only
+  // the conflict record holds (conflictWorkouts): the media of a version the person did not
+  // keep is media of the account all the same, and is walked exactly like the media of a
+  // session that is in the list.
+  const workouts = [...(Array.isArray(state.workouts) ? state.workouts : []), ...conflictWorkouts(state)]
+  for (const w of workouts) {
     if (!isObj(w) || !Array.isArray(w.media)) continue
     for (const m of w.media) if (isObj(m)) out.push(m)
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) out.push(...setRefsOf(w))
+  for (const w of workouts) out.push(...setRefsOf(w))
   // Progress photos filed under a day rather than a workout (lib/day-photos.js, #557).
   if (isObj(state.dayPhotos)) for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) out.push(e.m)
   // Sounds of one's own (lib/user-sounds.js): sounds[] = { id, name, m, _ts }.
@@ -223,7 +246,9 @@ export function referencedFiles(state, { refs = stateMediaRefs(state) } = {}) {
  */
 export function uploadableFiles(state, { sets = true, sounds = true, avatar = true } = {}) {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-  const setRefs = new Set(state && typeof state === 'object' && Array.isArray(state.workouts) ? state.workouts.flatMap(setRefsOf) : [])
+  const setRefs = new Set(state && typeof state === 'object'
+    ? [...(Array.isArray(state.workouts) ? state.workouts : []), ...conflictWorkouts(state)].flatMap(setRefsOf)
+    : [])
   // A sound of one's own goes only to a server that says it keeps them (media.sounds, v1.4.5):
   // an older one would refuse the WAV and sweep it.
   // The profile picture likewise (media.avatar, v1.4.5): an older server's GC would sweep it, so

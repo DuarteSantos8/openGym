@@ -84,6 +84,7 @@ import { mergeAdvent } from './advent.js'
 import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll, readingsOf, settleDay, absorbLegacyEdit, putReading } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
+import { lineagePlan, mergeReplaceConflicts, mergeReplaceLineage } from './replacement-lineage.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
@@ -506,6 +507,10 @@ const RESET_LISTS = {
   measurements: bodyweightKey, gymCards: x => x?.id, equipProfiles: x => x?.id, favEx: x => x,
 }
 const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', ...STAMPED_MAPS]
+// The replacement maps (lib/replacement-lineage.js) name workouts that are no longer in the
+// history: the original a replacement replaced, and the versions a conflict record holds. A
+// reset wipes those as well, so their names are recorded and filtered like the other names.
+const RESET_REPLACEMENT = ['replaceLineage', 'replaceConflicts']
 /** An entry's name in resetIds: a workout's id (or day and start), a weigh-in's day and time, … */
 export const entryKey = (field, x) => String(RESET_LISTS[field](x))
 // Per field, the most names a reset keeps — far more workouts than anyone logs, and a bound on
@@ -516,7 +521,7 @@ const capIds = xs => (xs.length > RESET_ID_MAX ? xs.slice(xs.length - RESET_ID_M
 /** Every field's names from `a` then `b`, each once, capped (see RESET_ID_MAX). */
 export function mergeResetIds(a, b) {
   const out = {}
-  for (const f of [...Object.keys(RESET_LISTS), ...RESET_MAPS, ...OPTIONAL_COLLECTIONS]) {
+  for (const f of [...Object.keys(RESET_LISTS), ...RESET_MAPS, ...OPTIONAL_COLLECTIONS, ...RESET_REPLACEMENT]) {
     const xs = [...new Set([...list(a?.[f]), ...list(b?.[f])].filter(k => k != null).map(String))]
     if (xs.length) out[f] = OPTIONAL_COLLECTIONS.includes(f) ? xs : capIds(xs)
   }
@@ -532,7 +537,23 @@ export function resetIdsOf(...copies) {
     for (const [f, key] of Object.entries(RESET_LISTS)) one[f] = list(S[f]).filter(x => x != null).map(key)
     for (const f of OPTIONAL_COLLECTIONS) if (Array.isArray(S[f])) one[f] = optionalRows(S[f]).map(x => x.id)
     for (const f of RESET_MAPS) one[f] = Object.keys(isMap(S[f]) ? S[f] : {})
+    // The replacement maps: the claim of every replacement, and the original and the versions of
+    // every conflict record. They name workouts that are no longer in the history, so they are
+    // named here too — a reset that does not name them leaves a conflict about a gone session
+    // standing, and that conflict brings the session back.
+    one.replaceLineage = isMap(S.replaceLineage) ? Object.keys(S.replaceLineage) : []
+    one.replaceConflicts = conflictKeysOf(S)
     out = mergeResetIds(out, one)
+  }
+  return out
+}
+
+/** The names a copy's conflict records carry: the original each is about, and its versions. */
+function conflictKeysOf(S) {
+  const out = []
+  for (const [target, rec] of Object.entries(isMap(S?.replaceConflicts) ? S.replaceConflicts : {})) {
+    out.push(target)
+    for (const v of list(rec?.versions)) if (v?.key != null) out.push(String(v.key))
   }
   return out
 }
@@ -571,6 +592,45 @@ export function sinceReset(S, at, ids) {
     out.barWeights = {}
     for (const f of STAMPED_MAPS) {
       out[f] = Object.fromEntries(Object.entries(isMap(S[f]) ? S[f] : {}).filter(([, v]) => after(stampOf(v))))
+    }
+  }
+  // The replacement lineage and the conflict records go with what the reset wiped: a claim
+  // about a workout that is gone says nothing, and a conflict about one cannot be reconciled.
+  if (ids && typeof ids === 'object') {
+    const gone = new Set(list(ids.workouts).map(String))
+    // The claims and the conflicts the reset wiped are named apart from the workouts: they
+    // name sessions that are no longer in the history, so the workouts alone do not cover them.
+    const goneClaims = new Set(list(ids.replaceLineage).map(String))
+    const goneConflicts = new Set(list(ids.replaceConflicts).map(String))
+    if (isMap(out.replaceLineage)) {
+      out.replaceLineage = clone(Object.fromEntries(Object.entries(out.replaceLineage).filter(([k]) => !gone.has(k) && !goneClaims.has(k))))
+    }
+    if (isMap(out.replaceConflicts)) {
+      // The reset names the versions it knew: those go, and the record stays for whatever it
+      // never saw. Dropping the whole record because it knew the original, or one version of
+      // it, took with it the workouts a device logged after the reset, which nothing brings
+      // back (review of PR #269).
+      const kept = {}
+      for (const [k, rec] of Object.entries(out.replaceConflicts)) {
+        const versions = list(rec?.versions).filter(v => !gone.has(String(v?.key)) && !goneConflicts.has(String(v?.key)))
+        if (!versions.length) continue
+        const next = { ...rec, versions }
+        // A choice the reset wiped cannot stand: the version it named is gone.
+        if (next.kept != null && !versions.some(v => String(v?.key) === String(next.kept))) {
+          delete next.kept
+          delete next.resolvedAt
+        }
+        kept[k] = next
+      }
+      out.replaceConflicts = kept
+    }
+  } else {
+    const after = v => (Number(v) || 0) > at
+    if (isMap(out.replaceLineage)) {
+      out.replaceLineage = clone(Object.fromEntries(Object.entries(out.replaceLineage).filter(([, c]) => after(c?.at))))
+    }
+    if (isMap(out.replaceConflicts)) {
+      out.replaceConflicts = clone(Object.fromEntries(Object.entries(out.replaceConflicts).filter(([, rec]) => after(rec?.at))))
     }
   }
   const ex = {}
@@ -989,6 +1049,7 @@ const OWN_MERGE = new Set([
   ...OPTIONAL_COLLECTIONS,
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
+  'replaceLineage', 'replaceConflicts',
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'stacks', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'foodLog', 'exGoals', 'vitals', 'periodGoals', 'exStatsOff', 'gear',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
@@ -1228,6 +1289,22 @@ export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
       if (!editedBy.has(e.id)) editedBy.set(e.id, new Set())
       for (const src of by) editedBy.get(e.id).add(src)
     }
+  }
+  // The replacement lineage (lib/replacement-lineage.js): a workout a replacement claims is
+  // dropped whatever its own edit stamp says, and two replacements of one original settle on
+  // one winner, the other kept whole in the conflict records so nothing is lost. The chain is
+  // read from the lineage map, not from the workout list, so it survives a middle record that
+  // is no longer there. Pure: every value it writes comes from the copies it was given, so the
+  // same pair merges to the same document every time (no clock is read here).
+  {
+    const lineage = mergeReplaceLineage(a.replaceLineage, b.replaceLineage)
+    const conflicts = mergeReplaceConflicts(a.replaceConflicts, b.replaceConflicts)
+    // The removals the merge recorded go with it: a workout the person deleted is not put
+    // back by the merge out of the conflict record (lib/replacement-lineage.js).
+    const plan = lineagePlan(out.workouts, lineage, conflicts, deleted?.workouts)
+    out.workouts = plan.workouts
+    if (lineage) out.replaceLineage = lineage; else delete out.replaceLineage
+    if (plan.conflicts) out.replaceConflicts = plan.conflicts; else delete out.replaceConflicts
   }
   out.exWeights = clone(mergeExWeights(n.exWeights, o.exWeights))
   for (const [id, sources] of editedBy) {

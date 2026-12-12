@@ -9,6 +9,10 @@ import { defaultBarWeight, barTypeWeight } from './bar.js'
 
 const LB_PER_KG = 2.2046226218
 
+// A plain object and a plain list: what the state holds, read without trusting it.
+const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = v => (Array.isArray(v) ? v : [])
+
 export function convertWeight(value, from, to) {
   if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
   const v = Number(value)
@@ -190,5 +194,15 @@ export function convertStateUnit(S, to) {
   }))
   if (Array.isArray(S.workouts)) out.workouts = S.workouts.map(convSession)
   if (S.active) out.active = convSession(S.active)
+  // The versions of a session two devices logged differently (lib/replacement-lineage.js) are
+  // whole workouts, held whole in the conflict records: they are stored in the profile's unit
+  // like any other workout, and one of them goes back into the history when the person chooses
+  // it. A snapshot left in the old unit would come back as 100 lb for the 100 kg it was.
+  if (isMap(S.replaceConflicts)) {
+    out.replaceConflicts = Object.fromEntries(Object.entries(S.replaceConflicts).map(([target, rec]) => [target,
+      isMap(rec)
+        ? { ...rec, versions: list(rec.versions).map(v => (isMap(v) && isMap(v.workout) ? { ...v, workout: convSession(v.workout) } : v)) }
+        : rec]))
+  }
   return out
 }

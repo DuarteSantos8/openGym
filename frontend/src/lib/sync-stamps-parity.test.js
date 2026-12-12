@@ -223,6 +223,129 @@ describe('the write ids are no setting', () => {
 })
 
 
+describe('the replacement-lineage rules match on both sides', () => {
+  // The server's copy of the rules (api/sync-stamps.js) is a hand copy of the app's
+  // (lib/replacement-lineage.js): the same training compared the same way, the same lineage
+  // merged, the same conflict records, the same suppression planned.
+  it('sees the same workout as the same training', async () => {
+    const C = await import('./replacement-lineage.js')
+    const w = over => ({ id: 'w', d: '2026-03-03', start: 1, end: 2, name: 'Bench', media: [{ hash: 'h1' }, { hash: 'h2' }],
+      entries: [{ id: '0028', sets: [{ w: 100, r: 5, done: true }] }], ...over })
+    for (let seed = 1; seed <= 40; seed++) {
+      const a = w({ id: `a${seed}`, _ts: seed * 10, vol: 500 })
+      const b = w({ id: `b${seed}`, _ts: seed * 20, entries: [{ id: '0028', sets: [{ w: 80, r: 3, done: true }] }] })
+      expect(S.canonicalWorkout(a)).toEqual(C.canonicalWorkout(a))
+      expect(S.canonicalWorkout(b)).toEqual(C.canonicalWorkout(b))
+      expect(S.mediaHashesOf(a)).toEqual(C.mediaHashesOf(a))
+      expect(S.workoutKeyOf(a)).toBe(C.workoutKeyOf(a))
+      expect(S.materiallyDifferent(a, b)).toBe(C.materiallyDifferent(a, b))
+      expect(S.materiallyDifferent(a, w({ id: 'c', _ts: seed * 30 }))).toBe(C.materiallyDifferent(a, w({ id: 'c', _ts: seed * 30 })))
+    }
+    // A per-side set carries its own intensifiers on the side (issue #60): the drops of a drop
+    // set and the bursts of a rest-pause set are what was trained, and the two copies of the
+    // rules have to read them the same way.
+    const sides = (drop) => ({ id: 's', d: '2026-03-03', start: 1, end: 2, entries: [{ id: '0028', sets: [{
+      w: 100, r: 10, done: true, type: 'dropset',
+      sides: { L: { w: 100, r: 5, done: true, type: 'dropset', drops: [{ w: drop, r: 5 }] }, R: { w: 100, r: 5, done: true } },
+    }] }] })
+    expect(S.canonicalWorkout(sides(80))).toEqual(C.canonicalWorkout(sides(80)))
+    expect(S.mediaHashesOf(sides(80))).toEqual(C.mediaHashesOf(sides(80)))
+    expect(S.materiallyDifferent(sides(80), sides(60))).toBe(true)
+    expect(S.materiallyDifferent(sides(80), sides(80))).toBe(false)
+    expect(S.materiallyDifferent(sides(80), sides(60))).toBe(C.materiallyDifferent(sides(80), sides(60)))
+    // What was trained, not only what was typed: the block of an exercise (lib/workout-model.js
+    // isRecoveryBlockEntry), the meaning of a dumbbell weight (lib/dumbbells.js entryDbLoad) and
+    // the result of a run on the clock (lib/circuit.js runResult) are part of the training, and
+    // the two copies of the rules have to read them the same way.
+    const training = (over) => ({
+      id: 't', d: '2026-03-03', start: 1, end: 2,
+      entries: [{ id: '0028', sets: [{ w: 20, r: 8, done: true }] }],
+      circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra: 2, roundTimes: [300, 300, 290], sec: 890 }],
+      ...over,
+    })
+    const mobility = training({ entries: [{ id: '0028', block: 'mobility', sets: [{ w: 20, r: 8, done: true }] }] })
+    const cooldown = training({ entries: [{ id: '0028', target: { id: '0028', block: 'cooldown' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const each = training({ entries: [{ id: '0028', target: { id: '0028', dbLoad: 'each' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const total = training({ entries: [{ id: '0028', target: { id: '0028', dbLoad: 'total' }, sets: [{ w: 20, r: 8, done: true }] }] })
+    const more = training({ circuits: [{ mode: 'amrap', ids: ['0028'], rounds: 3, extra: 8, roundTimes: [300, 300, 290], sec: 890 }] })
+    for (const [x, y] of [[mobility, training({})], [cooldown, training({})], [each, total], [training({}), more], [mobility, each]]) {
+      expect(S.canonicalWorkout(x)).toEqual(C.canonicalWorkout(x))
+      expect(S.canonicalWorkout(y)).toEqual(C.canonicalWorkout(y))
+      expect(S.materiallyDifferent(x, y)).toBe(true)
+      expect(S.materiallyDifferent(x, y)).toBe(C.materiallyDifferent(x, y))
+    }
+    expect(S.materiallyDifferent(mobility, mobility)).toBe(false)
+    expect(S.materiallyDifferent(each, each)).toBe(false)
+  })
+
+  it('brings the versions a conflict record holds into the unit of the document, like the client', async () => {
+    // The stored records of a push hold whole workouts, and a workout is in the profile's unit:
+    // the server brings the stored ones into the unit of the document it stores, the way the
+    // client brings a whole copy over (frontend/src/lib/sync-merge.js inUnitOf).
+    const U = await import('./units.js')
+    const kg = { A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null,
+      versions: [{ key: 'B', at: 1, workout: { id: 'B', bw: 82.4, vol: 700, entries: [{
+        id: '0025', topW: 80, target: { id: '0025', weight: 80, inc: 2.5, backoffStep: 5, tm: 100 },
+        sets: [{ w: 80, r: 5, done: true, type: 'dropset', drops: [{ w: 60, r: 5 }] }],
+      }] } }] } }
+    const client = U.convertStateUnit({ unit: 'kg', replaceConflicts: kg }, 'lb').replaceConflicts
+    const server = S.convertConflictUnits(kg, 'kg', 'lb')
+    // The cached volume is the one thing the server cannot sum again (it has no exercise
+    // catalogue); the client recomputes it from the converted sets. Every other number is the
+    // same on both sides.
+    const withoutVol = m => JSON.parse(JSON.stringify(m, (k, v) => (k === 'vol' ? undefined : v)))
+    expect(withoutVol(server)).toEqual(withoutVol(client))
+    // The stored copy is left as it was.
+    expect(kg.A.versions[0].workout.entries[0].sets[0].w).toBe(80)
+    // An exercise pinned to its own unit (frontend/src/lib/ex-unit.js) converts exactly, not on
+    // the plate grid, and the two copies of the rules have to read the pin the same way.
+    const pinned = { '0025': { unit: 'lb', _ts: 1 } }
+    const clientPinned = U.convertStateUnit({ unit: 'kg', exUnit: pinned, replaceConflicts: kg }, 'lb').replaceConflicts
+    const serverPinned = S.convertConflictUnits(kg, 'kg', 'lb', pinned)
+    expect(withoutVol(serverPinned)).toEqual(withoutVol(clientPinned))
+    expect(serverPinned.A.versions[0].workout.entries[0].sets[0].w).toBe(176.37)
+  })
+
+  it('merges the lineage and the conflict records the same way', async () => {
+    const C = await import('./replacement-lineage.js')
+    for (let seed = 1; seed <= 60; seed++) {
+      const at = seed * 1000
+      const a = { B: { replaces: 'A', at } }
+      const b = { C: { replaces: 'A', at: at + 1 } }
+      expect(S.mergeReplaceLineage(a, b)).toEqual(C.mergeReplaceLineage(a, b))
+      expect(S.mergeReplaceLineage(b, a)).toEqual(C.mergeReplaceLineage(b, a))
+      const ca = { A: { target: 'A', at, winner: 'B', kept: null, resolvedAt: null, versions: [{ key: 'B', at, workout: { id: 'B' } }] } }
+      const cb = { A: { target: 'A', at: at + 1, winner: 'C', kept: 'C', resolvedAt: at + 1, versions: [{ key: 'C', at: at + 1, workout: { id: 'C' } }] } }
+      expect(S.mergeReplaceConflicts(ca, cb)).toEqual(C.mergeReplaceConflicts(ca, cb))
+      expect(S.mergeReplaceConflicts(cb, ca)).toEqual(C.mergeReplaceConflicts(cb, ca))
+    }
+  })
+
+  it('plans the same suppression, and measures the same room', async () => {
+    const C = await import('./replacement-lineage.js')
+    const workouts = [
+      { id: 'A', d: '2026-03-03', start: 1, end: 2, entries: [{ id: '0028', sets: [{ w: 100, r: 5, done: true }] }] },
+      { id: 'B', d: '2026-03-03', start: 1, end: 2, entries: [{ id: '0028', sets: [{ w: 80, r: 3, done: true }] }] },
+      { id: 'C', d: '2026-03-03', start: 1, end: 2, entries: [{ id: '0028', sets: [{ w: 60, r: 2, done: true }] }] },
+    ]
+    const lineage = { B: { replaces: 'A', at: 10 }, C: { replaces: 'A', at: 20 } }
+    expect(S.lineagePlan(workouts, lineage, {})).toEqual(C.lineagePlan(workouts, lineage, {}))
+    const chained = { ...lineage, D: { replaces: 'B', at: 30 } }
+    expect(S.lineagePlan(workouts, chained, {})).toEqual(C.lineagePlan(workouts, chained, {}))
+    // The removals the merge recorded: a workout the person deleted is not put back out of the
+    // conflict record, on both sides.
+    const deleted = { C: 999 }
+    const withoutC = workouts.filter(w => w.id !== 'C')
+    const rec = { A: { target: 'A', at: 10, winner: 'C', kept: null, resolvedAt: null, versions: [{ key: 'C', at: 20, workout: workouts[2] }] } }
+    expect(S.lineagePlan(withoutC, lineage, rec, deleted)).toEqual(C.lineagePlan(withoutC, lineage, rec, deleted))
+    expect(S.lineagePlan(withoutC, lineage, rec, deleted).workouts.map(w => w.id)).not.toContain('C')
+    expect(S.lineagePlan(withoutC, lineage, rec).workouts.map(w => w.id)).toContain('C')
+    expect(S.conflictUsage({})).toEqual(C.conflictUsage({}))
+    expect(S.conflictUsage({ A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null, versions: [] } }))
+      .toEqual(C.conflictUsage({ A: { target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null, versions: [] } }))
+  })
+})
+
 describe('optional collection helper parity', () => {
   it('uses identical field merge, deletion, stamping and projection rules on both sides', async () => {
     const C = await import('./sync-merge.js')
@@ -447,6 +570,39 @@ describe('nutrition amount groups merge atomically on client and API', () => {
         reference ??= result
         expect(result).toEqual(reference)
       }
+    }
+  })
+})
+
+describe('replacement lineage preserves machine settings and bands', () => {
+  const workout = (id, fields) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', sets: [{ min: 20, speed: 5, done: true, ...fields }] }],
+  })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it.each([
+    ['incline', { incline: 0 }, { incline: 12 }],
+    ['level', { level: 2 }, { level: 8 }],
+    ['bands', { bands: ['b-red'] }, { bands: ['b-blue'] }],
+    ['per-side incline', { sides: { L: { incline: 2 } } }, { sides: { L: { incline: 8 } } }],
+  ])('retains distinct %s in both implementations', async (_name, first, second) => {
+    const C = await import('./replacement-lineage.js')
+    const a = workout('B', first), b = workout('C', second)
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(a, b)).toBe(true)
+      const result = engine.lineagePlan([a, b], claims, {})
+      expect(result.workouts.map(w => w.id)).toEqual(['C'])
+      expect(result.conflicts.A.versions.map(v => v.key).sort()).toEqual(['B', 'C'])
+    }
+    expect(C.canonicalWorkout(a)).toEqual(S.canonicalWorkout(a))
+    expect(C.canonicalWorkout(b)).toEqual(S.canonicalWorkout(b))
+    expect(C.lineagePlan([a, b], claims, {})).toEqual(S.lineagePlan([a, b], claims, {}))
+  })
+  it('does not turn flat or unordered equivalent band selections into conflicts', async () => {
+    const C = await import('./replacement-lineage.js')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(workout('B', {}), workout('C', { incline: 0, level: 0, bands: [] }))).toBe(false)
+      expect(engine.materiallyDifferent(workout('B', { bands: ['b-red', 'b-blue'] }), workout('C', { bands: ['b-blue', 'b-red', 'b-blue'] }))).toBe(false)
     }
   })
 })

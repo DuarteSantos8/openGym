@@ -280,3 +280,32 @@ test('a photo taken off a workout is marked by the next state push and swept aft
   assert.deepEqual(h.store.sweep('u1'), { removed: 1, freedBytes: 2000, skipped: false });
   assert.deepEqual(h.files('u1'), [`${a}.jpg`]);
 });
+
+test('the sweep keeps a file only a version the person did not keep names', t => {
+  const h = setup(t);
+  const live = h.place('u1', M.jpeg());
+  const conflictOnly = h.place('u1', M.jpeg(3000));
+  const stray = h.place('u1', M.jpeg(4000));
+  const media = hash => ({ kind: 'image', hash, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 });
+  // The version the person did not keep is held whole in the conflict record: its photo is
+  // still theirs, and it stays theirs until the records are cleared.
+  const state = {
+    workouts: [{ id: 'w1', d: '2026-03-03', start: 1, end: 2, entries: [], media: [media(live)] }],
+    replaceConflicts: {
+      A: {
+        target: 'A', at: 1, winner: 'B', kept: null, resolvedAt: null,
+        versions: [{ key: 'B', at: 1, workout: { id: 'B', d: '2026-03-03', start: 1, end: 2, entries: [], media: [media(conflictOnly)] } }],
+      },
+    },
+  };
+  h.S.set('u1', state);
+  h.store.noteState('u1', state);
+  h.clock.t += 14 * DAY + 1;
+  const swept = h.store.sweep('u1');
+  assert.equal(swept.removed, 1, 'only the file nobody names at all goes');
+  assert.equal(swept.freedBytes, 4000);
+  assert.deepEqual(h.files('u1'), [`${conflictOnly}.jpg`, `${live}.jpg`].sort());
+  assert.equal(h.store.has('u1', conflictOnly), true, 'the photo of the version not kept is still usable');
+  assert.equal(h.store.has('u1', live), true);
+  assert.equal(h.store.has('u1', stray), false);
+});
