@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
+import zhPack from '../admin-locales/zh.ts'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
+import { MODERATION_ACTIONS, MODERATION_REASON_LABELS } from './admin-moderation.ts'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
 import { _setLangState } from './i18n-core.js'
 import { adminT } from './admin-i18n.js'
@@ -12,9 +14,17 @@ import { adminT } from './admin-i18n.js'
 afterEach(() => _setLangState('en', {}, null, null))
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', './audit.js']
+const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', '../views/AdminCommunity.jsx', '../components/AdminOidc.jsx', './audit.js']
   .map(file => path.resolve(here, file))
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
+
+// Keys reached through a value rather than a literal adminT('...') call: status pills, client
+// suffixes, on/off and the paused marker. The moderation tokens come from admin-moderation.ts.
+const ADMIN_DYNAMIC_KEYS = [
+  'live', 'pending', 'hidden', 'removed', 'withdrawn',
+  ' (with a secret)', ' (public, PKCE only)', 'on', 'off',
+  ' (paused)', 'a deleted profile', 'auto'
+]
 
 function placeholders(value) {
   return [...value.matchAll(/\{\d+\}/g)].map(match => match[0]).sort()
@@ -42,20 +52,22 @@ function renderedLiterals(node, technicalText, output) {
 }
 
 describe('admin localization coverage', () => {
-  it('has an Italian translation with matching placeholders for every literal adminT call', () => {
-    const keys = [...source.matchAll(/adminT\(\s*(['"`])([\s\S]*?)\1/g)].map(match => match[2])
-    const missing = [...new Set(keys.filter(key => !(key in itPack)))]
-    expect(missing).toEqual([])
+  for (const [lang, pack] of Object.entries({ Italian: itPack, Chinese: zhPack })) {
+    it(`has a ${lang} translation with matching placeholders for every literal adminT call`, () => {
+      const keys = [...source.matchAll(/adminT\(\s*(['"`])([\s\S]*?)\1/g)].map(match => match[2])
+      const missing = [...new Set(keys.filter(key => !(key in pack)))]
+      expect(missing).toEqual([])
 
-    const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
-    expect(mismatched).toEqual([])
+      const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
+      expect(mismatched).toEqual([])
 
-    const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
-    const missingDynamic = [...new Set(dynamic.filter(key => !(key in itPack)))]
-    expect(missingDynamic).toEqual([])
-    const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
-    expect(mismatchedDynamic).toEqual([])
-  })
+      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts, ...ADMIN_DYNAMIC_KEYS, ...Object.values(MODERATION_REASON_LABELS), ...Object.values(MODERATION_ACTIONS)]
+      const missingDynamic = [...new Set(dynamic.filter(key => !(key in pack)))]
+      expect(missingDynamic).toEqual([])
+      const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
+      expect(mismatchedDynamic).toEqual([])
+    })
+  }
 
   it('detects copy in concatenation and templates while allowing translated and technical values', () => {
     const ast = parse("<div>{count + ' users'}{`exercise ${index} of ${total}`}{active ? 'running' : adminT('Rest')}{adminT('User {0}', 'Alice')}{'/v1'}{active === 'internal' ? name : null}</div>", { sourceType: 'module', plugins: ['jsx'] })
@@ -77,7 +89,7 @@ describe('admin localization coverage', () => {
           if (/[A-Za-z]/.test(text) && !technicalText.has(text)) rawJsx.push(text)
         }
         if (node.type === 'JSXExpressionContainer' && ['JSXElement', 'JSXFragment'].includes(parent?.type) && parent.openingElement?.name?.name !== 'code') renderedLiterals(node.expression, technicalText, rawJsx)
-        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder'].includes(node.name?.name)) {
+        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder', 'lead', 'confirm', 'label'].includes(node.name?.name)) {
           if (node.value?.type === 'StringLiteral') rawProps.push(node.value.value)
           else if (node.value?.type === 'JSXExpressionContainer') renderedLiterals(node.value.expression, technicalText, rawProps)
         }
