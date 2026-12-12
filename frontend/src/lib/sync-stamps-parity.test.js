@@ -574,6 +574,42 @@ describe('nutrition amount groups merge atomically on client and API', () => {
   })
 })
 
+describe('replacement lineage preserves logged failure', () => {
+  const workout = (id, fields = {}) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', sets: [{ w: 100, r: 5, done: true, ...fields }] }],
+  })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it.each(['frontend', 'API'])('captures a failure-only difference in the %s', async implementation => {
+    const C = await import('./replacement-lineage.js')
+    const engine = implementation === 'frontend' ? C : S
+    const failed = workout('B', { failure: true })
+    const unmarked = workout('C')
+    expect(engine.canonicalWorkout(failed).entries[0].sets[0].failure).toBe(true)
+    expect(engine.materiallyDifferent(failed, unmarked)).toBe(true)
+    const result = engine.lineagePlan([failed, unmarked], claims, {})
+    expect(result.workouts.map(w => w.id)).toEqual(['C'])
+    expect(result.conflicts.A.versions.map(v => v.workout)).toEqual(expect.arrayContaining([failed, unmarked]))
+    expect(result).toEqual(C.lineagePlan([failed, unmarked], claims, {}))
+    expect(engine.canonicalWorkout(failed)).toEqual(C.canonicalWorkout(failed))
+  })
+
+  it('keeps absent, false and ignored warm-up marks equivalent on both sides', async () => {
+    const C = await import('./replacement-lineage.js')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(workout('B'), workout('C', { failure: false }))).toBe(false)
+      expect(engine.materiallyDifferent(
+        workout('B', { warmup: true }),
+        workout('C', { warmup: true, failure: true }),
+      )).toBe(false)
+      expect(engine.materiallyDifferent(
+        workout('B', { phase: 'warmup' }),
+        workout('C', { phase: 'warmup', failure: true }),
+      )).toBe(false)
+    }
+  })
+})
+
 describe('replacement lineage preserves machine settings and bands', () => {
   const workout = (id, fields) => ({
     id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,

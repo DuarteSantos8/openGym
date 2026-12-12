@@ -83,7 +83,7 @@
 // told when the map is over them; the eviction itself is a later, separately approved step.
 // See docs/next/REPLACEMENT-LINEAGE-RETENTION.md.
 
-import { isRecoveryBlockEntry } from './workout-model.js'
+import { isFailureSet, isRecoveryBlockEntry } from './workout-model.js'
 import { entryDbLoad } from './dumbbells.js'
 import { workoutVolume } from './history.js'
 
@@ -189,6 +189,7 @@ function canonicalSet(set) {
   out.rpe = set.rpe == null ? null : Number(set.rpe)
   out.note = set.note ? String(set.note) : null
   out.phase = phaseOf(set)
+  if (isFailureSet(set)) out.failure = true
   out.type = typeOf(set)
   if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) }
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0])

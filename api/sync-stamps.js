@@ -354,6 +354,14 @@ function canonicalSet(set) {
   out.rpe = set.rpe == null ? null : Number(set.rpe);
   out.note = set.note ? String(set.note) : null;
   out.phase = phaseOf(set);
+  if (set.failure === true) {
+    // Match workout-model.js isFailureSet: an explicit phase wins over the legacy flag.
+    const phase = typeof set.phase === 'string' ? set.phase.trim().toLowerCase() : '';
+    const warmup = set.phase == null || set.phase === ''
+      ? set.warmup === true
+      : ['warmup', 'warm-up', 'warm_up'].includes(phase);
+    if (!warmup) out.failure = true;
+  }
   out.type = typeOf(set);
   if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) };
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);

@@ -265,6 +265,19 @@ describe('the differences it shows', () => {
     expect(h.querySelectorAll('.repl-row.differs').length).toBeGreaterThan(0)
   })
 
+  it('shows and highlights the existing failure mark when that is the only difference', () => {
+    const set = { w: 100, r: 5, done: true }
+    mocks.S = record([
+      { key: 'C', at: T + 2000, workout: session('C', { entries: [{ id: '0028', sets: [set] }] }) },
+      { key: 'B', at: T + 1000, workout: session('B', { entries: [{ id: '0028', sets: [{ ...set, failure: true }] }] }) },
+    ])
+    const h = render()
+    const normal = h.querySelector('[data-repl-version="C"] .repl-row.differs .repl-val')
+    const failure = h.querySelector('[data-repl-version="B"] .repl-row.differs .repl-val')
+    expect(normal).not.toBeNull()
+    expect(failure.textContent).toBe(normal.textContent + ' F')
+  })
+
   it('shows the sets as they were logged, the drops of a drop set and all', () => {
     // The comparison reads the canonical form, in which a drop set's drops are tuples. A label
     // built from that reads "100x5" for two versions that differ in their drops, so the person
