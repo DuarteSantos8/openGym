@@ -16,7 +16,7 @@ import { BUSY_SHOW_MS, syncIconState } from './sync-icon-state.ts'
 export function useSyncIcon(from) {
   const sync = useStore(s => s.sync)
   const user = useStore(s => s.user)
-  const guest = useStore(s => s.isGuest())
+  const guest = useStore(s => !!s.isGuest?.()) // `?.`: the many view tests that stub a partial store
   const onboarding = useStore(s => s.needsMobileOnboarding)
   const online = useOnline()
   // `from` seeds these two once; read on later renders it would skip the grace of a later pending.

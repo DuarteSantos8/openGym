@@ -8,7 +8,7 @@ import { dayApart, nextSessionIds } from '../lib/day-sessions.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
-import { useConnectionTrouble } from './SyncBanner.jsx'
+import { useSyncTrouble } from './SyncIcon.jsx'
 import { retapTab } from '../lib/scroll-top.js'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
@@ -33,9 +33,8 @@ export default function TabBar({ onStart, onPick }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
-  // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
-  // Settings lives under (#369, #330).
-  const trouble = useConnectionTrouble()
+  // A sync problem shows as a dot on Home, the tab Settings lives under (#369, #330).
+  const trouble = useSyncTrouble()
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).

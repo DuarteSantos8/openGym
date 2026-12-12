@@ -14,7 +14,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null }
-  state.snapshot = () => ({ S: state.S, user: null, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
+  state.snapshot = () => ({ S: state.S, user: state.user ?? null, sync: state.sync ?? null, isGuest: () => false, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
   return state
 })
 vi.mock('../store/useStore.js', () => {
@@ -38,10 +38,19 @@ const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textC
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 beforeEach(() => {
+  mocks.user = null; mocks.sync = null
   mocks.S = { unit: 'kg', lang: 'en', routines: [], workouts: [], customEx: [], exWeights: {}, equipProfiles: [], activeEquipId: null, equipFilterOn: false }
   document.body.innerHTML = ''
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+
+describe('the sync button in the Exercises header', () => {
+  it('shows for a signed-in user, first in the button group', () => {
+    mocks.user = { id: 'u' }; mocks.sync = { status: 'ok', pending: false, lastError: null, busy: false }
+    const first = render().querySelector('.lib-hdr-btns').firstElementChild
+    expect(first.getAttribute('aria-label')).toBe('All synced')
+  })
+})
 
 describe('Library favourites', () => {
   it('puts favourites first, marked with a star, and leaves the rest in catalogue order', () => {

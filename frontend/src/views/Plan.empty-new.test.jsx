@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => {
   const state = { S: null, nav: null }
   state.snapshot = () => ({
     S: state.S,
-    user: null,
+    user: state.user ?? null,
+    sync: state.sync ?? null,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
   })
   return state
@@ -29,6 +30,7 @@ vi.mock('../sheets.jsx', () => ({ starterPlanSheet: vi.fn(), dayAssignSheet: vi.
 let host, root
 beforeEach(() => {
   mocks.nav = vi.fn()
+  mocks.user = null; mocks.sync = null
   mocks.S = { unit: 'kg', workouts: [], exWeights: {}, week: {}, dayPlan: {}, routines: [] }
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -46,5 +48,13 @@ describe('Plan with no routines', () => {
     expect(mocks.S.routines.length).toBe(1)
     expect(mocks.S.routines[0].ex).toEqual([])
     expect(mocks.nav).toHaveBeenCalledWith('/plan/r/' + mocks.S.routines[0].id)
+  })
+})
+
+describe('the sync button in the Plan header', () => {
+  it('shows for a signed-in user, first in the button group', () => {
+    mocks.user = { id: 'u' }; mocks.sync = { status: 'ok', pending: false, lastError: null, busy: false }
+    act(() => root.render(<Plan />))
+    expect(host.querySelector('.hdr-actions').firstElementChild.getAttribute('aria-label')).toBe('All synced')
   })
 })
