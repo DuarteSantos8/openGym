@@ -21,6 +21,8 @@ import { EXIDX } from '../lib/exercises.js'
 import { fmtDate, fmtClock, fmtNum } from '../lib/format.js'
 import { fmtClock as fmtCircuitTime } from '../lib/circuit-copy.js'
 import { setLabel } from '../lib/history.js'
+import { setTagName, setTagOf } from '../lib/set-tags.js'
+import { tempoOf } from '../lib/tempo.js'
 import { canonicalWorkout, conflictUsage, choiceStands } from '../lib/replacement-lineage.js'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -146,7 +148,13 @@ function fieldValue(field, w, ctx) {
       const sets = (Array.isArray(e?.sets) ? e.sets : []).map(s => {
         const label = setLabel(e?.id, s, null)
         if (!label) return ''
-        return s?.note ? label + ' (' + String(s.note) + ')' : label
+        const tag = setTagOf(s)
+        const tempo = tempoOf(e.target, s)
+        return [
+          s?.note ? label + ' (' + String(s.note) + ')' : label,
+          tag && setTagName(tag.id),
+          tempo && t('Tempo') + ' ' + tempo,
+        ].filter(Boolean).join(' · ')
       }).filter(Boolean)
       return sets.length ? head + ': ' + sets.join(', ') : head
     }).join(' · ')

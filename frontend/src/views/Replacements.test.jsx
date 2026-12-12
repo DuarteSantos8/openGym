@@ -278,6 +278,24 @@ describe('the differences it shows', () => {
     expect(failure.textContent).toBe(normal.textContent + ' F')
   })
 
+  it.each([
+    [{ tag: 'red' }, { tag: 'blue' }, 'Red', 'Blue'],
+    [{ tempo: '3-1-X-0' }, { tempo: '1-1-1-0' }, 'Tempo 3-1-X-0', 'Tempo 1-1-1-0'],
+  ])('shows a changed set annotation for %j', (before, after, first, second) => {
+    const withSet = (id, fields) => session(id, {
+      entries: [{ id: '0028', sets: [{ w: 100, r: 5, done: true, ...fields }] }],
+    })
+    mocks.S = record([
+      { key: 'B', at: T + 1000, workout: withSet('B', before) },
+      { key: 'C', at: T + 2000, workout: withSet('C', after) },
+    ])
+    const h = render()
+    const read = id => h.querySelector('[data-repl-version="' + id + '"] .repl-row.differs .repl-val')
+    expect(read('B')).not.toBeNull()
+    expect(read('B').textContent).toContain(first)
+    expect(read('C').textContent).toContain(second)
+  })
+
   it('shows the sets as they were logged, the drops of a drop set and all', () => {
     // The comparison reads the canonical form, in which a drop set's drops are tuples. A label
     // built from that reads "100x5" for two versions that differ in their drops, so the person

@@ -84,6 +84,8 @@
 // See docs/next/REPLACEMENT-LINEAGE-RETENTION.md.
 
 import { isFailureSet, isRecoveryBlockEntry } from './workout-model.js'
+import { setTagOf } from './set-tags.js'
+import { tempoOf } from './tempo.js'
 import { entryDbLoad } from './dumbbells.js'
 import { workoutVolume } from './history.js'
 
@@ -179,7 +181,7 @@ const setMediaHashes = set => {
   return [...seen].sort()
 }
 
-function canonicalSet(set) {
+function canonicalSet(set, target) {
   if (!isMap(set)) return null
   const out = { media: setMediaHashes(set) }
   for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0
@@ -190,6 +192,10 @@ function canonicalSet(set) {
   out.note = set.note ? String(set.note) : null
   out.phase = phaseOf(set)
   if (isFailureSet(set)) out.failure = true
+  const tag = setTagOf(set)
+  if (tag) out.tag = tag.id
+  const tempo = tempoOf(target, set)
+  if (tempo) out.tempo = tempo
   out.type = typeOf(set)
   if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) }
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0])
@@ -211,7 +217,7 @@ function canonicalEntry(entry) {
     // one bell in each hand and the volume counts both, "total" is both together and counts
     // once. The same number means two different loads.
     dbLoad: entryDbLoad(entry),
-    sets: list(entry.sets).map(canonicalSet),
+    sets: list(entry.sets).map(set => canonicalSet(set, entry.target)),
   }
 }
 

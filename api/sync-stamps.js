@@ -344,7 +344,17 @@ const setMediaHashes = set => {
   return [...seen].sort();
 };
 
-function canonicalSet(set) {
+// Match frontend set-tags.js and tempo.js for saved annotations.
+const SET_TAGS = new Set(['red', 'orange', 'yellow', 'green', 'blue', 'purple']);
+function normalizeTempo(raw) {
+  if (raw == null) return null;
+  const text = String(raw).trim();
+  const parts = /^[0-9x]{4}$/i.test(text) ? text.split('') : text.split(/\s*[-/.:,\s]\s*/);
+  if (parts.length !== 4 || !parts.every(part => /^[0-9x]$/i.test(part)) || parts.every(part => part === '0')) return null;
+  return parts.join('-').toUpperCase();
+}
+
+function canonicalSet(set, target) {
   if (!isMap(set)) return null;
   const out = { media: setMediaHashes(set) };
   for (const f of SET_NUMBERS) out[f] = Number(set[f]) || 0;
@@ -362,6 +372,9 @@ function canonicalSet(set) {
       : ['warmup', 'warm-up', 'warm_up'].includes(phase);
     if (!warmup) out.failure = true;
   }
+  if (SET_TAGS.has(set.tag)) out.tag = set.tag;
+  const tempo = normalizeTempo(set.tempo) || normalizeTempo(target?.tempo);
+  if (tempo) out.tempo = tempo;
   out.type = typeOf(set);
   if (isMap(set.sides)) out.sides = { L: canonicalSide(set.sides.L), R: canonicalSide(set.sides.R) };
   if (Array.isArray(set.drops)) out.drops = set.drops.map(d => [Number(d?.w) || 0, Number(d?.r) || 0]);
@@ -393,7 +406,7 @@ function canonicalEntry(entry) {
     note: entry.note ? String(entry.note) : null,
     block: isRecoveryBlockEntry(entry) ? 'recovery' : 'work',
     dbLoad: entryDbLoad(entry),
-    sets: list(entry.sets).map(canonicalSet),
+    sets: list(entry.sets).map(set => canonicalSet(set, entry.target)),
   };
 }
 

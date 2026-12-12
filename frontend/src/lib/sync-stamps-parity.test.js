@@ -610,6 +610,36 @@ describe('replacement lineage preserves logged failure', () => {
   })
 })
 
+describe('replacement lineage preserves authored set annotations', () => {
+  const workout = (id, fields = {}, target) => ({
+    id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
+    entries: [{ id: '0028', target, sets: [{ w: 100, r: 5, done: true, ...fields }] }],
+  })
+  const claims = { B: { replaces: 'A', at: 300 }, C: { replaces: 'A', at: 400 } }
+  it.each([
+    ['tag', workout('B', { tag: 'red' }), workout('C', { tag: 'blue' })],
+    ['tempo override', workout('B', { tempo: '3-1-X-0' }), workout('C', { tempo: '1-1-1-0' })],
+    ['inherited tempo', workout('B', {}, { tempo: '3-1-X-0' }), workout('C', {}, { tempo: '1-1-1-0' })],
+  ])('captures a distinct %s on both sides', async (_name, first, second) => {
+    const C = await import('./replacement-lineage.js')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(first, second)).toBe(true)
+      const result = engine.lineagePlan([first, second], claims, {})
+      expect(result.conflicts.A.versions.map(v => v.workout)).toEqual([first, second])
+    }
+    expect(C.canonicalWorkout(first)).toEqual(S.canonicalWorkout(first))
+    expect(C.canonicalWorkout(second)).toEqual(S.canonicalWorkout(second))
+  })
+
+  it('ignores unknown annotations and normalizes equivalent tempos', async () => {
+    const C = await import('./replacement-lineage.js')
+    for (const engine of [C, S]) {
+      expect(engine.materiallyDifferent(workout('B', { tag: 'invalid', tempo: '0-0-0-0' }), workout('C'))).toBe(false)
+      expect(engine.materiallyDifferent(workout('B', { tempo: '3/1/x/0' }), workout('C', {}, { tempo: '3-1-X-0' }))).toBe(false)
+    }
+  })
+})
+
 describe('replacement lineage preserves machine settings and bands', () => {
   const workout = (id, fields) => ({
     id, d: '2026-12-12', start: 100, end: 200, _ts: id === 'B' ? 300 : 400,
