@@ -379,6 +379,8 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .sync-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;pointer-events:none}
 .sync-ic.sync-alert::after{animation:sync-ring 480ms var(--ease)}
 .sync-txt{display:grid;justify-items:center;gap:8px}
+/* The fade wrapper must not shrink the action: it stays as wide as the sheet. */
+.sync-act{justify-self:stretch;display:grid}
 .sync-fade{animation:sync-fade 200ms var(--ease)}
 .sync-sh{display:grid;justify-items:center;gap:8px;text-align:center;padding:4px 0}
 .sync-sh h3,.sync-sh p{margin:0}

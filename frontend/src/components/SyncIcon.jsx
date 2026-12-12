@@ -131,6 +131,6 @@ export function SyncSheet({ close, nav, from }) {
       {sentence && <p>{sentence}</p>}
       {meta && <div className="muted small">{meta}</div>}
     </div>
-    {!busy && act && label && <div className={fade.trim()} key={label}><Button variant="primary" onClick={() => { close(); act() }}>{label}</Button></div>}
+    {!busy && act && label && <div className={'sync-act' + fade} key={label}><Button variant="primary" onClick={() => { close(); act() }}>{label}</Button></div>}
   </div>
 }
