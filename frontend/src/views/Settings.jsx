@@ -1822,6 +1822,8 @@ function PushCard({ S, update, toast }) {
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const supported = pushSupported()
+  const config = useStore(s => s.config)
+  const lang = effectiveLang(S, config)
 
   // "On" means the server holds this browser's subscription, not merely that the browser has
   // one: a row the instance dropped (dead send, rebuilt db.json) left the switch on with nothing
@@ -1831,20 +1833,20 @@ function PushCard({ S, update, toast }) {
   useEffect(() => {
     if (!supported) return
     let gone = false
-    syncPushSubscription()
+    syncPushSubscription(lang)
       .then(ok => { if (!gone) setOn(ok) })
       .catch(e => {
         if (e?.refused) { if (!gone) { setOn(false); toast(e.message) } return }
         return navigator.serviceWorker.ready.then(reg => reg.pushManager.getSubscription()).then(sub => { if (!gone) setOn(!!sub) }).catch(() => {})
       })
     return () => { gone = true }
-  }, [supported])
+  }, [supported, lang])
 
   const toggle = async v => {
     setBusy(true)
     try {
       if (!v) { await disablePush(); setOn(false); toast(t('Notifications off')) }
-      else { await enablePush(); setOn(true); toast(t('Notifications on')) }
+      else { await enablePush(lang); setOn(true); toast(t('Notifications on')) }
     } catch (e) { toast(e.message || t('Could not change notification settings')) }
     setBusy(false)
   }
