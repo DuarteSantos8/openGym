@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -34,6 +34,15 @@ export function useSyncIcon(from) {
   return syncIconState(sync, { online, waited, busyShown: busy && busyShown, user, guest, demo: DEMO, onboarding: !!onboarding, mobile: MOBILE })
 }
 
+// True once the glyph has changed while mounted, never on first mount: a tab switch must not fade.
+function useSwapped(icon) {
+  const prev = useRef(icon)
+  const swapped = useRef(false)
+  if (icon && prev.current && prev.current !== icon) swapped.current = true
+  if (icon) prev.current = icon
+  return swapped.current
+}
+
 // True when the icon is in a state that needs a look: the Home tab's dot follows it.
 export function useSyncTrouble() {
   const tone = useSyncIcon()?.tone
@@ -59,16 +68,18 @@ export function SyncAnnounce() {
 export default function SyncIcon() {
   const st = useSyncIcon()
   const nav = useNavigate()
+  const swapped = useSwapped(st?.icon)
   if (!st) return null
-  return <button type="button" className={'iconbtn sync-ic sync-' + st.tone} aria-label={st.label}
+  return <button type="button" className={'iconbtn sync-ic sync-' + st.tone + (swapped ? ' sync-swap' : '')} aria-label={st.label}
     onClick={() => useUI.getState().openSheet(close => <SyncSheet close={close} nav={nav} from={st} />)}>
-    <Icon name={st.icon} />
+    <Icon key={st.icon} name={st.icon} />
   </button>
 }
 
 // Reads the state itself, so it stays true while open: offline turns to synced under the finger.
 export function SyncSheet({ close, nav, from }) {
   const st = useSyncIcon(from)
+  const swapped = useSwapped(st?.icon)
   const sync = useStore(s => s.sync)
   const user = useStore(s => s.user)
   useEffect(() => { if (!st) close() }, [!st])
@@ -88,7 +99,7 @@ export function SyncSheet({ close, nav, from }) {
     sync?.server && hostOf(sync.server),
   ].filter(Boolean).join(' · ')
   return <div className="sync-sh">
-    <div className={'sync-badge sync-' + st.tone}><Icon name={st.icon} /></div>
+    <div className={'sync-badge sync-' + st.tone + (swapped ? ' sync-swap' : '')}><Icon key={st.icon} name={st.icon} /></div>
     <h3>{st.label}</h3>
     {sentence && <p>{sentence}</p>}
     {meta && <div className="muted small">{meta}</div>}

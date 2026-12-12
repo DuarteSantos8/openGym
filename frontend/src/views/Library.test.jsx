@@ -45,10 +45,14 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('the sync button in the Exercises header', () => {
-  it('shows for a signed-in user, first in the button group', () => {
+  it('shows for a signed-in user, on the title row before the button group', () => {
     mocks.user = { id: 'u' }; mocks.sync = { status: 'ok', pending: false, lastError: null, busy: false }
-    const first = render().querySelector('.lib-hdr-btns').firstElementChild
-    expect(first.getAttribute('aria-label')).toBe('All synced')
+    const hdr = render().querySelector('.lib-hdr')
+    const kids = [...hdr.children]
+    const ic = hdr.querySelector(':scope > button.sync-ic')
+    expect(ic.getAttribute('aria-label')).toBe('All synced')
+    expect(kids.indexOf(ic)).toBeGreaterThan(kids.indexOf(hdr.querySelector('h1').parentElement))
+    expect(kids.indexOf(ic)).toBeLessThan(kids.indexOf(hdr.querySelector('.lib-hdr-btns')))
   })
 })
 

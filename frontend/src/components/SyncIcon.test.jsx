@@ -121,6 +121,23 @@ describe('SyncIcon button and sheet', () => {
   })
   afterEach(() => { act(() => { root.unmount(); sheetRoot.unmount() }); vi.useRealTimers() })
 
+  it('fades the new glyph in only when the state changes while mounted, not on first mount', () => {
+    mocks.sync = sync('ok'); render()
+    expect(btn().classList.contains('sync-swap')).toBe(false)
+    mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
+    expect(btn().classList.contains('sync-swap')).toBe(true)
+    expect(btn().querySelector('.icn')).not.toBeNull()
+    expect(btn().getAttribute('aria-label')).toBe('The server cannot be reached')
+  })
+  it('the sheet badge fades on a change, not when the sheet opens', () => {
+    mocks.sync = sync('ok'); render(); openSheet()
+    const badge = () => sheetHost.querySelector('.sync-badge')
+    expect(badge().classList.contains('sync-swap')).toBe(false)
+    mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
+    act(() => { sheetRoot.render(mocks.openSheet.mock.calls.at(-1)[0](vi.fn())) })
+    expect(badge().classList.contains('sync-swap')).toBe(true)
+  })
+
   it('renders a button whose accessible name is the state label', () => {
     mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
     expect(btn().getAttribute('aria-label')).toBe('The server cannot be reached')

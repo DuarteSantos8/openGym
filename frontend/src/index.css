@@ -365,11 +365,14 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .sync-ic.sync-bad,.sync-badge.sync-bad{color:var(--red-ink)}
 @keyframes sync-turn{to{transform:rotate(360deg)}}
 .sync-busy .icn{animation:sync-turn 1s linear infinite;transform-origin:center}
-@media (prefers-reduced-motion:reduce){.sync-busy .icn{animation:none}}
+@keyframes sync-swap{from{opacity:0}}
+.sync-swap .icn{animation:sync-swap 160ms var(--ease)}
+.sync-busy.sync-swap .icn{animation:sync-swap 160ms var(--ease),sync-turn 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.sync-busy .icn,.sync-busy.sync-swap .icn{animation:none}}
 .sync-sh{display:grid;justify-items:center;gap:8px;text-align:center;padding:4px 0}
 .sync-sh h3,.sync-sh p{margin:0}
 .sync-sh .btn{margin-top:8px}
-.sync-badge{width:56px;height:56px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:1.5rem}
+.sync-badge{width:56px;height:56px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:var(--fs-title2)}
 /* large title, the way a nav bar does it */
 .hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px}
 /* The title block gives way, the button on the right never does: a flex item will not shrink
@@ -401,6 +404,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
    in two and Ladders ran off the screen (full QA 146). Each keeps one line, and the row wraps. */
 .hdr.lib-hdr .lib-hdr-btns{flex-wrap:wrap;row-gap:6px;min-width:0}
 .hdr.lib-hdr .lib-hdr-btns .btn{white-space:nowrap}
+.hdr.lib-hdr>.sync-ic{margin-inline-start:auto}
 
 .iconbtn{
   width:36px;height:36px;border-radius:50%;flex:none;

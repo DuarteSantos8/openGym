@@ -132,6 +132,18 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
     for (const [theme, t] of [['dark', dark], ['light', light]]) {
       const bg = hex(token(t, '--surface'))
       expect(ratio(over(rgba(token(t, '--label-2')), bg), bg), theme + ' --label-2').toBeGreaterThanOrEqual(4.5)
+      // the sheet's badge sits on --bg
+      const bb = hex(token(t, '--bg'))
+      expect(ratio(over(rgba(token(t, '--label-2')), bb), bb), theme + ' --label-2 on --bg').toBeGreaterThanOrEqual(4.5)
+    }
+    expect(rule(css, '.sync-badge')).toContain('background:var(--bg)')
+    const darkInk = { '--gold-ink': '--yellow', '--red-ink': '--red' } // dark: var(--yellow) / var(--red)
+    for (const name of ['--gold-ink', '--red-ink']) {
+      const bb = hex(token(dark, '--bg'))
+      expect(ratio(hex(token(dark, darkInk[name])), bb), 'dark ' + name + ' on --bg').toBeGreaterThanOrEqual(4.5)
+      const lb = hex(token(light, '--bg'))
+      const ink = hex(css.match(new RegExp(':root\\[data-theme="light"\\]\\{[^}]*' + name + ':(#[0-9a-f]{6})'))[1])
+      expect(ratio(ink, lb), 'light ' + name + ' on --bg').toBeGreaterThanOrEqual(4.5)
     }
     // the two inks are system colours in the dark theme; the light theme sets its own shades
     const bg = hex(token(light, '--surface'))
