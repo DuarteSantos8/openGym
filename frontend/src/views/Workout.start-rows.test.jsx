@@ -12,7 +12,7 @@ vi.mock('../sheets.jsx', () => ({
   finishWorkout: vi.fn(), exitWorkoutEdit: vi.fn(), workoutCompleteSheet: vi.fn(), confirmSheet: vi.fn(),
   exerciseNoteSheet: vi.fn(), sessionNoteSheet: vi.fn(), renameWorkoutSheet: vi.fn(), swapActiveWorkoutExercise: vi.fn(),
   barWeightSheet: vi.fn(), menuSheet: vi.fn(), effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(),
-  addRoutineToSessionSheet: vi.fn(), finishWorkoutSheet: vi.fn(), finishWorkoutNow: vi.fn(),
+  addRoutineToSessionSheet: vi.fn(), finishWorkoutSheet: vi.fn(),
   swapActiveWorkoutToBackup: vi.fn(), setNoteSheet: vi.fn(),
 }))
 
