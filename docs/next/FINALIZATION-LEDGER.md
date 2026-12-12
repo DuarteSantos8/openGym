@@ -1,5 +1,23 @@
 # Finalization ledger
 
+## Takeover checkpoint, 2026-12-12
+
+The canonical fork base for this takeover is `cc36f78844ff9c97dd576e09ace47dc3be3e1187`. Release integration lives on `finalization/codex-ironvane-candidate`. The prior MiniMax release checkout is at `34103a293d10e93f6703d79ee5887c160c41fff1`. Its local frontend lockfile edit and all parallel checkout changes were preserved.
+
+| Work | Disposition and evidence |
+|---|---|
+| B07 and B11 exclusions, B08 gear hours, B09 routine data, B10 progression, B12 goals, B13 activity titles | Code is present on main through #248, #250, #254, #252, #256, #255 and #253. See the [feature-to-test matrix](../acceptance/FEATURE_TEST_MATRIX.md) for remaining acceptance and narrower B09 print scope. |
+| Trainer pending long press | The unmount regression was recovered from `14547d2c6`. It failed on main and passed with the cleanup. The standalone [draft #272](https://github.com/sorensadrgit-art/openGym/pull/272) passed its required Linux and Windows browser checks. The integration branch also contains the fix. |
+| Legacy activity reference | `node --check` reproduced the duplicate binding. [PR #268](https://github.com/sorensadrgit-art/openGym/pull/268) fixes the fixture and pins text and binary fingerprints. Its old Linux gate failed on an unrelated runbook reference that is corrected in #269. |
+| Cross-tab lineage | [PR #269](https://github.com/sorensadrgit-art/openGym/pull/269) incorporates the superseded #261 and stacked machine-field #270. Additional regression tests cover unrelated tombstones, exercise redirects, record badges, label-only unit changes, circuit details and explicit re-selection. A real browser test asserts the saved choice reaches the second open tab and persists after reload. |
+| Routine sharing fallback | An oversized link could download a file with weights even when the switch was off. The fallback now downloads the same full, privacy-filtered bundle and carries variant metadata. |
+| Programme tool contract | MCP `get_programme` now advertises `sessions_each`. The service still reports the same mode and aggregate progress fields. |
+| Dependency hygiene | The inherited lockfile patch moves the test-only `css-what` dependency to 8.1.0. A lockfile install and direct npm audit succeeded with zero advisories after the patch. |
+| Cleanup and owner decisions | B14a is on main. B14b (#265) is optional cleanup and remains separate. B14c and B15 are closed. B14d–f and B09 variant printing still need recorded owner decisions. |
+| Hosted Phase C | The staging app shell returns 200. Its API and MCP return 503 because isolated origins are unconfigured. The existing production and public Worker endpoints returned 200. See [release blockers](../acceptance/RELEASE_BLOCKERS.md) for promotion and rollback. |
+
+Decision record. The current main branch carries the accepted Phase B implementations, so earlier sibling worktrees are useful provenance. The integration branch uses the current PR histories and the recovered Trainer fix. Revisit the integration if the upstream PR heads move before merge, or a required check fails on the owner-selected merge result.
+
 The record of what was verified, on which commit, and what is still open. Written during the
 final merge-readiness round that started from `main` at `68bbdd14`.
 
