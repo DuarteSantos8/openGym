@@ -713,6 +713,34 @@ describe('a reset names what it wiped', () => {
     expect(m.workouts).toEqual([])
   })
 
+  it('wipes workouts named by reset lineage even when a stale device still holds them live', () => {
+    const archived = w('B', R - 3200)
+    const active = w('C', R - 3100)
+    const claimOnly = w('E', R - 4000)
+    const independent = w('new', R + 10)
+    const conflicted = base({
+      workouts: [active],
+      replaceLineage: { B: { replaces: 'A', at: R - 3200 }, C: { replaces: 'A', at: R - 3100 }, E: { replaces: 'earlier', at: R - 4000 } },
+      replaceConflicts: { A: { target: 'A', at: R - 3100, winner: 'C', versions: [
+        { key: 'B', at: R - 3200, workout: archived },
+        { key: 'C', at: R - 3100, workout: active },
+      ] } },
+    })
+    const resetIds = resetIdsOf(conflicted)
+    expect(resetIds.workouts).toEqual(['C'])
+    const reset = base({ resetAt: R, resetIds })
+    const stale = base({
+      _ts: R + 10,
+      workouts: [archived, claimOnly, independent],
+      replaceLineage: { B: { replaces: 'A', at: R - 3200 }, E: { replaces: 'earlier', at: R - 4000 } },
+    })
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(ids(merged.workouts)).toEqual(['new'])
+      expect(merged.replaceLineage).toBeUndefined()
+      expect(merged.replaceConflicts).toBeUndefined()
+    }
+  })
+
   it('the stamp only moves forward: kept by a backup merged over it (keepReset), and with a copy that carries none', () => {
     const backup = base({ _ts: 5, workouts: [w('restored', 4)] })
     // with prefer the merge itself keeps the preferred side's stamp (a guest's reset is not the

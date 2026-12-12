@@ -593,9 +593,11 @@ function conflictKeysOf(S) {
  */
 export function sinceReset(S, at, ids) {
   const out = clone(S)
+  // Archived versions and claims name workouts that may still be live on another device.
+  const deletedWorkoutIds = new Set(['workouts', ...RESET_REPLACEMENT].flatMap(f => list(ids?.[f])).map(String))
   if (ids && typeof ids === 'object') {
     for (const [f, key] of Object.entries({ ...RESET_LISTS, ...Object.fromEntries(OPTIONAL_COLLECTIONS.map(k => [k, x => x?.id])) })) {
-      const gone = new Set(list(ids[f]).map(String))
+      const gone = f === 'workouts' ? deletedWorkoutIds : new Set(list(ids[f]).map(String))
       if (Array.isArray(S[f])) out[f] = clone(S[f].filter(x => x == null || !gone.has(String(key(x)))))
     }
     for (const f of RESET_MAPS) {
@@ -625,13 +627,8 @@ export function sinceReset(S, at, ids) {
   // The replacement lineage and the conflict records go with what the reset wiped: a claim
   // about a workout that is gone says nothing, and a conflict about one cannot be reconciled.
   if (ids && typeof ids === 'object') {
-    const gone = new Set(list(ids.workouts).map(String))
-    // The claims and the conflicts the reset wiped are named apart from the workouts: they
-    // name sessions that are no longer in the history, so the workouts alone do not cover them.
-    const goneClaims = new Set(list(ids.replaceLineage).map(String))
-    const goneConflicts = new Set(list(ids.replaceConflicts).map(String))
     if (isMap(out.replaceLineage)) {
-      out.replaceLineage = clone(Object.fromEntries(Object.entries(out.replaceLineage).filter(([k]) => !gone.has(k) && !goneClaims.has(k))))
+      out.replaceLineage = clone(Object.fromEntries(Object.entries(out.replaceLineage).filter(([k]) => !deletedWorkoutIds.has(k))))
     }
     if (isMap(out.replaceConflicts)) {
       // The reset names the versions it knew: those go, and the record stays for whatever it
@@ -640,7 +637,7 @@ export function sinceReset(S, at, ids) {
       // back (review of PR #269).
       const kept = {}
       for (const [k, rec] of Object.entries(out.replaceConflicts)) {
-        const versions = list(rec?.versions).filter(v => !gone.has(String(v?.key)) && !goneConflicts.has(String(v?.key)))
+        const versions = list(rec?.versions).filter(v => !deletedWorkoutIds.has(String(v?.key)))
         if (!versions.length) continue
         const next = { ...rec, versions }
         // A choice the reset wiped cannot stand: the version it named is gone.
