@@ -2,15 +2,16 @@
 
 ## Takeover checkpoint, 2026-12-12
 
-The canonical fork base for this takeover is `cc36f78844ff9c97dd576e09ace47dc3be3e1187`. Release integration lives on `finalization/codex-ironvane-candidate`. The prior MiniMax release checkout is at `34103a293d10e93f6703d79ee5887c160c41fff1`. Its local frontend lockfile edit and all parallel checkout changes were preserved.
+The takeover started on canonical fork base `cc36f78844ff9c97dd576e09ace47dc3be3e1187`. It incorporates main `e40e825b8d83721545ae2e227a901ecc13ea4193`, which carries the owner-merged Trainer fix. Release integration lives on `finalization/codex-ironvane-candidate`. The prior MiniMax release checkout is at `34103a293d10e93f6703d79ee5887c160c41fff1`. Its local frontend lockfile edit and all parallel checkout changes were preserved.
 
 | Work | Disposition and evidence |
 |---|---|
 | B07 and B11 exclusions, B08 gear hours, B09 routine data, B10 progression, B12 goals, B13 activity titles | Code is present on main through #248, #250, #254, #252, #256, #255 and #253. See the [feature-to-test matrix](../acceptance/FEATURE_TEST_MATRIX.md) for remaining acceptance and narrower B09 print scope. |
-| Trainer pending long press | The unmount regression was recovered from `14547d2c6`. It failed on main and passed with the cleanup. The standalone [draft #272](https://github.com/sorensadrgit-art/openGym/pull/272) passed its required Linux and Windows browser checks. The integration branch also contains the fix. |
+| Trainer pending long press | The unmount regression was recovered from `14547d2c6`. It failed on main and passed with the cleanup. Standalone [PR #272](https://github.com/sorensadrgit-art/openGym/pull/272) passed the required Linux and Windows browser checks, and the owner merged it into main. |
 | Legacy activity reference | `node --check` reproduced the duplicate binding. [PR #268](https://github.com/sorensadrgit-art/openGym/pull/268) fixes the fixture and pins text and binary fingerprints. Its old Linux gate failed on an unrelated runbook reference that is corrected in #269. |
 | Cross-tab lineage | [PR #269](https://github.com/sorensadrgit-art/openGym/pull/269) incorporates the superseded #261 and stacked machine-field #270. Additional regression tests cover unrelated tombstones, exercise redirects, record badges, label-only unit changes, circuit details and explicit re-selection. A real browser test asserts the saved choice reaches the second open tab and persists after reload. |
 | Routine sharing fallback | An oversized link could download a file with weights even when the switch was off. The fallback now downloads the same full, privacy-filtered bundle and carries variant metadata. File and link imports also warn before discarding malformed variants. |
+| Disk-backed MCP on Windows | A child process reproduced an uncaught watcher error when its data directory disappeared. The reader now invalidates the cache and uses stat-based refresh, including after the directory returns. The full Windows MCP suite passed after the correction. |
 | Programme tool contract | MCP `get_programme` now advertises `sessions_each`. The service still reports the same mode and aggregate progress fields. |
 | Dependency hygiene | The inherited lockfile patch moves the test-only `css-what` dependency to 8.1.0. A lockfile install and direct npm audit succeeded with zero advisories after the patch. |
 | Cleanup and owner decisions | B14a is on main. B14b (#265) is optional cleanup and remains separate. B14c and B15 are closed. B14d–f and B09 variant printing still need recorded owner decisions. |
