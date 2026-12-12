@@ -1,15 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
-import { connectionView, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, useOnline } from './ServerSync.jsx'
+import { connectionView, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, useOnline, usePendingWaited } from './ServerSync.jsx'
 import Icon from './Icon.jsx'
-
-// How long a change may sit unsent while the server is reachable before it is worth a word: the
-// push after an edit, or the one boot owes, lands well within this, and saying "not synced" for
-// every one of them would only teach people to ignore the line.
-export const PENDING_GRACE_MS = 5000
 
 /* The connection, always in view while the app is not connected to a server: offline, the server
    unreachable or answering with an error (its HTTP code, for whoever runs it), a server that no
@@ -26,18 +21,6 @@ export const PENDING_GRACE_MS = 5000
    The public demo has no server by design and says so itself; it never shows there. */
 // What the indicator would say right now, and whether it would say it: shared by the banner and
 // by the dot that stands in for it when the banner is switched off (useConnectionTrouble).
-// Whether a 'pending' sync has lasted past the grace: before that it is just a sync on its way.
-export function usePendingWaited(status) {
-  const [waited, setWaited] = useState(false)
-  useEffect(() => {
-    setWaited(false)
-    if (status !== 'pending') return
-    const tm = setTimeout(() => setWaited(true), PENDING_GRACE_MS)
-    return () => clearTimeout(tm)
-  }, [status])
-  return waited
-}
-
 function useConnection() {
   const user = useStore(s => s.user)
   const sync = useStore(s => s.sync)

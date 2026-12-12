@@ -46,6 +46,23 @@ export function useOnline() {
   return online
 }
 
+// How long a change may sit unsent while the server is reachable before it is worth a word: the
+// push after an edit, or the one boot owes, lands well within this, and saying "not synced" for
+// every one of them would only teach people to ignore the line.
+export const PENDING_GRACE_MS = 5000
+
+// Whether a 'pending' sync has lasted past the grace: before that it is just a sync on its way.
+export function usePendingWaited(status) {
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    setWaited(false)
+    if (status !== 'pending') return
+    const tm = setTimeout(() => setWaited(true), PENDING_GRACE_MS)
+    return () => clearTimeout(tm)
+  }, [status])
+  return waited
+}
+
 /* One state of `sync`, in words:
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"

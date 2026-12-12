@@ -2,8 +2,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.jsx'
-import { connectionView } from './ServerSync.jsx'
+import SyncBanner, { useConnectionTrouble } from './SyncBanner.jsx'
+import { connectionView, PENDING_GRACE_MS } from './ServerSync.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
