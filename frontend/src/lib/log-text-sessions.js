@@ -25,6 +25,7 @@ import { historyAsOf, backfillStart, backfillEnd, completeBackfill } from './bac
 import { logTextEntries } from './log-text.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { stampWorkout } from './sync-merge.js'
+import { replacementClaim, claimTime } from './replacement-lineage.js'
 import { rebuildPrHistory } from './workout-date.js'
 import { refillAfter } from './rotation.js'
 import { markUsed } from './session-targets.js'
@@ -101,6 +102,11 @@ export function finishLogTextSession(S, active, opts = {}) {
     applyProgramAdvances(routines.map(r => routineAs(r, variantOf(active, r.id))), active.circuits)
   }
   const next = { ...S, workouts, routines, sessionTargets: markUsed(S.sessionTargets, active.entries, w.id, now) }
+  // What this session replaced, recorded where a merge can read it (lib/replacement-lineage.js):
+  // the same claim the one-session-at-a-time finish writes, so two devices that each re-logged
+  // the same day and each chose Replace settle on one session.
+  const claim = replacementClaim(replaced, w, claimTime(S, now))
+  if (claim) next.replaceLineage = { ...(S.replaceLineage || {}), [claim.key]: { replaces: claim.replaces, at: claim.at } }
   // The refill sweeps day pins in place, so it gets its own copy to sweep.
   if (S.dayPlan) next.dayPlan = { ...S.dayPlan }
   refillAfter(next, w, today, now)

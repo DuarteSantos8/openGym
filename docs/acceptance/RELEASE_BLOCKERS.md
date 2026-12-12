@@ -1,5 +1,16 @@
 # Release blockers for backend and functional web acceptance
 
+## Takeover release gate, 2026-12-12
+
+Production promotion remains gated. Read-only public checks returned 200 from the production homepage, API health and MCP health. The public Worker hostname returned the same status. The separate staging Worker served its app shell, with `preview-api-not-configured` and `preview-mcp-not-configured` on its two health endpoints. An exact-revision hosted candidate could not be exercised.
+
+Read-only provider inventory confirmed both live Render services have automatic deploys off. Render last showed API `a71f7318f130ce6b19cd35d8aefd4660d2e87545` and MCP `9224fd0db20113cb115270cd41924f36e56a075f` live. The discovered Supabase project reported all four repository migration names and only `delete-account` and `export-account` deployed. Keep billing inactive until its separate staging and owner gates clear. The Railway project has candidate services. It was left untouched.
+
+1. Verify required checks and review at the selected merge result. Only the owner merges.
+2. Authorize and configure the existing staging Worker with isolated API/MCP origins, a dedicated persistent disk and staging identity. Verify route isolation, two disposable users, mocked and real provider boundaries, recovery from backup and account lifecycle using the [hosted acceptance plan](../next/HOSTED-ACCEPTANCE-PLAN.md).
+3. At this checkpoint Cloudflare served production Worker version `20f08d6f-f212-46ee-b638-2b7a74086931` and staging version `590b9a56-1c6a-484d-80a6-81827d61d22c`, each at 100%. Re-read the active versions and origin deployments immediately before approved promotion. Use the [rollback runbook](../deployment/ROLLBACK.md) to restore the captured Worker version and the previous live Render revisions above if the rollout fails. Recheck the health and auth/sync fixtures before resuming traffic. The lineage rollout changes the application profile format additively. Preserve a tested copy of the pre-rollout data.
+4. Obtain physical-device, accessibility and native-language review, and complete owner sign-off on deployment. Retain the separate B09 print and B14 decisions.
+
 **APP NOT READY FOR PRODUCTION.** Both publication candidates passed local web acceptance and are ready for draft review. The [final record](FINAL-PUBLICATION-2026-12-05.md) is the source of truth for exact revisions, complete counts and boundaries.
 
 | Gate | State | Evidence or next action |

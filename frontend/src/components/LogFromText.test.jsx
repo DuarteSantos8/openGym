@@ -8,12 +8,28 @@ import { useStore } from '../store/useStore.js'
 import { fmtDate } from '../lib/format.js'
 import LogFromText from './LogFromText.jsx'
 
+const deferredPreview = vi.hoisted(() => ({ frozen: null }))
+vi.mock('react', async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    useDeferredValue(value) {
+      const deferred = actual.useDeferredValue(value)
+      return deferredPreview.frozen ?? deferred
+    },
+  }
+})
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host
 beforeEach(() => {
   useStore.setState(s => ({ S: { ...s.S, unit: 'kg', active: null, routines: [], workouts: [], customEx: [], exAliases: {} } }))
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  deferredPreview.frozen = null
+  act(() => root.unmount())
+  host.remove()
+})
 function render(el) {
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -216,6 +232,41 @@ describe('holds per side and unfamiliar bands (A04)', () => {
 describe('several sessions in one text (A05)', () => {
   const text = '2026-09-03\n\nSquat 100x5\n\n2026-09-05\n\nBench 80x8'
   const tabs = () => [...host.querySelectorAll('[data-log-text-sessions] button')]
+
+  it('cannot submit either action while a two-session preview is still showing the previous text', () => {
+    const onContinue = vi.fn(), onContinueAll = vi.fn()
+    const sheet = () => <LogFromText onPick={() => {}} onContinue={onContinue} onContinueAll={onContinueAll} />
+    render(sheet())
+    const input = host.querySelector('textarea')
+    type(input, text)
+    expect(button('Continue').disabled).toBe(false)
+    expect(button('Log all workouts').disabled).toBe(false)
+
+    const updated = '2026-09-02\n\nSquat 120x5\n\n2026-09-02\n\nSquat 120x5'
+    deferredPreview.frozen = text
+    type(input, updated)
+    expect(input.value).toBe(updated)
+    expect(tabs()).toHaveLength(2)
+    expect(button('Continue').disabled).toBe(true)
+    expect(button('Log all workouts').disabled).toBe(true)
+    act(() => {
+      button('Continue').click()
+      button('Log all workouts').click()
+    })
+    expect(onContinue).not.toHaveBeenCalled()
+    expect(onContinueAll).not.toHaveBeenCalled()
+
+    deferredPreview.frozen = null
+    act(() => root.render(sheet()))
+    expect(button('Continue').disabled).toBe(false)
+    expect(button('Log all workouts').disabled).toBe(false)
+    act(() => {
+      button('Continue').click()
+      button('Log all workouts').click()
+    })
+    expect(onContinue.mock.calls[0][0].chosenDate).toBe('2026-09-02')
+    expect(onContinueAll.mock.calls[0][0].map(session => session.iso)).toEqual(['2026-09-02', '2026-09-02'])
+  })
 
   it('shows each session on its own tab, the first as before', () => {
     render(<LogFromText onPick={() => {}} onContinue={() => {}} />)

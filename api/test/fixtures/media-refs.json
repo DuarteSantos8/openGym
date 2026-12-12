@@ -1,5 +1,5 @@
 {
-  "about": "Which blob hashes a state references. api/media.js referencedHashes() and frontend/src/lib/media-refs.js referencedHashes() must both give `expect` (compared as sorted lists) for every `state` here: the server keeps and the client keeps exactly this set. Each of customEx[].media.hash, customEx[].media.poster.hash the same two of every entry of workouts[].media, of every set's own workouts[].entries[].sets[].media (a form video, v1.4.4) of every dayPhotos entry's `m` of every sounds[] entry's `m` (a sound of one's own, v1.4.5) avatar.m (the profile picture, v1.4.5) and every exMedia entry's `m` with its poster (your own photo or video on a built-in exercise, v1.4.5) count on its own when it matches /^[0-9a-f]{64}$/ — deliberately looser than normalizeMediaRef, because this set decides what is kept.",
+  "about": "Which blob hashes a state references. api/media.js referencedHashes() and frontend/src/lib/media-refs.js referencedHashes() must both give `expect` (compared as sorted lists) for every `state` here: the server keeps and the client keeps exactly this set. Each of customEx[].media.hash, customEx[].media.poster.hash the same two of every entry of workouts[].media, of every set's own workouts[].entries[].sets[].media (a form video, v1.4.4) of every dayPhotos entry's `m` of every sounds[] entry's `m` (a sound of one's own, v1.4.5) avatar.m (the profile picture, v1.4.5) and every exMedia entry's `m` with its poster (your own photo or video on a built-in exercise, v1.4.5) of the workouts the conflict records hold (replaceConflicts[].versions[].workout, with their own media and their sets' media) count on its own when it matches /^[0-9a-f]{64}$/ — deliberately looser than normalizeMediaRef, because this set decides what is kept.",
   "referencedHashes": [
     {
       "name": "no state at all",
@@ -1202,6 +1202,101 @@
         "1111111111111111111111111111111111111111111111111111111111111111",
         "2222222222222222222222222222222222222222222222222222222222222222"
       ]
+    },
+    {
+      "name": "a version only the conflict record holds keeps its photo and its form video",
+      "state": {
+        "workouts": [],
+        "replaceConflicts": {
+          "A": {
+            "target": "A",
+            "at": 1,
+            "winner": "B",
+            "kept": null,
+            "resolvedAt": null,
+            "versions": [
+              {
+                "key": "B",
+                "at": 1,
+                "workout": {
+                  "id": "B",
+                  "d": "2026-03-03",
+                  "start": 1,
+                  "end": 2,
+                  "entries": [
+                    {
+                      "id": "0028",
+                      "sets": [
+                        {
+                          "w": 100,
+                          "r": 5,
+                          "done": true,
+                          "media": [
+                            {
+                              "kind": "video",
+                              "hash": "3333333333333333333333333333333333333333333333333333333333333333",
+                              "mime": "video/mp4",
+                              "size": 500000,
+                              "width": 720,
+                              "height": 1280,
+                              "dur": 12.3,
+                              "poster": {
+                                "hash": "4444444444444444444444444444444444444444444444444444444444444444",
+                                "mime": "image/webp",
+                                "size": 9000,
+                                "width": 270,
+                                "height": 480
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "media": [
+                    {
+                      "kind": "image",
+                      "hash": "5555555555555555555555555555555555555555555555555555555555555555",
+                      "mime": "image/webp",
+                      "size": 1000,
+                      "width": 800,
+                      "height": 600,
+                      "at": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "4444444444444444444444444444444444444444444444444444444444444444",
+        "5555555555555555555555555555555555555555555555555555555555555555"
+      ],
+      "about": "The version the person did not keep is held whole in the conflict record. Its photo and its form video are media of the account: without this the client never uploaded them and the server's sweep took them away."
+    },
+    {
+      "name": "a conflict record that holds no workout keeps nothing",
+      "state": {
+        "replaceConflicts": {
+          "A": {
+            "target": "A",
+            "at": 1,
+            "winner": "B",
+            "kept": null,
+            "resolvedAt": null,
+            "versions": [
+              null,
+              3,
+              { "key": "C" },
+              { "key": "D", "workout": "no" }
+            ]
+          }
+        }
+      },
+      "expect": []
     }
   ]
 }

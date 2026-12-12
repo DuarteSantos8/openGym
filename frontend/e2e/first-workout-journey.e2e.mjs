@@ -197,6 +197,9 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
 
+  // Escape closes the DOM before the browser finishes leaving the sheet's history entry.
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
+
   // 11. Progress updates
   await page.evaluate(() => { location.hash = '#/stats' })
   await expect(page.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible()

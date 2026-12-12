@@ -12,7 +12,6 @@ import { exLine } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { nav } from '../lib/nav.js'
 import { copyText } from '../lib/clipboard.js'
-import { buildPlanBundle } from '../lib/plan-share.js'
 import { routineLink, routinePayloadFromUrl, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
 import { libraryLinkFromUrl } from '../lib/library-link.js'
 import { openLibraryLink } from './LibraryLink.jsx'
@@ -35,10 +34,11 @@ async function shareLink(url, text, title) {
 }
 
 // Too long for a link: the routine alone as a plan file, the way the Plan menu exports one.
-async function shareAsPlanFile(st, routine) {
-  const bundle = buildPlanBundle({ ...st, routines: [routine], week: {}, programmes: {} }, routine.name || '')
-  const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-routine-' + todayISO() + '.json'
+function shareAsPlanFile(bundle) {
+  const { names: _names, from: _from, customEx = [], ...plan } = bundle
+  const date = todayISO()
+  const json = JSON.stringify({ ...plan, exported: date, week: {}, customEx }, null, 2)
+  const name = 'opengym-routine-' + date + '.json'
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
@@ -58,7 +58,7 @@ function ShareRoutine({ routine, close }) {
       close()
       if (link.tooLong) {
         toast(t('That one’s too big for a link, so it goes as a plan file.'))
-        await shareAsPlanFile(st, routine)
+        shareAsPlanFile(link.bundle)
         return
       }
       await shareLink(link.url, t('Here’s my {0} on openGym 💪', name), name)
@@ -127,6 +127,9 @@ function RoutinePreview({ parsed, close }) {
       {t(parsed.dropped === 1
         ? '{0} exercise in the file isn’t in your library and was left out.'
         : '{0} exercises in the file aren’t in your library and were left out.', parsed.dropped)}
+    </div>}
+    {parsed.droppedVariants > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 12, lineHeight: 1.4 }}>
+      {t('Some routine variants will be left out.')}
     </div>}
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('Added as a new routine. Nothing you already have is touched.')}</div>
     <Button variant="primary" icon="plus" onClick={add}>{t('Add to my routines')}</Button>
