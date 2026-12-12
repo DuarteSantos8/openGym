@@ -365,13 +365,25 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .sync-ic.sync-bad,.sync-badge.sync-bad{color:var(--red-ink)}
 @keyframes sync-turn{to{transform:rotate(360deg)}}
 .sync-busy .icn{animation:sync-turn 1s linear infinite;transform-origin:center}
-@keyframes sync-swap{from{opacity:0}}
-.sync-swap .icn{animation:sync-swap 160ms var(--ease)}
-.sync-busy.sync-swap .icn{animation:sync-swap 160ms var(--ease),sync-turn 1s linear infinite}
+/* scale and translate are their own properties, so they compose with the busy turn's transform. */
+@keyframes sync-swap{from{opacity:0;scale:.8}}
+@keyframes sync-fade{from{opacity:0}}
+@keyframes sync-shake{25%{translate:-2px}50%{translate:2px}75%{translate:-1px}}
+@keyframes sync-pop{45%{scale:1.18}}
+@keyframes sync-ring{from{opacity:.5;transform:scale(1)}to{opacity:0;transform:scale(1.5)}}
+.iconbtn.sync-ic{transition:background var(--fast),transform var(--fast),color 200ms var(--ease)}
+.sync-swap .icn{animation:sync-swap 200ms var(--ease)}
+.sync-busy.sync-swap .icn{animation:sync-swap 200ms var(--ease),sync-turn 1s linear infinite}
+.sync-alert .icn{animation:sync-swap 200ms var(--ease),sync-shake 320ms var(--ease) 100ms}
+.sync-back .icn{animation:sync-fade 200ms var(--ease),sync-pop 360ms var(--ease)}
+.sync-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;pointer-events:none}
+.sync-ic.sync-alert::after{animation:sync-ring 480ms var(--ease)}
+.sync-txt{display:grid;justify-items:center;gap:8px}
+.sync-fade{animation:sync-fade 200ms var(--ease)}
 .sync-sh{display:grid;justify-items:center;gap:8px;text-align:center;padding:4px 0}
 .sync-sh h3,.sync-sh p{margin:0}
 .sync-sh .btn{margin-top:8px}
-.sync-badge{width:56px;height:56px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:var(--fs-title2)}
+.sync-badge{width:56px;height:56px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:var(--fs-title2);transition:color 200ms var(--ease)}
 /* large title, the way a nav bar does it */
 .hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px}
 /* The title block gives way, the button on the right never does: a flex item will not shrink
@@ -745,6 +757,8 @@ h4.sec{
   position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;
   background:var(--orange);box-shadow:0 0 0 2px var(--bg-el);pointer-events:none;
 }
+@keyframes tab-dot-in{from{opacity:0;transform:scale(.4)}}
+.tab-dot-in{animation:tab-dot-in 240ms var(--ease)}
 #tabbar button.start{margin-top:-24px}
 #tabbar button.start .cir{
   width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);

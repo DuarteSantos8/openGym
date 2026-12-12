@@ -121,21 +121,43 @@ describe('SyncIcon button and sheet', () => {
   })
   afterEach(() => { act(() => { root.unmount(); sheetRoot.unmount() }); vi.useRealTimers() })
 
-  it('fades the new glyph in only when the state changes while mounted, not on first mount', () => {
+  const motion = el => ['sync-swap', 'sync-alert', 'sync-back'].filter(c => el.classList.contains(c))
+  const off = () => sync('offline', { server: 'https://gym.example.com' })
+  it('the first mount has no motion; ok to offline shakes and rings (alert)', () => {
     mocks.sync = sync('ok'); render()
-    expect(btn().classList.contains('sync-swap')).toBe(false)
-    mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
-    expect(btn().classList.contains('sync-swap')).toBe(true)
+    expect(motion(btn())).toEqual([])
+    mocks.sync = off(); render()
+    expect(motion(btn())).toEqual(['sync-alert'])
     expect(btn().querySelector('.icn')).not.toBeNull()
     expect(btn().getAttribute('aria-label')).toBe('The server cannot be reached')
   })
-  it('the sheet badge fades on a change, not when the sheet opens', () => {
+  it('offline to ok is a recovery: a check for 1200 ms, then the cloud swaps back in', () => {
+    mocks.sync = off(); render()
+    mocks.sync = sync('ok'); render()
+    expect(motion(btn())).toEqual(['sync-back'])
+    expect(btn().querySelector('svg').getAttribute('data-icon')).toBe('check')
+    expect(btn().getAttribute('aria-label')).toBe('All synced')
+    act(() => { vi.advanceTimersByTime(1200) })
+    expect(motion(btn())).toEqual(['sync-swap'])
+    expect(btn().querySelector('svg').getAttribute('data-icon')).toBe('cloud')
+  })
+  it('busy to ok is every slow save, not a recovery; ok to busy swaps', () => {
+    mocks.sync = sync('ok'); render()
+    mocks.sync = sync('ok', { busy: true }); render()
+    act(() => { vi.advanceTimersByTime(BUSY_SHOW_MS) })
+    expect(motion(btn())).toEqual(['sync-swap'])
+    mocks.sync = sync('ok'); render()
+    expect(motion(btn())).toEqual(['sync-swap'])
+  })
+  it('the sheet badge moves on a change, not when the sheet opens, and its text fades', () => {
     mocks.sync = sync('ok'); render(); openSheet()
     const badge = () => sheetHost.querySelector('.sync-badge')
-    expect(badge().classList.contains('sync-swap')).toBe(false)
-    mocks.sync = sync('offline', { server: 'https://gym.example.com' }); render()
+    expect(motion(badge())).toEqual([])
+    expect(sheetHost.querySelector('.sync-fade')).toBeNull()
+    mocks.sync = off(); render()
     act(() => { sheetRoot.render(mocks.openSheet.mock.calls.at(-1)[0](vi.fn())) })
-    expect(badge().classList.contains('sync-swap')).toBe(true)
+    expect(motion(badge())).toEqual(['sync-alert'])
+    expect(sheetHost.querySelector('.sync-txt.sync-fade')).not.toBeNull()
   })
 
   it('renders a button whose accessible name is the state label', () => {

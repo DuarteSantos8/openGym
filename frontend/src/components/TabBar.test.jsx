@@ -80,6 +80,22 @@ describe('the connection dot on Home', () => {
   })
 })
 
+// The dot pops in once when trouble starts; a remount of the bar (a route without tabs) must not replay it.
+describe('the dot pop', () => {
+  it('plays when trouble starts, not when the bar remounts into the same trouble', () => {
+    const original = useStore.getState().sync
+    try {
+      useStore.setState({ sync: { status: 'ok', lastError: null, pending: false } })
+      act(() => { root.render(<TabBar onStart={() => {}} />) })
+      act(() => { useStore.setState({ sync: { status: 'error', lastError: { status: 502 }, pending: true } }) })
+      expect(tabs()[0].querySelector('.tab-dot').classList.contains('tab-dot-in')).toBe(true)
+      act(() => { root.render(null) })
+      act(() => { root.render(<TabBar onStart={() => {}} />) })
+      expect(tabs()[0].querySelector('.tab-dot').classList.contains('tab-dot-in')).toBe(false)
+    } finally { useStore.setState({ sync: original }) }
+  })
+})
+
 // v1.3.11 icon sweep: one icon per concept. Every tab carries its name under the icon, Start is a
 // play button whether or not a session runs, and Exercises is the dumbbell (no more generic list).
 describe('the tab icons and labels', () => {

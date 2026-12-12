@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
@@ -15,10 +15,20 @@ import { retapTab } from '../lib/scroll-top.js'
 // render, so React saw a different component type each time and threw the button away and built a
 // fresh one — on a bar that is fixed on screen, and once a second for the whole of a rest. The
 // state it took with it is the DOM node itself: focus, the :active tint, any in-flight transition.
+// The dot pops in only when trouble starts. The bar remounts on routes without tabs, so "already
+// shown" lives here and clears with the trouble.
+let dotShown = false
+function Dot() {
+  const [pop] = useState(!dotShown)
+  useEffect(() => { dotShown = true }, [])
+  return <span className={'tab-dot' + (pop ? ' tab-dot-in' : '')} aria-hidden="true" />
+}
+
 function Tab({ active, icon, label, onClick, dot, tour }) {
+  useEffect(() => { if (!dot) dotShown = false }, [dot])
   return (
     <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
-      <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span><span>{label}</span>
+      <span className="tab-ic"><Icon name={icon} />{dot && <Dot />}</span><span>{label}</span>
     </button>
   )
 }
