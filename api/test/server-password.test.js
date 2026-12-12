@@ -407,9 +407,9 @@ for (const [label, stored] of [['current', () => pwHash], ['older parameters', (
     const next = 'a much better passphrase';
     const attempts = [];
     let change, changed = false;
-    // Stop once the change has answered. A sign-in with the old password sent after that is a real
-    // wrong password, and the sixth of those would pause the name for the new one below too.
-    for (let i = 0; i < 30 && !changed; i++) {
+    // Stop once the change has answered. Cap the attempts below the name's lockout threshold:
+    // the new hash can become visible before the change response reaches this client.
+    for (let i = 0; i < 5 && !changed; i++) {
       attempts.push(login(h, 'Ana', GOOD, `198.51.100.${10 + i}`));
       if (i === 3) change = h.req('POST', '/api/account/password', { body: { next, current: GOOD }, cookie: owner, ip: '203.0.113.200' })
         .finally(() => { changed = true; });
