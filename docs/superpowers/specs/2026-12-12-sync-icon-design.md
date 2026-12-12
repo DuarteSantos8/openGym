@@ -37,13 +37,13 @@ what is wrong when it is not. A round icon in the header does both and gives the
 
 | State (`sync.status`) | Icon | Colour | Sheet action |
 |---|---|---|---|
-| `ok` | cloud | grey (`--label-2`) | Sync now |
-| a push or "Sync now" in flight for 400 ms or more, while `ok` or `pending` | reset, turning | grey | none ("Syncing…") |
+| `ok` | cloud | same as the other header icons (`--label`) | Sync now |
+| a push or "Sync now" in flight for 400 ms or more, while `ok` or `pending` | reset, turning | same | none ("Syncing…") |
 | `pending` past 5 s, `held` | reset | yellow | Try again |
-| `offline` (device or server) | cloudSlash | grey | Try again |
+| `offline` (device or server) | cloudSlash | same | Try again |
 | `error` | warning | red | Try again |
 | `auth` | lock | red | Pair again / Sign in |
-| guest in a browser | lock | grey | Sign in |
+| guest in a browser | lock | same | Sign in |
 | phone kept local, openGym Offline, public demo, onboarding | no icon | | |
 
 - "Waiting" keeps the 5 s grace the banner has (`PENDING_GRACE_MS`): a normal save never

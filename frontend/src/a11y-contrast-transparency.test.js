@@ -126,15 +126,15 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
 
   it('the sync icon\'s tones read on its button fill, both themes', () => {
     const tones = rule(css, '.sync-ic.sync-ok,.sync-ic.sync-busy,.sync-ic.sync-off,.sync-ic.sync-quiet,.sync-badge.sync-ok,.sync-badge.sync-busy,.sync-badge.sync-off,.sync-badge.sync-quiet')
-    expect(tones).toContain('var(--label-2)')
+    expect(tones).toContain('var(--label)')
     expect(rule(css, '.sync-ic.sync-wait,.sync-badge.sync-wait')).toContain('var(--gold-ink)')
     expect(rule(css, '.sync-ic.sync-bad,.sync-badge.sync-bad')).toContain('var(--red-ink)')
     for (const [theme, t] of [['dark', dark], ['light', light]]) {
       const bg = hex(token(t, '--surface'))
-      expect(ratio(over(rgba(token(t, '--label-2')), bg), bg), theme + ' --label-2').toBeGreaterThanOrEqual(4.5)
+      expect(ratio(hex(token(t, '--label')), bg), theme + ' --label').toBeGreaterThanOrEqual(4.5)
       // the sheet's badge sits on --bg
       const bb = hex(token(t, '--bg'))
-      expect(ratio(over(rgba(token(t, '--label-2')), bb), bb), theme + ' --label-2 on --bg').toBeGreaterThanOrEqual(4.5)
+      expect(ratio(hex(token(t, '--label')), bb), theme + ' --label on --bg').toBeGreaterThanOrEqual(4.5)
     }
     expect(rule(css, '.sync-badge')).toContain('background:var(--bg)')
     const darkInk = { '--gold-ink': '--yellow', '--red-ink': '--red' } // dark: var(--yellow) / var(--red)
