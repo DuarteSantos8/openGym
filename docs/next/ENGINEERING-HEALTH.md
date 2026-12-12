@@ -33,7 +33,7 @@ Facts I confirmed about this host, rather than assumed:
 | 5 | `frontend/`: `node scripts/check-bundle-budget.mjs` | **`first load: 65 files, script 917.1 kB, styles 60.2 kB (gzipped)`** - inside the budget, but see section 8 |
 | 6 | `frontend/`: `node scripts/check-locales.mjs` | `25 locales, 6174 keys each - in sync.` exit 0 |
 | 7 | `frontend/`: `node scripts/check-source-strings.mjs --strict` | `4913 translated strings in src/, all present in the locale packs.` exit 0 |
-| 8 | `scripts/ci/test-audit.mjs frontend/src frontend/scripts api/test mcp/test` | `11599 tests in 1169 files read.` - scanner flags: 9 possible missing assertions, 3 identical-body groups, 11 duplicate names, 35 files flagged for source-text checks (344 tests across those files) |
+| 8 | `scripts/ci/test-audit.mjs frontend/src frontend/scripts api/test mcp/test` | `11599 tests in 1169 files read.` - scanner flags: 9 possible missing assertions, 3 identical-body groups, 11 possible duplicate names, 35 files flagged for source-text checks (344 tests across those files) |
 | 9 | `scripts/build-api-docs.mjs --check` | `website\api.html in sync: 178 endpoints, 46 schemas, 569.0 KB` exit 0 |
 | 10 | `scripts/build-coach-assets.mjs --check` | in sync: 5,632 exercises, 1,209 plan exercises, 8 prompts. exit 0 |
 | 11 | `scripts/ci/release-check.mjs` | frontend 1.4.5, api 1.4.5 - exit 0 |
@@ -144,8 +144,9 @@ itself warns *"This might cause false positive tests."*
   both kinds of checks: `frontend/src/lib/planner.test.js:11-20` exercises `cleanAnswers`, while
   `api/test/server-media.test.js:85-105` verifies HTTP responses from a running server. Review the
   individual tests before treating a source-text check as a behavioural coverage gap.
-- **low - 11 test names are used twice within one file**, so a failure report cannot distinguish the two
-  (e.g. `api-base.test.js` *"changes nothing at the site root"*, `onerm.test.js` *"rounds to one decimal"*).
+- **informational - the scanner flagged 11 possible duplicate test names.** Its heuristic can mistake
+  strings inside test bodies for test names (for example, `Bodyweight · Est. 1RM` and `owner`). Treat all
+  flags as candidates until test declarations and enclosing contexts are inspected.
 - **informational - the source-string and test-shape reports are non-blocking; catalogue validation
   is a path-filtered gate.** The `catalogue` job runs `scripts/catalogue/validate.mjs`; a failure
   fails the required `tests-ok` check (`.github/workflows/test.yml:444-457,702-716`). Its filter covers
