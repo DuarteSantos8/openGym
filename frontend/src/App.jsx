@@ -272,13 +272,13 @@ function Shell() {
   // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.js) — on a desktop
   // browser there's otherwise no way to reach the filters past the edge.
   useEffect(() => installChipDrag(), [])
-  // Once per signed-in boot, hand the server this browser's push subscription again (see
+  // On signed-in boot and when the effective language changes, sync the push subscription (see
   // lib/push.js): a subscription the instance lost is back before the next reminder is due,
   // with nobody having to visit Settings. Web only — the APK has no service worker.
   useEffect(() => {
     if (MOBILE || !user || !ready) return
-    syncPushSubscription().catch(() => {})
-  }, [user?.id, ready])
+    syncPushSubscription(lang).catch(() => {})
+  }, [user?.id, ready, lang])
   // Opened from a device-link QR code (#95): once boot knows who is here, the sheet that redeems
   // it opens by itself — over the sign-in screen, or over the app for a guest or a signed-in
   // browser. Once per visit; closed, the code stays for the sign-in screen's own button.

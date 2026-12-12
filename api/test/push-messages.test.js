@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
+import { dayReminderPush, notificationLanguage, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
 
 test('localizes every server-generated notification in pt-BR', () => {
   assert.deepEqual(restTimerPush('pt-BR'), {
@@ -41,6 +41,42 @@ test('localizes every server-generated notification in id', () => {
     body: 'Sudah ada di jadwalmu. Ayo mulai latihan 💪',
     tag: 'day-reminder',
   });
+});
+
+test('localizes every server-generated notification in eu', () => {
+  assert.deepEqual(restTimerPush('eu'), {
+    title: 'Atsedenaldia amaitu da 💪',
+    body: 'Hurrengo seriea egiteko ordua da.',
+    tag: 'rest-timer',
+  });
+  assert.deepEqual(testPush('eu'), {
+    title: 'openGym',
+    body: 'Probako jakinarazpena ✅ Horrela agertzen dira abisuak.',
+    tag: 'test',
+  });
+  assert.deepEqual(dayReminderPush('eu', { name: 'A entrenamendua', emoji: '💪' }), {
+    title: '💪 A entrenamendua gaur',
+    body: 'Zure planean dago. Ekin! 💪',
+    tag: 'day-reminder',
+  });
+  assert.deepEqual(dayReminderPush('eu', null), {
+    title: 'Gaur entrenamendua duzu',
+    body: 'Zure planean dago. Ekin! 💪',
+    tag: 'day-reminder',
+  });
+});
+
+
+test('resolves automatic push language per device and gives an explicit language priority', () => {
+  const basque = { locale: 'eu' };
+  const czech = { locale: 'cs' };
+  const auto = { lang: 'en', langAuto: true };
+  assert.equal(dayReminderPush(notificationLanguage(auto, basque)).title, 'Gaur entrenamendua duzu');
+  assert.equal(restTimerPush(notificationLanguage(auto, czech)).title, 'Pauza skončila 💪');
+  assert.equal(notificationLanguage(auto, {}), 'en');
+  assert.equal(notificationLanguage(auto, { locale: ['eu'] }), 'en');
+  assert.equal(notificationLanguage({ lang: 'pt-BR', langAuto: false }, basque), 'pt-BR');
+  assert.equal(notificationLanguage({ lang: 'pt-BR' }, basque), 'pt-BR');
 });
 
 test('keeps the existing English copy as the fallback', () => {

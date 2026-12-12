@@ -204,6 +204,35 @@ export const NUDGE_COPY = {
       ]
     }
   },
+  "eu": {
+    "friendly": {
+      "title": "Dena ondo?",
+      "lines": [
+        "{0} zure zain dago oraindik. Zer gertatu da?",
+        "{0} gaur ez? Bihar saio labur bat egitea ere balio du.",
+        "Egun gogorra? {0} hor egongo da. Bihar berriro has zaitezke.",
+        "Gaur ez duzu {0} egin. Dena ondo?"
+      ]
+    },
+    "guilt": {
+      "title": "Faltan botatzen zaitut",
+      "lines": [
+        "{0} atearen ondoan egon zen zure zain arratsalde osoan. Zure zain.",
+        "Barrak zutaz galdetu du gaur. Ez nekien zer esan.",
+        "Zerbait esan nuelako izan zen? {0}(e)k zure falta sumatzen du.",
+        "Bankuan toki bat gorde dizut. Hutsik dago oraindik."
+      ]
+    },
+    "drill": {
+      "title": "Adi, soldadu!",
+      "lines": [
+        "Zure irabaziak maletak egiten ari dira. {0} bihar, aitzakiarik gabe!",
+        "{0} ez da bere kabuz egiten, soldadu. Mugi zaitez!",
+        "Aitzakiek ez dute pisurik altxatzen. Bihar {0} egitera aurkeztu!",
+        "Zure giharrek desagertze-salaketa jarri dute. Aurkeztu {0} egitera!"
+      ]
+    }
+  },
   "fa": {
     "friendly": {
       "title": "همه چیز خوبه؟",

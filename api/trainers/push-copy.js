@@ -211,6 +211,36 @@ export const TRAINER_COPY = {
       "body": "¿Seguir entrenando juntos en privado? Tienes 30 días para decidir."
     }
   },
+  "eu": {
+    "connected": {
+      "title": "{0} da orain zure entrenatzailea",
+      "body": "Partekatzea aukeratu duzuna bakarrik ikusiko dute. Nahi duzunean alda dezakezu Entrenatzailea eta gimnasioa atalean."
+    },
+    "scopes": {
+      "title": "Partekatzen duzuna aldatu da",
+      "body": "{0}(e)k ikusten duena aldatu berri da. Zu izan ez bazara, begiratu Entrenatzailea eta gimnasioa atalean."
+    },
+    "joined": {
+      "title": "Ongi etorri {0}(e)ra",
+      "body": "Gimnasioko arduradunak zuk markatutakoa bakarrik ikusten du."
+    },
+    "change": {
+      "title": "{0}(e)k zure entrenamendua eguneratu du",
+      "body": "Begiratu. Zuretzat egokia ez bada, Entrenatzailea eta gimnasioa atalean desegin dezakezu."
+    },
+    "suggest": {
+      "title": "{0}(e)k ideia bat du zuretzat",
+      "body": "Onartu edo baztertu Entrenatzailea eta gimnasioa atalean."
+    },
+    "comment": {
+      "title": "{0}(e)k ohar bat utzi dizu",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} {1}(e)tik irten da",
+      "body": "Elkarrekin modu pribatuan entrenatzen jarraitu nahi duzu? 30 egun dituzu erabakitzeko."
+    }
+  },
   "fa": {
     "connected": {
       "title": "{0} حالا ترینر توست",

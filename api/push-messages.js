@@ -34,9 +34,24 @@ const COPY = {
     dayRoutineSuffix: 'dnes',
     dayBody: 'Je to v plánu. Jdeme na to 💪',
   },
+  eu: {
+    restTitle: 'Atsedenaldia amaitu da 💪',
+    restBody: 'Hurrengo seriea egiteko ordua da.',
+    testBody: 'Probako jakinarazpena ✅ Horrela agertzen dira abisuak.',
+    dayFallbackTitle: 'Gaur entrenamendua duzu',
+    dayRoutineSuffix: 'gaur',
+    dayBody: 'Zure planean dago. Ekin! 💪',
+  },
 };
 
-const copyFor = lang => COPY[lang] || COPY.en;
+const copyFor = lang => Object.hasOwn(COPY, lang) ? COPY[lang] : COPY.en;
+
+export const pushLocaleOf = value => typeof value === 'string' && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value) ? value : undefined;
+
+// Auto language belongs to the device. Older subscriptions still use the stored language.
+export function notificationLanguage(state, subscription) {
+  return (state?.langAuto === true ? pushLocaleOf(subscription.locale) : undefined) || state?.lang;
+}
 
 // A routine's `emoji` field held a literal emoji until the glyph redesign; since then it holds
 // an icon key ('dumbbell', 'figureRun') that the app renders as an SVG. A push notification has

@@ -5,11 +5,12 @@
    every deploy is a new worker with its own cache and the previous build's files are dropped on
    activate; the media cache (`MEDIA`) is kept across builds. */
 const CACHE = 'opengym-rt-__BUILD__'
-// Where the page leaves this browser's push device id (lib/push.js shareDeviceId) for the
+// Where the page leaves this browser's push device id and locale (lib/push.js) for the
 // pushsubscriptionchange handler below, which has no localStorage to read it from. Not a build
 // cache, so activate's sweep leaves it alone.
 const DEVICE_CACHE = 'opengym-device'
 const DEVICE_URL = '/opengym-device-id'
+const LOCALE_URL = '/opengym-push-locale'
 
 /* Exercise media (img/, gif/) lives in a cache of its own that outlives builds (#281). It used to
    share the build's cache, so every update swept every animation along with the old bundle, and
@@ -238,8 +239,9 @@ self.addEventListener('pushsubscriptionchange', e => {
     const key = e.newSubscription?.options?.applicationServerKey || old?.options?.applicationServerKey
     if (!key) return
     const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-    const deviceId = await caches.open(DEVICE_CACHE).then(c => c.match(DEVICE_URL)).then(r => r ? r.text() : undefined).catch(() => undefined)
-    await fetch('api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
+    const cached = url => caches.open(DEVICE_CACHE).then(c => c.match(url)).then(r => r?.text()).catch(() => undefined)
+    const [deviceId, locale] = await Promise.all([cached(DEVICE_URL), cached(LOCALE_URL)])
+    await fetch('api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId, locale }) }).catch(() => {})
   })())
 })
 
