@@ -1,5 +1,15 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "오늘만 수정",
+  "Edit for this day": "이날만 수정",
+  "edited for today": "오늘만 수정됨",
+  "edited for this day": "이날만 수정됨",
+  "Only for {0}. The routine stays as it is.": "{0}에만 적용돼요. 루틴은 그대로예요.",
+  "Reset to routine": "루틴으로 되돌리기",
+  "Back to the routine as saved.": "저장된 루틴으로 돌아왔어요.",
+  "“{0}” is out, just for this day.": "\"{0}\" 빠짐, 이날만이에요.",
+  "“{0}” added, just for this day.": "\"{0}\" 추가됨, 이날만이에요.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

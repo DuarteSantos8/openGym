@@ -1,5 +1,15 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "आज के लिए बदलें",
+  "Edit for this day": "इस दिन के लिए बदलें",
+  "edited for today": "आज के लिए बदला गया",
+  "edited for this day": "इस दिन के लिए बदला गया",
+  "Only for {0}. The routine stays as it is.": "सिर्फ़ {0} के लिए। रूटीन जैसा है वैसा ही रहेगा।",
+  "Reset to routine": "रूटीन पर लौटें",
+  "Back to the routine as saved.": "सेव किए रूटीन पर वापस।",
+  "“{0}” is out, just for this day.": "\"{0}\" बाहर, सिर्फ़ इस दिन के लिए।",
+  "“{0}” added, just for this day.": "\"{0}\" जोड़ा गया, सिर्फ़ इस दिन के लिए।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

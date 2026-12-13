@@ -1,5 +1,15 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Redaguoti šiandienai",
+  "Edit for this day": "Redaguoti šiai dienai",
+  "edited for today": "pakeista šiandienai",
+  "edited for this day": "pakeista šiai dienai",
+  "Only for {0}. The routine stays as it is.": "Tik {0}. Programa lieka tokia, kokia yra.",
+  "Reset to routine": "Grąžinti programą",
+  "Back to the routine as saved.": "Grįžta išsaugota programa.",
+  "“{0}” is out, just for this day.": "„{0}“ išimtas, tik šiai dienai.",
+  "“{0}” added, just for this day.": "„{0}“ pridėtas, tik šiai dienai.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

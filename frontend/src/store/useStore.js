@@ -1471,6 +1471,9 @@ export const useStore = create((set, get) => {
       }
       const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
       if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
+      // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
+      const myEdits = S.dayEdits && typeof S.dayEdits === 'object' ? S.dayEdits : {}
+      if (Object.keys(myEdits).length) merged.dayEdits = { ...myEdits, ...(merged.dayEdits || {}) }
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()

@@ -3194,6 +3194,14 @@ button.wk-rnote{cursor:pointer}
 .wk-rnote-b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .wk-rnote-b.open{display:block;overflow:visible}
 .routine-note{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;resize:vertical;line-height:1.4}
+/* Edit for this day (views/RoutineEdit.jsx day mode, lib/day-edit.ts): what the screen changes,
+   and once edited, the marker in the accent's ink with Reset under it. No coloured bar. */
+.day-edit-note{margin-bottom:16px}
+.day-edit-note .day-edit-i{color:var(--label-2);font-size:var(--fs-title3);flex:none;margin-top:1px}
+.day-edit-note.is-edited .day-edit-i,.day-edit-tag{color:var(--acc-ink)}
+.day-edit-tag{font-weight:600;margin-bottom:2px}
+.day-edited{color:var(--acc-ink)}
+.day-edit-tag::first-letter{text-transform:uppercase}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
 .rec-i{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.rec-i{background:var(--surface-3)}}

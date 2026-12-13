@@ -1,5 +1,15 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Bugün için düzenle",
+  "Edit for this day": "Bu gün için düzenle",
+  "edited for today": "bugün için düzenlendi",
+  "edited for this day": "bu gün için düzenlendi",
+  "Only for {0}. The routine stays as it is.": "Yalnızca {0} için. Rutin olduğu gibi kalır.",
+  "Reset to routine": "Rutine dön",
+  "Back to the routine as saved.": "Kayıtlı rutine geri dönüldü.",
+  "“{0}” is out, just for this day.": "“{0}” çıktı, sadece bu gün için.",
+  "“{0}” added, just for this day.": "“{0}” eklendi, sadece bu gün için.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---

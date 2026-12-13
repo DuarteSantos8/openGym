@@ -1,5 +1,15 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Szerkesztés mára",
+  "Edit for this day": "Szerkesztés erre a napra",
+  "edited for today": "mára szerkesztve",
+  "edited for this day": "erre a napra szerkesztve",
+  "Only for {0}. The routine stays as it is.": "Csak erre: {0}. A rutin marad, ahogy van.",
+  "Reset to routine": "Vissza a rutinhoz",
+  "Back to the routine as saved.": "Vissza a rutinhoz, ahogy el van mentve.",
+  "“{0}” is out, just for this day.": "„{0}” kimarad, csak erre a napra.",
+  "“{0}” added, just for this day.": "„{0}” hozzáadva, csak erre a napra.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---

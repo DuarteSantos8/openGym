@@ -1,6 +1,16 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Ret for i dag",
+  "Edit for this day": "Ret for denne dag",
+  "edited for today": "rettet for i dag",
+  "edited for this day": "rettet for denne dag",
+  "Only for {0}. The routine stays as it is.": "Kun for {0}. Rutinen forbliver som den er.",
+  "Reset to routine": "Tilbage til rutinen",
+  "Back to the routine as saved.": "Tilbage til rutinen, som den er gemt.",
+  "“{0}” is out, just for this day.": "“{0}” er ude, kun for denne dag.",
+  "“{0}” added, just for this day.": "“{0}” tilføjet, kun for denne dag.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

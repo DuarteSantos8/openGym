@@ -1,5 +1,15 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Für heute anpassen",
+  "Edit for this day": "Für diesen Tag anpassen",
+  "edited for today": "für heute angepasst",
+  "edited for this day": "für diesen Tag angepasst",
+  "Only for {0}. The routine stays as it is.": "Nur für {0}. Die Routine bleibt, wie sie ist.",
+  "Reset to routine": "Zurück zur Routine",
+  "Back to the routine as saved.": "Zurück zur Routine, wie sie gespeichert ist.",
+  "“{0}” is out, just for this day.": "„{0}“ fliegt raus, nur für diesen Tag.",
+  "“{0}” added, just for this day.": "„{0}“ dazu, nur für diesen Tag.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Von jemandem aus der Community gemacht, nicht von einem Coach. Trainier im Rahmen deiner Grenzen.",
   // --- Home: change today's plan in rotation mode (#1974) ---

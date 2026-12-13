@@ -1,5 +1,15 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Sửa cho hôm nay",
+  "Edit for this day": "Sửa cho ngày này",
+  "edited for today": "đã sửa cho hôm nay",
+  "edited for this day": "đã sửa cho ngày này",
+  "Only for {0}. The routine stays as it is.": "Chỉ cho {0}. Lịch tập vẫn giữ nguyên.",
+  "Reset to routine": "Về lại lịch tập",
+  "Back to the routine as saved.": "Đã về lại lịch tập như đã lưu.",
+  "“{0}” is out, just for this day.": "“{0}” được bỏ ra, chỉ trong ngày này.",
+  "“{0}” added, just for this day.": "Đã thêm “{0}”, chỉ trong ngày này.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---
