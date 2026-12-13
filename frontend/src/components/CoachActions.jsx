@@ -56,7 +56,12 @@ export function runAction(a) {
           st.update(s => {
             if (!s.coach?.profile) return
             const cur = String(s.coach.profile.notes || '').trim()
-            s.coach.profile.notes = (cur ? cur + '\n' + a.text : a.text).slice(-NOTE_MAX)
+            // Idempotent per card: confirming twice (a double tap, a replay) appends once.
+            // A whole-line match only, so a note that merely ends the notes as a substring
+            // still counts as the new line it is.
+            if (cur !== a.text && !cur.endsWith('\n' + a.text)) {
+              s.coach.profile.notes = (cur ? cur + '\n' + a.text : a.text).slice(-NOTE_MAX)
+            }
           })
           toast(t('Saved to what the Coach knows about you'))
         }
