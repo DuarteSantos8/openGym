@@ -153,3 +153,23 @@ describe('next time under accumulation', () => {
     expect(row.next).toMatchObject({ w: 65, r: 9, kind: 'up' })
   })
 })
+
+// #1964: a heavier top set and back-offs, on purpose, off the routine's plan.
+describe('next time after a session off the plan', () => {
+  const hack = { id: 'r1', name: 'A', prog: 'linear', ex: [{ id: 'bench', sets: 3, reps: 10, weight: 120, mode: 'reps' }] }
+  const mk = (id, d, sets) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'),
+    entries: [{ id: 'bench', rid: 'r1', target: { ...hack.ex[0] }, sets }] })
+  it('the same heavy weight for far more reps than you got there is a step up, not same again', () => {
+    const prev = mk('w1', '2026-10-01', [set(120, 10), set(120, 10), set(120, 10)])
+    const now = mk('w2', '2026-10-03', [set(140, 4), set(150, 3), set(150, 4)])
+    const [row] = finishCompare({ unit: 'kg', routines: [hack], workouts: [prev, now], exWeights: {} }, now)
+    expect(row.next).toMatchObject({ w: 150, r: 10, kind: 'up' })
+  })
+  it('a planned weight you fell short on is still the same again', () => {
+    const plan = { ...hack, ex: [{ ...hack.ex[0], weight: 150 }] }
+    const now = { ...mk('w2', '2026-10-03', [set(150, 8), set(150, 7), set(150, 6)]) }
+    now.entries[0].target = { ...plan.ex[0] }
+    const [row] = finishCompare({ unit: 'kg', routines: [plan], workouts: [now], exWeights: {} }, now)
+    expect(row.next).toMatchObject({ w: 150, r: 10, kind: 'hold' })
+  })
+})
