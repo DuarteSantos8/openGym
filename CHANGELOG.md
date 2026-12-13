@@ -13,8 +13,14 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - An older app version sees such an exercise as one long rest-pause set and keeps the setting when you edit it there.
 - MCP: get_routine says how each exercise's sets are done (drop-set, rest-pause, clusters, last set only), and update_routine takes warm-ups for a last-set rest-pause.
 
+**Stretching and mobility routines**
+- A routine can be a stretching routine: routine settings, Stretching & mobility. Plan lists those under their own heading (one you put in a folder stays in its folder).
+- End any workout with a stretch block: when the last set is done, or from the workout menu, pick a stretching routine and its holds go after your last exercise.
+- An older app version shows them as ordinary routines and keeps the setting.
+
 **Thanks**
 - kodaqi (Discord) for asking for last-set rest-pause.
+- daviron26 (Discord) for the idea of stretching routines at the end of a workout.
 
 ## v1.4.7 (YYYY-MM-DD)
 

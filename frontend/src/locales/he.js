@@ -65,6 +65,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "סט אחד ארוך",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "הסט האחרון הופך לרסט-פאוז: אחריו עוד {0} חזרות בפרצים קצרים, {1} שניות מנוחה לפני כל אחד. שאר הסטים נשארים רגילים.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "מתיחות וניידות",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "מקבלת מקום משלה בתוכנית, וכל אימון יכול להסתיים בה כבלוק מתיחות.",
+  "Add a stretch block": "הוספת בלוק מתיחות",
+  "Its holds go after your last exercise.": "ההחזקות שלה באות אחרי התרגיל האחרון שלך.",
+  "Holds from a stretching routine, after your last exercise": "החזקות משגרת מתיחות, אחרי התרגיל האחרון שלך",
   "Black": "שחור",
   "Add your bands": "הוספת הגומיות שלך",
   "Bands": "גומיות",

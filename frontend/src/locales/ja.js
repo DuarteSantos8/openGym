@@ -3675,6 +3675,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "長い1セット",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "最後のセットがレストポーズになります。その後、短く区切って{0}回追加し、それぞれの前に{1}秒休みます。ほかのセットは通常どおりです。",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "ストレッチ＆モビリティ",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "プランに専用の場所ができ、どのワークアウトの最後にもストレッチブロックとして追加できます。",
+  "Add a stretch block": "ストレッチブロックを追加",
+  "Its holds go after your last exercise.": "ホールドは最後の種目のあとに入ります。",
+  "Holds from a stretching routine, after your last exercise": "ストレッチルーティンのホールドを最後の種目のあとに",
   "Black": "ブラック",
   "Add your bands": "バンドを追加",
   "Bands": "バンド",

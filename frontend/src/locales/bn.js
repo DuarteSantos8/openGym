@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "একটাই লম্বা সেট",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "আপনার শেষ সেট রেস্ট-পজ হয়ে যায়: তারপর ছোট ছোট বার্স্টে আরও {0} রেপ, প্রতিটির আগে {1} সে. বিশ্রাম। বাকি সেটগুলো সাধারণই থাকে।",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "স্ট্রেচিং ও মোবিলিটি",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "প্ল্যানে এর নিজের জায়গা থাকে, আর যেকোনো ওয়ার্কআউট এটা দিয়ে স্ট্রেচ ব্লক হিসেবে শেষ হতে পারে।",
+  "Add a stretch block": "একটি স্ট্রেচ ব্লক যোগ করুন",
+  "Its holds go after your last exercise.": "এর হোল্ডগুলো আপনার শেষ এক্সারসাইজের পরে আসে।",
+  "Holds from a stretching routine, after your last exercise": "স্ট্রেচিং রুটিনের হোল্ড, আপনার শেষ এক্সারসাইজের পরে",
   "Black": "কালো",
   "Add your bands": "আপনার ব্যান্ড যোগ করুন",
   "Bands": "ব্যান্ড",

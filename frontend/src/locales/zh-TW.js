@@ -71,6 +71,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "一組長組",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "最後一組變成休息暫停組：之後分幾小段再做 {0} 次，每段前休息 {1} 秒。其他組維持不變。",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "伸展與活動度",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "在計畫裡有自己的位置，任何訓練都可以用它當伸展區塊收尾。",
+  "Add a stretch block": "加入伸展區塊",
+  "Its holds go after your last exercise.": "它的靜態維持會排在你最後一個動作之後。",
+  "Holds from a stretching routine, after your last exercise": "來自伸展計畫的靜態維持，排在最後一個動作之後",
   "Black": "黑色",
   "Add your bands": "新增你的彈力帶",
   "Bands": "彈力帶",

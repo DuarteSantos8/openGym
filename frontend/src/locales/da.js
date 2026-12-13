@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Ét langt sæt",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Dit sidste sæt bliver rest-pause: bagefter {0} gentagelser mere i korte stød, {1} s pause før hvert. De andre sæt er som normalt.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Udstrækning og mobilitet",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Får sin egen plads i Plan, og enhver træning kan slutte med den som en udstrækningsblok.",
+  "Add a stretch block": "Tilføj en udstrækningsblok",
+  "Its holds go after your last exercise.": "Dens hold kommer efter din sidste øvelse.",
+  "Holds from a stretching routine, after your last exercise": "Hold fra en udstrækningsrutine, efter din sidste øvelse",
   "Black": "Sort",
   "Add your bands": "Tilføj dine elastikker",
   "Bands": "Elastikker",

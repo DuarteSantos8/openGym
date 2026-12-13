@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Viena ilga serija",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Tavo paskutinė serija tampa rest-pause: po jos dar {0} pakartojimai trumpais pliūpsniais, prieš kiekvieną {1} s poilsio. Kitos serijos lieka įprastos.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Tempimas ir judrumas",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Turi savo vietą Plane, ir bet kuri treniruotė gali juo baigtis kaip tempimo bloku.",
+  "Add a stretch block": "Pridėti tempimo bloką",
+  "Its holds go after your last exercise.": "Jo išlaikymai eina po tavo paskutinio pratimo.",
+  "Holds from a stretching routine, after your last exercise": "Išlaikymai iš tempimo rutinos, po tavo paskutinio pratimo",
   "Black": "Juoda",
   "Add your bands": "Pridėk savo gumas",
   "Bands": "Gumos",

@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Tek uzun set",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Son setin rest-pause olur: ardından kısa patlamalarla {0} tekrar daha, her birinden önce {1} sn dinlenme. Diğer setler normal kalır.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Esneme ve mobilite",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Plan'da kendi yeri olur ve her antrenman onunla bir esneme bloğu olarak bitebilir.",
+  "Add a stretch block": "Esneme bloğu ekle",
+  "Its holds go after your last exercise.": "Tutuşları son egzersizinden sonra gelir.",
+  "Holds from a stretching routine, after your last exercise": "Bir esneme rutininden tutuşlar, son egzersizinden sonra",
   "Black": "Siyah",
   "Add your bands": "Bantlarını ekle",
   "Bands": "Bantlar",

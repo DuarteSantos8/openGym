@@ -127,6 +127,7 @@ import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
+import { stretchBlockChoices, canAddStretchBlock } from './lib/stretch-routines.ts'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
@@ -4587,11 +4588,14 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
 // with no exercises, is shown disabled and tagged. Picking one appends its entries (each
 // stamped with its `rid`), extends `s.active.routineIds`, and re-derives the session name.
 // `s.active.cur` is left where it is — the appended block is reached by scrolling / Next.
-function AddRoutineToSession({ close }) {
+// `stretch`: the stretch block (lib/stretch-routines.ts), the same append from the stretching
+// routines only, so a workout ends with its holds.
+function AddRoutineToSession({ close, stretch = false }) {
   const st = useStore(s => s.S)
   const active = st.active
   if (!active) return null
   const inSession = new Set([].concat(active.routineIds || []))
+  const shown = stretch ? stretchBlockChoices(st.routines, active.routineIds) : st.routines
   const add = r => {
     const entries = buildSessionEntries(sessionHistory(st), r).map(e => ({ ...e, rid: r.id }))
     update(s => {
@@ -4608,9 +4612,10 @@ function AddRoutineToSession({ close }) {
     toast(t('{0} added ({1})', r.name, exCount(r.ex.length)))
   }
   return <>
-    <h3>{t('Add routine')}</h3>
+    <h3>{stretch ? t('Add a stretch block') : t('Add routine')}</h3>
+    {stretch && <p className="muted small">{t('Its holds go after your last exercise.')}</p>}
     <div className="list">
-      {st.routines.map(r => {
+      {shown.map(r => {
         const already = inSession.has(r.id)
         const empty = !(r.ex || []).length
         const disabled = already || empty
@@ -4627,6 +4632,10 @@ function AddRoutineToSession({ close }) {
 export function addRoutineToSessionSheet() {
   if (!S().active) return
   ui().openSheet(close => <AddRoutineToSession close={close} />)
+}
+export function addStretchBlockSheet() {
+  if (!canAddStretchBlock(S())) return
+  ui().openSheet(close => <AddRoutineToSession close={close} stretch />)
 }
 
 /* ============================ exercise notes ============================
@@ -4884,6 +4893,7 @@ export const supersetSheet = (meta, onSave, opts = {}) => ui().openSheet(close =
 
 // Shown when the last exercise's last set is checked — finish, or keep going.
 function WorkoutComplete({ close }) {
+  const stretch = canAddStretchBlock(S())
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name="checkCircle" /></div>
     <h3 style={{ margin: '8px 0' }}>{t("That's the whole workout!")}</h3>
@@ -4891,6 +4901,8 @@ function WorkoutComplete({ close }) {
     <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={() => { close(); useUI.getState().toast(t('Keep going: tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
+    {/* A stretching routine to end on (lib/stretch-routines.ts), when there is one to add. */}
+    {stretch && <><div style={{ height: 8 }} /><Button icon="stretch" onClick={() => { close(); addStretchBlockSheet() }}>{t('Add a stretch block')}</Button></>}
   </div>
 }
 export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })

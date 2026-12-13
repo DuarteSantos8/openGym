@@ -567,6 +567,18 @@ export default function RoutineEdit() {
           else delete routine.excludeFromProgression
         })} />
       </Row>
+      {/* Stretching and mobility (Discord, daviron26; lib/stretch-routines.ts): Plan lists it on its
+          own and a workout can end with it as a stretch block. Written only when on. */}
+      <Row icon="stretch" iconTint="var(--teal)" title={t('Stretching & mobility')}
+        subtitle={t('Gets its own spot in Plan, and any workout can end with it as a stretch block.')}>
+        <Switch checked={r.stretch === true} onChange={v => update(s => {
+          const routine = s.routines.find(x => x.id === id)
+          // Off is written as false, not taken away: a writer that does not stamp (v1.3.9, MCP)
+          // gets a missing key put back by the server (api/sync-stamps.js keepKeys).
+          if (v) routine.stretch = true
+          else if ('stretch' in routine) routine.stretch = false
+        })} />
+      </Row>
     </div>
     <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
       {r.excludeFromProgression

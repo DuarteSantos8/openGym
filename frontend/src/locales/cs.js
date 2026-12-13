@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Jedna dlouhá série",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Tvoje poslední série skončí jako rest-pause: po ní ještě {0} opakování v krátkých dávkách, před každou {1} s pauza. Ostatní série zůstanou normální.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Strečink a mobilita",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Má v Plánu vlastní místo a každý trénink jím může skončit jako blokem strečinku.",
+  "Add a stretch block": "Přidat blok strečinku",
+  "Its holds go after your last exercise.": "Jeho výdrže přijdou po tvém posledním cviku.",
+  "Holds from a stretching routine, after your last exercise": "Výdrže ze strečinkové rutiny, po tvém posledním cviku",
   "Black": "Černá",
   "Add your bands": "Přidat svoje gumy",
   "Bands": "Gumy",

@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Una sola serie larga",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Tu última serie se vuelve rest-pause: después, {0} repeticiones más en ráfagas cortas, {1} s de descanso antes de cada una. Las demás series siguen normales.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Estiramientos y movilidad",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Tiene su propio sitio en Plan, y cualquier entreno puede terminar con ella como bloque de estiramientos.",
+  "Add a stretch block": "Añadir un bloque de estiramientos",
+  "Its holds go after your last exercise.": "Sus posiciones van después de tu último ejercicio.",
+  "Holds from a stretching routine, after your last exercise": "Posiciones de una rutina de estiramientos, después de tu último ejercicio",
   "Black": "Negro",
   "Add your bands": "Añadir tus bandas",
   "Bands": "Bandas",

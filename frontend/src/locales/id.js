@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "Satu set panjang",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Set terakhirmu jadi rest-pause: setelahnya {0} repetisi lagi dalam semburan pendek, istirahat {1} dtk sebelum tiap semburan. Set lainnya tetap biasa.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Peregangan & mobilitas",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Punya tempat sendiri di Rencana, dan latihan apa pun bisa ditutup dengannya sebagai blok peregangan.",
+  "Add a stretch block": "Tambah blok peregangan",
+  "Its holds go after your last exercise.": "Tahanannya datang setelah latihan terakhirmu.",
+  "Holds from a stretching routine, after your last exercise": "Tahanan dari rutinitas peregangan, setelah latihan terakhirmu",
   "Black": "Hitam",
   "Add your bands": "Tambahkan band-mu",
   "Bands": "Band",

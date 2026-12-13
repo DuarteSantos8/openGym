@@ -72,6 +72,12 @@ export default {
   // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
   "One long set": "یک ست طولانی",
   "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "ست آخرت رست‌پاز می‌شود: بعد از آن {0} تکرار دیگر در دفعه‌های کوتاه، با {1} ثانیه استراحت قبل از هر کدام. بقیه ست‌ها معمولی می‌مانند.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "کشش و تحرک",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "جای خودش را در برنامه دارد و هر تمرینی می‌تواند با آن به‌عنوان بلوک کشش تمام شود.",
+  "Add a stretch block": "افزودن بلوک کشش",
+  "Its holds go after your last exercise.": "نگه‌داشتن‌هایش بعد از آخرین حرکتت می‌آیند.",
+  "Holds from a stretching routine, after your last exercise": "نگه‌داشتن‌هایی از یک روتین کشش، بعد از آخرین حرکتت",
   "Black": "مشکی",
   "Add your bands": "کش‌هایت را اضافه کن",
   "Bands": "کش‌ها",
