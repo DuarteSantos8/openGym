@@ -4,7 +4,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
-## v1.4.7 (YYYY-MM-DD)
+## v1.4.7 (2026-12-13)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)
 - New progression rules for an exercise: 5/3/1 and accumulation / intensification, both on a training max. Exercise settings has a Training max stepper (leave it empty and it starts from 90% of your best estimated 1RM) and Add each cycle; the accumulation range and the heavy phase numbers sit behind More.
