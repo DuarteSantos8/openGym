@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients, OPTIONAL_NUTRIENTS } from './entry.js'
+import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients, nutrientChanged, OPTIONAL_NUTRIENTS } from './entry.js'
 import { sourceFingerprint } from './food-source.js'
 import { dailyTotals } from './diary.js'
 import oldEntry from '../__fixtures__/contracts/nutrition-entry.json'
@@ -171,5 +171,18 @@ describe('the optional nutrients', () => {
       carbohydrateG: { value: 40, unknown: 0 }, fatG: { value: 4, unknown: 0 },
     })
     for (const k of OPTIONAL_NUTRIENTS) expect(totals).not.toHaveProperty(k)
+  })
+  test('a reused food says which of its numbers the person changed', () => {
+    const values = { energyKcal: '250', proteinG: '8', carbohydrateG: '', fatG: '' }
+    // A number the person typed that is not the source's is theirs.
+    expect(nutrientChanged({ energyKcal: 200, proteinG: 8 }, values, new Set(['energyKcal']))).toBe(true)
+    // A number they typed the same as the source's is still the source's.
+    expect(nutrientChanged({ energyKcal: 200, proteinG: 8 }, values, new Set(['proteinG']))).toBe(false)
+    // A number they did not touch is the source's, whatever the form holds.
+    expect(nutrientChanged({ energyKcal: 200, proteinG: 8 }, values, new Set())).toBe(false)
+    // Clearing a number the source gave is a change: the total is no longer the source's.
+    expect(nutrientChanged({ energyKcal: 200 }, { energyKcal: '' }, new Set(['energyKcal']))).toBe(true)
+    // A nutrient the source never knew, typed in now, is a change too.
+    expect(nutrientChanged({ energyKcal: 200 }, { energyKcal: '200', fiberG: '5' }, new Set(['fiberG']))).toBe(true)
   })
 })
