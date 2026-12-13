@@ -263,7 +263,7 @@ worker has no access to `./data` and no host port; only the api container talks 
 | `VIDEO_IMPORT_PER_DAY` | `12` | Imports one profile may start per day (`0` = no cap); read by the API |
 | `VIDEO_IMPORT_OCR_PROCS` | up to 4 | Tesseract processes reading at once (one thread each); more is faster until the cores run out |
 | `VIDEO_IMPORT_MEM` | `3g` | Memory ceiling of the worker container |
-| `VIDEO_IMPORT_TMP` | `2g` | Size of the worker's scratch space (`/tmp`, in memory); it holds the video while it is read |
+| `VIDEO_IMPORT_TMP` | `2g` | Size of the worker's scratch space (`/tmp`, in memory); it holds the video while it is read, and the videos of imports waiting for their boxes. An import that would not fit is turned away before it downloads ("too many imports waiting"), and boxes too large for a long video are refused before the frames are read |
 | `VIDEO_IMPORT_TARGET` | `default` | `paddle` builds the PaddleOCR image (~2 GB) instead of Tesseract (~500 MB) |
 | `PADDLE_THREADS` | all cores | CPU threads PaddleOCR may use (paddle image only) |
 

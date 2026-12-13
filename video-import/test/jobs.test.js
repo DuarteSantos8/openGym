@@ -243,3 +243,18 @@ test('"mark them myself" still asks, chapters or not', async () => {
   assert.equal(job.status, 'needs_roi')
   jobs.cancel(job.id)
 })
+
+test('short of disk space (videos held at needs_roi, say): the job stops before downloading', async () => {
+  jobs._setDeps({ diskFree: () => 50 * 1024 * 1024 })
+  const job = await settle(jobs.create({ url: URL_OK, owner: 'u1' }))
+  assert.equal(job.status, 'error')
+  assert.equal(job.code, 'queue-full')
+  assert.equal(downloads, 0)
+})
+
+test('a download is assumed to need its length at a generous rate, never more than the cap', async () => {
+  const { downloadEstimate } = await import('../src/youtube.js')
+  assert.equal(downloadEstimate({ duration: 300 }), 300 * 250 * 1024)
+  assert.equal(downloadEstimate({ duration: 5400 }), 600 * 1024 * 1024)
+  assert.equal(downloadEstimate({}), 600 * 1024 * 1024)
+})

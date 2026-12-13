@@ -18,7 +18,7 @@ import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { canonicalYouTube } from './url.js'
-import { metadata, download, VideoError } from './youtube.js'
+import { metadata, download, downloadEstimate, VideoError } from './youtube.js'
 import { metadataDraft, sourceOf } from './metadata.js'
 import { enrichFromChapters } from './chapter-names.js'
 import { classify } from './classify.js'
@@ -32,6 +32,7 @@ export const MAX_QUEUE = 8
 export const ROI_WAIT_MS = 30 * 60000
 export const RESULT_TTL_MS = 60 * 60000
 const WORK_ROOT = process.env.VIDEO_IMPORT_TMP || os.tmpdir()
+const diskFree = () => { const s = fs.statfsSync(WORK_ROOT); return s.bavail * s.bsize }
 
 export class JobError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code }
@@ -166,7 +167,7 @@ let toolDeps = {}
 export function _setDeps(d) { toolDeps = { ...toolDeps, ...d } }
 
 export async function execute(job) {
-  const d = { metadata, download, analyse, roiSetup, probe, autoRoi: autoRois, ...toolDeps }
+  const d = { metadata, download, analyse, roiSetup, probe, autoRoi: autoRois, diskFree, ...toolDeps }
   const signal = job.abort.signal
   let holding = false, workDir = null
   try {
@@ -179,6 +180,8 @@ export async function execute(job) {
     job.source = sourceOf(info, job.url)
     const meta = metadataDraft(info)
     job.method = 'video'
+    // Jobs waiting at needs_roi keep their videos on disk: what they hold is space this one cannot have.
+    if (d.diskFree() < downloadEstimate(info)) throw new JobError(503, 'queue-full', 'the worker is short of disk space, try again in a few minutes')
     setStage(job, 'download')
     const file = await d.download(job.url, workDir, { signal, onProgress: f => setStage(job, 'download', f) })
     const dims = await d.probe(file, { signal })

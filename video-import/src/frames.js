@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { run } from './proc.js'
+import { VideoError } from './youtube.js'
 import { binarize, pgm, blank, difference, timerMasks, textMask } from './image.js'
 
 const even = n => Math.max(2, Math.round(n / 2) * 2)
@@ -55,7 +56,7 @@ export const MAX_NAME_BOXES = 3
  * timer, each with an entry per second — the path of a PGM to read, or null for a blank crop.
  * Identical crops share a path, so a caption that sits still for 40 seconds is read once.
  */
-export async function extractCrops(file, roi, { width, height, duration, workDir, signal, onProgress } = {}) {
+export async function extractCrops(file, roi, { width, height, duration, workDir, signal, onProgress, free = diskFree } = {}) {
   const parts = [], maps = []
   const boxes = nameBoxes(roi)
   // Up to three timers: some videos count the work in one place and the rest in another, and
@@ -69,6 +70,12 @@ export async function extractCrops(file, roi, { width, height, duration, workDir
   // within one. So the timer is taken twice a second — at the start and half a second in — and
   // the countdown keeps whichever reading fits it (segment.js). Everything else once, half a
   // second in. One more branch: the whole frame, tiny, for spotting cuts (see sceneChanges).
+  // Every second of every crop is on disk at once, raw first and then as the images the OCR reads:
+  // boxes too large for the length of the video are refused here rather than out of space part-way.
+  const perSecond = SCENE_W * SCENE_H + kinds.reduce((n, k) => n + geo[k].ow * geo[k].oh, 0)
+  if (duration > 0 && 2 * perSecond * Math.ceil(duration) > free(workDir)) {
+    throw new VideoError('too-long', 'the marked boxes are too large to read a video this long in the space the worker has')
+  }
   const once = kinds.filter(k => !/^timer\dB$/.test(k))
   const split = `split=${once.length + 1}${once.map(k => `[${k}s]`).join('')}[scene0]`
   parts.push(`[0:v]split=2[at0][at5]`)
@@ -176,6 +183,8 @@ export async function extractCrops(file, roi, { width, height, duration, workDir
 }
 
 const SCENE_W = 64, SCENE_H = 36
+
+function diskFree(dir) { const s = fs.statfsSync(dir); return s.bavail * s.bsize }
 
 /** Per second, how much the whole picture changed since the second before (mean absolute grey difference, 0–255). */
 export function sceneChanges(raw, size) {

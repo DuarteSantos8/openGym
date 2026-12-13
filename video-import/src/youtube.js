@@ -9,7 +9,17 @@ import path from 'node:path'
 import { run } from './proc.js'
 
 export const MAX_DURATION = Math.max(60, +process.env.VIDEO_IMPORT_MAX_MINUTES * 60 || 90 * 60)
-const MAX_FILESIZE = process.env.VIDEO_IMPORT_MAX_MB ? `${+process.env.VIDEO_IMPORT_MAX_MB}M` : '600M'
+const MAX_MB = +process.env.VIDEO_IMPORT_MAX_MB || 600
+const MAX_FILESIZE = `${MAX_MB}M`
+// 480p without sound is rarely above 2 Mbit/s: what a download is assumed to need on disk.
+const ASSUMED_BYTES_PER_SECOND = 250 * 1024
+
+/** The disk space to have free before downloading `info`'s video: its length at a generous rate, never more than the cap. */
+export function downloadEstimate(info) {
+  const cap = MAX_MB * 1024 * 1024
+  const sec = +info?.duration || 0
+  return sec > 0 ? Math.min(cap, Math.ceil(sec * ASSUMED_BYTES_PER_SECOND)) : cap
+}
 const BASE = ['--ignore-config', '--no-playlist', '--no-warnings', '--no-progress', '--no-cache-dir']
 
 export class VideoError extends Error {
