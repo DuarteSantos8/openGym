@@ -16,7 +16,7 @@ import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.js'
 import { starterProgrammeOptions, buildStarterProgramme } from '../lib/starter.js'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
-import { dbLoadOf } from '../lib/dumbbells.js'
+import { dbLoadOf } from '../lib/dumbbells.ts'
 import {
   programmesOf, programmeById, programmeStatus, newProgramme, saveProgramme, deleteProgramme, resizeWeeks,
   stepWeek, cleanWeek, currentSchedule, startProgramme, pauseProgramme, resumeProgramme, endProgramme,
