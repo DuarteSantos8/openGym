@@ -84,7 +84,7 @@ export async function handle(req, res) {
   try {
     if (req.method === 'POST' && url.pathname === '/jobs') {
       const b = await readBody(req)
-      const job = jobs.create({ url: b.url, owner: b.owner, rois: b.rois, mode: b.mode })
+      const job = jobs.create({ url: b.url, owner: b.owner, rois: b.rois, manual: b.manual === true })
       return json(res, 202, jobs.view(job))
     }
     const m = /^\/jobs\/([0-9a-f]{24})(\/roi)?$/.exec(url.pathname)

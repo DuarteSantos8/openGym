@@ -57,3 +57,11 @@ test('a production worker without a token refuses to start unless that was asked
   assert.equal(startupProblem({}), null, 'development and the tests run open')
   assert.match(startupProblem({ ...prod, VIDEO_IMPORT_TOKEN: 'short' }), /at least 16/, 'a guessable token is no token')
 })
+
+test('"mark them myself" reaches the job over HTTP', async () => {
+  const mine = await call('POST', '/jobs', { url: 'https://youtu.be/dQw4w9WgXcQ', owner: 'u-manual', manual: true })
+  assert.equal(mine.status, 202)
+  assert.equal(jobs._jobs.get(mine.body.id).manual, true)
+  const auto = await call('POST', '/jobs', { url: 'https://youtu.be/dQw4w9WgXcQ', owner: 'u-auto' })
+  assert.equal(jobs._jobs.get(auto.body.id).manual, false)
+})

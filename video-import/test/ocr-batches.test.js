@@ -34,3 +34,17 @@ test('one lane is the old one-after-another, and a failure stops the rest', asyn
 test('an empty list is an empty answer', async () => {
   assert.deepEqual(await mapBatches([], async () => { throw new Error('never') }, 4), [])
 })
+
+test('a failure cancels the batches still running and waits for them before it is thrown', async () => {
+  const events = []
+  const read = async (b, signal) => {
+    if (b[0] === 1) { await wait(5); throw new Error('boom') }
+    await new Promise(r => { const t = setTimeout(r, 200); signal.addEventListener('abort', () => { clearTimeout(t); r() }, { once: true }) })
+    await wait(20)
+    events.push('sibling stopped, aborted=' + signal.aborted)
+    return b
+  }
+  await assert.rejects(mapBatches([[1], [2], [3]], read, 2, n => events.push('progress ' + n)), /boom/)
+  events.push('rejected')
+  assert.deepEqual(events, ['sibling stopped, aborted=true', 'rejected'], 'no progress after the failure, no new batch, and the sibling ended first')
+})

@@ -24,7 +24,8 @@ export function run(cmd, args, { signal, timeoutMs = 10 * 60000, onLine, binary 
     let outLen = 0, errLen = 0, done = false, lineBuf = ''
     const kill = () => { try { child.kill('SIGKILL') } catch { /* gone */ } }
     const timer = setTimeout(() => { kill(); finish(new ProcError(cmd, 'timeout', 'took longer than ' + Math.round(timeoutMs / 1000) + ' s')) }, timeoutMs)
-    const onAbort = () => { kill(); finish(Object.assign(new Error('cancelled'), { cancelled: true })) }
+    let cancelled = false
+    const onAbort = () => { cancelled = true; kill() }
     signal?.addEventListener('abort', onAbort, { once: true })
     const lines = d => {
       if (!onLine) return
@@ -40,6 +41,7 @@ export function run(cmd, args, { signal, timeoutMs = 10 * 60000, onLine, binary 
     child.stderr.on('data', d => { if (errLen < 256 * 1024) { err.push(d); errLen += d.length } lines(d) })
     child.on('error', e => finish(Object.assign(new ProcError(cmd, e.code || 'spawn', e.message), { missing: e.code === 'ENOENT' })))
     child.on('close', code => {
+      if (cancelled) return finish(Object.assign(new Error('cancelled'), { cancelled: true }))
       const stderr = Buffer.concat(err).toString('utf8')
       if (code !== 0) return finish(new ProcError(cmd, code, stderr))
       const buf = Buffer.concat(out)

@@ -69,23 +69,29 @@ let paddleBroken = false
 export const OCR_PROCS = Math.max(1, Math.floor(+process.env.VIDEO_IMPORT_OCR_PROCS) || Math.min(4, os.availableParallelism?.() || 2))
 
 /**
- * Run `read(batch)` over every batch with at most `lanes` going at once and return the answers
- * flattened in the order of the batches, whichever finishes first. `onBatch(doneCount)` counts
- * the items finished. The first failure ends the run: nothing starts after it.
+ * Run `read(batch, signal)` over every batch with at most `lanes` going at once and return the
+ * answers flattened in the order of the batches, whichever finishes first. `onBatch(doneCount)`
+ * counts the items finished. The first failure ends the run: nothing starts after it, `signal`
+ * cancels the batches still running, and the error is thrown only once every lane has stopped.
  */
 export async function mapBatches(batches, read, lanes = 1, onBatch) {
   const results = new Array(batches.length)
-  let next = 0, done = 0, failed = false
+  const stop = new AbortController()
+  let next = 0, done = 0, error = null
   const lane = async () => {
-    for (;;) {
-      if (failed || next >= batches.length) return
+    while (!error && next < batches.length) {
       const k = next++
-      try { results[k] = await read(batches[k]) } catch (e) { failed = true; throw e }
+      try { results[k] = await read(batches[k], stop.signal) } catch (e) {
+        if (!error) { error = e; stop.abort() }
+        return
+      }
+      if (error) return
       done += batches[k].length
       onBatch?.(done)
     }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(lanes, batches.length)) }, lane))
+  if (error) throw error
   return results.flat()
 }
 
@@ -98,12 +104,13 @@ export async function readCrops(files, { kind, workDir, signal, onBatch } = {}) 
   const step = usePaddle ? PADDLE_BATCH : BATCH
   const batches = []
   for (let i = 0; i < files.length; i += step) batches.push(files.slice(i, i + step))
-  const readBatch = async batch => {
+  const readBatch = async (batch, stop) => {
+    const both = signal ? AbortSignal.any([signal, stop]) : stop
     let res
     // The timer is digits and a colon, which Tesseract with a whitelist reads as well as anything
     // and many times faster: Paddle is spent on the names, where it is better.
     if (usePaddle && !paddleBroken) {
-      try { res = await paddle(batch, { kind, signal, workDir }) } catch (e) {
+      try { res = await paddle(batch, { kind, signal: both, workDir }) } catch (e) {
         if (e.cancelled) throw e
         // A Paddle that will not start is reported once and Tesseract takes over for the rest
         // of this process: the job still finishes, just with the plainer reader.
@@ -111,7 +118,7 @@ export async function readCrops(files, { kind, workDir, signal, onBatch } = {}) 
         paddleBroken = true
       }
     }
-    return res || tesseract(batch, { kind, workDir, signal })
+    return res || tesseract(batch, { kind, workDir, signal: both })
   }
   // Paddle loads its model for every batch and is heavy: one at a time. Tesseract is cheap to run
   // several of, one thread each.
