@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import Icon from './Icon.jsx'
 
 // One header for every card on Home (redesign 1.4.5, P2). Home used to show five header styles on
@@ -17,17 +16,14 @@ import Icon from './Icon.jsx'
 // scrolling page and the screen's one heading is the page title.
 //
 // `open` makes the card open something (the recap's sheet, the streak's calendar, Check in) without
-// the card itself being a button (card dismiss pass, 1.4.4). The text becomes the card's one primary
-// button, named by all of its visible text in reading order, and its ::after stretches
-// button, named by every word printed on it in the order shown: eyebrow, title, subtitle. It was
-// named by the title alone and described by the rest, so "Last workout Push day" on screen was
-// "Push day" to voice control and axe (WCAG 2.5.3, label-content-name-mismatch). Its ::after stretches
+// the card itself being a button (card dismiss pass, 1.4.4). The native button takes its name
+// from the text in reading order: eyebrow, title, subtitle. Firefox's axe audit crashed when
+// the button instead referenced those same descendants through aria-labelledby. Its ::after stretches
 // over the whole card (index.css .tap-host / .tap-main). The trailing control is a sibling layered
 // above it, never inside it: a tap on the × only puts the card away, the card's press scale answers
 // only the primary, and a screen reader meets two plain buttons instead of a button in a button.
 // The card that uses it carries `tap-host`. open = { onClick, haspopup }.
 export default function CardHead({ icon, tint, glyph, eyebrow, title, sub, action, toggle, open, className = '', titleProps }) {
-  const id = useId()
   const hasEyebrow = eyebrow != null && eyebrow !== false, hasSub = sub != null && sub !== false
   const lead = glyph ? <span className="card-head-g" aria-hidden="true">{glyph}</span>
     : icon ? <span className="lrow-i" style={tint ? { background: tint } : undefined} aria-hidden="true"><Icon name={icon} /></span>
@@ -36,9 +32,9 @@ export default function CardHead({ icon, tint, glyph, eyebrow, title, sub, actio
   // but text read off the button, by axe or a tool that does not lay it out, is "At the gym Check
   // in" and not "At the gymCheck in".
   const text = <span className="card-head-t">
-    {hasEyebrow && <><span className="lbl2" id={id + 'e'}>{eyebrow}</span>{' '}</>}
-    <span className="card-head-title" id={id + 't'} {...titleProps}>{title}</span>
-    {hasSub && <>{' '}<span className="card-head-sub" id={id + 's'}>{sub}</span></>}
+    {hasEyebrow && <><span className="lbl2">{eyebrow}</span>{' '}</>}
+    <span className="card-head-title" {...titleProps}>{title}</span>
+    {hasSub && <>{' '}<span className="card-head-sub">{sub}</span></>}
   </span>
   return <div className={'card-head' + (className ? ' ' + className : '')}>
     {toggle
@@ -46,8 +42,7 @@ export default function CardHead({ icon, tint, glyph, eyebrow, title, sub, actio
         {lead}{text}<Icon name={toggle.expanded ? 'chevronUp' : 'chevronDown'} className="chev" />
       </button>
       : open
-        ? <button type="button" className="card-head-main tap-main" onClick={open.onClick} aria-haspopup={open.haspopup}
-          aria-labelledby={[hasEyebrow && id + 'e', titleProps?.id || id + 't', hasSub && id + 's'].filter(Boolean).join(' ')}>{lead}{text}</button>
+        ? <button type="button" className="card-head-main tap-main" onClick={open.onClick} aria-haspopup={open.haspopup}>{lead}{text}</button>
         : <span className="card-head-main">{lead}{text}</span>}
     {action}
   </div>

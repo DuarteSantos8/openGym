@@ -14,10 +14,11 @@ beforeEach(() => { host = document.createElement('div'); document.body.append(ho
 afterEach(() => { act(() => root.unmount()); host.remove() })
 const render = node => act(() => root.render(node))
 
-/** The accessible name: aria-labelledby's elements in order, else aria-label, else the text. */
-const nameOf = el => el.getAttribute('aria-labelledby')
-  ? el.getAttribute('aria-labelledby').split(' ').map(id => document.getElementById(id)?.textContent.trim()).join(' ')
-  : (el.getAttribute('aria-label') || el.textContent).trim()
+const buttonText = el => {
+  const content = el.cloneNode(true)
+  content.querySelectorAll('[aria-hidden="true"]').forEach(node => node.remove())
+  return content.textContent.trim()
+}
 /** What is visible on the button, piece by piece (the icon is aria-hidden and has no words). */
 const visible = el => [...el.querySelectorAll('.card-head-t > span')].map(s => s.textContent.trim())
 
@@ -27,33 +28,33 @@ describe('CardHead that opens something: its accessible name', () => {
     const main = host.querySelector('.tap-main')
     expect(main.tagName).toBe('BUTTON')
     expect(visible(main)).toEqual(['Last week', 'Your week', '3 workouts, 42 sets'])
-    expect(nameOf(main)).toBe('Last week Your week 3 workouts, 42 sets')
-    expect(nameOf(main)).toContain(visible(main).join(' '))
+    expect(buttonText(main)).toBe('Last week Your week 3 workouts, 42 sets')
+    expect(buttonText(main)).toContain(visible(main).join(' '))
     // Nothing is read twice: the words are the name, not also a description.
     expect(main.hasAttribute('aria-describedby')).toBe(false)
   })
   it('with only a title, is the title', () => {
     render(<CardHead icon="qr" title="Check in" open={{ onClick: () => {}, haspopup: 'dialog' }} />)
     const main = host.querySelector('.tap-main')
-    expect(nameOf(main)).toBe('Check in')
+    expect(buttonText(main)).toBe('Check in')
     expect(main.getAttribute('aria-haspopup')).toBe('dialog')
     expect(main.hasAttribute('aria-describedby')).toBe(false)
   })
   it('with a title and a subtitle, has both', () => {
     render(<CardHead glyph="*" title="5 day streak" sub="Best 9" open={{ onClick: () => {} }} />)
-    expect(nameOf(host.querySelector('.tap-main'))).toBe('5 day streak Best 9')
+    expect(buttonText(host.querySelector('.tap-main'))).toBe('5 day streak Best 9')
   })
   it('keeps a title id given through titleProps', () => {
     render(<CardHead eyebrow="Recap" title="Your week" titleProps={{ id: 'my-title' }} open={{ onClick: () => {} }} />)
     const main = host.querySelector('.tap-main')
     expect(document.getElementById('my-title').textContent).toBe('Your week')
-    expect(nameOf(main)).toBe('Recap Your week')
+    expect(buttonText(main)).toBe('Recap Your week')
   })
   it('the trailing control stays a sibling, outside the button', () => {
     render(<CardHead title="Your week" open={{ onClick: () => {} }} action={<button type="button" aria-label="Put it away">x</button>} />)
     const main = host.querySelector('.tap-main')
     expect(main.contains(host.querySelector('[aria-label="Put it away"]'))).toBe(false)
-    expect(nameOf(main)).toBe('Your week')
+    expect(buttonText(main)).toBe('Your week')
   })
 })
 
