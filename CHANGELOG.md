@@ -4,6 +4,14 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.8 (unreleased)
+
+**Edit today's workout, not the routine**
+- Swap, add, drop or reorder exercises and change their sets, reps and weights for one date only: "Edit for today" in the preview before you start, on Home, and in the day sheet of any date from today on. The day says it was edited, "Reset to routine" takes it back, and the routine stays exactly as it was. Phones, watches and widgets start the edited version (an older app version starts the plain routine).
+
+**Thanks**
+On Discord void_walker736.
+
 ## v1.4.7 (YYYY-MM-DD)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

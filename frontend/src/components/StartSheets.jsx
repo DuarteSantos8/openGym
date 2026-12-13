@@ -20,6 +20,7 @@ import MiniBodyMap from './MiniBodyMap.jsx'
 import { Thumb } from './Media.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
 import { recoverySheet } from './RecoverySheet.jsx'
+import { anyDayEdited, editDay, editedLabel } from './DayEdit.jsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
@@ -131,17 +132,21 @@ function setsLine(entry, speedUnit) {
 
 function Preview({ ids, close }) {
   const st = useStore(s => s.S)
-  const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
+  const built = useMemo(() => buildCombinedEntries(st, ids, { day: todayISO() }), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
   const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
   const other = () => { close(); startPickerSheet() }
+  // Edit for today (lib/day-edit.ts): the routine's exercises changed for today only, the routine
+  // left alone. What is shown here is already the edited list (buildCombinedEntries `day`).
+  const today = todayISO()
+  const edited = anyDayEdited(st, today, built.routineIds)
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ marginBottom: 2 }}>{name}</h3>
-        <div className="muted small">{exCount(built.entries.length)}</div>
+        <div className="muted small">{exCount(built.entries.length)}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
     </div>
@@ -163,6 +168,8 @@ function Preview({ ids, close }) {
       : <div className="muted small" style={{ margin: '12px 0 16px' }}>{t('No exercises in it yet. You can add them once it runs.')}</div>}
     <Button variant="primary" icon="play" onClick={start}>{t('Start {0}', name)}</Button>
     <div style={{ height: 8 }} />
+    {built.routineIds.length > 0 && <><Button variant="ghost" className="dim" icon="pencil" onClick={() => editDay(today, built.routineIds, close)}>{t('Edit for today')}</Button>
+      <div style={{ height: 8 }} /></>}
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }

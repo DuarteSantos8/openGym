@@ -1,5 +1,15 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "עריכה להיום",
+  "Edit for this day": "עריכה ליום הזה",
+  "edited for today": "נערך להיום",
+  "edited for this day": "נערך ליום הזה",
+  "Only for {0}. The routine stays as it is.": "רק ל־{0}. השגרה נשארת כמו שהיא.",
+  "Reset to routine": "חזרה לשגרה",
+  "Back to the routine as saved.": "חזרנו לשגרה כפי שנשמרה.",
+  "“{0}” is out, just for this day.": "“{0}” בחוץ, רק ליום הזה.",
+  "“{0}” added, just for this day.": "“{0}” נוסף, רק ליום הזה.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
   // --- Home: change today's plan in rotation mode (#1974) ---

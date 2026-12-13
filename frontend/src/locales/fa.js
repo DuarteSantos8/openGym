@@ -1,5 +1,15 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "ویرایش برای امروز",
+  "Edit for this day": "ویرایش برای این روز",
+  "edited for today": "برای امروز ویرایش شد",
+  "edited for this day": "برای این روز ویرایش شد",
+  "Only for {0}. The routine stays as it is.": "فقط برای {0}. روتین همان‌طور که هست می‌ماند.",
+  "Reset to routine": "بازگشت به روتین",
+  "Back to the routine as saved.": "برگشتیم به روتین ذخیره‌شده.",
+  "“{0}” is out, just for this day.": "«{0}» فقط برای این روز حذف شد.",
+  "“{0}” added, just for this day.": "«{0}» فقط برای این روز اضافه شد.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

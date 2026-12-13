@@ -1,5 +1,15 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Muokkaa tänään",
+  "Edit for this day": "Muokkaa tälle päivälle",
+  "edited for today": "muokattu tälle päivälle",
+  "edited for this day": "muokattu tälle päivälle",
+  "Only for {0}. The routine stays as it is.": "Vain päivälle {0}. Ohjelma pysyy ennallaan.",
+  "Reset to routine": "Palauta ohjelman mukaiseksi",
+  "Back to the routine as saved.": "Takaisin tallennettuun ohjelmaan.",
+  "“{0}” is out, just for this day.": "”{0}” jää pois, vain tältä päivältä.",
+  "“{0}” added, just for this day.": "”{0}” lisätty, vain tälle päivälle.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

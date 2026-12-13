@@ -1,5 +1,15 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Ändra för i dag",
+  "Edit for this day": "Ändra för den här dagen",
+  "edited for today": "ändrad för i dag",
+  "edited for this day": "ändrad för den här dagen",
+  "Only for {0}. The routine stays as it is.": "Bara för {0}. Rutinen förblir som den är.",
+  "Reset to routine": "Tillbaka till rutinen",
+  "Back to the routine as saved.": "Tillbaka till rutinen som den är sparad.",
+  "“{0}” is out, just for this day.": "”{0}” åker ut, bara den här dagen.",
+  "“{0}” added, just for this day.": "”{0}” tillagd, bara den här dagen.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

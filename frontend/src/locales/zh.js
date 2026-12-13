@@ -1,5 +1,15 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "仅修改今天",
+  "Edit for this day": "仅修改这一天",
+  "edited for today": "今天已修改",
+  "edited for this day": "这一天已修改",
+  "Only for {0}. The routine stays as it is.": "仅限 {0}。计划本身保持不变。",
+  "Reset to routine": "恢复为计划",
+  "Back to the routine as saved.": "已恢复为保存的计划。",
+  "“{0}” is out, just for this day.": "“{0}”已移出，仅限这一天。",
+  "“{0}” added, just for this day.": "“{0}”已加入，仅限这一天。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,15 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "আজকের জন্য বদলান",
+  "Edit for this day": "এই দিনের জন্য বদলান",
+  "edited for today": "আজকের জন্য বদলানো",
+  "edited for this day": "এই দিনের জন্য বদলানো",
+  "Only for {0}. The routine stays as it is.": "শুধু {0}-এর জন্য। রুটিন যেমন আছে তেমনই থাকবে।",
+  "Reset to routine": "রুটিনে ফিরে যান",
+  "Back to the routine as saved.": "সেভ করা রুটিনে ফিরে এলাম।",
+  "“{0}” is out, just for this day.": "“{0}” বাদ, শুধু এই দিনের জন্য।",
+  "“{0}” added, just for this day.": "“{0}” যোগ হলো, শুধু এই দিনের জন্য।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

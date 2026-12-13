@@ -428,7 +428,7 @@ export function buildReady (S: WatchProfile, today: ISODate = todayISO()): Watch
   // One routine that cannot be built is left out, not the whole list with it.
   const session = (ids: string[]): ReadySession | null => {
     try {
-      const { entries, routineIds, routines } = buildCombinedEntries(S, ids)
+      const { entries, routineIds, routines } = buildCombinedEntries(S, ids, { day: today })
       if (!routines.length) return null
       const healthType = plannedType(entries)
       return {
@@ -1287,7 +1287,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The ready sessions only change with the plan, the log or the day: built again only then.
   let readyKey: unknown[] | null = null, ready: WatchReady | null = null
   const readyFor = (S: WatchProfile): WatchReady | null => {
-    const key = [S.routines, S.week, S.dayPlan, S.dayPlanIds, S.workouts, S.exWeights, S.unit, todayISO()]
+    const key = [S.routines, S.week, S.dayPlan, S.dayPlanIds, S.dayEdits, S.workouts, S.exWeights, S.unit, todayISO()]
     if (!readyKey || key.some((v, i) => v !== readyKey![i])) {
       readyKey = key
       try { ready = buildReady(S) } catch { ready = null }

@@ -127,6 +127,7 @@ import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
+import { editDay, editedLabel, anyDayEdited } from './components/DayEdit.jsx'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
@@ -3738,6 +3739,16 @@ function DayOverride({ iso, close }) {
     <h3>{fmtDate(iso, true)}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
     {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
+    {/* Today or later with something planned: its exercises changed for that date only, the
+        routine left alone (lib/day-edit.ts, components/DayEdit.jsx). */}
+    {iso >= todayISO() && effIds.length > 0 && <div className="day-note" style={{ marginBottom: 14 }}>
+      <div className="item day-edit-row" {...tappable(() => editDay(iso, effIds, close))}>
+        <span className="lrow-i" style={{ background: 'var(--surface-3)' }} aria-hidden="true"><Icon name="pencil" /></span>
+        <div className="grow"><div className="tt">{iso === todayISO() ? t('Edit for today') : t('Edit for this day')}</div>
+          <div className="ss">{deriveSessionName(effIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean))}{anyDayEdited(st, iso, effIds) && <span className="day-edited"> · {editedLabel(iso)}</span>}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>
+    </div>}
     {pastRow && <div className="day-note" style={{ marginBottom: 14 }}>
       <div className="item day-past-row" {...tappable(() => { close(); logPastWorkoutSheet({ iso }) })}>
         <span className="lrow-i" style={{ background: 'var(--surface-3)' }} aria-hidden="true"><Icon name="dumbbell" /></span>
@@ -4349,7 +4360,7 @@ function dailyCheckinSheet(routineIds, opts) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  const preview = { entries: buildCombinedEntries(st, routineIds, { day: today }).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
   // this build may read them at all (lib/health-caps.ts: not the Play build).
@@ -4371,16 +4382,18 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
   if (st.active && !id) { navToWorkout(); return }
-  const built = buildCombinedEntries(st, routineIds)
+  const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
+  const day = id && start ? isoOf(new Date(startAt)) : todayISO()
+  // A routine edited for this date only (lib/day-edit.ts) starts as edited.
+  const built = buildCombinedEntries(st, routineIds, { day })
   const { routineIds: rids, routines } = built
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
   const entries = first.length ? [...first, ...built.entries] : built.entries
-  const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
-      id: id || uid(), d: id && start ? isoOf(new Date(startAt)) : todayISO(), start: startAt, tz: deviceZone(),
+      id: id || uid(), d: day, start: startAt, tz: deviceZone(),
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
@@ -4557,7 +4570,7 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
   const st = S()
   const start = backfillStart(iso, time)
   const past = historyAsOf(st, { d: iso, start, replaceId })
-  const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [])
+  const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [], { day: iso })
   update(s => {
     s.active = {
       id: uid(), d: iso, start, tz: deviceZone(),

@@ -1,5 +1,15 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Upravit na dnešek",
+  "Edit for this day": "Upravit pro tento den",
+  "edited for today": "upraveno na dnešek",
+  "edited for this day": "upraveno pro tento den",
+  "Only for {0}. The routine stays as it is.": "Jen pro {0}. Sestava zůstává, jak je.",
+  "Reset to routine": "Zpět na sestavu",
+  "Back to the routine as saved.": "Zpátky na sestavu, jak je uložená.",
+  "“{0}” is out, just for this day.": "„{0}“ dnes vynecháno, jen pro tento den.",
+  "“{0}” added, just for this day.": "„{0}“ přidáno, jen pro tento den.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

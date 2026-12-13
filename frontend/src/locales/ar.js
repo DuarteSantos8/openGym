@@ -1,5 +1,15 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "تعديل لليوم",
+  "Edit for this day": "تعديل لهذا اليوم",
+  "edited for today": "معدّل لليوم",
+  "edited for this day": "معدّل لهذا اليوم",
+  "Only for {0}. The routine stays as it is.": "ليوم {0} فقط. الروتين يبقى كما هو.",
+  "Reset to routine": "إعادة إلى الروتين",
+  "Back to the routine as saved.": "عدنا إلى الروتين كما حُفظ.",
+  "“{0}” is out, just for this day.": "خرج «{0}» لهذا اليوم فقط.",
+  "“{0}” added, just for this day.": "أُضيف «{0}» لهذا اليوم فقط.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

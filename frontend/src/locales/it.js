@@ -2,6 +2,16 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Modifica per oggi",
+  "Edit for this day": "Modifica per questo giorno",
+  "edited for today": "modificato per oggi",
+  "edited for this day": "modificato per questo giorno",
+  "Only for {0}. The routine stays as it is.": "Solo per {0}. La routine resta com’è.",
+  "Reset to routine": "Torna alla routine",
+  "Back to the routine as saved.": "Di nuovo la routine com’era salvata.",
+  "“{0}” is out, just for this day.": "«{0}» fuori, solo per questo giorno.",
+  "“{0}” added, just for this day.": "«{0}» aggiunto, solo per questo giorno.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -11,6 +11,8 @@ import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAY
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, workoutDetailSheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
+import { anyDayEdited, editDay } from '../components/DayEdit.jsx'
+import { routineOnDay } from '../lib/day-edit.ts'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import LineChart from '../components/LineChart.jsx'
@@ -59,7 +61,8 @@ export default function Home() {
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
   // first, kept for the one-routine glyph. The derived session name joins them (§9).
-  const todayRoutines = effectiveRoutines(S, todayISO())
+  // As they start today: a routine edited for today only (lib/day-edit.ts) with that day's exercises.
+  const todayRoutines = effectiveRoutines(S, todayISO()).map(r => routineOnDay(S, r, todayISO()))
   const routine = todayRoutines[0] || null
   const todayName = todayRoutines.map(r => r.name).join(' + ')
   // A fulfilled pin (a coach session pinned to today and since done) reads as no override.
@@ -155,6 +158,9 @@ export default function Home() {
   const splitDay = apartSessions.length > 1
   // Two or more sessions done today (#1538): each gets its row, in the order you did them, and
   // opens its own workout. The row used to name only the last one, so the first looked lost.
+  // What "Edit for today" offers: today's routines not trained yet.
+  const editableToday = S.active ? [] : splitDay ? apartSessions.filter(x => !x.done).flatMap(x => x.ids) : doneToday ? [] : todayRoutines.map(r => r.id)
+  const todayEdited = anyDayEdited(S, todayISO(), todayRoutines.map(r => r.id))
   const doneRows = !S.active && !splitDay && doneToday && loggedToday.length > 1
     ? [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0)) : null
 
@@ -201,7 +207,7 @@ export default function Home() {
             </span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(apartSessions.length))}</div>
-              <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
+              <div className="ttl">{x.done ? t('{0} (done)', name) : name}{!x.done && anyDayEdited(S, todayISO(), x.ids) && <span className="day-edited"> · {t('edited for today')}</span>}</div>
             </div>
           </div>
           {x.done ? <span className="tag today-done-tag">{t('Done')}</span>
@@ -228,7 +234,8 @@ export default function Home() {
             <div className="lbl2">{t('Today')}</div>
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
+              : routine ? todayName : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}
+              {!S.active && routine && !doneToday && todayEdited && <span className="day-edited"> · {t('edited for today')}</span>}</div>
             {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
           </div>
         </div>
@@ -251,6 +258,10 @@ export default function Home() {
         </Button>
         {/* Rotation mode has no week strip, and the today row starts what is planned, so a day
             changed for today had no way back to its day sheet (#1974). This is that way. */}
+        {/* Today's exercises changed for today only, the routine left alone (lib/day-edit.ts). */}
+        {editableToday.length > 0 && <Button size="sm" variant="ghost" className="dim" icon="pencil" onClick={() => editDay(todayISO(), editableToday)}>
+          {t('Edit for today')}
+        </Button>}
         {rotating && todayOvr && <Button size="sm" variant="ghost" className="dim" icon="calendar" onClick={() => dayOverrideSheet(todayISO())}>
           {t('Change today’s plan')}
         </Button>}

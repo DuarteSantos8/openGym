@@ -1,5 +1,15 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "แก้เฉพาะวันนี้",
+  "Edit for this day": "แก้เฉพาะวันนั้น",
+  "edited for today": "แก้แล้วสำหรับวันนี้",
+  "edited for this day": "แก้แล้วสำหรับวันนั้น",
+  "Only for {0}. The routine stays as it is.": "เฉพาะ {0} เท่านั้น รูทีนยังคงเหมือนเดิม",
+  "Reset to routine": "กลับไปใช้รูทีน",
+  "Back to the routine as saved.": "กลับไปใช้รูทีนตามที่บันทึกไว้แล้ว",
+  "“{0}” is out, just for this day.": "“{0}” ออก เฉพาะวันนี้",
+  "“{0}” added, just for this day.": "เพิ่ม “{0}” แล้ว เฉพาะวันนี้",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

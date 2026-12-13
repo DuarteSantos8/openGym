@@ -1,5 +1,15 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "今日だけ編集",
+  "Edit for this day": "この日だけ編集",
+  "edited for today": "今日だけ編集済み",
+  "edited for this day": "この日だけ編集済み",
+  "Only for {0}. The routine stays as it is.": "{0}だけの変更です。ルーティンはそのままです。",
+  "Reset to routine": "ルーティンに戻す",
+  "Back to the routine as saved.": "保存したルーティンに戻しました。",
+  "“{0}” is out, just for this day.": "「{0}」を外しました（この日だけ）。",
+  "“{0}” added, just for this day.": "「{0}」を追加しました（この日だけ）。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

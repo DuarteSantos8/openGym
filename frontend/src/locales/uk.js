@@ -1,5 +1,15 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
+  "Edit for today": "Змінити на сьогодні",
+  "Edit for this day": "Змінити на цей день",
+  "edited for today": "змінено на сьогодні",
+  "edited for this day": "змінено на цей день",
+  "Only for {0}. The routine stays as it is.": "Лише на {0}. Тренування лишається як є.",
+  "Reset to routine": "Повернути як у тренуванні",
+  "Back to the routine as saved.": "Знову як у збереженому тренуванні.",
+  "“{0}” is out, just for this day.": "«{0}» прибрано, лише на цей день.",
+  "“{0}” added, just for this day.": "«{0}» додано, лише на цей день.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---
