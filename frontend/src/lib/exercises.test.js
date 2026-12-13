@@ -151,7 +151,7 @@ describe('search: single, one and unilateral are the same side', () => {
 })
 
 // QA 1.4.7: the one-side words matched inside other words ("prone", "peroneal", the Spanish
-// "elevaciones"), so "unilateral" listed 719 exercises.
+// "elevaciones"), so "unilateral" listed 719 exercises; and "single-arm" skipped the synonym.
 describe('search: the one-side words are whole words', () => {
   const ONE_SIDE = /(^|[^\p{L}\p{N}])(single|one|unilateral)/u
   const named = (e, q) => searchExercises(EXDB, q).filter(x => x === e)
@@ -188,6 +188,13 @@ describe('search: the one-side words are whole words', () => {
     expect([...leg[0]].sort()).toEqual([...leg[1]].sort())
     const uni = ids('unilateral')
     expect([...arm[0], ...leg[0]].filter(id => !uni.has(id))).toEqual([])
+  })
+  it('a hyphenated "single-arm", "one-arm" or "one-leg" expands too', () => {
+    const ids = q => searchExercises(EXDB, q).map(e => e.id).sort()
+    expect(ids('single-arm')).toEqual(ids('single arm'))
+    expect(ids('one-arm')).toEqual(ids('one arm'))
+    expect(ids('one-leg')).toEqual(ids('one leg'))
+    expect(searchExercises(EXDB, 'single-arm row').some(e => /\bone arm\b.*\brow\b/.test(e.n))).toBe(true)
   })
 })
 

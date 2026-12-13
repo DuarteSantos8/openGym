@@ -502,6 +502,8 @@ const SYNONYMS: Record<string, string[]> = {
 // name or an alias: "one" inside "prone", "peroneal" or the Spanish "elevaciones" is not one arm,
 // and neither is "one" in a description's "hold one dumbbell" (QA 1.4.7).
 const WORD_ONLY = new Set(['single', 'one', 'unilateral'])
+// A hyphenated one-side query ("single-arm", "one-leg") is read as its words, so it expands too.
+const SPLIT_HYPHEN = /^(single|one)[-‐-―](.+)$/
 
 // The forms a token may take: as typed, the shorthand it stands for, and the singular of a plural
 // ("curls" finds "curl", "raises" finds "raise", "presses" finds "press").
@@ -525,6 +527,7 @@ function formsOfUncached(tok: string): string[] {
 }
 
 const queryTokens = (query: string | null | undefined) => normalizeStr(query || '').split(/\s+/).filter(Boolean)
+  .flatMap(tok => { const m = SPLIT_HYPHEN.exec(tok); return m ? [m[1]!, ...m[2]!.split(/[-‐-―]+/).filter(Boolean)] : [tok] })
 const SEPARATOR = /[\s\-‐-―]/
 const WORD_CHAR = /[\p{L}\p{N}]/u
 // `needle` in `str` where a word starts, not inside one.
