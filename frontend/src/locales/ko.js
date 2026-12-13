@@ -6168,7 +6168,7 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
-  // --- Look & Home: app styles (1.4.8) ---
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Midnight": "미드나이트",
   "Paper": "페이퍼",
   "Hazard": "해저드",
@@ -6176,4 +6176,7 @@ export default {
   "Colors for the whole app. Your accent stays yours.": "앱 전체의 색상이에요. 강조 색상은 그대로예요.",
   "This style is always dark.": "이 스타일은 항상 어두워요.",
   "This style is always light.": "이 스타일은 항상 밝아요.",
+  "Dark animations": "어두운 애니메이션",
+  "Exercise animations on dark instead of white.": "운동 애니메이션을 흰색 대신 어두운 배경에 보여 줘요.",
+  "In dark mode": "다크 모드일 때",
 }

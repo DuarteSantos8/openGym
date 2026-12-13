@@ -13,6 +13,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Want to make one? A style is one small file, see docs/dev/THEMES.md.
 - Thanks @Alex-Keyes for the first theme in #1996, and captainkeyes, zkssyth and seconds21ive on Discord for the mockups that started it.
 
+**Dark animations**
+- Settings, Look & Home, Dark animations: the exercise pictures on dark instead of a bright white box, always or only in dark mode. The highlighted muscles stay red, and your own photos and videos are left as they are (asked by dooglak on Discord).
+
 ## v1.4.7 (YYYY-MM-DD)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

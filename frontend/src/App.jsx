@@ -10,7 +10,7 @@ import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
-import { applyStyle, barColor, modeFor, styleOf } from './lib/themes/index.ts'
+import { applyDarkMedia, applyStyle, barColor, modeFor, styleOf } from './lib/themes/index.ts'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
@@ -144,7 +144,7 @@ const resolveTheme = theme => theme === 'light' || theme === 'dark'
   : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 
 // The layers (lib/themes/index.ts): Theme, then a style's own base over it, the style's colours,
-// then the accent on top. `prefs` is the profile's { appStyle }.
+// then the accent on top. `prefs` is the profile's { appStyle, darkMedia }.
 function applyPrefs(theme, accent, prefs) {
   const de = document.documentElement
   const style = styleOf(prefs)
@@ -152,6 +152,8 @@ function applyPrefs(theme, accent, prefs) {
   de.dataset.theme = mode
   applyStyle(de, style)
   applyAccent(de, accent, mode)
+  // Dark animations: the catalogue's pictures drawn on dark (index.css html[data-media]).
+  applyDarkMedia(de, prefs, mode)
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.content = barColor(style, mode)
   if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
@@ -226,7 +228,7 @@ function Shell() {
   // seasonal theme's colours stand in for it while that theme shows, and only when chosen
   // (Settings → Look & Home → Seasonal themes); the saved accent itself is never touched.
   const accent = seasonAccent(S) || accentValue(S)
-  const lookPrefs = useMemo(() => ({ appStyle: S.appStyle }), [S.appStyle])
+  const lookPrefs = useMemo(() => ({ appStyle: S.appStyle, darkMedia: S.darkMedia }), [S.appStyle, S.darkMedia])
   useEffect(() => { applyPrefs(S.theme, accent, lookPrefs) }, [S.theme, accent, lookPrefs])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])

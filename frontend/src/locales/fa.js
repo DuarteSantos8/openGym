@@ -6134,7 +6134,7 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
-  // --- Look & Home: app styles (1.4.8) ---
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Midnight": "نیمه‌شب",
   "Paper": "کاغذ",
   "Hazard": "هشدار",
@@ -6142,4 +6142,7 @@ export default {
   "Colors for the whole app. Your accent stays yours.": "رنگ‌ها برای کل برنامه. رنگ اصلی شما همان می‌ماند.",
   "This style is always dark.": "این سبک همیشه تیره است.",
   "This style is always light.": "این سبک همیشه روشن است.",
+  "Dark animations": "انیمیشن‌های تیره",
+  "Exercise animations on dark instead of white.": "انیمیشن تمرین‌ها روی زمینه تیره به جای سفید.",
+  "In dark mode": "در حالت تیره",
 }

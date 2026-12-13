@@ -1,5 +1,6 @@
-// 1.4.8: the app style (`appStyle`) is a plain setting in the profile, synced like the accent:
-// stamped when changed, and the device that changed it last wins, whichever copy is newer. A style set back to Classic is a removed field, which must win
+// 1.4.8: the app style (`appStyle`) and Dark animations (`darkMedia`) are plain settings in the
+// profile, synced like the accent: each one is stamped when changed and the device that changed it
+// last wins, whichever copy is newer. A style set back to Classic is a removed field, which must win
 // over the older pick too.
 import { describe, expect, it } from 'vitest'
 import { stampChange, mergeStates } from './sync-merge.ts'
@@ -14,15 +15,16 @@ function edit(S, fn, wall) {
 }
 const base = () => ({ _ts: 1000, unit: 'kg', theme: 'dark', accent: 'lime', routines: [], workouts: [] })
 
-describe('app style across two devices', () => {
+describe('app style and Dark animations across two devices', () => {
   for (const order of ['phone newer', 'laptop newer']) {
-    it(`keeps the style from one and the accent from the other (${order})`, () => {
+    it(`keeps the style from one and Dark animations from the other (${order})`, () => {
       const S = base()
       const phone = edit(S, s => { s.appStyle = 'hazard' }, order === 'phone newer' ? 5000 : 3000)
-      const laptop = edit(S, s => { s.accent = 'sky' }, order === 'phone newer' ? 3000 : 5000)
+      const laptop = edit(S, s => { s.darkMedia = 'auto'; s.accent = 'sky' }, order === 'phone newer' ? 3000 : 5000)
       for (const [a, b] of [[phone, laptop], [laptop, phone]]) {
         const m = mergeStates(a, b)
         expect(m.appStyle).toBe('hazard')
+        expect(m.darkMedia).toBe('auto')
         expect(m.accent).toBe('sky')
       }
     })

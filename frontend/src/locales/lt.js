@@ -6164,7 +6164,7 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
-  // --- Look & Home: app styles (1.4.8) ---
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Midnight": "Vidurnaktis",
   "Paper": "Popierius",
   "Hazard": "Pavojus",
@@ -6172,4 +6172,7 @@ export default {
   "Colors for the whole app. Your accent stays yours.": "Spalvos visai programėlei. Akcento spalva lieka jūsų.",
   "This style is always dark.": "Šis stilius visada tamsus.",
   "This style is always light.": "Šis stilius visada šviesus.",
+  "Dark animations": "Tamsios animacijos",
+  "Exercise animations on dark instead of white.": "Pratimų animacijos tamsiame, o ne baltame fone.",
+  "In dark mode": "Tamsiuoju režimu",
 }

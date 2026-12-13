@@ -271,6 +271,7 @@ export const SEARCH = [
   // Look & Home
   { page: 'look', title: 'Theme', icon: 'moon', tint: 'var(--indigo)', kw: 'dark mode light mode theme appearance night', opts: ['Dark', 'Light', 'System'] },
   { page: 'look', title: 'Style', icon: 'phoneScreen', tint: 'var(--teal)', kw: 'style styles theme themes look skin colors colours oled amoled black high contrast paper warm neon synth hazard retro rpg quest midnight classic', opts: ['Classic', 'Midnight', 'Paper', 'Hazard', 'Quest'] },
+  { page: 'look', title: 'Dark animations', icon: 'image', tint: 'var(--teal)', kw: 'dark animations pictures media exercise images invert white background night black', opts: ['Off', 'In dark mode', 'Always'] },
   { page: 'look', title: 'Accent color', icon: 'palette', tint: 'var(--purple)', kw: 'color colour accent tint custom own picker hex rgb', opts: [...Object.values(ACCENT_NAMES), 'Your own color'], tkw: () => t('custom color picker') },
   { page: 'look', title: 'Icons', icon: 'sparkles', tint: 'var(--orange)', kw: 'emoji icons flame medal snowflake pictures' },
   { page: 'look', title: 'Streak flame', icon: 'flame', tint: 'var(--orange)', mod: 'motivation', kw: 'streak flame fire icon emoji custom own symbol colour color' },

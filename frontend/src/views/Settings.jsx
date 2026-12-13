@@ -64,7 +64,7 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
-import { STYLES, DEFAULT_STYLE, styleOf, tokensOf } from '../lib/themes/index.ts'
+import { STYLES, DEFAULT_STYLE, styleOf, tokensOf, darkMediaOf } from '../lib/themes/index.ts'
 import { layoutSheet } from '../components/PageLayout.jsx'
 import { checkForUpdate, downloadAndInstall, fetchChecksum, forgetDownloadedUpdate, RELEASES_PAGE } from '../lib/update.js'
 import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
@@ -1126,6 +1126,14 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <span className="lrow-v">{accentLabel(S)}</span>
           <AccentSwatches S={S} update={update} />
         </div>
+        {/* Dark animations (lib/themes/index.ts darkMediaOn, index.css html[data-media]): the
+            catalogue's pictures drawn on dark. Off by default; your own photos stay as they are. */}
+        <Row icon="image" iconTint="var(--teal)" title={t('Dark animations')} subtitle={t('Exercise animations on dark instead of white.')}>
+          <Segmented className="seg-inline"
+            options={[{ value: 'off', label: t('Off') }, { value: 'auto', label: t('In dark mode') }, { value: 'on', label: t('Always') }]}
+            value={darkMediaOf(S)}
+            onChange={v => update(s => { if (v === 'off') delete s.darkMedia; else s.darkMedia = v })} />
+        </Row>
         {/* The little pictures in the app (the streak flame, medals, freezes, the advent calendar):
             openGym's own icons by default, which follow the accent and the theme, or the phone's
             emoji for those who like them (components/Glyph.jsx). Synced like the theme. */}

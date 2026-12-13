@@ -6197,7 +6197,7 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
-  // --- Look & Home: app styles (1.4.8) ---
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Midnight": "Mitjanit",
   "Paper": "Paper",
   "Hazard": "Perill",
@@ -6205,4 +6205,7 @@ export default {
   "Colors for the whole app. Your accent stays yours.": "Colors per a tota l’app. El teu color d’accent continua sent teu.",
   "This style is always dark.": "Aquest estil sempre és fosc.",
   "This style is always light.": "Aquest estil sempre és clar.",
+  "Dark animations": "Animacions fosques",
+  "Exercise animations on dark instead of white.": "Animacions dels exercicis sobre fons fosc en lloc de blanc.",
+  "In dark mode": "En mode fosc",
 }

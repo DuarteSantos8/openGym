@@ -78,3 +78,21 @@ export function barColor(style: AppStyle, mode: StyleBase): string {
   return tokensOf(style, mode)['--bg'] || (mode === 'light' ? '#f2f2f7' : '#000000')
 }
 
+// Dark animations (Settings → Look & Home): the catalogue's exercise pictures, black lines on
+// white, drawn inverted so they sit on a dark tile (index.css, html[data-media="dark"]). Stored as
+// `darkMedia`: 'on' always, 'auto' while the page is dark, anything else (or nothing) off.
+export type DarkMedia = 'on' | 'auto' | 'off'
+export function darkMediaOf(S: { darkMedia?: unknown } | null | undefined): DarkMedia {
+  const v = S?.darkMedia
+  return v === 'on' || v === 'auto' ? v : 'off'
+}
+export function darkMediaOn(S: { darkMedia?: unknown } | null | undefined, mode: StyleBase): boolean {
+  const v = darkMediaOf(S)
+  return v === 'on' || (v === 'auto' && mode === 'dark')
+}
+
+/** html[data-media="dark"] while Dark animations is on for this page's base, else no attribute. */
+export function applyDarkMedia(de: HTMLElement, S: { darkMedia?: unknown } | null | undefined, mode: StyleBase): void {
+  if (darkMediaOn(S, mode)) de.dataset.media = 'dark'
+  else delete de.dataset.media
+}

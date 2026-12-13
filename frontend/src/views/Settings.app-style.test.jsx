@@ -94,3 +94,16 @@ describe('Settings → Look & Home → Style', () => {
   })
 })
 
+describe('Settings → Look & Home → Dark animations', () => {
+  it('is Off by default and stores only a choice that is not Off', () => {
+    mount()
+    const seg = () => rowOf('Dark animations').querySelectorAll('.seg button')
+    expect([...seg()].map(b => b.textContent)).toEqual(['Off', 'In dark mode', 'Always'])
+    expect(seg()[0].getAttribute('aria-pressed')).toBe('true')
+    act(() => seg()[1].click())
+    expect(mocks.S.darkMedia).toBe('auto')
+    mount()
+    act(() => seg()[0].click())
+    expect('darkMedia' in mocks.S).toBe(false)
+  })
+})

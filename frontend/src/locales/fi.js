@@ -6075,7 +6075,7 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
-  // --- Look & Home: app styles (1.4.8) ---
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Midnight": "Keskiyö",
   "Paper": "Paperi",
   "Hazard": "Varoitus",
@@ -6083,4 +6083,7 @@ export default {
   "Colors for the whole app. Your accent stays yours.": "Värit koko sovellukseen. Korostusvärisi pysyy omanasi.",
   "This style is always dark.": "Tämä tyyli on aina tumma.",
   "This style is always light.": "Tämä tyyli on aina vaalea.",
+  "Dark animations": "Tummat animaatiot",
+  "Exercise animations on dark instead of white.": "Liikeanimaatiot tummalla pohjalla valkoisen sijaan.",
+  "In dark mode": "Tummassa tilassa",
 }

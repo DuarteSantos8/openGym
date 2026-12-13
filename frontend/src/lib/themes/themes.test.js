@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   STYLES, DEFAULT_STYLE, CLASSIC_DARK, CLASSIC_LIGHT, styleOf, modeFor, tokensOf, styleCss,
-  applyStyle, barColor,
+  applyStyle, applyDarkMedia, darkMediaOf, darkMediaOn, barColor,
 } from './index.ts'
 import { ACCENTS } from '../format.ts'
 import { contrast } from '../accent.js'
@@ -155,3 +155,24 @@ describe('picking and applying', () => {
   })
 })
 
+describe('Dark animations', () => {
+  it('is off unless asked, always on with on, and on a dark page only with auto', () => {
+    expect(darkMediaOf({})).toBe('off')
+    expect(darkMediaOf({ darkMedia: 'nope' })).toBe('off')
+    expect(darkMediaOn({}, 'dark')).toBe(false)
+    expect(darkMediaOn({ darkMedia: 'on' }, 'light')).toBe(true)
+    expect(darkMediaOn({ darkMedia: 'auto' }, 'dark')).toBe(true)
+    expect(darkMediaOn({ darkMedia: 'auto' }, 'light')).toBe(false)
+  })
+  it('lands as html[data-media="dark"] and leaves again', () => {
+    const de = document.documentElement
+    applyDarkMedia(de, { darkMedia: 'auto' }, 'dark')
+    expect(de.dataset.media).toBe('dark')
+    applyDarkMedia(de, { darkMedia: 'auto' }, 'light')
+    expect(de.dataset.media).toBeUndefined()
+  })
+  it('index.css inverts only the catalogue’s pictures', () => {
+    expect(css).toMatch(/:root\[data-media="dark"\] \.exmedia\.cat>img,\s*:root\[data-media="dark"\] \.exmedia\.cat>video,\s*:root\[data-media="dark"\] img\.thumb\.cat\{filter:invert\(\.9\) hue-rotate\(180deg\)\}/)
+    expect(css).not.toMatch(/data-media="dark"\][^{]*\.exmedia(?!\.cat)[ >{]/)
+  })
+})
