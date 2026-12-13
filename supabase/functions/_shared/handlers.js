@@ -14,7 +14,7 @@
 //
 // Nothing secret is ever put in a response, a URL or a log line.
 import { verifyStripeEvent, stripeRequest, StripeSignatureError } from './stripe.js'
-import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, userIdOf } from './entitlements.js'
+import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, scheduledCancellation, userIdOf } from './entitlements.js'
 import { checkoutState, guardBilling, liveBilling } from './billing-guard.js'
 import { signEntitlement, TOKEN_TTL_SEC } from './token.js'
 
@@ -99,7 +99,7 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
       const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(user.id)}&status=in.(active,trialing,past_due)&cancel_at_period_end=eq.false`)
       if (rows.length !== 1) return fail(env, 409, 'select-in-portal')
       const current = await stripeRequest('GET', '/v1/subscriptions/' + q(rows[0].id), { key: env.STRIPE_SECRET_KEY, fetchImpl })
-      if (current.cancel_at_period_end || current.status === 'canceled') {
+      if (scheduledCancellation(current) || current.status === 'canceled') {
         await syncSubscription(rows[0].id, env, fetchImpl, db, Math.floor(Date.now() / 1000))
         return fail(env, 409, 'cancellation_synced')
       }

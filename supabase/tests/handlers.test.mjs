@@ -174,7 +174,7 @@ test('billing checkout and portal return to the account subscription panel', asy
   const cancel = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_cancel', subscription: 'sub_other' } }), w.env, w.fetchImpl)
   assert.equal(cancel.status, 200)
   assert.equal(w.stripe.portals[1].params['flow_data[subscription_cancel][subscription]'], 'sub_a')
-  w.stripe.subscriptions.sub_a.cancel_at_period_end = true
+  w.stripe.subscriptions.sub_a.cancel_at = NOW + 2_000_000
   const repeat = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_cancel' } }), w.env, w.fetchImpl)
   assert.deepEqual(await repeat.json(), { error: 'cancellation_synced' })
   assert.equal(w.table('subscriptions')[0].cancel_at_period_end, true)

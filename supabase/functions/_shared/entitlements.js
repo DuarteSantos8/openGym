@@ -14,6 +14,8 @@
 export const FEATURE_PRO = 'pro'
 const LIVE = new Set(['active', 'trialing', 'past_due'])
 
+export const scheduledCancellation = sub => sub?.cancel_at_period_end === true || Number(sub?.cancel_at) > 0
+
 /** When the current Stripe billing period ends, in seconds since the epoch. */
 export function periodEndOf(sub) {
   const top = Number(sub?.current_period_end)
@@ -39,7 +41,7 @@ export function subscriptionRow(sub, userId, paidThrough = null) {
     price_id: sub?.items?.data?.[0]?.price?.id || null,
     current_period_end: iso(periodEndOf(sub)),
     ...(sub.status === 'past_due' ? { paid_through: iso(paidThrough) } : { paid_through: null }),
-    cancel_at_period_end: sub.cancel_at_period_end === true,
+    cancel_at_period_end: scheduledCancellation(sub),
     source: 'stripe',
   }
 }
