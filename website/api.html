@@ -2907,11 +2907,6 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-type">boolean</span>
     <span class="p-desc">True when the whole proposal was thrown away unread.</span>
   </div>
-  <div class="prow">
-    <span class="p-name">planHash</span>
-    <span class="p-type">string</span>
-    <span class="p-desc">The fingerprint of the plan the decision was made against. When present and non-empty it must match the plan on record, or the resolve is refused with 409 and changes nothing. Absent, the resolve is recorded as before.</span>
-  </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
@@ -2922,10 +2917,6 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
-  </div>
-  <div class="prow rrow">
-    <span class="r-code s4">409</span>
-    <span class="p-desc">The plan moved (<code>code</code> is <code>stale</code>); nothing was recorded or cleared.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s5">503</span>

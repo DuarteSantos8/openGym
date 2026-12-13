@@ -105,16 +105,7 @@ export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
 // server has a room; a phone with its own key and the demo both answer locally.
 export const cohortStats = async () => DEMO ? (await demo()).demoCohort(S()) : api('/api/coach/cohort')
 export const setCohortShare = async share => (DEMO) ? { ok: true, sharing: !!share } : api('/api/coach/cohort/share', { method: 'POST', body: JSON.stringify({ share: !!share }) })
-export const resolvePending = async body => DEMO ? (await demo()).demoResolve() : api('/api/coach/pending/resolve', { method: 'POST', body: JSON.stringify(await withPlanHash(body)) })
-// A plan decision names the plan it was decided against (lib/coach.js resolvePlanHash); the
-// server refuses a resolve whose plan moved with 409 `stale`. Lazy: coach.js carries the
-// exercise catalogue, and most importers of this module never resolve anything.
-async function withPlanHash(body) {
-  if (!body || typeof body !== 'object' || typeof body.planHash === 'string') return body
-  const { resolvePlanHash } = await import('./coach.js')
-  const h = resolvePlanHash(S(), body)
-  return h ? { ...body, planHash: h } : body
-}
+export const resolvePending = async body => DEMO ? (await demo()).demoResolve() : api('/api/coach/pending/resolve', { method: 'POST', body: JSON.stringify(body) })
 export const forgetCoach = async () => DEMO ? (await demo()).demoResolve() : api('/api/coach/forget', { method: 'POST', body: '{}' })
 export const disclosure = async () => DEMO ? (await demo()).demoDisclosure() : api('/api/coach/disclosure')
 

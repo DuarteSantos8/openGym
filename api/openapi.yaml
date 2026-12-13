@@ -4444,12 +4444,6 @@ paths:
                 dismissed:
                   type: boolean
                   description: True when the whole proposal was thrown away unread.
-                planHash:
-                  type: string
-                  description: >-
-                    The fingerprint of the plan the decision was made against. When present
-                    and non-empty it must match the plan on record, or the resolve is refused
-                    with 409 and changes nothing. Absent, the resolve is recorded as before.
       responses:
         '200':
           description: Recorded; the proposal is cleared.
@@ -4457,7 +4451,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { description: 'The plan moved (`code` is `stale`); nothing was recorded or cleared.' }
         '503': { $ref: '#/components/responses/CoachOff' }
 
   /api/coach/cohort:
