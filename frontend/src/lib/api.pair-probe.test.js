@@ -24,7 +24,7 @@ describe('pairRedeem when the request never gets an answer', () => {
     const fetch = vi.fn(failed)
     vi.stubGlobal('fetch', fetch)
     vi.mocked(clientCertificateStatus)
-      .mockResolvedValueOnce({ configured: false, authorized: true, pairing: true })
+      .mockResolvedValueOnce({ configured: false, authorized: true })
       .mockResolvedValueOnce({ configured: false, authorized: true, challenged: true, problem: 'unavailable' })
     await expect(pairRedeem('https://gym.example.com', 'ABCD2345')).rejects.toMatchObject({
       code: 'client-certificate',

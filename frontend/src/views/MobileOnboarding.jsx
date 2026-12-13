@@ -198,7 +198,7 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
   // Why the last try failed, under the fields: a toast is gone in two seconds, too soon to read
   // "the server was reached but refused the app's request" and act on it (#329).
   const [error, setError] = useState('')
-  const [certificateChoice, setCertificateChoice] = useState(false)
+  const [certificateChoice, setCertificateChoice] = useState(null)
   const [certificateRevision, setCertificateRevision] = useState(0)
   const ref = useRef(null)
   const codeRef = useRef(null)
@@ -212,19 +212,21 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
     const tm = setTimeout(() => (initialUrl ? codeRef : ref).current?.focus(), SHEET_SETTLE_MS)
     return () => clearTimeout(tm)
   }, [])
-  const go = async options => {
-    if (!url.trim() || !code.trim()) { useUI.getState().toast(t('Enter your server address and the code')); return }
+  const go = async (method, options) => {
+    if (method === 'code' && (!url.trim() || !code.trim())) { useUI.getState().toast(t('Enter your server address and the code')); return }
     lock?.(true)
     setBusy(true)
     setError('')
-    setCertificateChoice(false)
+    setCertificateChoice(null)
     try {
-      await connectToServer(url.trim(), code.trim(), askAddDeviceData, options)
+      if (method === 'provider') await connectWithProvider(provider.base, provider.label, askAddDeviceData, options)
+      else await connectToServer(url.trim(), code.trim(), askAddDeviceData, options)
       close()
       useUI.getState().toast(t('Connected'))
     }
     catch (e) {
-      setCertificateChoice(e?.code === 'certificate-choice')
+      if (e?.code === 'cancelled') return
+      if (e?.code === 'certificate-choice') setCertificateChoice(method)
       setError(e.message || t('Could not connect'))
     }
     finally { setBusy(false); lock?.(false) }
@@ -235,15 +237,7 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
     if (!server?.startsWith('https://')) { setError(t('Enter an HTTPS server address first.')); return }
     setError('')
     useUI.getState().openSheet(done => <ClientCertificateSheet close={done} server={server}
-      onChange={() => { setCertificateChoice(false); setCertificateRevision(n => n + 1) }} />, { locked: true })
-  }
-  const viaProvider = async () => {
-    lock?.(true)
-    setBusy(true)
-    setError('')
-    try { await connectWithProvider(provider.base, provider.label, askAddDeviceData); close(); useUI.getState().toast(t('Connected')) }
-    catch (e) { if (e?.code !== 'cancelled') setError(e.message || t('Could not connect')) }
-    finally { setBusy(false); lock?.(false) }
+      onChange={() => { setCertificateChoice(null); setCertificateRevision(n => n + 1) }} />, { locked: true })
   }
   return <div className="kb-lift">
     <h3>{again ? t('Pair again') : t('Connect to my server')}</h3>
@@ -253,7 +247,7 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
         : t('Open Settings → Account → “Pair the mobile app” on the openGym site you’re already signed into, then enter its address and the code shown there.')}
     </div>
     <input ref={ref} className="input" placeholder={t('Server address (e.g. gym.example.com)')} value={url} disabled={busy}
-      onFocus={onFocus} onChange={e => { setError(''); setCertificateChoice(false); setUrl(e.target.value) }} autoCapitalize="none" autoCorrect="off" inputMode="url" />
+      onFocus={onFocus} onChange={e => { setError(''); setCertificateChoice(null); setUrl(e.target.value) }} autoCapitalize="none" autoCorrect="off" inputMode="url" />
     {plainHttp(url) && <div className="dim small" role="note" style={{ marginTop: 8, lineHeight: 1.45 }}>
       {t('Plain http:// isn’t encrypted. Fine on your home network, but use https:// if your server is reachable from the internet.')}
     </div>}
@@ -261,7 +255,7 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
         instead of a code from a browser that is already signed in. */}
     {provider && <>
       <div style={{ height: 12 }} />
-      <Button variant="primary" icon="shield" onClick={viaProvider} disabled={busy}>{t('Sign in with {0}', provider.label)}</Button>
+      <Button variant="primary" icon="shield" onClick={() => go('provider')} disabled={busy}>{t('Sign in with {0}', provider.label)}</Button>
       <div className="dim small" style={{ margin: '12px 0 2px', textAlign: 'center' }}>{t('or use a pairing code')}</div>
     </>}
     <div style={{ height: 10 }} />
@@ -269,10 +263,10 @@ export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
       onFocus={onFocus} onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }} />
     {error && <div className="small" role="alert" style={{ color: 'var(--red)', marginTop: 10, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{error}</div>}
     <div style={{ height: 12 }} />
-    <Button variant={provider ? undefined : 'primary'} onClick={() => certificateChoice ? openCertificate() : go()} disabled={busy}>
+    <Button variant={provider ? undefined : 'primary'} onClick={() => certificateChoice ? openCertificate() : go('code')} disabled={busy}>
       {busy ? t('Connecting…') : certificateChoice ? t('Select client certificate') : t('Connect')}
     </Button>
-    {certificateChoice && <Button onClick={() => go({ allowWithoutCertificate: true })} disabled={busy}>{t('Continue')}</Button>}
+    {certificateChoice && <Button onClick={() => go(certificateChoice, { allowWithoutCertificate: true })} disabled={busy}>{t('Continue')}</Button>}
     <div style={{ height: 10 }} />
     <Button icon="key" onClick={() => openCfAccess(normalizeServerUrl(url) || '')} disabled={busy}>{t('Cloudflare Access')}</Button>
     {clientCertificateAvailable() && <Button icon="key" onClick={openCertificate} disabled={busy}>{t('Client certificate (mTLS)')}</Button>}

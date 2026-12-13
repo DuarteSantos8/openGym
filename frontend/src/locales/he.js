@@ -1,5 +1,19 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "לא התקבלו דרישות השרת העדכניות לאישור לקוח.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "לא נבחר אישור. יש לוודא שבמכשיר Android מותקן אישור שהשרת הזה מקבל.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "לא ניתן לקרוא את דרישות השרת לאישור לקוח. יש לבדוק את כתובת ה־HTTPS ולנסות שוב.",
+  "Choose without server filters": "בחירה ללא מסנני השרת",
+  "Client certificate (mTLS)": "אישור לקוח (mTLS)",
+  "Client certificate selected": "נבחר אישור לקוח",
+  "No client certificate selected": "לא נבחר אישור לקוח",
+  "Select client certificate": "בחירת אישור לקוח",
+  "Change client certificate": "החלפת אישור לקוח",
+  "Clear client certificate": "ניקוי הבחירה של אישור הלקוח",
+  "Enter an HTTPS server address first.": "תחילה יש להזין כתובת שרת HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "יש לבדוק את כתובת השרת, את מהימנות אישור ה־TLS ואת אישור הלקוח ולנסות שוב.",
+  "Install a valid client certificate in Android settings, then try again.": "יש להתקין אישור לקוח תקף בהגדרות Android ולנסות שוב.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
   // --- Home: change today's plan in rotation mode (#1974) ---

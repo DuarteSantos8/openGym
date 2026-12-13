@@ -155,8 +155,9 @@ WebView's local-network policy blocks the address, the native HTTP fallback cann
 certificate. Android pairing and paired API requests refuse redirects. If the proxy asks for a
 certificate but serves a public health response, choose a client certificate or tap **Continue**
 to try pairing without one. The proxy can still require a certificate for redemption.
-After OIDC sign-in returns from the browser, Android can make the same health check before
-redeeming the one-time code. A configured client certificate keeps redemption in the WebView.
+The same choice applies before signing in with an identity provider. After the browser
+returns, Android can check the route again before redeeming the one-time code. A configured
+client certificate keeps redemption in the WebView.
 On a native HTTP route, a health check can follow same-origin 307 or 308 redirects to find the
 server's mount path before sending the one-time redemption request.
 If an existing Android pairing still points to a redirect, pair again using the final server

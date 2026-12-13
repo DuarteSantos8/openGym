@@ -7,10 +7,9 @@ type CertificateStatus = {
   configured: boolean
   authorized: boolean
   challenged?: boolean
-  pairing?: boolean
   problem?: string
 }
-type Options = { server: string, pairing?: boolean, forget?: boolean, prune?: boolean, restored?: boolean }
+type Options = { server: string, forget?: boolean, prune?: boolean }
 type Selection = {
   server: string, id: string, unfiltered?: boolean, reached?: boolean, automatic?: boolean,
   healthy?: boolean, allowWithoutCertificate?: boolean, preserveSelection?: boolean,
@@ -207,7 +206,7 @@ export async function restoreClientCertificateServer(base: string, pending = fal
     }
     if (!clientCertificateAvailable()) return
     paired = httpsOrigin(base)
-    await certificate().activate({ server: paired, restored: true })
+    await certificate().activate({ server: paired })
   }).catch(() => { /* The pairing and its local data must still open after a bridge failure. */ })
 }
 
@@ -230,15 +229,15 @@ export function leaveClientCertificateServer() {
   })
 }
 
-export function withPairingCertificate<T>(base: string, run: () => Promise<T>, probe?: PairingProbe) {
+export function withPairingCertificate<T>(base: string, run: () => Promise<T>, probe: PairingProbe) {
   if (!clientCertificateAvailable()) return revocationPending ? Promise.reject(clientCertificateConnectionError()) : run()
   return serialize(async () => {
     const server = httpsOrigin(base)
     let completed = false
     await revokeCertificates().catch(() => { throw clientCertificateConnectionError() })
     try {
-      await certificate().activate({ server, pairing: !!probe }).catch(() => { throw clientCertificateConnectionError() })
-      if (server && probe) {
+      await certificate().activate({ server }).catch(() => { throw clientCertificateConnectionError() })
+      if (server) {
         // A person can take longer than a network request. Redeem only after KeyChain finishes.
         try { await chooseCertificate(base, probe.webView, undefined, probe) }
         catch (error) {

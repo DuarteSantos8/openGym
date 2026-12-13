@@ -2152,8 +2152,8 @@ export const useStore = create((set, get) => {
     },
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
-    async connectWithProvider(url, label, ask) {
-      const session = await connectWithProvider(url, label)
+    async connectWithProvider(url, label, ask, options) {
+      const session = await connectWithProvider(url, label, undefined, options)
       await get().afterConnect(session, ask)
     },
     async afterConnect({ user, base, token, pairingId }, ask) {

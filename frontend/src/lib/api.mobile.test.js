@@ -142,6 +142,36 @@ describe('api() on the phone build', () => {
     expect(fetch).toHaveBeenCalledOnce()
   })
 
+  it('refuses redirects even when a certificate is selected during sync compression', async () => {
+    const base = 'https://gym.example.com'
+    setRemoteAuth(base, 'TOKEN')
+    mocks.status.mockResolvedValue({ configured: false })
+    const started = Promise.withResolvers()
+    const compressed = Promise.withResolvers()
+    vi.stubGlobal('CompressionStream', class {
+      constructor() {
+        return new TransformStream({
+          async transform(chunk, controller) {
+            started.resolve()
+            await compressed.promise
+            controller.enqueue(chunk)
+          },
+        })
+      }
+    })
+    const fetch = vi.fn(async () => new Response('{"ok":true}'))
+    vi.stubGlobal('fetch', fetch)
+    const put = api('/api/data', { method: 'PUT', body: '{}', gzip: true })
+    await started.promise
+    mocks.status.mockResolvedValue({ configured: true })
+    compressed.resolve()
+    await put
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(base + '/api/data', expect.objectContaining({
+      method: 'PUT', redirect: 'error', headers: expect.objectContaining({ 'Content-Encoding': 'gzip' }),
+    }))
+    expect(mocks.native).not.toHaveBeenCalled()
+  })
+
   it('keeps an ambiguous protected Fetch failure on the offline path', async () => {
     const network = new TypeError('Failed to fetch')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(network))

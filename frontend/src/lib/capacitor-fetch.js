@@ -7,7 +7,7 @@
 //
 // Deliberately an explicit shim rather than the `plugins.CapacitorHttp.enabled` switch: that
 // flag replaces window.fetch for the whole app, which would silently reroute every api() call
-// a paired phone makes to its own server as well. Only the Coach's provider calls go this way.
+// a paired phone makes to its own server as well. Paired requests opt in only without a client certificate.
 //
 // Only the subset the adapters use is implemented: method, headers, a JSON body, an abort
 // signal, and a response with ok/status/text()/json().

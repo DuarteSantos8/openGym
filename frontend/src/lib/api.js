@@ -99,17 +99,12 @@ async function request(url, init, ms, send = transport) {
   finally { clearTimeout(timer) }
 }
 
-// Every route of the API answers JSON (api/server.js json()). A 2xx whose body is not JSON is
-// therefore someone else's answer: Capacitor's local server on a phone that lost its pairing, an
-// auth proxy's login page, a proxy that sends /api/* to the app's index.html. Reading it as {}
-// made a push look accepted by a server "from before revisions" — the change was marked synced
-// and dropped from the queue. It is an error, with the status it came with.
 // Servers the Android WebView could not reach and the app's own network stack could (#870):
 // requests to them go the native way for the rest of the run. The WebView is a browser with rules
 // of its own: newer ones keep a page from reaching addresses on the home network, and a private
 // CA or plain http can be refused there while the app itself, under its network security config,
-// talks to the same server fine. Only a request that never got an answer is retried; an answer of
-// any kind, or an abort, stands.
+// talks to the same server fine. Retry only safe reads. A lost response cannot tell us
+// whether a write landed, and the native stack cannot present a WebView client certificate.
 const viaNative = new Map()
 export const _viaNativeForTests = viaNative
 function forgetCertificateFreeRoute(origin) {
@@ -120,7 +115,8 @@ const certificatePolicy = async url => {
   const policy = await clientCertificateStatus(url).catch(() => ({ configured: true }))
   const origin = originOf(url)
   if (policy.configured) forgetCertificateFreeRoute(origin)
-  // A TLS certificate request is optional when this origin passed a certificate-free health check.
+  // A challenged server can still be tried natively after an explicit certificate-free
+  // pairing choice or a safe read. A refusal invalidates this route.
   if (policy.challenged && !policy.configured && viaNative.get(origin)?.optional) {
     return { ...policy, challenged: false, problem: undefined }
   }
@@ -251,6 +247,8 @@ export function cfAccessRefusal(r, body) {
   return !!(header(r, 'cf-ray') || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
 }
 
+// Every API route answers JSON. A 2xx HTML login page or the local app shell must
+// never mark a pending sync as accepted.
 async function exchange(url, init, send) {
   const r = await send(url, init)
   let data

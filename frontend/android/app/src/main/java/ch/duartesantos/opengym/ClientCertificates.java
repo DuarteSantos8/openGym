@@ -140,7 +140,6 @@ final class ClientCertificates {
         result.put("authorized", !destroyed && state.allows(server));
         if (state.allows(server)) {
             result.put("challenged", state.challenged);
-            result.put("pairing", state.pairing);
             result.put("problem", state.problem);
         }
         return result;
@@ -150,7 +149,6 @@ final class ClientCertificates {
         String url = call.getString("server", "");
         Server next = Server.from(url);
         if (destroyed) { call.reject("Activity closed", "cancelled"); return; }
-        boolean pairing = next != null && Boolean.TRUE.equals(call.getBoolean("pairing"));
         boolean changed = next == null ? state.server != null : !state.allows(next);
         boolean forget = Boolean.TRUE.equals(call.getBoolean("forget"));
         boolean prune = Boolean.TRUE.equals(call.getBoolean("prune"));
@@ -159,7 +157,7 @@ final class ClientCertificates {
         boolean resetCache = forget || clearing > 0 || (changed && cacheUsed);
         long activation = ++authorization;
         clearing = 0;
-        retirePending(state.reset(next, pairing));
+        retirePending(state.reset(next));
         cancelPicker();
         Runnable activated = () -> {
             if (destroyed || activation != authorization) {
@@ -537,7 +535,7 @@ final class ClientCertificates {
     void destroy() {
         destroyed = true;
         if (maintenance != null) maintenance.cancel();
-        retirePending(state.reset(null, false));
+        retirePending(state.reset(null));
         cancelPicker();
         worker.shutdownNow();
         if (cacheUsed) flush(() -> {});

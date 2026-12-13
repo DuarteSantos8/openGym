@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { selectClientCertificate, setAccessHeaders } from './api.js'
+import { _viaNativeForTests, selectClientCertificate, setAccessHeaders } from './api.js'
 import { chooseLocal, connect, connectWithProvider, forgetRemote, loadRemote } from './remote.js'
 import { clientCertificateAvailable, probeWithClientCertificate, restoreClientCertificateServer } from './client-certificate.ts'
 
@@ -54,6 +54,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  _viaNativeForTests.clear()
   setAccessHeaders({}, '')
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -165,7 +166,7 @@ describe('client certificate picker probe', () => {
       expect(mocks.activate).not.toHaveBeenCalled()
 
       cancellation.resolve()
-      await vi.waitFor(() => expect(mocks.activate).toHaveBeenCalledWith({ server: NEXT, restored: true }), { timeout: 500 })
+      await vi.waitFor(() => expect(mocks.activate).toHaveBeenCalledWith({ server: NEXT }), { timeout: 500 })
       await expect(choosing).resolves.toMatchObject({ code: 'cancelled' })
     } finally {
       cancellation.resolve()
@@ -192,9 +193,9 @@ describe('client certificate authorization for pairing', () => {
     const remote = await loadRemote()
     expect(mocks.activate).not.toHaveBeenCalled()
     await restoreClientCertificateServer(remote.base)
-    expect(mocks.activate).toHaveBeenLastCalledWith({ server: GYM, restored: true })
+    expect(mocks.activate).toHaveBeenLastCalledWith({ server: GYM })
     mocks.redeem.mockImplementationOnce(async () => {
-      expect(mocks.activate).toHaveBeenLastCalledWith({ server: NEXT, pairing: true })
+      expect(mocks.activate).toHaveBeenLastCalledWith({ server: NEXT })
       return { user, token: 'token' }
     })
     const session = { mode: 'remote', base: NEXT + '/other', token: 'token', user, pairingId: expect.any(String) }
@@ -279,7 +280,7 @@ describe('client certificate authorization for pairing', () => {
   })
 
   it('checks a certificate-free same-origin mount before sending the code once', async () => {
-    const { pairRedeem, _viaNativeForTests } = await vi.importActual('./api.js')
+    const { pairRedeem } = await vi.importActual('./api.js')
     mocks.redeem.mockImplementationOnce(pairRedeem)
     mocks.status.mockResolvedValue({ configured: false, authorized: true, challenged: true })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('CORS')))
@@ -293,6 +294,19 @@ describe('client certificate authorization for pairing', () => {
         ['GET', NEXT + '/api/health'], ['GET', NEXT + '/gym/api/health'], ['POST', NEXT + '/gym/api/pair/redeem'],
       ])
     } finally { _viaNativeForTests.clear() }
+  })
+
+  it('asks before provider sign-in when public health works but TLS requested a certificate', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok":true}')))
+    mocks.select.mockImplementation(async ({ healthy, allowWithoutCertificate }) => {
+      if (healthy && !allowWithoutCertificate) throw { code: 'certificate-choice' }
+      return { configured: false, authorized: true, challenged: true }
+    })
+    const signIn = vi.fn(async () => ({ user, token: 'token' }))
+    await expect(connectWithProvider(NEXT, 'Provider', signIn)).rejects.toMatchObject({ code: 'certificate-choice' })
+    expect(signIn).not.toHaveBeenCalled()
+    await expect(connectWithProvider(NEXT, 'Provider', signIn, { allowWithoutCertificate: true })).resolves.toMatchObject({ base: NEXT })
+    expect(signIn).toHaveBeenCalledExactlyOnceWith(NEXT, 'Provider')
   })
 
   it.each([false, true])('pairs without an installed certificate when WebView health readability is %s', async readable => {

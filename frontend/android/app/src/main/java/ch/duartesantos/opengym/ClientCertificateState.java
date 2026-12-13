@@ -105,7 +105,6 @@ final class ClientCertificateState<T> {
     }
 
     Server server;
-    boolean pairing;
     boolean challenged;
     String problem;
     List<T> pending = new ArrayList<>();
@@ -116,7 +115,7 @@ final class ClientCertificateState<T> {
     }
 
     List<T> clear(Server endpoint) {
-        return allows(endpoint) ? reset(server, false) : null;
+        return allows(endpoint) ? reset(server) : null;
     }
 
     boolean discardSelection(Selection candidate) {
@@ -126,10 +125,9 @@ final class ClientCertificateState<T> {
         return candidate.finishProbe() != null && allows(candidate.server);
     }
 
-    List<T> reset(Server next, boolean pairing) {
+    List<T> reset(Server next) {
         List<T> previous = takePending();
         server = next;
-        this.pairing = pairing;
         challenged = false;
         problem = null;
         if (selection != null) selection.publication.cancel();

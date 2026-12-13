@@ -1,5 +1,19 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "No s’han rebut els requisits actuals del servidor per al certificat de client.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "No s’ha triat cap certificat. Comprova que Android tingui un certificat que aquest servidor accepti.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "No s’han pogut llegir els requisits del servidor per al certificat de client. Comprova l’adreça HTTPS i torna-ho a provar.",
+  "Choose without server filters": "Tria sense els filtres del servidor",
+  "Client certificate (mTLS)": "Certificat de client (mTLS)",
+  "Client certificate selected": "Certificat de client seleccionat",
+  "No client certificate selected": "Cap certificat de client seleccionat",
+  "Select client certificate": "Selecciona un certificat de client",
+  "Change client certificate": "Canvia el certificat de client",
+  "Clear client certificate": "Esborra la selecció del certificat de client",
+  "Enter an HTTPS server address first.": "Primer introdueix una adreça de servidor HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Comprova l’adreça del servidor, la confiança TLS i el certificat de client i torna-ho a provar.",
+  "Install a valid client certificate in Android settings, then try again.": "Instal·la un certificat de client vàlid a la configuració d’Android i torna-ho a provar.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -66,25 +66,22 @@ public class ClientCertificateStateTest {
     public void coalescesPendingRequestsWithoutEndingPairing() {
         ClientCertificateState<String> state = new ClientCertificateState<>();
         assertFalse(state.allows(gym));
-        state.reset(gym, true);
+        state.reset(gym);
         assertTrue(state.allows(gym));
         assertFalse(state.allows(alternate));
-        assertTrue(state.pairing);
         List<String> batch = state.pending;
         batch.add("first");
         state.pending.add("second");
         assertEquals(List.of("first", "second"), state.takePending());
         assertNotSame(batch, state.pending);
         assertTrue(state.pending.isEmpty());
-        assertTrue(state.pairing);
-        state.reset(gym, false);
-        assertFalse(state.pairing);
+        assertTrue(state.allows(gym));
     }
 
     @Test
     public void clearingDraftLeavesActiveBatchAndSelectionInPlace() {
         ClientCertificateState<String> state = new ClientCertificateState<>();
-        state.reset(gym, true);
+        state.reset(gym);
         List<String> batch = state.pending;
         batch.add("waiting-for-keychain");
         Selection selection = new Selection("1", gym);
@@ -93,28 +90,27 @@ public class ClientCertificateStateTest {
         assertNull(state.clear(alternate));
         assertSame(batch, state.pending);
         assertSame(selection, state.selection);
-        assertTrue(state.pairing);
+        assertTrue(state.allows(gym));
 
         assertSame(batch, state.clear(gym));
         assertNull(state.selection);
-        assertFalse(state.pairing);
+        assertTrue(state.allows(gym));
     }
 
     @Test
     public void switchingAndDisconnectingInvalidateAsyncBatchesEvenWhenSwitchingBack() {
         ClientCertificateState<String> state = new ClientCertificateState<>();
-        state.reset(gym, true);
+        state.reset(gym);
         List<String> stale = state.pending;
         stale.add("waiting-for-keychain");
-        assertSame(stale, state.reset(alternate, false));
+        assertSame(stale, state.reset(alternate));
         assertFalse(state.allows(gym));
         assertTrue(state.allows(alternate));
-        state.reset(gym, false);
+        state.reset(gym);
         assertNotSame(stale, state.pending);
-        assertTrue(state.reset(null, false).isEmpty());
+        assertTrue(state.reset(null).isEmpty());
         assertFalse(state.allows(gym));
         assertFalse(state.allows(alternate));
-        assertFalse(state.pairing);
     }
 
     @Test
@@ -157,11 +153,11 @@ public class ClientCertificateStateTest {
     @Test
     public void changingServerInvalidatesTheProbeEvenBeforeAChallengeArrives() {
         ClientCertificateState<String> state = new ClientCertificateState<>();
-        state.reset(gym, false);
+        state.reset(gym);
         Selection prior = new Selection("1", gym);
         state.selection = prior;
         prior.probing = true;
-        state.reset(alternate, false);
+        state.reset(alternate);
         assertNull(state.selection);
         assertTrue(state.allows(alternate));
         assertNull(prior.finishProbe());
@@ -170,7 +166,7 @@ public class ClientCertificateStateTest {
     @Test
     public void cancellationRetiresAChallengedPairingConnectionAndLeavesDraftConnectionsAlone() {
         ClientCertificateState<String> state = new ClientCertificateState<>();
-        state.reset(gym, false);
+        state.reset(gym);
         Selection draft = new Selection("1", alternate);
         state.selection = draft;
         draft.probing = true;
