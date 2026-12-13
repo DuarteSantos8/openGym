@@ -87,6 +87,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - In a superset, ticking a member again mid-round no longer starts the round's rest (#1623, fix by @kurktchiev).
 - Rotation: a routine changed for today can be changed back. Home has Change today’s plan under the today row, since a rotation has no week strip to tap (#1974).
 - Rotation: its routines no longer turn up on the weekdays they had in the old fixed week, on Home, in Plan → Routines, on the streak card and in the calendar feed. Routines outside the loop keep their days (#1913, idea and first version by @skrillmurray in #1956).
+- Stats: a section with nothing left to show (every card hidden in Customize, the More rows switched off) goes away with its tab, instead of leaving an empty heading (#1914, idea and first version by @faizan200991 in #1940).
 - Effort picker: Done and Clear rating are there from the start, so tapping + never slides Done under your thumb (#1841).
 - "Planned sessions start from: Your last session" opens every set of a pyramid at last time's weight too (#1581).
 - Plan → Routines: a pyramid's line shows its per-set weights instead of the old flat weight (thanks @sharishtht in #1766).
@@ -171,7 +172,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
 **Thanks**
-@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
 ## v1.4.6.1 (2026-12-07)
 
