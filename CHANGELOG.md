@@ -78,6 +78,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A workout whose end was forgotten counts the pauses after the last set, and its end can no longer land before its start (thanks @cubetes in #1786).
 - A reset no longer fails on a copy that has no workouts list.
 - Editing an exercise in a routine keeps fields a newer app version added (a training max, sets to failure) instead of dropping them the first time an older phone changes the reps.
+- Sync gets through a firewall that refuses gzipped uploads (ModSecurity, CrowdSec): the push goes plain instead (#1947, thanks @cubetes in #1949).
 
 **Fixes: workout, plan and stats**
 - The kneeling iliopsoas stretch no longer asks you to raise an arm the drawing never raises.
@@ -102,6 +103,14 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Christmas: the rest bar's star sits on the bar, not under it, right to left too (thanks @Abdaishere in #1690). Advent doors open on a tap with Reduce Motion on (thanks @THEclaudi1 in #1772).
 - Settings search finds the advent calendar and Shake for a snow globe (thanks @ege-arhan).
 - Rest-pause can have warm-ups again: since 1.4.6 the first set is part of the rest-pause set, so the warm-up it used to bring was gone with no way to plan one. The exercise settings offer warm-ups for it now, and say it is one set.
+- Add to my plan: Next stays pinned at the bottom, so a long list of routines no longer hides it (#1967, thanks @cubetes in #2006).
+- Progression: one-side lifts step by even reps, and an odd total splits 5 and 4 instead of 4.5 a side (thanks @cubetes in #1873). Triple progression holds at your heaviest dumbbell instead of starting over at the same weight, and deloads onto bells you own (thanks @cubetes in #1874).
+- Per-side timed holds keep their set count in a freestyle session instead of doubling every time (thanks @cubetes in #1876).
+- Programmes: %1RM targets follow a routine's dumbbell setting (per bell or both), so they are no longer half or double (thanks @cubetes in #1872).
+- Stats: Planned muscle volume of a rotation counts the whole loop, not only the part that is running (#1418, thanks @Creatgame in #1902).
+- Stats: the muscles Show more arrow points the right way when it is open (thanks @KuanKan410 in #1991).
+- Home: the week strip shows activity and recovery dots, like the month calendar (thanks @iamteedoh in #1898).
+- Circuits: the countdown fits its ring on a phone in landscape (#1911, thanks @faizan200991 in #1941).
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
@@ -112,6 +121,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The clock offset ignores replayed old messages (#1754, in #1755), and a tall list of records no longer pushes the summary's medal off the top (#1757, in #1758). Thanks @cubetes.
 - An ended Apple Health workout is saved when the phone moves on to the next one, and Next or a finished rest leaves the set you were fixing (thanks @cubetes in #1792 and #1794).
 - Heart rate for an early rest, widget set and side labels, the auto-hold and check-in guards (thanks @cubetes in #1819).
+- The rest's effort chips rate both sides of a per-side set, not only the second (#1929, thanks @viswavishu in #1932).
 
 **Fixes: Wear OS**
 - The phone's rest alarm no longer takes over the screen while the watch app is open (thanks @cubetes in #1617).
@@ -124,6 +134,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Garmin: a set ticked on the phone on an exercise behind the one shown brings the watch back to it, instead of the next Done landing on the wrong exercise (#1692, report, analysis and test by @KristapsBerzins).
 - Garmin: the workout sent to the watch leaves out the session note, which the watch never shows, so there is more room for sets (#1729).
 - Zepp OS: no more duplicate sets and per-side sets sync correctly (thanks @cubetes in #1821).
+- Garmin: the buttons keep working after about 25 days without a watch restart (#1928, thanks @cubetes in #2007).
+- Garmin: the Instinct Crossover opens again instead of crashing on its first screen (thanks @triplebrocode in #1918).
+- Zepp OS: a server behind Cloudflare Access works, with its service token in the Zepp app's settings (thanks @nathanredblur in #1910).
 
 **Fixes: Android**
 - A rest end rung by the countdown, or by a moved end, uses your saved sound and tone instead of the defaults (#1709).
@@ -134,6 +147,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Fixes: iPhone**
 - An exercise animation that iOS would not start by itself (Low Power Mode) now says "tap to play", and the tap starts it.
 - Lock Screen rest and hold alerts, Live Activity order, the audio session let go after use, the Apple Health weight permission and the watch's picture cache (thanks @cubetes in #1817 and #1790).
+- Live Activity: the workout clock is right after a pause and resume (#1915, thanks @pvnpll in #1977).
 
 **Fixes: Coach**
 - Exercise names in plans, swaps, reviews and chat cards are in the app's language, keeping a language's own casing (thanks @tonihoohoo in #1578).
@@ -141,6 +155,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - MiniMax regional endpoints work in the phone's Coach setup (thanks @octo-patch in #1650).
 - With the Coach off, the subscription setup links lead to Modules instead of back to Home (thanks @Be-Woodw in #1680).
 - Chat errors show even while a suggestion card waits (#1778), a streamed answer keeps its timeout and Cancel (#1780), a half-finished one-side set survives a mid-workout swap (#1782), and forgetting a local run stops it (#1803). Thanks @cubetes.
+- Ollama Cloud on Android: requests say they come from openGym, so its firewall no longer answers 403 (#1948, thanks @cubetes in #1951).
 
 **Fixes: import**
 - Hevy: imperial exports bring their distance (thanks @jayhemnani9910 in #1589), body measurements come in, also from kg exports with inch measurements (thanks @jokinzengotita in #1666), and timed holds come in as holds (thanks @cubetes in #1809).
@@ -157,11 +172,18 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Trainer dashboard: members that tie in the sort no longer break the page (#1611, thanks @cyphx13 in #1633).
 - Library quota, sound file checks, calendar icons, reminder dates, trainer logs and the summary cache (thanks @cubetes in #1801).
 - The compose file points at 1.4.6 images (thanks @i-yevtushenko in #1734).
+- MCP connector: a sign-in that hit the token limit can be approved after you revoke a token, instead of starting over (thanks @cubetes in #1880).
+- Passkey recovery on a full profile keeps the oldest passkey when adding the new one fails (thanks @cubetes in #1881).
+- `GET /mcp/health` reaches the mcp container through nginx (thanks @duketopceo in #1971).
+- The web app no longer tries to precache files the build deleted (#1962, thanks @pvnpll in #1968).
+- The admin dashboard follows the app's language, with a Simplified Chinese pack, the identity provider and Community cards included (thanks @KuanKan410 in #1966 and #1987).
+- The api tests pass on Windows (thanks @Creatgame in #1900).
 
 **New languages**
 - Hebrew, the whole interface, right to left, set lists with their failure marks included. Exercise names stay English until the catalogue has Hebrew (thanks @yosef-chai in #1718).
 - Finnish, everywhere: the app, all 5,632 exercises, the watches, widgets, Siri and notifications, checked by two native speakers (thanks @tonihoohoo and @fraatti in #1593).
 - Catalan, with most exercise names and steps (thanks @crazyserver in #1668).
+- Japanese exercise catalogue: names, descriptions and steps for every exercise (thanks @00ReI0 in #1885).
 - That makes 29 languages.
 
 **Under the hood**
@@ -169,7 +191,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
 **Thanks**
-@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+@00ReI0, @Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @Creatgame, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @duketopceo, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @iamteedoh, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KristapsBerzins, @KrisWragg, @KuanKan410, @kurktchiev, @loewe312, @nathanredblur, @octo-patch, @pvnpll, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @Th0masL, @THEclaudi1, @thimothe-das, @toaksoy, @tonihoohoo, @triplebrocode, @umi008, @viswavishu, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
 ## v1.4.6.1 (2026-12-07)
 

@@ -7,6 +7,9 @@ msgstr "Parkopplingskod"
 msgid "how"
 msgstr "Öppna Inställningar, Zepp OS-klocka, Parkoppla en klocka i openGym och skriv in adressen och koden här."
 
+msgid "cf_how"
+msgstr "Bara om din server ligger bakom Cloudflare Access: tjänstetoken som telefonen skickar med varje förfrågan dit."
+
 msgid "pair"
 msgstr "Parkoppla"
 

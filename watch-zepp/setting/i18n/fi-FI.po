@@ -7,6 +7,9 @@ msgstr "Pariliitoskoodi"
 msgid "how"
 msgstr "Avaa openGymissä Asetukset, Zepp OS -kello, Parita kello ja kirjoita sen näyttämä osoite ja koodi tähän."
 
+msgid "cf_how"
+msgstr "Vain jos palvelimesi on Cloudflare Accessin takana: palvelutunnus, jonka tämä puhelin lähettää jokaisen pyynnön mukana."
+
 msgid "pair"
 msgstr "Parita"
 
