@@ -17,7 +17,7 @@ describe('record baseline', () => {
     expect(b.weight).toBe(80)
     expect(b.e1rm).toBe(estimate1RM(80, 5))
     expect(b.volume).toBe(560)
-    expect(b.points).toEqual([{ w: 80, r: 5, rir: null }, { w: 70, r: 8, rir: null }])
+    expect(b.points).toEqual([{ w: 80, r: 5, rr: 5, rir: null }, { w: 70, r: 8, rr: 8, rir: null }])
   })
   it('is empty for an exercise never logged, so the first session sets no trophies', () => {
     const b = recordBaseline(S0([]), BENCH)
@@ -163,5 +163,32 @@ describe('switches', () => {
     expect(liveRecordsOn({ liveRecords: false })).toBe(false)
     expect(recordHintsOn({ recordHints: false })).toBe(false)
     expect(recordSoundOn({ recordSound: false })).toBe(false)
+  })
+})
+
+// QA 1.4.7 (build 86): 10 × 12+6+3 got "Most reps at this weight", the trophy on the share image too.
+describe('the reps record and rest-pause or cluster sets', () => {
+  const rp = (w, act, bursts, extra = {}) => set(w, act + bursts.reduce((a, b) => a + b, 0), { type: 'restpause', act: true, clusters: bursts.map(r => ({ r, restSec: 15 })), ...extra })
+  const cl = (w, parts) => set(w, parts.reduce((a, b) => a + b, 0), { type: 'restpause', cluster: true, clusters: parts.map(r => ({ r, restSec: 20 })) })
+  const S = S0([wo('a', '2026-10-01', [set(10, 15)])])
+  const b = recordBaseline(S, BENCH)
+  it('a rest-pause set counts its activation set, a cluster its biggest mini-set; the volume counts every rep', () => {
+    expect(recordKindsOf(rp(10, 12, [6, 3]), b)).not.toContain('reps')
+    expect(recordKindsOf(rp(10, 12, [6, 3]), b)).toContain('volume')
+    expect(recordKindsOf(rp(10, 16, [4, 2]), b)).toContain('reps')
+    expect(recordKindsOf(cl(10, [5, 5, 5, 5]), b)).not.toContain('reps')
+  })
+  it('a rest-pause set in the history is its activation set to beat, not its total', () => {
+    const H = S0([wo('a', '2026-10-01', [rp(10, 5, [3, 2])])])
+    const base = recordBaseline(H, BENCH)
+    expect(repsRecordAt(base, 10)).toBe(5)
+    expect(recordKindsOf(set(10, 6), base)).toContain('reps')
+    expect(repRecordTable(H, BENCH).find(x => x.r === 6).best).toBeNull()
+    expect(repRecordTable(H, BENCH).find(x => x.r === 5).best).toMatchObject({ w: 10, r: 5 })
+  })
+  it('the saved workout (History, the share image) marks it the same way', () => {
+    const now = wo('b', '2026-10-03', [rp(10, 12, [6, 3])])
+    const marks = savedEntryRecords(S0([S.workouts[0], now]), now, now.entries[0])
+    expect(marks[0]).not.toContain('reps')
   })
 })
