@@ -3,12 +3,13 @@
   "name": "stick shoulders stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "chest",
     "upper back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Stretches the front of your shoulders and chest using a stick for leverage. Helps with posture and overhead reach.",
   "instructions": [
     "Stand tall and hold the stick behind your back with both hands.",

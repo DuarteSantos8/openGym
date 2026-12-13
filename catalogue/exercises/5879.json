@@ -3,10 +3,10 @@
   "name": "kettlebell side plank",
   "bodyPart": "waist",
   "equipment": "kettlebell",
-  "target": "abs",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
-    "shoulders",
+    "abdominals",
+    "front delts",
     "glutes"
   ],
   "category": "isometric",

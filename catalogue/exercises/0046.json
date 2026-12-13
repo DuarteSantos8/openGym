@@ -3,11 +3,10 @@
   "name": "barbell hack squat",
   "bodyPart": "upper legs",
   "equipment": "barbell",
-  "target": "glutes",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A squat holding the bar behind your legs. Puts extra work on the quads and glutes.",
@@ -20,5 +19,23 @@
     "Repeat for the desired number of repetitions."
   ],
   "femaleVariant": "2638",
+  "muscleMap": {
+    "primaries": [
+      "quadriceps",
+      "gluteal",
+      "adductors"
+    ],
+    "secondaries": [
+      "hamstring",
+      "calves"
+    ],
+    "weights": {
+      "quadriceps": 1,
+      "gluteal": 1,
+      "adductors": 1,
+      "hamstring": 0.4,
+      "calves": 0
+    }
+  },
   "textSource": "exercisedb"
 }

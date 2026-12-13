@@ -17,14 +17,18 @@ media are licensed separately (NOTICE.md).
 frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
             android/ + ios/ are the Capacitor shells (docs/MOBILE.md); ios/ also holds the watch
             app (Watch, WatchCore, WatchWidgets), the widgets and the animation-pack downloader.
+            android/wear is the Wear OS watch app (Kotlin, Compose; docs/WEAR_OS.md), on the same
+            watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
+            watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
             coach/ is the optional AI coach; coach/core/ is shared with the phone apps.
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
 catalogue/  The exercise database: exercises/<id>.json, i18n/, licensed 180 px media/.
-mcp/        Optional stdio MCP server: reads DATA_DIR, and its one write tool (log_workout)
-            saves through the api. Not in the Docker build.
+mcp/        Optional MCP server: stdio (src/index.js, reads DATA_DIR or the api) and Streamable
+            HTTP (src/http.js, the opt-in `mcp` container behind /mcp, scoped tokens only).
+            Write tools (log_workout, routines) save through the api. docs/MCP_REMOTE.md.
 scripts/    Build, CI and release helpers (scripts/README.md).
 website/    opengym.ch, plain HTML/CSS/JS, deployed separately.
 helm/, kubernetes/, contrib/nix/   Other ways to deploy.
@@ -44,6 +48,7 @@ cd frontend && npm install && npm run dev
 # Tests (Node 22, the version CI and the Dockerfiles use)
 cd frontend && npm test                          # vitest run, the whole suite
 cd frontend && npx vitest run src/lib/progression.test.js   # one file
+cd frontend && npm run typecheck                  # tsc over the .ts/.tsx files
 cd frontend && npx vitest run -t "some test name"           # one test by name
 cd api && npm test                               # node --test
 cd mcp && npm test
@@ -71,6 +76,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 
 ### Frontend (`frontend/src`)
 
+- **TypeScript, step by step** (since 1.4.6, `docs/dev/TYPESCRIPT.md`): new files are `.ts`/`.tsx`,
+  checked strictly; JavaScript runs unchecked beside them until it moves. Data types live in
+  `types/model.ts`. Imports carry the real extension (`./x.ts`), shared files use erasable syntax only.
 - **`store/useStore.js`**: a single Zustand store holding the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
   (`pushState`, see `lib/api.js`). On the phones it is also mirrored to a file via `lib/mobile.js`
@@ -83,6 +91,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   - `onerm.js`: estimated 1RM from logged sets (several formulas).
   - `finish-workout.js`: reduces a completed session back into state (weights advance, PRs).
   - `recovery.js` / `recovery-view.js`: the fatigue and muscle-recovery model.
+  - `warmup-ramp.js` (+ `warmup-snap.js`): automatic warm-ups by load, a slot's own warm-up rows,
+    rounded to the active gym (plates.js dropGrid); history.js rerampWarmups keeps them aimed.
+  - `coach-adapt.js`: applies the Coach's changes to the workout in progress (the `adapt` job).
   - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
   - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
@@ -121,7 +132,9 @@ written temp-then-rename (`durable.js`). Custom-exercise photos and videos live 
 `DATA_DIR/uploads` (`media.js`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
 password, and a signed session cookie (HMAC with `DATA_DIR/secret`); paired phones get the same
 session as a bearer token. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
-`ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`. Web Push (`web-push`, VAPID keys in `data/vapid.json`)
+`ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.js`,
+docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
+connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
 drives rest-timer and reminder notifications.
 
 ### Sync
@@ -136,7 +149,9 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
 `api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
-`api/queue.js` (mirrored test cases only, nothing compares the code). The other way round,
+`api/queue.js` (mirrored test cases only, nothing compares the code), and the workout card's
+button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
+`ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
 `lib/coach-local.js` imports `api/coach/core/` directly so the phones run the same coach pipeline.
 
 ### MCP server (`mcp/src`)

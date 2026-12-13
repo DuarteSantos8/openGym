@@ -3,10 +3,9 @@
   "name": "lateral side plank",
   "bodyPart": "waist",
   "equipment": "body weight",
-  "target": "abs",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
-    "shoulders",
+    "side delts",
     "glutes",
     "core"
   ],

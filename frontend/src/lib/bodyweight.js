@@ -2,6 +2,7 @@
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { isoOf, weekKey } from './format.js'
+import { addWeighIn, readingsOf, readingAt, timeOf } from './weigh-ins.js'
 
 /**
  * The weigh-ins grouped into weeks, newest week first. Each week carries its mean, how many
@@ -28,29 +29,68 @@ export function weeklyWeights(bodyweight, ws) {
 }
 
 /**
- * Where a weigh-in sits on a time axis. `t` is when it was typed, which is what a sync merge goes
- * by; for a weigh-in logged for an earlier day that is not on its day, so it is put
- * at noon of the day it is for instead.
+ * Where a weigh-in day sits on a time axis. A day with timed weigh-ins (lib/weigh-ins.js) sits
+ * at the time of the one its value comes from. Otherwise `t` is when it was typed, which is what
+ * a sync merge goes by; for a weigh-in logged for an earlier day that is not on its day, so it is
+ * put at noon of the day it is for instead.
  */
 export function weighInAt(b) {
+  if (Array.isArray(b?.ins)) {
+    const r = readingsOf(b).find(x => x.at && Number(x.w) === Number(b.w))
+    return readingAt(b.d, r ? r.at : null)
+  }
   const t = Number(b?.t)
   return t > 0 && isoOf(new Date(t)) === b.d ? t : new Date(b.d + 'T12:00:00').getTime()
 }
 
+// Body weight at a moment, from the weigh-in log: the one rule every screen uses (relative
+// strength, strength levels, volume with body weight counted, the calorie estimate), so they never
+// disagree about the same day.
+//   - weighed in at that moment: that reading
+//   - weigh-ins on both sides within `maxGapDays`: the straight line between the last one before
+//     and the next one after, by time (a Tuesday session between 80 on Monday and 79 on Thursday
+//     reads 79.7, nearer the closer one; an average would say 79.5 whichever day it was)
+//   - only one side within reach (none before the first weigh-in, none after the latest, or the
+//     other one too far away): the nearest reading on that side
+//   - nothing within `maxGapDays`: null. Pass Infinity to always get the nearest reading.
+// A day's time is its reading's own (several a day, lib/weigh-ins.js), else noon of that day.
+const sortedLog = new WeakMap()
+function weighInPoints(log) {
+  const hit = sortedLog.get(log)
+  if (hit && hit.n === log.length) return hit.pts
+  // A reading carries its day (d) and maybe its moment (t); one with only a moment is read by it.
+  const pts = log.filter(b => (b?.d || Number(b?.t) > 0) && Number(b.w) > 0)
+    .map(b => ({ t: b.d ? weighInAt(b) : Number(b.t), w: Number(b.w) }))
+    .filter(p => Number.isFinite(p.t))
+    .sort((a, b) => a.t - b.t)
+  sortedLog.set(log, { n: log.length, pts })
+  return pts
+}
+export function bodyweightAt(log, t, maxGapDays = 30) {
+  if (!Array.isArray(log) || !Number.isFinite(t)) return null
+  const pts = weighInPoints(log)
+  if (!pts.length) return null
+  // the first reading after t, by halving
+  let lo = 0, hi = pts.length
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (pts[mid].t <= t) lo = mid + 1; else hi = mid }
+  const before = pts[lo - 1] || null, after = pts[lo] || null
+  const limit = maxGapDays * 86400000
+  const nearB = before && t - before.t <= limit ? before : null
+  const nearA = after && after.t - t <= limit ? after : null
+  if (nearB && nearB.t === t) return nearB.w
+  if (nearB && nearA) return nearB.w + (nearA.w - nearB.w) * ((t - nearB.t) / (nearA.t - nearB.t))
+  return (nearB || nearA)?.w ?? null
+}
+
 /**
  * A weigh-in logged into the profile's list, the way the check-in before a workout does it: on the
- * day it was made, replacing that day's (a second weigh-in the same day is a correction), sorted.
- * Used for the Apple Watch's weigh-in (lib/watch-sync.js). `at` is when it was made (ms).
+ * day and at the time it was made, beside that day's others (#859), sorted. Used for the Apple
+ * Watch's weigh-in (lib/watch-sync.js). `at` is when it was made (ms).
  */
 export function logWeighIn(s, w, at = Date.now()) {
   const n = Math.round(Number(w) * 10) / 10
   if (!(n > 0)) return false
-  if (!Array.isArray(s.bodyweight)) s.bodyweight = []
-  const d = isoOf(new Date(at))
-  const ex = s.bodyweight.find(b => b.d === d)
-  if (ex) { ex.w = n; ex.t = at; delete ex.src } else s.bodyweight.push({ d, w: n, t: at })
-  s.bodyweight.sort((a, b) => (a.d < b.d ? -1 : 1))
-  return true
+  return !!addWeighIn(s, { d: isoOf(new Date(at)), at: timeOf(at), w: n, t: at })
 }
 
 // ---- Weekly rate (#759) ----------------------------------------------------------------------

@@ -5,10 +5,11 @@
   "equipment": "body weight",
   "target": "pectorals",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "upper back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Sit tall and open your elbows wide like a clam to stretch the front of the chest and shoulders.",
   "instructions": [
     "Sit tall with your fingers lightly behind your head.",

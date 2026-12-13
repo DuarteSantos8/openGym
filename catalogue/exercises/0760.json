@@ -3,11 +3,11 @@
   "name": "smith leg press",
   "bodyPart": "upper legs",
   "equipment": "smith machine",
-  "target": "glutes",
+  "machineKind": "smith",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A leg press done on a smith machine setup, pushing the footplate away with both legs. It builds the thighs and glutes with a guided path.",

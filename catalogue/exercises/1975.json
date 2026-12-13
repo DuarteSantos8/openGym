@@ -3,13 +3,14 @@
   "name": "seated shoulder flexor depressor retractor stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "upper back",
     "rhomboids",
     "chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A seated stretch that lengthens the shoulder and chest by pressing the arms back and down.",
   "instructions": [
     "Sit tall on a chair or bench.",

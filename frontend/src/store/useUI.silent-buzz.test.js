@@ -13,7 +13,7 @@ vi.mock('../lib/rest-alert.js', () => ({
   bindNativeRest: vi.fn(),
   toneNative: vi.fn(() => Promise.resolve(true)),
 }))
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
 import { useUI } from './useUI.js'
@@ -53,6 +53,15 @@ describe('vibrate on silent', () => {
     expect(armRestAlert).toHaveBeenLastCalledWith(expect.any(Number), expect.objectContaining({ alarmBuzz: false }))
   })
 
+  it('passes Light up the screen at rest end, on unless switched off (#1475)', () => {
+    withSettings({})
+    useUI.getState().startRest(60)
+    expect(armRestAlert).toHaveBeenLastCalledWith(expect.any(Number), expect.objectContaining({ lightScreen: true }))
+    withSettings({ restLightScreen: false })
+    useUI.getState().startRest(60)
+    expect(armRestAlert).toHaveBeenLastCalledWith(expect.any(Number), expect.objectContaining({ lightScreen: false }))
+  })
+
   // Discord "Rest Timer Sound Notification too Quiet": the locked phone's tone follows Settings → Sound.
   it('tells the native alarm which end tone to play', () => {
     withSettings({ sound: true })
@@ -71,7 +80,16 @@ describe('vibrate on silent', () => {
     withSettings({ sound: true, restSound: 'soft' })
     useUI.getState().startRest(2)
     await vi.advanceTimersByTimeAsync(3000)
-    expect(toneNative).toHaveBeenCalledWith('soft')
+    expect(toneNative).toHaveBeenCalledWith('soft', expect.objectContaining({ onSilent: false, at: expect.any(Number) }))
+  })
+
+  // Discord (baodor): "Play even on silent" goes to the native tone, which rings through the
+  // switch and only turns the music down, instead of the page's exclusive 'playback' session.
+  it('tells the native tone when it should ring through silent', async () => {
+    withSettings({ sound: true, restSound: 'bell', soundOnSilent: true })
+    useUI.getState().startRest(2)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(toneNative).toHaveBeenCalledWith('bell', expect.objectContaining({ onSilent: true, at: expect.any(Number) }))
   })
 
   it('the end of a rest seen on screen buzzes through alertBuzz', async () => {

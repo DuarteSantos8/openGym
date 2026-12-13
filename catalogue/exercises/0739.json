@@ -3,11 +3,11 @@
   "name": "sled 45° leg press",
   "bodyPart": "upper legs",
   "equipment": "sled machine",
-  "target": "glutes",
+  "machineKind": "leg-press",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "On a 45 degree sled, you press the platform away with your feet. Works the quads and glutes.",

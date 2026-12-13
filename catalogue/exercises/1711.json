@@ -3,6 +3,7 @@
   "name": "assisted oblique glute minimus and medius stretch",
   "bodyPart": "upper legs",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "abductors",
   "secondaryMuscles": [
     "obliques",
@@ -10,6 +11,7 @@
     "hip flexors"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A partner-assisted stretch for the outer hip and side of the trunk. It eases tightness in the small gluteal muscles and obliques.",
   "instructions": [
     "Lie on your back or side while your partner supports your top leg.",

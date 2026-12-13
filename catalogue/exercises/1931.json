@@ -3,13 +3,14 @@
   "name": "hip and knee flexion squatting stretch",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "glutes",
+  "target": "quads",
   "secondaryMuscles": [
+    "glutes",
     "adductors",
-    "quadriceps",
     "calves"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A deep squat hold that opens the hips and loosens the knees and ankles.",
   "instructions": [
     "Stand with your feet a little wider than your shoulders and toes turned slightly out.",

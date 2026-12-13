@@ -3,13 +3,14 @@
   "name": "standing shin stretch",
   "bodyPart": "lower legs",
   "equipment": "body weight",
-  "target": "calves",
+  "target": "shins",
   "secondaryMuscles": [
-    "shins",
+    "calves",
     "ankles",
     "feet"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Standing with the top of the foot on the floor to stretch the muscles at the front of the shin.",
   "instructions": [
     "Stand tall and hold a wall for balance.",

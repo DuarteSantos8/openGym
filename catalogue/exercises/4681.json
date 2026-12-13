@@ -6,8 +6,7 @@
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
-    "hamstrings",
-    "calves"
+    "hamstrings"
   ],
   "category": "strength",
   "description": "Pressing one leg at a time against a band while lying down. It builds leg strength with light equipment.",
@@ -18,5 +17,23 @@
     "Bring it back and press the other leg.",
     "Alternate smoothly with control."
   ],
+  "muscleMap": {
+    "primaries": [
+      "quadriceps",
+      "gluteal",
+      "adductors"
+    ],
+    "secondaries": [
+      "hamstring",
+      "calves"
+    ],
+    "weights": {
+      "quadriceps": 1,
+      "gluteal": 1,
+      "adductors": 1,
+      "hamstring": 0.4,
+      "calves": 0
+    }
+  },
   "textSource": "opengym"
 }

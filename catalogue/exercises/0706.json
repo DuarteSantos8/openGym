@@ -3,12 +3,11 @@
   "name": "side bridge",
   "bodyPart": "waist",
   "equipment": "body weight",
-  "target": "abs",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
     "core",
     "glutes",
-    "shoulders"
+    "front delts"
   ],
   "category": "isometric",
   "hold": true,

@@ -3,12 +3,13 @@
   "name": "double kneeling shin stretch",
   "bodyPart": "lower legs",
   "equipment": "body weight",
-  "target": "calves",
+  "target": "shins",
   "secondaryMuscles": [
-    "shins",
+    "calves",
     "ankles"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Kneeling and sitting back onto your heels to stretch the front of the shins and ankles.",
   "instructions": [
     "Kneel on a mat with your feet pointing straight back and the tops of the feet on the floor.",

@@ -3,12 +3,13 @@
   "name": "lying hip flexor",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "hip flexors",
   "secondaryMuscles": [
-    "hip flexors",
+    "quadriceps",
     "groin"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A lying stretch that opens the front of the hip. Handy after long periods of sitting.",
   "instructions": [
     "Lie on your back near the edge of a bench or bed.",

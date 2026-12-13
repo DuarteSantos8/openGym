@@ -3,13 +3,14 @@
   "name": "standing hip flexors stretch",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "hip flexors",
   "secondaryMuscles": [
-    "hip flexors",
+    "quadriceps",
     "glutes",
     "core"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A standing stretch for the front of the hip and thigh, useful after long periods of sitting.",
   "instructions": [
     "Stand tall and hold a wall or support for balance.",

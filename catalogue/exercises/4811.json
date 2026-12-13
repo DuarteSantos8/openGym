@@ -3,11 +3,11 @@
   "name": "side plank v. 3",
   "bodyPart": "waist",
   "equipment": "body weight",
-  "target": "abs",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
+    "abdominals",
     "glutes",
-    "shoulders"
+    "front delts"
   ],
   "category": "isometric",
   "hold": true,

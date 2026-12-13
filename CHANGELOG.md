@@ -4,6 +4,1139 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.6 (2026-11-30)
+
+- Advent calendar: a present every Saturday. On 5 December openGym's little sister, openNutrition, says hello, with the way to the openGym Discord, where its news lands in #announcements. On the 12th the Christmas 2026 app icon, only for whoever opens that door, and theirs to keep. On the 19th the festive flame for your streak, a flame in a Santa hat. Door 24 is a thank-you to everyone who helped openGym along this year.
+- What's new: after an update the app shows the version's top five changes once, and Settings → About has them to read again. The APK from GitHub or opengym.ch also says when a newer version is out (at most once a day, once per version), with Update one tap away. Play, F-Droid and the App Store update their own copies, so nothing there.
+- Christmas: the snow on the cards' top edges comes in five shapes instead of one, so no two cards next to each other look alike.
+- Coach: automatic reviews switched on before 1.4.6 keep running after the update. They waited for the Coach to be opened first; the app now carries over the yes this device already gave. The server log says why someone's automatic review was held back.
+- Coach: a connection that drops before the AI answers is tried again, up to twice. On an iPhone, Gemini could fail at once with "The network connection was lost" (Discord).
+- Coach: local models that refuse a JSON answer while thinking now get asked again with thinking off, and that is remembered for the model (thanks @nathancashion for #1546).
+- Dumbbells you own: a workout now opens on the bells your gym has. A lift seeded from your confirmed working weight, from last time or from another gym could open at 30 kg total on a rack of 14s and 16s, and only switching gyms fixed it. It now opens at the heaviest load your rack makes at or under that number (28 kg), in planned sessions, freestyle and repeated workouts alike. (Discord, thanks unodostresteban)
+- Christmas: shake your phone hard and the snow goes wild, like a snow globe. It swirls, drifts back down and melts. Shaking again stirs it up some more. There is a switch for it in Settings → Seasonal themes, and nothing happens with reduced motion on.
+- Stats → Effort: with enough sets rated (five or more, and at least a quarter of your sets), the card now shows only your own ratings. The estimate for unrated sets assumes your best set of the last 90 days went to failure, so it read every set too hard: 1.5 RIR rated came out as 0.8 and "100% hard". With fewer ratings the estimate still stands in, and the card now says so. Cardio no longer counts as an unrated set.
+- Strength levels: graded by your body weight on the day of the lift, not today's. With no weigh-in that day, it takes the line between the last weigh-in before and the next one after, or the nearest one if there is only one side, up to a month away. The session with the best lift for its body weight sets the level, the next step is worked out for your weight today, and the exercise details say which lift and which day it was graded from.
+- Body weight on a given day now follows one rule everywhere (relative strength, strength levels, volume with body weight counted, the calorie estimate): the line between the weigh-ins before and after. Volume used to take only the nearest one.
+- Sets per muscle: a one-arm or one-leg set with only one side ticked counts as half a set instead of none, in Stats and on the live session map.
+- Stats → Customize: the More list (Journal, Tools, Body measurements and the rest) can be hidden as a whole, folded, or trimmed row by row with a switch each. Hide Body weight too and the Body part leaves the index.
+- Stats → Exercise progress: the Top set chart now includes old workouts that were saved with only a date and no start time. The Est. 1RM chart already counted them.
+- New here? Your first workout asks how it should look: one exercise per page, or the whole workout as a list with its ticks, each with a tiny picture. The app tour's ⋯ stop now says where the layouts live too (thanks Discord).
+- First launch: the language sits in the top corner of the very first screen (the welcome screen in the apps, sign-in on the web), already set to your phone's, one tap to pick another. Handy if your phone speaks the language you are learning and you would rather lift in your own (#1037).
+- Warm-ups: set your own warm-up ramp once in Settings → Workout (say bar × 10, 50% × 5, 75% × 3) and every automatic warm-up uses it instead of ours. An exercise switched to My own starts from it too, so no more typing the same rows into every exercise (#1423).
+- Share with a friend: on your own server the link now points to that server, so a friend on the same server lands straight in it. The phone apps keep the opengym.ch link, which opens the app and has a box for your own server. A hand-made yourserver/r#... link opens too (#1337).
+- Daily check-in on the watch: start a workout on your Apple Watch or Wear OS watch and it asks sleep, energy and soreness first, three taps or one to skip, once a day. The answers land in your check-in history, journal and insights like the phone's. On for everyone who uses the check-in, off with "Ask on the watch too" under Settings → Workout (#1535, thanks @loewe312).
+- VoiceOver and TalkBack: a choice like Off / RIR / RPE in a settings row is named by its row ("Effort per set"), and a titled group by its heading. At Larger and Largest text a row's value wraps instead of ending in "…", the biggest phones get long values under the title too, and the accent dots have a full 44 pt tap area (thanks @cubetes, from #1127).
+- Android: Settings → Alerts → Light up the screen at rest end. On, as before; switch it off and a locked phone in your pocket stays dark at the end of each rest while the buzz and the sound still come (#1475, thanks @cubetes, whose #1476 had the idea).
+- Machine weight stacks are quicker to set up: the sheet says which field adds one weight and which fills a whole run, and the run goes from the lightest plate to the heaviest ("Up to") instead of asking you to count them (#1163).
+- Import: the activities.csv from your Strava archive brings years of runs, rides, swims and matches in as activities, without the gym sessions and walks. A run that Health Connect or Apple Health already brought in is not counted twice (#1313, thanks @christophercuongkim, whose PR had the idea).
+- Import: Anneal's CSV export comes in as it is, warm-ups, timed sets and pounds included (thanks @BisonMeatMan, #1061).
+- Exercise videos: a tap pauses the built-in animation right where it is, so you can study the bottom of the squat, and a second tap carries on from there. Scrolling it out of view and back no longer starts a paused one again (thanks @m-ridha, #1271).
+- Settings → Workout: Rate warm-ups too. Switch it off and warm-up rows lose their RIR or RPE cell in every layout and in Focus, so you only rate the sets that count. Ratings you already logged stay (#1374, thanks @lodepav, whose PR had the idea).
+- Russian and Ukrainian exercise names read in sentence case: "Подъём на носки с гирей" instead of every word in capitals, which nobody writes in those languages (#1247).
+- Settings → Plan & schedule: the week can start on Saturday too, not only Monday or Sunday. The Plan list, the Home strip, the calendar and every "this week" number follow it (#1216).
+- Log a past workout: Type it out instead. Write the session the way it sits in your notes, one exercise per line ("Bench press 60x8, 60x8, 62,5x6", "Squat 100kg 5x5", "Plank 3x60s", "Treadmill 20 min 3 km"), and each line shows what it was read as while you type. A line it cannot read says why, a tap picks another exercise, and nothing is saved until every line makes sense. Kilos, pounds, body weight and decimal commas all welcome (thanks @mtahle, whose #1541 had the idea).
+- Self-hosting docs: how to run both containers without root, capabilities or a writable filesystem, and the three things that break if you get them wrong (thanks @jtravesi for #1540).
+- Home: two workouts on one day both show. Each gets its own row under the week, in the order you did them, and opens its own details; the row used to name only the last one (#1538, thanks @kusk).
+- Fixed: the week and month recap comes back too. Its × used to keep it away even after switching Week and month recap off and on; now the switch brings it back, and Customize Home lists it as hidden until the next recap with Show (thanks Discord).
+- Fixed: moving things around a superset by press and hold. In the routine editor a row that slid past a superset could not be taken back, and the rows jumped; in a running workout an exercise could not get below a superset at the end, a superset not above a short exercise at the top, and a card you had opened could fold up after the move. They all follow your finger now.
+- Check-in reminders: the shortcut row on Photos and Measurements can be switched off in the reminder sheet ("Shortcut on Photos and Measurements"). Settings → Notifications keeps it either way.
+- Webhooks: a new Workout started event, sent once when you start a session, so your smart home can dim the lights or your status can say you are at the gym. The same id comes back when the workout finishes (#1152).
+- MCP: a new get_measurements tool reads your body measurements, with each field's change and unit, for a token allowed to see Measurements. muscle_balance takes any dates now, not only this week or month, so "what did I neglect in October" has an answer (#1205, thanks @aleixalonso, and #1099, thanks @danpetrv, whose PRs had the ideas).
+- MCP: create_routine and update_routine can set a progression rule (for the routine or one exercise), a rep range like 8 to 12, supersets of two, three or a whole circuit, and the bands a band exercise starts with. A weight on a band exercise is turned down with a reason now, instead of quietly stopping its bands from ever going up (#1258, #1257, #1371).
+- Sync: the phone sends your profile gzipped to a server that takes it, so each set uploads about a tenth of what it did. Older servers and older apps keep sending and taking it plain, and the server caps what a gzipped upload may grow to (#1489, thanks @cubetes, whose #1490 had the idea).
+- Progression: adding or dropping a set under double or steady progression no longer starts the exercise over with "Plan changed". A set more or less does not move where your rep range stands, so a raise you earned still comes (#1530, thanks @Brandon168 for #1533).
+- Ladder rule: a per-side rung climbs two reps at a time, so each side gets whole reps instead of 3.5 (#1441, thanks @cubetes).
+- Fixed: the live Calories tile counted every workout as weight training, so an hour's walk read 300 kcal live and 188 once saved. It now uses the same estimate the saved workout gets, and a finished workout's detail shows that number too (#1368, thanks @sharishtht for #1369).
+- Save as routine from a session you did not plan (or one you imported) keeps its drop-sets and its per side, instead of leaving them for you to set again on every exercise (#1261, thanks @CodeInIA).
+- Stats: every year you trained in gets its Your year row, not only the newest four. Long-time lifters, this one is for you (#1116, thanks @felixr234).
+- Body map: the slips on the side of your ribs are the serratus now, so an oblique exercise no longer lights them up (#1263, thanks @Ituking for #1522).
+- Library: the two "lever chest press" entries are told apart. The one with plate horns is "lever chest press (plate loaded)" (#1502, thanks @Ituking for #1519).
+- Fixed: two progression reasons ("Stuck for ... sessions. Hold ..." and the Epley deload one) showed in English in every language (#1318, thanks @RodiAda).
+- Fixed: ChatGPT can add openGym as an MCP connector. Its sign-in said it preferred a key and was turned away, even though it also signs in without one (#1251, thanks @christophercuongkim for #1305).
+- MCP: create_routine and update_routine can set a cardio exercise's minutes, speed and incline (#1270, thanks @FerrumLogic for #1520).
+- API tokens: a token allowed to change plans can now also change how an exercise is loaded (per side or one stack, the bar or machine weight), instead of getting refused (#1425, thanks @joeshipssw for #1528).
+- Reduce Motion: an exercise's animation opens on its still picture, and a tap still plays it. The "tap to pause" hint is a real button for the keyboard and screen readers too (thanks @lodepav, #1513).
+- Reduce Transparency: the timer, toasts and the other frosted bars really go opaque now. The opaque look was written in the wrong spot and lost to the see-through one (#1372, thanks @TheBlackSide243).
+- Effort picker: an unset exact value says "Not set" instead of a dash that read like a third minus, and the - and + buttons say which scale they step, RIR or RPE, to a screen reader (thanks @lodepav, #1511, #1512).
+- Fixed: closing a sheet that was opened over another sheet no longer forgets where the page underneath came from (thanks @lodepav, #1510).
+- Android and iPhone builds made straight from the source tree (F-Droid's, for one) include the splash screen plugin the app already uses (thanks @lodepav, #1508).
+- Progress photos: the camera fills the screen again instead of a square in the middle, comparing lets you pinch a photo to zoom in (the shared picture shows the same crop), and Compare moved under Take photo and Add photos, with its buttons pinned to the top while you pick (#1315, thanks @Borgna02, whose #1316 showed the way).
+- Android gym reminder: the arrival check is much easier on the battery. Far from the gym it uses cheap Wi-Fi and cell location and only turns to GPS for the last few hundred metres, and it stops after 5 minutes of not getting any closer, so living or working near your gym no longer costs up to 45 minutes of GPS a day (#1477, thanks @cubetes, whose #1478 had the idea).
+- Coach: exercises it creates for you keep their equipment, main and supporting muscles and other names, instead of arriving as a bare name. Give it a table of your own exercises and the muscle map and equipment filters get it right (#1250).
+- Coach with your own key: an answer cut off because you switched apps or locked the phone is no longer lost. The phone asks again, once, when you are back, and says it picked up where it left off; you still get one reply, not two (#1290).
+- Cloudflare Access: a phone that could not read its service token at start (an iPhone opening the app in the background while locked, say) no longer quietly sends every request without it until you save it again. It keeps what it had, reads it again on its own, when you come back to the app and when you tap Try again, and the token is now readable once the phone has been unlocked after a restart. When Cloudflare Access itself says no, the app says so instead of "server unreachable" (#1529).
+- Exercise list: leg presses and hack squats no longer name the calves as a muscle they work. The body map already left them out since 1.4.5; the list of muscles under the exercise said otherwise (#1034).
+- Static stretches start as timed holds: picking a hamstring stretch, child's pose or one of 434 others now opens it as 3 × 30 seconds instead of 3 × 10 reps. Stretches you move through (toy soldiers, neck circles, cat cow) stay on reps, and routines you already have keep what they are (#1537).
+- Exercise list: "dumbbell incline breeding" (0316) is now the dumbbell incline fly (palms forward), with fly steps to match. Its name had turned into a press or even a curl in several languages (#1302, thanks @Ituking).
+- Fixed: the cable assisted inverse leg curl counts its weight as help, so progression asks for less of it, not more. The exercise list can now mark any exercise as assisted, not just the machines (#1220).
+- Fixed: rest-pause's first set is a work set now, not a warm-up. It counts in your volume and records, the set reads like 60×8+4+2+1+1, and a planned rest-pause finally moves up when you get every rep (#1252, thanks @jclainezr for the report and #1253).
+- Fixed: changing one set's weight only carries on to the later sets that had the same weight. A pyramid of 70, 85, 100, 110 with set 2 made 95 stays 70, 95, 100, 110 instead of flattening to 95 (#1166).
+- Fixed: "Leave body weight out of my year" can be taken back. The story offers Undo right away, and Settings → Look & Home has a Body weight in my year switch for later (thanks Discord).
+- Fixed: a workout you kept out of progression shows on Stats again, in the Activity heatmap, Recent workouts and the streak. It still stays out of volume, records and muscle balance, as promised (thanks Discord).
+- Workout in the List layout: hold an exercise's top line (or drag its grip with a mouse) to move it, a superset as one block, the same way as every other list. Move up and Move down stay in the exercise's ⋯ menu for the keyboard and screen readers, and the Cards layout keeps them too (thanks Discord).
+- Fixed: Challenges and the recovery tip come back once you ask for them. After their × they used to stay away even with the switch back on; now Customize Home lists them as hidden until next month or for today, Show brings them back, and so does switching Monthly challenges on again (thanks Discord).
+- Apple Watch: with the same exercise twice in a workout (back-off sets, say), skipping or rating a set on one no longer skips or rates the same set on the other (#1455, the fix from @cubetes' #1139).
+- Devices: a small link sign in the workout bar says whether your watch and sync server are there, and a tap opens a Devices sheet with each one's state and what to do when it is not answering (thanks @cubetes for #1160).
+- Wear OS: the calories your watch measured go to Health Connect with the workout, less what your body burns at rest anyway, instead of the phone's estimate. A workout that ended by itself still gets the estimate (#724, thanks @cubetes for #1173).
+- Apple Watch: the start screen shows an iPhone sign beside the clock, green while the phone is in reach and an orange crossed-out one with "Phone away" when it is not (thanks @cubetes for #1198).
+- Wear OS: the start screen says along its bottom edge whether your phone is connected or away, in words and with a phone sign, checked every 30 seconds while it is up (thanks @cubetes for #1199).
+- Watches: every routine now travels to the watch as its own file, so none drop off however many you have, and Settings → Apple Watch and → Wear OS watch show one status pill that says whether the watch has them all and what to do when it doesn't (thanks @cubetes for #1329).
+- Watches: your routines show under their folders like on the phone's Plan, and archived ones stay on the phone (thanks @cubetes for #1276).
+- Wear OS: the same medal for your workout summary, turned with the crown or a swipe (thanks @cubetes for #1328).
+- Apple Watch: the workout summary is a medal now. Your time on the front, turn it with the crown or a swipe for sets, volume, records, heart rate and calories (thanks @cubetes for #1314).
+- Watches: write the workout's note from the Overview, under Finish. If you changed the note on the phone in the meantime, the phone's version wins (thanks @cubetes for #1330).
+- Watches: tap +15 or -15 during a rest and a small circle next to the countdown shows the net change, "+30" or "-15" (thanks @cubetes for #1319).
+- Watches: "Up next" on the rest screen says which set out of how many, "Bench Press, set 2/4", like the set count at the top. A long name gives way before the count does (thanks @cubetes for #1435).
+- Android: the Wear OS watch APK is now called openGym-WearOS-watch-only on the release page, and if it lands on a phone anyway it says it is the watch app instead of quietly replacing the phone app. The phone's own updater never picks the watch, Offline or F-Droid APK, whatever order GitHub lists them in (#1359).
+- Apple Watch: the rest page's back button and the keypad's cross and check sit in from the rounded corners, where an Ultra cut them off, and the set count beside the heart rate shows "2/4" again instead of "..." (#1414).
+- Watches: the last three seconds of a rest tap your wrist once each, like a timed hold's count-in, so you know it is time without looking (thanks @cubetes for #1287).
+- Wear OS: a quarter of the screen is enough to swipe to the next metrics page. Half a screen on a small watch kept springing back to the numbers (#1288, thanks @cubetes for #1289).
+- Apple Watch: the workout summary scrolls with the crown straight away, no touch needed first (#1308, thanks @cubetes for #1310).
+- iPhone: +15, -15 and Skip on the watch move the phone's rest alarm and Live Activity countdown even while the phone is locked in your pocket, so it no longer rings at the old time (#1405, thanks @cubetes for #1406).
+- Apple Watch: the iPhone sends the watch its workout as plain ASCII. One "×" in a history line made the whole message count double, and a big workout could go over the limit and lose its "last time" lines (#1469, thanks @cubetes for #1470).
+- Fixed: finishing on the watch while the phone showed "That's the whole workout!" left that sheet under the summary, so closing the summary asked you to finish a workout already saved (#1278, thanks @cubetes for #1279).
+- iPhone: a workout you forgot to finish no longer keeps the phone's own heart-rate session running all night. It ends and saves by itself once "Still training?" goes unanswered, even with the phone locked. A long hold also pushes that question back instead of asking mid-plank (#1464, thanks @cubetes for #1465).
+- Fixed: "Still training?" no longer turns up on the phone after you finished the workout on the watch (#1280, thanks @cubetes for #1281).
+- Apple Watch and Wear OS: every routine reaches the watch, not only the first eight besides today's. When the message gets too big, the last ones wait on the phone instead of all of them (#1273, thanks @cubetes for #1274).
+- Watches: the weight wheel moves 1.25 kg (2.5 lb) a notch at most, so a squat no longer jumps from 100 to 105 kg. A finer step you set for an exercise is kept, and a weighted hold gets the same wheel (#1284, thanks @cubetes for #1285).
+- Watches: the keypad's check mark closes it with nothing typed, keeping the number you had, instead of sitting there looking broken. Both its buttons take a tap anywhere on their shape (#1282, thanks @cubetes for #1283).
+- Wear OS: the same for timed holds. One that the phone logged first ends on the watch, unlogged, instead of logging the next set too (#1427, thanks @cubetes for #1428).
+- Apple Watch: with "Timed holds start by themselves" on, a hold that ends on the phone first now ends on the watch too, without logging the next set as well (#1409, thanks @cubetes for #1410).
+- Apple Watch and Garmin: a workout you paused on the phone is never ended as forgotten, and on the Apple Watch the heart-rate session rests with it. One sat paused for 50 minutes and was ended for you (#1449, #1467, thanks @cubetes for #1450).
+- Fixed: on Android, a rest that was already over by the time its countdown started could crash the app. The countdown card now always shows up before it goes away again (#1453, thanks @cubetes for #1454).
+- Garmin: two ways the watch app could quit in the middle of a workout are gone: the effort screen after the phone changed that exercise's sets, and a workout or routine without a name at its summary or on the start screen. If your Forerunner 255 still closes on you, tell us which button you pressed (#1294).
+- Garmin: supersets no longer stall on "Next exercise is on its way from your phone". The watch gets the next superset before you reach it, and when it does have to wait, it asks the phone again within seconds instead of minutes (#1295).
+- Garmin: long circuits fit on the watch. Six exercises used to be too much for one message, and the exercise you were on could be the one left out (#1471).
+- Garmin: with "Timed holds start by themselves" on, a hold that ends on the phone first now ends on the watch too. One hold, one rest, one set in your log; the watch used to log the next set as well (#1403, thanks Mircuz for the video and @cubetes for #1404).
+- Fixed: Back closes Your month and Your year, on Android and in a browser. It used to change the page underneath (or, on Android, offer to leave the app) while the story stayed open.
+- Smoother on slower phones: the first letter typed in Library or the exercise picker no longer stalls (the search is prepared while the phone is idle), the first set you tick no longer waits for the sound to get ready, and Stats opens without a forced layout pass.
+- Zepp OS: "Phone out of reach" shows again when your routines come in pages; it takes the place of the streak's caption.
+- Battery: the ring around the Start button pings three times when a workout begins and then rests, instead of pulsing for the whole workout. On Android it alone kept the screen redrawing the whole time.
+- Coach: automatic reviews only go to the AI provider you said yes to. If you switched them on before this version, open the Coach once after updating and confirm: until then they pause, since the server cannot tell which provider you agreed to back then (#1500).
+- Customize Home and Stats: hold a card and drag it where you want it, or drag it by its grip. The others make room as it passes and it glides into its slot, with a light buzz on the way. The list only offers the cards that have something to show today (Your week, for one, shows after a week ends), plus the ones you hid; one you turn on that has nothing yet says it will show up when there is something.
+- Moving things works the same on every list now: hold a row until it lifts (a light buzz), drag it, and the others make room; let go and it glides into place. That is Plan's routines (no need to tap Edit first, Edit stays for deleting), the rotation's loop, a routine's exercises, Customize Home and Stats, your resistance bands and a ladder's rungs. With a mouse, the grip on the left picks a row up at once. The move arrows are gone from sight; a keyboard and a screen reader still have them.
+- Plan and workout swipes: the Delete and Duplicate side is its colour all the way to the row, with no paler strip in between.
+- Your motion and text size choices and the voice for spoken cues are saved with your profile, so a second phone or the web app signed in to the same server uses them too. The Live Activity switch stays per phone.
+- Fixed: switching on Per side for an exercise logged with bands no longer hides the band chips in its settings or drops the planned bands. Each L and R pair starts with them, and the set reads "L 12 · R 12 · Red" (#1351).
+- Photos: a HEIF photo whose file names a newer brand first is read by the brands listed after it, instead of being refused as "That file type isn't supported". A likely cause of iPhone photos being refused in a workout (#1268); not yet confirmed on an iPhone.
+- Fixed: Gemini can add openGym as an MCP connector. It registers six return addresses and the server took at most five (#1297).
+- Zepp OS: the start screen offers every routine. With more than fit, they come in pages with ‹ and › at the bottom; before, only two more besides today's could be started from the wrist (#1479).
+- Fixed: on Android the file with what openGym read from Health Connect (sleep, heart rate variability, body composition and so on) no longer goes into the phone's Google backup or a transfer to a new phone. It was meant to stay on this phone.
+- Garmin: the watch app now runs on older Garmins too: fēnix 5, 5S, 5X and Chronos, Forerunner 645 and 935, D2 Charlie and Delta (S, PX), Descent Mk1 and Approach S62. That is 12 more models, 130 in all, checked in Garmin's simulator and not yet on a real wrist, so tell us if yours looks off.
+- Fixed: on Android the end of a rest made no sound while the app was open. The beeps for the last seconds played, the final sound only came with the app in the background. It plays on screen again, and still only once (thanks Santiago, by mail).
+- Apple Watch: on the rest screen the effort chips and the workout time sit a little in from the edges. On a 42 mm Series 12 the outer chips and the time ran under the display's rounded edge (thanks Karim, by mail).
+- NixOS module (contrib/nix): it no longer switches off nginx when its own nginx option is off. On a server where nginx runs other sites, enabling openGym shut them all down (thanks Lumine, by mail).
+- Routines library: a submission can no longer get lost on the way to review. If the message to the reviewer fails, it is sent again until it arrives (a mod's routine sat unseen on 2026-11-15, thanks @seals187). And a routine written in a language you do not read comes after the others in the list.
+- Home and Stats are yours to arrange: Customize at the end of either page (or Settings → Look & Home) shows, collapses or hides each card and moves it up or down. A collapsed card is one line that opens on a tap. On Stats a card stays in its own part (Overview, Body, Lifts, Effort), and a part with nothing left in it disappears. It syncs with your profile (#1119, thanks @seals187 and Drakwen on Discord).
+- Fixed: "Add several at once" for a weight stack or your dumbbells opens the full keyboard on the phone. The number pad had no Return and no space, so on an iPhone a list could not be typed, only pasted (#926, thanks @johannes1984).
+- Android: when pairing cannot reach your server, the message now ends with what the phone itself said (no such host, an untrusted certificate, connection refused), so "my browser opens it" has an answer (#870).
+- Fixed: a timed exercise done per side no longer runs off the right edge of the phone. Left and Right are the short L and R badge there, as on a reps exercise (#1239, thanks @DomHeadroom).
+- F-Droid build: the app's own code is shrunk with R8 now (about 12 MB down to 2.4 MB), as F-Droid asked. The other Android builds are unchanged.
+- Android updater: when a release has no checksum file next to its APK, the app reads the hash from the release's combined SHA256SUMS instead of stopping with "Checksum not available" (#1223, thanks @dagov42; #1256). That is what blocked the in-app update to 1.4.5 for a day. The release itself is checked for its checksum files before and after publishing now.
+- Fixed: a FitNotes export with an inch mark in an exercise name (Step Ups 16") imports whole. The mark used to swallow the rows after it, so hundreds of sets went missing (#1106, #1227, thanks @ivenos).
+- Spoken cues: the first set of a workout is announced as it begins, and in a superset or circuit every exercise is announced as you move to it, not only the first one (#1210, #1241, thanks @dagov42).
+- Fixed: importing a body CSV no longer skips a day that already has data. A weigh-in with a different weight joins the day as another reading, and measurements fill the fields the day did not have. What is already there is never overwritten (#1206, #1246, thanks @dagov42).
+- Phone: typing a weight or reps no longer writes your whole profile to storage on every keystroke. It waits a moment like any other change, and a ticked set is still saved at once (#1089, #1201, thanks @cubetes).
+- Calendar feed: building it is much faster on a big profile, so a calendar app fetching it no longer holds up the server (#1203, thanks @liluzigrt).
+- Fixed: the Coach showed raw JSON under a superset or cardio suggestion. It says it in words now (#1147, #1145, thanks @cubetes).
+- Fixed: Got it, Apply and Dismiss on a Coach card work on the first tap, and the reply no longer shows up twice (#1148, #1146, thanks @cubetes).
+- API tokens: your gym check-in cards are never part of what a token can read (#1179, thanks @liluzigrt).
+- For forks: a build can name the repository its updates come from (VITE_UPDATE_REPO), so a fork's APK finds the fork's releases (#1254, thanks @dagov42).
+- Android: pulling past the top or bottom of a page no longer stretches the whole app, tab bar included, and the page's scrollbar is gone (#1177, thanks @RodiAda).
+- Screen readers: a chart has a name and says where its line starts and ends, and the goal if there is one (#1228, thanks @Creatgame).
+- Screen readers: a body map you cannot tap says which muscles it shows instead of reading out every shape (#1230, thanks @Creatgame).
+- Indonesian: more natural wording across the app, the watch and the trainer notifications (#1238, thanks @m-ridha).
+- Bengali: the newer strings say আপনি and use everyday wording like the rest (#1234, thanks @mrjohndoel).
+- Fixed: with a rotation and Workouts per week set, Planned sets in Stats follow your week instead of one turn of the loop. A loop of six sessions at four a week plans four sixths of its sets, and a routine the loop names twice counts twice (#1249, thanks @avikl).
+- Fixed: on an exercise's page, "Your photo or video" and the description under it no longer touch. There is a gap between the two cards now (#1260, thanks @unabomberlive).
+- Garmin: the watch app now runs on the fēnix 9 line (fēnix 9, 9 Pro and 9 Pro Solar, every size), the Forerunner 70 and 170, Enduro 4, MARQ (Gen 3), Approach S50 and S72 and the D2 Air X10. Some older watches it had skipped are in too: fēnix 5 Plus, Forerunner 645 Music, the first MARQ, Descent G1, D2 Air, Venu Sq Music and the Legacy Hero and Legacy Saga watches. That is 36 more models, checked in Garmin's simulator and not yet on a real wrist, so tell us if yours looks off.
+- Logging a workout after you trained? Mark all sets done is now in a live workout too, under ⋯ More. It asks first, starts no rest timers and the toast has Undo (thanks Discord, #1345).
+- Start workout: the other routines sit under their folders like on Plan, so two Leg Days from different blocks are no longer twins. A folder folds here too, and the Archive starts folded (#1347, thanks Discord).
+- Home: tapping today's row once the workout is done opens what you did, instead of starting the same routine again. Up for round two? Start another session is right there (thanks Discord).
+- Plan: Edit keeps your folders. Each one has its header while you delete or drag, and a drag moves a routine inside its folder. You don't need Edit to reorder any more, by the way: hold a routine to move it (#1534).
+- Add to my plan: tick as many routines as you like, set the sets and reps once, and the exercise lands in all of them (#1466, thanks @devcoons, whose #1134 had the idea).
+- Library and the exercise picker: pick more than one equipment or type. Cables and dumbbells together, say, and each pick gets its own chip to clear. The muscle map's list works the same (thanks Discord).
+- Your own exercise's photo: tap it to see it full screen, pinch to zoom in on the details and drag to look around. A tap or Back closes it (thanks Discord).
+- Body weight: a weigh-in more than 15% off your last one asks before it is saved, so 7.8 for 78 does not wreck your curve. Fix it goes back to the number, Save as typed keeps it, and editing a weigh-in never asks (thanks @lodepav, whose #1514 had the idea).
+- Exercise settings in a workout keep what you changed however you close them: swipe them away, tap outside or go Back, and the new rest time or per-side switch stays. Its button says Done now (#1079, thanks @lodepav, whose #1213 had the idea).
+- Changes kept for a server that is never coming back can go now: Settings, the Changes kept row, Remove. It warns first that they are gone for good, with Save as a backup file right above it (#1269).
+- Search: type a machine brand you set for an exercise at your gym, like Technogym or "life fit", and that exercise comes up first. Other words still narrow by name, so "life fitness press" keeps the presses (#1082, thanks @lodepav, whose #1211 had the idea).
+- History: with two gyms or more, each workout says which gym it was done at, on its row and in its details. A gym you renamed shows its new name (#1097, thanks @lodepav).
+- Settings → About: Report a problem opens the bug form on GitHub with your app version and device already filled in. It is only a link, the app itself sends nothing (#1482).
+
+## v1.4.5 (2026-11-14)
+
+**Apple Watch, redesigned and in step with the phone**
+- Watch redesign: idea and first versions by @cubetes (#832 to #966), and so is most of the last round (#1066, #1068, #1069, #1076, #1100, #1107, #1108, #1187, thanks @cubetes).
+- The watch wears openGym's look: the app's greys, its rounded type and its accent colour (your own, if you picked one on the phone). On watchOS 26 every button is Liquid Glass. The start screen says Today beside the clock, tells you how big the routine is (exercises and sets) and has one big Start, with the other routines as rows under it.
+- The watch speaks all 26 of openGym's languages: Czech, Danish, Persian, Indonesian, Lithuanian, Swedish and Vietnamese are new.
+- One session screen instead of a stack of pages: the set in the middle, the rest on the same page after it, and a swipe right for the Overview with every exercise, its sets and supersets grouped. Tap a row to jump there. Finish is a one-second hold at the bottom of the Overview, so a workout never ends on a stray tap, and the Overview comes up by itself after the last set.
+- The set page reads like Apple's Workout: which set it is on a pill beside the clock, the exercise big under it (warm-up, left or right beside it), the numbers in boxes with their names on top, last time, and one wide Done. The Digital Crown turns the outlined number one step per click, in the exercise's own steps, and never flips exercises again; tap the other box to hand it the crown, tap an outlined box again for a keypad when you need 62.25 kg.
+- Fix a set you already logged: ‹ goes back to it with what you logged, change a number and Save. › goes forward, past the set up next too.
+- The rest: a big countdown beside the clock, your heart rate and the workout's time, and Up next with the next set's weight and reps, so you can load the bar while you breathe (#1100; #911, thanks @rhjensen79 for the idea). Rate the effort while you rest: four chips (RIR 0, 1, 2, 3+ or RPE 10, 9, 8, ≤7, whichever the phone logs), one tap and it's on the set. −15 s, Skip and +15 s wait a second before they take a tap, and ‹ opens the set you just did to fix it while the clock keeps running.
+- Timed holds: a big countdown with a bar that turns orange for the last five seconds and a click for each of the last three. Finishing the workout mid-hold logs the seconds you held instead of dropping the set. Per-side sets say Left or Right on the set, the hold and Up next, and supersets name their partner under the exercise.
+- Metrics is a stack now: the summary the way Apple's Workout draws it, then Heart rate (average, max, min and a line of the whole workout), Effort (how hard each exercise was), Zones (time in each heart-rate zone) and Muscles (sets per muscle today) (#1068, #1108, #1187). Zones works from your date of birth in Apple Health and only asks for it once you switch on Settings → Integrations → Apple Health → Birth date, for heart-rate zones. Apple's own music controls are one more swipe away, and lowering your wrist on the Overview or the music takes the watch back to the set.
+- The Overview shows each exercise's picture, the still of the animation the phone already sends for the workout, greyed once it's done.
+- The weigh-in, the summary and "All done?" got the new look. "All done?" is a card instead of a system alert, says how long nothing happened, sends Finish to the Overview's hold, and goes away by itself when you log a set on the phone. The summary shows the time big, and its Done ignores taps for its first second.
+- It follows the phone: a set ticked on the iPhone moves the watch to the next one, on that exercise or another, and the last set of an exercise takes it to the next exercise instead of leaving it on "All sets done" (#1066, thanks @cubetes). A rest paused on the phone stands still on the wrist, with only Skip live.
+- A rest that ran out while the screen was off goes back to the set page when you raise your wrist, and never starts a timed hold nobody saw (#1101, #884).
+- The watch says plainly whether your sets reached the iPhone: a small orange arrow with a count beside the clock while sets are on their way (a crossed-out phone when it is out of reach), "Waiting to sync 3" or "All synced" on the Overview and the summary, and the count on the complication and in the Smart Stack, even after the workout ended. It comes straight from the outbox, so it is right after a relaunch too.
+- Calmer, clearer motion: screens fade into each other instead of cutting, ‹ and › slide the set in from the side you went to while the arrows and Done stay put, and the 3-2-1 before a workout (or a hold that starts by itself) drains its ring smoothly, springs each number in and ends on GO! in the full ring. With Reduce Motion on it's short fades only, and in Always On nothing moves.
+- Long names fit: workout and routine names keep clear of the round corners on every case size, a long exercise name gets smaller or takes another line instead of ending in "…", and Skip shows its symbol where the word does not fit. Checked in the simulator on 40, 42, 46 and 49 mm, in German and Russian and at the largest text size.
+- Fixed: the end of a rest or a timed set keeps you in the app instead of dropping you on the watch face, and the rest countdown no longer crashes at 0:00 (#936, #883, thanks @cubetes in #955). With Apple Health off, watchOS can still go back to the clock, and the Overview now says how to avoid that.
+- Fixed: a snapshot from the phone no longer undoes a ±15 s on the watch or brings back a rest you skipped there, and the summary keeps its heart rate when watchOS ended the workout session itself (thanks @cubetes in #1073).
+- On the iPhone, Settings → Watches → Apple Watch says for each state of the link what to do next and keeps itself up to date while it's open. Apple Health opens the Apple Health page straight away (#1069), the rest timer is picked from two pictures of the watch, Calories works and the "Time so far" switch that did nothing is gone (#1076, thanks @cubetes).
+
+**Wear OS, the same watch on every Wear OS wrist**
+- Wear OS gets the watch redesign, idea and first versions by @cubetes, and so is most of the last round (#1024, #1027, #1029, #1030, #1031, #1033, #1165, #1168 to #1172, #1174, #1175, #1180 to #1184, #1188, #1189, thanks @cubetes). Pixel Watch, Galaxy Watch and every other Wear OS watch now look and work like the Apple Watch: one design on every wrist.
+- openGym's look on Wear OS: the app's dark greys and your accent colour from the phone. Start says Today beside the clock, shows the routine's exercises and sets, one wide Start and the build number at the bottom.
+- The Wear OS watch speaks all 26 of openGym's languages: Czech, Danish, Persian, Indonesian, Lithuanian and Vietnamese are new there.
+- One session screen: swipe between the Overview, the set, Metrics and music controls. The rest and holds run on the set page, Finish is a one-second hold, and the Overview shows up by itself after your last set.
+- The set page: weight and reps in big boxes in Apple Workout's style (#1175), and the exercise's animation beside them like on the Apple Watch, held still with Remove animations and left out in Always On (#1170; where the phone app has the standard animations). The crown (or the rotating bezel) turns the outlined number, tap it again for a keypad, and ‹ › take you back to a logged set to fix it, with your heart rate for the set kept.
+- The rest like the Apple Watch's (#1174, #1184): a big countdown whose last three seconds turn orange, a +15 s pill that adds up your taps (#1181), Up next with the next set's weight and reps (#911), and the effort chips while you rest (RIR or RPE, whichever the phone logs). −15 s, Skip and +15 s wait a second after Done, a hold's bar goes orange for the last five seconds, the superset partner is named, and finishing mid-hold keeps the seconds you held.
+- Metrics: time, heart rate with its max and min, sets, volume and calories, on Metrics and on the summary (#1171, #1180). Under it Heart rate, Effort, Zones and Muscles pages like on the Apple Watch (#1172, #1188, #1189). Zones works from the birth year you gave openGym on the phone and says how to add one when it is missing. Calories need the physical activity permission, which the watch asks for once.
+- Buzzes you can feel: Wear OS 3 watches vibrate at all now, and logging a set there no longer stops the app (found by @cubetes in #1168). The watch buzzes where the Apple Watch does, and "rest's over" comes once more after 5 seconds unless you touch the watch first.
+- Readable on every watch: no text under 12 sp (#1183), every screen fits a 40/41 mm watch at the largest text size (buttons shrink their word or show just the icon, the set page measures what fits), the clock line at the top stays on its curve instead of running into the exercise name, and "Still training?" says its whole sentence. The first sync after installing opens the start screen at the top, and the page dots follow a page you jumped to from the Overview. TalkBack can change the numbers with More and Less, and Always On shifts its pixels so the screen does not burn in (#1169).
+- A long-text complication for the wide slots on a watch face (#1182), next to the Tile and the small complication, all with the sync count.
+- The weigh-in before a watch start, "All done?" after 20 quiet minutes (it asks, it never ends a workout on its own), a summary with the time big, and a Now playing remote for music on the watch, with one tap to the system's Media Controls for music on your phone.
+- It follows the phone: Skip, +15 s or a pause on the phone moves the watch's rest too, and a set ticked on the phone moves the watch along, to the next set, the superset partner or the exercise you ticked it on (#1165, thanks @cubetes; #1149). The effort chips then rate that set. Moving, adding or removing an exercise on the phone leaves the watch on the one you are doing, and a weight changed on the phone for your next set shows on the watch, unless you already turned the crown.
+- Wear OS catches up with the Apple Watch, thanks @cubetes (#1030, #1031, #1033): a set you tick on the phone gets the watch's heart rate, each rest's heart rate lands on the set before it, a run or yoga session is recorded as one instead of strength training, and a workout left open on the charger rests the heart-rate sensor after 3 quiet hours instead of draining the battery.
+- Samsung Health or another app already recording a workout? openGym leaves it running and only reads your heart rate.
+- Sync you can see: an orange arrow with a count beside the clock while sets wait for the phone, "Waiting to sync 3" or "All synced" in words, and the count on the Tile and the complications. "Waiting to sync" clears as soon as the phone has stored a set, app open or not, and "All synced" waits until the phone has actually answered once.
+- The watch keeps itself awake through a rest so its buzz is not late with the screen off, "Phone out of reach" follows the phone within half a minute, and a phone reachable over Wi-Fi counts as in reach.
+- Fixing a weight on the phone half an hour after your last set counts as the workout going on, so the watch no longer asks "All done?" a minute later. And when the phone sees you walk out of the gym, "Looks like you left the gym" shows up on the watch too, and the phone no longer overrules a watch that ended the workout for that reason.
+- Calm motion: screens fade, ‹ › slide the set in from the side you went, and a 3-2-1 ring ends on Go!. Remove animations means short fades only, and in Always On the watch draws outlines and nothing moves.
+- New on Android: Settings → Watches → Wear OS watch. It says whether a watch is connected, whether openGym is on it, whether it is in reach and when it last checked in, and what to do next in each case. Until now Android had no watch page at all.
+- Fixed: a snapshot from the phone could undo a ±15 s or bring back a rest you skipped on the watch; the summary's heart rate ran into the round edge ("164 max" cut off); the rest screen's "Next: …" line was in English in every language; and the app crashed when a workout ended while it was still starting.
+
+**Garmin, talking to the phone at last**
+- The phone apps now talk to the openGym Garmin watch app (Connect IQ): your workout shows on the wrist, sets, starts, finishes and discards logged there land on the phone, and the Garmin can start today's routine by itself. On Android it goes through Garmin Connect; on the iPhone you pick your watch once. The watch side needs openGym 1.4.5 on your phone.
+- Get it from the Connect IQ Store: Settings → Watches → Garmin → Get openGym for Garmin opens its store page. The same page lists which Garmins the phone knows, whether openGym is on them, and the watch switches (send workouts, open on the watch when a workout starts). A watch out of reach is asked to come closer instead of being offered the app, and Look again works after a Garmin Connect that was too old or got stuck.
+- Garmin gets the watch redesign, idea and first versions by @cubetes. Forerunner, fēnix, Venu, vívoactive, Instinct and the rest now look and work like the Apple Watch and Wear OS, fitted to what each Garmin can do.
+- openGym's look on Garmin: black, your accent colour from the phone, numbers in boxes. Start says Today, shows the routine's exercises and sets and one Start. Black-and-white screens (Instinct) get outlines, and the number you are changing turns white on black.
+- One session screen: the Overview, the set and Metrics side by side. Swipe on touch watches, or pick them from the menu on watches with buttons. The rest and holds run on the set page, and the Overview shows up by itself after your last set. Touch and hold its Finish to end the workout, or confirm from the menu.
+- The set page like Apple Workout: UP and DOWN (or a swipe) change the outlined number, BACK switches weight and reps like before. Previous set in the menu (or ‹ beside Done) opens a logged set to fix it, and your heart rate for it stays.
+- Rest and holds: RIR or RPE while you rest (chips on touch watches, in the menu on the others), −15 s, Skip and +15 s that wait a second after Done, a hold with its own 3-2-1 and a bar that goes orange for the last five seconds, the superset partner by name, and finishing mid-hold keeps the seconds you held.
+- It follows the phone: Skip, +15 s or a pause on the phone shows on the wrist ("Paused", with the time standing still), and the watch's own +15, −15 and Skip move the phone's rest. On the bigger Garmins a set ticked on the phone moves the watch along too; the smallest ones (Forerunner 55 and 245, Venu Sq, fēnix 6, enduro, Instinct) don't have the memory for that.
+- Metrics (time, heart rate, sets, volume, calories), a summary with the time big, and "Still training?" after 20 quiet minutes or as soon as the phone saw you leave the gym. Keep going tells the phone too. Music stays with Garmin's own controls.
+- Sync you can see: an orange arrow with a count beside the clock while sets wait for the phone, and "Waiting to sync 3" or "All synced" on the Overview and the summary. It counts sets, not messages.
+- The Garmin keeps every event until the phone confirms it applied it, like the other watches, so a set logged while openGym on the phone was closed is not lost. A whole workout logged with the phone away drains in one go without the watch jumping back, an event sent again long after the phone applied it is confirmed again, so a watch that was away for a whole workout lets go of all of it, and the link no longer stops for good: it comes back after Garmin Connect was updated or restarted, and keeps quiet while the phone does.
+- A watch that never heard from the phone says where to go: Settings, then Garmin, in openGym on your phone. Android runs nothing of Garmin's until you open that page once, and never without Garmin Connect installed (the page says so). On the iPhone it says when Garmin Connect is missing.
+- Small watches, big workouts: on the Instinct 2 family (96 KB for an app) the watch keeps the first 16 sets of today's routine (the rest arrives from the phone) and holds 6 sets for the phone at a time; the others wait their turn and go out as soon as there is room. The 128 KB watches hold new sets back the same way once memory runs low, so a long workout with the phone at home no longer runs them out of memory. To fit at all, those smallest watches leave out Metrics, the effort chips, "Still training?" and the hold timer (Done logs a hold's seconds on the set).
+- A 3-2-1 that ends on Go! before a workout started on the watch. It drains smoothly on AMOLED screens and steps once a second on the others, which stay still otherwise.
+- The Garmin speaks 22 of openGym's languages now: Czech, Danish, Indonesian, Lithuanian and Vietnamese are new. (Connect IQ has no Hindi, Bengali or Persian, and only one Portuguese.)
+- The Garmin app ran in Garmin's simulator on ten watches, Forerunner 55 to fēnix 8: every screen sizes its big numbers to the watch, so nothing overlaps on the small ones, and nothing hides under the Instinct's little round window anymore.
+- Fixed: on the Venu Sq 2 the top button did nothing. It starts, logs a set and skips the rest like START on the other watches.
+- Fixed: on the Forerunner 55 and the Instinct 2 the summary's title and long exercise names were cut off. They wrap onto a second line and get a smaller font before anything is cut. "Not synced yet" reads whole on the Instinct too.
+- Fixed: a snapshot from the phone could undo a ±15 s or bring back a rest you skipped on the watch, and on the small watches "Timed holds start by themselves" logged a hold as done the moment the rest ended.
+- The F-Droid build stays free of Garmin's closed SDK, so it has no Garmin link; its Garmin page says so.
+
+**Watch sync: one rest timer, every set once**
+- One rest for the phone and every watch: a rest started anywhere ends at the same second everywhere, +15 s, −15 s and Skip on any of them move the others, a pause on the phone holds the watch, and opening the phone app no longer restarts the watch's rest. A watch whose clock is a little off is allowed for (#882, #936, #1149).
+- Every set of a running workout has an id now, shared by the phone and all three watches. A tick lands on the right set even after sets moved, the same exercise twice keeps its sets apart, and a set you make a warm-up on the phone stays the same set (#1162).
+- Apple Watch and Wear OS keep every set, start, finish and discard in an outbox of their own and send it again until the phone confirms it applied it. A failed transfer, a killed app or a phone that was off all day no longer eats a set.
+- A set logged at the wrist is never dropped, even when the phone took that exercise out or the routine was edited or deleted since the watch last heard. A workout finished on the watch ends at the moment you tapped Finish, not when the phone heard of it.
+- The phone sends a change to the watches at once instead of waiting, and whatever waits goes out when you lock the phone. Apple Watch sets reach the iPhone in a moment while it is near, so logging on both devices back and forth stays in step (#882).
+- iPhone: the watch link starts with the app, even when iOS wakes it in the background, so sets land while the phone sleeps in your pocket. One limit stays for now: with the iPhone app in the background, what you do on the watch shows on the phone when you open the app. Nothing is lost on the way.
+- A set unticked or edited on the phone stays that way on the watch, instead of the watch insisting on its own copy, and an older fix from the wrist no longer undoes a newer one from the phone.
+- The rest after a set ticked on the watch counts on the phone from the tick, so both ring together, and a phone that had been away no longer runs rests for sets done long ago.
+- A workout started on the watch and ended on the phone before the watch heard about it no longer keeps running on the wrist. Sets logged on the watch after you saved the workout on the phone join the saved workout, even for an exercise the phone had left empty.
+- A late copy of a watch workout's start no longer starts it all over again, and a watch workout started while another one ran on the phone waits its turn, however long that takes, instead of being thrown away.
+- Fixed: a phone clock set back a little made the watch ignore the phone until the clock caught up, and on Wear OS and Garmin a +15 or Skip pressed right after Done could be undone a few seconds later by the phone's copy of that same rest.
+- Settings → Watches → Apple Watch and Wear OS watch: "Last heard from the watch" counts the newest set, rest or status that reached the phone, not only when the watch app started (#1151).
+- How we know: the sync has a simulator and a random test that plays thousands of lost, doubled and late messages, killed apps and clocks apart (docs/WATCH_SYNC.md), and each watch's own sync code has tests of its own. Not on real wrists yet, so tell us what you see.
+
+**Your workout at a glance: the live widget**
+- The Lock Screen, the Dynamic Island, the Android notification (a Live Update on Android 16) and the Home Screen widget show what matters for the set you are on, with Log set right there.
+- It follows the exercise and the moment by itself: weight × reps for a lift, the band for band work, the clock for a timed hold, time and speed or distance for cardio, metres and load for a carry, the partner in a superset. During a rest you get a big countdown with "Up next", or "Next exercise" before a new one. Nothing to set up.
+- Settings → Workout → Live widget opens on a status card: a switch for this phone, a plain warning with one tap to fix it when Live Activities or notifications are off, and Try it on this phone, which puts a sample on your real Lock Screen or notification for two minutes. Turn Live Activities on in the iPhone's Settings and they work without restarting the app.
+- Under it a pinned preview of your own phone's screens in three moments (a set, a rest, all done), and the switches grouped by moment: During a set, During a rest, The whole workout and In the app. Flip one and the preview goes where it shows; one that cannot show says why. The choices: heart rate, what's next, time since start, effort, record hints, calories, the exercise picture, and the buttons − + for weight and reps, +15 s on rests (iPhone), Next exercise and Pause. Pick a Clean or a Detailed look.
+- For power users: Per exercise type gives strength, bands, holds, cardio and carries an own setup, with Warm-up and Add set among the buttons. And an optional strip in the workout shows only what the screen does not already: the exercise after this one, heart rate and calories.
+- Not showing up? A row at the bottom lists the usual reasons on your phone and what to do about each.
+- The buttons work from the Lock Screen and the notification without opening the app (on a locked iPhone, iOS may ask for Face ID or your passcode first), and a tap there and one in the app can never log the same set twice. On the iPhone the card changes the moment you tap and only the numbers roll, and Warm-up and Add set answer from the Lock Screen too. Finish opens the app, since saving asks what to keep.
+- Heart rate shows only when something measures it: headphones or the phone's workout, or the last set your watch measured.
+- The Android notification builds on the one whose idea (and first version) is by @Andrew-A-A (#874).
+
+**Circuits, AMRAP, EMOM, Tabata and run/walk** (ideas by @Seexelas #560, @dodo-rieder and @yogainalift #725, @maku #765, @Space-Hermes #626, @rubenixnagios #507)
+- A routine can run on the clock now: Plan → a routine → Routine type → Circuit, AMRAP, EMOM, Intervals (Tabata 20/10 × 8 is one tap) or Run/walk program. A superset can do the same from its name above the exercises (How it runs), so a finisher can sit after your strength work, and a one-exercise EMOM is fine.
+- A full-screen player with a big clock, the station you are on with its animation, what comes next, Pause, Done and Skip. Beeps, a buzz and 3-2-1 at the end of each interval, the voice says "Go! Burpees" when Spoken cues are on (the speaker in the player switches them), the screen stays on, and a locked phone still rings every interval. The Lock Screen and the workout notification count it down too.
+- Every station lands in the workout as a normal set as it happens, so history, stats, records and progression just work. The workout keeps the rounds, the AMRAP score (rounds + reps), the round times and how that compares with last time ("Round 3 today: 12 s faster").
+- After a finished run: one more rep or five more seconds per station for next time, one tap to put it in the routine. The run/walk program moves up a level after three finished runs.
+- Apple Watch, Wear OS and Garmin show the station you are on and count down the circuit's rests.
+- Fixed: the + and − buttons of a number field told a screen reader "Increase" and "Decrease" in English whatever the app's language.
+
+**The AI Coach, easier and handier**
+- Setting up the Coach is a few taps: big cards for OpenRouter, Claude, GPT, Gemini and a model on your own network. Sign in with OpenRouter and one login covers Claude, GPT, Gemini and more, billed to your own OpenRouter credits.
+- For Claude, GPT and Gemini: a link straight to the provider's key page, paste the key (a key of another provider switches over by itself), Test it, pick a model with a rough price hint. "On my network" finds Ollama, LM Studio or llama.cpp for you.
+- Ask the Coach to do things, not just answer: "make me 3 full-body routines with only bodyweight and a pull-up bar", "a quick workout for today", "swap the leg press", "put Legs on Thursday", "remember my left knee is sensitive". Every change shows up as a preview you say yes to, and plan changes can be undone.
+- The Coach reads more of what you track: strength trends, body measurements and, only if you switch it on, sleep, heart rate, steps and how you feel. Coach menu → What the Coach sees lists all of it, with a switch for each.
+- Web research, if you want it: the Coach can look things up with your provider's own search and links the pages it read. Off until the admin and you both switch it on.
+- A routines library the Coach can pick from: the starter plans now, community routines from opengym.ch later.
+- Claude and ChatGPT can use your openGym as a connector: add the address from Settings → Integrations → API tokens as a custom connector and sign in with openGym. You pick what it may see and change, and you can revoke it any time.
+- Fixed: long-thinking models died as "could not reach" on mobile data (#1035). Answers stream now, and a dropped connection says so.
+
+**Use the AI you already pay for**
+- Settings → Use your subscription: add openGym to Claude, ChatGPT or Gemini as a connector and let the assistant you already pay for read your training and write routines. No API key, no second bill. Three steps per app, a Copy button and a QR code for the address, a link straight to the right settings page, and a status that turns green with "Connected via Claude" once it has used openGym. Disconnect any of them there too.
+- Gemini works where Google has custom apps (some plans and countries for now), and the screen says so instead of pretending.
+- No server, just the phone? The screen says honestly why a connector cannot reach it and shows what works instead: OpenRouter, an API key or a model on your network.
+- Got Claude Max, Ultra or Team? Your plan includes monthly API credits, and the Anthropic card in the Coach setup links straight to the key page. Gemini's free key is a one-minute job now: open AI Studio, copy, paste, and openGym tests it by itself.
+- The connector sign-in got sturdier: refresh tokens so Claude and ChatGPT stay connected, Claude's and ChatGPT's own client identity (no registration needed), the checks ChatGPT asks for, and it works under a subpath (BASE_PATH) too. Assistants can search the exercise library by name, muscle or equipment, so a routine they write uses exactly the exercise you meant.
+- Admins: the Claude Code setup token stays, with a plain warning that Anthropic only allows it in Claude Code. For your own instance there is a preview to run the Coach on your ChatGPT plan (COACH_CHATGPT_PLAN=on, Sign in with ChatGPT).
+
+**Trainers and gyms (self-hosted, `TRAINERS=on`, off by default)**
+- Gyms, gym leads and trainers on one server. An admin creates a gym and gives people the lead or trainer role, or lets someone train freely without a gym (#119, ideas by Alex Marin (trapy on GitLab) and @hcke).
+- A trainer hands you a code or a QR. You see who they are, which gym and who answers for your data, and pick per category what they may see, suggest or change. Nothing is shared until you say yes and they confirm.
+- With a gym trainer, the gym lead gets a row of their own: pre-filled with what your trainer sees, never more than see, and you can switch any of it off (`TRAINERS_LEAD_ACCESS` picks `row`, `mirror` or `none`).
+- Settings → Account → Trainer & gym shows exactly what each side sees, lets you change it or disconnect, and it counts on their next tap. Your sharing log lists every connection, change and look, only you read it, and it comes along in "Download my sharing record" and goes with your account.
+- Groundwork for the trainer dashboard, the shared library and sign-in with OIDC: one permission check for every new route, versioned consent records, per-account limits. See docs/TRAINERS.md.
+- The trainer dashboard: the people you train in one list with their last workout, streak, this week as dots and what needs you (missed plan days, new PRs, quiet for a week, weight on the move, a suggestion still waiting), with search, filters and sort. On a phone it is a list, on a wide screen the list and the person sit side by side. Idea and first version by @alexandreviolamelo (#974).
+- One member shows only what they shared: an overview with sessions per week, best lifts and weight, their workouts (without photos, and without notes unless they shared those), their plan and body weight. Anything not shared says so, and every look lands in their sharing log.
+- Assign one of your routines to one person or a whole selection, onto a weekday if you like, with a word for the road. Before you send it, the sheet says per person whether it goes in directly, waits as a suggestion or is skipped because they do not share plans. Their copy says it came from you; send it again and it replaces that copy.
+- Comment on a workout, log a weigh-in from the gym's scale: comments go to the member's inbox, never into their data.
+- What a member allows decides the rest: "Change directly" writes on the server through the same sync stamps a second device uses, so their phones merge it without losing a thing; "Suggest" waits in their inbox to be taken or left. Every change carries the trainer's name and the member can undo it, one change at a time, for 30 days, from Trainer & gym.
+- Members get a line on Home and a push when a trainer connects, when their sharing changes (not you? have a look), when a trainer changes or suggests something and when one leaves a note.
+- Gym leads see their gym: its trainers, every member who joined, their trainers and only what each member's lead row lets through. They add and remove trainers by account id and hand out a join code (GY-…) for the front desk, which joins the gym without any trainer.
+- A trainer leaving a gym (or a member leaving it) no longer just cuts things off: each member gets 30 days to keep that trainer privately, with the same sharing and without the gym lead, or the connection ends by itself.
+- Nutrition is a category you can share already; it stays empty until a nutrition app is linked. openNutrition plugs in with its read-only `summary:read` token (`NUTRITION_SOURCE`, `NUTRITION_URL`), and a trainer never sees the token.
+- "See what Marco sees" in Trainer & gym shows you the very screen your trainer gets.
+- Progress photos you share with a trainer they can now actually see: your day photos and workout photos, newest first, each file checked against your sharing on every look and logged. Your form videos, exercise pictures and profile picture stay yours. The photo count no longer said 0 either.
+- Trainers can fix a typo in a logged workout (Correct, on the workout): the weight, reps or name, never adding or removing sets. Like every other trainer change it is labelled with their name, waits for a yes at "Suggest", shows in your sharing log and is one tap to undo. Logging a whole workout and a body check-in for you now have buttons too.
+- "Keep training privately?" only shows up when that trainer may train people outside a gym on your server. Otherwise the connection just waits, in case they come back.
+- The streak in a trainer's list counts with the member's own phone's rules, freeze history included, so it is never a week off what the member sees.
+
+**Sign in with your identity provider (OIDC)**
+- Self-hosting with Authentik, Authelia, Keycloak, voidAuth or Pocket ID? openGym signs people in through it now, next to passkeys: set OIDC_ISSUER and OIDC_CLIENT_ID and the sign-in screen gets a "Sign in with ..." button (#130, idea and first version by @melduarmir (#391), testing by @austinwilcox).
+- The phone app signs in the same way from "Connect to my server", in the system browser, and comes straight back to the app. No pairing code needed.
+- Accounts make themselves: being in the right group at your provider is the invite (OIDC_ALLOWED_GROUPS), and leaving it ends that profile's sessions. FIRST_USER_ADMIN works for the first provider sign-in too.
+- Groups can hand out roles (OIDC_ROLE_MAP): admin, trainer, gym lead and member per studio. A role you gave by hand stays put.
+- Already have a passkey profile? Settings → Account → Sign in with ... links it, after the usual passkey check. Linking by e-mail is opt-in and only for addresses the provider says are verified.
+- OIDC_ONLY makes the provider the one way in (admins keep their passkeys for a rainy day), OIDC_LOGOUT signs you out at the provider as well, and Admin → Identity provider shows whether it all works.
+- Recipes for each provider are in docs/SELF_HOSTING.md.
+
+**From the community**
+- Danish: the app speaks Dansk now, exercise names too (thanks @jonasdkgit in #1039). Everything added since it was written is translated too.
+- Fixed: 75 exercises whose steps described a different movement, like scapula push-ups that bent the elbows or reverse-grip rows done with a normal grip (#1053, thanks @6801318d8d in #1056). Where a translation followed the old steps, it shows the corrected English until it is redone.
+- Easier to read: small notes in dialogs, the light "Sign in" pill, ticked sets and the search fields' hints all have more contrast, and the weigh-in nudges get a proper tap height (thanks @cubetes in #1040).
+- Self-hosting: the Docker images run on Node 26 and pick up the newest Node 26 and nginx 1.x fixes each time they are built (thanks @vkentta in #1059).
+- Fixed: planks, hangs and wall sits from FitNotes came in as cardio at 0 km/h. They are timed holds now, to the second.
+- Fixed: reloading the admin dashboard dropped you on Home.
+
+**From TestFlight**
+- Fixed: spoken cues and your own voice clips are heard even with the end-of-rest sound off and the iPhone on silent. Music still only turns down for them.
+- Fixed: the back-to-top button did nothing on iPhone when you were all the way at the bottom of a long page.
+- Fixed: on a photo share card the logo sits on its own dark badge, and nothing runs over it any more. A card that is too full shortens the list or shrinks the map instead.
+- Fixed: "Next time: 0 kg, lighter" under every lift on the finish screen with pyramid sets or progression off. It now shows the set you will open with, or nothing.
+- Fixed: Apple Watch workouts could land in Apple Health with 0 kcal. The watch asks for the calorie permission an older version never asked for, and a watch workout without any energy gets the phone's estimate.
+- Share card colours: pick the background (openGym dark, black, white, your accent, any colour or see-through), the text and the highlights. The logo stays the logo.
+- "On the card" says what fits: the muscle map and the exercise list share the room now, and when something still does not fit on that size, its chip is marked and the sheet tells you.
+- Colour tags for sets: give any set one of six colours, each with its own shape and name. They show by the set number and in History, and go into the CSV export.
+- Bands in the Focus view and on per-side sets too, and a band can have a level or strength ("Heavy", "Level 3") beside or instead of its colour.
+- Voice: the moment sheets say up front that you can record your own voice or pick an audio file (MP3, M4A, WAV, AAC, OGG).
+- More room around the title and description fields when you share with your server, and under a custom exercise's description.
+
+**From the Reddit thread**
+- Fixed: on iPhone the rest alerts could stop Spotify or leave it quiet. Every tone, clip and spoken line now only turns your music down for a moment and hands it back at full volume after the last one, also when you lock the phone mid-cue or a call comes in. Android gives the music back too when the voice engine drops a line.
+- Resistance bands: add your own (name, colour, resistance if you know it) under Settings → Equipment, then tap the band under each set. History reads "15 × Red + Yellow", the next session starts with last time's bands and hands you the next band once every set hit the top of its reps. Band exercises get the chips by themselves, any other exercise with Log with bands in its settings. The CSV has a bands column.
+- Carries and sleds by distance: an exercise can be tracked in Reps, Time or Distance now. Farmer's carries, yoke walks, sled pushes, pulls and drags and sprints start at metres per set with a load (#1011, #1012, idea and first version also by @baron-de-ropp in #177).
+- Drop-sets in the plan: on every set or only the last one, with how many drops and how much lighter, so the workout sets them up for you.
+
+**Text your size, forgotten workouts**
+- Text size has six steps now, Smallest to Largest, with a preview right in the picker (Settings → Look & Home → Text size). Default follows your phone's own text size (Android font size, iPhone Dynamic Type) without doubling it, and a size of your own replaces the phone's instead of stacking on it.
+- Text that ignored the size now follows it, and the screens hold up at Smallest and Largest. Search finds it under "font", "text", "size" or "bigger" in every language.
+- Forgotten workouts: after a quiet spell (45 minutes unless you pick 30, 60, 90 or Off) the phone and your watch ask "Still training?" with Keep going or Finish (Settings → Workout → Forgotten workouts; idea and first version by @lodepav in #906).
+- Walked out of the gym with a workout running? With the gym reminder set up, the phone asks right away: finish now, keep going or discard. The places stay on your phone.
+- Nobody answers within 5 minutes (or 2, or 10), and the workout finishes by itself. It never throws anything away, and it ends at your last set plus its rest, so a forgotten evening still reads as the 52 minutes it was. Reopen it from the summary or History for 24 hours.
+- Apple Watch and Wear OS ask the same question and follow the same choices, Keep going on the wrist tells the phone too, and Wear OS now ends a forgotten workout as well (#904) once the phone is on 1.4.5.
+- Fixed: Android scaled only the letters with a big system font, not the rows and buttons around them, so set rows clipped. The whole layout grows now.
+
+**Fresh from the tracker**
+- Plan → Routine from a past workout: pick something you did (imported histories too) and its exercises and sets become a routine to tweak. Also on the empty Plan once you have workouts (idea by @alexgrandasoto, #1010).
+- Body measurements: a custom field can be renamed now, and every reading stays with it (#1009, thanks @claire-puppylove).
+- Health Connect: body water from your scale (Renpho and friends) shows next to body fat, lean and bone mass (#1014, thanks @elmillgoa).
+- Android 16: the workout chip by the clock has its own text, the sets done of all or the paused rest's time, so it shows up where a bare timer did not (#874, thanks @radu781 for chasing the Samsung chip).
+- Fixed: on Android a rest could chime twice, once from the alarm and once more when the app thawed and caught up. Each end rings once now (#1007, thanks @sgoendoer).
+- Fixed: the star was missing in the sheet an exercise opens in when you add it mid-workout, so you could not favourite it there (#1006, thanks @xwr3).
+- Fixed: a workout with a long break in the middle (25 minutes on a bike you didn't log, a queue for the rack) was saved as only the part before the break, so 107 minutes became 7. Everything you did after a break counts now; only a burst of sets ticked seconds apart after the fact, or a set ticked hours later, still leaves the clock alone. A pause no longer counts as a break either (#1021, thanks @bondeabhijeet).
+- Next exercise when the rest ends: Settings → Workout. Once the rest after an exercise's last set runs out, Cards and Focus bring up the next one by themselves, the way a timed hold already did. Off by default, and a superset still waits for its whole round (idea by @Creatgame, #1017).
+- Bengali: everyday Bangla that addresses you as আপনি, app terms the way people actually say them (#1023, thanks @mrjohndoel).
+- Self-hosting: `COACH_EFFORT` (low to max) sets how hard the Claude provider's model thinks on Coach jobs; unset changes nothing (#1018, #1019, thanks @Brandon168).
+
+**Voice for the spoken cues**
+- Pick the voice that says your cues: Settings → Timer alerts → Voice. Every voice your phone or browser has for the app's language, with a preview, plus speed and pitch sliders.
+- Styles: Just the facts (as before), Calm coach, Drill sergeant, Hype man (LET'S GO! ONE MORE, CHAMP!) and Deadpan, in every language, with new lines as a rest starts, at 10 seconds, when it ends, before your last set and on a new record.
+- Your own lines: edit any style's lines per moment, or write your own from scratch.
+- Your own clips: record a friend shouting "you can do it" (or pick a file), up to three per moment, played instead of the line. They sync to your own devices and are never shared to the community library.
+
+**Sister apps: openNutrition, runs and matches**
+- Link openNutrition, read-only: Settings → Integrations → Sister apps → openNutrition, its address and the code it shows (or a token with summary access). openGym never changes anything there, and the link stays on this device.
+- With it linked: calories, protein and protein meals a day in the performance report (a Nutrition section) and a Fuel card in Your month, each with its own switch on the openNutrition sheet.
+- Your fasting window on Home, under today's session: "Fasting until 12:00" or "Eating window open until 20:00", when openNutrition sends it.
+- Runs, rides and matches from other apps: Strava, your watch, Runna and friends save them to Apple Health or Health Connect, and openGym now reads them as activities (Settings → Integrations → Apple Health / Health Connect → Runs, rides and matches from other apps). No sets, no volume, no records.
+- Activities show in History, as a blue dot in the calendar and on a day's sheet, where you can also log one by hand (a padel match, a climbing night).
+- They tire the muscles they used: 90 minutes of football leaves your legs recovering in the muscle map and the Home hint, a yoga class barely registers.
+- Sport counts for the streak, if you want it to: Settings → Look & Home → Sport counts for the streak. Off by default, like recovery.
+- Imports keep your sport: the workouts in an Apple Health export (runs, tennis, swims) come in as activities instead of being dropped, and a Hevy or Strong session that was only sport (Padel, Football, minutes and nothing else) becomes an activity instead of an empty workout.
+- Fixed: the trainer's nutrition card read openNutrition's days as all empty (it looked for kcal and carbs where openNutrition says energy and carbohydrate), and an unlogged macro read as zero.
+- Fixed: the Apple Health / Health Connect card said Off while only body composition or vitals were being read, and Disconnect on it left those two reads running.
+
+**openGym Offline, network log, reminder sounds**
+- openGym Offline: a second Android app without the internet permission, so Android itself makes sure it never talks to anyone. Everything that works on the phone alone, 180 px animations, no sync, Coach, YouTube, update check, webhooks, Strava, WebDAV, calendar feed, API tokens, community library or gym search. Its own name and package, so it sits next to the normal app.
+- Network log in the phone app (Settings → About & updates → Network log): every request this session, by host, with the time. A phone on its own shows 0.
+- A sound for each reminder (Android, Settings → Reminders → Sounds): workout days and the nudge, the check-in and the gym reminder can each ring with the phone's default, any phone sound, one of openGym's tones, your own sound or nothing.
+- Less motion (Settings → Look & Home) turns every slide, bounce and snowflake off on this device.
+- Themed app icon on Android 13 and up (#311), and the widget picker shows a preview with numbers instead of the app icon.
+
+**Daily form, vitals and your month as a story**
+- Daily check-in before a workout: sleep, energy, soreness and stress, 1 to 5, four taps, every one optional. Off until you switch it on (Settings → Workout → Before and during → Daily check-in, or the Daily form card in Stats asks once).
+- A run of rough check-ins now counts towards the automatic deload-week suggestion, together with lifts that stopped climbing.
+- On a rough day the check-in offers to go lighter: 10% off the open sets (rounded to your plates) or one set fewer per exercise. Today only, never picked for you, and the session sits out of progression so your next targets stay put.
+- Stats → Overview → Daily form: what your check-ins and your sleep say about how the workouts went (estimated strength, volume, reps in reserve), only once there is enough to compare, with the number of workouts on each side and a plain word on how sure it is.
+- Vitals from Health Connect and Apple Health: last night's sleep, resting heart rate, HRV and steps next to your usual, on the Daily form card. Settings → Integrations → Health Connect (or Apple Health) → Sleep, resting heart rate, HRV and steps. Read on the phone only, never synced. The check-in fills its sleep from it.
+- Your month in openGym: the year's stories for one month (workouts, hours, volume, weeks with a workout, records, exercise of the month on the muscle map, what was new, one line to go out on), every card shareable. Stats → More → Your month, or Play your month on the recap card on the 1st.
+
+**Build a session, skill ladders, deload weeks and streak levels**
+- Build a session from the muscle map: tap muscles or groups, pick 20, 40 or 60 minutes, and get a session that fits the active gym (bench, dumbbells, machines, your own kit), leaves out muscles still recovering and puts what you already do and your favourites first, each with a line on why. Swap one, shuffle, start it or save it as a routine (Exercises → By muscle → Build a session).
+- Skill ladders: push-up, pull-up, dip, single-leg squat, hinge, core and handstand chains from easy to hard, with the rungs you reached. Train it puts the next rung in a routine on the new Skill ladder rule: a rep more each clean session, and at the top of the range in every set the workout offers the next rung with Swap in routine. Make your own ladders too (Exercises → Ladders; #223, idea by @yavuzselim313, sketch by @pascalplr).
+- Starter plans for away from the gym: no equipment, dumbbells only, resistance bands and a hotel room (Plan → Load starter plan → Away from the gym).
+- Your own kit: name equipment the list has no word for (a sandbag, rings) on a gym's profile, tag your own exercises with it, and they show only at gyms that have it (Settings → Equipment → a profile → Your own kit; #323).
+- Deload weeks without a programme: every 4, 5, 6 or 8 weeks, or suggested when your numbers dip two weeks running (and your check-ins say tired, once you log them). A deload week trains 40% fewer sets at the same weights and stays out of progression. Home shows it coming with Push it back a week and Skip this one (Settings → Advanced → Deload weeks).
+- Cluster as a set type: every set cut into mini-sets at the same weight with a short rest between them, like 3+3+3 with 20 s (exercise settings → Set type → Cluster).
+- Favourite routines: a star in the routine editor, and the starred ones lead Plan and the Start sheet (#327).
+- Sick and travel weeks keep the streak: a day note saying sick, travelling or injured on any day of a missed week excuses it, no freeze spent, up to 4 weeks a year by default. The calendar marks the week and says why, and a trainer sees the same number (Settings → Look & Home → Sick and travel weeks).
+- Levels: points from the weeks you trained, streak badges and finished challenges, with the bar to the next level on Stats → Week streak and in the widgets. Pin up to three badges next to your profile picture (tap the level, or Settings → Account → Badges on your profile).
+
+**Journal, check-in reminders, blood pressure and recovery**
+- Journal: every note in one feed (workout, exercise and set notes, the always-on ones, routine tips, check-in notes, day notes, sauna notes), filtered by kind, exercise, dates, words or "with photos". Save a filter as a folder, open a note whole, jump to its workout, or pin it at a gym (Stats → More → Journal).
+- Notes per gym: "seat 4, pad 2" pinned at one gym shows on that exercise only while that gym is active, and a pin without an exercise sits at the top of every workout there. Pin from the journal or write it in the exercise's note (⋯ → Add note → Only at …).
+- Check-in reminders: how often for each measurement, the weigh-in, blood pressure and progress photos, at one morning time, bundled into one notification on the day anything is due. On the phone as a local notification, in the browser as a web push (Body measurements → Check-in reminders, also in Progress photos and Settings → Notifications).
+- Blood pressure and pulse (#313): systolic over diastolic in one field, charted as two lines, in the CSV export and back in on import (Body measurements → Fields → Blood pressure and pulse). A check-in can carry a note too.
+- Recovery sessions: sauna, ice bath, massage, mobility or an easy walk with how long it took, in History and the calendar. Not a workout, so the streak leaves it alone unless you say so (Settings → Look & Home → Recovery counts for the streak; #313).
+- Delete workouts only: clears the training log, or only what came before a date, and keeps routines, settings, gyms and body data. Offers a backup first and an Undo after (Settings → Data & backup).
+
+**Tempo, rest sounds, backups, calendar and Strava**
+- Tempo per exercise or per set, like 3-1-1-0: set it in the exercise's settings or for one set from its menu. The workout shows it on the exercise, and a tap starts a guide that counts every rep through lower, pause, lift and squeeze, with a tone and a buzz per phase you can hear from the floor. It goes along in the CSV export and import, shared plans and the sync (#572, idea by @WENeko).
+- A sound for each kind of rest: after a warm-up, between working sets, between superset rounds and before the next exercise can each end with their own sound, built-in or one of yours, on the phone's lock-screen alarm too (Settings → Timer alerts → Sound; #165, idea by @kurktchiev).
+- Backup to WebDAV: a copy of everything once a day in your own Nextcloud, NAS or any WebDAV folder, Back up now, and Restore on a new phone with the same replace-or-merge question as a backup file. The password stays in the phone's secure storage. Works without a server; in a browser your WebDAV server has to allow it (docs/WEBDAV_BACKUP.md; #582, idea by @Mahaveer1013).
+- Calendar feed: your planned sessions, and finished workouts if you like, in Apple, Google or Outlook calendar through a private link. Make a new link or turn it off any time (Settings → Integrations → Calendar feed, docs/CALENDAR.md).
+- Strava: finished runs, rides and rows go up to Strava as what they were, strength sessions as Weight Training if you switch it on. For servers that register their own Strava app (`INTEGRATIONS=strava`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`; docs/INTEGRATIONS.md; #478, idea by @workhardbekind).
+- Webhooks: a cardio set logged by distance now carries `distanceKm`.
+
+**Records on the set, and a Tools page**
+- A trophy on the set the moment you tick it, with a buzz and two happy notes: heaviest yet, most reps at this weight, best e1RM or biggest set, each said apart. History and the day's workout show the same trophy. Settings → Workout → Record trophies.
+- Before a set, a quiet line says how close it is: "97% of your best e1RM · 2 more reps for a record at this weight". Settings → Workout → How close to a record.
+- Rep records in an exercise's history (also from the workout's ⋯ → History): the heaviest you did for 1 to 12 reps with the date, and greyed what your best e1RM says is possible.
+- Recovery in hours: Stats → Muscles → Fatigue lists every tired muscle and when it is ready again, like "Chest ~18h, Thu 7:00", with the split shoulder and the lats.
+- Stats → More → Tools: % of 1RM rounded to your plates, load for reps at an RPE, DOTS, Wilks and IPF GL, BMI, FFMI, Navy body fat and a pace calculator, filled in from your log.
+
+**Things we promised and finally built**
+- Three new progression rules (exercise settings → Progression → Rule): Steady double progression (one rep at a time, every set has to hit it first), Undulating days (medium, heavy and light days in turn, weights from your estimated max) and Shorter rests (same weight, less rest each clean session, then more weight). Idea and first version by @giulioleuci (#823, #824, #825).
+- The shoulder is three muscles now: front, side and rear delts, and the lats are their own muscle apart from the upper back, in every muscle map, the balance, Weekly sets per muscle, recovery and the muscle filter (#638). Your custom exercises tagged "Shoulders" still count, for all three heads.
+- Bench: flat or adjustable (Settings → Equipment → Bench, or the gym's equipment profile). A flat bench keeps incline and decline work out of the library, the picker and the Coach's picks; no bench keeps bench work out.
+- Your own photo or video on any built-in exercise (exercise page → Your photo or video): it shows instead of the animation, with a switch on the picture to flip back. Private, synced with your account, never shared (#259, #534).
+- Fixed: incline push-ups, wall push-ups and cable pushdowns no longer need a bench to show up.
+- Fixed: the Coach did not see a routine's triple progression rule.
+
+**API tokens and MCP over HTTPS**
+- API tokens: in Settings → Integrations, make a key for one program (an AI assistant, a planner, a script). Pick per category what it may see and what it may change, and when it ends. It never gets more than you have, only your own profile, it is shown once and stored only as a hash, and revoking it stops it on the next request. Every look and change shows in your sharing log (#480, idea by @rkj; #566, idea by @kurktchiev).
+- MCP over HTTPS: an optional container serves openGym's MCP tools at https://your-server/mcp, so assistants on the web, a phone or another machine can use them with a token. Turn it on with `COMPOSE_PROFILES=mcp` and `MCP=on` (docs/MCP_REMOTE.md; #781, idea by @czepter; #314, idea by @mzspicoli).
+- The MCP server can read through your server instead of the data folder, so it runs anywhere and never sees other profiles (#880, idea by @krapnixvitu).
+- New MCP tools: create_routine, update_routine and delete_routine. Edits keep every setting you did not mention, and a confirmed change or a delete lands on exactly the version you saw or not at all (#960, idea by @sajlx; #310, idea by @ameer-khan-ashraf).
+- log_workout logs cardio: minutes, speed or distance, incline, in mph or km/h (#942, idea by @matthewjablack).
+- Fixed: log_workout's dry run said no PRs even when the save then gave PR badges (#942).
+- Fixed: the MCP's workout labels showed cardio in km/h on a profile that uses mph.
+
+**Progress photos, grown up** (ideas by @Borgna02, #939)
+- Every photo you add at once gets its own day: one at a time, with a preview and "2 of 5". The day comes from the photo's own date (JPEG, PNG, WebP and HEIC now), else the file name, else the file date, and the sheet says which, so a guess is easy to spot (#940, idea by @Borgna02).
+- Wrong day? Tap the date in the full-size view and pick the right one. The photo moves there, onto that day's workout if it has one (#940, idea by @Borgna02).
+- The gallery is one grid cut into months with the date on every photo, a line on top that says how long since the last one, and a chart of your photo days. Tap a day to jump to it (#949, idea by @Borgna02).
+- Take photo: an in-app camera with your previous photo laid faintly over the live view, so you stand in the same spot every time. Pick another photo for the overlay or switch it off, set how strong it is, flip between front and rear. Where the live camera is not allowed, the phone's camera app takes over (#951, idea by @Borgna02).
+- Compare two to nine photos: side by side in tidy rows, every photo the same height (drag one to choose what shows), or the before/after slider for two. Share sends exactly what is on the screen as one picture, made on your phone (#950, idea by @Borgna02).
+- Progress photos stay yours: none of this shares them anywhere. Trainers still need your photos permission, and the community library still only shows a photo you share yourself.
+- Fixed: Progress photos could not be opened before your first workout, so there was no way to add the very first one.
+- Fixed: the before/after slider had lost its round grip, leaving only a thin line to aim for.
+
+**Importing, with a say in it**
+- Check and choose: the import summary lists every exercise in the file and what it becomes. Tap one to pick the right library exercise or keep it as your own, and the pick is remembered for the next import (#931, idea by @lodepav).
+- Untick exercises you don't want, narrow the dates, or leave the notes and RPE/RIR behind; the counts follow before anything is written (#849, idea by @Suslicke).
+- Hevy API import keeps workout and exercise notes, routine rest timers and rep ranges, which become double progression (#815, idea by @lodepav).
+- Fixed: Strong's "Lat Pulldown (Cable)" and "Lat Pulldown (Machine)" arrived as new exercises of your own instead of the lat pulldown.
+
+**Backups, coach tips, gyms and planned sessions**
+- Fixed: the iPhone UI test looked for "Next set" in the rest-over notification, which now names the set waiting ("Rest’s over: Barbell Full Squat, 8 reps"). The notification was arriving all along; the test now reads its title, and a retry picks up the workout the first try left running.
+- Coach plans keep their tips and backups: a cue per exercise ("Brace before each rep") lands in the routine and shows under the exercise in every workout, and up to three backups per exercise come along for when the machine is taken. Reviews and revisions see the notes and backups you already have and keep them (#1003, idea by @SANCLA).
+- The swap picker in a workout has "Ask the Coach for a swap" at the top when the Coach is set up, opening straight on "Machine’s taken" (#1003).
+- No Coach? The Backups sheet suggests a few in one tap: the same movement or muscle, on other kit your gym has (#1003).
+- Numbers per gym: an exercise can keep separate numbers for each gym (exercise settings → Per gym), so last time, the rows a session opens with and the next weight come from the gym you are at. Add the machine's brand and the same brand at another gym shares the numbers. The exercise history gets an All gyms chooser (#988, idea by @RobinRHL, brand-as-label design from @lodepav, idea also by @xXSharpyXx in #946).
+- Session targets: a coach or planner can set the exact rows for one routine on one day (warm-ups, load, reps and rest per row) through the synced profile. The workout opens at them, your routine and its progression stay untouched, and a target that does not fit is refused with a reason instead of half applied. Format in docs/dev/SESSION_TARGETS.md (#972, idea by @soshiforehead-spec).
+
+**New**
+- Android: Settings → Workout → Screen orientation keeps openGym upright (or sideways) while the rest of your phone rotates as it likes (#821, thanks @snike79 for the idea).
+- A machine's weight stack and your dumbbells take a whole list at once: type one per line or paste "5, 11.3, 18.1". The quick fill stays around after the first block, so a stack with a finer run on top is two fills (#926, thanks @johannes1984 for the idea).
+- Plates: add the sizes your gym really has (3 and 4 kg, 0.25 kg micro plates, anything on a quarter step) and take them out again, per gym. Plate loading and the "X kg short" hint only reach for what is on your list (#886, thanks @rt-oliveira for the idea, idea and first version also by @temperatio in #542).
+- An exercise can go by one of its other names everywhere: give it "Pec deck" under Other names, pick it under Shown as, and the workout, routines, history and stats say Pec deck. Exports and the API keep the catalogue title (#903, thanks @lodepav for the idea).
+- Start picks: hold the Start button (or set Settings → Workout → Start button to "Let me pick") for today's plan on top and every other routine below it, unscheduled ones too, plus freestyle. No more calendar detour (#930, thanks @Nour-hash for the idea). Home's "Choose a different workout" opens the same picker.
+- Preview before starting: switch it on in Settings → Workout and a routine opens on its exercises, sets and weights first, with Start at the bottom (#976, thanks @b225ccc for the idea, idea also by @bedirhanKC in #569).
+- Two routines on one weekday can stay apart: in Plan, tap the day and pick Separately, and Home shows each with its own Start and its own Done, a run in the morning and ankle work at night (#908, thanks @wintersrd for the idea).
+- Pause a workout: ⋯ → Pause workout stops the clock, the rest and a hold, with their alerts, until you tap Resume (or log a set). The pause stays through a reload, the Apple Watch clock stands still with it, and the time paused is not counted in the workout's length (#976, thanks @b225ccc for the idea).
+- Muscles (Exercises → Muscles, and By muscle when adding one): pick several muscles and see what trains all of them, or any of them, and pick a whole group (Chest, Back, Shoulders, Arms, Core, Legs) that opens into its muscles (#885, thanks @rt-oliveira, and #900, thanks @lodepav, for the ideas).
+- Cardio by distance: tap the Speed heading on a cardio exercise to log the distance instead (km, or miles with mph). The speed and the pace are worked out from the distance and the time, and the history, the CSV and FIT exports and the Health Connect notes carry the distance you typed (#887, thanks @rt-oliveira for the idea).
+- Machines per gym: tell a profile which machines your gym really has (leg press yes, leg extension no) in Settings → Equipment → the profile → Machines, or just tap "Not at my gym" on a machine exercise in the picker, a swap, the Library or a Coach suggestion and it is gone, with Undo. The library, swaps, routine flags, starter plans and the Coach all stick to it; a profile you never touch keeps working exactly as before (#923, thanks @hamidrezahanafi for the idea and the research).
+- Selected text and the typing cursor wear your accent colour now, also the little selection handles on Android (#980).
+- One weight step for everything: Settings → Units → Weight step sets it for every exercise at once (0.1 up to 5 kg or 10 lb), and Apply to all exercises tells you how many own steps it replaces before it does. Any exercise can still have its own, now down to 0.1, and fine steps stay clean numbers (52.3, never 52.300000001).
+- Log a set from the Home Screen widget, on Android and iPhone: during a workout it shows the set you're on with − and + for the weight and reps (or seconds), stepping the way that exercise does (its own step, your dumbbells, twos per side), and a Log set button. The app picks the set up the next time it runs, or right away when it's open, never twice, and the Lock Screen's Live Activity moves on with it (idea also by @parthpatyl in #299).
+- Our own icons instead of the phone's emoji, wherever the app still had some: the warm-up flame in Focus view, the trophy on share cards and in Wrapped, the advent calendar's doors and medals, the heart rate. They take your accent and look the same on every phone. Prefer the emoji? Settings → Look & Home → Icons → Emoji brings them back, also for the streak flame, the freezes and the medals.
+- Form and exercise videos can be bigger: a clip over 12 MB is shrunk on your phone first (to 1280 px, the button counts up while it works), and the server takes up to 100 MB instead of 40. Self-hosting? MEDIA_VIDEO_MAX_MB and MEDIA_UPLOAD_MAX (now 112m) set it, see docs/SELF_HOSTING.md.
+- Your own sounds: Settings → Sound → Add a sound takes an MP3, M4A, WAV or OGG, trims the silence, keeps up to 30 seconds and plays it at the end of a rest, or of a hold (each can have its own). It rings in the app, on the locked phone and in the iPhone notification, and comes along to your other devices.
+- A profile picture: Settings → Account → Profile picture takes a photo from the camera or your library (drag and zoom to frame it) or one of a dozen icons. It is shrunk to a small square on your phone with the location and camera details stripped, follows your account to your other devices, and nobody else sees it, admins included. No picture, no problem: your initial stays (thanks dreeper999 for the idea).
+- Finished early? The next Start asks once whether to begin with the exercises you didn't get to, then today's plan as usual. The start picker offers it on top too, and "Just today's plan" lets them go for good (#985, thanks @xwr3 for the idea).
+- New exercises start with your numbers: Settings → Workout → New exercises start with sets the sets, reps and hold seconds an exercise gets when you add it (2 × 8 if that is your thing, instead of 3 × 10). Thanks thedyude for asking.
+- The "rest's over" notification names the set waiting: "Rest's over: Bench press, 80 kg × 8" (or "Plank, 45 s", "Treadmill, 20 min"), on Android, iPhone and in the browser's push, so you can load the bar before you even look (thanks ayeeebroham and mattiaoinzz for the idea).
+- Check-in: when a scan or a photo can't read your gym card, you can now type the number instead. EAN and UPC numbers have to pass their check digit, the others you type twice, and the code is drawn big so you can hold it next to the card. A typed card reminds you once to give it a test run at the turnstile (#550).
+- Cardio: how hard it felt is now a little chip right under the row (and on the Focus card): "Rate it", then "RPE 7" in its effort colour. It used to hide in the set menu where nobody found it (thanks thehypetrainhobo for saying so). Switch Effort off in Modules and the chip goes too.
+
+**One green, the real logo, routine links**
+- New installs start in openGym green, the same green as the logo, and "openGym green" leads the colour picker. Already picked a colour, or kept the old default? Nothing changes for you, on the watches, widgets and the Live Activity either. The old one is still there as Classic green.
+- The openGym logo is the real one everywhere: the web app, iPhone, Apple Watch, Android, Wear OS, Garmin, Zepp and the share cards.
+- Routine links like on Spotify: a routine page from opengym.ch/routines (tapped, or its QR scanned with the camera) opens openGym, ready to import with the author's name on it. Plan → Scan a QR code reads routine and sticker codes right in the app.
+
+**Share your workout, your way**
+- The share card is new: Classic now fills the whole picture instead of sitting in a rounded box on black, Photo puts the numbers on a photo of yours, Lifts lists your best set of each exercise, and Sticker is a see-through PNG to lay over a picture you already have in Instagram (thanks Sharan for the idea, and w3ndo, ayeeebroham and seals187 for asking).
+- Your photo: pick one from the workout, the gallery or the camera, drag and pinch it into place. It stays on your device, and the picture that leaves carries no location or camera data.
+- Switch each part on or off: title, date, duration, volume, sets, PRs, exercises, muscle map, streak, heart rate and the logo. Stories keep clear of Instagram's own buttons, and there is a 4:5 size for the feed next to the 9:16 story and the square.
+
+**Small things you asked for**
+- Bikes, rowers, cross trainers and steppers get a resistance level (1 to 30) where a treadmill has its incline: in the set row, the focus view, the routine as a starting point, and in the history as "Level 8" (thanks mimesis_98178 and shadowzgz on Discord).
+- The resistance level travels in the CSV export too (a resistance_level column), and the import reads it back, from our file or any other that has a "Resistance level" column.
+- The compact workout layout shows a small still of each exercise beside its name, so you can tell the machines apart at a glance; a tap opens How to do it (thanks imacrackers on Discord).
+- Rest before the next exercise: give the walk to the next machine its own break, for every exercise in Settings → Workout → Rest, or per exercise in its settings. Untouched, it rests like the work sets, as before (D#487, thanks @YannLoreth).
+- Folders for routines: give a routine a folder in its settings (a block, a goal, or Archive) and Plan lists it under a header that folds away. Archive starts folded, and each folder stays open or shut the way you left it (thanks adam934912, zkssyth, krakenkitty88 and @spantelis03).
+- Google Play: the app offers the sharper exercise animations once, at the first start on Wi-Fi with room to spare, in the quality that fits your screen and with its size. Later means later, nothing downloads unasked, and Settings has it any time.
+- Stats: under Lifted in total you now get your all-time workouts, sets and hours, plus a sense of scale ("About 8× a blue whale", thanks seconds21ive on Discord).
+- Stats: Cardio this week adds up your cardio, with the seven weeks before it. Sport you log or bring in from Apple Health, Health Connect or an import counts too. Set your own weekly goals, as many as you like: any cardio or one activity (running, cycling, swimming, walking, the rower, the stairs and more), in minutes, distance or sessions. 150 minutes is still the suggestion, and a goal you already set stays (D#84, thanks @turdutra).
+- Searching "plank" opens on the front plank instead of jack plank and five cousins, and "crunch" and "row" open on the everyday one too (thanks ad08008 on Discord).
+- Notes come over whole when you import from Hevy, Strong, FitNotes and friends: no more cut at 280 characters, and any note in the app can now run to 2,000 (D#876, thanks @MiquelAlvarez).
+
+**Advent calendar, reworked**
+- The advent calendar is now a gym thing: every door is something to do (or a number from your own year), each open door hangs a bauble on a little tree, and training that day lights it up. Swipe the doors open. What is behind them stays a surprise until 1 December.
+- Christmas shows up only in December now, every year, and it brought friends: a lot more to spot around the app, and someone with a shiny nose who likes hide and seek.
+
+**The streak, explained (and yours to style)**
+- The calendar now shows how your streak counted, week by week: a flame for a week that counts, a freeze for a missed week a freeze covered (that week gets a frosty wash too), a ring for a missed one and a dashed ring for this week, still open. Tap a mark and it tells you why.
+- A planned day that went by without a workout gets a hollow dot (Missed plan) instead of looking like a day still to come. Tap it and it says what that meant for the week, which still counts if you trained another day. A trained day that was moved keeps a little orange ring.
+- Pick how forgiving your streak is: No freezes (miss a week, start over), Gentle (one freeze, so two missed weeks in a row end it) or Generous (up to two, the rule so far). New profiles choose on Home, with Gentle ready; everyone else keeps Generous until they change it in Settings → Look & Home → Streak freezes. A new rule counts from the week you save it, the weeks already counted stay as they were, and the calendar says from when. The watches, widgets and recaps show the same number.
+- On top of the calendar: what the number counts (weeks in a row with at least one workout), your freezes and how the next one is earned, and the first time, four short lines on how it all works. Stats → Week streak says it too, with How streaks work one tap away.
+- Settings → Look & Home → Icons: pick your own streak flame and freeze, from openGym's icons or any emoji. The colors around it (the flame's glow and bar, the frozen week, the freeze chips) follow its color in light and dark mode, and Reset to default is right there. Syncs like the rest of your settings; the watches and widgets keep their own flame.
+
+**Android and Health**
+- Android: the workout you are doing lives in one notification now. It shows the exercise, the set and its target, the time since you started and how far along you are, with Log set and Next exercise right there. Log set works with the app closed and starts the rest, the rest counts down in that same notification with the next set on top, and finishing or discarding the workout takes it away. On Android 16 it is a Live Update, the little chip by the clock (#760, idea and first version by @Andrew-A-A (#874)).
+- Health Connect gets your sets, not just the session: each set is its own segment with the move (bench press, squat, lat pulldown and a few dozen more, the rest as weightlifting) and its reps, so other apps can show what you actually did. Workouts already written are rewritten once with them (#654, idea and first version by @finngrr in #816).
+- Body composition from your scale: switch on Settings → Health → "Body composition from your scale" and Body measurements shows the latest body fat, lean mass, bone mass and BMR your scale saved to Health Connect, with the change over the last month. On the iPhone it reads body fat and lean mass from Apple Health. Read-only and on this phone only, so it never fights with what you log yourself (idea by @baron-de-ropp (#197) and @TheBlackSide243 (#589)).
+
+**The last round of polish**
+- Settings opens on headed groups (Training, Set once, Connections, then data and About), the watches share one Watches row, the Apple Health links land where the switches are, and search finds every row, the WebDAV backup and six more included (#1109, #1120, #1122, thanks @cubetes).
+- Your own exercise names show exactly as you typed them, in every language and on a friend's routine link ("am Turm" stays "am Turm"), and Home shows today's routine name as typed too.
+- Number fields use your language's decimal separator, comma or point, like the text next to them.
+- New cardio starts at a pace that fits: a walk at 5 km/h (3 mph), a bike at 20. Running stays at 8.
+- The finish summary lists timed holds under "Last time and next time" ("0:45, 0:45, 0:45"), and names band colours ("12 × Red") the way History does. A carry's plan line shows its own distance instead of 20 m.
+- The workout's chips fill as you tick sets, with room under the chip row, and the steppers, ticks, Finish and Add set got 44 px tap targets (thanks @cubetes in #1075).
+- A paused workout lets the screen sleep.
+- Exercise settings stop Sets at 50 and Reps at 1000, so a typo can no longer build a 999-row workout.
+- Plan with no routines offers New routine next to the starter plan, and Explore muscles opens without a freeze.
+- "How much app do you want?" waits until you are not in the middle of something, so it never lands on top of a sheet you just opened.
+- Screen readers: sheets are real dialogs (named, focus inside, back where you were after), set fields, settings switches and the rest's 15 s buttons say what they are, buttons that repeat down a list say what they act on, and the body map has one button per muscle.
+- Light theme: the heatmap's months, the done green and the orange status words are readable.
+- Arabic and Persian: sets, weights and volumes keep their order ("25 kg × 10"), and line charts keep their labels beside the plot.
+- Run/walk moves up a level when the workout is saved, so a run you discard no longer counts, and the tempo guide counts one side's reps on a per-side set.
+- Fixed: routines asked for in the Coach chat wiped the weekly schedule.
+- Fixed: a backup file with a broken row imported fine and then took Home, History and Stats down.
+- Fixed: on Android, starting a workout or ticking a set could throw you into "Alarms & reminders", Scan a QR code did nothing without Google's scanner module, and Log set from the notification on a per-side exercise left the other side open. Danish says "Forrige" for Prev.
+- Fixed at the largest text size: a per-side weight clipped on narrow phones, the cardio speed did not fit at 360 px, and the Tools steppers lost their numbers.
+- iPhone: Animation quality names the iOS switch that pauses every animated image (Auto-Play Animated Images).
+- Exercise history counts Best and PR the right way round on assisted machines, and self-hosters get a Coach that survives a failed disk write and an MCP server that answers a too-big request properly (thanks @cubetes in #1073).
+- Catalogue: the leg press and hack squat no longer count the calves (#1034, thanks @cubetes in #1063), and the ab tuck's steps describe the captain's chair its picture shows (#958, thanks @cubetes in #1064).
+- Brazilian Portuguese reads Brazilian now: no more Portugal's words and forms, and real Brazilian gym words (thanks @lukol01 in #1067).
+- The APK's updater falls back to GitHub's API link when the download link on github.com fails, so an update no longer gets stuck there (thanks @lodepav in #1084).
+- The week and month recap picture keeps a long volume inside its tile (#1195), Your year pauses its glow while the Share sheet is open, so the phone has less to draw while it makes the picture (#1196, for #1103), and the tests pass in any timezone and in any order (#1197). Thanks @cubetes.
+- Rather not run a server? ElfHosted sponsors openGym and runs it for you, built from our tagged releases with no changes and a 7-day trial (README and docs/SELF_HOSTING.md). Your own server stays the first-class way.
+- opengym.ch/brand has the brand kit: the logo, icons, colours, banners and the brand guide to download.
+
+**Fixes from your reports**
+- Cardio on a 320 px phone: a row with the incline pushed its tick off the card. Below 360 px the incline now takes a typed number without the − and +, and the tick is back.
+- Your own sounds come back from a backup with photos and videos too. They went into the zip, but the import left them out.
+- A routine's backup exercise gets its own plan: tap it under Backups to set its sets, reps, weight, rest and progression, and a swap mid-workout opens it at that plan (#978).
+- Android widget: it loads at every size again instead of "Unable to load widget" when stretched, and its "What to show" screen is wide enough to read (#981).
+- Body measurements: lengths in cm or inches whatever your weight unit (#932), and a custom measurement can be deleted.
+- iPhone: no more surprise "Undo" alert after carrying the phone around (shake to undo is off, #921).
+- Workout: Set current keeps the List view you picked instead of flipping back to Cards (#641).
+- Sheets close on a real pull down from the very top, not while you scroll a how-to back up (#897, thanks @ilirhushi in #1002).
+- Starter plans can have timed exercises: `[id, sets, seconds, 'time']` (#964, thanks @navid24601 and @mvanhorn in #996).
+- iPhone release: the build check now counts the animations themselves, so an App Store build can no longer ship with stills only (#962).
+- iPhone and Android release: the build now checks every animation and picture by name against what the app will ask for, both figures, right size, so a package missing even one refuses to be built instead of reaching your phone frozen (#962).
+- Android: a self-hosted server the app's web view cannot reach (home network, private certificate) is paired and synced through the app's own connection (#870).
+- The APK's Animation quality says sharper animations come through the stores, instead of "not on this device yet" (#863, thanks @TheBlackSide243 in #878).
+- Apple Health and Health Connect: workouts imported from Hevy, Strong and friends are no longer written a second time, and the copies written before are taken out (#881).
+- Sync: saving a workout without changing anything no longer brings back one deleted on another device (thanks @cubetes in #925).
+- Admin: the back arrow steps back the way you came instead of looping (thanks @cubetes in #924).
+- Italian: Pause fits next to Skip again (thanks @DomHeadroom in #969).
+- Warm-ups on an assistance machine explain themselves the right way round (thanks @radu781 in #864).
+- Workout: swapping an exercise while you rest keeps the countdown and its Skip on screen, instead of making them vanish until the next set.
+- Workout: a drop set ticked done greys out its drops (and a rest-pause set its bursts) along with it.
+- Week streak: when a freeze covers a missed week, the streak card on Stats now says which week it was, so a streak running across a gap you can see no longer looks like a counting error.
+- Zepp OS watch: the page is there on a phone without a server too, says why the watch needs one and connects you, the pairing code and the server address each get a copy button, and the page says plainly that openGym is not in the Zepp App Store yet, with the install guide.
+- AI Coach: a question in the chat sees your weigh-ins of the last four weeks, the ones from Apple Health or Health Connect included, instead of answering that it does not know your weight.
+- Apple Health and Health Connect: workouts logged on the phone now come with their active calories, an estimate from what you did, how long and your body weight (a sane 75 kg until you weigh in). If a watch measured the workout on the iPhone (any watch that saves to Apple Health), its calories go on instead. If you turned Health on before, openGym asks once for the calories permission (#724, D#917, thanks @justteshi and @mips6904; measured energy idea and first version by @davoloko in #434).
+- "Your last session" keeps the warm-ups you marked, also with progression off (#993, #1001, thanks @ilirhushi).
+- Windows: the bundle size script and the coach tests find their files again (#999, #998, #1000, thanks @lintuo and @fromcodetogold).
+- Android: the tab bar no longer slides under the navigation bar after a page load (#997, thanks @FrancescoDeSimone).
+- Android: "Rest's over" no longer rings a minute early with the phone locked, and the countdown card stays until the real end. Some phones hand the alarm over early; openGym now books it again for the right time (#995, thanks @ukizet).
+- Android: Create PDF no longer closes the app on phones without a print service. It says what is missing instead (#991, thanks @dagov42 for tracking it down).
+- Plates: the first plate line of a lift names the bar it counts with ("5 per side on a 20 kg bar"), and a weight under the bar says so instead of "Bar only". Logging without the bar? Set your bar under Equipment (thanks vitoralves9629 on Discord).
+- Home: the recovery card put away with its × comes back when you switch Recovery tips on again, and the × now says it is only for today, with Undo (thanks dnys8445 on Discord).
+- AI Coach: a self-hosted endpoint without /v1 that is briefly busy is tried again instead of failing as "not found" (#520, thanks @Bortlesboat).
+- AI Coach: a slow reasoning model behind a CDN (DeepSeek and friends) no longer fails at the 60 second mark. When an answer is cut off mid-wait, openGym asks again as a stream and keeps doing so for that endpoint (#546, idea and first version by @jijichen).
+- AI Coach: the time of a chat message follows the app's language, not the browser's (#515, thanks @casungo).
+- Stats: an exercise kept out of progression is kept out of the statistics too, while a deload's workouts still count (#813, thanks @lodepav).
+- iPhone and Android: the tab bar names are 11 px, the smallest size Apple's guidelines allow (#710, thanks @olestrr).
+- Rotation and day reminders: a routine named "Push + Pull" counts as done by its whole name, a workout dated in the future has not happened yet, a week without a date is not read as finished, and an old state file with an empty workout no longer stops the day reminder (#567, thanks @kurktchiev).
+- Import from Hevy: 429 of Hevy's templates now land on the exercise their own artwork shows, up from 297, so far fewer come in as custom exercises (#807, thanks @lodepav).
+- AI Coach: a scheduled review that fails for a reason trying again will not fix (a refused key, a missing runtime) no longer gets queued every minute until the day's limit is gone. A passing hiccup waits a quarter of an hour, so the real slot still finds room (thanks adam934912 on Discord, idea and first version by @radu781 in #983).
+- Calendar: on the 1st of a month west of UTC it opens on that month, not the one before (thanks @TheViniAlmeida in #497).
+- AI Coach: a running programme's week follows the job's clock, not the machine's (thanks @TheBlackSide243 and @kurktchiev in #975).
+
+**Shared devices and small fixes**
+- WebDAV backup belongs to the account that set it up: when someone else signs in on the same phone or browser (or uses it as a guest), nothing goes to the first person's folder and nothing of theirs can be restored. The sheet says "This backup belongs to another account" and offers Disconnect.
+- Signing out on a phone drops the Coach's waiting proposal, a plan made from the signed-out account's log. The Coach's setup and key stay.
+- Delete workouts only says that activities (runs, rides, matches) stay, like recovery sessions. They always did.
+- Indonesian and Vietnamese: equipment, badges, "Per gym", Mini-set, Pace and friends are translated instead of left in English.
+- Home no longer says "All done this week" while today's planned routine is still waiting, even when extra workouts earlier in the week reached the count.
+- Settings: a worded value next to a long title and subtitle ("Wie die Arbeitssätze") sits under the text on a phone, instead of squeezing the title into a narrow column.
+
+**Thanks we owed**
+- Timed holds that run themselves (1.4.4): idea and first version by @kurktchiev (#490).
+- Ask the Coach mid-workout (1.4.4): idea and first version by @bbolinger (#852).
+
+**Community: share with your server, if you like (self-hosted, `LIBRARY=on`, off by default)**
+- Exercises, plans and routines, sounds, gym equipment profiles, tips, looks and measurement fields you made can be shared with everyone on your server. Nothing is shared unless you pick it and say yes, one item at a time, after a short consent: it is public to everyone on this server, and it is yours to share.
+- Exercises → Community (or Settings → Account → Community): a tab per kind, search, New and Popular, a preview (play a sound, see the picture, the routines of a plan) and Get, which copies it into your profile. Every card says who shared it and when, always. Your copy is yours: it stays when the original stops being shared, and a new version shows up next to it instead of over it.
+- Tips from your gym: the exercise sheet shows what others on your server wrote about it, one tap from your own note. Your profile picture can sit next to your name on what you share, if you switch it on.
+- Report anything that does not belong there. Three reports, or one about licensed material, take it out of sight until an admin looks. Admins get a Community card to approve, hide, restore or remove (which takes the copies' files too) and to pause sharing for a person, every step with a reason in the activity log. `SHARE_REVIEW=on` makes every new item wait for an admin first.
+- The exercise pictures and animations of the built-in library are licensed and can never be shared: the server knows every one of them by its checksum. Shared photos lose their location and camera details, videos go up to 25 MB, sounds up to 30 seconds. Workout and progress photos have a switch of their own (`SHARE_PERSONAL_MEDIA=on`, off by default) and always wait for an admin.
+- Idea and first version by @davoloko (#441, sharing custom exercises with everyone on a server), rebuilt here into the wider library.
+
+**Admins see counts, not your training**
+- Behaviour change: the admin dashboard no longer opens anyone's workouts and weigh-ins. A person's detail shows counts, storage and last sync, and the list no longer says when someone last trained or what they are training right now. The data is still readable on disk by whoever runs the server, just not in the app.
+- `ADMIN_DATA_VIEW=on` brings the old view back for small instances that want it, and then every look is written to the activity log and to that person's own sharing log.
+
+**Security**
+- Sync: an answer from the server for the account you just left (another sign-in, a sign-out, a new server) can no longer land in the account you switched to, or be sent on in its name (GHSA-656w-p99j-x8hf, thanks Tiestow for the report).
+- Media sync: a photo or video still uploading from the account you just left can no longer land in the one you switched to (GHSA-699c-6p5r-q574, thanks @natgreenwood for the report).
+- Deleting your account takes everything with it now: the Coach's own notes on you (plans waiting for a yes, its history) stayed on the server before, and what you shared with the community library lingered for two weeks. Copies other people took stay theirs.
+- The connector sign-in for Claude and ChatGPT counts how often one address registers or starts a sign-in, so nobody can flood the server with them.
+
+**Community: new languages, a sharper catalogue and a calmer Coach**
+- Four new languages: Bahasa Indonesia (thanks @m-ridha in #965), Vietnamese (thanks @langpn in #606), Czech with exercise names and steps (thanks @LiberaFatum in #576) and Persian, right to left, with exercise names and steps (thanks @SeyedHashtag in #856, and @iarash84 for the first Persian draft in #399). What the app learnt since they were written is translated too.
+- Lithuanian: the whole app speaks Lietuvių now (thanks @evaldass in #535). Everything added since it was written is translated too.
+- Chinese: every exercise has its Chinese name, description and steps now (thanks @nine-orders in #959), and no two exercises share a name any more (thanks @daoshi818-crypto in #629).
+- French: descriptions and steps for 40 everyday gym exercises (thanks @Neoko-First in #935).
+- Exercise details show each muscle's share in percent, the rest folded into a tappable Other (thanks @sg41 in #954).
+- An exercise you pick starts the way you logged it last time: as a timed hold, per side, or both (thanks @lodepav in #902).
+- A search filtered by your gym says how many matches it hid, with one tap to show all equipment (thanks @lodepav in #905).
+- Catalogue: the dumbbell neutral grip bench press is the triceps press its drawing shows (#918), and half knee bends are the cardio knee lift their drawing shows, not a squat (#559).
+- Coach: MiniMax is one of the providers you can pick (thanks @octo-patch in #912).
+- Coach: a failed job says what actually failed: the key, the quota, the request format, an outage or the network, each with its own line (thanks @omeliorator in #971).
+- Coach: OpenRouter with Claude works again instead of "the answer had no choices": an error that arrives inside a 200 answer now gets the same fallbacks as any other (#973).
+- Coach: a plan's week is spelled out day by day, so strict JSON Schema endpoints (Codex OAuth gateways, #828) no longer hand back an empty week, and Gemini gets a schema it can read (thanks @omeliorator in #970, and @TheViniAlmeida, who had the idea first in #537).
+- Coach: an endpoint with a key is never pinged to keep warm, since that costs money and warms nothing (thanks @omeliorator in #968).
+- Coach: exercise ids sent as 24 or "24" are read as "0024" (thanks @dagov42 in #963), reasoning models' <think> blocks are skipped (thanks @polidisio in #929), and MiniMax's schema complaint falls back to plain JSON (thanks @polidisio in #928).
+- Coach: longer answers before a cut, and a cut lands on a sentence or a word (thanks @maliv2 in #937).
+- Coach: "swap it for what you suggested" finds what was suggested, and a clear request is acted on even without a stall (thanks @joshiparth1000 in #819).
+- Italian: every exercise has its steps in Italian now, a few app texts read more naturally, and the Android rest channels and the iPhone's camera and microphone prompts speak Italian too (#513, #517, thanks @casungo).
+
+## v1.4.4 (2026-11-03)
+
+**Modules: as much app as you want.** Settings → Modules switches whole parts of openGym on and
+off: Effort, Plates and warm-ups, Strength levels, Form videos, Watch, Gym check-in, Body, Health,
+Motivation, the AI Coach, Integrations and Seasonal themes. Pick Just training, Training and body or
+Everything, or flip them one by one. A module that's off is gone from Home, Stats, Settings and the
+search, and stops its notifications; health sync, the watch, webhooks and Coach reviews pause until
+it's back. Nothing is ever deleted, and everything stays on after the update. New profiles get the
+choice on their first screen. The idea came from seals187 and Shadowbyte on Discord.
+
+**Integrations, all in one place.** Settings → Integrations is a short list of what openGym can
+talk to, each with whether it's on and the one thing to do next: Apple Health or Health Connect
+(their switches moved here from Data & backup, which still has a way in), the Hevy and file imports,
+the CSV export, the Coach and the MCP server. Nothing new talks to anything until you switch it on,
+and a card only shows where it can do something. Garmin, COROS, Polar, Fitbit, Samsung Health, Oura,
+Withings and Renpho get an honest "works with": they reach openGym through Apple Health or Health
+Connect, no fake Connect button.
+
+**Webhooks** (self-hosted, `INTEGRATIONS=webhook`). Tell Home Assistant, n8n, ntfy or Node-RED when
+you finish a workout, set a record or weigh in, from whichever device you logged it on. Each message
+is signed, retried for about an hour if the other side is down, never sent twice, and a test event
+is one tap away. Home Assistant on your home network needs `INTEGRATIONS_ALLOW_LAN=1` from your
+admin. Payloads and a signature checker are in docs/INTEGRATIONS.md.
+
+**On its way to F-Droid.** A new Android build without anything from Google, made to be built by
+F-Droid from the source: the gym card scanner uses the camera in the app instead of Google's,
+updates come from F-Droid, and Wear OS watches (they need Google Play services) are left out,
+which the app says in Settings → About. Everything else is the same app.
+
+**openGym on Amazfit watches** (Zepp OS 3 and later: Balance, GTR 4, GTS 4, Active, T-Rex, Cheetah,
+Bip 5 and friends). Same deal as Wear OS: start a routine on the wrist, turn the crown (or tap + and
+-) for weight and reps, Done, a rest ring that buzzes, heart rate on every set, a summary, and a
+shortcut card with your streak. It talks to openGym through your own server, so pair it in
+Settings → Zepp OS watch and type the code into the Zepp app. Works with the web app too.
+
+**A fresh coat of paint.** The whole app got a proper look-and-feel pass, the kind where nobody
+can point at what changed but everything sits better. Home's cards all introduce themselves the
+same way now (a small line, a title, one button), so the screen stops sounding like five apps
+talking at once. Stats is in four parts, Overview, Body, Lifts and Effort, with an index that
+sticks to the top and jumps you there; `#/stats?section=lifts` links straight to one. The Library
+keeps its filters in one row: Filters opens a sheet with the type and the equipment, and tapping
+the chosen body part again shows them all. The end of a workout is one tidy list (Add exercise,
+the session note) with Finish under it, the routine editor's Copy, Share and Print sit together
+with Delete on its own and saying what it removes, and an exercise's Delete waits at the bottom
+of its sheet instead of shouting next to Edit. Empty screens put their first button right where
+your stuff will appear. Under the hood: one type scale in rem (your browser's text size and zoom
+now grow the layout too), pinch zoom in the browser and the installed web app (the phone apps
+stay as they were), lifted surfaces for things that float, a readable text shade for your own
+accent colour, and one press feel per kind of control. Same app, better posture.
+The new bits of this release got the same treatment: the set-vs-last arrows sit in a little
+raised chip and stay readable on ticked sets, green and orange have proper light-mode shades,
+the weekly sets and strength cards line up like every other Stats card, Merge into… lives at
+the end of an exercise's sheet (Delete still last), and narrow phones no longer squash the
+muscle names in the ranges sheet.
+
+**openGym on Garmin, almost.** A Connect IQ app for Garmin watches is built and waiting for its
+store listing: Forerunner, fēnix, epix, Venu, vívoactive, Instinct and friends, round or square,
+colour or the sunlight-proof black and white. The same deal as the other watches: today's routine
+with one press, big numbers you nudge with the buttons or a swipe, Done, a rest that buzzes, heart
+rate on every set and a summary at the end. It can also save the workout to Garmin Connect as
+strength training, so Garmin's own training load counts it too. It reaches the Connect IQ Store
+and talks to the phone app in a later update; docs/GARMIN.md has the plan.
+
+**Every set against last time** (#907, thanks @lodepav for the idea and the first version). A
+finished set now wears a small ↑, = or ↓ on its number: the same set last time, weight first and
+then reps, and when those pull apart (heavier but fewer) the estimated 1RM settles it. On an
+assisted machine less help counts as more, holds go by seconds and cardio by minutes. Saved
+workouts in History get the arrows too, held against the workout before them, never a later one.
+Screen readers hear it in words ("2.5 kg more than last time"). Settings → Workout → Compare sets
+with last time switches it off.
+
+**Workouts left this week** (#753, thanks @unabomberlive). Home now counts the week down under the
+week strip: "2 of 4 left this week", and "All done this week. Nice." once it is. A fixed week
+counts its planned days, the same numbers as the streak card. A rotation has no week of its own,
+so Settings → Plan & schedule → Workouts per week gives it a target to count against (off says
+nothing). The widget snapshot carries it too, for the widgets to pick up.
+
+**Spoken cues.** Settings → Timer alerts → Spoken cues (off until you want it) gives the timer a
+voice, so the phone can stay on the bench: it says your next set as the rest starts ("Set 3, 80
+kilos, 8 reps", with the exercise's name when it changes), "10 seconds" before a rest ends, "Rest
+is over", and counts holds down, 3, 2, 1, go, the ones that start by themselves included. In the
+app's language, slow, normal or fast, with a Try it button. The apps use the phone's own voice
+and your music only turns down for a moment, it never stops; a browser uses its built-in voice.
+Only while the app is on screen: a locked phone still gets the end tone and the notification.
+
+**Merge two exercises into one** (#656, thanks @dbanno). Imported "Bench Press (Barbell)" from
+FitNotes and now have two bench presses? An exercise's details have Merge into…: pick the one it
+should be, see what moves ("38 workouts, 3 routines move"), confirm. Every logged set, note, form
+video and record goes over, and so do routine slots (with their warm-ups and backups), programme
+targets, the kept working weight, the standing note, aliases, the favourite star and its bar and
+plate settings. Your own exercise is then deleted; a catalogue one is hidden from your lists, and
+searching for its name finds the one you merged it into. Undo on the toast puts everything back.
+Another device that still logged against the old one is brought in line when it syncs, and the
+MCP bridge reads it the same way.
+
+**A note on any set.** Tap a set's number and pick Note: "grip slipped", "a little twinge", "felt
+easy". It shows as a quiet line under the row (tap it to change it), sticks with the set when the
+workout is saved, and appears in History under that exercise's sets. It goes into the CSV export
+(a new set_note column) and the MCP bridge's get_workout, and it reaches the Coach the way your
+workout notes already do.
+
+**Weekly sets per muscle, against a target range.** A new Stats card lists this week's working
+sets for each main muscle next to the range it aims for, "Chest 14 / 10–20", with a bar that shows
+the range: room for more, in range or above range, never a telling-off. A set counts fully for the
+muscles it mainly trains and a bit under half for the ones that help (the same weights as the
+muscle map and the fatigue model), warm-ups don't count. The ranges start from hypertrophy
+research (roughly the minimum that grows a muscle to the most you can recover from) and each one
+is yours to change under Settings → Plan & schedule → Weekly sets per muscle. Settings → Look &
+Home → Weekly sets on Home adds one line under your streak: the muscle with the most room left.
+
+**Strength level per lift.** Bench, squat, deadlift, overhead press, rows, curls and a few more
+now say where you stand: Beginner, Novice, Intermediate, Advanced or Elite, from your best
+estimated 1RM against your latest weigh-in, graded on published strength standards (bodyweight
+ratios, dumbbells per bell). It sits in the exercise's details with what the next level takes,
+and a Stats card lists every lift you have one for. Add your sex and year of birth under Settings
+→ Units & language → About you for a fairer read (from 40 on, the masters age coefficients ease
+the lines). Worked out on your device, and hidden until you have weighed in.
+
+**Your week, your month.** When a new week starts (your first weekday) Home shows a small "Your
+week" card about the one that just ended, and on the 1st a "Your month": workouts, volume, new
+bests, the streak and the muscle that did the most work. Tap it for the numbers, share them as a
+picture (story or square, dark or light) or save that stretch as the performance report PDF. A week
+off gets no card, nobody needs a recap of the sofa. The × puts it away, and Settings → Look & Home →
+Week and month recap switches it off.
+
+**openGym on your Wear OS watch, as a beta** (thanks @vampireJSV for the idea and the first take in #673).
+Galaxy Watch, Pixel Watch, TicWatch, OnePlus and friends now get what the Apple Watch has: the
+workout follows you to the wrist, big numbers you turn with the crown, Done, a rest ring that buzzes
+you back to the bar, heart rate on every set, a summary at the end, and a Tile with your streak and
+today's plan. Start today's routine right from the watch. Your phone stays in charge, the watch just
+saves you the walk to the bench where you left it. It's a beta: it shows up as "openGym Beta" on
+the watch and hasn't met many real wrists yet, so tell us on Discord or GitHub what breaks.
+
+**Warm-ups that build themselves** (#156, thanks @giulioleuci). Settings → Workout → Automatic
+warm-ups: Off (the default, nothing changes), Compound lifts or Every loaded lift. The ramp comes
+from your work weight, the way a coach would scribble it: a heavy squat gets the bar for ten and
+then 40, 60 and 80 percent, a medium press two sets, a light curl one, a 6 kg raise none, and a
+pull-up none until you hang weight on it. Every rung is rounded down to what this gym can load
+(its plates, its dumbbells, the machine's stack), never under the bar. Bump the first work set
+from 100 to 110 mid-workout and the warm-ups you have not done yet follow it. Rest between
+warm-ups and per-side sets work as before.
+
+**Your own warm-ups, kept** (#525, thanks @inchigor). Each exercise's settings have Warm-ups:
+Default, Auto, My own, A number of ramp sets (the old stepper) or None. My own is a few rows as a
+share of the work weight (or the bare bar), so 20 × 12, 30 × 8, 40 × 5 on a 60 kg bench stays
+yours and grows when the bench does. Did them your way today? The exercise's ⋯ menu has Keep these
+warm-ups, and Update routine offers it too. A routine's own warm-ups win over Your last session.
+
+**Ask the Coach mid-workout.** The exercise's ⋯ menu has Ask the Coach: say it hurts, the machine
+is taken, you are short on time, feeling great or running on empty, and the Coach suggests up to
+six changes to what is left of the workout (swap, fewer or more sets, reps, a lighter or slightly
+heavier weight, add, skip, do it next or last, rest), as cards you tick. Logged sets and your
+routine are never touched, and the suggestion only applies to the workout you asked in. Works with
+your server's Coach and with your own key on the phone.
+
+**The Coach does more.** A review can now set an exercise's warm-ups and write or revise a
+multi-week programme (saved under Plan → Programmes, it starts when you start it), and Undo takes
+both back. It reads more of you too: weekly sets and recovery per muscle, the plates and dumbbells
+of the gym you are at, this month's challenges and the weigh-in that stands for each day. Every
+change to how something progresses now says what you will notice at the gym, in plain words,
+next to the Coach's reason.
+
+**Film a set and check your form.** Tap a set's number and pick Film this set (or Film a set under
+More in the exercise's ⋯ menu) to record a short video with the phone's camera or pick one from
+your videos. It sticks to that set: a little camera badge under the row plays it right there, muted
+and looping, at 0.5x if you want to see the bottom of your squat, or full screen. Every exercise's
+history and details now have Your form videos, newest first, and Compare two dates puts two
+side by side (so, deeper than in August?). In local mode the videos stay on the phone. Signed in,
+they go to your server like your workout photos, inside the same size, length and space limits,
+unless you switch on Keep videos on this phone only. They are yours alone: never sent to the Coach
+or MCP (it only learns how many), never in share cards, Wrapped or PDFs. Remove the set or the
+workout and the video goes with it.
+
+**Each gym keeps its own equipment** (#808, thanks @hoechstleistungshaartrockner). Plates, dumbbells,
+your bars and machine weight stacks now belong to an equipment profile instead of being one list
+for everywhere, so the home setup with one pair of 20s and the big gym down the street each get the
+plate math, dumbbell steps, warm-ups and progression that fit. Settings → Equipment shows the active
+gym at the top with a switcher, the Plates, Dumbbells and Your bars pages say which gym they are
+for and can copy another gym's list. During a workout the gym sits small next to the clock: tap it
+to switch, and the sets you have not done yet move onto that gym's plates and dumbbells. Saved
+workouts remember where they were done. On the phone, a gym reminder place can say "Equipment
+here": arrive, tap a check-in sticker or start a workout there and openGym switches by itself, with
+a little "Using Home gym equipment" so you know (only with location already allowed, it never asks).
+Nothing changes when you update: every profile starts with the lists you have today.
+
+**Christmas, with an advent calendar.** From 1 December to the end of the year the app gets
+cosy: a little snow drifting behind the cards when you open it, fairy lights along the top of Home
+and Stats, a Santa hat on your streak flame, holly in a corner, a snowman and a gingerbread person
+peeking around Stats, and once a day a sleigh flying past. There is a present hiding on the streak
+card, tap it. On Home, from the 1st to the 24th, the advent calendar: 24 doors, today's one glows,
+a door you missed waits for you, and the ones still to come stay shut (no peeking). Behind them: fun
+facts, small challenges you tick off for a badge, training tips, a joke or two, a cosy stretch
+routine to add, a number from your own year, and something special on the 24th. Opened doors sync
+between your devices. It all works like Halloween: Settings → Look & Home → Seasonal themes has
+Auto, On and Off, optional berry red colors, a switch for the workout screen (never on your sets),
+and the calendar for all of December. Nothing moves with reduced motion, nothing shows during the
+app tour, and none of it is downloaded outside the season. On the phones there is a festive app
+icon too, the barbell in a Santa hat, and Home asks once whether you fancy it.
+
+**Weigh in as often as you like, with the time** (#859, thanks @Borgna02). A day can now hold several weigh-ins, each with
+its time: the weigh-in sheet has a time field (now for today, the day's first time or 08:00 for an
+earlier day), All weigh-ins lists every one of them under its day, and a tap on one changes its
+weight, time or day. Delete still has Undo. The chart, the trend, the goal, widgets, Your year and
+the Coach use one value per day, and Settings → Units & language → Daily weigh-in value says which:
+the morning one (the default, it is the one worth comparing), the day's average or the last.
+Apple Health and Health Connect bring in every reading with its time, an Apple Health export keeps
+all of its records instead of one a day, and the body CSV has a row per weigh-in. Your old weigh-ins
+stay exactly as they were, and an older app on another device keeps the extra ones when it syncs.
+
+**Monthly challenges.** Every month Home has three small goals for you, picked from how you have
+trained the last few months and set a little above your usual: 14 workouts this month, lift 50 t,
+train every week, hit 3 new PRs, 100 pull-ups (only if you do pull-ups), 60 minutes of cardio (only
+if you do cardio), log your weight on 10 days, try 3 exercises you have never done, or every muscle
+group at least once. The bars move as soon as you finish a workout, and each challenge you make
+earns a badge with a small party (it stays put with reduced motion). All three is a gold month.
+Stats → Challenges shows this month and a trophy shelf of every badge so far, and the widgets can
+show them too. A challenge you do not make simply ends with its month: new month, new challenges.
+The card folds away, its × hides it until next month, and Settings → Look & Home → Monthly
+challenges turns it off. It is all worked out on your device from your own workouts, phone-only or
+with a server, and nothing new is sent anywhere; the badges sync with your profile.
+
+**A kind word about recovery on Home.** Now and then a small card tells you what has rested and what
+has not, from the same recovery data as the muscle map: "Your legs are still recovering from
+yesterday. Upper body today?", or that your back has had a week off. If today's plan leans on
+something still recovering, it suggests going a bit lighter or swapping the session, never skipping
+it, and a rest day only ever hears that the timing is good. One hint at a time, × hides it for the
+day, and Settings → Look & Home → Recovery tips turns it off.
+
+**Your year in openGym.** From 1 December to the end of January, Home has a card: your year is ready.
+Tap it and your year plays as full-screen stories, tap or swipe through: how many workouts, the hours,
+the tonnes you moved (in blue whales, pianos or house cats, whatever fits), your longest streak, your
+signature move and the muscle it built, your records and the biggest one, your favourite day and time,
+your best month, your body weight if you logged it (one tap leaves it out for good, and it never
+judges), a training personality from your habits (Early bird, Leg-day loyalist, Night owl and friends)
+and a summary. Every card shares as a picture, 9:16 for Stories or 1:1, dark or light, with a small
+openGym logo. It is all worked out on your phone from your own data and nothing is sent anywhere.
+Stats → Your year plays it for any year with workouts, the current one too. On 1 December there is
+one notification at 18:00: the phone plans it for itself when you open the app in November (only if
+notifications are already allowed, it never asks), and your server sends a web push to the browsers
+that get notifications. Once per year, and Settings → Notifications has a switch for it.
+
+**Share a workout as a picture, right after it.** The "Workout complete!" summary has Share next to
+the way out: a card with the routine, date, duration, volume, sets, records, the muscle map and your
+week streak, as a Story (9:16) or a square, dark or light. History's Share as image makes the same card.
+
+**Widgets you set up yourself, and a streak with backup.** Long press the Home Screen, add the
+openGym widget and pick what it shows: your week streak, the weight goal (how many kg or lb to go,
+with a little curve of your last weigh-ins), this week, the next workout, records this month or this
+week's volume against last week. The wide one shows two side by side. On the iPhone it also comes for
+the Lock Screen, round, wide or as one line. A tap takes you where it makes sense: Stats, the weigh-in,
+or straight into the next workout. Android gets it too, small or wide, light or dark with the phone.
+The streak itself grew up: it remembers your best run, and every 4 weeks with a workout earn a
+freeze (two at most). Miss a week for a holiday or a cold and a freeze covers it by itself, shown as a
+snowflake, no switch to remember. Badges at 4, 12, 26, 52 and 104 weeks, a small party on Home when
+you finish a week or reach one, and Stats shows it all. Points to the next level come later.
+
+**Share a routine with a friend.** A routine's page and a past workout's options now have Share
+with a friend: one link through your phone's share sheet ("Here's my Push Day on openGym 💪"). Your
+friend taps it, sees the exercises and sets, and Add to my routines puts it next to theirs, never
+over one they already have. A workout goes as a routine, so "do what I just did" is one tap. Your
+weights and your name only go along if you switch them on. The routine rides inside the link
+itself (the part after the #), so no server, not even opengym.ch, ever sees it. No openGym yet? The
+link opens a page that shows the routine and where to get the app, or opens it in your own web app
+or the demo. A really long routine goes as a plan file instead.
+
+**Watch on YouTube, for every exercise.** An exercise's details (and the More group of its ⋯ in a
+workout) have a quiet Watch on YouTube button that searches for the exercise plus "form" in the
+YouTube app or your browser. Nothing goes to YouTube before you tap it, and a video link of your
+own still comes first.
+
+**Tidier menus** (thanks seals). An exercise's ⋯ now opens with the five things you reach for
+mid-workout: note, swap, warm-up set, rest and history. Settings, plate loading, the how-to, moving
+and supersets wait under one More row, Remove is still last. The set menu and the workout's ⋯ got
+the same trim. A past workout in History shows the workout, the note, Edit and Repeat today; date
+and time, duration, save as routine, sharing, export and Delete sit behind one Workout options row
+instead of a long column of buttons.
+
+**Timed holds that run themselves.** Planche, L-sit, front lever, plank: your hands are busy, so the
+app now keeps going without them. Switch on Settings → Workout → Timed holds start by themselves and
+the rest ends with a 3, 2, 1 (beeps and buzzes the way your timer alerts are set, also with the phone
+locked), the hold starts, at zero the set is logged with the planned time, the rest starts, and round
+again. Per-side holds still get their short switch pause, and supersets keep their order. Big buttons
+under the clock let you pause for a breather, restart a hold that went wobbly, or stop auto for the
+rest of the workout; +15 s and Skip still work on the rest. Tap Done early and it logs what you
+actually held. It never starts a hold while a sheet is open, and an exercise can opt in or out in its
+own settings. The Lock Screen counts the hold down with a Stop auto button, and the Apple Watch counts
+in by itself too. Thanks Mirco for the idea and the perfect description, and to our calisthenics friend
+on Discord who was tired of tapping play between every plank.
+
+**A 1-minute tour, and four tutorials.** Right after the first setup, openGym asks if you want a quick
+look around. Say yes and it points at the real thing, screen by screen: today's session, week or
+rotation, the Library, a practice workout (tick a set, meet the rest timer, swipe, the ⋯ menu, Finish),
+Stats and Settings. It never just teleports you: to get to the next screen it points at the real tab,
+the gear or the back button and waits for your tap (or taps it for you with Show me), so you learn the
+way. Scroll, turn the phone or open the keyboard and the spotlight sticks to what it's pointing at. The
+practice session is pretend: never saved, never synced, gone when the tour moves on. At the end it
+offers four short tutorials, each its own little guided run: **Build your first plan** (a real routine:
+name it, add exercises, set sets, reps and weight, give it a day; quit before Save and nothing is left
+behind), **Create your own exercise** (the real form, nothing made until you tap Create), **Edit your
+data** (fixing workouts, weigh-ins and the rest, on a pretend copy so your own data stays untouched)
+and **Export & import** (backups, spreadsheets, imports from other apps and syncing, pointed at, never
+run for you). Back, Next and Skip whenever you like; close the app halfway through the tour and it
+offers to pick up once. It works with a screen reader and reduced motion, and the Halloween guests
+take a break while it runs. Settings → About & updates → Tutorials runs any of them again.
+
+**Pictures on the printed plan** (#817, thanks @Teo230). Print / Save as PDF asks one thing first:
+With pictures. On, every exercise gets a small picture next to its sets, rest and note, two to a
+row, like the paper plan your gym hands out. It's on by default and this device remembers your
+choice; off gives you the plain list. Your own exercises print their own photo, and one without a
+picture simply prints as text.
+
+**Programmes** (#159, thanks Giulio Leuci; #679, thanks @peteh and @Gthbacc). Plan → Programmes runs
+your routines as a block of 1 to 16 weeks, and each week can say how hard: a %1RM per lift, an RPE for
+the week, or a deload. Start one and its schedule takes over your plan (Home says "Week 2 of 6"), end it
+and your old plan comes back as it was. A %1RM opens the session at that share of your best estimated
+1RM, rounded to plates, dumbbells or a machine's stack you own, and beats your progression while it
+runs. Pause it for a holiday, run it again a bit heavier when it's done, share it as a plan file. Three
+starters to try: a 4-week strength block, 6 weeks of upper/lower by effort, and 12 weeks of 5×5-style
+linear with a deload every fourth week. The MCP server can read it too (`get_programme`).
+
+**kg and lb in the same gym** (#657, thanks @ifrankerem, and @connor-johnstone, @XinwangTao and
+@youssmohmail-create for the use cases). Any exercise can have its own weight unit: lb dumbbells and
+kg plates, or kg free weights next to the lb machines. Pick it under the exercise's settings, in a
+workout or in the routine editor. That exercise is then shown and typed in its unit everywhere: the
+rows, + and −, plates and bar, your dumbbell and stack lists, steps, warm-ups, last time, records,
+history and its chart. Type 45 lb and you'll see 45 lb again, no 44.9 creeping in. Totals like
+volume and Lifted in total stay in your profile's unit, and so do backups, the CSV, the Coach and
+the MCP server. The Apple Watch shows and edits it in its unit too, and shared plans carry it.
+
+**Your own app icon on Android too.** The picker from 1.4.3 leaves the iPhone: Settings → Look &
+Home → App icon has all nine on Android, Halloween included. It's per phone, so your iPhone and
+your Android can disagree. On Android the new icon moves in once you leave the app, and some
+launchers need a second to notice. The Halloween one pulled its cobweb in from the corner, so round
+launchers no longer snip the spider's home in half.
+
+**Back to the top, fast.** Deep in Exercises and want the search again? Tap the tab you're on and
+the page glides back up, and tap Exercises once more at the top to land in the search field. Every
+tab does it, like on the iPhone. Long pages (Exercises, History and friends) also grow a small
+arrow button once you're a few screens down: one tap and you're back at the top. It stays out of
+your workout, and with Reduce Motion on it jumps instead of gliding.
+
+**Adding your gym works like a maps app now** (#614). Tap Add a gym and you get a search, the
+same field as everywhere else in openGym: start typing and gyms show up as you go, with their
+address (and how far away they are, when the phone knows), or tap Current location if you're
+standing in it. Pick one and a small map opens with the pin in the middle: drag the map, not the
+pin, to nudge it onto the door, and pick Small, Medium or Large for the circle around it. Name,
+notification text and an on/off switch are plain rows like the rest of Settings, with Remove at the
+bottom. Your gyms are a simple list again. On the iPhone the search is Apple Maps, the one you
+already know; on Android it's OpenStreetMap, dark in dark mode, with "Open in Google Maps" for a
+second opinion. Your gyms still never leave the phone; only what you type goes to Apple or
+OpenStreetMap, and the app says so right under the search field.
+
+**AI Coach works with picky OpenAI-compatible gateways** (#804). Some endpoints answer the Coach
+with a plain 400 "please check the request parameters" and no hint why. The Coach now tries a
+simpler request on its own (a looser JSON mode, the other token-limit field, no temperature, and
+as a last resort JSON asked for in the prompt only), remembers what that endpoint and model
+accepted so the next run asks right away, and if nothing works shows you the endpoint's own words.
+
+**"Is that right?" before a likely typo** (#811, thanks @lodepav). Tick a set at 300 kg when your
+best is 30 and openGym asks first, because whatever you tick becomes last time, the next target and
+maybe a shiny fake PR. Fix it leaves the set open, Log as typed means you really did. Only on a tick
+by hand: never an untick, a hold's timer, the watch, a first time or an assisted lift's weight.
+
+**Dates pick like the rest of openGym** (#809, thanks @lajawi). On iOS 27 the date in Log body weight
+stuck out past the edge and the whole sheet scrolled sideways. Every date field (body weight,
+measurements, progress photos, a workout's date, a past workout, the PDF report and CSV export) is
+now openGym's own: it shows the date the way the app writes it and opens a month grid like the
+calendar's, with Today one tap away, days after today greyed out, and a tap on the month to jump
+years. Same look on every phone, light or dark, in your accent colour. And no sheet scrolls sideways
+any more, whatever ends up in it.
+
+**The installed iPhone web app fills the screen** (#810, thanks @kurktchiev). On iOS 26 a Home
+Screen app could leave the tab bar floating a status bar's height above the bottom edge until you
+dragged the page. WebKit's bug, our workaround. The App Store app and Safari tabs were never affected.
+
+**Tap the picture in a past workout for the how-to** (#805, thanks @sg41). The thumbnail opens the
+exercise's description, the rest of the row still opens its history.
+
+**Discarded means discarded, also in Apple Health** (#776). A workout you discard on the iPhone or
+the Apple Watch no longer shows up in Apple Health anyway. A watch that was away when you discarded
+it drops it as soon as it hears, and takes out any copy it saved in the meantime.
+
+**Server dependencies patched** (#806, thanks @lodepav). body-parser, fast-uri, qs and zod move to
+their fixed versions in the API and the MCP server, nothing you'll notice except fewer CVEs.
+
+**How long each exercise takes** (#812, thanks @lodepav). A past workout shows a little timer under
+every exercise, and Stats has a Time per exercise card (1M, 3M, 1Y, All), longest first. It's read from
+when you ticked the sets, rest and setup included, so it's what an exercise really costs you.
+Imported history has no tick times, so it stays quiet there.
+
+**Pull-ups count your body weight, if you want** (#794, thanks @theatosam). A session of pull-ups
+read 0 kg of volume, however many you did. Settings → Units & language → "Count body weight in
+bodyweight lifts" adds your nearest weigh-in to every rep: all of it for pull-ups, chin-ups and dips
+(a belt goes on top), about two thirds for a push-up (less on your knees or hands raised, more with
+feet up), and your weight minus the help on an assisted machine. It's off by default and only moves
+volume and Lifted in total. Records, e1RM and progression stay as you logged them, so a weigh-in never
+hands you a PR.
+
+**Every exercise under the muscle it's known for** (#788, thanks @lodepav). The catalogue filed
+every squat and leg press under glutes, a Romanian deadlift under glutes, a Russian twist under abs
+and a tibialis raise under calves. 668 exercises now have the main muscle you'd expect: squats,
+leg presses and hack squats → quads, lunges, step-ups and hip thrusts → glutes, Romanian and
+stiff-leg deadlifts and leg curls → hamstrings, most rows → upper back, pulldowns and high rows →
+lats, twists and side bends → obliques, knee raises → hip flexors, tibialis work → shins. No muscle
+falls off an exercise's map (the old one stays as a secondary), but the full weight moves, so
+**your recovery, fatigue and muscle balance numbers will shift** after the update, with your history
+recounted the new way. Your quads will suddenly look a lot busier on squat day. That's the fix.
+
+**"Your last session" brings your warm-ups too** (#525, #658, thanks @ifrankerem). With Settings →
+During a workout → Planned sessions start from → Your last session, the warm-ups you set up yourself
+(typed, stepped, added by hand, from the phone or the watch) come back next time just as you left
+them. The ramp the routine builds for you stays automatic and follows today's work weight, so a
+50 % rung from your 60 kg days doesn't stay stuck at 30 kg once you bench 100.
+
+**YouTube demos play right in the app** (#613, thanks @Space-Hermes). A YouTube link on an exercise
+you added, or in a routine's notes, becomes a "Watch video" card. Nothing talks to YouTube until you
+tap it; then it plays in place from youtube-nocookie.com, YouTube's privacy-enhanced player, with
+Close and Open link underneath. On the iPhone the tap opens YouTube instead, because Apple's web view
+and YouTube's player don't get along there yet. Self-hosting with your own `CONTENT_SECURITY_POLICY`?
+Add `frame-src https://www.youtube-nocookie.com` to it, or the card can only open the link.
+
+**Swap suggestions** (#674, thanks @Space-Hermes). Swapping an exercise now leads with up to three
+suggested substitutes that fit your equipment, right under your planned backups: the same movement
+when there's a close match, else the same muscle and type, and it tells you when a pick is a
+different kind of exercise. The list still opens on the same muscle. Got more than one gym set up?
+A Gym row at the top filters the list for another one, just for this swap: your gym in Settings
+stays put. A dead hang now needs a pull-up bar, as it always did in real life.
+
+**AirPods Pro 3 count your heart rate, no Apple Watch needed** (#818, iPhone on iOS 26). With Apple
+Health on and no Apple Watch taking the workout, the iPhone now runs the workout session itself, so
+AirPods Pro 3 and Powerbeats Pro 2 measure along. Every set and rest gets its heart rate just like
+with the watch, a little ♥ in the workout header shows the latest beat, and the workout lands in
+Apple Health once, with its heart rate. Take the buds out and the readings simply pause; pop them
+back in and they carry on. Wearing the watch? It keeps the job, so there's never a second workout.
+No new switch: the Apple Health one covers it.
+- **Self-hosting: containers report healthy in half a minute**, not after five. TrueNAS and friends
+  wait for that before they call openGym running (#844, thanks @andi242 for spotting it).
+
+**Tap your phone on a sticker** (NFC, phone app and Chrome on Android). Settings → Look & Home → Set
+up an NFC sticker writes a cheap blank NTAG sticker for your locker, bag or the gym door: tap it and
+today's workout starts (or the one already running opens), or have it just show your membership code
+at the turnstile. Stick one on a machine too (an exercise's details → Write NFC sticker): tapped during
+a workout it jumps to that exercise, or offers to add it; outside a workout it opens the exercise. On
+iPhone (XS and newer) a tap shows a banner that leads into the app. openGym only writes and reads its
+own stickers: it never reads, copies or imitates your gym's access card.
+
+**Hey Siri, log my weight.** On the iPhone (iOS 16 and up) say "Start my workout in openGym" and
+today's plan starts (or the workout already running opens, never a second one), or "Log my weight
+in openGym": Siri asks for the number, in your kg or lb, and logs it without opening the app. It
+lands in openGym the next time you open it, with a small "logged by Siri" note, and syncs like any
+weigh-in. "What's my workout today in openGym" and "How's my streak in openGym" get an answer
+right there. All four are in the Shortcuts app and Spotlight too, ready for an automation or the
+Action button, and Siri understands them in the app's languages. On Android, touch and hold the
+openGym icon for Start workout, Log weight and Stats, and Google Assistant can open them by voice.
+Settings → Look & Home → Siri & Shortcuts lists what to say.
+
+**Exercise names in European Portuguese and Swedish.** All 5,632 exercises now have their own name in
+Portuguese (Portugal) and Swedish, the way people say them in the gym: supino com barra and
+elevação de gémeos, bänkpress, marklyft and chins. The search finds them with or without the
+accents, and the English name still works too. Brazilian Portuguese keeps its own names.
+
+**Safer servers.** Two hardening fixes for self-hosted servers, found in our own security review: push subscriptions are capped in size and checked before they are kept (an oversized one already saved is dropped once at start), and the workout nudge no longer stalls a server on a very large saved state. Update your server when you can; details follow in the security advisories.
+
+**Fixes**
+
+- The rest timer starts after the last set of an exercise again, also when the next exercise opens with warm-ups (#853).
+- A per-side set with its own "Rest after this set" now takes that break between its sides too (#853).
+- Ask the Coach for more core (or arms, legs, glutes...) and its review gets a real choice of those exercises, not the same four, plus room for new ones beside your plan (#829).
+- iPhone app: the rest sound no longer pauses your music. It turns it down for a moment and lets it play on, also with Play even on silent.
+- **Searching a muscle shows the lifts people do**: "chest" opens on the bench press, flyes and dips, "back" on rows and pulldowns. Stretches only lead when you search for a stretch.
+- Apple Watch: the forgotten-workout check no longer ends a workout you are logging on the iPhone (#904, thanks @gkitayama). Ticks, edits and opening the app on the phone count as the workout going on, the watch asks the phone before it ends anything (and only asks "All done?" when it can't reach it), and the phone keeps a workout running when the watch's finish is older than its own sets.
+- Freestyle tells the truth about progression (#910, thanks @soldsawn): adding an exercise says it repeats what you did last time instead of offering "Follow the routine (Linear progression)", and a freestyle exercise's settings mid-workout say No rule and keep your numbers instead of quietly adding a linear step. Pick a rule there and it applies to that workout.
+- AI Coach with newer OpenAI models and Azure OpenAI: no more "400 Unsupported parameter: 'max_tokens'" (#869, thanks @tapanmeena). The OpenAI-compatible endpoint sends max_completion_tokens to OpenAI's reasoning models and Azure, switches field once if an endpoint says otherwise and remembers it, and an Azure Responses URL gets told the base URL that works.
+- The phone's own Coach can talk plain http:// to a model on your home network (#913, thanks @pgavrilov): 192.168.x.x, 10.x, 172.16 to 31.x, Tailscale's 100.x, .local names, localhost and private IPv6. Anything on the internet still needs https://.
+- Cards and rows with a button of their own (the × on Your week, Add to my plan in the exercise list, the picker's quick add) stop fighting it: a tap on or near the × only puts the card away, the rest of the card opens it, the card no longer squishes when you press the ×, and screen readers hear two clear buttons instead of one tucked inside the other.
+
+**Bring your history from more apps** (#862, thanks @Gitoffomalawn). Import from another app now
+reads Liftosaur (the history CSV, or the JSON export, whose programs arrive as routines with their
+Liftoscript progression as a note), Liftoff (the JSON from the unofficial liftoff-export-cli),
+StrongLifts 5×5, Fitbod and JEFIT. Warm-ups, RPE, notes, cardio and timed sets come along, each in
+its own unit, on the day you trained, and importing a file twice still adds nothing twice. A file that
+looks like one of these but doesn't read right is turned away with a message instead of half
+imported. How to export from each app is in docs/DATA_IMPORTS.md.
+- **Done is right under the numbers** when a workout ends, no scrolling past the body map and the photo corner to leave.
+
 ## v1.4.3 (2026-10-26)
 
 The community release. Most of what's below was asked for on GitHub and Discord or sent in as a

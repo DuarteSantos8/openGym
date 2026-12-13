@@ -11,18 +11,24 @@
  * and appearance settings, and every other profile's everything.
  */
 import { glyphStr } from './glyphs.js';
-import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, isStretch, MAX_LIBRARY, ownsNoDumbbells } from './library.js';
+import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
+import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
+import { shareOf } from './categories.js';
+import { asksForBodyweight, cleanHits } from './routine-library.js';
 
 export const CONTRACT = 1;
 // Bounds from FR-22. A review reads a training block, not a training career: more history
 // makes the payload bigger and the reading vaguer, not better.
 export const MAX_WEEKS = 12;
 export const MAX_SESSIONS = 60;
+// A review reads from the last review on, but never fewer than this many sessions: a review a
+// day after the last one still needs enough training to judge a trend.
+export const MIN_REVIEW_SESSIONS = 12;
 // The most a session note can be: the app's own cap (frontend/src/lib/history.js NOTE_MAX, pinned
 // by api/test/payload-parity.test.js), so a note the athlete wrote arrives whole and the bound only
 // holds for a document edited outside the app. It was 300 here, and a 500-character note reached
 // the model cut off mid-sentence.
-export const NOTE_MAX = 500;
+export const NOTE_MAX = 2000;
 // Last-resort ceiling for a free-text note/refine (issue #267). The real limit is the admin's
 // `maxMessageLen`, enforced in jobs.js before a message ever reaches this module — this module
 // stays a pure allowlist with no config import of its own, so it keeps its own constant instead.
@@ -45,6 +51,8 @@ export const MAX_PAYLOAD_CHARS = 300_000;
    payload, to the limits the intake screen shows (CoachIntake.jsx). The system prompt already
    reads this text as data rather than instruction (common rule 3); the bound is about size.
    A field of the wrong type reads as absent rather than as "[object Object]". */
+// A routine exercise's plan note as the model reads it: enough for a cue or two.
+export const EX_NOTE_MAX = 300;
 export const PROFILE_TEXT_MAX = { limitations: 600, likes: 300, dislikes: 300, notes: 600 };
 // Goal and experience are enum words today (strength, returning, ...); 40 leaves room for new
 // ones without letting either carry a paragraph.
@@ -78,7 +86,7 @@ const weekday = d => (typeof d === 'number' ? d : typeof d === 'string' && /^\d$
 // any id an import or an older build ever wrote, and no room for a paragraph.
 export const ID_MAX = 64;
 // The progression engine's policies (frontend/src/lib/progression.js POLICIES, validate.js).
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
 const ident = v => (typeof v === 'string' ? v.slice(0, ID_MAX) : typeof v === 'number' && Number.isFinite(v) ? v : null);
 const policy = v => (POLICIES.includes(v) ? v : null);
 // A finite number, or a number written as a short string (the app writes numbers, but a
@@ -89,6 +97,23 @@ const num = v => ((typeof v === 'number' && Number.isFinite(v)) || (typeof v ===
 // A date is the ISO day every screen writes; anything else is not a date.
 const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const list = v => (Array.isArray(v) ? v : []);
+
+/* ---------- the profile's own exercises ----------
+   Custom exercises live in the state, not in the catalogue, so LIB_BY_ID cannot resolve them.
+   Every name the Coach reads — the plan, the logged entries, the stall list, the working
+   weights — has to fall back to them, or a real exercise reaches the model as `name: null` and
+   reads as a broken id. The same lookup `canonicalPlan` already did for its fingerprint. */
+const customOf = S => new Map(list(S?.customEx).filter(c => c && typeof c === 'object' && c.id).map(c => [c.id, c]));
+const exOf = (id, custom) => LIB_BY_ID.get(id) || custom?.get(id);
+const nameOf = (id, custom) => LIB_BY_ID.get(id)?.n || word(custom?.get(id)?.n, NAME_MAX);
+// A custom exercise's body part is whatever the person typed, and the coverage aggregate uses it
+// as an object key. Bound it the way librarySlice and context.js already do, or a long (or
+// non-string) value rides into the payload where every other field is capped.
+const bpOf = (id, custom) => {
+  const bp = exOf(id, custom)?.bp;
+  return typeof bp === 'string' && bp ? bp.slice(0, 40) : null;
+};
+
 // The equipment of the profile the app is filtering by, or nothing when filtering is off.
 function activeEquipment(S) {
   if (!S.equipFilterOn) return [];
@@ -195,9 +220,10 @@ export function stallCount(sessions) {
 }
 
 /* ---------- plan cleaning (mirrors plan-share.js cleanEx) ---------- */
-function cleanEx(e) {
-  const o = { id: ident(e.id), name: LIB_BY_ID.get(e.id)?.n || null, sets: num(e.sets) };
-  const mode = modeOf(e, LIB_BY_ID.get(e.id));
+function cleanEx(e, custom) {
+  const catalogue = exOf(e.id, custom);
+  const o = { id: ident(e.id), name: nameOf(e.id, custom), sets: num(e.sets) };
+  const mode = modeOf(e, catalogue);
   o.mode = mode;
   const put = (k, v) => { if (num(v) !== undefined) o[k] = v; };
   if (mode === 'cardio') { put('min', e.min); put('speed', e.speed); }
@@ -217,7 +243,81 @@ function cleanEx(e) {
   if (e.side) o.side = true;
   // A superset tag is an id the app mints (sg-0-1, hs + uid()), so it is bounded like one.
   if (e.sg) o.sg = ident(e.sg);
+  // The plan's own note on the exercise and its backups (#1003), so a review or a revision
+  // keeps what the person (or an earlier plan) wrote instead of starting it over.
+  if (typeof e.note === 'string' && e.note.trim()) o.note = text(e.note.trim(), EX_NOTE_MAX);
+  if (Array.isArray(e.subs)) { const subs = e.subs.filter(x => typeof x === 'string' && x).slice(0, 5).map(ident); if (subs.length) o.subs = subs; }
+  // How the slot warms up (frontend/src/lib/warmup-ramp.js), so the Coach can explain it or
+  // suggest another: its own choice, a block of its own as shares of the work weight, or the
+  // older number of ramp sets. Absent means it follows the app's setting (`prefs.warmups`).
+  if (WARMUP_MODES.includes(e.warmup)) o.warmup = e.warmup;
+  if (e.warmup === 'own') { const rows = warmupRowsOut(e.warmupRows); if (rows.length) o.warmupRows = rows; }
+  else if (!o.warmup && Number(e.warmupSets) > 0) o.warmupSets = Math.min(5, Math.round(Number(e.warmupSets)));
   return o;
+}
+
+export const WARMUP_MODES = ['auto', 'own', 'none'];
+/* A block of your own the way the model reads and writes it: `{ bar: true, reps }` for the bare
+   bar, `{ pct, reps }` for a share of the work weight (0 the body alone). Five rows at most. */
+export function warmupRowsOut(rows) {
+  return list(rows).filter(r => r && typeof r === 'object').slice(0, 5).map(r => {
+    const reps = Math.round(Number(r.r));
+    if (!(reps >= 1 && reps <= 30)) return null;
+    if (r.wb === true) return { bar: true, reps };
+    const pct = Number(r.wp);
+    return Number.isFinite(pct) && pct >= 0 && pct <= 95 ? { pct: Math.round(pct), reps } : null;
+  }).filter(Boolean);
+}
+
+/* ---------- programmes (frontend/src/lib/programmes.js) ----------
+   A block of 1 to 16 weeks over the routines, each week with its own %1RM or RPE per exercise
+   and maybe a deload. The Coach sees them so it can revise one, or write a new one. Bounded:
+   the six most recent, and a week's targets cut at MAX_PROGRAMME_TARGETS. */
+export const MAX_PROGRAMMES = 6;
+export const MAX_PROGRAMME_TARGETS = 24;
+const half = v => Math.round(v * 2) / 2;
+function programmeWeekOut(w) {
+  const out = {};
+  if (!w || typeof w !== 'object') return out;
+  if (w.deload === true) out.deload = true;
+  const rpe = Number(w.rpe);
+  if (rpe >= 6 && rpe <= 10) out.rpe = half(rpe);
+  const targets = [];
+  if (w.t && typeof w.t === 'object' && !Array.isArray(w.t)) {
+    for (const [k, v] of Object.entries(w.t).slice(0, MAX_PROGRAMME_TARGETS)) {
+      if (!v || typeof v !== 'object' || typeof k !== 'string') continue;
+      const at = k.indexOf(':');
+      const exId = ident(at < 0 ? k : k.slice(at + 1));
+      const routineId = at < 0 ? null : ident(k.slice(0, at));
+      const pct = Number(v.pct), r = Number(v.rpe);
+      const t = { exId, ...(routineId ? { routineId } : {}), ...(pct >= 30 && pct <= 110 ? { pct: half(pct) } : {}), ...(r >= 6 && r <= 10 ? { rpe: half(r) } : {}) };
+      if (t.pct != null || t.rpe != null) targets.push(t);
+    }
+  }
+  if (targets.length) out.targets = targets;
+  return out;
+}
+export function programmesOut(S, now) {
+  const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
+  const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
+  return all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
+    .slice(0, MAX_PROGRAMMES)
+    .map(p => {
+      const weeks = list(p.weeks).slice(0, 16).map(programmeWeekOut);
+      const running = run && run.id === p.id && typeof run.startedOn === 'string';
+      return {
+        id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
+        ...(running ? { running: { startedOn: day(run.startedOn), week: runWeek(run, now, weeks.length || 1), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
+      };
+    });
+}
+// The week of the block a running programme is in today, by whole weeks since it started (the
+// app counts calendar weeks from the profile's week start; a week either way is close enough here).
+function runWeek(run, now, weeks) {
+  const start = Date.parse(String(run.startedOn).slice(0, 10) + 'T12:00:00Z');
+  if (!Number.isFinite(start)) return 1;
+  return Math.min(weeks, Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
 }
 /**
  * The plan reduced to exactly the fields that decide whether it has *changed* — mode-aware,
@@ -229,13 +329,12 @@ function cleanEx(e) {
  * pins them together against shared fixtures.
  */
 export function canonicalPlan(S) {
-  const custom = new Map((S.customEx || []).map(c => [c.id, c]));
-  const exOf = id => LIB_BY_ID.get(id) || custom.get(id);
+  const custom = customOf(S);
   return {
     routines: (S.routines || []).map(r => ({
       id: r.id, name: r.name || '', prog: r.prog || '',
       ex: (r.ex || []).map(e => {
-        const mode = modeOf(e, exOf(e.id));
+        const mode = modeOf(e, exOf(e.id, custom));
         return {
           id: e.id, mode, sets: e.sets || 0,
           reps: mode === 'reps' ? (e.reps || 0) : 0,
@@ -247,7 +346,7 @@ export function canonicalPlan(S) {
           // Resolved rather than copied: the fingerprint has to change when a plan starts
           // disagreeing with the catalogue, and `bodyweight: undefined` and an exercise the
           // dataset already calls bodyweight are the same plan and must hash the same.
-          bodyweight: isBw(e, exOf(e.id)), side: isPerSide(e),
+          bodyweight: isBw(e, exOf(e.id, custom)), side: isPerSide(e),
           sg: e.sg || ''
         };
       })
@@ -259,20 +358,23 @@ export function canonicalPlan(S) {
   };
 }
 
-export function cleanPlan(S) {
+// `now` dates a running programme's week (the job's clock, so a payload is the same whenever it is built).
+export function cleanPlan(S, now) {
   // Names are typed by the person, so they are cut like the profile's text. The icon is held to
   // what the validator lets a plan carry (an icon key or a legacy emoji, core/glyphs.js): it is
   // the client's state, and free text in it would ride into every prompt.
+  const custom = customOf(S);
   const routines = list(S.routines).filter(r => r && typeof r === 'object').map(r => ({
     id: ident(r.id), name: r.name == null ? r.name : text(String(r.name), NAME_MAX),
     emoji: r.emoji == null ? r.emoji : glyphStr(String(r.emoji)),
     ...(policy(r.prog) ? { prog: r.prog } : {}),
-    ex: list(r.ex).filter(e => e && typeof e === 'object').map(cleanEx)
+    ex: list(r.ex).filter(e => e && typeof e === 'object').map(e => cleanEx(e, custom))
   }));
   // A weekday holds routine ids, so each entry is bounded like one.
   const week = {};
   [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]).map(ident); });
-  return { routines, week };
+  const programmes = programmesOut(S, now);
+  return { routines, week, ...(programmes.length ? { programmes } : {}) };
 }
 
 // The catalogue lives in library.js; re-exported so older imports keep resolving.
@@ -287,15 +389,25 @@ const effortOf = S => {
 /* ---------- window + aggregates ---------- */
 const iso = d => d.toISOString().slice(0, 10);
 
+// `since` is the last review's time: epoch ms (how lib/coach.js stores it) or an ISO string.
+export function sinceDay(at) {
+  if (at == null || at === '') return null;
+  const t = typeof at === 'number' || /^\d+$/.test(String(at)) ? Number(at) : Date.parse(at);
+  return Number.isFinite(t) ? iso(new Date(t)) : null;
+}
+
 export function reviewWindow(S, since) {
   const all = (S.workouts || []).filter(w => w && w.d);
   const cutoffDate = new Date(); cutoffDate.setDate(cutoffDate.getDate() - MAX_WEEKS * 7);
   const cutoff = iso(cutoffDate);
-  const from = since && since > cutoff ? since : cutoff;
-  return all.filter(w => w.d >= from).slice(-MAX_SESSIONS);
+  const recent = all.filter(w => w.d >= cutoff);
+  const day = sinceDay(since);
+  if (!day || day <= cutoff) return recent.slice(-MAX_SESSIONS);
+  const fresh = recent.filter(w => w.d >= day);
+  return (fresh.length >= MIN_REVIEW_SESSIONS ? fresh : recent.slice(-MIN_REVIEW_SESSIONS)).slice(-MAX_SESSIONS);
 }
 
-function aggregates(S, workouts) {
+function aggregates(S, workouts, custom = customOf(S)) {
   // Per-exercise stall/deload picture, computed over the same sessions the engine would see.
   const byEx = new Map();
   const planCfg = new Map();
@@ -309,7 +421,7 @@ function aggregates(S, workouts) {
   for (const [id, sessions] of byEx) {
     const stalls = stallCount(sessions);
     if (stalls > 0 || sessions.length >= 3) {
-      exercises.push({ id: ident(id), name: libraryName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
+      exercises.push({ id: ident(id), name: nameOf(id, custom), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
     }
   }
 
@@ -320,19 +432,21 @@ function aggregates(S, workouts) {
   const reschedules = Object.entries(S.dayPlan || {}).filter(([d]) => workouts.some(w => w.d === d) || d >= (workouts[0]?.d || '')).length;
 
   // Muscle coverage in the window, by body part — the "not trained" gap the Stats screen shows.
-  const hit = {};
+  // A Map, because a custom body part is free text: "constructor" or "__proto__" would otherwise
+  // read through to Object.prototype and count a string instead of the sets.
+  const hit = new Map();
   workouts.forEach(w => (w.entries || []).forEach(en => {
     const work = (en.sets || []).filter(s => s.done && !isWarmupSet(s));
     if (!work.length) return;
-    const bp = LIB_BY_ID.get(en.id)?.bp;
-    if (bp) hit[bp] = (hit[bp] || 0) + work.length;
+    const bp = bpOf(en.id, custom);
+    if (bp) hit.set(bp, (hit.get(bp) || 0) + work.length);
   }));
 
   const durations = workouts.map(w => (w.end && w.start ? Math.round((w.end - w.start) / 60000) : null)).filter(Boolean);
   return {
     exercises,
     adherence: { plannedPerWeek: plannedDays, sessionsInWindow: workouts.length, distinctDays: trained.size, dayOverrides: reschedules },
-    setsByBodyPart: hit,
+    setsByBodyPart: Object.fromEntries(hit),
     sessionMinutes: durations.length
       ? { median: durations.slice().sort((a, b) => a - b)[Math.floor(durations.length / 2)], min: Math.min(...durations), max: Math.max(...durations) }
       : null
@@ -341,6 +455,10 @@ function aggregates(S, workouts) {
 
 /** Every exercise id the plan names or the given workouts logged — the ones a proposal has to
  *  be able to refer to, so they ride in the library slice whatever the cap or the filter. */
+// What a person said they want more of: the note or refine text and the profile's free fields.
+export const REVIEW_FRESH = 24;
+const focusTexts = (profile, said) => [said, profile?.goal, profile?.likes, profile?.notes].filter(x => typeof x === 'string' && x);
+
 function trainedIds(S, workouts) {
   const ids = new Set();
   (S.routines || []).forEach(r => (r.ex || []).forEach(e => ids.add(e.id)));
@@ -355,6 +473,8 @@ function trainedIds(S, workouts) {
 export const FULL_DETAIL_SESSIONS = 3;
 // The sessions a question in the chat sees: enough for "last week", not a review's whole window.
 export const ASK_SESSIONS = 8;
+// The library slice a chat question gets, for actions that name exercises (coach-146).
+export const ASK_LIBRARY = 90;
 
 // A set taken to failure (the app's "F", `failure: true`) is RIR 0 when nothing was rated.
 const fmtSet = s => {
@@ -379,7 +499,7 @@ const targetOf = en => (en.target && typeof en.target === 'object'
   : null);
 
 /** One older workout as a summary: what was done, the top set, whether targets were hit. */
-function compactWorkout(w) {
+function compactWorkout(w, custom) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
@@ -396,7 +516,7 @@ function compactWorkout(w) {
       const target = targetOf(en);
       return {
         id: ident(en.id),
-        name: libraryName(en.id),
+        name: nameOf(en.id, custom),
         done: done.length + '/' + sets.length,
         ...(target ? { target: fmtSet({ w: target.weight, r: target.reps, sec: target.sec }) } : {}),
         ...(top ? { top: fmtSet(top) } : {})
@@ -406,7 +526,7 @@ function compactWorkout(w) {
 }
 
 /** One workout, reduced to what a coach reads. */
-function cleanWorkout(w) {
+function cleanWorkout(w, custom) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
@@ -416,12 +536,18 @@ function cleanWorkout(w) {
     prs: list(w.prs).length,
     entries: entriesOf(w).map(en => ({
       id: ident(en.id),
-      name: libraryName(en.id),
+      name: nameOf(en.id, custom),
       target: targetOf(en),
-      sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(cleanSet)
+      // A set's own note rides along like the workout's note above (the app's set menu → Note).
+      sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
+        const o = cleanSet(s);
+        if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
+        return o;
+      })
     }))
   };
 }
+const SET_NOTE_MAX = 140;
 
 // The most sets of one exercise a payload carries — far past any real session, and a bound on a
 // running session the client sends along with a question (`today`).
@@ -429,20 +555,26 @@ const MAX_SETS_PER_ENTRY = 30;
 const MAX_ENTRIES_TODAY = 40;
 
 /** The session running on the phone as the question is asked, bounded like a logged one. */
-function cleanToday(a) {
+function cleanToday(a, custom) {
   if (!a || typeof a !== 'object' || !Array.isArray(a.entries)) return null;
   const w = { ...a, entries: a.entries.filter(en => en && typeof en === 'object').slice(0, MAX_ENTRIES_TODAY), end: null };
-  const out = cleanWorkout(w);
+  const out = cleanWorkout(w, custom);
   out.minutes = num(a.minutes) ?? null;
   return out;
 }
 
 /** The body-weight series between two days, each weigh-in a date and a number. */
 function weighIns(S, from, to) {
+  // `w` is the day's one value as Settings → Daily weigh-in value picks it (frontend lib/weigh-ins.js);
+  // a day with several weigh-ins says how many, so a 1 kg jump between two days reads as what it is.
   return list(S.bodyweight)
-    .map(b => ({ d: day(b?.d), w: num(b?.w) }))
+    .map(b => ({ d: day(b?.d), w: num(b?.w), ...(Array.isArray(b?.ins) && b.ins.length > 1 ? { n: Math.min(b.ins.length, 99) } : {}) }))
     .filter(b => b.d && b.w !== undefined && (!from || b.d >= from) && (!to || b.d <= to));
 }
+
+// Which weigh-in stands for a day (Settings → Daily weigh-in value), said only when it is not the
+// default first one of the morning, so a profile that never chose sends what it always sent.
+const dailyOf = S => (S?.bwDaily === 'avg' || S?.bwDaily === 'last' ? { daily: S.bwDaily } : {});
 
 /* The room's medians are computed on this server, but from other people's synced workouts —
    state their own clients wrote. cohort.js keeps only catalogue exercises; this copy bounds
@@ -495,13 +627,22 @@ export function workoutMeta(S, workoutId) {
  * an HMAC on its instance secret (api/coach/handle.js), the phone draws a random one once and
  * keeps it. Either way it is 16 characters and never the uid.
  */
+export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
+// Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).
+export const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other'];
+export const ADAPT_RECENT = 3;
+
 export function build(S, opts = {}) {
   if (typeof opts.handle !== 'string' || !opts.handle) throw new Error('payload.build: opts.handle is required');
   const coach = S.coach || {};
   const profile = opts.intake || coach.profile || null;
+  // The profile's own exercises, resolved for every name below. Built once per payload.
+  const custom = customOf(S);
+  // The one clock the payload reads, so a test can pin it.
+  const now = Number.isFinite(opts.now) ? opts.now : Date.now();
   const p = {
     coach_contract: CONTRACT,
-    task: opts.kind === 'review' ? 'review' : opts.kind === 'debrief' ? 'debrief' : opts.kind === 'ask' ? 'ask' : 'create',
+    task: TASKS.includes(opts.kind) ? opts.kind : 'create',
     meta: {
       profile: opts.handle,
       // Both are short codes in any real state; cut anyway, since the state is the client's.
@@ -510,11 +651,37 @@ export function build(S, opts = {}) {
       lang: langTag(opts.lang) || word(S.lang, 16) || 'en',
       unit: word(S.unit, 8) || 'kg',
       effortScale: effortOf(S),
-      today: iso(new Date())
+      // Settings → Workout → Automatic warm-ups, what a slot without a choice of its own follows.
+      warmups: S.warmupAuto === 'compounds' || S.warmupAuto === 'all' ? S.warmupAuto : 'off',
+      today: iso(new Date(now)),
+      // The provider can search the web for this answer (a chat question with research on).
+      ...(opts.web === true && opts.kind === 'ask' ? { web: true } : {})
     },
     coachProfile: profile && typeof profile === 'object' ? cleanProfile(profile) : null,
-    plan: cleanPlan(S)
+    plan: cleanPlan(S, now)
   };
+  // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
+  // loading, this month's challenges. Each only when there is something in it; a debrief reads
+  // one session and gets none of it.
+  if (opts.kind !== 'debrief') {
+    const muscles = muscleLoad(S, now);
+    if (muscles.length && opts.kind !== 'create') p.muscles = muscles;
+    const gym = gymOf(S);
+    if (gym) p.gym = gym;
+    const challenges = opts.kind === 'review' || opts.kind === 'ask' ? challengesOf(S, now) : null;
+    if (challenges) p.challenges = challenges;
+  }
+  // The switchable categories (core/categories.js OPTIONAL_CATEGORIES): strength trends, body
+  // measurements and, only when switched on, health. A review and a question read them; the loop
+  // order goes along with the plan.
+  if (opts.kind === 'review' || opts.kind === 'ask') {
+    const share = shareOf(S);
+    if (share.records) { const r = recordsOf(S, now); if (r.length) p.records = r; }
+    if (share.measurements) { const m = measurementsOf(S, now); if (m.length) p.measurements = m; }
+    if (share.health) { const h = healthOf(S, now, opts.vitals); if (h) p.health = h; }
+    const rot = rotationOf(S);
+    if (rot) p.rotation = rot;
+  }
   // Someone who set up a home gym under Settings → Equipment and left the Coach's own equipment
   // question empty was handed the whole catalogue, leverage machines and all. The profile they
   // are filtering the app with is the better answer than "everything".
@@ -523,6 +690,10 @@ export function build(S, opts = {}) {
   }
   // Owning no dumbbells (the app's switch) wins over an equipment answer that lists them: they go
   // from what the model is told it has, and the validator turns a dumbbell lift away (noDumbbells).
+  // The gym's machine list (#923) narrows the machine exercises the same way, in the library slice
+  // and in the validator: a leg extension the gym does not have is not proposed.
+  const machines = gymMachines(S);
+  if (machines) p.machines = machines;
   if (ownsNoDumbbells(S)) {
     p.noDumbbells = true;
     if (p.coachProfile) p.coachProfile.equipment = p.coachProfile.equipment.filter(e => e.toLowerCase() !== 'dumbbell');
@@ -530,7 +701,8 @@ export function build(S, opts = {}) {
 
   // What the user already turned down, so the Coach does not re-propose it without new
   // evidence (FR-26). Summaries only — the log's full before/after stays on the device.
-  const declined = (coach.log || [])
+  // A change to one workout in progress (`adapt`) turned down is about that day, not the plan.
+  const declined = (coach.log || []).filter(e => e && e.kind !== 'adapt')
     // `why` was the Coach's own sentence, but it comes back from the synced state, which the
     // client writes; it is cut at the length the intake allows a note.
     .flatMap(e => (e.decisions || []).filter(d => d.status === 'rejected').map(d => ({ type: word(d.type, PROFILE_WORD_MAX), why: text(d.why, PROFILE_TEXT_MAX.notes) })))
@@ -546,10 +718,10 @@ export function build(S, opts = {}) {
       const all = (S.workouts || []).filter(x => x && x.d);
       const idx = all.indexOf(w);
       const previous = all.slice(0, idx).filter(x => x.name && x.name === w.name).slice(-3);
-      p.session = { id: ident(w.id) || null, ...cleanWorkout(w) };
-      p.previous = previous.map(cleanWorkout);
+      p.session = { id: ident(w.id) || null, ...cleanWorkout(w, custom) };
+      p.previous = previous.map(x => cleanWorkout(x, custom));
       const inSession = new Set(entriesOf(w).map(en => ident(en.id)));
-      const agg = aggregates(S, [w]);
+      const agg = aggregates(S, [w], custom);
       p.aggregates = { ...agg, exercises: agg.exercises.filter(e => inSession.has(e.id)) };
       // The four weeks before the session. A session whose date does not parse has no "before",
       // and used to throw here instead.
@@ -557,7 +729,7 @@ export function build(S, opts = {}) {
       const since = new Date(on + 'T12:00:00');
       since.setDate(since.getDate() - 28);
       const dated = !!on && Number.isFinite(since.getTime());
-      p.bodyweight = { goal: num(S.targetW) ?? null, series: dated ? weighIns(S, iso(since), on) : [] };
+      p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: dated ? weighIns(S, iso(since), on) : [] };
     } else {
       p.session = null;
       p.previous = [];
@@ -572,27 +744,64 @@ export function build(S, opts = {}) {
     p.window = {
       from: day(workouts[0]?.d),
       to: day(workouts[workouts.length - 1]?.d),
-      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w) : compactWorkout(w)))
+      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom) : compactWorkout(w, custom)))
     };
-    p.aggregates = aggregates(S, workouts);
-    const today = cleanToday(opts.today);
+    p.aggregates = aggregates(S, workouts, custom);
+    const today = cleanToday(opts.today, custom);
     if (today) p.today = today;
+    // Four weeks of weigh-ins, typed in or synced from Apple Health / Health Connect (they land in
+    // the same S.bodyweight). Without them "what do I weigh?" got "I don't know your weight" while
+    // Home showed it (Discord, becory, a smart scale through Apple Health).
+    const since = new Date(now);
+    since.setDate(since.getDate() - 28);
+    p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, iso(since), null) };
+    // What the Coach may do from the chat (core/ask-actions.js) names exercises by id, so the
+    // question gets a library slice, leaning to what the question names. "Only bodyweight" narrows
+    // it to exercises that need nothing.
+    const eq = asksForBodyweight(opts.note) ? ['body weight'] : p.coachProfile?.equipment;
+    p.library = librarySlice(S, eq, { keep: trainedIds(S, workouts), max: ASK_LIBRARY, focus: focusTexts(p.coachProfile, opts.note) });
+    // Routines from the library (core/routine-library.js) the app found for this question.
+    const hits = cleanHits(opts.routines);
+    if (hits.length) p.routineLibrary = hits;
+  } else if (opts.kind === 'adapt') {
+    // An exercise in the workout running now, and why it needs a rethink: pain, a busy rack, a
+    // short day, feeling great. The session as it stands (each entry with its index, so a change
+    // can name exactly which one), the last few sessions for the usual loads, and candidates
+    // like the exercise asked about (same muscle first) to swap to. The server never holds the
+    // running session; the phone sends it, bounded here like a logged one.
+    const today = cleanToday(opts.today, custom);
+    if (today) today.entries = today.entries.map((en, i) => ({ i, ...en }));
+    p.today = today;
+    const at = Number.isInteger(opts.focus?.entry) ? opts.focus.entry : -1;
+    const entry = today && at >= 0 ? today.entries[at] : null;
+    p.focus = entry ? {
+      entry: at, exId: entry.id, name: entry.name,
+      reason: ADAPT_REASONS.includes(opts.focus.reason) ? opts.focus.reason : 'other'
+    } : null;
+    if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
+    const recent = (S.workouts || []).filter(w => w && w.d).slice(-ADAPT_RECENT);
+    p.window = { workouts: recent.map(x => compactWorkout(x, custom)) };
+    p.library = swapSlice(S, p.coachProfile?.equipment?.length ? p.coachProfile.equipment : (p.gym?.equipment || []), entry?.id, {
+      keep: (today?.entries || []).map(en => en.id), max: 36
+    });
   } else if (opts.kind === 'review') {
-    const workouts = reviewWindow(S, coach.lastReview?.at ? String(coach.lastReview.at).slice(0, 10) : null);
+    const workouts = reviewWindow(S, coach.lastReview?.at);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),
       to: day(workouts[workouts.length - 1]?.d),
-      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w) : compactWorkout(w)))
+      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom) : compactWorkout(w, custom)))
     };
-    p.aggregates = aggregates(S, workouts);
-    p.bodyweight = { goal: num(S.targetW) ?? null, series: weighIns(S, p.window.from, null) };
+    p.aggregates = aggregates(S, workouts, custom);
+    p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, p.window.from, null) };
     if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
     if (opts.cohort) p.cohort = cleanCohort(opts.cohort);
-    // A review names mostly what is already trained; 60 candidates is plenty for a swap.
-    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, workouts), max: 60 });
+    // A review names mostly what is already trained; 60 candidates is plenty for a swap. But
+    // REVIEW_FRESH of them are always new to the plan, and the body parts the note or the
+    // profile names get the bigger share (#829: "more core" offered four ab exercises).
+    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, workouts), max: 60, fresh: REVIEW_FRESH, focus: focusTexts(p.coachProfile, opts.note) });
   } else {
-    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, S.workouts || []) });
+    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, S.workouts || []), focus: focusTexts(p.coachProfile, opts.refine) });
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};
@@ -603,7 +812,7 @@ export function build(S, opts = {}) {
       p.history = {
         sessions: (S.workouts || []).length,
         since: day((S.workouts || [])[0]?.d),
-        workingWeights: Object.entries(best).map(([id, w]) => ({ id: ident(id), name: libraryName(id), best: w }))
+        workingWeights: Object.entries(best).map(([id, w]) => ({ id: ident(id), name: nameOf(id, custom), best: w }))
       };
     }
     if (opts.refine && opts.previous) {
@@ -615,7 +824,7 @@ export function build(S, opts = {}) {
       p.userNote = String(opts.refine).slice(0, MAX_NOTE_CHARS);
     }
   }
-  if (opts.kind !== 'debrief') {
+  if (opts.kind !== 'debrief' && opts.kind !== 'adapt') {
     const said = conversation(coach, [opts.note, opts.refine]);
     if (said.length) p.conversation = said;
   }
@@ -625,10 +834,12 @@ export function build(S, opts = {}) {
 // The last few lines of the chat, so "shorter, like last time" has something to point at.
 // The user's own lines (data, never instruction — common.md rule 3) and the Coach's earlier
 // verdicts; never proposals, errors or the intake card, which travel in their own fields or
-// are noise. Six lines, cut short: enough to resolve a reference, not a transcript to argue
+// are noise. Six bounded lines: a verdict often puts its suggested replacement after the
+// training summary, so 240 characters lost what "swap it for what you suggested" referred to.
+// Keep enough of that answer to resolve the reference, not a transcript to argue
 // with. The message being sent right now rides in userNote/refine, so it is left out here.
 export const CONVERSATION_LINES = 6;
-export const CONVERSATION_CHARS = 240;
+export const CONVERSATION_CHARS = 1200;
 function conversation(coach, current) {
   const now = new Set((current || []).filter(Boolean).map(x => String(x).trim()));
   return (coach.chat || [])

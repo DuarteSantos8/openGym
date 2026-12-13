@@ -3,11 +3,11 @@
   "name": "sled 45 degrees one leg press",
   "bodyPart": "upper legs",
   "equipment": "sled machine",
-  "target": "glutes",
+  "machineKind": "leg-press",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A one-leg press on a sled machine set at a 45 degree angle. It trains the glutes, quads and hamstrings one side at a time.",

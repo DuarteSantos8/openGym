@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
 import { EXDB } from '../lib/exercises.js'
-import { CASED_NAME_LANGS, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.js'
+import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -66,7 +66,9 @@ describe('Library favourites', () => {
   it('keeps the header button reachable without shredding the title', () => {
     expect(cssSource).toContain('.hdr>div{min-width:0}')
     expect(cssSource).toContain('.hdr>.btn{flex:none}')
-    expect(cssSource).toMatch(/@media \(max-width:420px\)\{\.hdr h1\{font-size:30px\}\}/)
+    // the page title is --fs-large, which drops from 34 to 30 px on phone widths (P1 type scale)
+    expect(cssSource).toMatch(/\.hdr h1\{font-size:var\(--fs-large\)/)
+    expect(cssSource).toMatch(/@media \(max-width:420px\)\{:root\{--fs-large:1\.875rem\}\}/)
     const h1 = cssSource.match(/^\.hdr h1\{([^}]*)\}/m)
     expect(h1?.[1]).toContain('overflow-wrap:break-word')
     expect(h1[1]).not.toContain('overflow-wrap:anywhere')
@@ -93,16 +95,17 @@ describe('Library exercise-name casing per language', () => {
   afterEach(() => _setLangState('en', {}, null, null))
 
   for (const lang of EXERCISE_NAME_LANGS) {
-    it(`${lang}: every translated row is ${CASED_NAME_LANGS.includes(lang) ? 'left in its own casing' : 'title-cased'}`, () => {
+    it(`${lang}: every translated row is ${ownCasedNameLang(lang) ? 'left in its own casing' : 'title-cased'}`, () => {
       const pack = packs[`../exercise-names/${lang}.js`]
       _setLangState(lang, {}, null, pack)
       // Starred so they render on the first page: a partial pack may not cover the first rows.
       mocks.S.favEx = Object.keys(pack).slice(0, 3)
       const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
       expect(rows.length).toBeGreaterThan(0)
-      const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.startsWith(n)))
+      // ru and uk get a capital first letter in the text itself (#1247), so compare without case
+      const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.toLocaleLowerCase(lang).startsWith(n.toLocaleLowerCase(lang))))
       expect(translated.length, lang).toBeGreaterThan(0)
-      for (const el of translated) expect(el.classList.contains('capitalize'), `${lang}: ${el.textContent}`).toBe(!CASED_NAME_LANGS.includes(lang))
+      for (const el of translated) expect(el.classList.contains('capitalize'), `${lang}: ${el.textContent}`).toBe(!ownCasedNameLang(lang))
     })
   }
 })
@@ -183,5 +186,65 @@ describe('Library similar exercises', () => {
     expect(label(host)).toBe('Similar exercises')
     const all = names(host)
     expect(new Set(all).size).toBe(all.length)
+  })
+})
+
+describe('Library gym filter while searching', () => {
+  const search = (host, text) => {
+    const input = host.querySelector('.search input')
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    act(() => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })) })
+  }
+  const line = host => [...host.querySelectorAll('span')].find(el => el.textContent.startsWith('Not in "Home"'))
+  const homeOnlyDumbbells = () => {
+    mocks.S.equipProfiles = [{ id: 'home', name: 'Home', equipment: ['dumbbell'], accV: 1 }]
+    mocks.S.activeEquipId = 'home'
+    mocks.S.equipFilterOn = true
+  }
+
+  it('says how many matches the gym hid, and shows them all on a tap', () => {
+    homeOnlyDumbbells()
+    const host = render()
+    search(host, 'bench press')
+    const kept = names(host).length
+    expect(line(host).textContent).toMatch(/^Not in "Home": \d+ more$/)
+    expect(Number(line(host).textContent.match(/(\d+) more/)[1])).toBeGreaterThan(0)
+    act(() => line(host).nextSibling.click())
+    expect(line(host)).toBeUndefined()
+    expect(names(host).length).toBeGreaterThan(kept)
+  })
+  it('says nothing while browsing, or when the gym hid none of the matches', () => {
+    homeOnlyDumbbells()
+    const host = render()
+    expect(line(host)).toBeUndefined()
+    search(host, 'dumbbell curl')
+    expect(names(host).length).toBeGreaterThan(0)
+    expect(line(host)).toBeUndefined()
+  })
+})
+
+// Discord "Pick more than one equipment and type": the Filters sheet takes several, the strip
+// shows one chip per pick to clear.
+describe('Library filters, several picks', () => {
+  it('filters by any of two equipment picks and clears them one at a time', async () => {
+    const { useUI } = await import('../store/useUI.js')
+    useUI.setState({ sheets: [] })
+    const host = render()
+    act(() => { host.querySelector('.lib-fbtn').click() })
+    const sheet = useUI.getState().sheets.at(-1)
+    const sh = document.createElement('div'); document.body.appendChild(sh)
+    const root = createRoot(sh); mounted.push(root)
+    act(() => root.render(sheet.render(() => {})))
+    const chip = text => [...sh.querySelectorAll('.chip')].find(b => b.textContent.trim() === text)
+    act(() => { chip('dumbbell').click() })
+    act(() => { chip('cable').click() })
+    expect(chip('dumbbell').getAttribute('aria-pressed')).toBe('true')
+    expect(chip('cable').getAttribute('aria-pressed')).toBe('true')
+    const clears = () => [...host.querySelectorAll('.lib-filters .chip.on.ichip:not(.lib-fbtn)')].map(b => b.getAttribute('aria-label'))
+    expect(clears()).toEqual(['Clear: dumbbell', 'Clear: cable'])
+    const eqs = new Set([...host.querySelectorAll('.item .ss')].slice(1).map(x => x.textContent.split(' · ').at(-1)))
+    expect([...eqs].sort()).toEqual(['cable', 'dumbbell'])
+    act(() => { host.querySelector('.lib-filters .chip.on.ichip:not(.lib-fbtn)').click() })
+    expect(clears()).toEqual(['Clear: cable'])
   })
 })

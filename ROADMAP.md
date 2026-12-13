@@ -12,8 +12,9 @@ published one plus one patch (1.4.2 → 1.4.3), and a minor bump is saved for a 
 new exercise database (v1.4.0).
 
 - Milestones: https://github.com/DuarteSantos8/openGym/milestones
-- Next, in order: the community release (v1.4.3, released 2026-10-26) → programmes and the Coach fix
-  (v1.4.4) → remote MCP and Google Play (v1.4.5) → the list after that
+- Next, in order: Google Play for everyone, F-Droid, Wear OS out of beta, the set menu on the watches
+  and routine folders (v1.4.6) →
+  the rest of the progression engine → the list after that
 
 ---
 
@@ -181,53 +182,95 @@ the changelog; the headlines:
 - The Coach answers questions and plans into the rotation (#778, #779); Swedish, and Spanish
   from Spain (#786); the MCP server can log a workout (#739)
 
-## v1.4.4: Programmes  (in progress, about two weeks after v1.4.3)
+## v1.4.4: Programmes, tour & fixes  (released 2026-11-03)
+
+Shipped:
 
 - **Programmes**: routines grouped into a block over several weeks, with targets as %1RM or RPE
-  per week, deloads included (#159, #679)
-- The Coach works again with OpenAI-compatible endpoints that answered HTTP 400 (#804)
-- Your own app icon, on iPhone and Android
-- kg or lb per exercise, for the one dumbbell rack that lives in pounds (#657)
-- Body weight in pull-up and dip volume, as a switch, because it changes every number (#794)
-- The catalogue files each exercise under the muscle it is known for, so fatigue and balance shift
-  a little for everyone (#788, thanks @lodepav)
-- Timed sets that start themselves after the rest, and superset intervals (#626)
-- The Apple Watch redesign by @cubetes, one screen per pull request (Discussion #777)
+  per week, deloads included, and three starter programmes (#159, #679)
+- **A tour and four tutorials**: a 1-minute walk around the app after setup, then build your first
+  plan, create your own exercise, edit your data, export and import
+- **openGym's own date picker** everywhere, no more sheets that scroll sideways (#809)
+- **AirPods Pro 3 heart rate** on iPhone with iOS 26, no watch needed (#818)
+- **Pictures on the printed plan** (#817), barcode gym cards next to QR codes (#550)
+- **kg or lb per exercise**, also on the Apple Watch (#657); body weight in pull-up and dip volume
+  as a switch (#794); a default progression rule for the profile
+- **The gym location screen redone**: search like Apple Maps, the map moves under the pin
+- App icons on Android too, back to the top with one tap, the Coach working again with
+  OpenAI-compatible endpoints (#804) and keeping follow-up questions in context
+- The catalogue files each exercise under the muscle it is known for (#788)
 
-## v1.4.5: Remote MCP & Google Play  (planned for the second half of November)
+Also in it: the bug fixes from TestFlight and Discord (rest after the last set
+#853, a discarded workout that still reached Apple Health, the Coach shortlist #829, music pausing on
+the rest sound), and two security fixes.
 
-- MCP over HTTPS: your AI client signs in through the app with OAuth, no extra service (#781)
-- Watch follow-ups for RPE, from what people say about the v1.4.3 watch
-- Change your display name in the app
-- The gym reminder learns two more tricks (#614): walk out of the gym with a workout still running
-  and it asks "Still training? Tap to finish", and an optional nudge a set time after your last
-  logged set to finish or discard, like the watch's idle check (#790). Same rules as the arrival
-  nudge: off by default, your gyms stay on the phone
-- **openGym on Google Play.** A new developer account needs a closed test with 12 testers for
-  14 days first, so that test has to start around 2026-11-05 for a launch at the end of November.
-  Until then the signed APK on GitHub is the Android app.
+## v1.4.5: Watches, circuits & a Coach that acts  (released 2026-11-14)
 
-## After v1.4.5  (in rough order, dates are guesses)
+The biggest release so far. Everything is in [CHANGELOG.md](CHANGELOG.md); the headlines:
 
-None of these has a version number yet. They get one when the work starts, and the order can change
-when the tracker or Discord says so.
+- **The watch redesign on every wrist**: Apple Watch, Wear OS and, new, Garmin (in the
+  [Connect IQ Store](https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08)), idea and
+  first versions by @cubetes, and a watch sync rebuilt so no set gets lost (#882)
+- **One rest for phone and watch**: Skip and +15 s count on both sides, a pause on the phone holds
+  the watch too, a set ticked on the phone moves the watch along, and every set has an id all three watches use (#1149, #1101, #1162,
+  #1165); Zones and Muscles pages on the Apple Watch and Wear OS (#1108, #1187, #1188, #1189)
+- **Circuits, AMRAP, EMOM, Tabata and run/walk** with a full-screen player (#560, #725, #765),
+  cluster sets and three new progression rules by @giulioleuci (#823, #824, #825)
+- **The live widget**: the Lock Screen, Dynamic Island, the Android notification (a Live Update on
+  Android 16) and the Home Screen widget follow the exercise and the moment, Log set included
+  (#760, #874, #299)
+- **A Coach that acts**: set up in a few taps, routines, swaps and plan changes on request with a
+  preview, and Claude or ChatGPT as a connector to your openGym
+- **Trainers and gyms** (#119), **sign-in with OIDC** (#130, #391) and a **community library** on
+  your own server (#441)
+- **Integrations**: Strava (#478), WebDAV backup (#582), a calendar feed, MCP over HTTPS with API
+  tokens (#781, #314, #480, #566), MCP that writes routines (#960)
+- **Health**: sets and segments to Health Connect (#816, #654), calories (#724), body composition
+  (#197, #589), runs and matches from other apps, sleep and vitals
+- Front, side and rear delts (#638), your own photos on built-in exercises (#534), skill ladders
+  (#223), resistance bands, carries by distance, any plate size (#886), one green and the real logo
+- New languages: Danish, Czech, Persian, Indonesian, Lithuanian and Vietnamese
 
-- **Circuits, AMRAP and EMOM** as one design instead of three features (#765, #725, Discussion #797)
-- **Personal-trainer role**: invite students, look at their training, write their plan (#119)
-- **Sign in with OIDC** (PocketID, Authelia and friends). PR #391 is the starting point, but it
-  needs splitting into pieces that can be reviewed (#130)
-- **F-Droid** (#325). The exercise animations are licensed, not free, so the first step is asking
-  F-Droid whether the 180 px media can ship with a NonFreeAssets label at all
-- **A free Coach on the phone itself**, with Apple Foundation Models on iOS and Gemini Nano on
-  Android, so no API key is needed
-- **Deeper Health Connect sync**: more history on the first read, real sets and calories written
-  back, scales via the hubs (#127)
-- **Strava and Garmin**: workouts out to Strava, Garmin through FIT files rather than a watch app
-- **Still on the list from older plans**: body composition in measurements (#648), session phases
-  (#57), rep ranges and AMRAP targets (#154), a warm-up generator (#156), cardio intervals,
-  searching your own history and your own photos on built-in exercises (#534), account recovery
-  (#584), the Android home-screen widget (#125), a Wear OS app, skins (#129) and social sharing
-- **openNutrition**, the sister app for food, once openGym's stores are settled
+## v1.4.6: Stores & polish  (planned for December)
+
+- **Google Play for everyone.** The closed test runs since v1.4.4 (join:
+  https://groups.google.com/g/opengym-testers/about, then
+  https://play.google.com/apps/testing/ch.duartesantos.opengym). Production access opens once
+  12 testers have had it for 14 days; until then the signed APK on GitHub is the Android app
+- **F-Droid** (#325): the recipe goes in after the v1.4.5 tag, and their review can take a few weeks
+- **The Wear OS app out of beta**, fixing what real wrists find (#673), and the rest timer in
+  Xiaomi's HyperIsland (#727)
+- **The watches, next step**: mark warm-up, failure and drop sets and add or remove sets from the
+  wrist, rebuilt on the 1.4.5 set ids (#1139, #1185); the watch's measured calories kept in Apple
+  Health and written to Health Connect (#1143, #1173); a sign in the workout bar for which links
+  are live (#1160) and the phone mark on the watch start screens (#1198, #1199); Double Tap and
+  the Action Button on the Apple Watch (#1071); watch changes reaching the iPhone while its app is
+  in the background (#882, the native part)
+- **Routines**: a colour per routine, folders and an archive, and a Routines tab (#1207: #1212,
+  #1218, #1219)
+- **Small fixes waiting in review**: a typed value no longer rewrites the whole profile file
+  (#1201), the calendar feed (#1203), the picker finding an exercise by its machine brand (#1211),
+  exercise settings that keep their changes (#1213), body weight in the equipment profile (#1214),
+  an assisted leg curl marked as assisted (#1222); imports that drop several records on one date
+  (#1206) and missing voice announcements (#1210)
+- Candidates: the top three mistakes per exercise, routine variants (#1022), markers in exercise
+  videos (#1015), the Liquid Glass look on iPhone (#1028), distance progression and yards,
+  distance sets on the watches, weigh-ins on the right day (#682)
+
+## After v1.4.6  (dates are guesses)
+
+- **The rest of the progression engine**: wave / percentage progression 5/3/1 style (#70, #153),
+  rep ranges and AMRAP (#154), a warm-up generator (#156), auto-regulation on RPE (#120), custom
+  and built-in exercises on equal terms (#199)
+- **Workout structure**: editable supersets with a better look (#292, #293), session phases like
+  mobility and cool-down (#57), weekly set coefficients (#771)
+- **Catalogue & equipment**: merge exercises (#656), per-stack cable weights (#671)
+- **Accounts**: account recovery when every passkey is lost (#584), the Remote-User header (#522)
+- **Looks & social**: skins (#129), a redesign of the workout display modes (#533), exercise
+  goals, favourite lifts on Home, friends on the same server
+- **Garmin & more integrations**: workouts to the watch through Garmin's developer program, and
+  whatever people ask for most on the integrations page
+- **Later, ideas**: Navidrome (#291), a free Coach on the phone itself, deeper openNutrition
 
 ## Later: database storage
 

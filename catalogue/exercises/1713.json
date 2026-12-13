@@ -3,12 +3,14 @@
   "name": "assisted prone lying quads stretch",
   "bodyPart": "upper legs",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "quads",
   "secondaryMuscles": [
     "hamstrings",
     "glutes"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A partner-assisted stretch lying face down for the quads. It lengthens the front of the thigh.",
   "instructions": [
     "Lie face down on the ground with your legs extended.",

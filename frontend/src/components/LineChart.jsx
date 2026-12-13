@@ -12,10 +12,17 @@ const W = 340   // viewBox width; the svg stretches to its container, height com
 // opts: { h, unit, color, axes, goal, invert, series }
 //   invert flips the y axis, for a scale that counts down as it gets harder (RIR). Without it
 //   a curve of reps-in-reserve reads upside down, with the hardest sets at the floor.
-//   series draws several lines instead of one: [{ points, color }] (issue #145, one per set
+//   yHint names the direction of the y axis in words ({ hi: 'Harder' }), drawn over the axis, for a
+//   scale whose numbers alone read the wrong way round (RIR, where 0 is the hardest set).
+//   tickPrefix goes in front of every y tick ("RIR 0"), so the axis says which scale it counts.
+//   series draws several lines instead of one: [{ points, color, label? }] (issue #145, one per set
 //   number). `points` then only anchors the hover — one per date, its `note` the tooltip — and
-//   the y axis spans every series.
-export default function LineChart({ points, h = 150, unit = '', color = 'var(--acc)', axes = true, goal = null, invert = false, series = null }) {
+//   the y axis spans every series. A `label` names that line to a screen reader.
+//   ariaLabel names the whole chart out loud (role="img"), the way StackBar names its bar. Without
+//   it the chart is shapes and axis ticks: the numbers only come out of a hover, which needs a
+//   pointer. Same prop name and same reading as StackBar, so the two chart kinds say themselves
+//   the same way.
+export default function LineChart({ points, h = 150, unit = '', color = 'var(--acc)', axes = true, goal = null, invert = false, series = null, yHint = null, tickPrefix = '', ariaLabel = null }) {
   const svgRef = useRef(null)
   const wrapRef = useRef(null)
   const tipRef = useRef(null)
@@ -48,7 +55,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
 
   if (!points || points.length === 0) return <div className="empty small">{t('No data yet')}</div>
   const H = h
-  const P = { l: axes ? 34 : 8, r: 12, t: 10, b: axes ? 22 : 8 }
+  const P = { l: axes ? (tickPrefix ? 44 : 34) : 8, r: 12, t: yHint?.hi ? 24 : 10, b: axes ? 22 : 8 }
   const single = points.length === 1
   const pts = single ? [points[0], points[0]] : points
   const multi = Array.isArray(series) && series.length > 0
@@ -76,8 +83,8 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
       const v = Math.round(v0 / step) * step || 0
       const y = Y(v)
       gridlines.push(<g key={'y' + v}>
-        <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" strokeDasharray="2 4" />
-        <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">{fmtNum(v)}</text>
+        <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" />
+        <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">{tickPrefix}{fmtNum(v)}</text>
       </g>)
     }
     const d0 = new Date(t0), d1 = new Date(t1)
@@ -106,7 +113,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
       if (i % every) return
       const x = X(tk.t)
       gridlines.push(<g key={'x' + i}>
-        <line x1={x} y1={P.t} x2={x} y2={H - P.b} stroke="var(--sep-op)" strokeWidth="1" strokeDasharray="2 4" />
+        <line x1={x} y1={P.t} x2={x} y2={H - P.b} stroke="var(--sep-op)" strokeWidth="1" />
         <text x={x} y={H - 7} textAnchor={tk.anchor || 'middle'} fontSize="9.5" fill="var(--label-2)">{tk.txt}</text>
       </g>)
     })
@@ -120,6 +127,54 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
   const showYear = new Set(hoverDates.map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
   const hoverPts = hoverSource.map((p, i) => ({ x: X(p.t), y: Y(p.y), t: p.t, iso: hoverDates[i], v: p.y, note: p.note }))
   const marked = points.some(p => p.m != null)
+
+  // Spoken for a screen reader: the two ends of the line, not every point. A year of weigh-ins
+  // read point by point is a minute of numbers that says what the curve already said in a second,
+  // and the points in between are still reachable by hover. Endpoints and the goal line, because
+  // those are what the eye takes in; the goal is drawn, so it is said too.
+  const withUnit = v => fmtNum(v) + (unit ? ' ' + unit : '')
+  const day = (p, withYear = showYear) => fmtDate(p.d || isoOf(new Date(p.t)), true, withYear)
+  const yearOf = p => new Date((p.d || isoOf(new Date(p.t))) + 'T12:00:00').getFullYear()
+  const ends = (a, b, say) => (a === b ? say(a) : t('{0} to {1}', say(a), say(b)))
+  // One line: date and value together, since nothing else anchors the value to a day.
+  const lineRun = ps => {
+    const a = ps[0], b = ps[ps.length - 1]
+    return ends(a, b, p => day(p) + ' ' + withUnit(p.y))
+  }
+  // Several lines share one x axis, so the days are said once for all of them and each line brings
+  // only its own two values. Repeating them per line, the five sets of a 5×5 read as ten dates and
+  // no shape, and two sessions on one day say that day twice per line. The span is the axis's own,
+  // so it is the widest of the lines, not whichever happens to come first, and the days are compared
+  // as written rather than as timestamps: two sessions on one day are two points but one day, and
+  // "Saturday to Saturday" is noise. Same rule the axis ticks follow for the same reason.
+  //
+  // Only the lines that carry points are described. A blood-pressure entry may hold the top number
+  // without the bottom one (the pair is checked in the form, not in the stored entry), and
+  // measurementSeries drops the missing key, so a series can arrive empty: nothing drawn, nothing
+  // to say, and no value to reach for.
+  const drawn = multi ? series.filter(s => s.points && s.points.length) : []
+  const valueRun = (ps, name) => {
+    const a = ps[0], b = ps[ps.length - 1]
+    return (name ? name + ' ' : '') + ends(a, b, p => withUnit(p.y))
+  }
+  const spanOf = ps => {
+    const a = ps.reduce((m, p) => (p.t < m.t ? p : m), ps[0])
+    const b = ps.reduce((m, p) => (p.t > m.t ? p : m), ps[0])
+    // showYear comes from the points the hover walks, which need not cover every series: a lone
+    // diastolic reading sits in one series and not in those points, and would be said inside the
+    // other year's range. These two ends are the earliest and the latest point there is, so when
+    // they share a year nothing on the chart is outside it, and only the span needs the year.
+    const withYear = showYear || yearOf(a) !== yearOf(b)
+    const dFrom = day(a, withYear), dTo = day(b, withYear)
+    return dFrom === dTo ? dFrom : t('{0} to {1}', dFrom, dTo)
+  }
+  const spoken = multi ? drawn.map(s => valueRun(s.points, s.label)).join(', ') : lineRun(pts)
+  const span = multi && drawn.length ? ' (' + spanOf(drawn.flatMap(s => s.points)) + ')' : ''
+  const said = [spoken, goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : '']
+    .filter(Boolean).join(', ')
+  // A name with nothing to report stays the bare label: "Blood pressure:" and then silence reads
+  // as a broken chart.
+  const aria = ariaLabel ? ariaLabel + span + (said ? ': ' + said : '') : null
 
   const onMove = e => {
     const c = e.touches ? e.touches[0] : e
@@ -137,15 +192,19 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
       onMouseMove={onMove} onMouseDown={onMove}
       onMouseLeave={() => setHover(null)}
       onTouchStart={onMove} onTouchMove={onMove}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ aspectRatio: `${W}/${H}` }}>
+      {/* Named, so the subtree is presentational and the axis ticks are not read out a second
+          time as loose numbers next to the name. Unnamed charts stay a plain svg. */}
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role={aria ? 'img' : undefined}
+        aria-label={aria || undefined} style={{ aspectRatio: `${W}/${H}` }}>
         <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity=".28" />
+          <stop offset="0" stopColor={color} stopOpacity=".18" />
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </linearGradient></defs>
         {gridlines}
+        {yHint?.hi && <text x="2" y="11" fontSize="9.5" fill="var(--label-2)">↑ {yHint.hi}</text>}
         {goal != null && isFinite(goal) && <>
-          <line x1={P.l} y1={Y(goal)} x2={W - P.r} y2={Y(goal)} stroke="var(--yellow)" strokeWidth="1.6" strokeDasharray="7 4" />
-          <text x={W - P.r - 2} y={Y(goal) - 5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--yellow)">{fmtNum(goal)}</text>
+          <line x1={P.l} y1={Y(goal)} x2={W - P.r} y2={Y(goal)} stroke="var(--gold-ink)" strokeWidth="1.6" strokeDasharray="7 4" />
+          <text x={W - P.r - 2} y={Y(goal) - 5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--gold-ink)">{fmtNum(goal)}</text>
         </>}
         {/* The first series is drawn widest and underneath, each next one thinner on top, so
             lines that share their values show as nested stripes instead of hiding each other. */}

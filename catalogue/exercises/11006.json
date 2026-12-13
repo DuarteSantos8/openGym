@@ -5,10 +5,11 @@
   "equipment": "body weight",
   "target": "pectorals",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "upper back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A seated stretch that crosses the arms and then opens the chest. It loosens the upper body.",
   "instructions": [
     "Sit tall on a chair.",

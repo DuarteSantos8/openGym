@@ -3,10 +3,10 @@
   "name": "bodyweight incline side plank",
   "bodyPart": "waist",
   "equipment": "body weight",
-  "target": "abs",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
-    "shoulders"
+    "abdominals",
+    "front delts"
   ],
   "category": "isometric",
   "hold": true,

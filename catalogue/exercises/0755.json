@@ -3,11 +3,11 @@
   "name": "smith hack squat",
   "bodyPart": "upper legs",
   "equipment": "smith machine",
-  "target": "glutes",
+  "machineKind": "smith",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "On the smith machine, you squat with your feet forward of the bar. Works the quads and glutes.",

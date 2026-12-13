@@ -3,10 +3,11 @@
   "name": "handstand",
   "bodyPart": "upper arms",
   "equipment": "body weight",
-  "target": "triceps",
+  "target": "front delts",
   "secondaryMuscles": [
-    "shoulders",
-    "core"
+    "triceps",
+    "core",
+    "side delts"
   ],
   "category": "isometric",
   "hold": true,

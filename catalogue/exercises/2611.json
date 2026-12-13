@@ -3,11 +3,11 @@
   "name": "lever horizontal one leg press",
   "bodyPart": "upper legs",
   "equipment": "leverage machine",
-  "target": "glutes",
+  "machineKind": "leg-press",
+  "target": "quads",
   "secondaryMuscles": [
-    "quadriceps",
-    "hamstrings",
-    "calves"
+    "glutes",
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A horizontal machine leg press done one leg at a time. Builds the glutes and quads.",

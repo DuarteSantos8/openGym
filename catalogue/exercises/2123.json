@@ -3,13 +3,15 @@
   "name": "assisted obliques stretch",
   "bodyPart": "waist",
   "equipment": "assisted",
-  "target": "abs",
+  "machineKind": "none",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
+    "abdominals",
     "lats",
     "lower back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "With help from a partner, this stretch lengthens the oblique muscles on the side of the trunk through a slow bend or twist.",
   "instructions": [
     "Stand upright with feet shoulder-width apart.",

@@ -3,12 +3,13 @@
   "name": "adduction of arm in back stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "triceps",
     "upper back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Reaching one arm behind your back and pulling it across to stretch the shoulder.",
   "instructions": [
     "Stand or sit tall.",

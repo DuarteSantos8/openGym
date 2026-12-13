@@ -3,13 +3,14 @@
   "name": "low lunge",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "glutes",
   "secondaryMuscles": [
+    "quadriceps",
     "hip flexors",
-    "glutes",
     "groin"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A deep lunge stretch that opens the hip flexors and quads.",
   "instructions": [
     "Step one foot forward into a lunge and lower your back knee.",

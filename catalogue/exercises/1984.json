@@ -3,12 +3,13 @@
   "name": "rotator cuff stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "rotator cuff",
-    "rear deltoids"
+    "rear delts"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A stretch aimed at the small stabilizing muscles around the shoulder joint.",
   "instructions": [
     "Stand tall and bring one arm across your body at chest height.",

@@ -3,12 +3,13 @@
   "name": "hip flexor stretch (rear foot elevated)",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "hip flexors",
   "secondaryMuscles": [
-    "hip flexors",
+    "quadriceps",
     "glutes"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A deep lunge stretch with the back foot raised on a bench, targeting the quads and hip flexors.",
   "instructions": [
     "Place the top of your back foot on a bench behind you.",

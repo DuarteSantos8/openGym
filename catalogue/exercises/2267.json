@@ -3,11 +3,11 @@
   "name": "lever seated leg press",
   "bodyPart": "upper legs",
   "equipment": "leverage machine",
+  "machineKind": "leg-press",
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
-    "hamstrings",
-    "calves"
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A seated machine leg press that drives the legs forward to build thigh and glute strength with back support.",
@@ -20,5 +20,23 @@
     "Repeat for the planned reps."
   ],
   "femaleVariant": "2608",
+  "muscleMap": {
+    "primaries": [
+      "quadriceps",
+      "gluteal",
+      "adductors"
+    ],
+    "secondaries": [
+      "hamstring",
+      "calves"
+    ],
+    "weights": {
+      "quadriceps": 1,
+      "gluteal": 1,
+      "adductors": 1,
+      "hamstring": 0.4,
+      "calves": 0
+    }
+  },
   "textSource": "opengym"
 }

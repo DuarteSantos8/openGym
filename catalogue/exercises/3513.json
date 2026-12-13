@@ -3,13 +3,14 @@
   "name": "resistance band shoulder stretch behind the back",
   "bodyPart": "shoulders",
   "equipment": "resistance band",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "chest",
     "biceps",
     "rotator cuff"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A shoulder and chest stretch holding a band behind the back. It opens the front of the shoulders.",
   "instructions": [
     "Stand tall holding a band behind your back with both hands.",

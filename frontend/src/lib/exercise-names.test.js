@@ -4,7 +4,8 @@ import { EXDB } from './exercises-data.js'
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 import { checkName, stagedExercises } from '../../../scripts/de-name-rules.mjs'
 import {
-  EXERCISE_NAME_LANGS, RTL_LANGS, _setLangState, derivePack, exerciseNameFor, exerciseNameSearchText
+  EXERCISE_NAME_LANGS, RTL_LANGS, _setLangState, derivePack, exerciseNameFor, exerciseNameSearchText,
+  SENTENCE_CASE_LANGS,
 } from './i18n-core.js'
 
 // Every translated-name pack, checked the same way. The packs are generated from
@@ -133,6 +134,45 @@ const LANGS = {
       [/medicine ball/iu, /bola medicinal/iu],
     ],
   },
+  // European Portuguese and Swedish came in v1.4.4 for the whole catalogue at once, so their
+  // rules hold on every exercise, not only the v1.3 ones. The shared vocabulary is in
+  // catalogue/i18n-glossary-pt-sv.md.
+  pt: {
+    covers: EXDB,
+    loanword: true,
+    // Brazilian forms (pt-BR has its own pack) and English left untranslated.
+    forbid: /(?:^|[^\p{L}])(?:em pé|pegada|rosca|levantamento terra|panturrilha|quadril|barra fixa|crucifixo|halter|sumô|no cabo|barbell|dumbbell|cable|stability ball|medicine ball|assisted|weighted|standing|seated|lying)(?=$|[^\p{L}])/iu,
+    keep: [
+      [/assisted/iu, /assistid/iu],
+      [MALE, /masculin/iu],
+      [FEMALE, /feminin/iu],
+      [/(?<!ez[\s-])(?<!olympic )barbell/iu, /barra/iu],
+      [/dumbbell/iu, /haltere/iu],
+      [/kettlebell/iu, /kettlebell/iu],
+      [/smith/iu, /smith/iu],
+      [/stability ball/iu, /bola de pilates/iu],
+      [/medicine ball/iu, /bola medicinal/iu],
+      [/ez[\s-]?bar/iu, /barra EZ/u],
+    ],
+  },
+  sv: {
+    covers: EXDB,
+    loanword: true,
+    forbid: /(?:^|[^\p{L}])(?:barbell|dumbbell|cable|standing|seated|lying|kneeling|stability ball|medicine ball|assisted|weighted|with)(?=$|[^\p{L}])/iu,
+    keep: [
+      // "Assisted" by a partner, a stick or a ball reads as "med ... som stöd" or "-assistans".
+      [/assisted/iu, /assist|stöd|hjälp/iu],
+      [MALE, /\(man\)|(?:^|[^\p{L}])man(?=$|[^\p{L}])/iu],
+      [FEMALE, /kvinn/iu],
+      [/(?<!ez[\s-])(?<!olympic )barbell/iu, /skivstång/iu],
+      [/dumbbell/iu, /hantl|hantel/iu],
+      [/kettlebell/iu, /kettlebell/iu],
+      [/smith/iu, /smith/iu],
+      [/stability ball/iu, /pilatesboll/iu],
+      [/medicine ball/iu, /medicinboll/iu],
+      [/ez[\s-]?bar/iu, /EZ-stång/u],
+    ],
+  },
   ru: {
     covers: legacy,
     // Cyrillic somewhere in the title: a name left in English would otherwise pass every other
@@ -252,12 +292,13 @@ for (const lang of EXERCISE_NAME_LANGS) {
     test('shows the translation first with the English title in parentheses, and can hide or replace it', () => {
       // One whose name differs from the English, or the loanword rule below takes over.
       const exercise = EXDB.find(e => pack[e.id] && pack[e.id].toLocaleLowerCase(lang) !== e.n.toLocaleLowerCase('en'))
-      const name = pack[exercise.id]
+      // Russian and Ukrainian show a capital first letter only (#1247, i18n-core SENTENCE_CASE_LANGS).
+      const name = SENTENCE_CASE_LANGS.includes(lang) ? pack[exercise.id][0].toLocaleUpperCase(lang) + pack[exercise.id].slice(1) : pack[exercise.id]
       _setLangState(lang, {}, null, pack)
       // A right-to-left language isolates the English part, brackets included (i18n-core exerciseNameFor).
       const english = RTL_LANGS.has(lang) ? `\u2068(${exercise.n})\u2069` : `(${exercise.n})`
       expect(exerciseNameFor(exercise)).toBe(`${name} ${english}`)
-      expect(exerciseNameSearchText(exercise)).toContain(name)
+      expect(exerciseNameSearchText(exercise)).toContain(pack[exercise.id])
       expect(exerciseNameSearchText(exercise)).toContain(exercise.n)
       _setLangState(lang, {}, null, pack, false)
       expect(exerciseNameFor(exercise)).toBe(name)

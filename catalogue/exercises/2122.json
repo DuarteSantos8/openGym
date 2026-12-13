@@ -3,12 +3,14 @@
   "name": "assisted side bent",
   "bodyPart": "waist",
   "equipment": "assisted",
-  "target": "abs",
+  "machineKind": "none",
+  "target": "obliques",
   "secondaryMuscles": [
-    "obliques",
+    "abdominals",
     "lats"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A partner helps guide a sideways bend of the trunk, making it easier to relax into the stretch along the flank.",
   "instructions": [
     "Stand tall with feet shoulder-width apart and one arm overhead.",

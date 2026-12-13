@@ -7,10 +7,13 @@
 import { httpAdapter } from './http.js';
 import { SYSTEM_PROMPT } from '../system-prompt.js';
 
-export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_tokens', temperature = null, versionlessFallback = false } = {}) {
-  return {
+// `maxTokensField` and `temperature` may be functions of { model, base }: a compatible endpoint
+// learns from the model and host which request shape it is likely to want (#869).
+export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_tokens', temperature = null, versionlessFallback = false, compatLadder = false } = {}) {
+  const spec = {
     id,
     versionlessFallback,
+    compatLadder,
     path: () => '/v1/chat/completions',
     modelsPath: '/v1/models',
     headers: key => (key ? { authorization: 'Bearer ' + key } : {}),
@@ -18,17 +21,17 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
     // llama.cpp/Ollama endpoint can reuse its KV prefix cache and only ever re-processes the
     // payload. A schema, when given, turns JSON mode into grammar-constrained decoding —
     // the answer cannot leave the shape, which is most of what the repair round used to fix.
-    body: ({ model, prompt, system, schema, maxTokens }) => ({
+    body: ({ model, prompt, system, schema, maxTokens, base }) => ({
       model,
       messages: [
         { role: 'system', content: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT },
         { role: 'user', content: prompt }
       ],
-      ...(temperature != null ? { temperature } : {}),
+      ...withTemperature(typeof temperature === 'function' ? temperature({ model, base }) : temperature),
       response_format: schema
         ? { type: 'json_schema', json_schema: { name: 'coach_answer', schema } }
         : { type: 'json_object' },
-      [maxTokensField]: maxTokens
+      [typeof maxTokensField === 'function' ? maxTokensField({ model, base }) : maxTokensField]: maxTokens
     }),
     // The 400 that says the schema is not strict enough gets a strict-schema copy of the same
     // request once (see strictSchema below); a server that rejects even that, or rejects
@@ -42,6 +45,21 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
     withoutJsonMode: body => (body.response_format && body.response_format.type === 'json_schema'
       ? { ...body, response_format: { type: 'json_object' } }
       : (() => { const { response_format: _rf, ...rest } = body; return rest; })()),
+    // The rungs of the compatibility ladder in http.js (#804), each one change to the request.
+    // Every one is a no-op on a request that does not carry what it changes; http.js skips those.
+    compat: {
+      strict: body => spec.withStrictSchema(body),
+      non_reasoning: body => ({ ...body, enable_thinking: false }),
+      json_object: body => (body.response_format && body.response_format.type === 'json_schema' ? { ...body, response_format: { type: 'json_object' } } : body),
+      tokens: body => {
+        const from = 'max_tokens' in body ? 'max_tokens' : 'max_completion_tokens' in body ? 'max_completion_tokens' : null;
+        if (!from) return body;
+        const { [from]: n, ...rest } = body;
+        return { ...rest, [from === 'max_tokens' ? 'max_completion_tokens' : 'max_tokens']: n };
+      },
+      temperature: body => { const { temperature: _t, ...rest } = body; return rest; },
+      plain: body => { const { response_format: _rf, ...rest } = body; return rest; }
+    },
     errorMessage: data => {
       const e = data && data.error;
       if (!e || typeof e === 'string') return e || null;
@@ -63,7 +81,14 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
       if (!choice) return { error: 'the answer had no choices' };
       const content = choice.message && choice.message.content;
       const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => p.text || '').join('') : '';
-      return { text, truncated: choice.finish_reason === 'length' };
+      const sources = citationsOf(choice.message && choice.message.annotations);
+      return { text, truncated: choice.finish_reason === 'length', ...(sources.length ? { sources } : {}) };
+    },
+    // Streamed (#1035): the deltas folded back into one Chat Completions answer. Citations a
+    // search-enabled model attaches (url_citation annotations) come along for the sources line.
+    stream: {
+      body: b => ({ ...b, stream: true }),
+      fold: events => foldChatStream(events)
     },
     readModels: data => {
       const ids = (data.data || data.models || []).map(m => (typeof m === 'string' ? m : m.id || m.name)).filter(Boolean);
@@ -79,8 +104,41 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
       return chat.length ? chat : ids;
     }
   };
+  return spec;
 }
 
+/** Chat Completions stream events (`data: {choices:[{delta}]}`) as one non-streamed answer. */
+export function foldChatStream(events) {
+  let content = '', finish = null, any = false;
+  const annotations = [];
+  for (const { data: ev } of events) {
+    const choice = ev && Array.isArray(ev.choices) ? ev.choices[0] : null;
+    if (!choice) continue;
+    any = true;
+    const d = choice.delta || choice.message || {};
+    if (typeof d.content === 'string') content += d.content;
+    if (Array.isArray(d.annotations)) annotations.push(...d.annotations);
+    if (choice.finish_reason) finish = choice.finish_reason;
+  }
+  return any ? { choices: [{ message: { content, ...(annotations.length ? { annotations } : {}) }, finish_reason: finish }] } : null;
+}
+
+/** The web pages an answer cites, from url_citation annotations (OpenAI, OpenRouter): at most 8,
+ *  http(s) only, deduplicated. */
+export function citationsOf(list) {
+  const out = [];
+  for (const a of Array.isArray(list) ? list : []) {
+    const c = a && (a.url_citation || (a.type === 'url_citation' ? a : null));
+    addSource(out, c && c.url, c && c.title);
+  }
+  return out;
+}
+export function addSource(out, url, title) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || out.length >= 8 || out.some(s => s.url === url)) return;
+  out.push({ url: url.slice(0, 500), title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 120) : '' });
+}
+
+const withTemperature = t => (t != null ? { temperature: t } : {});
 const NOT_CHAT = /realtime|audio|tts|transcri|whisper|embedding|image|dall-e|moderation|search|instruct|codex|computer-use|deep-research|-pro(?:-|$)|davinci|babbage|curie|ada/i;
 /* A strict-schema copy of the flat schemas: every node that can be an object gains
  * `additionalProperties: false`. That is exactly what a hosted validator that enforces strict
@@ -101,13 +159,76 @@ export function strictSchema(node) {
   const out = {};
   for (const key of Object.keys(node)) out[key] = strictSchema(node[key]);
   const type = out.type;
+  // Only added when the node has none: a schema that already says `additionalProperties` (schemas.js
+  // states it on `week`, where the keys are the data) keeps exactly what it says, and a second
+  // pass over an already-strict copy is the same object again — strictSchema(strictSchema(x)) is
+  // strictSchema(x), so the retry cannot nest two different answers.
   if ((type === 'object' || (Array.isArray(type) && type.includes('object'))) && !('additionalProperties' in out)) {
     out.additionalProperties = false;
   }
   return out;
 }
 
+/* OpenAI's reasoning models (o1, o3, o4-mini, the gpt-5 family) refuse `max_tokens` with
+ *   400 "Unsupported parameter: 'max_tokens' is not supported with this model. Use
+ *   'max_completion_tokens' instead." (#869)
+ * and take no temperature but their default. OpenAI's own API and Azure OpenAI serve them under
+ * any name (an Azure deployment is named by its owner), so those hosts get the newer field for
+ * every model; anywhere else a bare OpenAI reasoning model name does. A name with a vendor prefix
+ * (OpenRouter's openai/gpt-5) is a gateway's, which takes max_tokens and translates it. A guess
+ * that is wrong either way is a 400 naming the field, which the compatibility ladder in http.js
+ * answers with the other one, once, and remembers. */
+const OPENAI_HOST = /(^|\.)(api\.openai\.com|openai\.azure\.com|cognitiveservices\.azure\.com|services\.ai\.azure\.com)$/i;
+export const isReasoningModel = model => /^(o\d|gpt-5)/i.test(String(model || ''));
+const hostname = base => { try { return new URL(base).hostname; } catch { return ''; } };
+export const wantsCompletionTokens = ({ model, base } = {}) => OPENAI_HOST.test(hostname(base)) || isReasoningModel(model);
+
 export const isChatModel = id => /^(gpt-|o\d|chatgpt-)/.test(id) && !NOT_CHAT.test(id);
 
 export const openaiSpec = chatCompletionsSpec('openai');
-export default httpAdapter(openaiSpec);
+
+/* Web research on OpenAI goes through the Responses API: Chat Completions only searches with the
+ * dedicated search models, the Responses API gives any model its web_search tool. Asked for JSON in
+ * the prompt rather than through text.format, so no model refuses the combination; the parser and
+ * validator judge the answer as always. */
+export const openaiWebSpec = {
+  ...openaiSpec,
+  compat: null,
+  path: () => '/v1/responses',
+  body: ({ model, prompt, system, maxTokens }) => ({
+    model,
+    instructions: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT,
+    input: prompt,
+    tools: [{ type: 'web_search' }],
+    max_output_tokens: maxTokens
+  }),
+  readText: data => {
+    if (data.status === 'failed') return { error: (data.error && data.error.message) || 'the answer failed' };
+    const parts = (data.output || []).filter(o => o && o.type === 'message').flatMap(o => o.content || []).filter(c => c && c.type === 'output_text');
+    const sources = citationsOf(parts.flatMap(p => p.annotations || []));
+    const truncated = data.status === 'incomplete' && data.incomplete_details && data.incomplete_details.reason === 'max_output_tokens';
+    return { text: parts.map(p => p.text || '').join(''), truncated, ...(sources.length ? { sources } : {}) };
+  },
+  stream: {
+    body: b => ({ ...b, stream: true }),
+    fold: events => foldResponsesStream(events)
+  }
+};
+
+/** Responses API stream events as the final response object: the response.completed (or
+ *  .incomplete / .failed) event carries it whole; text deltas are the fallback. */
+export function foldResponsesStream(events) {
+  let text = '', last = null;
+  for (const { data: ev } of events) {
+    if (!ev || typeof ev !== 'object') continue;
+    if (ev.type === 'response.output_text.delta' && typeof ev.delta === 'string') text += ev.delta;
+    else if (/^response\.(completed|incomplete|failed)$/.test(ev.type || '') && ev.response) last = ev.response;
+    else if (ev.type === 'error') return { error: { message: ev.message || 'stream error', code: ev.code } };
+  }
+  if (last) return last;
+  return text ? { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text }] }] } : null;
+}
+
+const chatAdapter = httpAdapter(openaiSpec);
+const webAdapter = httpAdapter(openaiWebSpec);
+export default { ...chatAdapter, invoke: opts => (opts && opts.web ? webAdapter.invoke(opts) : chatAdapter.invoke(opts)) };

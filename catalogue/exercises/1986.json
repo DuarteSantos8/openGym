@@ -3,12 +3,13 @@
   "name": "arm up rotator stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "rotator cuff",
     "triceps"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "An overhead stretch for the rotator cuff and back of the arm.",
   "instructions": [
     "Raise one arm overhead and bend the elbow, palm resting on your upper back.",

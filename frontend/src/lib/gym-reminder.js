@@ -16,9 +16,13 @@ import { t } from './i18n-core.js'
 import { isoOf } from './format.js'
 import { excusedOn } from './day-notes.js'
 import { remoteAuth } from './api.js'
+import { readForgottenPrefs } from './forgotten-workout.js'
 
 export const GYM_KEY = 'gym_reminder_v1'
 export const RADIUS = Object.freeze({ min: 50, max: 500, def: 100, step: 10 })
+// The editor's three sizes (1.4.4). A gym saved with another radius keeps it and shows it as a
+// fourth choice; a new gym starts at Medium.
+export const RADIUS_PRESETS = Object.freeze({ small: 75, medium: 120, large: 200 })
 // iOS watches at most 20 regions per app; Android has no such cap, but one rule for both.
 export const MAX_GYMS = 20
 export const DEFAULT_WINDOW = Object.freeze({ from: '06:00', to: '22:00' })
@@ -47,13 +51,23 @@ export const minuteOf = hhmm => {
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const round6 = n => Math.round(n * 1e6) / 1e6
 
-/** One gym as kept: a name, a place, a radius in metres and an optional text. Null if unusable. */
+/**
+ * One gym as kept: a name, an address (as the map search found it, for the list), a place, a
+ * radius in metres and an optional text. `off: true` keeps a gym on the list that the phone does
+ * not watch for now (the native sides skip it). Null if unusable.
+ */
 export function normGym(g) {
   if (!g || typeof g !== 'object') return null
   const lat = Number(g.lat), lng = Number(g.lng)
   if (!validLatLng(lat, lng)) return null
   const id = str(g.id, 40) || 'g' + Math.random().toString(36).slice(2, 10)
-  return { id, name: str(g.name, 60), lat: round6(lat), lng: round6(lng), radius: clampRadius(g.radius ?? RADIUS.def), text: str(g.text, 120) }
+  const out = { id, name: str(g.name, 60), address: str(g.address, 160), lat: round6(lat), lng: round6(lng), radius: clampRadius(g.radius ?? RADIUS.def), text: str(g.text, 120) }
+  if (g.off === true) out.off = true
+  // The equipment profile to use here (#808, lib/gym-inventory.js): arriving, a check-in sticker or
+  // a workout started inside the radius makes it the active gym. Absent: this place switches nothing.
+  const equip = str(g.equip, 40)
+  if (equip) out.equip = equip
+  return out
 }
 
 /** The time window, or null for "any time". Both ends must be valid; equal ends mean any time. */
@@ -101,6 +115,21 @@ export function statusOf(S, now = new Date()) {
     channel: t('Gym reminder'),
     // Android: the quiet notification while it checks with live location near a gym.
     scan: t('Checking if you made it to the gym'),
+    // Settings → Workout → Forgotten workouts (lib/forgotten-workout.js): leaving a gym with a
+    // workout running asks at once. The native side posts it; the page decides what follows.
+    ...leftCopy(),
+  }
+}
+
+function leftCopy() {
+  let prefs = { graceMin: 5, leaveGym: null }
+  try { prefs = readForgottenPrefs() } catch { /* no storage: the defaults */ }
+  return {
+    leaveGym: prefs.leaveGym !== false,
+    leftTitle: t('Looks like you left the gym'),
+    leftBody: t('Finish the workout now? Otherwise it ends by itself in {0} minutes.', prefs.graceMin),
+    leftFinish: t('Finish now'),
+    leftKeep: t('Keep going'),
   }
 }
 
@@ -138,6 +167,25 @@ export function distanceM(a, b) {
   const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng)
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/**
+ * The equipment profile of the place the phone is at (`pos`, { lat, lng, accuracy }): of the places
+ * linked to one that still exists, the nearest whose radius holds the spot. A rough fix counts for
+ * up to 50 m more, the way a gym door is found indoors. Null when none, or no place is linked.
+ * A place whose reminder is off still counts: its "Equipment here" is a choice of its own.
+ */
+export function equipAt(config, pos, S) {
+  if (!pos || !validLatLng(Number(pos.lat), Number(pos.lng))) return null
+  const ids = new Set((Array.isArray(S?.equipProfiles) ? S.equipProfiles : []).filter(p => p && p.id != null).map(p => p.id))
+  const slack = Math.min(50, Math.max(0, Number(pos.accuracy) || 0))
+  let best = null
+  for (const g of normConfig(config).gyms) {
+    if (!g.equip || !ids.has(g.equip)) continue
+    const d = distanceM(pos, g)
+    if (d <= g.radius + slack && (!best || d < best.d)) best = { d, equip: g.equip }
+  }
+  return best ? best.equip : null
 }
 
 /* ---------------- this device's copy ---------------- */
@@ -229,6 +277,8 @@ export async function pushGymStatus(S, force = false) {
   if (!p) return false
   await pushGymServer(p)
   const status = statusOf(S)
+  // Settings → Reminders → Sounds (lib/reminder-sounds.js): the channel of the gym reminder's sound.
+  try { const ch = await (await import('./reminder-sounds.js')).reminderChannel(S, 'gym'); if (ch) status.channelId = ch } catch { /* the default channel */ }
   const key = JSON.stringify(status)
   if (!force && key === lastStatus) return false
   try { await p.GymReminder.status(status); lastStatus = key; return true } catch { return false }
@@ -290,6 +340,31 @@ export function onGymReminderOpen(cb) {
         if (e?.actionId !== 'dismiss' && (n?.id === NOTIFICATION_ID || n?.extra?.gymReminder)) cb()
       })).then(keep))
   }).catch(() => {})
+  return () => { gone = true; handles.splice(0).forEach(h => { try { h?.remove?.() } catch { /* gone already */ } }) }
+}
+
+/**
+ * Forgotten workouts: when the native side last saw the phone leave one of the gyms with a workout
+ * running ({ at } in ms, or null), and what the person tapped on its notification, if anything
+ * ({ answer: 'finish' | 'keep' }). Read once: the native side forgets the answer after telling.
+ */
+export async function readGymLeft() {
+  const p = await gymPlugin()
+  if (!p) return null
+  try {
+    const r = await p.GymReminder.left()
+    return r && Number(r.at) > 0 ? { at: Number(r.at), answer: r.answer || '' } : null
+  } catch { return null }
+}
+
+/** Calls cb(at, answer) when the native side sees the phone leave a gym while the app runs. */
+export function onGymLeft(cb) {
+  if (!MOBILE) return () => {}
+  const handles = []
+  let gone = false
+  gymPlugin().then(p => p && Promise.resolve(p.GymReminder.addListener('left', e => {
+    if (Number(e?.at) > 0) cb(Number(e.at), e.answer || '')
+  })).then(h => { if (gone) h?.remove?.(); else handles.push(h) })).catch(() => {})
   return () => { gone = true; handles.splice(0).forEach(h => { try { h?.remove?.() } catch { /* gone already */ } }) }
 }
 

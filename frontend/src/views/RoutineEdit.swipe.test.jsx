@@ -11,7 +11,7 @@ const sheets = vi.hoisted(() => ({
   exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../sheets.jsx', () => sheets)
 vi.mock('../components/Media.jsx', () => ({ Thumb: ({ ex }) => <span data-thumb={ex.id} /> }))
 vi.mock('../components/BodyMap.jsx', () => ({ default: () => null }))
@@ -121,19 +121,25 @@ describe('swiping an exercise out of a routine', () => {
     }
     const item = swrows()[1].querySelector('.item')
     expect(item.hasAttribute('role')).toBe(false)
-    expect(item.querySelector('button[aria-label="Move up"]')).toBeTruthy()
+    expect(item.querySelector('button.re-up')).toBeTruthy()
     const open = item.querySelector('button.item-open')
     expect(open.type).toBe('button')
     click(open)                              // Enter or Space on a <button> is this click
     expect(sheets.exConfigSheet).toHaveBeenCalledOnce()
-    click(item.querySelector('[data-thumb]')) // a tap elsewhere on the row opens it too
+    // a tap elsewhere on the row lands on the same button: its cover spans the row (.tap-main,
+    // card dismiss pass), and the rail's buttons sit above it
+    expect(open.classList.contains('tap-main')).toBe(true)
+    expect(item.classList.contains('tap-host')).toBe(true)
+    click(item.querySelector('button.re-down'))
+    expect(sheets.exConfigSheet).toHaveBeenCalledOnce()
+    click(open)
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
     const onDelete = sheets.exConfigSheet.mock.calls[0][3]
     act(() => onDelete())
     expect(ex().map(e => e.id)).toEqual(['1001'])
     undo()
     expect(ex().map(e => e.id)).toEqual(['1001', '1002'])
-    click(swrows()[1].querySelector('button[aria-label="Move up"]'))   // its own job, no sheet
+    click(swrows()[1].querySelector('button.re-up'))   // its own job, no sheet
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
   })
 

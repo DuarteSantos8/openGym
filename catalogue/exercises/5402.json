@@ -3,13 +3,15 @@
   "name": "stick lunge with overhead raise stretch",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "glutes",
   "secondaryMuscles": [
+    "quadriceps",
     "hip flexors",
-    "shoulders",
+    "front delts",
     "core"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A lunge combined with a stick held overhead. Opens the hip flexors of the back leg and the shoulders at the same time.",
   "instructions": [
     "Hold a stick in both hands and step into a long lunge.",

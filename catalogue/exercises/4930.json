@@ -3,12 +3,13 @@
   "name": "lunge stretch",
   "bodyPart": "upper legs",
   "equipment": "body weight",
-  "target": "quads",
+  "target": "glutes",
   "secondaryMuscles": [
-    "hip flexors",
-    "glutes"
+    "quadriceps",
+    "hip flexors"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A low lunge held to stretch the front of the hip and thigh. It opens up the hips.",
   "instructions": [
     "Step one foot forward into a lunge, back knee down on a mat.",

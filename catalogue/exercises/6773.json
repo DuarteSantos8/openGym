@@ -3,13 +3,14 @@
   "name": "standing tibialis anterior stretch",
   "bodyPart": "lower legs",
   "equipment": "body weight",
-  "target": "calves",
+  "target": "shins",
   "secondaryMuscles": [
-    "shins",
+    "calves",
     "ankles",
     "feet"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A standing stretch for the muscle at the front of the shin. Useful after running or lots of walking.",
   "instructions": [
     "Stand near a wall for balance.",

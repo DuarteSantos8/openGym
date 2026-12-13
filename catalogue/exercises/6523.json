@@ -3,11 +3,11 @@
   "name": "lever linear hack squat",
   "bodyPart": "upper legs",
   "equipment": "leverage machine",
+  "machineKind": "hack-squat",
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
-    "hamstrings",
-    "calves"
+    "hamstrings"
   ],
   "category": "strength",
   "description": "A hack squat on a linear lever machine that loads your thighs and glutes along a fixed path.",
@@ -18,5 +18,23 @@
     "Press through your feet to stand.",
     "Keep your back against the pad throughout."
   ],
+  "muscleMap": {
+    "primaries": [
+      "quadriceps",
+      "gluteal",
+      "adductors"
+    ],
+    "secondaries": [
+      "hamstring",
+      "calves"
+    ],
+    "weights": {
+      "quadriceps": 1,
+      "gluteal": 1,
+      "adductors": 1,
+      "hamstring": 0.4,
+      "calves": 0
+    }
+  },
   "textSource": "opengym"
 }

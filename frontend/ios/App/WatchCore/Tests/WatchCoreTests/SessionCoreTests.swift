@@ -22,6 +22,21 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1)
     }
 
+    // Discord, Vam4L: sets logged on the phone only, the watch stayed on the first exercise.
+    func testFollowsThePhoneToTheNextExerciseOfTheSameWorkout() {
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
+        XCTAssertEqual(s.entryIndex, 0)
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8, done: true, at: 2)], cur: 1)))
+        XCTAssertEqual(s.entryIndex, 1)
+    }
+
+    func testAPageOpenedOnTheWatchStaysWhileThePhoneStaysPut() {
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
+        s.entryIndex = 1                                    // swiped on the wrist; the phone still says 0
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)])))
+        XCTAssertEqual(s.entryIndex, 1)
+    }
+
     func testATickStaysUntilTheSnapshotShowsItAndTheLaterTickWins() {
         var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
         let (t, event) = SessionCore.tick(s, entry: 0, set: 0, w: 62.5, r: 7, at: 1000, id: "e1")
@@ -31,18 +46,18 @@ final class SessionCoreTests: XCTestCase {
         // an older snapshot, sent before the phone applied the tick: the tick stays
         s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
         XCTAssertEqual(s.workout?.entries[0].sets[0], row(62.5, 7, done: true, at: 1000))
-        XCTAssertNotNil(s.pending["0025#0"])
+        XCTAssertNotNil(s.pending["e0:0025#0"])
         // the phone changed that set itself earlier: the watch's later tick still wins
         s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(55, 5, done: true, at: 500), row(60, 8)])))
         XCTAssertEqual(s.workout?.entries[0].sets[0].w, 62.5)
         // the phone has applied it: confirmed, no longer pending
         s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(62.5, 7, done: true, at: 1000), row(60, 8)])))
-        XCTAssertNil(s.pending["0025#0"])
+        XCTAssertNil(s.pending["e0:0025#0"])
         // a later change on the phone wins over the watch's tick
         s = SessionCore.tick(s, entry: 0, set: 1, w: 60, r: 8, at: 2000, id: "e2").0
         s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(62.5, 7, done: true, at: 1000), row(65, 6, done: true, at: 3000)])))
         XCTAssertEqual(s.workout?.entries[0].sets[1].w, 65)
-        XCTAssertNil(s.pending["0025#1"])
+        XCTAssertNil(s.pending["e0:0025#1"])
     }
 
     func testRelaunchRestoresTheSessionWithItsUnconfirmedTicks() throws {
@@ -147,6 +162,29 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertTrue(SessionCore.discarded("p1", in: try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))))
     }
 
+    // TestFlight 1.4.4: started here, discarded on the phone before any snapshot said the phone had
+    // it. Kept as unconfirmed, the watch ran on and later saved it to Apple Health.
+    func testStartedHereAndDiscardedOnThePhoneBeforeItConfirmedEndsItHere() {
+        let ready = ReadySession(routineIds: ["r1"], name: "Push", entries: workout("x", sets: [row(60, 8)]).entries)
+        var s = SessionCore.start(SessionState(), ready, wid: "watch-1", at: 100, id: "s1").0
+        var gone = snap(nil)
+        gone.discarded = ["watch-1"]
+        let before = s
+        s = SessionCore.applySnapshot(s, gone)
+        XCTAssertNil(s.workout)
+        XCTAssertNil(s.startedHere)
+        XCTAssertTrue(SessionCore.discarded(before.workout?.id, in: gone), "so SessionStore ends its Apple Health workout unsaved")
+        // Another workout running there, ours discarded: ours goes, theirs is picked up.
+        s = SessionCore.start(SessionState(), ready, wid: "watch-2", at: 100, id: "s2").0
+        var other = snap(workout("phone-1", sets: [row(1, 1)]))
+        other.discarded = ["watch-2"]
+        s = SessionCore.applySnapshot(s, other)
+        XCTAssertEqual(s.workout?.id, "phone-1")
+        // Not named: still kept, as before.
+        s = SessionCore.start(SessionState(), ready, wid: "watch-3", at: 100, id: "s3").0
+        XCTAssertEqual(SessionCore.applySnapshot(s, gone).workout?.id, "watch-3")
+    }
+
     // Discord fuckdv: a set ticked on the phone while the watch runs the session got no heart rate.
     func testFindsTheSetsThePhoneTickedButNotTheWatchsOwn() {
         var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8), row(60, 8)])))
@@ -168,5 +206,80 @@ final class SessionCoreTests: XCTestCase {
         var after = w
         after.entries[0].sets[0] = SessionCore.markSide(w.entries[0].sets[0], "L", w: 20, r: 10, at: 2000)
         XCTAssertEqual(SessionCore.phoneTicks(before, after).map(\.at), [2000])
+    }
+    // Discord Mircuz (Garmin #1403): with "Timed holds start by themselves" the phone and the watch each run
+    // the hold. The phone's ends first and logs set 0; the watch's hold must then end unlogged, not log set 1.
+    func testAHoldTheSnapshotShowsDoneOnThePhoneIsOver() {
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
+        let ref = (entry: 0, set: SessionCore.setIndex(s, entry: 0)!)
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: ref.entry, set: ref.set, side: nil))
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)])))
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1, "the set a hold ending now would log")
+        XCTAssertFalse(SessionCore.holdOpen(s, entry: ref.entry, set: ref.set, side: nil))
+    }
+
+    func testAHoldOnOneSideEndsWhenThePhoneLoggedThatSide() {
+        var w = workout("p1", sets: [row(20, 0)])
+        w.entries[0].sets[0].sides = Sides(L: SideRow(w: 20, r: 10, done: false), R: SideRow(w: 20, r: 10, done: false))
+        var s = SessionCore.applySnapshot(SessionState(), snap(w))
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: 0, set: 0, side: "L"))
+        w.entries[0].sets[0] = SessionCore.markSide(w.entries[0].sets[0], "L", w: 20, r: 10, at: 2000)
+        s = SessionCore.applySnapshot(s, snap(w))
+        XCTAssertFalse(SessionCore.holdOpen(s, entry: 0, set: 0, side: "L"))
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: 0, set: 0, side: "R"), "the other side's hold is a new one")
+    }
+
+    // A set removed on the phone during the hold moves the places: the hold's own set is found by its id.
+    func testAHoldFindsItsSetByIdAfterTheOnesBeforeItMove() {
+        var a = row(60, 8); a.sid = "a"
+        var b = row(60, 8); b.sid = "b"
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [a, b])))
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: 0, set: 1, side: nil, sid: "b"))
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [b])))
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: 0, set: 1, side: nil, sid: "b"), "still open, now at place 0")
+        var bDone = b; bDone.done = true; bDone.at = 3000
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [bDone])))
+        XCTAssertFalse(SessionCore.holdOpen(s, entry: 0, set: 1, side: nil, sid: "b"))
+    }
+
+    // The 3-2-1 before a hold remembers its set as the hold does: if the phone logs it meanwhile, the set up
+    // next is another one, and a count-in running out must not start a hold for that one.
+    func testACountInForASetThePhoneLoggedMeanwhileIsOver() {
+        var a = row(60, 8); a.sid = "a"
+        var b = row(60, 8); b.sid = "b"
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [a, b])))
+        let counted = (set: SessionCore.setIndex(s, entry: 0)!, sid: a.sid)
+        XCTAssertTrue(SessionCore.holdOpen(s, entry: 0, set: counted.set, side: nil, sid: counted.sid))
+        var aDone = a; aDone.done = true; aDone.at = 1000
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [aDone, b])))
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1, "what a count-in ending now would hold for")
+        XCTAssertFalse(SessionCore.holdOpen(s, entry: 0, set: counted.set, side: nil, sid: counted.sid))
+    }
+
+    // A set the phone adds before the hold's own set: the hold still ends on its own set, not on the one
+    // that is now first open (the watch completes holdPlace, not setIndex).
+    func testAHoldPlaceStaysOnItsSetWhenThePhoneAddsOneBeforeIt() {
+        var a = row(60, 8); a.sid = "a"; a.done = true; a.at = 1000
+        var b = row(60, 8); b.sid = "b"
+        var x = row(60, 8); x.sid = "x"
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [a, b])))
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [a, x, b])))
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1, "the set a plain Done would log")
+        let place = SessionCore.holdPlace(s, entry: 0, set: 1, sid: "b")
+        XCTAssertEqual(place?.entry, 0)
+        XCTAssertEqual(place?.set, 2)
+        XCTAssertNil(SessionCore.holdPlace(s, entry: 0, set: 1, sid: "gone"))
+    }
+
+    // The phone's Next during a hold: the watch's page follows it, but the hold's set is still on the
+    // exercise before (endHold goes back to holdPlace's entry, not the page the phone moved to).
+    func testAHoldPlaceStaysOnItsExerciseWhenThePhoneMovesOn() {
+        var a = row(60, 8); a.sid = "a"
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [a])))
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: [a], cur: 1)))
+        XCTAssertEqual(s.entryIndex, 1, "the page the phone moved to")
+        let place = SessionCore.holdPlace(s, entry: 0, set: 0, sid: "a")
+        XCTAssertEqual(place?.entry, 0)
+        XCTAssertEqual(place?.set, 0)
     }
 }

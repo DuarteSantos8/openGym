@@ -43,8 +43,9 @@ export function probeMarks(probe) {
   return { s: id => mark('s', id), e: id => mark('e', id), h: id => mark('h', id) }
 }
 
-// The app icon (frontend/resources/icon.svg), drawn small: the lime dumbbell on its dark tile.
-export const LOGO_SVG = '<svg class="logo-mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0c0e12"/>'
+// The logo's mark (assets/logo/opengym-mark.svg): five plain rectangles in brand green, beside "open"
+// plus "Gym" in brand green, the light lockup of assets/logo/opengym-logo-light.svg.
+export const LOGO_SVG = '<svg class="logo-mark" viewBox="80 169 352 174" aria-hidden="true">'
   + '<g fill="#a3e635"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>'
   + '<rect x="131" y="169" width="47" height="174"/><rect x="334" y="169" width="47" height="174"/>'
   + '<rect x="396" y="199" width="36" height="114"/></g></svg>'
@@ -79,7 +80,7 @@ export const PRINT_CSS = `
     --lime: #a3e635; --lime-ink: #4d7c0f; --lime-soft: #f1f9e1;
   }
   * { box-sizing: border-box; }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { color-scheme: light; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
     margin: 0; color: var(--ink); background: #fff;
     font: 9.5pt/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;
@@ -96,8 +97,9 @@ export const PRINT_CSS = `
   /* ---- masthead ---- */
   .mast { display: block; border-bottom: 1.5px solid var(--ink); padding-bottom: 9pt; margin-bottom: 14pt; }
   .mast-top { display: flex; align-items: center; justify-content: space-between; gap: 12pt; margin-bottom: 11pt; }
-  .brand { display: flex; align-items: center; gap: 6pt; font-weight: 650; font-size: 11pt; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
-  .logo-mark { width: 18pt; height: 18pt; flex: none; }
+  .brand { display: flex; align-items: center; gap: .2em; font-weight: 700; font-size: 12pt; letter-spacing: -.036em; color: #12151b; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+  .brand .g { color: #a3e635; }
+  .logo-mark { height: 1.07em; width: calc(1.07em * 352 / 174); flex: none; }
   .mast-meta { font-size: 8pt; color: var(--muted); text-align: end; line-height: 1.35; }
   .mast-meta b { color: var(--ink-2); font-weight: 600; }
   .kicker { font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--lime-ink); font-weight: 700; margin-bottom: 2pt; }
@@ -123,6 +125,7 @@ export const PRINT_CSS = `
   td.num, th.num { text-align: end; padding-inline-end: 0; white-space: nowrap; }
 
   .end { margin-top: 18pt; padding-top: 7pt; border-top: 1px solid var(--rule); color: var(--faint); font-size: 7.5pt; text-align: center; }
+  .end .credit { margin-top: 3pt; font-size: 7pt; }
 
   [dir="rtl"] .facts .dot { display: inline-block; }
 `
@@ -134,8 +137,10 @@ export const PRINT_CSS = `
  *  - `kicker`  small line above the title ("Performance report")
  *  - `facts`   short strings under the title, joined with dots
  *  - `owner`   who it is for (optional); `date` the day it was made (ISO, default today)
+ *  - `credit`  a line printed under the closing line: the media licence's attribution when the
+ *              page carries catalogue pictures (lib/print-pictures.js MEDIA_CREDIT)
  */
-export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '' }) {
+export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
   const lang = getLang()
   const made = paperDate(date || new Date().toISOString().slice(0, 10))
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
@@ -148,13 +153,13 @@ export function printShell({ title, kicker = '', facts = [], owner = '', date, b
 ${css}</style></head>
 <body><div class="doc">
   <header class="mast keep">
-    <div class="mast-top"><div class="brand">${LOGO_SVG}<span>openGym</span></div><div class="mast-meta">${meta}</div></div>
+    <div class="mast-top"><div class="brand">${LOGO_SVG}<span>open<span class="g">Gym</span></span></div><div class="mast-meta">${meta}</div></div>
     ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}
     <h1>${esc(title)}</h1>
     ${factLine ? `<div class="facts">${factLine}</div>` : ''}
   </header>
   ${body}
-  <div class="end keep">${esc(t('Made with openGym'))} · opengym.ch</div>
+  <div class="end keep">${esc(t('Made with openGym'))} · opengym.ch${credit ? `<div class="credit" lang="en" dir="ltr">${esc(credit)}</div>` : ''}</div>
 </div></body></html>`
 }
 
@@ -192,8 +197,13 @@ function printInFrame(html) {
   }
   const doc = ifr.contentWindow.document
   doc.open(); doc.write(html); doc.close()
-  // Give the iframe a tick to lay out (and its fonts to load) before printing.
-  const go = () => setTimeout(run, 150)
+  // Give the iframe a tick to lay out (and its fonts to load) before printing, and its pictures
+  // (#817, data: URLs) their decode, a few seconds at most: one that does not decode prints blank.
+  const pictures = () => Promise.race([
+    Promise.all([...(doc.images || [])].map(img => (img.decode ? img.decode().catch(() => {}) : null))),
+    new Promise(resolve => setTimeout(resolve, 3000)),
+  ])
+  const go = () => pictures().then(() => setTimeout(run, 150))
   if (doc.readyState === 'complete') go()
   else ifr.onload = go
 }
@@ -204,7 +214,12 @@ function printInFrame(html) {
  * suggested PDF file; Android refuses a job without one.
  */
 export function printDocument(html, name) {
-  if (MOBILE) return printHtml(html, name || 'openGym', printOptions()).catch(() => { /* dismissed */ })
+  if (MOBILE) return printHtml(html, name || 'openGym', printOptions()).catch(err => {
+    // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
+    // store comes in through a dynamic import, since plain Node tests load this file too.
+    if (err?.code !== 'no-service') return
+    import('../store/useUI.js').then(({ useUI }) => useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))).catch(() => {})
+  })
   printInFrame(html)
   return Promise.resolve()
 }

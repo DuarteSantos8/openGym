@@ -12,12 +12,16 @@
 // The screens that call it arrive in PR 4. Nothing in this file needs one to be tested, which
 // is the point of it being separate from them.
 
+import { offlineBuild } from './build-caps.js'
 import { EXIDX, canonicalExId } from './exercises.js'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.js'
 import { uid, todayISO, DAYN } from './format.js'
 import { mergePlan } from './plan-share.js'
 import { deleteRoutine } from './routines.js'
-import { POLICIES } from './progression.js'
+import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.js'
+import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.js'
+import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
+import { fmtSpeed, speedUnitOf } from './speed.js'
 import { t, tn } from './i18n.js'
 import { snapshotKey } from './sync-merge.js'
 import { scheduleModeOf, startNewPass } from './rotation.js'
@@ -25,8 +29,9 @@ import { queueOf } from './queue.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
-// mentioned.
-export const CONSENT_VERSION = 2
+// mentioned. 3 (coach-146): strength trends and body measurements join, each switchable, and
+// health is offered, off until switched on.
+export const CONSENT_VERSION = 3
 
 // Bounds. The whole state has to stay inside the server's 5 MB body limit, and a Coach log
 // that grows forever is exactly the kind of thing that eats it invisibly. Worst case here is
@@ -61,8 +66,9 @@ const coachOf = s => (s.coach = s.coach || emptyCoach())
 // paired to a self-hosted server is an ordinary signed-in profile and takes the web rule; a
 // phone that brought its own API key runs the Coach itself (lib/coach-local.js). Nothing
 // chosen means nothing shown — the same "invisible unless configured" promise the web keeps.
+// openGym Offline (lib/build-caps.js) has no network, so no Coach in any form.
 export const coachAvailable = (config, user, { demo, mobile, coachMode } = {}) =>
-  mobile ? (coachMode === 'byok' || !!(config?.coach?.enabled && user))
+  offlineBuild() ? false : mobile ? (coachMode === 'byok' || !!(config?.coach?.enabled && user))
     : demo ? true : !!(config?.coach?.enabled && user)
 
 // What each data category means, in the user's words. Rendered from the same list the payload
@@ -71,11 +77,17 @@ export const coachAvailable = (config, user, { demo, mobile, coachMode } = {}) =
 // check-source-strings sees every key. When the screens passed these to t() as variables the
 // checker could not see them, and eight of the ten had no translation in any pack.
 export const CATEGORY_TEXT = {
-  plan: () => [t('Your plan'), t('Routines, exercises, sets and reps, your weekly schedule and progression settings.')],
+  plan: () => [t('Your plan'), t('Routines, exercises, sets and reps, warm-ups, programmes, your weekly schedule, progression settings and what your gym can load.')],
   training: () => [t('Your logged training'), t('Sets you logged in the review window: weights, reps, times, effort ratings, how long sessions took, and your session notes.')],
   bodyweight: () => [t('Body weight'), t('Weigh-ins from the same window, and your goal weight if you set one.')],
   profile: () => [t('What you tell the Coach'), t('Your intake answers, including any limitations or injuries you describe.')],
   prefs: () => [t('A few preferences'), t('Your unit, your language and which effort scale you log.')]
+}
+// The categories each person switches on or off (api/coach/core/categories.js OPTIONAL_CATEGORIES).
+export const OPTIONAL_TEXT = {
+  records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],
+  measurements: () => [t('Body measurements'), t('Your latest measurements and the ones from about eight weeks before.')],
+  health: () => [t('Health and how you feel'), t('Daily check-ins, sleep, resting heart rate, HRV and steps from your phone, and blood pressure. Off until you switch it on.')]
 }
 export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.version === CONSENT_VERSION
 
@@ -164,6 +176,7 @@ export function currentValue(S, change) {
     case 'routine-prog': return r?.prog ?? null
     case 'rename-routine': return r?.name == null ? null : String(r.name).slice(0, ROUTINE_NAME_SEEN)
     case 'week': return [].concat(S.week?.[change.target?.weekday] ?? [])   // routine-id list; [] = rest
+    case 'warmup': return e?.warmup ?? null
     default: return undefined            // structural changes have no single scalar to compare
   }
 }
@@ -182,7 +195,9 @@ export function markStale(proposal, S) {
   const changes = (proposal.changes || []).map(c => {
     const r = c.target?.routineId ? findRoutine(S, c.target.routineId) : null
     let stale = false
-    if (c.type !== 'add-routine' && c.type !== 'week' && !r) stale = true
+    // A programme names no routine: a revision is stale once the programme it revises is gone.
+    if (c.type === 'programme') stale = !!c.target?.programmeId && !programmeById(S, c.target.programmeId)
+    else if (c.type !== 'add-routine' && c.type !== 'week' && !r) stale = true
     else if (c.target?.exId && !findEx(r, c.target.exId)) stale = true
     else if (c.type === 'week') {
       // The day's value is a routine-id list; `before` may be a list (a combined day) or a
@@ -287,6 +302,14 @@ export function revertLast(s) {
     s.rotation = clone(snap.rotationRestore.rotation)
     s.queue = clone(snap.rotationRestore.queue)
   }
+  // A programme the Coach wrote goes away again, one it revised gets its weeks back.
+  if (snap.programmeRestore?.id) {
+    const { id, prev } = snap.programmeRestore
+    const all = { ...(s.programmes && typeof s.programmes === 'object' ? s.programmes : {}) }
+    if (prev) all[id] = clone(prev)
+    else if (s.programme?.id !== id) delete all[id]
+    s.programmes = all
+  }
   // Which snapshot this used (`snap`): the sync merge keeps it off the ring when another device's
   // copy still holds it, so the same Undo is not offered twice (lib/sync-merge.js mergeCoach).
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, snap: snapshotKey(snap), summary: t('Reverted the last Coach changes.') })
@@ -320,7 +343,10 @@ export function lightBundle(b) {
         id: e.id, sets: e.sets, mode: e.mode || 'reps',
         ...(e.reps != null ? { reps: e.reps } : {}), ...(e.sec != null ? { sec: e.sec } : {}),
         ...(e.min != null ? { min: e.min } : {}), ...(e.weight ? { weight: e.weight } : {}),
-        ...(e.why ? { why: String(e.why).slice(0, 200) } : {})
+        ...(e.why ? { why: String(e.why).slice(0, 200) } : {}),
+        // The cue and the backups the routine kept (#1003), so an old proposal still shows them.
+        ...(e.note ? { note: String(e.note).slice(0, 300) } : {}),
+        ...(Array.isArray(e.subs) && e.subs.length ? { subs: e.subs.filter(x => typeof x === 'string').slice(0, 3) } : {})
       }))
     }))
   }
@@ -571,6 +597,35 @@ const CHANGE_APPLY = {
     recordDayPlanDrops(s, deleteRoutine(s, c.target.routineId))
   },
   'rename-routine': (s, c) => { need(findRoutine(s, c.target.routineId)).name = c.after },
+  // How an exercise warms up (lib/warmup-ramp.js): Auto, a block of its own, or none. The older
+  // ramp-set count goes, since the choice now says it.
+  warmup: (s, c) => {
+    const e = need(findExIn(s, c))
+    const mode = c.after?.mode
+    if (!['auto', 'own', 'none'].includes(mode)) throw new Error('bad warm-up')
+    const rows = mode === 'own' ? (c.after.rows || []).map(cleanOwnRow).filter(Boolean).slice(0, 5) : []
+    if (mode === 'own' && !rows.length) throw new Error('bad warm-up')
+    delete e.warmupSets
+    e.warmup = mode
+    if (rows.length) e.warmupRows = rows
+    else delete e.warmupRows
+  },
+  // A programme (lib/programmes.js): a new one over the schedule you train by now, or the weeks
+  // of one you have replaced. Never started here: running it stays your call, on Plan.
+  programme: (s, c) => {
+    const weeks = Array.isArray(c.after?.weeks) ? c.after.weeks : []
+    if (!weeks.length) throw new Error('bad programme')
+    const id = c.target?.programmeId
+    const was = id ? programmeById(s, id) : null
+    if (id && !was) throw new Error('missing programme')
+    const base = was || newProgramme(s, String(c.after.name || t('Coach programme')).slice(0, 60), weeks.length)
+    const next = normalizeProgramme({ ...base, ...(c.after.name ? { name: String(c.after.name).slice(0, 60) } : {}), weeks })
+    if (!next) throw new Error('bad programme')
+    const snaps = coachOf(s).snapshots || []
+    const snap = snaps[snaps.length - 1]
+    if (snap && !snap.programmeRestore) snap.programmeRestore = { id: next.id, prev: was ? clone(s.programmes[next.id]) : null }
+    saveProgramme(s, next)
+  },
   week: (s, c) => {
     // A single-routine op: the slot is a list, but the Coach only ever names one routine (or
     // rest), and it replaces the day. This collapses a combined day to one routine — the same
@@ -643,6 +698,16 @@ export function recordDebrief(s, proposal) {
   })
 }
 
+/** What the server is told about a proposal decided here, from its log entry (and told again while it still lists it). */
+export function decisionBody(entry) {
+  const id = entry.proposalId
+  if (entry.dismissed) return { id, dismissed: true }
+  if (entry.kind === 'create') return { id, accepted: ['plan'] }
+  if (entry.kind === 'debrief') return { id, accepted: ['debrief'] }
+  const ds = entry.decisions || []
+  return { id, accepted: ds.filter(d => d.status === 'accepted').map(d => d.id), rejected: ds.filter(d => d.status !== 'accepted').map(d => d.id) }
+}
+
 /* ============================ display helpers ============================ */
 
 export const exName = id => EXIDX[id]?.n || t('Unknown exercise')
@@ -673,6 +738,8 @@ export function changeTitle(c, S) {
     case 'remove-routine': return t('Remove a routine')
     case 'rename-routine': return t('Rename routine to “{0}”', c.after)
     case 'week': return Number.isInteger(c.target?.weekday) ? t('{0}: what’s planned', t(DAYN[c.target.weekday])) : t('Change what’s planned on one day')
+    case 'warmup': return t('{0}: warm-ups', ex)
+    case 'programme': return c.target?.programmeId ? t('Revise programme “{0}”', c.after?.name || '') : t('New programme “{0}”', c.after?.name || '')
     default: return c.type
   }
 }
@@ -689,11 +756,48 @@ export function changeValues(c, S) {
       return ids.length ? ids.map(routineName).join(' + ') : t('Rest')
     }
     if (v == null) return '–'
+    if (c.type === 'cardio') return [v.min != null && `${v.min} min`, v.speed != null && fmtSpeed(v.speed, speedUnitOf(S))].filter(Boolean).join(' @ ') || '–'
     if (typeof v === 'object') return v.id ? exTitle(v.id) : v.name || JSON.stringify(v)
     if (Array.isArray(v)) return v.length + ''
     return String(v)
   }
-  if (['add-exercise', 'add-routine', 'reorder'].includes(c.type)) return null
+  if (c.type === 'warmup') return { before: warmupWord(c.before), after: warmupWord(c.after?.mode, c.after?.rows) }
+  if (c.type === 'programme') {
+    const weeks = c.after?.weeks || []
+    return { before: c.before ? tn('{0} week', '{0} weeks', c.before.weeks || 0) : '–', after: tn('{0} week', '{0} weeks', weeks.length) + (weeks.some(w => w.deload) ? ' · ' + t('deload included') : '') }
+  }
+  // The title already names both exercises; the raw { link, with } value means nothing to a lifter.
+  if (['add-exercise', 'add-routine', 'reorder', 'superset'].includes(c.type)) return null
   if (['remove-exercise', 'remove-routine'].includes(c.type)) return null
   return { before: fmt(c.before), after: fmt(c.after) }
+}
+
+/** A warm-up choice as a short word, the rows of a block of your own spelled out. */
+export function warmupWord(mode, rows) {
+  if (mode === 'auto') return t('Auto')
+  if (mode === 'none') return t('None')
+  if (mode === 'own') return rows?.length ? ownRowsLine(rows, t('Bar')) : t('My own')
+  return t('Default')
+}
+
+/**
+ * What a change to how an exercise progresses means at the gym, in the app's own words: the same
+ * line the exercise settings show under each rule. Next to the Coach's `why`, so "double
+ * progression" is never the whole explanation. Null for changes that need none.
+ */
+export function changeMeaning(c) {
+  if ((c.type === 'exercise-prog' || c.type === 'routine-prog') && POLICY_DESC[c.after]) return t(POLICY_NAME[c.after]) + ': ' + t(POLICY_DESC[c.after])
+  if (c.type === 'warmup') {
+    return c.after?.mode === 'auto' ? t('The app ramps up from your work weight: more warm-up sets when it is heavy, fewer when it is light, on your gym’s plates.')
+      : c.after?.mode === 'own' ? t('These warm-ups come before the work sets every session, as a share of the work weight, so they grow with it.')
+        : c.after?.mode === 'none' ? t('Straight into the work sets.') : null
+  }
+  if (c.type === 'programme') {
+    const weeks = c.after?.weeks || []
+    return t('Saved under Plan → Programmes. It starts when you start it.') + ' ' + weeks.map((w, i) => {
+      const bits = Object.values(w.t || {}).map(x => (x.pct != null ? x.pct + '%' : 'RPE ' + x.rpe))
+      return t('Week {0}', i + 1) + ': ' + (w.deload ? t('deload') : bits.length ? [...new Set(bits)].join(', ') : w.rpe != null ? 'RPE ' + w.rpe : '–')
+    }).join(' · ')
+  }
+  return null
 }
