@@ -72,6 +72,9 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       stripe.customers.push(c); return keep(c)
     }
     if (init.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
+      if (p['payment_method_types[0]'] || p['allowed_payment_method_types[0]'] !== 'card') {
+        return reply(400, { error: { message: 'Expected Checkout to allow card payments' } })
+      }
       const s = { id: 'cs_' + (stripe.sessions.length + 1), url: 'https://checkout.stripe.test/c/' + (stripe.sessions.length + 1), params: p, status: 'open', mode: p.mode,
         metadata: { ironvane_price_id: p['metadata[ironvane_price_id]'], ironvane_return: p['metadata[ironvane_return]'] } }
       stripe.sessions.push(s); return keep(s)
