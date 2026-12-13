@@ -118,9 +118,13 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
 
   // Sets: the plan the session ended with (the settings sheet may have changed it), and the rows
   // added or taken away on the card on top of what the prescription opened with.
+  // A rest-pause exercise trains one work set whatever its set count (build-sets.ts shapeRows), so
+  // its rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets"
+  // was offered, and keeping it wrote one set without the rest-pause (QA 1.4.7).
+  const oneSet = obj(target.intensifier)?.type === 'restpause'
   const basePlan = pos(planned?.sets) ?? planSets
   const opened = pos(target.sets) ?? basePlan
-  const now = setsFromRows({ ...target, id: e.id }, work.length)
+  const now = oneSet ? opened : setsFromRows({ ...target, id: e.id }, work.length)
   const sets = Math.min(MAX_SETS, Math.max(1, basePlan + (now - opened)))
   if (sets !== planSets) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
 

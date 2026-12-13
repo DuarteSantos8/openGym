@@ -257,3 +257,26 @@ describe('routineOffers: a routine edited after the session started', () => {
     expect(kinds(routineOffers(session([entry('0025', three()), entry('0334', three())], { start: 1000 }), [r], { addedSlot })[0])).toContain('remove')
   })
 })
+
+// QA 1.4.7 (build 86): switched to rest-pause in the workout, the summary offered "3 → 1 sets", and
+// keeping it wrote sets: 1 without the rest-pause. Rest-pause trains one work set by design.
+describe('routineOffers: rest-pause', () => {
+  const rp = { type: 'restpause', totalReps: 10, restSec: 15 }
+  const rpRow = row(60, 20, { type: 'restpause', act: true, clusters: [5, 3, 2].map(r => ({ r, restSec: 15 })) })
+  it('a switch to rest-pause in the workout offers no change of sets', () => {
+    const r = routine([slot('0025')])
+    const e = entry('0025', [rpRow], { target: { sets: 3, reps: 10, intensifier: rp }, planned: { sets: 3, reps: 10 } })
+    const offer = offerFor(r, [e])
+    expect(offer?.changes.filter(c => c.kind === 'sets') ?? []).toEqual([])
+  })
+  it('nor does a routine that plans rest-pause', () => {
+    const r = routine([slot('0025', { reps: 10, intensifier: rp })])
+    const e = entry('0025', [rpRow], { target: { sets: 3, reps: 10, intensifier: rp }, planned: { sets: 3, reps: 10 } })
+    expect(offerFor(r, [e])).toBeUndefined()
+  })
+  it('a set count changed in the settings sheet is still offered', () => {
+    const r = routine([slot('0025')])
+    const e = entry('0025', [rpRow], { target: { sets: 2, reps: 8, intensifier: rp }, planned: { sets: 2, reps: 8 } })
+    expect(offerFor(r, [e]).changes).toContainEqual({ key: 'sets:0', kind: 'sets', at: 0, id: '0025', from: 3, to: 2 })
+  })
+})
