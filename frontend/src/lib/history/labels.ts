@@ -161,10 +161,15 @@ export function exLine(cfg: ExerciseCfg, unit: string, speedUnit?: string | null
   return isoRun(exLineText(cfg, unit, speedUnit, at))
 }
 // The training-max rules (package P1 owns their logic); read straight off the slot here.
-const isTmRule = (cfg: ExerciseCfg): boolean => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && Number(cfg.tm) > 0
+// `at.tm` is the TM the workout derives when the slot's own is empty (progression.ts tmAtFor).
+const isTmRule = (cfg: ExerciseCfg, at?: TmAt): boolean => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && (Number(cfg.tm) > 0 || Number(at?.tm) > 0)
 
-/** Where a training-max rule stands for the line: the 5/3/1 week (0 to 3) and the accumulation phase. */
-export interface TmAt { wk?: unknown; ph?: unknown }
+/**
+ * Where a training-max rule stands for the line: the 5/3/1 week (0 to 3) and the accumulation
+ * phase, and the training max the next session builds on (`tm` in `tmU`), which the line reads
+ * over the slot's own when given.
+ */
+export interface TmAt { wk?: unknown; ph?: unknown; tm?: unknown; tmU?: unknown }
 // `side`: one side's reps for a per-side split, null when the sets differ.
 interface TmTarget { text: string; sets: number; side: string | null }
 // A training-max rule decides its own sets and reps (lib/training-max.ts), so its line reads those,
@@ -191,7 +196,10 @@ function tmTarget(cfg: ExerciseCfg, at: TmAt = {}): TmTarget {
   return { text: `${sets} × ${range.repsMin}–${range.reps}` + failureSuffix(cfg, sets), sets, side: `${fmtNum(sideReps(range.repsMin))}–${fmtNum(sideReps(range.reps))}` }
 }
 // " · TM 100 kg": in the unit the TM was stored in, else the line's.
-const tmTag = (cfg: ExerciseCfg, unit: string): string => ' · ' + ltrRun(t('TM {0}', fmtNum(cfg.tm as number) + ' ' + (cfg.tmU === 'kg' || cfg.tmU === 'lb' ? cfg.tmU : unit)))
+const tmTag = (cfg: ExerciseCfg, unit: string, at?: TmAt): string => {
+  const own = Number(at?.tm) > 0 ? { tm: Number(at!.tm), tmU: at!.tmU } : { tm: cfg.tm as number, tmU: cfg.tmU }
+  return ' · ' + ltrRun(t('TM {0}', fmtNum(own.tm) + ' ' + (own.tmU === 'kg' || own.tmU === 'lb' ? own.tmU : unit)))
+}
 
 /** What a workout entry's plan line reads: the plan with its failure mark, and a TM rule's own sets and TM. */
 export interface EntryPlan { text: string; sets: number; tm: boolean }
@@ -242,8 +250,8 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
   // A training-max rule (5/3/1, accumulation/intensification) works every set out of its TM, so
   // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
-  const rule = mode === 'reps' && isTmRule(cfg) ? tmTarget(cfg, at) : null
-  const tm = rule ? tmTag(cfg, unit) : ''
+  const rule = mode === 'reps' && isTmRule(cfg, at) ? tmTarget(cfg, at) : null
+  const tm = rule ? tmTag(cfg, unit, at) : ''
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))

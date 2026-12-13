@@ -3,7 +3,8 @@
 // mark the routine row has. Every other rule's line stays byte for byte what it was.
 import { describe, it, expect } from 'vitest'
 import { exLine, setsRepsOf, entryPlan } from './history.ts'
-import { tmWeekFor } from './progression.ts'
+import { tmWeekFor, tmAtFor } from './progression.ts'
+import { planPrintHTML } from './plan-share.js'
 import { wendlerWeekNext } from './training-max.ts'
 import { backoffPctAt, backoffWeights } from './backoff.js'
 
@@ -135,5 +136,31 @@ describe('the routine row of a % back-off', () => {
   it('a step-down back-off still steps down by the step', () => {
     const { backoffPct: _p, ...step } = slot
     expect(exLine(step, 'kg')).toBe(`3 × 5 · ${backoffWeights(100, 3, 5).join(' → ')} kg`)
+  })
+})
+
+describe('a training-max rule with an empty Training max', () => {
+  // QA 1.4.7 #2: the row and the printout read the slot's leftover "3 × 12", the workout
+  // "3 × 5+ · TM 85 kg" on the TM it derives from the best e1RM.
+  const S = {
+    unit: 'kg', routines: [{ id: 'r1', name: 'A', ex: [{ id: '0025', sets: 3, reps: 12, prog: 'wendler' }] }],
+    workouts: [{ id: 'w1', d: '2026-12-01', start: 1, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] }],
+  }
+  const slot = S.routines[0].ex[0]
+  it('reads the TM the workout builds on', () => {
+    const at = tmAtFor(S, slot, S.routines[0])
+    expect(at.tm).toBeGreaterThan(0)
+    expect(at).toMatchObject({ wk: 0, tmU: 'kg' })
+    expect(exLine(slot, 'kg', null, at)).toBe(`3 × 5+ · TM ${at.tm} kg`)
+    expect(exLine({ ...slot, prog: 'accumulation', repsMin: 8 }, 'kg', null, tmAtFor(S, { ...slot, prog: 'accumulation', repsMin: 8 }))).toBe(`3 × 8–12 · TM ${at.tm} kg`)
+  })
+  it('the printout reads the same line', () => {
+    const html = planPrintHTML(S, '', { routineId: 'r1' })
+    expect(html).toContain(`3 × 5+ · TM ${tmAtFor(S, slot).tm} kg`)
+  })
+  it('with nothing to derive a TM from, the line is the plan as before', () => {
+    const bare = { ...S, workouts: [] }
+    expect(tmAtFor(bare, slot)).toEqual({ wk: 0 })
+    expect(exLine(slot, 'kg', null, tmAtFor(bare, slot))).toBe('3 × 12')
   })
 })

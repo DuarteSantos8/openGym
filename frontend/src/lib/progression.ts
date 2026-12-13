@@ -1071,6 +1071,21 @@ export function tmWeekFor(S: State, cfg: ExerciseCfg): { wk?: number } {
   return { wk: wendlerWeekNext(cfg, sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')) }
 }
 
+/**
+ * Where a slot's training-max rule stands next session and on which training max, for its routine
+ * row and the printout (history.ts exLine `at`): the week or phase and the TM the workout will
+ * build on (tmPrescription), so an empty Training max reads as the one derived from your best
+ * e1RM or your last session, "3 × 5+ · TM 70 kg". `tmU` is the profile's unit, the TM's own. Just
+ * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM).
+ */
+export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string } {
+  if (!cfg?.id || !isTmPolicy(String(cfg.prog || '')) || modeOf(cfg) !== 'reps') return {}
+  let p: Prescription | null = null
+  try { p = nextPrescription(S, cfg, routine) } catch { p = null }
+  if (!p || !(Number(p.tm) > 0)) return tmWeekFor(S, cfg)
+  return { ...(p.wk != null ? { wk: p.wk } : {}), ...(p.ph ? { ph: p.ph } : {}), tm: p.tm, tmU: S.unit || 'kg' }
+}
+
 // A training-max rule's prescription, or the first session's baseline when there is no TM yet
 // (nothing in the plan, no stamped session, no estimated 1RM). An assistance machine has no
 // training max to speak of: its "load" is the help it gives.

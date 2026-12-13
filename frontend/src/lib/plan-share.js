@@ -23,7 +23,7 @@ import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
 import { tmIn, tmParams } from './training-max.ts'
 import { failureSetsOf } from './failure-selection.ts'
 import { dbLoadOf } from './dumbbells.ts'
-import { MAX_TRIPLE_SETS } from './progression.ts'
+import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
@@ -532,14 +532,15 @@ export function mergePlan(s, bundle, { schedule } = {}) {
 // the top alone) and a per-side split reads "8/side" exactly as the routine editor shows it.
 // As parts: the sets line, then what comes on top of it, each printed on a line of its own so the
 // sets line never wraps in the middle of "4 × 12 · 35 kg".
-function schemeParts(e, unit, speedUnit) {
+// `at`: where a training-max rule stands and its TM (progression.ts tmAtFor), as on the routine row.
+function schemeParts(e, unit, speedUnit, at) {
   const sets = e.sets || 1
   const mode = modeOf(e)
   if (mode === 'cardio') {
     const body = `${e.min || 20} min @ ${fmtSpeed(e.speed || 8, speedUnit)}`
     return [sets > 1 ? `${sets} × ${body}` : body]
   }
-  const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit)
+  const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit, at)
   const extras = [intensifierLine(e.intensifier), backoffLine(e), failureLine(e)].filter(Boolean)
   return [line, ...extras]
 }
@@ -615,7 +616,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit))}${boxes}</div></div>`
+    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -709,7 +710,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
     + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit))}</div>`
+    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
     + rest
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
     + boxes
