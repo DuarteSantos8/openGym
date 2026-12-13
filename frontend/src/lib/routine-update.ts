@@ -25,7 +25,7 @@
 //
 // Pure: it reads plain data and takes what needs the store (an added exercise's setup, a swap's
 // slot) as functions, so the diff can be tested without a store or React.
-import { modeOf, isPerSide, setsFromRows, cleanupSg } from './history.ts'
+import { modeOf, isPerSide, setsFromRows, cleanupSg, restPauseWhole } from './history.ts'
 import { plannedOf } from './progression.ts'
 import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
@@ -122,7 +122,10 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   const opened = pos(target.sets) ?? basePlan
   const now = setsFromRows({ ...target, id: e.id }, work.length)
   const sets = Math.min(MAX_SETS, Math.max(1, basePlan + (now - opened)))
-  if (sets !== planSets) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
+  // A whole rest-pause is one row whatever the sets say (#1252), so its rows say nothing about them.
+  // On the last set only (1.4.8) the rows are the sets, as for any lift.
+  const oneRow = restPauseWhole((obj(target.intensifier) ?? obj(slot.intensifier)) as { type?: string; on?: string } | null)
+  if (sets !== planSets && !oneRow) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
 
   // The routine fixes the numbers: no prescription moved them, and the rows opened at the plan.
   const prog = obj(e.plan)

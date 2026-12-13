@@ -79,6 +79,15 @@ export default {
   "Last set only": "Chỉ hiệp cuối",
   "last set": "hiệp cuối",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Hiệp cuối của bạn thành drop set: sau đó {0} lần giảm tạ không nghỉ, mỗi lần nhẹ hơn khoảng {1}%. Các hiệp khác giữ nguyên.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Một hiệp dài",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Hiệp cuối của bạn thành rest-pause: sau đó thêm {0} lần nữa theo từng đợt ngắn, nghỉ {1} giây trước mỗi đợt. Các hiệp khác giữ nguyên.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Giãn cơ & linh hoạt",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Có chỗ riêng trong Kế hoạch, và buổi tập nào cũng có thể kết thúc bằng nó như một khối giãn cơ.",
+  "Add a stretch block": "Thêm khối giãn cơ",
+  "Its holds go after your last exercise.": "Các tư thế giữ của nó nằm sau bài tập cuối của bạn.",
+  "Holds from a stretching routine, after your last exercise": "Tư thế giữ từ một lịch giãn cơ, sau bài tập cuối của bạn",
   "Black": "Đen",
   "Add your bands": "Thêm dây của bạn",
   "Bands": "Dây kháng lực",

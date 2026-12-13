@@ -79,6 +79,15 @@ export default {
   "Last set only": "Nur der letzte Satz",
   "last set": "letzter Satz",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Dein letzter Satz wird ein Drop-Satz: danach {0} Drop(s) ohne Pause, jeweils etwa {1}% leichter. Die anderen Sätze bleiben normal.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Ein langer Satz",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Dein letzter Satz wird Rest-Pause: danach {0} weitere Wiederholungen in kurzen Schüben, {1} s Pause vor jedem. Die anderen Sätze bleiben normal.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Dehnen & Mobilität",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Bekommt in Plan einen eigenen Platz, und jedes Training kann damit als Dehnblock enden.",
+  "Add a stretch block": "Dehnblock hinzufügen",
+  "Its holds go after your last exercise.": "Die Halteübungen kommen nach deiner letzten Übung.",
+  "Holds from a stretching routine, after your last exercise": "Halteübungen aus einer Dehnroutine, nach deiner letzten Übung",
   "Black": "Schwarz",
   "Add your bands": "Deine Bänder hinzufügen",
   "Bands": "Bänder",

@@ -79,6 +79,15 @@ export default {
   "Last set only": "仅最后一组",
   "last set": "最后一组",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "最后一组变成递减组：之后不休息再做 {0} 次递减，每次约轻 {1}%。其他组保持不变。",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "一组长组",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "最后一组变成歇息暂停组：之后分几小段再做 {0} 次，每段前休息 {1} 秒。其他组保持不变。",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "拉伸与灵活性",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "在计划里有自己的位置，任何训练都可以用它作为拉伸块收尾。",
+  "Add a stretch block": "添加拉伸块",
+  "Its holds go after your last exercise.": "它的静态保持会排在你最后一个动作之后。",
+  "Holds from a stretching routine, after your last exercise": "来自拉伸计划的静态保持，排在最后一个动作之后",
   "Black": "黑色",
   "Add your bands": "添加你的弹力带",
   "Bands": "弹力带",

@@ -34,6 +34,7 @@ import {
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { withStretchSection } from '../lib/stretch-routines.ts'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -539,11 +540,12 @@ function Routines({ S, update, nav }) {
         // Starred routines first, under Favourites (#327, lib/routine-favs.js): out of their
         // folder while starred, so each routine shows once. Edit still orders S.routines itself.
         : [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
-          ...groupRoutines(routines.filter(r => !isFavRoutine(r)))].map(g => {
+          // Stretching and mobility routines (lib/stretch-routines.ts) under their own heading.
+          ...withStretchSection(groupRoutines(routines.filter(r => !isFavRoutine(r))))].map(g => {
           if (!g.routines.length) return null
           const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
-          const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
-            data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
+          const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.stretch ? '~' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
+            data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined, 'data-stretch': g.stretch || undefined }}>{(r, canSwipe) => {
           const row = <div className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
             <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
             <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
@@ -560,6 +562,10 @@ function Routines({ S, update, nav }) {
         }}</HeldRoutines>
           if (g.fav) return <div key="favs" className="plan-folder-sect plan-favs">
             <h4 className="sec plan-favs-h"><Icon name="starFill" className="fav-star" />{t('Favourites')}</h4>
+            {list}
+          </div>
+          if (g.stretch) return <div key="stretch" className="plan-folder-sect plan-favs plan-stretch">
+            <h4 className="sec plan-favs-h"><Icon name="stretch" />{t('Stretching & mobility')}</h4>
             {list}
           </div>
           if (!g.folder) return list

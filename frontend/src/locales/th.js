@@ -79,6 +79,15 @@ export default {
   "Last set only": "เฉพาะเซ็ตสุดท้าย",
   "last set": "เซ็ตสุดท้าย",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "เซ็ตสุดท้ายของคุณจะเป็นดรอปเซ็ต: ต่อด้วย {0} ครั้งโดยไม่พัก แต่ละครั้งเบาลงราว {1}% เซ็ตอื่นยังเหมือนเดิม",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "เซ็ตยาวเซ็ตเดียว",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "เซ็ตสุดท้ายของคุณจะเป็นเรสต์-พอส: ต่อด้วยอีก {0} ครั้งเป็นช่วงสั้น ๆ พัก {1} วินาทีก่อนแต่ละช่วง เซ็ตอื่นยังเหมือนเดิม",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "ยืดเหยียดและการเคลื่อนไหว",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "มีที่ของตัวเองในแผน และจบการออกกำลังกายครั้งไหนก็ได้ด้วยบล็อกยืดเหยียดนี้",
+  "Add a stretch block": "เพิ่มบล็อกยืดเหยียด",
+  "Its holds go after your last exercise.": "ท่าค้างจะต่อจากท่าสุดท้ายของคุณ",
+  "Holds from a stretching routine, after your last exercise": "ท่าค้างจากรูทีนยืดเหยียด ต่อจากท่าสุดท้ายของคุณ",
   "Black": "ดำ",
   "Add your bands": "เพิ่มยางยืดของคุณ",
   "Bands": "ยางยืด",

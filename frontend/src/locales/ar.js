@@ -79,6 +79,15 @@ export default {
   "Last set only": "آخر مجموعة فقط",
   "last set": "آخر مجموعة",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "تصبح مجموعتك الأخيرة مجموعة تنازلية: بعدها {0} تخفيض دون راحة، كل واحد أخف بنحو {1}%. تبقى المجموعات الأخرى عادية.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "مجموعة واحدة طويلة",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "تصبح مجموعتك الأخيرة ريست بوز: بعدها {0} تكرارات إضافية في دفعات قصيرة، مع {1} ثانية راحة قبل كل دفعة. تبقى المجموعات الأخرى عادية.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "الإطالة والمرونة",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "يحصل على مكانه الخاص في الخطة، ويمكن لأي تمرين أن ينتهي به ككتلة إطالة.",
+  "Add a stretch block": "أضف كتلة إطالة",
+  "Its holds go after your last exercise.": "تأتي ثباتاته بعد آخر تمرين لك.",
+  "Holds from a stretching routine, after your last exercise": "ثبات من روتين إطالة، بعد آخر تمرين لك",
   "Black": "أسود",
   "Add your bands": "أضف أشرطتك",
   "Bands": "الأشرطة",

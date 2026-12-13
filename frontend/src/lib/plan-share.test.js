@@ -132,6 +132,13 @@ describe('what survives a shared plan', () => {
       .toEqual({ type: 'restpause', totalReps: 12, restSec: 15 })
   })
 
+  it('carries a last-set-only rest-pause (1.4.8), and drops an unknown on', () => {
+    expect(roundTrip({ intensifier: { type: 'restpause', totalReps: 6, restSec: 15, on: 'last' } }).intensifier)
+      .toEqual({ type: 'restpause', totalReps: 6, restSec: 15, on: 'last' })
+    expect(roundTrip({ intensifier: { type: 'restpause', totalReps: 6, restSec: 15, on: 'odd' } }).intensifier)
+      .toEqual({ type: 'restpause', totalReps: 6, restSec: 15 })
+  })
+
   it('carries planned warm-ups', () => {
     expect(roundTrip({ warmupSets: 3 }).warmupSets).toBe(3)
   })

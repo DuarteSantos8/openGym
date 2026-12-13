@@ -19,8 +19,20 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Edit today's workout, not the routine**
 - Swap, add, drop or reorder exercises and change their sets, reps and weights for one date only: "Edit for today" in the preview before you start, on Home, and in the day sheet of any date from today on. The day says it was edited, "Reset to routine" takes it back, and the routine stays exactly as it was. Phones, watches and widgets start the edited version (an older app version starts the plain routine).
 
+**Rest-pause on the last set only**
+- Rest-pause can now be just your last set, the way drop-sets already could: Exercise settings, Set type, Rest-pause, Last set only. Your sets stay straight and the last one gets the short bursts after it, warm-ups in front as usual. "One long set" is still there and still the default.
+- Progression reads that last set by the reps you did before the bursts, so the bursts are a bonus, not a reason to add weight.
+- Saving a workout as a routine plans a rest-pause set at the reps you started with, not the whole total with the bursts.
+- An older app version sees such an exercise as one long rest-pause set and keeps the setting when you edit it there.
+- MCP: get_routine says how each exercise's sets are done (drop-set, rest-pause, clusters, last set only), and update_routine takes warm-ups for a last-set rest-pause.
+
+**Stretching and mobility routines**
+- A routine can be a stretching routine: routine settings, Stretching & mobility. Plan lists those under their own heading (one you put in a folder stays in its folder).
+- End any workout with a stretch block: when the last set is done, or from the workout menu, pick a stretching routine and its holds go after your last exercise.
+- An older app version shows them as ordinary routines and keeps the setting.
+
 **Thanks**
-@Alex-Keyes, and on Discord captainkeyes, dooglak, seconds21ive, void_walker736 and zkssyth.
+@Alex-Keyes, and on Discord captainkeyes, daviron26, dooglak, kodaqi, seconds21ive, void_walker736 and zkssyth.
 
 ## v1.4.7 (YYYY-MM-DD)
 

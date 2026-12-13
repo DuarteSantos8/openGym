@@ -79,6 +79,15 @@ export default {
   "Last set only": "Só a última série",
   "last set": "última série",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "A tua última série passa a drop-set: a seguir, {0} descida(s) sem descanso, cada uma cerca de {1}% mais leve. As outras séries ficam normais.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Uma série longa",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "A tua última série passa a rest-pause: a seguir, mais {0} repetições em blocos curtos, com {1} s de descanso antes de cada um. As outras séries ficam normais.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Alongamentos e mobilidade",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Fica com o seu próprio lugar no Plano, e qualquer treino pode acabar com ela como bloco de alongamentos.",
+  "Add a stretch block": "Adicionar um bloco de alongamentos",
+  "Its holds go after your last exercise.": "As posições entram depois do teu último exercício.",
+  "Holds from a stretching routine, after your last exercise": "Posições de uma rotina de alongamentos, depois do teu último exercício",
   "Black": "Preto",
   "Add your bands": "Adicionar as tuas bandas",
   "Bands": "Bandas",

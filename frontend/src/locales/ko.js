@@ -79,6 +79,15 @@ export default {
   "Last set only": "마지막 세트만",
   "last set": "마지막 세트",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "마지막 세트가 드롭 세트가 됩니다: 이어서 휴식 없이 {0}번 내리고, 매번 약 {1}% 가볍게 합니다. 나머지 세트는 그대로예요.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "긴 한 세트",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "마지막 세트가 레스트포즈가 됩니다: 이어서 짧게 끊어 {0}회 더, 매번 {1}초 쉬고 시작해요. 나머지 세트는 그대로예요.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "스트레칭 & 가동성",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "플랜에 따로 자리가 생기고, 어떤 운동이든 마지막에 스트레칭 블록으로 붙일 수 있어요.",
+  "Add a stretch block": "스트레칭 블록 추가",
+  "Its holds go after your last exercise.": "홀드는 마지막 운동 뒤에 들어가요.",
+  "Holds from a stretching routine, after your last exercise": "스트레칭 루틴의 홀드를 마지막 운동 뒤에",
   "Black": "검정",
   "Add your bands": "내 밴드 추가",
   "Bands": "밴드",

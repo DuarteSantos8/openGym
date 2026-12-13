@@ -79,6 +79,15 @@ export default {
   "Last set only": "Только последний подход",
   "last set": "последний подход",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Твой последний подход становится дроп-сетом: после него {0} сброс(а) без отдыха, каждый примерно на {1}% легче. Остальные подходы обычные.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Один длинный подход",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Твой последний подход становится рест-паузой: после него ещё {0} повторений короткими сериями, {1} с отдыха перед каждой. Остальные подходы обычные.",
+  // --- 1.4.8: stretching and mobility routines, the stretch block (Discord, daviron26) ---
+  "Stretching & mobility": "Растяжка и мобильность",
+  "Gets its own spot in Plan, and any workout can end with it as a stretch block.": "Получает своё место в Плане, и любую тренировку можно закончить им как блоком растяжки.",
+  "Add a stretch block": "Добавить блок растяжки",
+  "Its holds go after your last exercise.": "Его удержания идут после твоего последнего упражнения.",
+  "Holds from a stretching routine, after your last exercise": "Удержания из комплекса растяжки, после твоего последнего упражнения",
   "Black": "Чёрная",
   "Add your bands": "Добавить свои резинки",
   "Bands": "Резинки",

@@ -1,5 +1,5 @@
 import { uid } from './format.ts'
-import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
+import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX, restPauseWhole } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
@@ -215,8 +215,8 @@ export function routineSlotIndex(routine: Routine | null | undefined, entries: (
 // What the exercise config sheet writes into a routine slot that a session can also change: the
 // warm-ups added or removed on the exercise, and the rest and the note its settings sheet edits.
 // A key that does not apply to the exercise is left out, so it can never overwrite the slot's own:
-// a cardio interval has no warm-ups, and rest-pause builds its own warm-up row (ExConfig hides
-// the stepper for both).
+// a cardio interval has no warm-ups, and a whole rest-pause builds its own warm-up row (ExConfig hides
+// the stepper for both). Rest-pause on the last set only is straight sets before it, warm-ups and all.
 // A rest reads as one number: its own seconds, 0 for the default, and -1 for "No timer" (restOff).
 const restOf = (x: unknown): number => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
 
@@ -226,7 +226,7 @@ function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
     restSec: restOf(target),
     note: String(target.note || '').trim().slice(0, NOTE_MAX),
   }
-  if (modeOf({ ...target, id: entry.id }) !== 'cardio' && target.intensifier?.type !== 'restpause') {
+  if (modeOf({ ...target, id: entry.id }) !== 'cardio' && !restPauseWhole(target.intensifier)) {
     // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.js),
     // keeps them as a block of rows; only the older ramp-set slots count them.
     const rows = ownWarmupsChange(slot, entry, floor)
