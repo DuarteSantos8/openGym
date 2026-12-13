@@ -145,6 +145,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - MiniMax regional endpoints work in the phone's Coach setup (thanks @octo-patch in #1650).
 - With the Coach off, the subscription setup links lead to Modules instead of back to Home (thanks @Be-Woodw in #1680).
 - Chat errors show even while a suggestion card waits (#1778), a streamed answer keeps its timeout and Cancel (#1780), a half-finished one-side set survives a mid-workout swap (#1782), and forgetting a local run stops it (#1803). Thanks @cubetes.
+- The weekday chips of the Coach's questions show each day's own short name. In Chinese all seven read 星期 (#1988, thanks @KuanKan410 in #1989).
 
 **Fixes: import**
 - Hevy: imperial exports bring their distance (thanks @jayhemnani9910 in #1589), body measurements come in, also from kg exports with inch measurements (thanks @jokinzengotita in #1666), and timed holds come in as holds (thanks @cubetes in #1809).
@@ -173,7 +174,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
 **Thanks**
-@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @KuanKan410, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
 ## v1.4.6.1 (2026-12-07)
 

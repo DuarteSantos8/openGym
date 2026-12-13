@@ -422,6 +422,18 @@ describe('CoachIntake — the answers themselves', () => {
     expect(mocks.S.coach.profile).toMatchObject({ daysPerWeek: 5, preferredDays: [0, 1, 5] })
   })
 
+  // #1988: the chips sliced the full name to two characters, so every Chinese day read 星期.
+  it('names each weekday chip with its own short name in the app’s language, the full name for screen readers', async () => {
+    mount(); walkTo('Schedule')
+    await setLang('zh')
+    try {
+      mount()
+      const chips = all('.ob-wd')
+      expect(chips.map(b => b.textContent)).toEqual(['一', '二', '三', '四', '五', '六', '日'])
+      expect(new Set(chips.map(b => b.getAttribute('aria-label'))).size).toBe(7)
+    } finally { await setLang('en') }
+  })
+
   // #620: Mon/Wed/Fri is the pre-selection for three. Left standing under a count of four, it
   // saved a profile asking for four days that preferred three nobody had picked.
   it('the pre-selected days follow the count while nobody has picked their own', () => {
