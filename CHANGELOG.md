@@ -6,11 +6,21 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 ## v1.4.8 (unreleased)
 
+**Styles: a whole new look in one tap**
+- Settings, Look & Home, Style: Classic as before, plus four new ones. Midnight (true black for OLED, the most contrast), Paper (warm and light, like a notebook page), Hazard (a control room at night: violet panels, mono labels, a warning stripe on the tab bar) and Quest (the blue framed menu windows of an old console RPG).
+- Each style shows a little picture of itself with your accent on it. Your accent colour stays yours in every style, and seasonal themes still decorate on top.
+- A style brings its own light or dark; Classic follows the Theme switch as before. Synced like the accent.
+- Want to make one? A style is one small file, see docs/dev/THEMES.md.
+- Thanks @Alex-Keyes for the first theme in #1996, and captainkeyes, zkssyth and seconds21ive on Discord for the mockups that started it.
+
+**Dark animations**
+- Settings, Look & Home, Dark animations: the exercise pictures on dark instead of a bright white box, always or only in dark mode. The highlighted muscles stay red, and your own photos and videos are left as they are (asked by dooglak on Discord).
+
 **Edit today's workout, not the routine**
 - Swap, add, drop or reorder exercises and change their sets, reps and weights for one date only: "Edit for today" in the preview before you start, on Home, and in the day sheet of any date from today on. The day says it was edited, "Reset to routine" takes it back, and the routine stays exactly as it was. Phones, watches and widgets start the edited version (an older app version starts the plain routine).
 
 **Thanks**
-On Discord void_walker736.
+@Alex-Keyes, and on Discord captainkeyes, dooglak, seconds21ive, void_walker736 and zkssyth.
 
 ## v1.4.7 (YYYY-MM-DD)
 

@@ -6178,4 +6178,15 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "Gece Yarısı",
+  "Paper": "Kâğıt",
+  "Hazard": "Tehlike",
+  "Quest": "Macera",
+  "Colors for the whole app. Your accent stays yours.": "Tüm uygulama için renkler. Vurgu rengin yine senin.",
+  "This style is always dark.": "Bu stil her zaman koyu.",
+  "This style is always light.": "Bu stil her zaman açık.",
+  "Dark animations": "Koyu animasyonlar",
+  "Exercise animations on dark instead of white.": "Egzersiz animasyonları beyaz yerine koyu zeminde.",
+  "In dark mode": "Karanlık modda",
 }

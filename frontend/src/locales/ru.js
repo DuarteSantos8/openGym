@@ -6182,4 +6182,15 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "Полночь",
+  "Paper": "Бумага",
+  "Hazard": "Тревога",
+  "Quest": "Квест",
+  "Colors for the whole app. Your accent stays yours.": "Цвета для всего приложения. Акцентный цвет остаётся вашим.",
+  "This style is always dark.": "Этот стиль всегда тёмный.",
+  "This style is always light.": "Этот стиль всегда светлый.",
+  "Dark animations": "Тёмные анимации",
+  "Exercise animations on dark instead of white.": "Анимации упражнений на тёмном фоне вместо белого.",
+  "In dark mode": "В тёмной теме",
 }

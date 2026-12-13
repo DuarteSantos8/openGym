@@ -6118,4 +6118,15 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "Midnat",
+  "Paper": "Papir",
+  "Hazard": "Fare",
+  "Quest": "Eventyr",
+  "Colors for the whole app. Your accent stays yours.": "Farver til hele appen. Din accentfarve forbliver din.",
+  "This style is always dark.": "Denne stil er altid mørk.",
+  "This style is always light.": "Denne stil er altid lys.",
+  "Dark animations": "Mørke animationer",
+  "Exercise animations on dark instead of white.": "Øvelsesanimationer på mørk baggrund i stedet for hvid.",
+  "In dark mode": "I mørk tilstand",
 }

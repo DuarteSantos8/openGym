@@ -6085,4 +6085,15 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "חצות",
+  "Paper": "נייר",
+  "Hazard": "אזהרה",
+  "Quest": "מסע",
+  "Colors for the whole app. Your accent stays yours.": "צבעים לכל האפליקציה. צבע ההדגשה שלך נשאר כמו שהוא.",
+  "This style is always dark.": "הסגנון הזה תמיד כהה.",
+  "This style is always light.": "הסגנון הזה תמיד בהיר.",
+  "Dark animations": "אנימציות כהות",
+  "Exercise animations on dark instead of white.": "אנימציות התרגילים על רקע כהה במקום לבן.",
+  "In dark mode": "במצב כהה",
 }

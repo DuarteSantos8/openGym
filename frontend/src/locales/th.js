@@ -6189,4 +6189,15 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "เที่ยงคืน",
+  "Paper": "กระดาษ",
+  "Hazard": "อันตราย",
+  "Quest": "ผจญภัย",
+  "Colors for the whole app. Your accent stays yours.": "สีสำหรับทั้งแอป สีเน้นยังเป็นของคุณเหมือนเดิม",
+  "This style is always dark.": "สไตล์นี้มืดเสมอ",
+  "This style is always light.": "สไตล์นี้สว่างเสมอ",
+  "Dark animations": "แอนิเมชันโทนมืด",
+  "Exercise animations on dark instead of white.": "แอนิเมชันท่าออกกำลังกายบนพื้นมืดแทนพื้นขาว",
+  "In dark mode": "ในโหมดมืด",
 }

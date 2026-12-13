@@ -6171,4 +6171,15 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+  // --- Look & Home: app styles and dark animations (1.4.8) ---
+  "Midnight": "午夜",
+  "Paper": "紙張",
+  "Hazard": "警戒",
+  "Quest": "冒險",
+  "Colors for the whole app. Your accent stays yours.": "整個 App 的配色。強調色還是你選的那個。",
+  "This style is always dark.": "這個風格一律是深色。",
+  "This style is always light.": "這個風格一律是淺色。",
+  "Dark animations": "深色動畫",
+  "Exercise animations on dark instead of white.": "動作動畫用深色底，不用白底。",
+  "In dark mode": "深色模式下",
 }
