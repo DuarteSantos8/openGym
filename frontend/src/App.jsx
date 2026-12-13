@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { offlineBuild } from './lib/build-caps.js'
@@ -10,6 +10,7 @@ import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
+import { applyStyle, barColor, modeFor, styleOf } from './lib/themes/index.ts'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
@@ -142,12 +143,17 @@ const resolveTheme = theme => theme === 'light' || theme === 'dark'
   ? theme
   : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 
-function applyPrefs(theme, accent) {
+// The layers (lib/themes/index.ts): Theme, then a style's own base over it, the style's colours,
+// then the accent on top. `prefs` is the profile's { appStyle }.
+function applyPrefs(theme, accent, prefs) {
   const de = document.documentElement
-  de.dataset.theme = resolveTheme(theme)
-  applyAccent(de, accent, de.dataset.theme)
+  const style = styleOf(prefs)
+  const mode = modeFor(style, resolveTheme(theme))
+  de.dataset.theme = mode
+  applyStyle(de, style)
+  applyAccent(de, accent, mode)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
+  if (meta) meta.content = barColor(style, mode)
   if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
 }
 
@@ -220,7 +226,8 @@ function Shell() {
   // seasonal theme's colours stand in for it while that theme shows, and only when chosen
   // (Settings → Look & Home → Seasonal themes); the saved accent itself is never touched.
   const accent = seasonAccent(S) || accentValue(S)
-  useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
+  const lookPrefs = useMemo(() => ({ appStyle: S.appStyle }), [S.appStyle])
+  useEffect(() => { applyPrefs(S.theme, accent, lookPrefs) }, [S.theme, accent, lookPrefs])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
   // Settings → Icons → your own streak flame and freeze: the tints around them come from their
@@ -245,10 +252,10 @@ function Shell() {
   useEffect(() => {
     if (S.theme !== 'system' || !window.matchMedia) return
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyPrefs(S.theme, accent)
+    const onChange = () => applyPrefs(S.theme, accent, lookPrefs)
     mql.addEventListener('change', onChange)
     return () => mql.removeEventListener('change', onChange)
-  }, [S.theme, accent])
+  }, [S.theme, accent, lookPrefs])
   // A profile that never picked a language follows the instance default or the browser (#303) —
   // worked out here, on this device, and never written into the synced state (lib/default-lang.js).
   const config = useStore(s => s.config)

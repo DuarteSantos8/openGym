@@ -6223,4 +6223,12 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  // --- Look & Home: app styles (1.4.8) ---
+  "Midnight": "منتصف الليل",
+  "Paper": "ورق",
+  "Hazard": "إنذار",
+  "Quest": "مغامرة",
+  "Colors for the whole app. Your accent stays yours.": "ألوان للتطبيق كله. ويبقى لونك المميز كما اخترته.",
+  "This style is always dark.": "هذا النمط داكن دائمًا.",
+  "This style is always light.": "هذا النمط فاتح دائمًا.",
 }

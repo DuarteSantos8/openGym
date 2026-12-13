@@ -6171,4 +6171,12 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- Look & Home: app styles (1.4.8) ---
+  "Midnight": "Éjfél",
+  "Paper": "Papír",
+  "Hazard": "Veszély",
+  "Quest": "Kaland",
+  "Colors for the whole app. Your accent stays yours.": "Színek az egész apphoz. A kiemelő színed marad a tiéd.",
+  "This style is always dark.": "Ez a stílus mindig sötét.",
+  "This style is always light.": "Ez a stílus mindig világos.",
 }

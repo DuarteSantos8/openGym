@@ -4,6 +4,15 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.8 (unreleased)
+
+**Styles: a whole new look in one tap**
+- Settings, Look & Home, Style: Classic as before, plus four new ones. Midnight (true black for OLED, the most contrast), Paper (warm and light, like a notebook page), Hazard (a control room at night: violet panels, mono labels, a warning stripe on the tab bar) and Quest (the blue framed menu windows of an old console RPG).
+- Each style shows a little picture of itself with your accent on it. Your accent colour stays yours in every style, and seasonal themes still decorate on top.
+- A style brings its own light or dark; Classic follows the Theme switch as before. Synced like the accent.
+- Want to make one? A style is one small file, see docs/dev/THEMES.md.
+- Thanks @Alex-Keyes for the first theme in #1996, and captainkeyes, zkssyth and seconds21ive on Discord for the mockups that started it.
+
 ## v1.4.7 (YYYY-MM-DD)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

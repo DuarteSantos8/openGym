@@ -64,6 +64,7 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
+import { STYLES, DEFAULT_STYLE, styleOf, tokensOf } from '../lib/themes/index.ts'
 import { layoutSheet } from '../components/PageLayout.jsx'
 import { checkForUpdate, downloadAndInstall, fetchChecksum, forgetDownloadedUpdate, RELEASES_PAGE } from '../lib/update.js'
 import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
@@ -503,7 +504,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const layout = ['list', 'compact', 'focus'].includes(S.workoutView) ? S.workoutView : 'cards'
   const layoutLabel = { cards: t('Cards'), list: t('List'), compact: t('Compact'), focus: t('Focus') }[layout] || t('Cards')
   const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
-  const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
+  const appStyle = styleOf(S)
+  const themeLabel = appStyle.base ? t(appStyle.name)
+    : { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview = {
     workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ' · ' + layoutLabel,
@@ -1098,7 +1101,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     look: () => <>
       <Section footer={DEMO || MOBILE || !user ? undefined : t('synced with your profile')}>
-        <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
+        {/* A style brings its own light or dark (lib/themes/index.ts): while one does, Theme says
+            which, and Classic hands the choice back. The saved Theme is kept for that moment. */}
+        {appStyle.base
+          ? <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}
+              subtitle={appStyle.base === 'light' ? t('This style is always light.') : t('This style is always dark.')}
+              value={appStyle.base === 'light' ? t('Light') : t('Dark')} />
+          : <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
           <Segmented
             className="seg-inline"
             options={[
@@ -1109,7 +1118,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             value={S.theme || 'dark'}
             onChange={v => update(s => { s.theme = v })}
           />
-        </Row>
+        </Row>}
+        <StylePicker S={S} update={update} />
         <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: 14 }}>
           <span className="lrow-i" style={{ '--tint': 'var(--purple)' }}><Icon name="palette" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('Accent color')}</span></span>
@@ -2001,6 +2011,47 @@ function AccentSwatches({ S, update }) {
     </div>
     {notes.map(n => <span key={n} className="lrow-s swatch-note" style={{ flexBasis: '100%', paddingInlineStart: 41 }}>{n}</span>)}
   </>
+}
+
+/**
+ * Settings → Look & Home → Style (lib/themes/index.ts): one small picture of each style, drawn
+ * from its own tokens with your accent on it, so you see what you get before you tap. A tap puts
+ * it on at once; Classic takes it off again. Synced like the accent.
+ */
+function StylePicker({ S, update }) {
+  const current = styleOf(S).id
+  const systemDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  const classicMode = S.theme === 'light' || (S.theme === 'system' && !systemDark) ? 'light' : 'dark'
+  const pick = id => update(s => { if (id === DEFAULT_STYLE) delete s.appStyle; else s.appStyle = id })
+  return (
+    <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: 14 }}>
+      <span className="lrow-i" style={{ '--tint': 'var(--teal)' }}><Icon name="phoneScreen" /></span>
+      <span className="lrow-m">
+        <span className="lrow-t" id="style-picker-t">{t('Style')}</span>
+        <span className="lrow-s">{t('Colors for the whole app. Your accent stays yours.')}</span>
+      </span>
+      <div className="stylep" role="group" aria-labelledby="style-picker-t">
+        {STYLES.map(st => {
+          const tk = tokensOf(st, st.base || classicMode)
+          const vars = {
+            '--p-bg': tk['--bg'], '--p-card': st.textOn ? `linear-gradient(180deg,${st.textOn.join(',')})` : tk['--surface'],
+            '--p-l1': tk['--label'], '--p-l2': tk['--label-2'], '--p-edge': tk['--raised-line'] || 'transparent',
+            '--p-r': tk['--r-card'] || '14px', '--p-bar': st.swatch || tk['--bg-el'] || tk['--bg'],
+          }
+          const on = st.id === current
+          return (
+            <button key={st.id} className={'stylep-t' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pick(st.id)}>
+              <span className="stylep-prev" style={vars} aria-hidden="true">
+                <span className="stylep-card"><i className="stylep-l1" /><i className="stylep-l2" /><i className="stylep-acc" /></span>
+                <span className="stylep-bar" />
+              </span>
+              <span className="stylep-n">{t(st.name)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 // "9 equipment types · 14 machines": what a profile has, in one line (the machines, #923, in their own words).

@@ -6134,4 +6134,12 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  // --- Look & Home: app styles (1.4.8) ---
+  "Midnight": "Půlnoc",
+  "Paper": "Papír",
+  "Hazard": "Výstraha",
+  "Quest": "Výprava",
+  "Colors for the whole app. Your accent stays yours.": "Barvy pro celou aplikaci. Tvoje barva zvýraznění zůstává tvoje.",
+  "This style is always dark.": "Tento styl je vždy tmavý.",
+  "This style is always light.": "Tento styl je vždy světlý.",
 }
