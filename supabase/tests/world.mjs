@@ -11,7 +11,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   // What deleting an auth user takes with it (every table's `on delete cascade`).
   const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id' }
   const admin = { down: false, deleted: [] }
-  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, idempotency: new Map(), down: false }
+  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, idempotency: new Map(), down: false }
   const calls = []
   const env = {
     SUPABASE_URL: 'https://proj.example', SUPABASE_SECRET_KEY: 'secret-key', STRIPE_SECRET_KEY: 'sk_test_x',
@@ -76,6 +76,9 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     }
     const m = /^\/v1\/subscriptions\/(.+)$/.exec(url.pathname)
     if (init.method === 'GET' && m) return stripe.subscriptions[m[1]] ? reply(200, stripe.subscriptions[m[1]]) : reply(404, { error: { message: 'No such subscription' } })
+    if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {
+      return reply(200, { data: stripe.paidInvoices[url.searchParams.get('subscription')] || [], has_more: false })
+    }
     return reply(404, { error: { message: 'world: no such Stripe route ' + init.method + ' ' + url.pathname } })
   }
 

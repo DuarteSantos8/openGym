@@ -14,7 +14,7 @@
 //
 // Nothing secret is ever put in a response, a URL or a log line.
 import { verifyStripeEvent, stripeRequest, StripeSignatureError } from './stripe.js'
-import { subscriptionRow, entitlementRows, liveFeatures, userIdOf } from './entitlements.js'
+import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, userIdOf } from './entitlements.js'
 import { signEntitlement, TOKEN_TTL_SEC } from './token.js'
 
 import { secretKey, cors, json, fail, database, q, enter } from './http.js'
@@ -100,15 +100,52 @@ function subscriptionIdOf(event) {
 
 const HANDLED = /^(checkout\.session\.completed|customer\.subscription\.(created|updated|deleted|paused|resumed)|invoice\.(paid|payment_failed))$/
 
+// Stripe advances the item period at renewal even when the invoice fails. Use paid recurring
+// invoice lines for the coverage boundary, and read them again for late or reordered webhooks.
+async function paidThroughOf(sub, stripeOptions) {
+  const periodEnd = periodEndOf(sub)
+  let paidThrough = null
+  let invoiceCursor
+  do {
+    const invoices = await stripeRequest('GET', '/v1/invoices', {
+      ...stripeOptions,
+      params: { subscription: sub.id, status: 'paid', limit: 100, starting_after: invoiceCursor },
+    })
+    for (const invoice of invoices.data) {
+      let lines = invoice.lines
+      while (lines) {
+        for (const line of lines.data) {
+          const item = line.parent?.subscription_item_details
+          if (item ? item.proration !== false : line.type !== 'subscription' || line.proration !== false) continue
+          const end = Number(line.period?.end)
+          if (Number.isFinite(end) && end > 0) paidThrough = Math.max(paidThrough ?? 0, end)
+        }
+        if (!lines.has_more) break
+        lines = await stripeRequest('GET', '/v1/invoices/' + q(invoice.id) + '/lines', {
+          ...stripeOptions,
+          params: { limit: 100, starting_after: lines.data.at(-1).id },
+        })
+      }
+    }
+    // Once coverage reaches the current period, older invoices cannot extend this grant.
+    if (periodEnd != null && paidThrough >= periodEnd) return periodEnd
+    const oldestInvoice = invoices.data.at(-1)
+    invoiceCursor = invoices.has_more ? oldestInvoice.id : undefined
+  } while (invoiceCursor)
+  return paidThrough
+}
+
 /* Brings one subscription's row and its owner's entitlements in line with what Stripe says now. */
 async function syncSubscription(subId, env, fetchImpl, db, nowSec) {
-  const sub = await stripeRequest('GET', '/v1/subscriptions/' + q(subId), { key: env.STRIPE_SECRET_KEY, fetchImpl })
+  const stripeOptions = { key: env.STRIPE_SECRET_KEY, fetchImpl }
+  const sub = await stripeRequest('GET', '/v1/subscriptions/' + q(subId), stripeOptions)
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id
   const userId = userIdOf(sub) || (customerId ? (await db.select('customers', `select=user_id&stripe_customer_id=eq.${q(customerId)}`))[0]?.user_id : null)
   // A subscription made outside the app (in the dashboard, say) belongs to nobody here.
   if (!userId) return 'orphan'
+  const paidThrough = sub.status === 'past_due' ? await paidThroughOf(sub, stripeOptions) : null
   if (customerId) await db.upsert('customers', [{ user_id: userId, stripe_customer_id: customerId }], 'user_id')
-  await db.upsert('subscriptions', [subscriptionRow(sub, userId)], 'id')
+  await db.upsert('subscriptions', [subscriptionRow(sub, userId, paidThrough)], 'id')
   const all = await db.select('subscriptions', `select=user_id,status,current_period_end&user_id=eq.${q(userId)}`)
   const grants = entitlementRows(all, userId, { nowSec })
   // Grant first, then take away what is no longer granted: an account that stays Pro is never

@@ -14,7 +14,7 @@
 export const FEATURE_PRO = 'pro'
 const LIVE = new Set(['active', 'trialing', 'past_due'])
 
-/** When the paid period ends, in seconds since the epoch, or null when the subscription does not say. */
+/** When the current Stripe billing period ends, in seconds since the epoch. */
 export function periodEndOf(sub) {
   const top = Number(sub?.current_period_end)
   if (Number.isFinite(top) && top > 0) return top
@@ -31,13 +31,13 @@ export const userIdOf = sub => {
 const iso = sec => (sec == null ? null : new Date(sec * 1000).toISOString())
 
 /** The row for public.subscriptions. */
-export function subscriptionRow(sub, userId) {
+export function subscriptionRow(sub, userId, paidThrough = null) {
   return {
     id: sub.id,
     user_id: userId,
     status: String(sub.status || ''),
     price_id: sub?.items?.data?.[0]?.price?.id || null,
-    current_period_end: iso(periodEndOf(sub)),
+    current_period_end: iso(sub.status === 'past_due' ? paidThrough : periodEndOf(sub)),
     cancel_at_period_end: sub.cancel_at_period_end === true,
     source: 'stripe',
   }

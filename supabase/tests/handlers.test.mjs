@@ -201,13 +201,23 @@ test('webhook: cancelling takes Pro away, and only the Stripe-granted part', asy
 
 test('webhook: a failed payment keeps Pro until the paid period ends, then not', async () => {
   const w = world()
-  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW + 3600 })
+  const paidLine = end => ({ parent: { type: 'subscription_item_details', subscription_item_details: { proration: false } }, period: { end } })
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW + 2_000_000 })
+  w.stripe.paidInvoices.sub_1 = [{
+    id: 'in_paid', lines: { data: [
+      paidLine(NOW + 3600),
+      { type: 'subscription', proration: true, period: { end: NOW + 2_000_000 } },
+      { type: 'invoiceitem', proration: false, period: { end: NOW + 2_000_000 } },
+    ] },
+  }]
   await hook(w, { id: 'evt_1', type: 'invoice.payment_failed', data: { object: { id: 'in_1', subscription: 'sub_1' } } })
-  assert.equal(w.table('entitlements').length, 1)
-  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW - 1 })
+  assert.equal(w.table('entitlements')[0].expires_at, iso(NOW + 3600))
+  // Stripe still reports the newer, unpaid period. The paid period has expired.
+  w.stripe.paidInvoices.sub_1[0].lines.data[0] = paidLine(NOW - 1)
   // the newer invoice shape names the subscription under parent
   await hook(w, { id: 'evt_2', type: 'invoice.payment_failed', data: { object: { id: 'in_2', parent: { subscription_details: { subscription: 'sub_1' } } } } })
   assert.equal(w.table('entitlements').length, 0)
+  assert.equal(w.table('subscriptions')[0].current_period_end, iso(NOW - 1))
 })
 
 test('webhook: a finished checkout links the customer and grants Pro', async () => {
