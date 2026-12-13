@@ -5699,6 +5699,9 @@ export default {
   "Last set only": "Només l'última sèrie",
   "last set": "última sèrie",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "L'última sèrie es converteix en una sèrie descendent: a continuació, {0} baixada/es de pes sense descans, cadascuna un {1} % més lleugera aproximadament. La resta de sèries es mantenen normals.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Una sola sèrie llarga",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "L'última sèrie acaba amb micropauses: després, {0} repeticions més en ràfegues curtes, amb {1} s de descans abans de cadascuna. La resta de sèries es mantenen normals.",
   "Black": "Negre",
   "Add your bands": "Afegeix les teves bandes",
   "Bands": "Bandes",

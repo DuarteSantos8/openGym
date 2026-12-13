@@ -69,6 +69,9 @@ export default {
   "Last set only": "فقط ست آخر",
   "last set": "ست آخر",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "ست آخرت دراپ‌ست می‌شود: بعد از آن {0} کاهش بدون استراحت، هر کدام حدود {1}% سبک‌تر. بقیه ست‌ها معمولی می‌مانند.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "یک ست طولانی",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "ست آخرت رست‌پاز می‌شود: بعد از آن {0} تکرار دیگر در دفعه‌های کوتاه، با {1} ثانیه استراحت قبل از هر کدام. بقیه ست‌ها معمولی می‌مانند.",
   "Black": "مشکی",
   "Add your bands": "کش‌هایت را اضافه کن",
   "Bands": "کش‌ها",

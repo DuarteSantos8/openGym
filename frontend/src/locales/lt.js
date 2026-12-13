@@ -69,6 +69,9 @@ export default {
   "Last set only": "Tik paskutinė serija",
   "last set": "paskutinė serija",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Tavo paskutinė serija tampa drop serija: po jos {0} sumažinimas(-ai) be poilsio, kiekvienas maždaug {1}% lengvesnis. Kitos serijos lieka įprastos.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Viena ilga serija",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Tavo paskutinė serija tampa rest-pause: po jos dar {0} pakartojimai trumpais pliūpsniais, prieš kiekvieną {1} s poilsio. Kitos serijos lieka įprastos.",
   "Black": "Juoda",
   "Add your bands": "Pridėk savo gumas",
   "Bands": "Gumos",

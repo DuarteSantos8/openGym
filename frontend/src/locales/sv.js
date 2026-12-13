@@ -69,6 +69,9 @@ export default {
   "Last set only": "Bara sista setet",
   "last set": "sista setet",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Ditt sista set blir ett dropset: efter det {0} sänkning(ar) utan vila, var och en cirka {1}% lättare. De andra seten är som vanligt.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Ett långt set",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Ditt sista set blir rest-pause: efter det {0} repetitioner till i korta stötar, {1} s vila före varje. De andra seten är som vanligt.",
   "Black": "Svart",
   "Add your bands": "Lägg till dina band",
   "Bands": "Band",

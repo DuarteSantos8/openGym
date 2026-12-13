@@ -71,6 +71,22 @@ export function dropsOf(set: unknown): Drop[] {
   return isDropSet(source) && Array.isArray(source.drops) ? source.drops : []
 }
 
+/**
+ * The reps of a row as a plan reads them (rest-pause on the last set only, 1.4.8): a rest-pause row
+ * planned since #1252 (`act`) carries its activation set and its bursts in `r`, and only the
+ * activation set is the set the plan asked for. Any other row, bursts added live included, is its
+ * own `r`. A per-side row reads both sides' bursts off its total.
+ */
+export function activationReps(set: unknown): number {
+  const source = objectOf(set)
+  const r = Number(source.r) || 0
+  const act = isRestPauseSet(source) && source.cluster !== true && (source.act === true || objectOf(objectOf(source.sides).L).act === true)
+  if (!act) return r
+  const parts = isSideSet(source) ? [source.sides.L, source.sides.R] : [source]
+  const bursts = parts.reduce((n: number, x: unknown) => n + clustersOf(x).reduce((m, c) => m + (Number(c?.r) || 0), 0), 0)
+  return Math.max(0, r - bursts)
+}
+
 /** A rest-pause set's short-rest bursts, oldest first; empty for anything else. */
 export function clustersOf(set: unknown): Cluster[] {
   const source = objectOf(set)

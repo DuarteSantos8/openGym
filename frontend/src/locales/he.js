@@ -62,6 +62,9 @@ export default {
   "Last set only": "רק הסט האחרון",
   "last set": "סט אחרון",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "הסט האחרון הופך לדרופ-סט: אחריו {0} הורדות בלי מנוחה, כל אחת קלה בכ-{1}%. שאר הסטים נשארים רגילים.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "סט אחד ארוך",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "הסט האחרון הופך לרסט-פאוז: אחריו עוד {0} חזרות בפרצים קצרים, {1} שניות מנוחה לפני כל אחד. שאר הסטים נשארים רגילים.",
   "Black": "שחור",
   "Add your bands": "הוספת הגומיות שלך",
   "Bands": "גומיות",

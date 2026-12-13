@@ -3672,6 +3672,9 @@ export default {
   "Last set only": "最後のセットのみ",
   "last set": "最後のセット",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "最後のセットがドロップセットになります。その後、休憩なしで{0}回ドロップし、毎回約{1}%軽くなります。ほかのセットは通常どおりです。",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "長い1セット",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "最後のセットがレストポーズになります。その後、短く区切って{0}回追加し、それぞれの前に{1}秒休みます。ほかのセットは通常どおりです。",
   "Black": "ブラック",
   "Add your bands": "バンドを追加",
   "Bands": "バンド",

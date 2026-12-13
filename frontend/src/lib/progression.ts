@@ -16,9 +16,9 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.ts'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet, activationReps } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
@@ -366,7 +366,10 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // Rest-pause (#1252) is one work row however many sets the plan names: its activation set
   // and its bursts. It used to be held to `sets` rows of `reps` and could never be done, so a
   // planned rest-pause never moved. The row is done when it is ticked at the reps it asks for.
-  if (mode === 'reps' && entry && entry.target && target.intensifier?.type === 'restpause') {
+  // Rest-pause on the last set only (`on: 'last'`, 1.4.8) is read like straight sets below. An app
+  // from before it trains such a slot as the one long set it knows, and that session reads as one.
+  const oneRestPause = target.intensifier?.type === 'restpause' && logged.length === 1 && isRestPauseSet(logged[0])
+  if (mode === 'reps' && entry && entry.target && (restPauseWhole(target.intensifier) || oneRestPause)) {
     // `reps` is the activation set as done (what the bursts leave over), so a policy that climbs
     // reps climbs that one, not the total; an older row without one is its bursts alone.
     const rows = logged.filter(isRestPauseSet).slice(0, 1)
@@ -405,7 +408,9 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
     : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
       : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
-  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
+  // A rest-pause last set (`on: 'last'`) counts as its activation set: the bursts after it are
+  // the extra, so 8 reps then 4+2+1 is the set's 8 done, not 15 against a goal of 8.
+  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? activationReps(s) : 0))
   if (pct) {
     const goal0 = rowGoals ? rowGoals[0] ?? 0 : (target.reps || 0)
     return {
@@ -793,7 +798,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // Rest-pause rows have burst reps rather than an independent rep prescription. Warm-up rows
     // are already removed by readSession; bodyweight (including added-weight bodyweight) stays
     // on the ordinary non-load progression path.
-    if (isBw(target) || target.intensifier?.type === 'restpause') return null
+    if (isBw(target) || restPauseWhole(target.intensifier)) return null
     const candidate = selectDeloadCandidate({
       currentWeight: w,
       targetWeight: target.weight,

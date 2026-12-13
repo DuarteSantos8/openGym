@@ -69,6 +69,9 @@ export default {
   "Last set only": "Csak az utolsó sorozat",
   "last set": "utolsó sorozat",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Az utolsó sorozatod drop szett lesz: utána {0} súlycsökkentés pihenő nélkül, mindegyik kb. {1}%-kal könnyebb. A többi sorozat marad a régi.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Egy hosszú sorozat",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Az utolsó sorozatod rest-pause lesz: utána még {0} ismétlés rövid adagokban, mindegyik előtt {1} mp pihenő. A többi sorozat marad a régi.",
   "Black": "Fekete",
   "Add your bands": "Saját gumik hozzáadása",
   "Bands": "Gumik",

@@ -69,6 +69,9 @@ export default {
   "Last set only": "Hanya set terakhir",
   "last set": "set terakhir",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Set terakhirmu jadi drop set: setelahnya {0} penurunan tanpa istirahat, masing-masing sekitar {1}% lebih ringan. Set lainnya tetap biasa.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Satu set panjang",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Set terakhirmu jadi rest-pause: setelahnya {0} repetisi lagi dalam semburan pendek, istirahat {1} dtk sebelum tiap semburan. Set lainnya tetap biasa.",
   "Black": "Hitam",
   "Add your bands": "Tambahkan band-mu",
   "Bands": "Band",

@@ -69,6 +69,9 @@ export default {
   "Last set only": "Лише останній підхід",
   "last set": "останній підхід",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Твій останній підхід стає дроп-сетом: після нього {0} скид(и) без відпочинку, кожен приблизно на {1}% легший. Інші підходи звичайні.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Один довгий підхід",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Твій останній підхід стає рест-паузою: після нього ще {0} повторень короткими серіями, {1} с відпочинку перед кожною. Інші підходи звичайні.",
   "Black": "Чорна",
   "Add your bands": "Додати свої резинки",
   "Bands": "Резинки",

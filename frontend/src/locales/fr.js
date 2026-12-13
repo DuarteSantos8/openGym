@@ -69,6 +69,9 @@ export default {
   "Last set only": "Dernière série seulement",
   "last set": "dernière série",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Ta dernière série devient une série dégressive : ensuite, {0} baisse(s) sans repos, chacune environ {1}% plus légère. Les autres séries restent classiques.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Une seule longue série",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Ta dernière série passe en rest-pause : ensuite, {0} répétitions de plus en courtes salves, {1} s de repos avant chacune. Les autres séries restent classiques.",
   "Black": "Noir",
   "Add your bands": "Ajouter tes élastiques",
   "Bands": "Élastiques",

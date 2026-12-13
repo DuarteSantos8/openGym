@@ -69,6 +69,9 @@ export default {
   "Last set only": "Kun sidste sæt",
   "last set": "sidste sæt",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Dit sidste sæt bliver et dropsæt: bagefter {0} fald uden pause, hver ca. {1}% lettere. De andre sæt er som normalt.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Ét langt sæt",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Dit sidste sæt bliver rest-pause: bagefter {0} gentagelser mere i korte stød, {1} s pause før hvert. De andre sæt er som normalt.",
   "Black": "Sort",
   "Add your bands": "Tilføj dine elastikker",
   "Bands": "Elastikker",

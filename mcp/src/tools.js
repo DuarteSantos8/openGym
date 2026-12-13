@@ -242,6 +242,18 @@ function ruleFieldsOf(cfg, policy, mode, unit) {
   return out
 }
 
+// How the slot's sets are done (the exercise sheet's "Set type"), read only: a drop-set, a
+// rest-pause or clusters, and `last_set_only` when only the last work set is one (drop-sets since
+// 1.4.5, rest-pause since 1.4.8). Without it a rest-pause is one long set in place of the sets.
+function setTypeOf(x) {
+  const type = x && typeof x === 'object' ? x.type : null
+  const lastOnly = x?.on === 'last' ? { last_set_only: true } : {}
+  if (type === 'dropset') return { type: 'drop_set', drops: Number(x.count) || 1, drop_percent: Number(x.pct) || 20, ...lastOnly }
+  if (type === 'restpause') return { type: 'rest_pause', extra_reps: Number(x.totalReps) || 1, rest_sec: Number(x.restSec) || 15, ...lastOnly }
+  if (type === 'cluster') return { type: 'cluster', reps_per_mini_set: Number(x.size) || 3, rest_sec: Number(x.restSec) || 20 }
+  return undefined
+}
+
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
@@ -307,6 +319,7 @@ export const getRoutine = {
           // Hold each rep (lib/rep-hold.ts): seconds every rep is held, rep exercises only.
           hold_sec: mode === 'reps' && cleanRepHold(cfg.repHold) ? cleanRepHold(cfg.repHold) : undefined,
           warmups: warmupsOf(S, cfg, mode),
+          set_type: mode === 'reps' ? setTypeOf(cfg.intensifier) : undefined,
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),

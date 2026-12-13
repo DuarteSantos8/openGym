@@ -75,7 +75,9 @@ function withCarriedWarmups(rows, carry, mode, cfg, step, floor) {
  */
 function carriedWarmups(st, cfg, routine, noProg) {
   // Rest-pause sessions logged before #1252 (1.4.6) hold the activation set as a warm-up row at
-  // the full work weight; carrying that in front of today's work row would do it twice.
+  // the full work weight; carrying that in front of today's work row would do it twice. Rest-pause on
+  // the last set only (`on: 'last'`, 1.4.8) stays off too: the session it would carry from may be
+  // one of those, from before the slot was switched. Its planned and generated warm-ups still come.
   if (!startsFromLast(st) || noProg || cfg.intensifier?.type === 'restpause') return null
   // A slot that chose its warm-ups (auto, its own saved rows, none) keeps that choice: today's
   // tweaks are today's, and the saved block is not overwritten by them (#525).

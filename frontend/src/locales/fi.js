@@ -62,6 +62,9 @@ export default {
   "Last set only": "Vain viimeinen sarja",
   "last set": "viimeinen sarja",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Viimeisestä sarjastasi tulee pudotussarja: sen jälkeen pudotuksia {0} ilman taukoa, jokainen noin {1} % kevyempi. Muut sarjat pysyvät tavallisina.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Yksi pitkä sarja",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Viimeisestä sarjastasi tulee rest-pause: sen jälkeen vielä {0} toistoa lyhyinä pätkinä, {1} s tauko ennen jokaista. Muut sarjat pysyvät tavallisina.",
   "Black": "Musta",
   "Add your bands": "Lisää kuminauhasi",
   "Bands": "Kuminauhat",

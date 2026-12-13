@@ -69,6 +69,9 @@ export default {
   "Last set only": "Chỉ hiệp cuối",
   "last set": "hiệp cuối",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Hiệp cuối của bạn thành drop set: sau đó {0} lần giảm tạ không nghỉ, mỗi lần nhẹ hơn khoảng {1}%. Các hiệp khác giữ nguyên.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Một hiệp dài",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Hiệp cuối của bạn thành rest-pause: sau đó thêm {0} lần nữa theo từng đợt ngắn, nghỉ {1} giây trước mỗi đợt. Các hiệp khác giữ nguyên.",
   "Black": "Đen",
   "Add your bands": "Thêm dây của bạn",
   "Bands": "Dây kháng lực",

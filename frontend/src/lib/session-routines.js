@@ -1,6 +1,6 @@
 import { uid } from './format.ts'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf, activationReps } from './workout-model.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
@@ -114,7 +114,10 @@ function copiedEntry(entry, source) {
       const drop = loggedDropset(done)
       if (drop) cfg.intensifier = drop
     }
-    const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
+    // A rest-pause row (#1252) holds its bursts in `r` too: the plan's reps are its activation set.
+    const bursts = row ? (Number(row.r) || 0) - activationReps(row) : 0
+    const reps = row && bursts > 0 ? (isPerSide(cfg) ? evenTotal(activationReps(row)) : positive(activationReps(row)))
+      : row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
     if (reps != null) cfg.reps = reps
     if (row) {
       const weight = perSideWeight(row)

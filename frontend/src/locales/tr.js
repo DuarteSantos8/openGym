@@ -69,6 +69,9 @@ export default {
   "Last set only": "Sadece son set",
   "last set": "son set",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Son setin drop set olur: ardından dinlenmeden {0} düşüş, her biri yaklaşık %{1} daha hafif. Diğer setler normal kalır.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Tek uzun set",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Son setin rest-pause olur: ardından kısa patlamalarla {0} tekrar daha, her birinden önce {1} sn dinlenme. Diğer setler normal kalır.",
   "Black": "Siyah",
   "Add your bands": "Bantlarını ekle",
   "Bands": "Bantlar",

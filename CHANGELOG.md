@@ -4,6 +4,18 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.8 (unreleased)
+
+**Rest-pause on the last set only**
+- Rest-pause can now be just your last set, the way drop-sets already could: Exercise settings, Set type, Rest-pause, Last set only. Your sets stay straight and the last one gets the short bursts after it, warm-ups in front as usual. "One long set" is still there and still the default.
+- Progression reads that last set by the reps you did before the bursts, so the bursts are a bonus, not a reason to add weight.
+- Saving a workout as a routine plans a rest-pause set at the reps you started with, not the whole total with the bursts.
+- An older app version sees such an exercise as one long rest-pause set and keeps the setting when you edit it there.
+- MCP: get_routine says how each exercise's sets are done (drop-set, rest-pause, clusters, last set only), and update_routine takes warm-ups for a last-set rest-pause.
+
+**Thanks**
+- kodaqi (Discord) for asking for last-set rest-pause.
+
 ## v1.4.7 (YYYY-MM-DD)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

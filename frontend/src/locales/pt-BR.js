@@ -119,6 +119,9 @@ export const PT_BR_OVERRIDES = {
   "Last set only": "Só a última série",
   "last set": "última série",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Sua última série vira drop-set: depois dela, {0} queda(s) sem descanso, cada uma cerca de {1}% mais leve. As outras séries continuam normais.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Uma série longa",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Sua última série vira rest-pause: depois dela, mais {0} repetições em blocos curtos, com {1} s de descanso antes de cada um. As outras séries continuam normais.",
   "Black": "Preto",
   "Add your bands": "Adicionar suas bandas",
   "Bands": "Bandas",

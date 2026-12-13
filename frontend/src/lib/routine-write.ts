@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
-import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
+import { pickedExerciseConfig, cleanupSg, modeOf, restPauseWhole } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -449,7 +449,7 @@ function applyRuleFields(S: RoutineProfile, ex: RoutineExerciseInput | null | un
 // and rounded), else the slot's planned one. Problems go to `problems` and leave the slot as it was.
 function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: string, at: string, problems: RoutineProblem[], typedWork: number | null): void {
   if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for an exercise done in reps (not a hold or cardio)' }); return }
-  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (restPauseWhole(slot.intensifier)) { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
   if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
     slot.warmup = want === 'auto' ? 'auto' : 'none'
     // Emptied, not taken away: the server puts a missing key back for a writer without stamps

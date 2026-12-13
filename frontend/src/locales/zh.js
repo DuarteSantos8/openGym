@@ -69,6 +69,9 @@ export default {
   "Last set only": "仅最后一组",
   "last set": "最后一组",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "最后一组变成递减组：之后不休息再做 {0} 次递减，每次约轻 {1}%。其他组保持不变。",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "一组长组",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "最后一组变成歇息暂停组：之后分几小段再做 {0} 次，每段前休息 {1} 秒。其他组保持不变。",
   "Black": "黑色",
   "Add your bands": "添加你的弹力带",
   "Bands": "弹力带",

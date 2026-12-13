@@ -69,6 +69,9 @@ export default {
   "Last set only": "Jen poslední série",
   "last set": "poslední série",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "Tvoje poslední série se stane drop setem: po ní {0} snížení bez pauzy, každé asi o {1}% lehčí. Ostatní série zůstanou normální.",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "Jedna dlouhá série",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "Tvoje poslední série skončí jako rest-pause: po ní ještě {0} opakování v krátkých dávkách, před každou {1} s pauza. Ostatní série zůstanou normální.",
   "Black": "Černá",
   "Add your bands": "Přidat svoje gumy",
   "Bands": "Gumy",

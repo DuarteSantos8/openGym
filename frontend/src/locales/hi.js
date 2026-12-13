@@ -69,6 +69,9 @@ export default {
   "Last set only": "सिर्फ़ आख़िरी सेट",
   "last set": "आख़िरी सेट",
   "Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.": "आपका आख़िरी सेट ड्रॉप-सेट बन जाता है: उसके बाद बिना आराम {0} ड्रॉप, हर एक करीब {1}% हल्का। बाकी सेट सामान्य रहते हैं।",
+  // --- 1.4.8: rest-pause on the last set only (Discord, kodaqi) ---
+  "One long set": "एक लंबा सेट",
+  "Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.": "आपका आख़िरी सेट रेस्ट-पॉज़ बन जाता है: उसके बाद छोटे-छोटे हिस्सों में {0} और रेप, हर हिस्से से पहले {1} सेकंड आराम। बाकी सेट सामान्य रहते हैं।",
   "Black": "काला",
   "Add your bands": "अपने बैंड जोड़ें",
   "Bands": "बैंड",
