@@ -2323,6 +2323,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    buttons beside it. */
 #timer.rest .t{display:flex;flex-direction:column}
 #timer.rest .t::after{content:attr(data-alt);height:0;overflow:hidden;visibility:hidden}
+/* A rest that ran out counts on (+0:23, #1979), a step quieter than the countdown. */
+#timer.rest.ready .t{color:var(--label-2)}
 #timer .lbl{
   font-size:var(--fs-caption);color:var(--label-2);width:0;min-width:100%;margin-top:1px;
   display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;

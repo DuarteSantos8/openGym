@@ -49,6 +49,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - An optional short rest between the exercises of a round: A, 15 s, B, then the round's rest. Off by default, under the superset's settings as Rest between exercises. Circuits keep their own station rest. Watches do not do it yet (#1656, idea and first version by @Th0masL).
 
 **More new things**
+- Rest timer: once the rest is over it counts on (+0:23) under Ready, so you can see how long you have been chatting (#1979).
 - Hold each rep: for rehab and control work, a rep exercise can hold every rep for a few seconds ("3 × 10 · hold 5 s"), and the workout has a guide that counts it. An idea from a physio user.
 - Calendar: every past day offers Log a past workout, rest days and days already logged too, and opens on that date. A missed planned day keeps its Log this workout with its routines picked (asked by starraider and captainkeyes on Discord).
 - Home: a body measurements card with up to four of the measurements you track, their last reading and a small trend line. Tap it for the measurements screen, Log for the check-in. Hide or move it in Customize Home (asked by tatito786891 on Discord).
