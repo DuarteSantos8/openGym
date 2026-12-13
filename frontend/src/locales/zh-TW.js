@@ -2662,6 +2662,11 @@ export default {
   'Pick a time': '選擇時長',
   'Rest between sides': '兩側之間的休息',
   'Rest between warm-ups': '熱身組之間的休息',
+  "By warm-up weight": "依熱身重量",
+  "Lighter warm-ups rest less, never longer than the work sets.": "熱身組越輕休息越短，但不會比正式組更長。",
+  "Light warm-ups (under 60%)": "輕熱身組（低於 60%）",
+  "Medium warm-ups (60–79%)": "中等熱身組（60–79%）",
+  "Heavy warm-ups (80% and up)": "重熱身組（80% 以上）",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': '熱身組較輕，可以少休息或不休息。最後一個熱身組在第一個正式組前仍會得到完整的休息。',
   // --- progress photos for any day (#557) ---
   'Add photos': '新增相片',

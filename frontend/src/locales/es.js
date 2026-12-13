@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': 'Elegir un tiempo',
   'Rest between sides': 'Descanso entre lados',
   'Rest between warm-ups': 'Descanso entre calentamientos',
+  "By warm-up weight": "Según el peso del calentamiento",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Los calentamientos más ligeros descansan menos, nunca más que las series de trabajo.",
+  "Light warm-ups (under 60%)": "Calentamientos ligeros (menos del 60 %)",
+  "Medium warm-ups (60–79%)": "Calentamientos medios (60–79 %)",
+  "Heavy warm-ups (80% and up)": "Calentamientos pesados (80 % o más)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'El calentamiento es ligero, así que puede descansar menos o nada. El último sigue teniendo el descanso completo antes de tu primera serie de trabajo.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Añadir fotos',

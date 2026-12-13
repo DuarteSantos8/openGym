@@ -1104,6 +1104,34 @@ describe('preview_session', () => {
     _seedStateForTests(S)
   }
 
+  // Warm-up rests as the workout times them (lib/supersetFlow.js warmupRestSecFor): by load when
+  // the profile rests warm-ups that way, else its fixed time; the last warm-up rests the work rest.
+  test('warm-up rows carry their effective rest, and get_routine names the rule', () => {
+    const rows = [25, 50, 70, 85, 95].map(wp => ({ wp, r: 3 }))
+    only({ id: '0043', sets: 2, reps: 5, weight: 100, restSec: 180, warmup: 'own', warmupRows: rows }, { prog: 'off' })
+    try {
+      S.warmupRestTiers = { on: true }
+      _seedStateForTests(S)
+      const warm = r => r.exercises[0].opening_sets.filter(x => x.phase === 'warmup')
+      expect(warm(call('preview_session')).map(x => x.rest_sec_effective)).toEqual([45, 45, 60, 90, 180])
+      expect(call('preview_session').exercises[0].opening_sets.filter(x => x.phase === 'work').every(x => !('rest_sec_effective' in x))).toBe(true)
+      expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].warmup_rest).toMatchObject({ rule: 'by_load', light_sec: 45, mid_sec: 60, heavy_sec: 90, source: 'profile' })
+      S.warmupRestTiers = { on: false, light: 30 }
+      S.warmupRestSec = 60
+      _seedStateForTests(S)
+      expect(warm(call('preview_session')).map(x => x.rest_sec_effective)).toEqual([60, 60, 60, 60, 180])
+      expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].warmup_rest).toEqual({ rule: 'fixed', sec: 60, source: 'profile' })
+      S.routines[0].ex[0].warmupRestOff = true
+      _seedStateForTests(S)
+      expect(warm(call('preview_session')).map(x => x.rest_sec_effective)).toEqual([0, 0, 0, 0, 180])
+      expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].warmup_rest).toEqual({ rule: 'off', source: 'exercise' })
+    } finally {
+      delete S.warmupRestTiers
+      delete S.warmupRestSec
+      _seedStateForTests(S)
+    }
+  })
+
   // The session builder reads equipment and body part from the global exercise index, which holds
   // no custom exercises here (see customOf in tools.js). A custom leg lift then ramped on the small
   // load step, where the app, which registers its customs, takes the larger one for legs.
@@ -1811,7 +1839,14 @@ describe('get_routine says a slot\'s warm-ups in the shape the routine tools tak
     Object.assign(cfg, { mode: 'reps', sets: 3, reps: 5, weight: 100, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
     delete cfg.pyramid
     const read = () => { _seedStateForTests(S); return call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups }
-    expect(read()).toEqual({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    expect(read()).toMatchObject({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    // Each row's rest as the workout times it: like the work sets here, the last one always so.
+    const work = cfg.restSec > 0 ? cfg.restSec : (S.restSec || 0)
+    expect(read().sets.map(x => x.rest_sec_effective)).toEqual([work, work, work])
+    // By load: the bar and 50 % are light (45 s, never above the work rest), the last row the work rest.
+    S.warmupRestTiers = { on: true }
+    expect(read().sets.map(x => x.rest_sec_effective)).toEqual([Math.min(45, work), Math.min(45, work), work])
+    delete S.warmupRestTiers
     cfg.warmup = 'auto'
     expect(read()).toEqual({ mode: 'auto' })
     delete cfg.warmup; cfg.warmupRows = []; cfg.warmupSets = 2

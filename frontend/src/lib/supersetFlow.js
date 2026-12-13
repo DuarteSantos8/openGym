@@ -149,16 +149,52 @@ export function transitionRestFor(entries, unit, profileSec) {
 }
 
 /**
+ * Warm-up rests by load (Settings > Workout > Rest between warm-ups > By warm-up weight). The
+ * profile keeps `S.warmupRestTiers = { on, light, mid, heavy }` (seconds); `on` false or absent
+ * leaves the choice to S.warmupRestSec as before, and keeps the edited times for next time.
+ *   light: under 60 % of the work weight, the bare bar and body-only rows
+ *   mid:   60 % up to 80 %
+ *   heavy: 80 % and up
+ */
+export const WARMUP_REST_TIERS = Object.freeze({ light: 45, mid: 60, heavy: 90 })
+export const WARMUP_TIER_MID = 60
+export const WARMUP_TIER_HEAVY = 80
+const tierSec = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : d)
+/** The tiers to rest by, filled in with the defaults, or null when the profile does not use them. */
+export function warmupTiersOf(v) {
+  if (!v || typeof v !== 'object' || v.on !== true) return null
+  return { light: tierSec(v.light, WARMUP_REST_TIERS.light), mid: tierSec(v.mid, WARMUP_REST_TIERS.mid), heavy: tierSec(v.heavy, WARMUP_REST_TIERS.heavy) }
+}
+/**
+ * A warm-up row's load as a percent of the work weight: its own `wp` (lib/warmup-ramp.js rows), 0
+ * for the bare bar, else its weight against the first work set's. Null when nothing says.
+ */
+export function warmupPercentOf(set, sets = []) {
+  if (!set) return null
+  if (set.wb === true) return 0
+  const wp = Number(set.wp)
+  if (set.wp != null && Number.isFinite(wp) && wp >= 0) return wp
+  const work = (Array.isArray(sets) ? sets : []).find(s => s && !isWarmupRow(s) && Number(s.w) > 0)
+  const w = Number(set.w)
+  return work && set.w != null && Number.isFinite(w) && w >= 0 ? (w / Number(work.w)) * 100 : null
+}
+/** The tier's rest for a load of `pct` percent. */
+export function warmupTierSec(pct, tiers = WARMUP_REST_TIERS) {
+  return pct >= WARMUP_TIER_HEAVY ? tiers.heavy : pct >= WARMUP_TIER_MID ? tiers.mid : tiers.light
+}
+
+/**
  * The rest a completed set earns when it was a warm-up ramp set.
  *
  * Ramp sets are light and short, so an exercise may carry its own `warmupRestSec` in its target
  * next to `restSec`. It applies between ramp sets only: the break after the LAST ramp set, into
  * the first work set, is `workRestSec` (the value restSecFor resolved), because that is the rest
  * the first heavy set actually needs. An exercise without the field falls back to `profileSec`,
- * the profile's warm-up rest (0 = no timer), and without that, like a work set, rests
- * `workRestSec` — exactly what every routine did before either existed.
+ * the profile's warm-up rests by load when it chose them (`profileTiers`, capped at `workRestSec`),
+ * else the profile's warm-up rest (0 = no timer), and without that, like a work set, rests
+ * `workRestSec` — exactly what every routine did before any of them existed.
  */
-export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
+export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec, profileTiers = null) {
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   const set = sets[setIdx]
   if (!set || !isWarmupRow(set)) return workRestSec
@@ -168,6 +204,17 @@ export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
   if (entry?.target?.warmupRestOff === true) return 0
   const own = Number(entry?.target?.warmupRestSec)
   if (own > 0) return own
+  // By the warm-up's load (S.warmupRestTiers, "By warm-up weight"): light ramp sets rest least.
+  // Never longer than the work sets rest, so an exercise resting 60 s does not warm up at 90.
+  // A row whose load says nothing (no percent, no work weight to measure it by) rests as below.
+  const tiers = warmupTiersOf(profileTiers)
+  if (tiers) {
+    const pct = warmupPercentOf(set, sets)
+    if (pct !== null) {
+      const sec = warmupTierSec(pct, tiers)
+      return typeof workRestSec === 'number' && Number.isFinite(workRestSec) && workRestSec >= 0 ? Math.min(sec, workRestSec) : sec
+    }
+  }
   // Then the profile's (Settings > Workout, S.warmupRestSec): 0 is "no timer", absent is like
   // the work sets.
   const all = typeof profileSec === 'number' && Number.isFinite(profileSec) ? Math.round(profileSec) : null

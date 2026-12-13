@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': 'Süre seç',
   'Rest between sides': 'Taraflar arası dinlenme',
   'Rest between warm-ups': 'Isınma setleri arası dinlenme',
+  "By warm-up weight": "Isınma ağırlığına göre",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Hafif ısınma setlerinde dinlenme kısa olur, hiçbir zaman çalışma setlerinden uzun olmaz.",
+  "Light warm-ups (under 60%)": "Hafif ısınmalar (%60 altı)",
+  "Medium warm-ups (60–79%)": "Orta ısınmalar (%60–79)",
+  "Heavy warm-ups (80% and up)": "Ağır ısınmalar (%80 ve üstü)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Isınma setleri hafif, o yüzden daha az ya da hiç dinlenmeyebilir. Sonuncusu yine de ilk çalışma setinden önce tam dinlenmeyi alır.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotoğraf ekle',

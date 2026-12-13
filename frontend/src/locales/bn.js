@@ -2748,6 +2748,11 @@ export default {
   'Pick a time': 'সময় বেছে নিন',
   'Rest between sides': 'দুই দিকের মাঝে বিশ্রাম',
   'Rest between warm-ups': 'ওয়ার্ম-আপের মাঝে বিশ্রাম',
+  "By warm-up weight": "ওয়ার্ম-আপের ওজন অনুযায়ী",
+  "Lighter warm-ups rest less, never longer than the work sets.": "হালকা ওয়ার্ম-আপে বিশ্রাম কম, কখনও ওয়ার্কিং সেটের চেয়ে বেশি নয়।",
+  "Light warm-ups (under 60%)": "হালকা ওয়ার্ম-আপ (৬০%-এর কম)",
+  "Medium warm-ups (60–79%)": "মাঝারি ওয়ার্ম-আপ (৬০–৭৯%)",
+  "Heavy warm-ups (80% and up)": "ভারী ওয়ার্ম-আপ (৮০% ও বেশি)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'ওয়ার্ম-আপ হালকা, তাই বিশ্রাম কম হলেও চলে, এমনকি না হলেও। তবে শেষটির পর প্রথম ওয়ার্কিং সেটের আগে পুরো বিশ্রাম থাকে।',
   // --- progress photos for any day (#557) ---
   'Add photos': 'ছবি যোগ করুন',

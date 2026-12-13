@@ -2689,6 +2689,11 @@ export default {
   'Pick a time': 'Zeit wählen',
   'Rest between sides': 'Pause zwischen den Seiten',
   'Rest between warm-ups': 'Aufwärmpausen',
+  "By warm-up weight": "Nach Aufwärmgewicht",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Leichtere Aufwärmsätze ruhen kürzer, nie länger als die Arbeitssätze.",
+  "Light warm-ups (under 60%)": "Leichte Aufwärmsätze (unter 60 %)",
+  "Medium warm-ups (60–79%)": "Mittlere Aufwärmsätze (60–79 %)",
+  "Heavy warm-ups (80% and up)": "Schwere Aufwärmsätze (ab 80 %)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Aufwärmsätze sind leicht, da reicht weniger Pause oder gar keine. Der letzte bekommt trotzdem die volle Pause vor dem ersten Arbeitssatz.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotos hinzufügen',

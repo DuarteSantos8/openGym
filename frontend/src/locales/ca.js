@@ -2190,6 +2190,11 @@ export default {
   'Pick a time': 'Tria un temps',
   'Rest between sides': 'Descans entre costats',
   'Rest between warm-ups': 'Descans entre escalfaments',
+  "By warm-up weight": "Segons el pes de l’escalfament",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Els escalfaments més lleugers descansen menys, mai més que les sèries efectives.",
+  "Light warm-ups (under 60%)": "Escalfaments lleugers (menys del 60 %)",
+  "Medium warm-ups (60–79%)": "Escalfaments mitjans (60–79 %)",
+  "Heavy warm-ups (80% and up)": "Escalfaments pesants (80 % o més)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Els escalfaments són lleugers, de manera que poden tenir menys descans o cap. L\'últim conserva el descans complet abans de la primera sèrie efectiva.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Afegeix fotos',

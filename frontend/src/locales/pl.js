@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': 'Wybierz czas',
   'Rest between sides': 'Przerwa między stronami',
   'Rest between warm-ups': 'Przerwa między seriami rozgrzewkowymi',
+  "By warm-up weight": "Według ciężaru rozgrzewki",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Lżejsze serie rozgrzewkowe mają krótszą przerwę, nigdy dłuższą niż serie robocze.",
+  "Light warm-ups (under 60%)": "Lekkie serie rozgrzewkowe (poniżej 60%)",
+  "Medium warm-ups (60–79%)": "Średnie serie rozgrzewkowe (60–79%)",
+  "Heavy warm-ups (80% and up)": "Ciężkie serie rozgrzewkowe (80% i więcej)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Rozgrzewka jest lekka, więc może mieć krótszą przerwę albo żadną. Ostatnia i tak dostaje pełną przerwę przed pierwszą serią roboczą.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Dodaj zdjęcia',

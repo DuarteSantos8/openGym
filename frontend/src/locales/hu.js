@@ -2672,6 +2672,11 @@ export default {
   'Pick a time': 'Idő választása',
   'Rest between sides': 'Pihenő az oldalak között',
   'Rest between warm-ups': 'Pihenő a bemelegítő sorozatok között',
+  "By warm-up weight": "A bemelegítő súly szerint",
+  "Lighter warm-ups rest less, never longer than the work sets.": "A könnyebb bemelegítő sorozatok után rövidebb a pihenő, de soha nem hosszabb, mint a munkasorozatoknál.",
+  "Light warm-ups (under 60%)": "Könnyű bemelegítés (60% alatt)",
+  "Medium warm-ups (60–79%)": "Közepes bemelegítés (60–79%)",
+  "Heavy warm-ups (80% and up)": "Nehéz bemelegítés (80% és felette)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'A bemelegítés könnyű, így kevesebb pihenő is elég, vagy semmi. Az utolsó így is megkapja a teljes pihenőt az első munkasorozat előtt.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotók hozzáadása',

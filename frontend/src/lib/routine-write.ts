@@ -98,6 +98,7 @@ export interface RoutineExerciseInput {
   bands?: unknown
   weight?: unknown
   rest_sec?: unknown
+  warmup_rest_sec?: unknown
   hold_sec?: unknown
   minutes?: unknown
   speed?: unknown
@@ -303,6 +304,17 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   }
   const rest = check('rest_sec', ex?.rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
   if (rest != null) { if (rest > 0) slot.restSec = Math.round(rest); else delete slot.restSec }
+  // The rest between this exercise's warm-up sets, for every one of them (the exercise settings'
+  // "Rest between warm-ups"): seconds, 0 for no timer, "default" for the profile's rule
+  // (lib/supersetFlow.js warmupRestSecFor). The last warm-up still rests the work rest.
+  if (ex?.warmup_rest_sec === 'default') { delete slot.warmupRestSec; delete slot.warmupRestOff }
+  else {
+    const warmRest = check('warmup_rest_sec', ex?.warmup_rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
+    if (warmRest != null) {
+      if (warmRest > 0) { slot.warmupRestSec = Math.round(warmRest); delete slot.warmupRestOff }
+      else { slot.warmupRestOff = true; delete slot.warmupRestSec }
+    }
+  }
   // Hold each rep (lib/rep-hold.ts), the exercise sheet's stepper: seconds, 0 takes it away.
   const hold = check('hold_sec', ex?.hold_sec, 0, REP_HOLD_MAX)
   if (hold != null) {
@@ -628,7 +640,7 @@ function routinePolicy(v: string | null | undefined, problems: RoutineProblem[])
 /**
  * A new routine into `S` (mutated), and the exercises it made (`created`, create_custom). `input`:
  * { name, exercises: [{ exercise, create_custom?, body_part?, sets?, reps? | seconds?,
- * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note?,
+ * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, warmup_rest_sec?, minutes?, speed?, incline?, note?,
  * training_max?, training_max_increment?, accumulation_percent?, intensification_*?,
  * back_off_percent?, back_off_reps?, sets_to_failure? }], policy?, folder?, note?, weekdays?, unit?,
  * speed_unit? }. → { routine } or { problems } (S untouched).
