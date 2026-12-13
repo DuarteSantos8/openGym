@@ -138,6 +138,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Exercise names in running text ("Replacing Barbell Bench Press", the import's "Becomes …") are capitalised like everywhere else.
 - Spanish and Catalan: the body-up is called body-up, not a bench raise, and the Spanish barbell squat and body-up have Spanish descriptions.
 - Importing a plan file with a "Leg Day" you already have adds it as "Leg Day 2", like a share link does.
+- Bands: a screen reader names each colour swatch ("Dark Green") instead of reading out its hex code.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).

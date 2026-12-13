@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
-import { bandsOf, cleanBands, starterBands, newBandId, setBandsOf, bandLabel, BAND_COLORS, BAND_PALETTE, inBandPalette, BAND_NAME_MAX, BAND_LEVEL_MAX, MAX_BANDS } from '../lib/bands.js'
+import { bandsOf, cleanBands, starterBands, newBandId, setBandsOf, bandLabel, BAND_COLORS, BAND_PALETTE, inBandPalette, bandColourName, BAND_NAME_MAX, BAND_LEVEL_MAX, MAX_BANDS } from '../lib/bands.js'
 import { Button, TextField, NumberField } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
@@ -96,7 +96,7 @@ function BandsSheet({ close }) {
             placeholder={t('Level or strength (optional), like “Heavy”')} onSave={v => patch(b.id, { level: v })} />
           <div className="bandswatches" role="radiogroup" aria-label={t('Colour')}>
             {/* light, middle, dark: one column per hue */}
-            {BAND_PALETTE.flat().map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={c}
+            {BAND_PALETTE.flat().map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={bandColourName(c)}
               className={'bandswatch' + (b.color === c ? ' on' : '')} style={{ '--band': c }} onClick={() => patch(b.id, { color: c })} />)}
           </div>
           <BandColorInput value={b.color} onPick={c => patch(b.id, { color: c })} />
