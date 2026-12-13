@@ -98,6 +98,11 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
     if (action === 'subscription_cancel') {
       const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(user.id)}&status=in.(active,trialing,past_due)&cancel_at_period_end=eq.false`)
       if (rows.length !== 1) return fail(env, 409, 'select-in-portal')
+      const current = await stripeRequest('GET', '/v1/subscriptions/' + q(rows[0].id), { key: env.STRIPE_SECRET_KEY, fetchImpl })
+      if (current.cancel_at_period_end || current.status === 'canceled') {
+        await syncSubscription(rows[0].id, env, fetchImpl, db, Math.floor(Date.now() / 1000))
+        return fail(env, 409, 'cancellation_synced')
+      }
       params.flow_data.subscription_cancel = { subscription: rows[0].id }
     }
   }

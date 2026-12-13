@@ -93,6 +93,7 @@ export default function Billing({ client, userId, returnState, verifier = import
       const { status, data } = await client.fn(name, body)
       if (client.auth.session()?.user?.id !== userId) return
       if (status !== 200) {
+        if (data?.error === 'cancellation_synced') { setRefresh(n => n + 1); return }
         if (data?.error === 'already-subscribed') setRefresh(n => n + 1)
         setActionError(data?.error === 'checkout_pending' ? 'Another checkout is still open. Finish it or wait for it to expire.'
           : data?.error === 'billing_in_progress' ? 'A billing operation is in progress. Try again shortly.' : 'Could not open Stripe. Try again.')
