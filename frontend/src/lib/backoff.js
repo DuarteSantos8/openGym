@@ -11,8 +11,11 @@
 // Imports nothing from history.js or progression.js — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
+import { snapDown } from './warmup-snap.js'
 
 const round1 = v => Math.round(v * 10) / 10
+// To the gram, so a 1.25 step multiplied out leaves no float dust (progression.js roundToStep).
+const tidy = v => Math.round(v * 1000) / 1000 + 0
 
 /** Whether a plan asks for back-off sets. Off unless switched on, so every plan saved before
  *  this field existed builds exactly as it did. A pyramid owns each set already, and a
@@ -66,17 +69,32 @@ export function backoffRepsOf(cfg) {
   return Number.isInteger(r) && r >= 1 && r <= 100 ? r : 0
 }
 /**
- * A back-off set's weight at `pct` % of a top set of `top`, on the step's grid when the top set is
- * on it (the rule backoffAt uses), else to a tenth. Never below one step, never above the top set.
+ * A back-off set's weight at `pct` % of a top set of `top`, on something you can load (QA 1.4.7:
+ * 90 % of 77.5 opened at 69.8 kg, "1.15 kg short"). `grid` is what warm-ups and drop sets snap to
+ * (plates.js dropGrid): the gym's own plates or the dumbbells and stack it owns (a function or a
+ * list), the nearest load they make; without one, the step. On the step, the
+ * nearer of two loadable weights: a multiple of the step, or the top set less whole steps, which a
+ * top set typed off the grid (a sled with its own weight) can always be stripped to. Never below
+ * one step, never above the top set.
  */
-export function backoffPctAt(top, pct, step) {
+export function backoffPctAt(top, pct, step, grid = null) {
   const t = Number(top) || 0
   const s = Number(step) || 0
   const p = Number(pct) || 0
   if (!(t > 0) || !(p > 0)) return t
   const raw = t * p / 100
-  const onGrid = s > 0 && Math.abs(t - Math.round(t / s) * s) <= 0.1
-  const v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
+  let v
+  if (typeof grid === 'function' || (Array.isArray(grid) && grid.length)) {
+    // The nearer of the load at or under the share and the next one up (one step further on).
+    const down = snapDown(raw, grid)
+    const up = s > 0 ? snapDown(raw + s, grid) : down
+    v = up > raw && up - raw < raw - down ? up : down
+  }
+  else if (s > 0) {
+    const onStep = tidy(Math.round(raw / s) * s)
+    const fromTop = tidy(t - Math.round((t - raw) / s) * s)
+    v = Math.abs(fromTop - raw) < Math.abs(onStep - raw) - 1e-9 ? fromTop : onStep
+  } else v = round1(raw)
   return Math.min(t, Math.max(s > 0 ? Math.min(t, s) : 0, v))
 }
 
@@ -88,9 +106,9 @@ export function backoffWeights(top, n, step) {
 /**
  * Step the open work rows of a freshly built entry down from its first work row. Warm-ups are
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
- * row steps both limbs.
+ * row steps both limbs. `grid` is the loadable grid a % back-off lands on (backoffPctAt).
  */
-export function applyBackoff(rows, step, pct = 0) {
+export function applyBackoff(rows, step, pct = 0, grid = null) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -100,7 +118,7 @@ export function applyBackoff(rows, step, pct = 0) {
     if (isWarmupRow(row)) return row
     k++
     if (k === 0) return row
-    const w = pct > 0 ? backoffPctAt(top, pct, step) : backoffAt(top, k, step)
+    const w = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
     if (isSideSet(row)) {
       const side = s => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })

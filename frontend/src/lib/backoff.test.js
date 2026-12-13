@@ -221,9 +221,32 @@ describe('backoffPctAt / backoffPctOf', () => {
     expect(backoffPctAt(100, 90, 2.5)).toBe(90)
     expect(backoffPctAt(102.5, 90, 2.5)).toBe(92.5)
     expect(backoffPctAt(105, 90, 2.5)).toBe(95)
-    expect(backoffPctAt(27, 80, 2)).toBe(21.6)        // a top set off the grid: to a tenth
+    expect(backoffPctAt(27, 80, 2)).toBe(22)          // a top set off the grid: still a loadable weight
     expect(backoffPctAt(3, 50, 2.5)).toBe(2.5)        // never below a step
     expect(backoffPctAt(0, 90, 2.5)).toBe(0)
+  })
+  // QA 1.4.7 (build 86): 90 % of a 77.5 kg top set opened at 69.8 kg, "1.15 kg short".
+  it('lands on a weight you can load, never on a tenth', () => {
+    expect(backoffPctAt(77.5, 90, 5)).toBe(70)
+    expect(backoffPctAt(82.5, 90, 5)).toBe(75)
+    expect(backoffPctAt(77.5, 90, 2.5)).toBe(70)
+    // A sled logged with its own weight (397 lb, 10 lb plates): the top set less whole plates.
+    expect(backoffPctAt(397, 90, 10)).toBe(357)
+    // The gym's own plates (plates.js dropGrid): the nearest load they make.
+    expect(backoffPctAt(77.5, 90, 5, w => Math.floor((w - 20) / 10) * 10 + 20)).toBe(70)
+    expect(backoffPctAt(75, 90, 5, w => Math.floor((w - 20) / 10) * 10 + 20)).toBe(70)
+    // The dumbbells you own.
+    expect(backoffPctAt(24, 80, 2, [10, 12.5, 15, 17.5, 20, 22.5, 24])).toBe(20)
+    expect(backoffPctAt(24, 75, 2, [10, 12.5, 15, 17.5, 20, 22.5, 24])).toBe(17.5)
+  })
+  it('a session at a share builds its back-off rows on the gym\'s plates', () => {
+    const S = { unit: 'kg', exWeights: {}, plates: { kg: { 10: 2, 5: 2, 2.5: 2, _ts: 1 } }, workouts: [] }
+    const c = { id: LIFT, sets: 3, reps: 5, weight: 77.5, inc: 5, backoff: true, backoffPct: 90 }
+    const r = { id: 'r', prog: 'off', ex: [c] }
+    const e = buildSessionEntries({ ...S, routines: [r] }, r)[0]
+    const w = e.sets.filter(s => !isWarmupRow(s)).map(s => s.w)
+    expect(w[0]).toBe(77.5)
+    expect(w.slice(1)).toEqual([70, 70])
   })
   it('is only a share when back-off is on and the number makes sense', () => {
     expect(backoffPctOf({ id: LIFT, backoff: true, backoffPct: 90 })).toBe(90)

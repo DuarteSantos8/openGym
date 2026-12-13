@@ -151,7 +151,8 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
   const backoffStep = !tmRule && modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
   // Or at a share of the top set (backoff.js backoffPctOf), with reps of their own when the plan
-  // names them and no rule decided every row's reps.
+  // names them and no rule decided every row's reps. The share lands on what the gym can load
+  // (dropGrid, as warm-ups and drop sets do), never on a tenth nobody can put on the bar.
   const backoffPct = backoffStep ? backoffPctOf(cfg) : 0
   const backoffReps = backoffPct && !Array.isArray(plan.rowReps) ? backoffRepsOf(cfg) : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
@@ -168,7 +169,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
   const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
-  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct) : built, plan.rowAmrap)
+  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))

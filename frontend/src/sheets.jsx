@@ -2528,9 +2528,12 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
   const setCount = Math.max(1, Math.round(c.sets) || 1)
+  // The gym's plates or rack, as the session will build the % back-off rows (session-start.js);
+  // only when the sheet shows the profile's unit, which is the one those are counted in.
+  const pctGrid = pctMode && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null
   const preview = backoff && c.weight > 0 && inc > 0
     ? (pctMode
-      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc)))
+      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
       : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
