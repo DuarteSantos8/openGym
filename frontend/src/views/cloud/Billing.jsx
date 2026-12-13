@@ -69,7 +69,7 @@ export default function Billing({ client, userId, returnState, verifier = import
         running = false
       }
     }
-    read()
+    void read()
     const timer = setInterval(read, 60000)
     window.addEventListener('focus', read)
     window.addEventListener('online', read)
