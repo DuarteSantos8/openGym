@@ -6179,6 +6179,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Només la sèrie principal decideix quan puja el pes.",
   "Last set": "Última sèrie",
   "All sets": "Totes les sèries",
+  "No sets": "Cap sèrie",
   "Choose sets": "Tria sèries",
   "Every set leaves a little in the tank.": "Cada sèrie deixa una mica al dipòsit.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Cada sèrie es fa fins a l'esgotament i compta com a esforç màxim tret que la valoris.",

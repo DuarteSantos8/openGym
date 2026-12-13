@@ -6057,6 +6057,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Vain huippusarja ratkaisee, milloin paino nousee.",
   "Last set": "Viimeinen sarja",
   "All sets": "Kaikki sarjat",
+  "No sets": "Ei yhtään sarjaa",
   "Choose sets": "Valitse sarjat",
   "Every set leaves a little in the tank.": "Jokaisesta sarjasta jää vähän tankkiin.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Jokainen sarja tehdään uupumukseen asti, ja se lasketaan täydeksi rasitukseksi, ellet arvioi sitä itse.",

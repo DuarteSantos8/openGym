@@ -6115,6 +6115,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Hanya set utama yang menentukan kapan beban naik.",
   "Last set": "Set terakhir",
   "All sets": "Semua set",
+  "No sets": "Tidak ada set",
   "Choose sets": "Pilih set",
   "Every set leaves a little in the tank.": "Tiap set menyisakan sedikit tenaga di tangki.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Tiap set berlangsung hingga tidak ada yang tersisa, dan dihitung sebagai upaya habis-habisan kecuali kamu menilainya.",

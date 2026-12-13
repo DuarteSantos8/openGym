@@ -6090,6 +6090,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Kun topsættet bestemmer, hvornår vægten går op.",
   "Last set": "Sidste sæt",
   "All sets": "Alle sæt",
+  "No sets": "Ingen sæt",
   "Choose sets": "Vælg sæt",
   "Every set leaves a little in the tank.": "Hvert sæt efterlader lidt i tanken.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Hvert sæt kører, til der intet er tilbage, og tæller som maksimal indsats, medmindre du vurderer det.",

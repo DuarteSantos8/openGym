@@ -6229,6 +6229,7 @@ export default {
   "Only the top set decides when the weight goes up.": "ওজন কখন বাড়বে, তা ঠিক করে শুধু টপ সেট।",
   "Last set": "শেষ সেট",
   "All sets": "সব সেট",
+  "No sets": "কোনো সেট নয়",
   "Choose sets": "সেট বেছে নিন",
   "Every set leaves a little in the tank.": "প্রতিটি সেট ট্যাংকে একটু রেখে দেয়।",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "প্রতিটি সেট চলবে যতক্ষণ না আর একটুও শক্তি বাকি থাকে, আর আপনি নিজে রেট না করলে এটিকে সর্বোচ্চ পরিশ্রম ধরা হবে।",

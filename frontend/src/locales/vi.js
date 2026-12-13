@@ -6116,6 +6116,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Chỉ top set quyết định khi nào tăng tạ.",
   "Last set": "Hiệp cuối",
   "All sets": "Tất cả các hiệp",
+  "No sets": "Không hiệp nào",
   "Choose sets": "Chọn hiệp",
   "Every set leaves a little in the tank.": "Mỗi hiệp đều chừa lại chút sức trong bình.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Mỗi hiệp tập đến khi hết sạch sức, và được tính là nỗ lực tối đa trừ khi bạn tự đánh giá.",

@@ -6153,6 +6153,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Csak a fő sorozat dönti el, mikor nő a súly.",
   "Last set": "Utolsó sorozat",
   "All sets": "Minden sorozat",
+  "No sets": "Egy sorozat sem",
   "Choose sets": "Sorozatok kiválasztása",
   "Every set leaves a little in the tank.": "Minden sorozat után marad egy kis tartalék.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Minden sorozat addig tart, amíg semmi sem marad, és teljes erőbedobásnak számít, hacsak nem értékeled magad.",

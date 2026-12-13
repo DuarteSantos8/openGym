@@ -6150,6 +6150,7 @@ export default {
   "Only the top set decides when the weight goes up.": "只有顶组决定何时加重。",
   "Last set": "最后一组",
   "All sets": "所有组",
+  "No sets": "无",
   "Choose sets": "选择组",
   "Every set leaves a little in the tank.": "每组都留一点余力。",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "每组都做到一点不剩，除非你自己打分，否则按全力计算。",

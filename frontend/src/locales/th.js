@@ -6161,6 +6161,7 @@ export default {
   "Only the top set decides when the weight goes up.": "มีแค่เซ็ตหลักที่ตัดสินว่าเมื่อไหร่จะเพิ่มน้ำหนัก",
   "Last set": "เซ็ตสุดท้าย",
   "All sets": "ทุกเซ็ต",
+  "No sets": "ไม่มีเซ็ตใด",
   "Choose sets": "เลือกเซ็ต",
   "Every set leaves a little in the tank.": "ทุกเซ็ตเหลือแรงไว้ในถังนิดหน่อย",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "ทุกเซ็ตเล่นจนไม่เหลือแรง และนับเป็นความพยายามเต็มที่ เว้นแต่คุณจะให้คะแนนเอง",

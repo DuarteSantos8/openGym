@@ -3316,7 +3316,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           already has its Max set for that. */}
       {!pyramid && (() => {
         const options = [
-          { value: 'none', label: t('None') },
+          { value: 'none', label: t('No sets') },
           { value: 'last', label: t('Last set') },
           { value: 'all', label: t('All sets') },
           { value: 'pick', label: t('Choose sets') },

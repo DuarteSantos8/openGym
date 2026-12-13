@@ -6205,6 +6205,7 @@ export default {
   "Only the top set decides when the weight goes up.": "المجموعة الأثقل وحدها تقرر متى يرتفع الوزن.",
   "Last set": "المجموعة الأخيرة",
   "All sets": "كل المجموعات",
+  "No sets": "بدون",
   "Choose sets": "اختر المجموعات",
   "Every set leaves a little in the tank.": "كل مجموعة تترك شيئًا في الخزان.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "تستمر كل مجموعة حتى لا يبقى شيء، وتُحسب كأقصى جهد ما لم تقيّمها بنفسك.",

@@ -6146,6 +6146,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Tik pagrindinė serija lemia, kada svoris kyla.",
   "Last set": "Paskutinė serija",
   "All sets": "Visos serijos",
+  "No sets": "Jokios serijos",
   "Choose sets": "Pasirinkti serijas",
   "Every set leaves a little in the tank.": "Kiekviena serija palieka šiek tiek atsargos.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Kiekviena serija atliekama iki visiško išsekimo ir skaičiuojama kaip maksimalios pastangos, nebent įvertinsi kitaip.",

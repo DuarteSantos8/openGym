@@ -6150,6 +6150,7 @@ export default {
   "Only the top set decides when the weight goes up.": "무게를 올릴지는 탑 세트만 결정해요.",
   "Last set": "마지막 세트",
   "All sets": "모든 세트",
+  "No sets": "없음",
   "Choose sets": "세트 선택",
   "Every set leaves a little in the tank.": "모든 세트에서 힘을 조금 남겨 둬요.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "모든 세트를 힘이 남지 않을 때까지 하고, 직접 평가하지 않으면 최대 노력으로 계산돼요.",

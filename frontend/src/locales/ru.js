@@ -6154,6 +6154,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Только основной подход решает, когда вес растёт.",
   "Last set": "Последний подход",
   "All sets": "Все подходы",
+  "No sets": "Ни одного",
   "Choose sets": "Выбрать подходы",
   "Every set leaves a little in the tank.": "Каждый подход оставляет немного в запасе.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Каждый подход идёт, пока не останется сил, и считается максимальным усилием, если вы не оцените его сами.",

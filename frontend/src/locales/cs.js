@@ -6116,6 +6116,7 @@ export default {
   "Only the top set decides when the weight goes up.": "O zvýšení váhy rozhoduje jen hlavní série.",
   "Last set": "Poslední série",
   "All sets": "Všechny série",
+  "No sets": "Žádná série",
   "Choose sets": "Vybrat série",
   "Every set leaves a little in the tank.": "Každá série nechá něco v rezervě.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Každá série jde, dokud nic nezbyde, a pokud ji neohodnotíš, počítá se jako maximální náročnost.",

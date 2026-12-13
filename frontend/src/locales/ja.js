@@ -6082,6 +6082,7 @@ export default {
   "Only the top set decides when the weight goes up.": "重量を上げるかどうかはトップセットだけで決まります。",
   "Last set": "最終セット",
   "All sets": "全セット",
+  "No sets": "なし",
   "Choose sets": "セットを選ぶ",
   "Every set leaves a little in the tank.": "どのセットも少し余力を残します。",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "各セットを限界まで行います。きつさを自分で評価しない場合は、全力として記録します。",

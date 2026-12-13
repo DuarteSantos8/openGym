@@ -6197,6 +6197,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Bara toppsetet avgör när vikten ökar.",
   "Last set": "Sista setet",
   "All sets": "Alla set",
+  "No sets": "Inga set",
   "Choose sets": "Välj set",
   "Every set leaves a little in the tank.": "Varje set lämnar lite kvar i tanken.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Varje set körs tills inget är kvar och räknas som maximal ansträngning om du inte bedömer det.",

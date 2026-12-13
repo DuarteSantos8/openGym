@@ -6170,6 +6170,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Nur der Top-Satz entscheidet, wann das Gewicht steigt.",
   "Last set": "Letzter Satz",
   "All sets": "Alle Sätze",
+  "No sets": "Keine Sätze",
   "Choose sets": "Sätze wählen",
   "Every set leaves a little in the tank.": "Jeder Satz lässt noch ein bisschen im Tank.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Jeder Satz geht, bis nichts mehr geht, und zählt als volle Anstrengung, solange du ihn nicht selbst bewertest.",

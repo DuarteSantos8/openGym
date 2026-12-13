@@ -6150,6 +6150,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Ağırlığın ne zaman artacağına sadece ana set karar verir.",
   "Last set": "Son set",
   "All sets": "Tüm setler",
+  "No sets": "Hiçbiri",
   "Choose sets": "Set seç",
   "Every set leaves a little in the tank.": "Her set depoda biraz bırakır.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Her set hiçbir şey kalmayana kadar sürer ve sen puanlamadıkça tam efor sayılır.",

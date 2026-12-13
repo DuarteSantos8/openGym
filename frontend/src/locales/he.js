@@ -6057,6 +6057,7 @@ export default {
   "Only the top set decides when the weight goes up.": "רק סט השיא קובע מתי המשקל עולה.",
   "Last set": "סט אחרון",
   "All sets": "כל הסטים",
+  "No sets": "אף סט",
   "Choose sets": "בחירת סטים",
   "Every set leaves a little in the tank.": "כל סט משאיר קצת בטנק.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "כל סט נמשך עד שלא נשאר כלום, ונחשב למאמץ מרבי אלא אם מדרגים אותו.",

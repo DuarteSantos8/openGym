@@ -6150,6 +6150,7 @@ export default {
   "Only the top set decides when the weight goes up.": "वज़न कब बढ़ेगा, यह सिर्फ़ टॉप सेट तय करता है।",
   "Last set": "आख़िरी सेट",
   "All sets": "सभी सेट",
+  "No sets": "कोई सेट नहीं",
   "Choose sets": "सेट चुनें",
   "Every set leaves a little in the tank.": "हर सेट टंकी में थोड़ा बचा के रखता है।",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "हर सेट तब तक चलता है जब तक कुछ न बचे, और जब तक आप ख़ुद रेट न करें, इसे पूरी ताक़त वाला प्रयास माना जाता है।",

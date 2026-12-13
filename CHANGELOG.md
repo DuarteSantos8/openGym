@@ -12,7 +12,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - They are per exercise only: a training max belongs to one lift, so a whole routine or the profile default cannot pick them.
 - The plan line reads the week the next session opens at and the training max ("3 × 5+ · TM 100 kg", "5 · 3 · 1+"), on the routine and in the workout, failure mark included.
 - Back-off sets: one step lighter as before, or a top set and then a share of it (say 85%, with its own reps). Only the top set decides how the next session goes.
-- Sets to failure: None, Last set, All sets, or Choose sets with a chip per set. "3 × 5+" means every set goes to failure, "3 × 5(+)" some of them.
+- Sets to failure: No sets, Last set, All sets, or Choose sets with a chip per set. "3 × 5+" means every set goes to failure, "3 × 5(+)" some of them.
 - 1RM range: your estimate now has its spread beside it (112.5–119), how far the formulas disagree at those reps. Muted next to Best in the exercise chart, on the strength rows and under the % table in Tools. A single to failure is a measurement, so it has no range. The default formula is still Epley.
 - The kg/lb switch converts a training max and its step, plan files and the printout carry all of it, the Coach knows both rules, and a Coach swap leaves the old lift's training max behind. Watches get ordinary sets for now.
 

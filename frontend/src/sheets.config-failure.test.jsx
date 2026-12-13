@@ -9,6 +9,7 @@ import { exConfigSheet, setsLine, holdsLine } from './sheets.jsx'
 import { _setLangState } from './lib/i18n-core.ts'
 import { LRI, FSI, PDI, stripBidi } from './lib/bidi.js'
 import he from './locales/he.js'
+import es from './locales/es.js'
 import { bindUI } from './components/ui.jsx'
 
 // Sets to failure: none, the last set, all sets or the ones picked, on the exercise's settings.
@@ -48,13 +49,22 @@ describe('exercise settings: sets to failure', () => {
   })
   afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
 
-  it('is None by default and saves nothing then', () => {
+  it('is No sets by default and saves nothing then', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    expect(failureRow(host).querySelector('.lrow-v')?.textContent ?? failureRow(host).textContent).toContain('None')
+    expect(failureRow(host).querySelector('.lrow-v')?.textContent ?? failureRow(host).textContent).toContain('No sets')
     save(host)
     expect('lastToFailure' in onSave.mock.calls[0][0]).toBe(false)
     expect('failureSets' in onSave.mock.calls[0][0]).toBe(false)
+  })
+
+  // QA 1.4.7: Spanish read "Series al fallo: Ninguno", the masculine of the generic None.
+  it('says None in the words of the sets, in Spanish "Ninguna"', () => {
+    _setLangState('es', es)
+    try {
+      const host = open({}, vi.fn())
+      expect(rowNamed(host, 'Series al fallo').querySelector('.lrow-v').textContent).toBe('Ninguna')
+    } finally { _setLangState('en', {}) }
   })
 
   it('"Last set" saves the flag older apps read, and says what it does', () => {
@@ -102,7 +112,7 @@ describe('exercise settings: sets to failure', () => {
   it('None clears what was planned', () => {
     const onSave = vi.fn()
     const host = open({ failureSets: 'all' }, onSave)
-    pickFailure(host, 'None')
+    pickFailure(host, 'No sets')
     save(host)
     expect('failureSets' in onSave.mock.calls[0][0]).toBe(false)
   })

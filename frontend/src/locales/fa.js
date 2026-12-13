@@ -6116,6 +6116,7 @@ export default {
   "Only the top set decides when the weight goes up.": "فقط ست برتر تعیین می‌کند وزنه کی بالا برود.",
   "Last set": "ست آخر",
   "All sets": "همه ست‌ها",
+  "No sets": "هیچ ستی",
   "Choose sets": "انتخاب ست‌ها",
   "Every set leaves a little in the tank.": "هر ست کمی در باک باقی می‌گذارد.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "هر ست تا ناتوانی ادامه دارد و اگر شدت را ثبت نکنید، با حداکثر شدت حساب می‌شود.",

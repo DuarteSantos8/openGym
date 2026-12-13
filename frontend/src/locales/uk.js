@@ -6147,6 +6147,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Тільки основний підхід вирішує, коли вага зростає.",
   "Last set": "Останній підхід",
   "All sets": "Усі підходи",
+  "No sets": "Жодного",
   "Choose sets": "Вибрати підходи",
   "Every set leaves a little in the tank.": "Кожен підхід залишає трохи в запасі.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Кожен підхід триває, доки не залишиться сил, і рахується як максимальне зусилля, якщо ти не оціниш його.",

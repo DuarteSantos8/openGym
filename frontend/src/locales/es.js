@@ -6150,6 +6150,7 @@ export default {
   "Only the top set decides when the weight goes up.": "Solo la serie principal decide cuándo sube el peso.",
   "Last set": "Última serie",
   "All sets": "Todas las series",
+  "No sets": "Ninguna",
   "Choose sets": "Elegir series",
   "Every set leaves a little in the tank.": "Cada serie deja algo en el depósito.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Cada serie va hasta que no quede nada y cuenta como esfuerzo máximo, salvo que la valores tú.",
