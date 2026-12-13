@@ -6300,4 +6300,8 @@ export default {
   "Copy to": "Kopieren nach",
   "You changed these totals. The source stays as it was.": "Du hast diese Summen geändert. Die Quelle bleibt, wie sie war.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Lass unbekannte Werte leer. Eine Mengenänderung rechnet diese Summen um.",
+  "Fiber (g)": "Ballaststoffe (g)",
+  "Sugars (g)": "Zucker (g)",
+  "Sodium (mg)": "Natrium (mg)",
+  "Optional totals": "Optionale Summen",
 }

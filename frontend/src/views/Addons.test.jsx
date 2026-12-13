@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { notePath } from '../lib/nav.js'
+import { todayISO } from '../lib/format.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({ config: {}, result: null, calls: [], navs: [], S: null, user: null }))
@@ -72,6 +73,35 @@ describe('Add-on lab is opt-in and read-only', () => {
     expect(host.textContent).toContain('Test yogurt')
     expect(host.textContent).toContain('0 kcal')
   })
+
+  it('a barcode with a wrong check digit is refused here, without a request', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422004')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(mocks.calls).toEqual([])
+    expect(host.querySelector('.addon-error').textContent).toContain('Enter a valid barcode.')
+  })
+
+  it('a barcode that is not a barcode at all is refused here, without a request', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '123')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(mocks.calls).toEqual([])
+    expect(host.querySelector('.addon-error').textContent).toContain('Enter a valid barcode.')
+  })
+
+  it('a refused barcode leaves a way to log the food by hand', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422004')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(host.querySelector('form.diary-form')).toBeNull()
+    await act(async () => host.querySelector('button[data-manual-entry]').click())
+    expect(host.querySelector('form.diary-form')).not.toBeNull()
+    expect(host.querySelector('input[name=name]')).not.toBeNull()
+  })
 })
 
 describe('Add-on lab navigation and labelling', () => {
@@ -114,20 +144,60 @@ describe('Add-on lab navigation and labelling', () => {
 })
 
 describe('a looked-up product goes into the diary', () => {
-  it('logs the amount eaten, at the meal picked, with its source', async () => {
+  const nutella = { name: 'Nutella', barcode: '3017620422003', brand: 'Ferrero', basis: '100g',
+    per100: { kcal: 539, proteinG: 6.3, carbohydrateG: 57.5, fatG: 30.9, sugarG: 56.3 }, allergens: [] }
+  it('logs the amount eaten, at the meal picked, as an entry of the canonical diary', async () => {
     mocks.config = { addons: { nutrition: true } }
-    mocks.result = { food: { name: 'Nutella', barcode: '3017620422003', brand: 'Ferrero', basis: '100g',
-      per100: { kcal: 539, proteinG: 6.3, carbohydrateG: 57.5, fatG: 30.9, sugarG: 56.3 }, allergens: [] } }
+    mocks.result = { food: nutella }
     await mount()
     type(host.querySelector('input[name=barcode]'), '3017620422003')
     await act(async () => host.querySelector('button[data-lookup]').click())
     type(host.querySelector('input[name=log-amount]'), '15')
     await act(async () => host.querySelector('button[data-log-lookup]').click())
-    const entries = Object.values(mocks.S.foodLog)
+    const entries = mocks.S.nutritionEntries || []
     expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ name: 'Nutella', amount: 15, basis: 'g', meal: 'snack', src: { kind: 'off', code: '3017620422003' } })
+    expect(entries[0]).toMatchObject({ label: 'Nutella', amountG: 15, meal: 'snack',
+      source: 'open-food-facts', externalId: '3017620422003', schemaVersion: 1 })
+    expect(entries[0].energyKcal).toBe(80.85)
+    expect(entries[0].proteinG).toBe(0.945)
+    // The source is kept as it was answered, and the entry owns its copy of it.
+    expect(entries[0].sourceSnapshot).toMatchObject({ source: 'open-food-facts', externalId: '3017620422003',
+      label: 'Nutella', brand: 'Ferrero', per100: { basis: 'g', energyKcal: 539 } })
+    expect(entries[0].contentFingerprint).toMatch(/^sha256:[a-f0-9]{64}$/)
     expect(host.querySelector('.diary').textContent).toContain('81 kcal')
     expect(host.textContent).toContain('Logged 15 g of Nutella to snacks.')
+  })
+
+  it('writes nothing to the old food diary', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    mocks.result = { food: nutella }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422003')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    type(host.querySelector('input[name=log-amount]'), '15')
+    await act(async () => host.querySelector('button[data-log-lookup]').click())
+    expect(mocks.S.foodLog).toBeUndefined()
+  })
+
+  it('shows the rows of the old diary, and does not count them twice', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    mocks.S = { workouts: [], unit: 'kg', foodLog: {
+      old: { d: todayISO(), meal: 'lunch', name: 'Legacy oats', amount: 100, basis: 'g',
+        per100: { kcal: 100, proteinG: 5, carbohydrateG: 10, fatG: 1 }, src: { kind: 'manual' }, _ts: 1 } } }
+    await mount()
+    // The old row still shows.
+    expect(host.querySelector('.diary').textContent).toContain('Legacy oats')
+    expect(host.querySelector('.diary').textContent).toContain('100 kcal')
+    // A day that also has an entry of the canonical diary counts the canonical one, not both.
+    const entry = { id: '11111111-1111-4111-8111-111111111111', schemaVersion: 1, createdAt: '2026-11-13T09:00:00Z', createdBy: 'manual',
+      source: 'manual', day: todayISO(), timeZone: 'UTC', meal: 'lunch', label: 'Oats', amountG: 100, energyKcal: 200, proteinG: 5 }
+    mocks.S = { ...mocks.S, nutritionEntries: [entry] }
+    await mount()
+    const diary = host.querySelector('.diary').textContent
+    expect(diary).toContain('Oats')
+    expect(diary).toContain('Legacy oats')
+    expect(diary).toContain('200 kcal')
+    expect(diary).not.toContain('300 kcal')
   })
 })
 

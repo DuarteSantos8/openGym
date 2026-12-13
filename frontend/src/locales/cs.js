@@ -6246,4 +6246,8 @@ export default {
   "Copy to": "Kopírovat do",
   "You changed these totals. The source stays as it was.": "Změnil jsi tyto součty. Zdroj zůstává tak, jak byl.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Neznámé hodnoty nechte prázdné. Změna množství přepočítá tyto součty.",
+  "Fiber (g)": "Vláknina (g)",
+  "Sugars (g)": "Cukry (g)",
+  "Sodium (mg)": "Sodík (mg)",
+  "Optional totals": "Volitelné součty",
 }

@@ -6273,4 +6273,8 @@ export default {
   "Copy to": "複製到",
   "You changed these totals. The source stays as it was.": "你改了這些合計。來源維持原樣。",
   "Leave unknown values blank. Changing the amount scales these totals.": "未知的數值留空。改變份量會重新計算這些合計。",
+  "Fiber (g)": "膳食纖維 (g)",
+  "Sugars (g)": "糖 (g)",
+  "Sodium (mg)": "鈉 (毫克)",
+  "Optional totals": "可選合計",
 }

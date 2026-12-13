@@ -10,7 +10,10 @@ import { workoutDay, sessionVolume } from '../lib/history.js'
 import { trainingVolumeSeries } from '../lib/addon-trends.js'
 import { previewActivityFile, activityFromPreview } from '../lib/addon-activity.js'
 import { mergeImportedActivities, SPORT_LABEL } from '../lib/activities.js'
-import { MEALS, addFood, fromLookup } from '../lib/nutrition-diary.js'
+import { MEALS } from '../lib/nutrition-diary.js'
+import { createEntry } from '../lib/nutrition/entry.js'
+import { addEntry } from '../lib/nutrition/diary.js'
+import { addonProduct, lookupInput, sourceFingerprint, sourceSnapshot, validateBarcode } from '../lib/nutrition/food-source.js'
 import FoodDiary, { MEAL_LABEL } from '../components/FoodDiary.jsx'
 import NutriTraceCard from '../components/NutriTraceCard.jsx'
 import ProgressionLab from '../components/ProgressionLab.jsx'
@@ -33,7 +36,7 @@ function Metric({ label, value, unit }) {
 const BASIS = { '100g': 'Values per 100 g, as the label states.', '100ml': 'Values per 100 mL, as the label states.' }
 
 // After a lookup: how much of it, at which meal, into the diary's day.
-function LogFromLookup({ food, day }) {
+function LogFromLookup({ food, fetchedAt, day }) {
   const update = useStore(s => s.update)
   const [amount, setAmount] = useState('100')
   const [meal, setMeal] = useState('snack')
@@ -42,9 +45,19 @@ function LogFromLookup({ food, day }) {
   const log = ev => {
     ev.preventDefault()
     try {
-      update(s => { addFood(s, fromLookup(food, { d: day, meal, amount: amount === '' ? NaN : Number(amount) })) })
+      // The entry the food lookup writes: the product's own source snapshot, the amount the
+      // person chose, and the totals of that amount. Nothing is logged without this button.
+      const snapshot = sourceSnapshot(addonProduct(food, { fetchedAt }))
+      const input = lookupInput(snapshot, amount === '' ? NaN : Number(amount), unit)
+      const record = createEntry({ ...input, day, meal }, {
+        source: snapshot.source, externalId: snapshot.externalId,
+        contentFingerprint: sourceFingerprint(snapshot), sourceSnapshot: snapshot,
+      })
+      update(s => { addEntry(s, record) })
       setState({ done: true, error: '' })
-    } catch (err) { setState({ done: false, error: t(err?.message || 'Could not log this food') }) }
+    } catch (err) {
+      setState({ done: false, error: err?.message === 'barcode' ? t('Enter a valid barcode.') : t('Could not log this food') })
+    }
   }
   if (state.done) return <p className="diary-logged" role="status">{t('Logged {0} {1} of {2} to {3}.', amount, unit, food.name, t(MEAL_LABEL[meal]).toLocaleLowerCase())}</p>
   return <form className="diary-quick" onSubmit={log} aria-label={t('Add to food diary')}>
@@ -57,21 +70,24 @@ function LogFromLookup({ food, day }) {
   </form>
 }
 
-function FoodLookup({ enabled, day }) {
+function FoodLookup({ enabled, day, onManual }) {
   const [barcode, setBarcode] = useState('')
   const [food, setFood] = useState(null)
+  const [fetchedAt, setFetchedAt] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const lookup = async ev => {
     ev.preventDefault()
     if (!enabled || loading) return
     const code = barcode.trim()
-    if (!/^\d{8,14}$/.test(code)) { setFood(null); setError(t('Enter a barcode of 8 to 14 digits.')); return }
+    // One barcode rule, the one the diary uses: digits and a right check digit. A barcode that
+    // fails it never reaches the network, and the food can still be logged by hand.
+    if (!validateBarcode(code)) { setFood(null); setError(t('Enter a valid barcode.')); return }
     setLoading(true); setFood(null); setError('')
     try {
       const response = await api('/api/addons/food?barcode=' + encodeURIComponent(code))
       if (!response?.food) throw new Error('Product not found')
-      setFood(response.food)
+      setFood(response.food); setFetchedAt(new Date().toISOString())
     } catch (err) {
       setError(t(err?.message || 'Food lookup unavailable'))
     } finally { setLoading(false) }
@@ -93,6 +109,7 @@ function FoodLookup({ enabled, day }) {
       </div>
     </form>
     {error && <p className="addon-error" role="alert">{error}</p>}
+    {error && onManual && <button type="button" className="diary-secondary" data-manual-entry onClick={onManual}>{t('Log a food by hand')}</button>}
     {food && <div className="addon-food" aria-live="polite">
       <div className="addon-food-name"><strong>{food.name}</strong><span>{[food.brand, food.quantity].filter(Boolean).join(' · ')}</span></div>
       <div className="addon-metrics">
@@ -103,7 +120,7 @@ function FoodLookup({ enabled, day }) {
       </div>
       <p className="addon-footnote" data-basis>{t(BASIS[food.basis] || 'Per 100 g or mL, as the label states.')}</p>
       {food.allergens?.length > 0 && <p>{t('Reported allergens: {0}', food.allergens.join(', '))}</p>}
-      <LogFromLookup key={food.barcode} food={food} day={day} />
+      <LogFromLookup key={food.barcode} food={food} fetchedAt={fetchedAt} day={day} />
       <p className="addon-footnote">{t('Source: Open Food Facts (ODbL database). Product data may be incomplete; check the label.')}</p>
     </div>}
     <p className="addon-footnote">{t('Nothing is sent on page load. Only the barcode you submit is looked up; no workout history is shared.')}</p>
@@ -215,6 +232,8 @@ export default function Addons() {
   const backPreview = canGoBack ? pathBefore() || '' : '/settings/integrations'
   const workouts = Array.isArray(S?.workouts) ? S.workouts : []
   const [day, setDay] = useState(todayISO)
+  // A barcode that fails the check never reaches the network: the food is logged by hand instead.
+  const [manual, setManual] = useState(false)
   return <div className="addons-page">
     <button type="button" className="sp-back addons-back" data-back={backPreview} onClick={back}><Icon name="chevronLeft" /><span>{canGoBack ? t('Back') : t('Integrations')}</span></button>
     <motion.header className="addons-hero" initial={reduceMotion ? false : { opacity: 0, y: 10 }}
@@ -223,10 +242,10 @@ export default function Addons() {
       <p>{t('Optional, isolated additions to the tracker. Existing workout records are not changed here.')}</p>
     </motion.header>
     <div className="addons-layout">
-      <FoodDiary day={day} setDay={setDay} />
+      <FoodDiary day={day} setDay={setDay} openManual={manual} />
       <TrainingInsights S={S} workouts={workouts} unit={S?.unit || 'kg'} />
       <AnatomyViewer />
-      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} />
+      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(true)} />
       {signedIn && config?.integrations?.providers?.includes('nutritrace') && <NutriTraceCard day={day} />}
       <ActivityPreview />
       <MovementLab />

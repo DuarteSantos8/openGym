@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   MEALS, foodEntryProblem, addFood, removeFood, restoreFood, readFood, foodsOn, nutrientsOf,
-  dayTotals, fromLookup, foodDays, fromNutriTrace, nutriTraceProblem,
+  dayTotals, dayRows, dayTotalsFor, fromLookup, foodDays, fromNutriTrace, nutriTraceProblem,
 } from './nutrition-diary.js'
 import { mergeStates, resetIdsOf, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
+import { createEntry } from './nutrition/entry.js'
 
 const state = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], ...over })
 const oats = { d: '2026-11-13', meal: 'breakfast', name: 'Rolled oats', amount: 60, basis: 'g',
   per100: { kcal: 372, proteinG: 13.5, carbohydrateG: 58.7, fatG: 7 } }
 let n = 0
 const ids = () => 'f' + (++n)
+const entry = (patch = {}) => createEntry({ label: 'Oats', day: '2026-11-13', meal: 'breakfast', amount: 60, unit: 'g', energyKcal: 200, proteinG: 8, ...patch }, { now: new Date('2026-11-13T09:00:00Z'), timeZone: 'UTC' })
 
 describe('an entry is checked before it is written', () => {
   it('accepts a complete entry and one with unknown nutrients', () => {
@@ -57,6 +59,40 @@ describe('the diary reads honestly', () => {
     expect(foodsOn(S, '2026-11-13').map(f => f.name)).toEqual(['Milk', 'Rolled oats', 'Rice'])
     expect(MEALS).toEqual(['breakfast', 'lunch', 'dinner', 'snack'])
     expect(foodDays(S)).toEqual(['2026-11-13', '2026-11-12'])
+  })
+})
+
+describe('the food diary card shows both diaries of a day', () => {
+  it('shows the canonical entries of the day beside the legacy rows of the old diary', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry()]
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows.map(r => r.name)).toEqual(['Oats', 'Legacy oats'])
+    expect(rows[0]).toMatchObject({ canonical: true, amount: 60, basis: 'g', meal: 'breakfast' })
+    expect(rows[1].canonical).toBeUndefined()
+    expect(nutrientsOf(rows[0])).toEqual({ kcal: 200, proteinG: 8, carbohydrateG: null, fatG: null })
+  })
+  it('counts a day once: the legacy rows of a day that has canonical entries are not added', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry()]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    expect(totals.kcal).toBe(200)
+    expect(totals.proteinG).toBe(8)
+    expect(totals.entries).toBe(1)
+    expect(totals.missing).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 })
+  })
+  it('counts the legacy rows of a day that has no canonical entries, as it always did', () => {
+    const S = state()
+    addFood(S, { ...oats }, { now: 3, id: ids() })
+    expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals(foodsOn(S, '2026-11-13')))
+    expect(dayRows(S, '2026-11-13').map(r => r.name)).toEqual(['Rolled oats'])
+  })
+  it('leaves a day without any food empty', () => {
+    const S = state()
+    expect(dayRows(S, '2026-11-13')).toEqual([])
+    expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals([]))
   })
 })
 

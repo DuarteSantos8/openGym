@@ -6220,4 +6220,8 @@ export default {
   "Copy to": "Kopiér til",
   "You changed these totals. The source stays as it was.": "Du har ændret disse totaler. Kilden er stadig, som den var.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Lad ukendte værdier tomme. Ændrer du mængden, følger summerne med.",
+  "Fiber (g)": "Fiber (g)",
+  "Sugars (g)": "Sukker (g)",
+  "Sodium (mg)": "Natrium (mg)",
+  "Optional totals": "Valgfrie totaler",
 }

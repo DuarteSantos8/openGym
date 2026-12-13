@@ -6246,4 +6246,8 @@ export default {
   "Copy to": "کپی به",
   "You changed these totals. The source stays as it was.": "این مجموع‌ها را تغییر دادید. منبع همان‌طور که بود باقی می‌ماند.",
   "Leave unknown values blank. Changing the amount scales these totals.": "مقادیر نامعلوم را خالی بگذارید. تغییر مقدار این مجموع‌ها را بازمحاسبه می‌کند.",
+  "Fiber (g)": "فیبر (گرم)",
+  "Sugars (g)": "قند (گرم)",
+  "Sodium (mg)": "سدیم (میلی‌گرم)",
+  "Optional totals": "مجموع‌های اختیاری",
 }

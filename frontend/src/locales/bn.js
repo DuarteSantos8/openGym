@@ -6359,4 +6359,8 @@ export default {
   "Copy to": "অন্যত্র কপি করুন",
   "You changed these totals. The source stays as it was.": "আপনি এই মোট বদলেেছেন। উৎস যেমন ছিল তেমনই থাকে।",
   "Leave unknown values blank. Changing the amount scales these totals.": "অজানা মানগুলো ফাঁকা রাখুন। পরিমাণ বদলালে এই মোট বদলায়।",
+  "Fiber (g)": "ফাইবার (গ্রাম)",
+  "Sugars (g)": "চিনি (গ্রাম)",
+  "Sodium (mg)": "সোডিয়াম (মিলিগ্রাম)",
+  "Optional totals": "ঐচ্ছিক মোট",
 }

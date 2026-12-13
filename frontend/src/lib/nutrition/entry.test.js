@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients } from './entry.js'
+import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients, OPTIONAL_NUTRIENTS } from './entry.js'
 import { sourceFingerprint } from './food-source.js'
+import { dailyTotals } from './diary.js'
+import oldEntry from '../__fixtures__/contracts/nutrition-entry.json'
 
 const context = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'Europe/Lisbon' }
 const input = { label: ' Oats ', day: '2026-11-14', meal: 'breakfast', energyKcal: '0' }
@@ -130,4 +132,44 @@ test('a serving scales with its count and with its size', () => {
   expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100 })).toEqual({ energyKcal: 400 })
   expect(rescaledNutrients(serving, { amount: 1, unit: 'g' })).toBeNull()
   expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: '' })).toBeNull()
+})
+describe('the optional nutrients', () => {
+  test('are kept when they are given, and stay unknown when they are not', () => {
+    const e = createEntry({ ...input, fiberG: 5.5, sugarsG: 0, sodiumMg: 120 }, context)
+    expect(e).toMatchObject({ fiberG: 5.5, sugarsG: 0, sodiumMg: 120 })
+    const plain = createEntry(input, context)
+    for (const k of OPTIONAL_NUTRIENTS) expect(plain).not.toHaveProperty(k)
+    // A blank field is not a zero: the label did not say it.
+    const blank = createEntry({ ...input, fiberG: '' }, context)
+    expect(blank).not.toHaveProperty('fiberG')
+  })
+  test.each([-1, NaN, Infinity, 'no', 1e12])('rejects an impossible value %s', value => {
+    expect(() => createEntry({ ...input, fiberG: value }, context)).toThrow()
+    expect(() => createEntry({ ...input, sodiumMg: value }, context)).toThrow()
+  })
+  test('are edited like the other totals, and say the totals are the person own', () => {
+    const e = createEntry({ ...input, fiberG: 5, sugarsG: 2 }, context)
+    expect(editEntry(e, { fiberG: 6 })).toMatchObject({ fiberG: 6, sugarsG: 2 })
+    expect(editEntry(e, { fiberG: 6 }).editedFromSource).toBeUndefined()
+    const p = source()
+    const sourced = createEntry({ ...input, fiberG: 5 }, { ...context, source: p.source, externalId: p.externalId, contentFingerprint: sourceFingerprint(p), sourceSnapshot: p })
+    expect(editEntry(sourced, { fiberG: 6 }).editedFromSource).toBe(true)
+    expect(editEntry(sourced, { label: 'Oats (bought)' }).editedFromSource).toBeUndefined()
+  })
+  test('scale with the amount when a food is reused', () => {
+    const e = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 350, fiberG: 5, sugarsG: 2, sodiumMg: 100 }, context)
+    expect(rescaledNutrients(e, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 700, fiberG: 10, sugarsG: 4, sodiumMg: 200 })
+    // A value the entry does not know stays unknown.
+    const partial = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 200 }, context)
+    expect(rescaledNutrients(partial, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 400 })
+  })
+  test('leave an old entry, and its totals, exactly as they were', () => {
+    expect(normalizeEntry(oldEntry)).toEqual({ supported: true, entry: oldEntry })
+    const totals = dailyTotals({ nutritionEntries: [oldEntry] }, oldEntry.day)
+    expect(totals).toEqual({
+      energyKcal: { value: 228, unknown: 0 }, proteinG: { value: 8, unknown: 0 },
+      carbohydrateG: { value: 40, unknown: 0 }, fatG: { value: 4, unknown: 0 },
+    })
+    for (const k of OPTIONAL_NUTRIENTS) expect(totals).not.toHaveProperty(k)
+  })
 })

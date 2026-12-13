@@ -6,7 +6,7 @@ import { t, tn } from '../lib/i18n.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
 import { MEALS, NUTRIENTS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
-import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealOf, mealTotals, weekTotals } from '../lib/nutrition/diary.js'
+import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealOf, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
 import DateField from '../components/DateField.jsx'
 import Skeleton from '../components/Skeleton.jsx'
 import DiarySummary, { nutrientLabels } from '../components/nutrition/DiarySummary.jsx'
@@ -30,9 +30,10 @@ export default function Nutrition() {
   const labels = nutrientLabels()
   const week = weekTotals(S, day)
   // A number the diary knows, and how many entries did not say. An unknown value is never
-  // shown as a zero.
-  const totalsLine = totals => NUTRIENTS.map(k => {
-    const { value, unknown } = totals[k]
+  // shown as a zero. The optional totals of a meal join the line only when an entry of that
+  // meal has them.
+  const totalsLine = (totals, optional = {}) => [...NUTRIENTS, ...Object.keys(optional)].map(k => {
+    const { value, unknown } = totals[k] || optional[k]
     return `${labels[k]} ${formatNutrition(value)}${unknown ? ` (${tn('{0} entry unknown', '{0} entries unknown', unknown)})` : ''}`
   }).join(' · ')
   const open = (entry, prefill) => {
@@ -54,7 +55,7 @@ export default function Nutrition() {
       const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => mealOf(e) === meal)
       if (!entries.length) return null
       return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2>
-        {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal))}</p>}
+        {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal), optionalTotals(S, day, meal))}</p>}
         <ul className="nutrition-list">
         {entries.map(e => {
           const { supported } = normalizeEntry(e)

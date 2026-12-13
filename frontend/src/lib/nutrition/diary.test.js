@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createEntry } from './entry.js'
 import { sourceFingerprint } from './food-source.js'
-import { addEntry, changeEntry, copyEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, mealTotals, weekTotals, foodSuggestions } from './diary.js'
+import { addEntry, changeEntry, copyEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, mealTotals, optionalTotals, weekTotals, foodSuggestions } from './diary.js'
 import { stampChange, mergeStates, visibleOptionalEntries } from '../sync-merge.js'
 const ctx = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'UTC' }
 const food = (patch = {}) => createEntry({ label: 'Oats', day: '2026-11-14', meal: 'breakfast', ...patch }, ctx)
@@ -92,6 +92,20 @@ test('the week averages over the logged days only and never calls an empty day z
   expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
   // The entry without a protein value is still missing, and is counted once.
   expect(week.averages.proteinG).toEqual({ value: 5, unknown: 1 })
+})
+test('the optional totals of a day show only what an entry knows, and count those that do not', () => {
+  const S = { nutritionEntries: [
+    food({ meal: 'breakfast', fiberG: 5, sodiumMg: 100 }),
+    food({ meal: 'lunch', sugarsG: 2 }),
+  ] }
+  expect(optionalTotals(S, '2026-11-14')).toEqual({
+    fiberG: { value: 5, unknown: 1 }, sodiumMg: { value: 100, unknown: 1 }, sugarsG: { value: 2, unknown: 1 },
+  })
+  // A day where no entry knows one keeps it out of the totals.
+  expect(optionalTotals(S, '2026-11-15')).toEqual({})
+  // One meal of a day: the meal's own entries.
+  expect(optionalTotals(S, '2026-11-14', 'lunch')).toEqual({ sugarsG: { value: 2, unknown: 0 } })
+  expect(optionalTotals(S, '2026-11-14', 'dinner')).toEqual({})
 })
 test('the week starts on the profile weekday, or on the day it is given', () => {
   const S = { weekStart: 0, nutritionEntries: [food({ day: '2026-11-18', energyKcal: 100 })] }

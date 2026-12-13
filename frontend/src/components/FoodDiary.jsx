@@ -1,11 +1,12 @@
 // The food diary card of the Extension Lab (lib/nutrition-diary.js holds every rule). One day at a
 // time: its totals, its entries by meal, and a form to log a food by hand. A barcode lookup logs
 // into the same day through the parent's `onLog`.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
-import { MEALS, addFood, removeFood, restoreFood, foodsOn, nutrientsOf, dayTotals } from '../lib/nutrition-diary.js'
+import { MEALS, addFood, removeFood, restoreFood, nutrientsOf, dayRows, dayTotalsFor } from '../lib/nutrition-diary.js'
+import { deleteEntry, undoEntry } from '../lib/nutrition/diary.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 
 export const MEAL_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' }
@@ -66,15 +67,24 @@ function ManualForm({ day, onDone }) {
   </form>
 }
 
-export default function FoodDiary({ day, setDay }) {
+export default function FoodDiary({ day, setDay, openManual = false }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const [adding, setAdding] = useState(false)
   const today = todayISO()
-  const entries = useMemo(() => foodsOn(S, day), [S, day])
-  const totals = useMemo(() => dayTotals(entries), [entries])
+  // A barcode that failed the check sends the person here: the form opens by hand.
+  useEffect(() => { if (openManual) setAdding(true) }, [openManual])
+  // The day as it is written now (the canonical diary) and the rows of the old diary.
+  const entries = useMemo(() => dayRows(S, day), [S, day])
+  const totals = useMemo(() => dayTotalsFor(S, day), [S, day])
   const remove = entry => {
+    // An entry of the canonical diary is removed from there, and undone like any added food.
+    if (entry.canonical) {
+      update(s => { deleteEntry(s, entry.id) })
+      toast?.(t('Removed {0}', entry.name), { action: t('Undo'), onAction: () => update(s => { undoEntry(s, entry.id) }) })
+      return
+    }
     const stored = S.foodLog?.[entry.id]
     update(s => { removeFood(s, entry.id) })
     toast?.(t('Removed {0}', entry.name), { action: t('Undo'), onAction: () => update(s => { restoreFood(s, entry.id, stored) }) })

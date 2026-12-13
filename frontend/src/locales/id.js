@@ -6245,4 +6245,8 @@ export default {
   "Copy to": "Salin ke",
   "You changed these totals. The source stays as it was.": "Kamu mengubah total ini. Sumbernya tetap seperti semula.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Biarkan nilai yang tidak diketahui kosong. Mengubah jumlah akan menghitung ulang total ini.",
+  "Fiber (g)": "Serat (g)",
+  "Sugars (g)": "Gula (g)",
+  "Sodium (mg)": "Natrium (mg)",
+  "Optional totals": "Total opsional",
 };

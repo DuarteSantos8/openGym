@@ -6284,4 +6284,8 @@ export default {
   "Copy to": "Копировать в",
   "You changed these totals. The source stays as it was.": "Вы изменили эти итоги. Источник остаётся прежним.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Оставьте неизвестные значения пустыми. Изменение количества пересчитывает эти итоги.",
+  "Fiber (g)": "Клетчатка (г)",
+  "Sugars (g)": "Сахара (г)",
+  "Sodium (mg)": "Натрий (мг)",
+  "Optional totals": "Необязательные итоги",
 }

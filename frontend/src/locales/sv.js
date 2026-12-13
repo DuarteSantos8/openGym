@@ -6327,4 +6327,8 @@ export default {
   "Copy to": "Kopiera till",
   "You changed these totals. The source stays as it was.": "Du ändrade dessa summor. Källan är som den var.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Lämna okända värden tomma. Ändrar du mängden räknas dessa summor om.",
+  "Fiber (g)": "Fibr (g)",
+  "Sugars (g)": "Socker (g)",
+  "Sodium (mg)": "Natrium (mg)",
+  "Optional totals": "Valfria summor",
 }

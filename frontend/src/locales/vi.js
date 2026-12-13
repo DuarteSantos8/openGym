@@ -6246,4 +6246,8 @@ export default {
   "Copy to": "Sao chép đến",
   "You changed these totals. The source stays as it was.": "Bạn đã đổi các tổng này. Nguồn vẫn như cũ.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Để trống những giá trị chưa biết. Đổi khối lượng sẽ tính lại các tổng này.",
+  "Fiber (g)": "Chất xơ (g)",
+  "Sugars (g)": "Đường (g)",
+  "Sodium (mg)": "Natri (mg)",
+  "Optional totals": "Tổng số tùy chọn",
 };

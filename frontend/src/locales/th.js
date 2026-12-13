@@ -6291,4 +6291,8 @@ export default {
   "Copy to": "คัดลอกไปที่",
   "You changed these totals. The source stays as it was.": "คุณเปลี่ยนยอดรวมเหล่านี้ แหล่งข้อมูลยังคงเดิม",
   "Leave unknown values blank. Changing the amount scales these totals.": "ค่าที่ไม่รู้ให้เว้นว่างไว้ การเปลี่ยนปริมาณจะคำนวณยอดรวมเหล่านี้ใหม่",
+  "Fiber (g)": "ใยอาหาร (กรัม)",
+  "Sugars (g)": "น้ำตาล (กรัม)",
+  "Sodium (mg)": "โซเดียม (มก.)",
+  "Optional totals": "ยอดรวมเสริม",
 }

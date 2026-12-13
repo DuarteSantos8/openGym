@@ -6280,4 +6280,8 @@ export default {
   "Copy to": "Şuraya kopyala",
   "You changed these totals. The source stays as it was.": "Bu toplamları değiştirdin. Kaynak eskisi gibi kalır.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Bilmediğin değerleri boş bırak. Miktarı değiştirmek bu toplamları yeniden hesaplar.",
+  "Fiber (g)": "Lif (g)",
+  "Sugars (g)": "Şekerler (g)",
+  "Sodium (mg)": "Sodyum (mg)",
+  "Optional totals": "İsteğe bağlı toplamlar",
 }
