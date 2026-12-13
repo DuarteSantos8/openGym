@@ -6,6 +6,7 @@ import {
 } from './progression.ts'
 import { entryExcluded } from './history.ts'
 import { EXDB, isAssisted } from './exercises.ts'
+import { makeSideSet } from './workout-model.ts'
 
 // A plainly loaded lift: more weight is harder. The first match used to be `assisted chest dip`,
 // whose stack takes weight off you and which therefore progresses downwards (issue #232) — these
@@ -1213,5 +1214,41 @@ describe('a weight off the increment grid keeps its offset when it goes up (issu
   it('still snaps from a weight that sits on the grid', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 5]]), { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear', inc: 2.5 })
     expect(p.weight).toBe(62.5)
+  })
+})
+
+describe('per-side even rep rounding after asymmetric sets', () => {
+  it('snaps odd totals to even steps in double, steady, bodyweight, and planChanged', () => {
+    const dblCfg = { id: LIFT, sets: 3, reps: 24, repsMin: 16, weight: 20, prog: 'double', side: true }
+    const dbl = nextPrescription(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 24, repsMin: 16, weight: 20, side: true }), dblCfg)
+    expect(dbl).toMatchObject({ kind: 'hold', reps: 18 })
+
+    const steadyCfg = { id: LIFT, sets: 3, reps: 24, repsMin: 16, weight: 20, prog: 'steady', side: true }
+    const steady = nextPrescription(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 17, repsMin: 16, weight: 20, side: true }), steadyCfg)
+    expect(steady).toMatchObject({ kind: 'hold', reps: 18 })
+
+    const bwCfg = { id: LIFT, sets: 3, reps: 16, repsMax: 24, weight: 0, bodyweight: true, prog: 'linear', side: true }
+    const bw = nextPrescription(hist(LIFT, [[0, 17, 17, 17]], { sets: 3, reps: 17, weight: 0, bodyweight: true, side: true }), bwCfg)
+    expect(bw).toMatchObject({ kind: 'up', reps: 18 })
+
+    const bwAtCeilingCfg = { id: LIFT, sets: 3, reps: 10, repsMax: 17, weight: 0, bodyweight: true, prog: 'linear', side: true }
+    const bwAtCeiling = nextPrescription(hist(LIFT, [[0, 17, 17, 17]], { sets: 3, reps: 17, weight: 0, bodyweight: true, side: true }), bwAtCeilingCfg)
+    expect(bwAtCeiling).toMatchObject({ kind: 'up', sets: 4, reps: 10 })
+
+    const changed = nextPrescription(
+      stamped(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 20, repsMin: 16, weight: 20, side: true }), { sets: 3, reps: 20, repsMin: 16, weight: 20 }),
+      { ...dblCfg, reps: 24 },
+    )
+    expect(changed).toMatchObject({ kind: 'hold', reps: 18 })
+  })
+
+  it('splits odd rep prescriptions into whole integers per side in applyPrescription', () => {
+    const rows = [makeSideSet({ w: 20, r: 16 })]
+    const out = applyPrescription(rows, { kind: 'hold', weight: 20, reps: 19 }, 2.5)
+    expect(out[0].sides.L.r).toBe(10)
+    expect(out[0].sides.R.r).toBe(9)
+    const rowOut = applyPrescription(rows, { kind: 'hold', weight: 20, reps: 18, rowReps: [17] }, 2.5)
+    expect(rowOut[0].sides.L.r).toBe(9)
+    expect(rowOut[0].sides.R.r).toBe(8)
   })
 })
