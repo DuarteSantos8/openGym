@@ -94,6 +94,22 @@ export const queueOf = (S: Partial<Pick<State, 'queue' | 'routines'>> | null | u
   return { ...q, ids, startsOn }
 }
 
+/**
+ * The routines of the loop this app runs (`S.rotation`, lib/rotation.js), as a Set; empty for a
+ * fixed week and for a planner's queue. The loop says when they are trained, so a weekday they
+ * were planned on before is no day of theirs (#1913). The whole sequence, not `S.queue.ids`: a
+ * loop with rest days runs one segment at a time, and rests with none running. Routines outside
+ * the loop keep their weekdays beside it. Mirrored in api/queue.js. (Idea and first version by
+ * @skrillmurray in #1956.)
+ */
+export function loopIds(S: Partial<Pick<State, 'queue' | 'routines' | 'rotation' | 'scheduleMode'>> | null | undefined): Set<string> {
+  const r = S?.rotation
+  if (!r || typeof r !== 'object' || !r.id || !Array.isArray(r.sequence)) return new Set()
+  const q = queueOf(S)
+  const inCharge = q ? q.rotationId === r.id : S!.scheduleMode === 'rotation'
+  return new Set(inCharge ? r.sequence.filter(id => typeof id === 'string' && id !== 'rest') : [])
+}
+
 // The DONE RULE for one workout and one session, as of `today` — `isDone` asks it across the log.
 const countsFor = (S: State, q: ReadQueue, w: Workout, id: string, today: ISODate): boolean => routineIdsOf(w).includes(id)
   && ((q.since! > 0 && (w.start ?? 0) >= q.since!)
@@ -228,7 +244,9 @@ export function weekTally(S: State, today: ISODate): WeekTally {
   // the queue" is tested against the raw ids: a queue routine deleted mid-week is gone from
   // `q.ids`, but a weekday pointer to it is still not a day you planned yourself.
   const unqueued = (id: string) => !(q && S.queue!.ids.includes(id))
-  const ownIds = (ids: string[] | string | null | undefined) => ([] as string[]).concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
+  // A routine of the loop this app runs has no weekday of its own, whichever segment runs (#1913).
+  const loop = loopIds(S)
+  const ownIds = (ids: string[] | string | null | undefined) => ([] as string[]).concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id) && !loop.has(id))
   const ownDays = Object.values<string[] | undefined>(S.week || {}).filter(ids => ownIds(ids).length).length
   if (!q) return { done: thisWeek.length, planned: ownDays }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts

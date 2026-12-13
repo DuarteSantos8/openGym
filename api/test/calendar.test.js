@@ -68,6 +68,24 @@ test('a coach week: today has its next session, later days only what has a day',
   assert.deepEqual(dayRoutines(Q, '2026-11-09', '2026-11-04'), []);
 });
 
+// #1913: Upper A, rest, Lower A, rest, with the fixed week from before the loop still in the document.
+test('a rotation: the old weekday plan of its routines is on no day, running or resting', () => {
+  const R = { ...S, week: { 1: ['b'], 3: ['a', 'b'], 5: ['c'] }, dayPlan: {}, workouts: [], scheduleMode: 'rotation',
+    rotation: { id: 'x', sequence: ['a', 'rest', 'b', 'rest'], label: '', at: 0 },
+    queue: { ids: ['a'], startsOn: '2026-11-04', since: 1, rotationId: 'x' } };
+  const planned = doc => events(buildIcs(doc, { uid: 'u1', now: NOW, tz: 'UTC' }))
+    .filter(e => e['DTSTART;VALUE=DATE'] >= '20261104').map(e => [e['DTSTART;VALUE=DATE'], e.SUMMARY]);
+  const running = planned(R);
+  assert.deepEqual(running[0], ['20261104', '💪 Push\\, heavy'], 'the next session, today');
+  assert.ok(running.length > 1 && running.slice(1).every(([, name]) => name === 'Legs'), 'then only the Fridays outside the loop');
+  // the day off between two segments: nothing today, and no weekday plan in its place
+  const resting = planned({ ...R, rotation: { ...R.rotation, at: 2 }, queue: { ...R.queue, ids: ['b'], startsOn: '2026-11-05' } });
+  assert.ok(!resting.some(([day]) => day === '20261104'));
+  assert.ok(resting.length > 1 && resting.every(([, name]) => name === 'Legs'));
+  // a session given a day still shows there
+  assert.deepEqual(dayRoutines({ ...R, dayPlan: { '2026-11-10': 'b' } }, '2026-11-10', '2026-11-04'), ['b']);
+});
+
 test('text and folding by the rules', () => {
   assert.equal(icsText('a,b;c\\d\ne\u0007'), 'a\\,b\\;c\\\\d\\ne');
   const long = 'DESCRIPTION:' + 'ü'.repeat(60);
