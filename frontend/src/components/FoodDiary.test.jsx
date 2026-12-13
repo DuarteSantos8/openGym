@@ -87,6 +87,17 @@ describe('food diary', () => {
     expect(host.textContent).toContain('Apple')
   })
 
+  it('shows an unknown amount as unknown, not as zero grams', async () => {
+    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    mocks.S = { workouts: [], unit: 'kg', nutritionEntries: [{
+      id: '11111111-1111-4111-8111-111111111111', schemaVersion: 1, createdAt: '2026-11-13T09:00:00Z',
+      createdBy: 'manual', source: 'coach', day: '2026-11-13', timeZone: 'UTC', meal: 'lunch',
+      label: 'Salad bowl', energyKcal: 120 }] }
+    await mount()
+    expect(host.textContent).toContain('Salad bowl')
+    expect(host.textContent).toContain('Amount unknown')
+  })
+
   it('pages to yesterday and shows only that day', async () => {
     mocks.S.foodLog = {
       t: { d: '2026-11-13', meal: 'lunch', name: 'Today soup', amount: 300, basis: 'ml', per100: { kcal: 40, proteinG: null, carbohydrateG: null, fatG: null }, _ts: 1 },

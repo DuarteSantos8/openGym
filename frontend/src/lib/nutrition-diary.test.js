@@ -120,6 +120,16 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(dayRows(S, '2026-11-13')).toEqual([])
     expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals([]))
   })
+  it('a canonical entry without an amount says the amount is unknown, not zero grams', () => {
+    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    const S = state()
+    S.nutritionEntries = [entry({ amount: undefined })]
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows[0].canonical).toBe(true)
+    expect(rows[0].amount).toBe(null)
+    // The totals do not need an amount: the entry knows its own numbers.
+    expect(dayTotalsFor(S, '2026-11-13').kcal).toBe(200)
+  })
 })
 
 describe('writing, removing and undoing', () => {
