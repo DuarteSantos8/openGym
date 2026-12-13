@@ -96,7 +96,8 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (data?.error === 'cancellation_synced') { setRefresh(n => n + 1); return }
         if (data?.error === 'already-subscribed') setRefresh(n => n + 1)
         setActionError(data?.error === 'checkout_pending' ? 'Another checkout is still open. Finish it or wait for it to expire.'
-          : data?.error === 'billing_in_progress' ? 'A billing operation is in progress. Try again shortly.' : 'Could not open Stripe. Try again.')
+          : data?.error === 'billing_in_progress' ? 'A billing operation is in progress. Try again shortly.'
+            : data?.error === 'no-open-invoice' ? 'No unpaid invoice found. Refresh subscription to check your status.' : 'Could not open Stripe. Try again.')
         return
       }
       window.location.assign(stripeBillingUrl(data?.url, origin))
@@ -146,6 +147,10 @@ export default function Billing({ client, userId, returnState, verifier = import
         </li>)}
       </ul> : <p>{t(view.pricingUnavailable ? 'Pricing is temporarily unavailable.' : 'Pro plans are currently unavailable.')}</p>)}
       {view.hasCustomer && <div className="iv-acct-actions">
+        {view.subscriptions.filter(s => ['past_due', 'unpaid', 'incomplete'].includes(s.status)).length === 1 &&
+          <Button type="button" variant="primary" disabled={busy} onClick={() => openStripe('create-portal-session', 'https://invoice.stripe.com', { returnToBilling: true, action: 'pay_open_invoice' })}>
+            {t('Pay outstanding invoice')}
+          </Button>}
         <Button type="button" disabled={busy} onClick={() => portal()}>{t('Manage or cancel in Stripe')}</Button>
         {['past_due', 'unpaid', 'incomplete'].includes(subscription?.status) &&
           <Button type="button" disabled={busy} onClick={() => portal('payment_method_update')}>{t('Update payment method')}</Button>}

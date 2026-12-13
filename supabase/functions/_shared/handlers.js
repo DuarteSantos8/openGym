@@ -92,6 +92,7 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
   const returnUrl = appUrl(env, body?.returnToBilling === true ? '/account?billing=portal' : '/settings')
   const params = { customer: customerId, return_url: returnUrl }
   const action = body?.action
+  if (action === 'pay_open_invoice') return recoveryInvoice(env, fetchImpl, db, user.id, customerId)
   if (action != null) {
     if (action !== 'subscription_cancel' && action !== 'payment_method_update') return fail(env, 400, 'invalid_portal_action')
     params.flow_data = { type: action, after_completion: { type: 'redirect', redirect: { return_url: returnUrl } } }
@@ -110,6 +111,20 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
     key: env.STRIPE_SECRET_KEY, fetchImpl, params,
   })
   return json(env, 200, { url: session.url })
+}
+
+async function recoveryInvoice(env, fetchImpl, db, userId, customerId) {
+  const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(userId)}&status=in.(past_due,unpaid,incomplete)`)
+  if (rows.length !== 1) return fail(env, 409, 'select-in-portal')
+  const sub = await stripeRequest('GET', '/v1/subscriptions/' + q(rows[0].id), {
+    key: env.STRIPE_SECRET_KEY, fetchImpl, params: { expand: ['latest_invoice'] },
+  })
+  const invoice = sub.latest_invoice
+  if (sub.customer !== customerId || invoice?.customer !== customerId ||
+      invoice.status !== 'open' || !invoice.hosted_invoice_url || !(invoice.amount_remaining > 0)) {
+    return fail(env, 409, 'no-open-invoice')
+  }
+  return json(env, 200, { url: invoice.hosted_invoice_url })
 }
 
 /** POST → { token, features, exp }: the signed note the app keeps for offline checks. */

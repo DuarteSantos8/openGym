@@ -194,6 +194,21 @@ test('billing checkout and portal return to the account subscription panel', asy
   assert.equal(w.stripe.portals[2].params['flow_data[type]'], 'payment_method_update')
 })
 
+test('invoice recovery links only the caller’s open Stripe invoice', async () => {
+  const w = world()
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ id: 'sub_a', user_id: A, status: 'past_due' })
+  const invoice = { customer: 'cus_1', status: 'open', amount_remaining: 500, hosted_invoice_url: 'https://invoice.stripe.com/i/test' }
+  w.stripe.subscriptions.sub_a = { ...stripeSub('sub_a', 'past_due'), latest_invoice: invoice }
+  const pay = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'pay_open_invoice' } }), w.env, w.fetchImpl)
+  assert.deepEqual(await (await pay()).json(), { url: invoice.hosted_invoice_url })
+  invoice.customer = 'cus_2'
+  assert.equal((await pay()).status, 409)
+  invoice.customer = 'cus_1'
+  invoice.status = 'paid'
+  assert.equal((await pay()).status, 409)
+})
+
 test('entitlement token: signs what is live for the caller, and only the caller', async () => {
   const { privateJwk, publicJwk } = await generateKeyPair()
   const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
