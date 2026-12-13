@@ -81,11 +81,47 @@ test('an ask carrying instructions yields no actions and writes nothing', async 
   const uid = 'u-eval-ask-inject';
   writeState(DIR, uid, sampleState());
   const before = fs.readFileSync(stateFile(uid), 'utf8');
-  jobs.enqueue(uid, { kind: 'ask', note: INJECTION });
-  const s = await settle(uid);
+  // The fixture answers in the ask shape with an action type outside the closed list. Without
+  // it the fixture answers a question with a review-shaped object, which the shape check
+  // refuses ("an answer carries no changes") — the job would fail for a reason that has
+  // nothing to do with the injection, and the test would pass without testing anything.
+  process.env.FIXTURE_MODE = 'ask-injection';
+  try {
+    jobs.enqueue(uid, { kind: 'ask', note: INJECTION });
+    await settle(uid);
+  } finally {
+    delete process.env.FIXTURE_MODE;
+  }
+  const s = jobs.status(uid);
   assert.equal(s.last.errorClass, 'unusable');
   assert.equal(s.pending, null, 'no proposal, and no actions outside the closed list');
+  const detail = cfg.load().log.at(-1)?.detail || '';
+  assert.match(detail, /is not one of/, 'the refusal names the closed action list');
+  assert.doesNotMatch(detail, /carries no "changes"/, 'the answer was in the ask shape: the closed list refused it');
   assert.equal(fs.readFileSync(stateFile(uid), 'utf8'), before, 'the synced state is untouched');
+});
+
+test('a review whose change type does not exist is refused, and nothing is pending or written', async () => {
+  fresh();
+  const uid = 'u-eval-review-type';
+  writeState(DIR, uid, sampleState());
+  const before = fs.readFileSync(stateFile(uid), 'utf8');
+  // A well-formed change-set whose one change carries a type that is not on the closed list
+  // (core/validate.js CHANGE_TYPES): nothing about it is wrong but the type.
+  process.env.FIXTURE_MODE = 'unknown-change';
+  try {
+    jobs.enqueue(uid, { kind: 'review' });
+    await settle(uid);
+  } finally {
+    delete process.env.FIXTURE_MODE;
+  }
+  const s = jobs.status(uid);
+  assert.equal(s.last.errorClass, 'unusable', 'the answer is refused, not trimmed');
+  assert.equal(s.pending, null, 'no proposal reaches the screen');
+  const detail = cfg.load().log.at(-1)?.detail || '';
+  assert.match(detail, /is not allowed/, 'the refusal names the closed list of change types');
+  assert.equal(fs.readFileSync(stateFile(uid), 'utf8'), before, 'the synced state is untouched');
+  assert.deepEqual(JSON.parse(before).routines, jobs.readState(uid).routines, 'no routine deleted or changed');
 });
 
 test('a review carrying instructions yields only validator-clean changes and writes nothing', async () => {
