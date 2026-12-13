@@ -76,19 +76,21 @@ describe('a server only the app itself can reach (#870)', () => {
   it('pairs through the native network stack, and keeps talking to it that way', async () => {
     const { _viaNativeForTests, api, setRemoteAuth } = await import('./api.js')
     const core = await import('@capacitor/core')
-    const native = vi.fn(async ({ url }) => ({ status: 200, data: url.endsWith('/redeem') ? JSON.stringify({ token: 'T', user: { id: 'u1' } }) : JSON.stringify({ rev: 7 }) }))
+    const native = vi.fn(async ({ url }) => ({ status: 200, url, data: JSON.stringify(url.endsWith('/redeem')
+      ? { token: 'T', user: { id: 'u1' } } : url.endsWith('/health') ? { ok: true } : { rev: 7 }) }))
     core.CapacitorHttp.request = native
     const fetch = vi.fn(failed)
     vi.stubGlobal('fetch', fetch)
     try {
       const r = await pairRedeem('https://192.168.1.20:8443', 'ABCD2345', { probeMs: 20 })
       expect(r.token).toBe('T')
-      expect(native.mock.calls[0][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/pair/redeem', method: 'POST', data: { code: 'ABCD2345' } })
+      expect(native.mock.calls[0][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/health', method: 'GET' })
+      expect(native.mock.calls[1][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/pair/redeem', method: 'POST', data: { code: 'ABCD2345' } })
       setRemoteAuth('https://192.168.1.20:8443', 'T')
       await expect(api('/api/data/rev')).resolves.toEqual({ rev: 7 })
       // The WebView is not tried again for that server.
-      expect(fetch).toHaveBeenCalledTimes(1)
-      expect(native.mock.calls[1][0].headers.Authorization).toBe('Bearer T')
+      expect(fetch).not.toHaveBeenCalled()
+      expect(native.mock.calls[2][0].headers.Authorization).toBe('Bearer T')
     } finally {
       _viaNativeForTests.clear()
       setRemoteAuth('', null)

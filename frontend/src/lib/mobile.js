@@ -132,7 +132,7 @@ async function remoteDir() {
   return (await nativePlatform()) === 'ios' ? Directory.LibraryNoCloud : Directory.Data
 }
 
-export async function loadRemoteFile() {
+export async function loadRemoteFile({ strict = false } = {}) {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const directory = await remoteDir()
@@ -149,11 +149,33 @@ export async function loadRemoteFile() {
     await Filesystem.writeFile({ path: REMOTE_FILE, directory, data: JSON.stringify(data), encoding: Encoding.UTF8, recursive: true })
     try { await Filesystem.deleteFile({ path: REMOTE_FILE, directory: Directory.Data }) } catch { /* moved; the old copy is only stale */ }
     return data
-  } catch (e) { return null }   // never decided yet
+  } catch (e) {
+    // A first install has no file. An unreadable Android pairing must not be overwritten.
+    if (strict && e?.code !== 'OS-PLUG-FILE-0008' && !/file does not exist/i.test(e?.message)) throw e
+    return null
+  }
+}
+
+async function androidPairingFile() {
+  const { Capacitor } = await import('@capacitor/core')
+  if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable?.('PairingFile')) {
+    const { registerPlugin } = await import('@capacitor/core')
+    return registerPlugin('PairingFile')
+  }
+}
+
+export async function retireCertificateRevocation(revocationId) {
+  const pairing = await androidPairingFile()
+  await pairing?.retireCertificateRevocation({ revocationId: revocationId ?? '' })
 }
 
 export async function saveRemoteFile(data) {
   try {
+    const pairing = await androidPairingFile()
+    if (pairing) {
+      await pairing.replace({ data: JSON.stringify(data) })
+      return true
+    }
     const { Filesystem, Encoding } = await import('@capacitor/filesystem')
     const directory = await remoteDir()
     await Filesystem.writeFile({ path: REMOTE_FILE, directory, data: JSON.stringify(data), encoding: Encoding.UTF8, recursive: true })
@@ -161,7 +183,8 @@ export async function saveRemoteFile(data) {
     // which does nothing while the folder does not exist yet: the first write creates it, so
     // one more lookup marks it now rather than on the next launch.
     if (directory !== (await import('@capacitor/filesystem')).Directory.Data) await Filesystem.stat({ path: REMOTE_FILE, directory })
-  } catch (e) { /* worst case: onboarding asks again next launch */ }
+    return true
+  } catch (e) { return false }
 }
 
 // Keep enough dates queued to cover normal app use between foregrounds without creating an

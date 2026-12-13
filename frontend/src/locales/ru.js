@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Изменить план на сегодня",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Актуальные требования сервера к клиентскому сертификату не получены.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Сертификат не выбран. Проверьте, есть ли в Android сертификат, который принимает этот сервер.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Не удалось получить требования сервера к клиентскому сертификату. Проверьте адрес HTTPS и повторите попытку.",
+  "Choose without server filters": "Выбрать без фильтров сервера",
+  "Client certificate (mTLS)": "Клиентский сертификат (mTLS)",
+  "Client certificate selected": "Клиентский сертификат выбран",
+  "No client certificate selected": "Клиентский сертификат не выбран",
+  "Select client certificate": "Выбрать клиентский сертификат",
+  "Change client certificate": "Сменить клиентский сертификат",
+  "Clear client certificate": "Сбросить выбор клиентского сертификата",
+  "Enter an HTTPS server address first.": "Сначала введите адрес сервера HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Проверьте адрес сервера, настройки доверия TLS и клиентский сертификат, затем повторите попытку.",
+  "Install a valid client certificate in Android settings, then try again.": "Установите действительный клиентский сертификат в настройках Android и повторите попытку.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Новое в {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Программы на тренировочном максимуме, как 5/3/1: топ-сет, подходы со снижением веса и подходы до отказа, всё рассчитано за вас.",

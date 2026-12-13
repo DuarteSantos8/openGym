@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Ändra dagens plan",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Serverns aktuella krav på klientcertifikat kunde inte hämtas.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Inget certifikat valdes. Kontrollera att Android har ett certifikat som servern godkänner.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Det gick inte att läsa serverns krav på klientcertifikat. Kontrollera HTTPS-adressen och försök igen.",
+  "Choose without server filters": "Välj utan serverns filter",
+  "Client certificate (mTLS)": "Klientcertifikat (mTLS)",
+  "Client certificate selected": "Klientcertifikat valt",
+  "No client certificate selected": "Inget klientcertifikat valt",
+  "Select client certificate": "Välj klientcertifikat",
+  "Change client certificate": "Byt klientcertifikat",
+  "Clear client certificate": "Ta bort valet av klientcertifikat",
+  "Enter an HTTPS server address first.": "Ange först en HTTPS-serveradress.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Kontrollera serveradressen, TLS-tilliten och klientcertifikatet och försök sedan igen.",
+  "Install a valid client certificate in Android settings, then try again.": "Installera ett giltigt klientcertifikat i Android-inställningarna och försök igen.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Träningsmax-program som 5/3/1: toppset, back-off-set och set till failure, allt uträknat åt dig.",

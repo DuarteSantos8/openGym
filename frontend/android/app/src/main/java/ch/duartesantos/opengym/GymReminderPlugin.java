@@ -161,6 +161,7 @@ public class GymReminderPlugin extends Plugin {
                 auth.put("server", server);
                 JSObject h = call.getObject("headers");
                 auth.put("headers", h == null ? new JSONObject() : h);
+                auth.put("pairingId", call.getString("pairingId", ""));
             } catch (Exception e) {
                 auth = null;
             }

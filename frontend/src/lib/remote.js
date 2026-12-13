@@ -6,10 +6,13 @@
 // server's RP_ID), so auth here is a short one-time code redeemed from an already signed-in
 // browser tab (Settings → "Pair the mobile app") for a bearer token — see api/server.js's
 // /api/pair/create + /api/pair/redeem.
-import { pairRedeem, setRemoteAuth } from './api.js'
+import { confirmPairingWithoutCertificate, pairRedeem, probeClientCertificateHealth, setRemoteAuth } from './api.js'
 import { phoneSignIn } from './oidc-app.js'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
+import { clientCertificateAvailable, clientCertificateStatus, leaveClientCertificateServer, withPairingCertificate } from './client-certificate.ts'
+import { t } from './i18n-core.ts'
+import { uid } from './format.ts'
 
 // Accepts what someone actually types: bare host, no scheme, trailing slash, stray whitespace.
 // Defaults to https:// (self-hosting docs already push for HTTPS; the one exception, localhost,
@@ -20,7 +23,7 @@ export function normalizeServerUrl(raw) {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : 'https://' + s
   try {
     const u = new URL(withScheme)
-    if (!u.hostname) return null
+    if (!['https:', 'http:'].includes(u.protocol) || !u.hostname || u.username || u.password) return null
     return u.origin + u.pathname.replace(/\/+$/, '')
   } catch (e) { return null }
 }
@@ -30,42 +33,56 @@ export async function loadRemote() {
 }
 
 export async function chooseLocal() {
-  await saveRemoteFile({ mode: 'local' })
+  await leaveClientCertificateServer()
 }
 
 // The server's Cloudflare Access token goes with it (lib/cf-access.js).
 export async function forgetRemote() {
-  await saveRemoteFile({ mode: 'local' })
+  await leaveClientCertificateServer()
   setRemoteAuth('', null)
   await clearCfAccess()
 }
 
 // The server renewed the token (GET /api/me hands one out once the old is past half its life):
-// every request from now on carries it, and the pairing file keeps it for the next start. The
-// old one stays valid until its own expiry, so a write that fails here costs nothing but a
-// renewal on a later start.
+// the pairing file keeps it for the next start. Upgraded pairings without an ID still use the
+// persisted bearer to identify native background plans. Keep that token on a failed write.
 export async function renewToken(remote, token) {
-  setRemoteAuth(remote.base, token)
-  await saveRemoteFile({ ...remote, token })
+  const saved = await saveRemoteFile({ ...remote, token })
+  if (saved || remote.pairingId) setRemoteAuth(remote.base, token, remote.pairingId)
 }
 
-// Redeems the pairing code, wires api.js at the resolved base, and persists the connection so
-// boot() can restore it on the next launch.
-export async function connect(rawUrl, code) {
+// Redeems the pairing code and persists the connection. The store installs the transport when
+// it adopts the account, after native certificate authorization has settled.
+export async function connect(rawUrl, code, { allowWithoutCertificate = false } = {}) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
-  const { token, user } = await pairRedeem(base, String(code || '').trim())
-  setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
-  return user
+  return withPairingCertificate(base, () => pairWith(base, () => pairRedeem(base, String(code || '').trim()), true), {
+    webView: signal => probeClientCertificateHealth(base, signal, { useAccess: true }),
+    withoutCertificate: signal => confirmPairingWithoutCertificate(base, signal, { canonicalize: true }),
+    allowWithoutCertificate,
+  })
 }
 
 // The same, through the server's identity provider instead of a pairing code (lib/oidc-app.js).
 export async function connectWithProvider(rawUrl, label, signIn = phoneSignIn) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
-  const { token, user } = await signIn(base, label)
-  setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
-  return user
+  return withPairingCertificate(base, () => pairWith(base, () => signIn(base, label)))
+}
+
+async function pairWith(base, redeem, pairingCode = false) {
+  const android = clientCertificateAvailable()
+  const previous = android ? await loadRemoteFile({ strict: true }) : null
+  const { token, user, resolvedBase } = await redeem()
+  if (previous?.mode === 'remote' && previous.user?.id !== user.id &&
+      new URL(previous.base).origin === new URL(base).origin &&
+      (await clientCertificateStatus(base).catch(() => ({ configured: true }))).configured) {
+    // Keep the current pairing and its credential. Disconnect clears that credential before
+    // the same origin can be paired to a different account.
+    throw new Error(t('Disconnect') + '.' + (pairingCode ? ' ' + t('Make a new code') + '.' : ''))
+  }
+  const session = { mode: 'remote', base: resolvedBase || base, token, user }
+  if (android) session.pairingId = globalThis.crypto?.randomUUID?.() || uid()
+  if (await saveRemoteFile(session)) return session
+  throw new Error(pairingCode ? t('Could not save') + '. ' + t('Make a new code') + '.' : t('Could not save'))
 }

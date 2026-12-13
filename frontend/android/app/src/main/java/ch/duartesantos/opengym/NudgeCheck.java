@@ -19,6 +19,7 @@ import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -53,14 +54,22 @@ final class NudgeCheck {
         return true;
     }
 
-    static JSONObject load(Context ctx) {
-        SharedPreferences p = prefs(ctx);
-        String plain = open(p.getString("iv", null), p.getString("config", null));
-        try {
-            return plain == null ? null : new JSONObject(plain);
-        } catch (Exception e) {
-            return null;
+    record StoredPlan(String iv, String encrypted) {
+        boolean exists() { return iv != null || encrypted != null; }
+
+        JSONObject read() {
+            String plain = open(iv, encrypted);
+            try {
+                return plain == null ? null : new JSONObject(plain);
+            } catch (org.json.JSONException unreadable) {
+                return null;
+            }
         }
+    }
+
+    static synchronized StoredPlan load(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        return new StoredPlan(p.getString("iv", null), p.getString("config", null));
     }
 
     /**
@@ -90,10 +99,36 @@ final class NudgeCheck {
         }
     }
 
-    static void clear(Context ctx) {
+    static synchronized void clear(Context ctx) {
         prefs(ctx).edit().clear().apply();
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js != null) js.cancel(JOB_ID);
+    }
+
+    static synchronized void finish(Context ctx, StoredPlan stored, JSONObject started, JSONArray left, List<Integer> ids) {
+        PairingFilePlugin.runIfCurrent(ctx, started, () -> {
+            // Compare the exact encrypted record we read at the start. A transient Keystore
+            // failure here must not look like the foreground replacing or clearing the plan.
+            if (!stored.equals(load(ctx)) || Thread.currentThread().isInterrupted()) return;
+            try {
+                JSONObject next = settleResult(started, left, () -> {
+                    if (!ids.isEmpty()) cancelScheduled(ctx, ids);
+                }, plan -> save(ctx, plan));
+                schedule(ctx, next);
+            } catch (org.json.JSONException ignored) { /* Keep the plan for the next check. */ }
+        });
+    }
+
+    static JSONObject settleResult(JSONObject started, JSONArray left, Runnable cancelConfirmed, Predicate<JSONObject> save)
+            throws org.json.JSONException {
+        cancelConfirmed.run();
+        JSONObject reduced = new JSONObject(started.toString()).put("entries", left);
+        // Keep retrying the saved plan after a transient Keystore error.
+        if (save.test(reduced)) return reduced;
+        // A confirmed day is still in the saved plan. Back off just as on a network failure.
+        long now = System.currentTimeMillis();
+        for (JSONObject entry : upcoming(started, now)) recordCheck(entry, false, now);
+        return started;
     }
 
     private static SharedPreferences prefs(Context ctx) {

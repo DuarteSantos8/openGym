@@ -14,7 +14,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import com.getcapacitor.Bridge;
-import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -418,7 +417,7 @@ public class AnimationPacksPlugin extends Plugin {
      * Capacitor's own WebViewClient, plus the packs' route: https://localhost/_opengym_pack/<packId>/<drawing>.webp
      * from the pack's folder, a 404 for anything else under the route.
      */
-    static final class PackClient extends BridgeWebViewClient {
+    static final class PackClient extends ClientCertificateWebViewClient {
         private final Bridge bridge;
         private final AnimationPacksPlugin plugin;
 

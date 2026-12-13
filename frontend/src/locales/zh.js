@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "更改今天的计划",
+  // Android client certificates
+  "No live client certificate requirements were received.": "未收到服务器当前的客户端证书要求。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "未选择证书。请确认 Android 中有此服务器接受的证书。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "无法读取服务器的客户端证书要求。请检查 HTTPS 地址，然后重试。",
+  "Choose without server filters": "不使用服务器筛选条件",
+  "Client certificate (mTLS)": "客户端证书（mTLS）",
+  "Client certificate selected": "已选择客户端证书",
+  "No client certificate selected": "未选择客户端证书",
+  "Select client certificate": "选择客户端证书",
+  "Change client certificate": "更换客户端证书",
+  "Clear client certificate": "清除客户端证书选择",
+  "Enter an HTTPS server address first.": "请先输入 HTTPS 服务器地址。",
+  "Check the server address, TLS trust and client certificate, then try again.": "请检查服务器地址、TLS 信任设置和客户端证书，然后重试。",
+  "Install a valid client certificate in Android settings, then try again.": "请在 Android 设置中安装有效的客户端证书，然后重试。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等基于训练最大重量的计划：顶组、递减组和力竭组，全都替你算好。",

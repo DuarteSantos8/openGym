@@ -7,7 +7,10 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import static org.junit.Assert.assertSame;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -110,5 +113,42 @@ public class NudgeCheckTest {
         assertEquals(Arrays.asList(2000), NudgeCheck.idsToCancel(e, new JSONObject("{\"date\":\"2026-10-13\",\"done\":false,\"nudge\":false}")));
         assertEquals(Arrays.asList(), NudgeCheck.idsToCancel(e, new JSONObject("{\"date\":\"2026-10-13\",\"done\":false,\"nudge\":true}")));
         assertEquals(Arrays.asList(), NudgeCheck.idsToCancel(e, null));
+    }
+
+    @Test
+    public void anUnreadableRecordIsDistinctFromAClearedPlan() {
+        NudgeCheck.StoredPlan missing = new NudgeCheck.StoredPlan(null, null);
+        NudgeCheck.StoredPlan damaged = new NudgeCheck.StoredPlan("incomplete-iv", null);
+
+        assertNull(missing.read());
+        assertNull(damaged.read());
+        assertFalse(missing.exists());
+        assertTrue(damaged.exists());
+    }
+
+    @Test
+    public void confirmedReminderIsCanceledEvenWhenSavingTheNewPlanFails() throws Exception {
+        JSONObject plan = new JSONObject("{\"entries\":[{\"date\":\"2026-12-10\",\"reminder\":[9]}]}");
+        List<Integer> canceled = new ArrayList<>();
+
+        JSONObject next = NudgeCheck.settleResult(plan, new JSONArray(), () -> canceled.add(9), reduced -> false);
+
+        assertEquals(List.of(9), canceled);
+        assertSame(plan, next);
+        assertEquals(1, next.getJSONArray("entries").length());
+    }
+
+    @Test
+    public void aSuccessfulSaveSchedulesTheReducedPlan() throws Exception {
+        JSONObject plan = new JSONObject("{\"entries\":[{\"date\":\"2026-12-10\",\"reminder\":[9]}]}");
+        List<Integer> canceled = new ArrayList<>();
+        List<JSONObject> saved = new ArrayList<>();
+        JSONArray left = new JSONArray("[{\"date\":\"2026-12-11\"}]");
+
+        JSONObject next = NudgeCheck.settleResult(plan, left, () -> canceled.add(9), saved::add);
+
+        assertEquals(List.of(9), canceled);
+        assertEquals(List.of(next), saved);
+        assertEquals("2026-12-11", next.getJSONArray("entries").getJSONObject(0).getString("date"));
     }
 }

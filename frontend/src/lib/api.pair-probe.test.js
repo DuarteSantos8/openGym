@@ -4,8 +4,14 @@
 // no-cors probe of /api/health tells the two apart, and the message says which.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pairRedeem } from './api.js'
+import { clientCertificateStatus } from './client-certificate.ts'
 
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+vi.mock('./client-certificate.ts', async importOriginal => ({
+  ...await importOriginal(),
+  clientCertificateStatus: vi.fn(async () => ({ configured: false })),
+}))
+
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.mocked(clientCertificateStatus).mockClear() })
 
 const failed = () => Promise.reject(new TypeError('Failed to fetch'))
 const opaque = () => Promise.resolve(new Response(null, { status: 200 }))
@@ -14,6 +20,31 @@ const opaque = () => Promise.resolve(new Response(null, { status: 200 }))
 const corsOnly = (url, init) => (init && init.mode === 'no-cors' ? opaque() : failed())
 
 describe('pairRedeem when the request never gets an answer', () => {
+  it('reports a client-certificate challenge without sending native probes or prompting again', async () => {
+    const fetch = vi.fn(failed)
+    vi.stubGlobal('fetch', fetch)
+    vi.mocked(clientCertificateStatus)
+      .mockResolvedValueOnce({ configured: false, authorized: true, pairing: true })
+      .mockResolvedValueOnce({ configured: false, authorized: true, challenged: true, problem: 'unavailable' })
+    await expect(pairRedeem('https://gym.example.com', 'ABCD2345')).rejects.toMatchObject({
+      code: 'client-certificate',
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports an ambiguous failure reaching a configured server without sending diagnostic probes', async () => {
+    const fetch = vi.fn(failed)
+    vi.stubGlobal('fetch', fetch)
+    vi.mocked(clientCertificateStatus)
+      .mockResolvedValueOnce({ configured: true })
+      .mockResolvedValueOnce({ configured: true })
+      .mockResolvedValueOnce({ configured: true })
+
+    const error = await pairRedeem('https://gym.example.com', 'ABCD2345').catch(e => e)
+    expect(error).toMatchObject({ code: 'unreachable', message: expect.stringContaining('Could not reach gym.example.com') })
+    expect(error.status).toBeUndefined()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
   it('server reachable without CORS: says the proxy refused the app, naming the app\'s origin', async () => {
     const fetch = vi.fn((url, init) => (url.endsWith('/api/pair/redeem') ? failed() : corsOnly(url, init)))
     vi.stubGlobal('fetch', fetch)

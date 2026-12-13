@@ -260,7 +260,7 @@ let lastServer = null
  */
 async function pushGymServer(p) {
   const auth = remoteAuth()
-  const arg = auth ? { server: auth.base, headers: auth.headers } : { server: '' }
+  const arg = auth ? { server: auth.base, headers: auth.headers, pairingId: auth.pairingId } : { server: '' }
   const key = JSON.stringify(arg)
   if (key === lastServer) return
   try { await p.GymReminder.server(arg); lastServer = key } catch { /* an older native shell: no server check */ }

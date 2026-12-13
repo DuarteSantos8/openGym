@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Змінити план на сьогодні",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Актуальні вимоги сервера до клієнтського сертифіката не отримано.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Сертифікат не вибрано. Перевір, чи в Android є сертифікат, який приймає цей сервер.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Не вдалося прочитати вимоги сервера до клієнтського сертифіката. Перевір HTTPS-адресу й спробуй ще раз.",
+  "Choose without server filters": "Вибрати без фільтрів сервера",
+  "Client certificate (mTLS)": "Клієнтський сертифікат (mTLS)",
+  "Client certificate selected": "Клієнтський сертифікат вибрано",
+  "No client certificate selected": "Клієнтський сертифікат не вибрано",
+  "Select client certificate": "Вибрати клієнтський сертифікат",
+  "Change client certificate": "Змінити клієнтський сертифікат",
+  "Clear client certificate": "Скасувати вибір клієнтського сертифіката",
+  "Enter an HTTPS server address first.": "Спершу введи адресу HTTPS-сервера.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Перевір адресу сервера, налаштування довіри TLS і клієнтський сертифікат, а тоді спробуй ще раз.",
+  "Install a valid client certificate in Android settings, then try again.": "Установи дійсний клієнтський сертифікат у налаштуваннях Android і спробуй ще раз.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Нове у {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Програми на тренувальному максимумі, як 5/3/1: топ-сет, підходи зі зниженням ваги та підходи до відмови, усе пораховано за вас.",
