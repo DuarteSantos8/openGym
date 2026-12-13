@@ -49,6 +49,49 @@ export function sourceFingerprint(value) {
   delete canonical.fetchedAt
   return 'sha256:' + sha256HexJs(new TextEncoder().encode(JSON.stringify(canonical)))
 }
+// The words the source is credited with. The same text the food lookup keeps, so both lookups
+// save the same record.
+const ATTRIBUTION = 'Contains information from Open Food Facts, available under the Open Database License (ODbL).'
+// A serving the provider states: "50 g", "125 ml" or "250 g (1 pot)". The shapes the food lookup
+// keeps. A serving stated in any other way is left out rather than guessed.
+function servingOf(value) {
+  if (typeof value !== 'string') return undefined
+  const exact = /^(\d+(?:[.,]\d+)?)\s*(g|ml)$/i.exec(value.trim())
+  const parenthetical = /^[^()]*\((\d+(?:[.,]\d+)?)\s*(g|ml)\)$/i.exec(value.trim())
+  const m = exact || parenthetical
+  if (!m) return undefined
+  const amount = Number(m[1].replace(',', '.'))
+  const unit = m[2].toLowerCase()
+  if (!(amount > 0 && amount <= 10000)) return undefined
+  return { label: `${amount} ${unit}`, [unit === 'g' ? 'grams' : 'millilitres']: amount }
+}
+/**
+ * The answer of the add-on lookup in the source shape the diary keeps: the same record the food
+ * lookup saves, so a product logged from the add-ons page and a product looked up in the diary
+ * are the same kind of entry with the same kind of source snapshot.
+ *
+ * A record the provider states per 100 mL keeps that basis. A legacy record that states no basis
+ * at all is read as grams, which is what its numbers are.
+ */
+export function addonProduct(food, { fetchedAt = new Date().toISOString() } = {}) {
+  if (!object(food)) throw new Error('source')
+  const externalId = String(food.barcode ?? '').trim()
+  if (!validateBarcode(externalId)) throw new Error('barcode')
+  const basis = food.basis === '100ml' ? 'ml' : 'g'
+  const per = object(food.per100) ? food.per100 : {}
+  const per100 = { basis }
+  if (per.kcal != null) per100.energyKcal = number(per.kcal, 900 * (basis === 'ml' ? 2 : 1))
+  for (const key of ['proteinG', 'carbohydrateG', 'fatG']) if (per[key] != null) per100[key] = number(per[key], 100 * (basis === 'ml' ? 2 : 1))
+  const product = {
+    source: 'open-food-facts', externalId, label: text(food.name || externalId, 160),
+    ...(food.brand ? { brand: text(food.brand, 120) } : {}),
+    ...(food.quantity ? { quantityText: text(food.quantity, 80) } : {}),
+    per100, fetchedAt, attribution: { text: ATTRIBUTION, license: 'ODbL-1.0' },
+  }
+  const serving = servingOf(food.serving)
+  if (serving) product.serving = serving
+  return product
+}
 export function lookupInput(value, amount, unit) {
   const p = sourceSnapshot(value), basisUnit = p.per100.basis === 'g' ? 'g' : 'mL'
   if (amount == null || amount === '') throw new Error('amount')
