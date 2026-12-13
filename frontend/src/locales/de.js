@@ -1336,7 +1336,7 @@ export default {
   'Remove a routine': 'Eine Routine entfernen',
   'Rename routine to “{0}”': 'Routine in „{0}“ umbenennen',
   'Change what’s planned on one day': 'Ändern, was an einem Tag geplant ist',
-  '{0} sets · {1} work': '{0} Sätze · {1} Arbeit',
+  '{0} sets · {1} work': '{0} Sätze · {1} Arbeitssätze',
   'Make superset with previous': 'Mit vorheriger Übung kombinieren',
   'Make superset with next': 'Mit nächster Übung kombinieren',
   'primary': 'primär',
@@ -1977,7 +1977,7 @@ export default {
   'Server address unknown': 'Serveradresse unbekannt',
   'Pair again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.': 'Kopple neu oder exportiere zuerst ein Backup. Machst du trotzdem weiter, bleibt eine Kopie dieser Änderungen auf diesem Gerät, bis es sich wieder mit diesem Konto mit diesem Server verbindet. Dann werden sie wieder hinzugefügt.',
   'Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.': 'Melde dich wieder an oder exportiere zuerst ein Backup. Machst du trotzdem weiter, bleibt eine Kopie dieser Änderungen auf diesem Gerät, bis es sich wieder mit diesem Konto mit diesem Server verbindet. Dann werden sie wieder hinzugefügt.',
-  '{0} set · {1} work': '{0} Satz · {1} Arbeit',
+  '{0} set · {1} work': '{0} Satz · {1} Arbeitssatz',
   'Every exercise in this workout': 'Alle Übungen dieses Trainings',
   'No sets are left in this workout, so there is nothing to save. Delete it from your history?': 'In diesem Training ist kein Satz mehr übrig, es gibt also nichts zu speichern. Aus deinem Verlauf löschen?',
   // --- a custom exercise's own photo, GIF or video, and its link ---
