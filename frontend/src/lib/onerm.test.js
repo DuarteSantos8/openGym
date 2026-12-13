@@ -328,18 +328,22 @@ describe('drop-sets, rest-pause sets and 1RM', () => {
     expect(bestSetOf(entry)).toEqual(bestSetOf({ id: 'x', sets: [{ w: 100, r: 5, done: true }] }))
   })
 
-  it('estimates only from the row\'s own w/r, ignoring rest-pause bursts', () => {
+  it('estimates from the set in front of the bursts, not the total the row carries', () => {
+    // A burst adds its reps to the row (Workout.jsx, `r: row.r + added`), so 8 then 4 and 3 is
+    // one row of 15. The estimate reads the 8, as it would a straight set of 8.
     const entry = { id: 'x', sets: [
-      { type: 'restpause', w: 60, r: 8, done: true, clusters: [{ r: 4, restSec: 15 }, { r: 3, restSec: 15 }] },
+      { type: 'restpause', w: 60, r: 15, done: true, clusters: [{ r: 4, restSec: 15 }, { r: 3, restSec: 15 }] },
     ] }
     expect(bestSetOf(entry)).toEqual(bestSetOf({ id: 'x', sets: [{ w: 60, r: 8, done: true }] }))
   })
 
-  it('refuses to estimate a planned rest-pause row once its total reps exceed REP_CAP, same as any other high-rep set', () => {
+  it('reads an older planned rest-pause row (the bursts alone, before 1.4.6) by its biggest burst', () => {
+    // Before #1252 the activation set was a warm-up row of its own and this row held only the
+    // bursts, so its total is no straight set: the biggest burst is the most the row proves.
     const entry = { id: 'x', sets: [
       { type: 'restpause', w: 60, r: 20, done: true, clusters: [{ r: 10, restSec: 15 }, { r: 5, restSec: 15 }, { r: 3, restSec: 15 }, { r: 1, restSec: 15 }, { r: 1, restSec: 15 }] },
     ] }
-    expect(bestSetOf(entry)).toBeNull()
+    expect(bestSetOf(entry)).toEqual(bestSetOf({ id: 'x', sets: [{ w: 60, r: 10, done: true }] }))
   })
 })
 

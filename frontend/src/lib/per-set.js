@@ -8,7 +8,7 @@
  * tests read the same thing. */
 import { entriesForExercise, completedRepsOf, workoutAt } from './history.ts'
 import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.ts'
-import { estimate1RM } from './onerm.ts'
+import { estimate1RM, oneRmRepsOf } from './onerm.ts'
 
 export const PER_SET_MAX = 5
 
@@ -34,7 +34,7 @@ export function perSetSessions(workouts, exId, { metric = 'weight', formula } = 
         if (!hasCompletedWork(set)) continue
         const wt = weightOf(set), r = completedRepsOf(set)
         const perSide = isSideSet(set) ? r / doneSides(set).length : r
-        const y = metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, perSide, formula, set.rir ?? null) || 0 : wt
+        const y = metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, isSideSet(set) ? perSide : oneRmRepsOf(set, r), formula, set.rir ?? null) || 0 : wt
         if (y > 0) sets.push({ n, y, w: wt, r })
       }
     }

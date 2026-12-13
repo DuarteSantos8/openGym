@@ -204,6 +204,8 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - TypeScript: the migration keeps going. The workout model, progression, sync, the watch link, imports and more shared code are typed now. Nothing you should notice, which is the point.
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
+- The estimated 1RM no longer counts a rest-pause set's bursts as one long straight set: 60 kg x 8+4+2+1+1 now reads as the 8 it is, and a cluster set as its biggest mini-set. Records and the strength curve follow.
+
 **Thanks**
 @00ReI0, @Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @casungo, @cdkooistra, @cestivan, @crazyserver, @Creatgame, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @duketopceo, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @iamteedoh, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KristapsBerzins, @KrisWragg, @KuanKan410, @kurktchiev, @lodepav, @loewe312, @mark-major, @nathanredblur, @octo-patch, @oudommeng, @pvnpll, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @Th0masL, @TheBlackSide243, @THEclaudi1, @thimothe-das, @toaksoy, @tonihoohoo, @triplebrocode, @umi008, @viswavishu, @VRamses, @yosef-chai, @zy19940510 and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
