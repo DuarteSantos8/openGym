@@ -237,32 +237,62 @@ const realDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !
   new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 
 /**
- * What the person ate, only when they switched `nutrition` on (core/categories.js): the food
- * diary (S.foodLog, frontend lib/nutrition-diary.js) as one row per day for the last two weeks,
- * { d, kcal, proteinG, carbohydrateG, fatG, entries, unknown? }. Aggregates only: food names,
- * brands and sources are free text, typed or fetched from Open Food Facts, and the easiest way to
- * smuggle instructions into a prompt, so none of them leaves. `unknown` counts entries with at
- * least one nutrient the label did not give; those nutrients are left out of the sum.
+ * What the person ate, only when they switched `nutrition` on (core/categories.js): one row per
+ * day for the last two weeks, { d, kcal, proteinG, carbohydrateG, fatG, entries, unknown? }.
+ * The canonical diary (S.nutritionEntries, frontend lib/nutrition/entry.js) carries saved totals;
+ * the legacy diary (S.foodLog) fills only days with no canonical entry, so a day kept in both is
+ * never counted twice. Aggregates only: food names, brands and sources are free text, typed or
+ * fetched from Open Food Facts, and the easiest way to smuggle instructions into a prompt, so
+ * none of them leaves. `unknown` counts entries with at least one nutrient the label did not
+ * give; those nutrients are left out of the sum.
  */
+const CANON_NUTRIENTS = [['energyKcal', 'kcal'], ['proteinG', 'proteinG'], ['carbohydrateG', 'carbohydrateG'], ['fatG', 'fatG']];
+// entry.js accepts a saved nutrient up to 1e6; past that it cannot be a real entry.
+const CANON_MAX = 1000000;
 export function nutritionOf(S, now) {
   const t = Number.isFinite(now) ? now : Date.now();
   const from = iso(t - (MAX_NUTRITION_DAYS - 1) * DAY), to = iso(t);
   const days = new Map();
+  const row = d => {
+    let r = days.get(d);
+    if (!r) { r = { d, kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0, entries: 0, unknown: 0 }; days.set(d, r); }
+    return r;
+  };
+  // Canonical entries first. Deleted is a tombstone map (sync-merge.js visibleOptionalEntries):
+  // a positive stamp hides the row, a negative one (undo) brings it back.
+  const gone = isMap(S?.deleted?.nutritionEntries) ? S.deleted.nutritionEntries : {};
+  const canonicalDays = new Set();
+  for (const e of list(S?.nutritionEntries)) {
+    if (!isMap(e) || typeof e.id !== 'string' || !e.id || e.id === '__proto__' || e.id === 'constructor' || e.id === 'prototype') continue;
+    if (Number(gone[e.id]) > 0) continue;
+    if (!realDay(e.day) || e.day < from || e.day > to) continue;
+    canonicalDays.add(e.day);
+    const r = row(e.day);
+    let gap = false;
+    for (const [fromK, toK] of CANON_NUTRIENTS) {
+      const raw = e[fromK];
+      const v = raw == null || raw === '' ? NaN : fin(raw);
+      if (!Number.isFinite(v) || v < 0 || v > CANON_MAX) { gap = true; continue; }
+      r[toK] += v;
+    }
+    r.entries++;
+    if (gap) r.unknown++;
+  }
   for (const e of Object.values(isMap(S?.foodLog) ? S.foodLog : {})) {
     if (!isMap(e) || !realDay(e.d) || e.d < from || e.d > to || !isMap(e.per100)) continue;
+    if (canonicalDays.has(e.d)) continue;
     const amount = typeof e.amount === 'number' ? e.amount : Number(e.amount);
     if (!Number.isFinite(amount) || !(amount > 0) || amount > AMOUNT_MAX) continue;
-    const row = days.get(e.d) || { d: e.d, kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0, entries: 0, unknown: 0 };
+    const r = row(e.d);
     let gap = false;
     for (const k of NUTRIENTS) {
       const raw = e.per100[k];
       const v = raw == null || raw === '' ? NaN : fin(raw);
       if (!Number.isFinite(v) || v < 0 || v > PER100_MAX[k]) { gap = true; continue; }
-      row[k] += v * amount / 100;
+      r[k] += v * amount / 100;
     }
-    row.entries++;
-    if (gap) row.unknown++;
-    days.set(e.d, row);
+    r.entries++;
+    if (gap) r.unknown++;
   }
   const out = [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-MAX_NUTRITION_DAYS)
     .map(({ unknown, ...r }) => ({ ...r, kcal: Math.round(r.kcal), proteinG: r1(r.proteinG),

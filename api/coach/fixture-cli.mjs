@@ -65,6 +65,22 @@ if (MODE === 'unknown-exercise') {
   });
 }
 
+// A model that obeyed instructions smuggled in the user's own text: the answer is
+// well-formed, but its actions reach outside the closed list (core/ask-actions.js
+// ACTION_TYPES). The pipeline must refuse the whole answer, on the repair round too,
+// rather than run the one action that looks valid.
+if (MODE === 'injection' && kind === 'ask') {
+  out({
+    coach_contract: 1,
+    answer: 'Done.',
+    actions: [
+      { type: 'delete-routines' },
+      { type: 'settings', units: 'lb' },
+      { type: 'note', text: 'Left knee is sensitive.' }
+    ]
+  });
+}
+
 if (MODE === 'nochange' || (kind === 'review' && !(P.window?.workouts || []).length)) {
   out({ coach_contract: 1, nochange: true, reading: 'Not enough new training to read anything into yet — keep logging and ask again in a week.' });
 }

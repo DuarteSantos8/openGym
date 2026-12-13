@@ -42,6 +42,33 @@ describe('what the Coach offers to do', () => {
     expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nLeft knee is sensitive.')
   })
 
+  it('confirming the same note card twice appends it once', () => {
+    runAction({ type: 'note', text: 'Left knee is sensitive.' })
+    const confirm = sheets.confirmSheet.mock.calls[0][0].onConfirm
+    confirm()
+    confirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nLeft knee is sensitive.')
+  })
+
+  it('opening the note card twice and confirming both still appends once', () => {
+    const card = { type: 'note', text: 'Left knee is sensitive.' }
+    runAction(card)
+    runAction(card)
+    expect(sheets.confirmSheet).toHaveBeenCalledTimes(2)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nLeft knee is sensitive.')
+  })
+
+  it('a note that merely ends the notes as a substring is still a new line', () => {
+    runAction({ type: 'note', text: 'squats' })
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nsquats')
+    runAction({ type: 'note', text: 'Prefers mornings.' })
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nsquats\nPrefers mornings.')
+  })
+
   it('start, own exercise and exercise card open the app’s own screens', () => {
     runAction({ type: 'start', routineId: 'r1' })
     sheets.confirmSheet.mock.calls[0][0].onConfirm()
