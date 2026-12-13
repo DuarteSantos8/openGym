@@ -1,0 +1,4605 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": {
+    "files": [
+      "docs/acceptance/ironvane-capabilities.source.json",
+      "frontend/src/App.jsx",
+      "frontend/src/lib/modules.js",
+      "api/openapi.yaml",
+      "mcp/src/server.js",
+      "api/coach/core/ask-actions.js"
+    ]
+  },
+  "registries": {
+    "routes": [
+      "/account",
+      "/addons",
+      "/admin",
+      "/app-help",
+      "/assistants",
+      "/checkin",
+      "/coach",
+      "/coach/intake",
+      "/coach/proposal",
+      "/community",
+      "/connect/:id",
+      "/history",
+      "/home",
+      "/journal",
+      "/learn",
+      "/library",
+      "/measurements",
+      "/muscles",
+      "/nutrition",
+      "/plan",
+      "/plan/prog/:id",
+      "/plan/programmes",
+      "/plan/r/:id",
+      "/progress-photos",
+      "/replacements",
+      "/settings",
+      "/settings/:page",
+      "/start",
+      "/stats",
+      "/structural-balance",
+      "/tools",
+      "/trainer",
+      "/trainer/m/:id",
+      "/workout"
+    ],
+    "modules": [
+      {
+        "id": "body",
+        "group": "body",
+        "optIn": false
+      },
+      {
+        "id": "bodyfocus",
+        "group": "training",
+        "optIn": false
+      },
+      {
+        "id": "checkin",
+        "group": "training",
+        "optIn": false
+      },
+      {
+        "id": "coach",
+        "group": "extras",
+        "optIn": false
+      },
+      {
+        "id": "community",
+        "group": "extras",
+        "optIn": false
+      },
+      {
+        "id": "effort",
+        "group": "training",
+        "optIn": false
+      },
+      {
+        "id": "health",
+        "group": "body",
+        "optIn": false
+      },
+      {
+        "id": "integrations",
+        "group": "extras",
+        "optIn": false
+      },
+      {
+        "id": "motivation",
+        "group": "extras",
+        "optIn": false
+      },
+      {
+        "id": "nutrition",
+        "group": "body",
+        "optIn": true
+      },
+      {
+        "id": "plates",
+        "group": "training",
+        "optIn": false
+      },
+      {
+        "id": "seasonal",
+        "group": "extras",
+        "optIn": false
+      },
+      {
+        "id": "strength",
+        "group": "training",
+        "optIn": false
+      },
+      {
+        "id": "videos",
+        "group": "training",
+        "optIn": false
+      }
+    ],
+    "apiOperations": {
+      "count": 171,
+      "list": [
+        {
+          "op": "DELETE /api/account/email",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "DELETE /api/account/passkeys",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "DELETE /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "DELETE /api/inbox/files/{id}",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "DELETE /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /.well-known/oauth-authorization-server",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/oauth-protected-resource",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/oauth-protected-resource/mcp",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/openid-configuration",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /api/account/passkeys",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "GET /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "GET /api/addons/food",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/admin/audit",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/coach",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/admin/gyms",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/invites",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/oidc",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/admin/user",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/users",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/calendar",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/calendar/{token}.ics",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/coach/account",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/cohort",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/disclosure",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/status",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/config",
+          "tags": [
+            "meta"
+          ]
+        },
+        {
+          "op": "GET /api/data",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "GET /api/data/rev",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "GET /api/food-lookup",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/gym",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/health",
+          "tags": [
+            "meta"
+          ]
+        },
+        {
+          "op": "GET /api/inbox",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "GET /api/inbox/files/{id}",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "GET /api/integrations",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/log",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/nutritrace/foods",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/oauth/callback",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/oauth/start",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/me",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "GET /api/media/{hash}",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "GET /api/nudge-check",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "GET /api/oauth/authorize",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /api/oauth/request",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /api/oidc/callback",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "GET /api/oidc/start",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "GET /api/push/public-key",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "GET /api/push/status",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "GET /api/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/shared/media/{hash}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/sharing",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/export",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/inbox",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/log",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/preview",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/token/data",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/token/data/rev",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/token/me",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/tokens",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/trainer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/member",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/member/photo",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/members",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "PATCH /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/account/delete",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/account/device-link",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/email",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/options",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/rename",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/verify",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/activity",
+          "tags": [
+            "activity"
+          ]
+        },
+        {
+          "op": "POST /api/admin/audit/clear",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/chatgpt/finish",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/chatgpt/start",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/config",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/connect",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/disconnect",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/discover",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/models",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/test",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/new",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/staff",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/update",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/invites/new",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/invites/revoke",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/oidc/check",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/owner",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/delete",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/disable",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/password-reset",
+          "tags": [
+            "admin",
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/recovery",
+          "tags": [
+            "admin",
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/role",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/trainer",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/users/{uid}/sharing",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/calendar",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/calendar/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/coach/adapt",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/ask",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/cohort/share",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/debrief",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/forget",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/help",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/pending/resolve",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/plan",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/review",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/device-link/options",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/device-link/verify",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/gym/code",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/gym/staff",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/address",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/address/revoke",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/clear",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/upload",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/upload/{token}",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/connect",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/disconnect",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/retry",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/test",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/update",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/login/options",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/login/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/login/password-reset",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/login/verify",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/logout",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/logout/all",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/media/missing",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "POST /api/media/sweep",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/approve",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/deny",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/register",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/revoke",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/token",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/delete-profile",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/link",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/unlink",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/push/rest-timer",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/rest-timer/cancel",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/subscribe",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/test",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/unsubscribe",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/register/options",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/register/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/register/verify",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/shared/{id}/import",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/shared/{id}/report",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/code",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/connect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/decline",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/disconnect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/inbox/answer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/inbox/seen",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/leave",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/undo",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/update",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/tokens",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/tokens/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/assign",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/codes",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/codes/revoke",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/comment",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/disconnect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/leave-gym",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/ops",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/requests/answer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "PUT /api/data",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "PUT /api/media/{hash}",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "PUT /api/token/data",
+          "tags": [
+            "tokens"
+          ]
+        }
+      ]
+    },
+    "mcpTools": [
+      {
+        "name": "create_programme",
+        "scopes": [
+          "plans"
+        ],
+        "write": true
+      },
+      {
+        "name": "create_routine",
+        "scopes": [
+          "plans"
+        ],
+        "write": true
+      },
+      {
+        "name": "delete_routine",
+        "scopes": [
+          "plans"
+        ],
+        "write": true
+      },
+      {
+        "name": "draft_plan",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "estimate_1rm",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_bodyweight",
+        "scopes": [
+          "bodyweight"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_programme",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_recovery",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_routine",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_training_summary",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_week_plan",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_workout",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "list_gear",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "list_routines",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "list_workouts",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "log_bodyweight",
+        "scopes": [
+          "bodyweight"
+        ],
+        "write": true
+      },
+      {
+        "name": "log_workout",
+        "scopes": [
+          "workouts"
+        ],
+        "write": true
+      },
+      {
+        "name": "muscle_balance",
+        "scopes": [
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "preview_session",
+        "scopes": [
+          "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "search_exercises",
+        "scopes": [
+          "plans",
+          "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "set_progression",
+        "scopes": [
+          "plans"
+        ],
+        "write": true
+      },
+      {
+        "name": "set_weight_goal",
+        "scopes": [
+          "bodyweight"
+        ],
+        "write": true
+      },
+      {
+        "name": "update_routine",
+        "scopes": [
+          "plans"
+        ],
+        "write": true
+      }
+    ],
+    "coachActions": [
+      "routine",
+      "schedule",
+      "swap",
+      "target",
+      "workout",
+      "start",
+      "note",
+      "exercise",
+      "show",
+      "import"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "accessibility.audit",
+      "title": "Automated accessibility checks",
+      "group": "accessibility",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/a11y-contrast-transparency.test.js",
+        "frontend/src/tap-targets.test.js",
+        "frontend/src/lib/focus-trap.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "VoiceOver, TalkBack, 200 percent text and keyboard through the 3D map are manual people tasks.",
+      "notes": "CAPABILITIES 2.17. Axe on Home, Plan, Stats, Library and Add-ons with an empty baseline, contrast and tap-target unit tests, focus traps in sheets, reduced motion respected. No runtime data; baselines are repo files.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "account.admin",
+      "title": "Admin dashboard and activity log",
+      "group": "account",
+      "routes": [
+        "/admin"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "ADMIN_UIDS",
+        "FIRST_USER_ADMIN",
+        "ADMIN_DATA_VIEW"
+      ],
+      "api": [
+        "GET /api/admin/users",
+        "GET /api/admin/user",
+        "POST /api/admin/user/disable",
+        "POST /api/admin/user/delete",
+        "POST /api/admin/user/role",
+        "POST /api/admin/owner",
+        "GET /api/admin/audit",
+        "POST /api/admin/audit/clear",
+        "POST /api/admin/user/password-reset"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-admin-state.test.js",
+        "api/test/server-admin-delete.test.js",
+        "api/test/server-first-user-admin.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets, Coach setup and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Not proven in this sandbox: all three listed files spawn the api server and this sandbox forbids listening sockets.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/admin/users",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/user",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/disable",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/delete",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/role",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/owner",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "GET /api/admin/audit",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/audit/clear",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/password-reset",
+          "tags": [
+            "admin",
+            "password"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.billing",
+      "title": "Billing through Stripe",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "cloud",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "stripe",
+      "tests": [
+        "api/test/cloud-functions.test.js"
+      ],
+      "status": "DISABLED_BY_POLICY",
+      "gate": "ADR 0011: functions exist but no paid tier is offered.",
+      "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "account.cloud",
+      "title": "Cloud edition account",
+      "group": "account",
+      "routes": [
+        "/account"
+      ],
+      "modules": [],
+      "edition": "cloud",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "supabase",
+      "tests": [
+        "api/test/supabase-jwt.test.js",
+        "frontend/e2e/cloud/account.e2e.mjs"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "gate": "Hosted Supabase project and a VITE_EDITION=cloud build.",
+      "notes": "CAPABILITIES 2.1. Sign-up, email confirmation, password reset, export and linked deletion. Code lives under frontend/src/lib/cloud and supabase and is never imported statically from the default build.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "account.device-link",
+      "title": "Pair a new device",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "POST /api/account/device-link",
+        "POST /api/device-link/options",
+        "POST /api/device-link/verify"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/device-link.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. One-time code or QR from a signed-in device, redeemed on the sign-in screen.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/account/device-link",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/device-link/options",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/device-link/verify",
+          "tags": [
+            "passkeys"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.guest",
+      "title": "Guest use and adoption into an account",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "ALLOW_GUEST"
+      ],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/guest.test.js",
+        "frontend/src/lib/sync-merge.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. Guest keeps everything in the browser; workouts, weigh-ins and diary rows move into the account at sign-in. No server round trip of its own.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "account.invites",
+      "title": "Invite-only sign-up",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "INVITE_ONLY"
+      ],
+      "api": [
+        "GET /api/admin/invites",
+        "POST /api/admin/invites/new",
+        "POST /api/admin/invites/revoke"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/openapi-routes.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. No dedicated invite-flow test was found; only the route-table parity check covers these endpoints.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/admin/invites",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/invites/new",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/invites/revoke",
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.oidc",
+      "title": "OIDC single sign-on",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "OIDC_ISSUER"
+      ],
+      "api": [
+        "GET /api/oidc/start",
+        "GET /api/oidc/callback",
+        "POST /api/oidc/link",
+        "POST /api/oidc/unlink",
+        "POST /api/oidc/delete-profile",
+        "GET /api/admin/oidc",
+        "POST /api/admin/oidc/check"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-oidc.test.js",
+        "api/test/oidc-jwt.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "Owner must configure the provider (issuer, client id and secret).",
+      "notes": "CAPABILITIES 2.1. Group to role mapping, link and unlink. OIDC_ONLY, OIDC_LABEL and related vars tune it; OIDC_ISSUER is the on switch. Not fully proven in this sandbox: server-oidc.test.js spawns the api server and this sandbox forbids listening sockets; oidc-jwt.test.js passes.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/oidc/start",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "GET /api/oidc/callback",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/link",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/unlink",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "POST /api/oidc/delete-profile",
+          "tags": [
+            "oidc"
+          ]
+        },
+        {
+          "op": "GET /api/admin/oidc",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/oidc/check",
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.passkeys",
+      "title": "Passkey sign-in and extra passkeys",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "POST /api/register/options",
+        "POST /api/register/verify",
+        "POST /api/login/options",
+        "POST /api/login/verify",
+        "GET /api/account/passkeys",
+        "DELETE /api/account/passkeys",
+        "POST /api/account/passkeys/options",
+        "POST /api/account/passkeys/verify",
+        "POST /api/account/passkeys/rename"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-passkeys.test.js",
+        "api/test/passkeys-store.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. Face ID, Touch ID or a security key; several passkeys per profile. RP_ID and ORIGIN configure the deployment but gate nothing. Not fully proven in this sandbox: server-passkeys.test.js spawns the api server and this sandbox forbids listening sockets; passkeys-store.test.js passes.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/register/options",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/register/verify",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/login/options",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/login/verify",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "GET /api/account/passkeys",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "DELETE /api/account/passkeys",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/options",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/verify",
+          "tags": [
+            "passkeys"
+          ]
+        },
+        {
+          "op": "POST /api/account/passkeys/rename",
+          "tags": [
+            "passkeys"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.password",
+      "title": "Name and password sign-in",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "PASSWORD_LOGIN"
+      ],
+      "api": [
+        "POST /api/login/password",
+        "POST /api/register/password",
+        "POST /api/login/password-reset",
+        "GET /api/account/password",
+        "POST /api/account/password",
+        "DELETE /api/account/password",
+        "POST /api/account/email",
+        "DELETE /api/account/email"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/password.test.js",
+        "api/test/server-password.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. Wrong answers pause sign-in through api/rate-limit.js. Not fully proven in this sandbox: server-password.test.js spawns the api server and this sandbox forbids listening sockets; password.test.js passes.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/login/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/register/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/login/password-reset",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "GET /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "DELETE /api/account/password",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "POST /api/account/email",
+          "tags": [
+            "password"
+          ]
+        },
+        {
+          "op": "DELETE /api/account/email",
+          "tags": [
+            "password"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.recovery",
+      "title": "Lost-access recovery codes",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "POST /api/admin/user/recovery"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-recovery.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. The only covering test is in the known Windows-only failure list, so this is not proven on this machine.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/admin/user/recovery",
+          "tags": [
+            "admin",
+            "passkeys"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.session",
+      "title": "Sessions, sign-out everywhere, delete account",
+      "group": "account",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "SESSION_DAYS"
+      ],
+      "api": [
+        "POST /api/logout",
+        "POST /api/logout/all",
+        "GET /api/me",
+        "POST /api/account/delete"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-token-refresh.test.js",
+        "api/test/server-account-delete.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. Signed session cookie (HMAC with DATA_DIR/secret); paired phones renew past half life on GET /api/me. Not proven in this sandbox: both listed files spawn the api server and this sandbox forbids listening sockets.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/logout",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/logout/all",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "GET /api/me",
+          "tags": [
+            "auth"
+          ]
+        },
+        {
+          "op": "POST /api/account/delete",
+          "tags": [
+            "auth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account.trainers",
+      "title": "Trainers, gyms and member sharing",
+      "group": "account",
+      "routes": [
+        "/trainer",
+        "/trainer/m/:id"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "TRAINERS"
+      ],
+      "api": [
+        "GET /api/trainer",
+        "POST /api/trainer/codes",
+        "POST /api/trainer/codes/revoke",
+        "POST /api/trainer/requests/answer",
+        "POST /api/trainer/disconnect",
+        "GET /api/trainer/members",
+        "GET /api/trainer/member",
+        "GET /api/trainer/member/photo",
+        "POST /api/trainer/ops",
+        "POST /api/trainer/assign",
+        "POST /api/trainer/comment",
+        "POST /api/trainer/leave-gym",
+        "GET /api/gym",
+        "POST /api/gym/code",
+        "POST /api/gym/staff",
+        "GET /api/sharing",
+        "POST /api/sharing/code",
+        "POST /api/sharing/connect",
+        "POST /api/sharing/decline",
+        "POST /api/sharing/update",
+        "POST /api/sharing/disconnect",
+        "POST /api/sharing/leave",
+        "GET /api/sharing/log",
+        "GET /api/sharing/export",
+        "GET /api/sharing/inbox",
+        "POST /api/sharing/inbox/answer",
+        "POST /api/sharing/inbox/seen",
+        "POST /api/sharing/undo",
+        "GET /api/sharing/preview",
+        "GET /api/admin/gyms",
+        "POST /api/admin/gyms/new",
+        "POST /api/admin/gyms/update",
+        "POST /api/admin/gyms/staff",
+        "POST /api/admin/user/trainer"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-trainers.test.js",
+        "api/test/server-trainer-dashboard.test.js",
+        "api/test/trainer-ops.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.1. A trainer sees and plans for members who agreed, with consent texts versioned in api/consent.js. Sharing codes, gym staff and the member-only sharing log are part of the same feature. Not fully proven in this sandbox: the server-trainers files spawn the api server and this sandbox forbids listening sockets; trainer-ops.test.js passes.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/trainer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/codes",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/codes/revoke",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/requests/answer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/disconnect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/members",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/member",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/trainer/member/photo",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/ops",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/assign",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/comment",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/trainer/leave-gym",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/gym",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/gym/code",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/gym/staff",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/code",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/connect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/decline",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/update",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/disconnect",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/leave",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/log",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/export",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/inbox",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/inbox/answer",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/inbox/seen",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "POST /api/sharing/undo",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/sharing/preview",
+          "tags": [
+            "trainers"
+          ]
+        },
+        {
+          "op": "GET /api/admin/gyms",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/new",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/update",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/gyms/staff",
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "op": "POST /api/admin/user/trainer",
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activity.fit-strength",
+      "title": "FIT strength sets, Flex CSV and FIT export",
+      "group": "activity",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/import-fit.test.js",
+        "frontend/src/lib/import-apps.test.js",
+        "frontend/src/lib/fit-export.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "Real-file acceptance for Garmin FIT sets and Flex graphs.csv is still owed.",
+      "notes": "CAPABILITIES 2.9. Built and unit tested against fixtures made from the published formats; a real export from the other app has not been read yet. FIT export is built.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "activity.gear",
+      "title": "Shoes and gear",
+      "group": "activity",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:gear",
+      "tests": [
+        "frontend/src/lib/gear.test.js",
+        "mcp/test/gear.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.9. Distance, time and an expected life per item; life is distance only (no hours). Gear is in the workout and activities CSV, and MCP reads it with list_gear.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "activity.history",
+      "title": "Activity history and laps",
+      "group": "activity",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:activities",
+      "tests": [
+        "frontend/src/lib/activities.test.js",
+        "frontend/src/lib/activity-laps.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.9. Laps from FIT, TCX, Apple Health and Health Connect; a hand-entered activity can carry a distance in km.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "activity.imports",
+      "title": "Health and activity file imports",
+      "group": "activity",
+      "routes": [
+        "/addons"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:activities",
+      "tests": [
+        "frontend/src/lib/fit-decode.test.js",
+        "frontend/src/lib/track-files.test.js",
+        "frontend/src/lib/apple-health.test.js",
+        "frontend/src/lib/health-connect.test.js",
+        "frontend/src/lib/gadgetbridge.test.js",
+        "frontend/src/lib/health-csv.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "Real-file acceptance for Health Connect and Gadgetbridge is still owed.",
+      "notes": "CAPABILITIES 2.9. FIT, GPX, TCX, Apple Health, Health Connect, Gadgetbridge and CSV are read on the device and never uploaded. The Add-ons screen previews a file before it is added.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "activity.inbox",
+      "title": "Upload address for apps",
+      "group": "activity",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "ACTIVITY_UPLOADS",
+        "API_TOKENS"
+      ],
+      "api": [
+        "GET /api/inbox",
+        "POST /api/inbox/address",
+        "POST /api/inbox/address/revoke",
+        "POST /api/inbox/clear",
+        "GET /api/inbox/files/{id}",
+        "DELETE /api/inbox/files/{id}",
+        "POST /api/inbox/upload",
+        "POST /api/inbox/upload/{token}"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/inbox.test.js",
+        "api/test/server-inbox.test.js",
+        "frontend/src/lib/activity-inbox.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "Not tried against a real FitoTrack or other posting app.",
+      "notes": "CAPABILITIES 2.9 and ADR 0017. FitoTrack or any app POSTs GPX, TCX or FIT with an upload-only inbox token; the server holds files in DATA_DIR/inbox until a device collects them. server-inbox.test.js also needs a listening socket, which this sandbox forbids; inbox and activity-inbox pass.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/inbox",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/address",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/address/revoke",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/clear",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "GET /api/inbox/files/{id}",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "DELETE /api/inbox/files/{id}",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/upload",
+          "tags": [
+            "inbox"
+          ]
+        },
+        {
+          "op": "POST /api/inbox/upload/{token}",
+          "tags": [
+            "inbox"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activity.live",
+      "title": "Live health, watches and native shells",
+      "group": "activity",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [],
+      "status": "NOT_APPLICABLE",
+      "gate": "ADR 0016: one universal web app; Bluetooth stays out per owner decision.",
+      "notes": "CAPABILITIES 2.9 and 2.17. Live phone health stores, watch apps and Web Bluetooth heart rate were removed on the owner instruction and are not built. There is nothing to test.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "activity.vitals",
+      "title": "Daily vitals",
+      "group": "activity",
+      "routes": [],
+      "modules": [
+        "health"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:vitals",
+      "tests": [
+        "frontend/src/lib/vitals.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.9. Resting HR, HRV, sleep, steps, weight and body fat per day, synced or kept on this device only. The health module pauses the sync while off.",
+      "resolvedModules": [
+        {
+          "id": "health",
+          "group": "body",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "body.focus",
+      "title": "Body picker",
+      "group": "body",
+      "routes": [],
+      "modules": [
+        "bodyfocus"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/lib/body-focus.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.6. Tap the drawn body or a photo to see exercises for that area; photos stay in the browser and nothing is stored. Not tried on a real phone with a real photo.",
+      "resolvedModules": [
+        {
+          "id": "bodyfocus",
+          "group": "training",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "body.measurements",
+      "title": "Body measurements and estimates",
+      "group": "body",
+      "routes": [
+        "/measurements"
+      ],
+      "modules": [
+        "body"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:measurements",
+      "tests": [
+        "frontend/src/lib/measurements.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.6. One check-in per day, custom fields with their own unit, BMR and waist ratios labelled as estimates. Check-in reminders are bundled into one push.",
+      "resolvedModules": [
+        {
+          "id": "body",
+          "group": "body",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "body.photos",
+      "title": "Progress photos and compare",
+      "group": "body",
+      "routes": [
+        "/progress-photos"
+      ],
+      "modules": [
+        "body"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:dayPhotos",
+      "tests": [
+        "frontend/src/lib/day-photos.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.6. Photos filed under the day with a compare slider; files sync as media like any other photo.",
+      "resolvedModules": [
+        {
+          "id": "body",
+          "group": "body",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "body.weight",
+      "title": "Weigh-ins, goal, rate and trend",
+      "group": "body",
+      "routes": [
+        "/measurements"
+      ],
+      "modules": [
+        "body"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:bodyweight",
+      "tests": [
+        "frontend/src/lib/bodyweight.test.js",
+        "frontend/src/lib/weigh-ins.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.6. Several readings per day, a goal, the weekly rate, a smoothed trend and a goal date, plus weekday-pattern insights. MCP reads and writes the same series.",
+      "resolvedModules": [
+        {
+          "id": "body",
+          "group": "body",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "coach.ask",
+      "title": "Coach chat questions and actions",
+      "group": "coach",
+      "routes": [
+        "/coach",
+        "/coach/proposal"
+      ],
+      "modules": [
+        "coach"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "COACH_DISABLED"
+      ],
+      "api": [
+        "POST /api/coach/ask"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:coach",
+      "tests": [
+        "api/test/coach-ask.test.js",
+        "api/test/ask-actions.test.js",
+        "api/test/coach-evals.test.js",
+        "frontend/src/components/CoachActions.test.jsx"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "gate": "Needs a provider account and key wired by the server owner.",
+      "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show and import actions; each becomes a preview the person confirms. New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled).",
+      "resolvedModules": [
+        {
+          "id": "coach",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "POST /api/coach/ask",
+          "tags": [
+            "coach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coach.consent",
+      "title": "Coach consent, budgets and off switch",
+      "group": "coach",
+      "routes": [],
+      "modules": [
+        "coach"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "COACH_DISABLED"
+      ],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:coach",
+      "tests": [
+        "frontend/src/lib/coach.test.js",
+        "frontend/src/lib/coach-consent.test.js",
+        "api/test/coach-limits.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.12. Consent before anything leaves, per provider and host, with daily caps per profile and instance. Provider consent is device-local; COACH_DISABLED turns the Coach off everywhere.",
+      "resolvedModules": [
+        {
+          "id": "coach",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "coach.help",
+      "title": "App help",
+      "group": "coach",
+      "routes": [
+        "/app-help"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "POST /api/coach/help"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:coach",
+      "tests": [
+        "api/test/coach-help.test.js",
+        "frontend/src/lib/app-help.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.12 and ADR 0015. Local matching over settings rows, Learn guides and tour stops always works; Ask Coach to pick a result is an opt-in provider call.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/coach/help",
+          "tags": [
+            "coach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coach.meal-draft",
+      "title": "Coach meal draft",
+      "group": "coach",
+      "routes": [],
+      "modules": [
+        "coach"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "COACH_DISABLED"
+      ],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:nutritionEntries",
+      "tests": [],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "Parallel slice not merged yet; the orchestrator updates this entry.",
+      "notes": "New since CAPABILITIES.md. The Coach drafts a meal from the canonical diary. Placeholder entry: no code or tests are referenced yet.",
+      "resolvedModules": [
+        {
+          "id": "coach",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "coach.plan",
+      "title": "Coach plans, reviews, debriefs and adapts",
+      "group": "coach",
+      "routes": [
+        "/coach/intake"
+      ],
+      "modules": [
+        "coach"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "COACH_DISABLED"
+      ],
+      "api": [
+        "POST /api/coach/plan",
+        "POST /api/coach/review",
+        "POST /api/coach/debrief",
+        "POST /api/coach/adapt",
+        "POST /api/coach/pending/resolve",
+        "GET /api/coach/status",
+        "GET /api/coach/disclosure",
+        "GET /api/coach/cohort",
+        "POST /api/coach/cohort/share",
+        "GET /api/coach/account",
+        "POST /api/coach/forget"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:coach",
+      "tests": [
+        "api/test/jobs.test.js",
+        "api/test/coach-draft.test.js",
+        "api/test/review-window.test.js",
+        "api/test/payload.test.js"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "gate": "Needs a provider account and key wired by the server owner.",
+      "notes": "CAPABILITIES 2.12. Intake, create, review, debrief and adapt jobs over an allowlisted payload of at most 12 weeks or 60 sessions. Answers are schema-checked and the plan validator is shared with the app. Not checked with real providers in hosted QA.",
+      "resolvedModules": [
+        {
+          "id": "coach",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "POST /api/coach/plan",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/review",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/debrief",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/adapt",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/pending/resolve",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/status",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/disclosure",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/cohort",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/cohort/share",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "GET /api/coach/account",
+          "tags": [
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/coach/forget",
+          "tags": [
+            "coach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coach.providers",
+      "title": "Coach providers and admin wiring",
+      "group": "coach",
+      "routes": [
+        "/admin"
+      ],
+      "modules": [
+        "coach"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "COACH_DISABLED"
+      ],
+      "api": [
+        "GET /api/admin/coach",
+        "POST /api/admin/coach/config",
+        "POST /api/admin/coach/test",
+        "POST /api/admin/coach/chatgpt/start",
+        "POST /api/admin/coach/chatgpt/finish",
+        "POST /api/admin/coach/discover",
+        "POST /api/admin/coach/models",
+        "POST /api/admin/coach/connect",
+        "POST /api/admin/coach/disconnect"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/adapters.test.js",
+        "api/test/local-discovery.test.js",
+        "api/test/provider-contract.test.js",
+        "api/test/chatgpt-plan.test.js"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "gate": "Needs a provider account and key, or a model server on the home network.",
+      "notes": "CAPABILITIES 2.12. Anthropic, OpenAI, Gemini, MiniMax, OpenRouter, any OpenAI-compatible endpoint, Agent SDK and Codex in the coach image, and local discovery on the home network. Keys are sealed with a key from DATA_DIR/secret.",
+      "resolvedModules": [
+        {
+          "id": "coach",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /api/admin/coach",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/config",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/test",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/chatgpt/start",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/chatgpt/finish",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/discover",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/models",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/connect",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        },
+        {
+          "op": "POST /api/admin/coach/disconnect",
+          "tags": [
+            "admin",
+            "coach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data.backup",
+      "title": "Backup, CSV round trip and WebDAV",
+      "group": "data",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/state-json.test.js",
+        "frontend/src/lib/export-csv.test.js",
+        "frontend/src/lib/webdav.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.10. One JSON backup with restore, workout and body CSV that openGym reads back, daily backup to an own WebDAV folder from the browser. Server backup is a documented procedure over DATA_DIR. The backup covers the whole profile, not just workouts.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "data.imports",
+      "title": "Training data imports",
+      "group": "data",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/import-csv.test.js",
+        "frontend/src/lib/import-apps.test.js",
+        "frontend/src/lib/import-hevy.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.10. Strong, FitNotes, Hevy, GymMane, JEFIT, Fitbod, Liftosaur, Liftoff, Flex and Apple Health weight. Date-only rows carry no made-up time.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "exercises.catalogue",
+      "title": "Exercise library, search and levels",
+      "group": "exercises",
+      "routes": [
+        "/library",
+        "/muscles"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/lib/exercises.test.js",
+        "frontend/src/lib/typo-check.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.4. 5,632 exercises, typo-tolerant search, body map, equipment filter, 22 catalogue languages, 180 px stills and clips. Level and pattern are a generated mapping, not reviewed record by record. The data ships in the build, generated from catalogue.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "exercises.custom",
+      "title": "Custom exercises and media",
+      "group": "exercises",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "MEDIA_UPLOADS"
+      ],
+      "api": [
+        "GET /api/media/{hash}",
+        "PUT /api/media/{hash}",
+        "POST /api/media/missing",
+        "POST /api/media/sweep"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:customEx",
+      "tests": [
+        "frontend/src/lib/media-ingest.test.js",
+        "frontend/src/lib/exif-date.test.js",
+        "api/test/media-refs.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.4. Own photo, GIF or video with the EXIF location stripped on the device, plus merge, aliases and substitutes with custom exercises included.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/media/{hash}",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "PUT /api/media/{hash}",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "POST /api/media/missing",
+          "tags": [
+            "media"
+          ]
+        },
+        {
+          "op": "POST /api/media/sweep",
+          "tags": [
+            "media"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exercises.guides",
+      "title": "Form guides and anatomy",
+      "group": "exercises",
+      "routes": [
+        "/library"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/lib/exercise-guide.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "All 56 guides are drafts until a named reviewer reads them (ADR 0012).",
+      "notes": "CAPABILITIES 2.4. Written cues, mannequin demos, 2D body map and 3D muscle model with SVG fallback, plus Suggest a fix. Content ships in the build.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "i18n.packs",
+      "title": "Locale packs and right-to-left",
+      "group": "i18n",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:lang",
+      "tests": [
+        "frontend/src/lib/i18n-core.test.js",
+        "frontend/src/lib/i18n-plural.test.js",
+        "frontend/src/lib/bidi.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "Native-speaker review of machine-translated strings is a people task.",
+      "notes": "CAPABILITIES 2.16. English plus 25 packs kept in sync by check-locales.mjs; pt-BR inherits from pt with a fingerprint check; Arabic and Persian render right-to-left.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "integrations.assistants",
+      "title": "Assistant connector pages",
+      "group": "integrations",
+      "routes": [
+        "/connect/:id",
+        "/assistants"
+      ],
+      "modules": [
+        "integrations"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "MCP"
+      ],
+      "api": [
+        "GET /.well-known/oauth-authorization-server",
+        "GET /.well-known/openid-configuration",
+        "GET /.well-known/oauth-protected-resource",
+        "GET /.well-known/oauth-protected-resource/mcp",
+        "POST /api/oauth/register",
+        "GET /api/oauth/authorize",
+        "GET /api/oauth/request",
+        "POST /api/oauth/approve",
+        "POST /api/oauth/deny",
+        "POST /api/oauth/token",
+        "POST /api/oauth/revoke"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/oauth.test.js",
+        "api/test/server-oauth.test.js",
+        "frontend/src/lib/connect-resume.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.14. Connect an assistant with OAuth consent; resume the consent link after sign-in. Not fully proven in this sandbox: server-oauth.test.js spawns the api server and this sandbox forbids listening sockets; oauth and connect-resume pass.",
+      "resolvedModules": [
+        {
+          "id": "integrations",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /.well-known/oauth-authorization-server",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/openid-configuration",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/oauth-protected-resource",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /.well-known/oauth-protected-resource/mcp",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/register",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /api/oauth/authorize",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "GET /api/oauth/request",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/approve",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/deny",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/token",
+          "tags": [
+            "mcp"
+          ]
+        },
+        {
+          "op": "POST /api/oauth/revoke",
+          "tags": [
+            "mcp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "integrations.tokens",
+      "title": "Scoped tokens and calendar feed",
+      "group": "integrations",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "API_TOKENS"
+      ],
+      "api": [
+        "GET /api/tokens",
+        "POST /api/tokens",
+        "PUT /api/token/data",
+        "GET /api/token/data",
+        "GET /api/token/me",
+        "GET /api/token/data/rev",
+        "POST /api/tokens/revoke",
+        "GET /api/calendar",
+        "POST /api/calendar",
+        "POST /api/calendar/revoke",
+        "GET /api/calendar/{token}.ics"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/tokens.test.js",
+        "api/test/server-tokens.test.js",
+        "api/test/calendar.test.js",
+        "api/test/server-calendar.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Not fully proven in this sandbox: server-tokens and server-calendar spawn the api server and this sandbox forbids listening sockets; tokens and calendar pass.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/tokens",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/tokens",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "PUT /api/token/data",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/token/data",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/token/me",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/token/data/rev",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/tokens/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/calendar",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/calendar",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "POST /api/calendar/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/calendar/{token}.ics",
+          "tags": [
+            "tokens"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "integrations.webhooks",
+      "title": "Webhooks and Strava",
+      "group": "integrations",
+      "routes": [],
+      "modules": [
+        "integrations"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "INTEGRATIONS",
+        "STRAVA_CLIENT_ID",
+        "STRAVA_CLIENT_SECRET"
+      ],
+      "api": [
+        "GET /api/integrations",
+        "POST /api/integrations/connect",
+        "POST /api/integrations/update",
+        "POST /api/integrations/disconnect",
+        "POST /api/integrations/test",
+        "POST /api/integrations/retry",
+        "GET /api/integrations/oauth/start",
+        "GET /api/integrations/oauth/callback",
+        "GET /api/integrations/log"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/strava.test.js",
+        "api/test/server-strava.test.js",
+        "frontend/src/lib/integrations.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "Strava needs the owner client id and secret.",
+      "notes": "CAPABILITIES 2.14. Signed webhooks to Home Assistant, n8n, ntfy and Node-RED with an outbox and retry, plus Strava upload of finished workouts. INTEGRATIONS=webhook is the on switch. Not fully proven in this sandbox: server-strava.test.js spawns the api server and this sandbox forbids listening sockets; strava and integrations pass.",
+      "resolvedModules": [
+        {
+          "id": "integrations",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /api/integrations",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/connect",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/update",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/disconnect",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/test",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "POST /api/integrations/retry",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/oauth/start",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/oauth/callback",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/integrations/log",
+          "tags": [
+            "integrations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "learning.learn",
+      "title": "Learn sessions, ladders and glossary",
+      "group": "learning",
+      "routes": [
+        "/learn"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:ladders",
+      "tests": [
+        "frontend/src/lib/ladders.test.js",
+        "frontend/src/lib/learn-sessions.test.js"
+      ],
+      "status": "PARTIAL",
+      "gate": "Learn content waits for named review (ADR 0012).",
+      "notes": "CAPABILITIES 2.18. Playable sessions, skill ladders with own chains in S.ladders, and a glossary on Workout, Plan and Progress.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "learning.modules",
+      "title": "Modules and presets",
+      "group": "learning",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:modules",
+      "tests": [
+        "frontend/src/lib/modules.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "learning.onboarding",
+      "title": "Levels, tour and first wins",
+      "group": "learning",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/tour.test.js",
+        "frontend/src/lib/experience.test.js",
+        "frontend/src/lib/wins.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.18. Experience levels, a shorter Settings for beginners, a replayable tour and first wins read back from the log. The tour offer and the wins derive from the workout log.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "mcp.tools",
+      "title": "MCP tools, read and write",
+      "group": "mcp",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "MCP"
+      ],
+      "api": [],
+      "mcpTools": [
+        "list_routines",
+        "get_routine",
+        "get_week_plan",
+        "preview_session",
+        "get_programme",
+        "draft_plan",
+        "list_workouts",
+        "get_workout",
+        "estimate_1rm",
+        "muscle_balance",
+        "list_gear",
+        "get_recovery",
+        "get_training_summary",
+        "get_bodyweight",
+        "search_exercises",
+        "log_workout",
+        "create_routine",
+        "update_routine",
+        "delete_routine",
+        "log_bodyweight",
+        "set_weight_goal",
+        "set_progression",
+        "create_programme"
+      ],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "mcp/test/tools.test.js",
+        "mcp/test/write-tools.test.js",
+        "mcp/test/assistant-tools.test.js",
+        "mcp/test/plan-tools.test.js",
+        "mcp/test/http.e2e.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Not fully proven in this sandbox: write-tools and http.e2e need listening sockets, which this sandbox forbids (EACCES); the tools, assistant-tools and plan-tools files pass.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "notifications.feedback",
+      "title": "Sounds and vibration",
+      "group": "notifications",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:sounds",
+      "tests": [
+        "frontend/src/lib/feedback.test.js",
+        "frontend/src/lib/sound.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.15. Sounds and vibration for set checks, records and rest end, including sounds of your own fetched to the device.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "notifications.push",
+      "title": "Web Push notifications",
+      "group": "notifications",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "GET /api/push/public-key",
+        "POST /api/push/subscribe",
+        "GET /api/push/status",
+        "POST /api/push/unsubscribe",
+        "POST /api/push/test",
+        "GET /api/nudge-check"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/push-messages.test.js",
+        "api/test/server-push-status.test.js",
+        "api/test/nudge.test.js",
+        "api/test/server-nudge.test.js",
+        "api/test/checkin-reminder.test.js",
+        "api/test/server-reminder.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.15. Rest over, workout and check-in reminders, nudges and trainer notices through web-push with VAPID keys in data/vapid.json. Not checked on real iPhones. Not fully proven in this sandbox: the server-push, server-nudge and server-reminder files spawn the api server and this sandbox forbids listening sockets; push-messages, nudge and checkin-reminder pass.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/push/public-key",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/subscribe",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "GET /api/push/status",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/unsubscribe",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/test",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "GET /api/nudge-check",
+          "tags": [
+            "data"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nutrition.diary",
+      "title": "Food diary",
+      "group": "nutrition",
+      "routes": [
+        "/nutrition"
+      ],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:nutritionEntries",
+      "tests": [
+        "frontend/src/lib/nutrition/diary.test.js",
+        "frontend/src/lib/nutrition/entry.test.js",
+        "frontend/src/views/Nutrition.test.jsx",
+        "frontend/src/views/Nutrition.meal-totals.test.jsx"
+      ],
+      "status": "PARTIAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag, optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical; legacy S.foodLog is read-only. There are no favourites or recipes yet.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "nutrition.hydration",
+      "title": "Water tracking",
+      "group": "nutrition",
+      "routes": [
+        "/nutrition"
+      ],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:hydrationEntries",
+      "tests": [
+        "frontend/src/lib/nutrition/hydration.test.js",
+        "frontend/src/store/useStore.hydration.test.jsx"
+      ],
+      "status": "PARTIAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.7. Water with an own daily goal. Amounts are mL only; the owner phone and desktop check is still owed.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "nutrition.import",
+      "title": "OpenNutriTracker import",
+      "group": "nutrition",
+      "routes": [],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:nutritionEntries",
+      "tests": [
+        "frontend/src/lib/nutrition/ont-import.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.7. Reads an OpenNutriTracker export into the canonical diary.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "nutrition.lookup",
+      "title": "Barcode and name lookup",
+      "group": "nutrition",
+      "routes": [
+        "/addons"
+      ],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "FOOD_LOOKUP",
+        "ADDON_NUTRITION"
+      ],
+      "api": [
+        "GET /api/food-lookup",
+        "GET /api/addons/food"
+      ],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/lib/nutrition/food-source.test.js",
+        "frontend/src/components/nutrition/FoodLookup.test.jsx",
+        "frontend/src/views/Addons.test.jsx",
+        "api/test/food-lookup.test.js",
+        "api/test/server-addon-food.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.7. Open Food Facts through the server, in the Nutrition view and on the Add-ons lookup card. One barcode rule (validateBarcode) serves both lookups; an answer is saved as a source snapshot into the canonical diary. Not fully proven in this sandbox: server-addon-food.test.js spawns the api server and this sandbox forbids listening sockets; the other four listed files pass.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /api/food-lookup",
+          "tags": [
+            "integrations"
+          ]
+        },
+        {
+          "op": "GET /api/addons/food",
+          "tags": [
+            "integrations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nutrition.sister",
+      "title": "Sister-app nutrition link",
+      "group": "nutrition",
+      "routes": [],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "NUTRITION_SOURCE"
+      ],
+      "api": [
+        "GET /api/integrations/nutritrace/foods"
+      ],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/components/NutriTraceCard.test.jsx",
+        "frontend/src/lib/nutrition/provider-entry.test.js",
+        "api/test/nutritrace.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "Not checked end to end against a real openNutrition or NutriTrace server.",
+      "notes": "CAPABILITIES 2.7. Read-only link to openNutrition or NutriTrace. New: a NutriTrace food goes into the canonical diary after a confirmation. The api nutritrace test also needs a listening stub server, which this sandbox forbids; the NutriTraceCard and provider-entry files pass.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /api/integrations/nutritrace/foods",
+          "tags": [
+            "integrations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nutrition.targets",
+      "title": "Calorie and macro targets",
+      "group": "nutrition",
+      "routes": [
+        "/nutrition"
+      ],
+      "modules": [
+        "nutrition"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:foodTargetKcal",
+      "tests": [
+        "frontend/src/lib/nutrition/targets.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.7. Targets stay empty until set, in S.foodTargetKcal, S.foodTargetProteinG, S.foodTargetCarbsG and S.foodTargetFatG.",
+      "resolvedModules": [
+        {
+          "id": "nutrition",
+          "group": "body",
+          "optIn": true
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "planning.generator",
+      "title": "Starter plans and Find my plan",
+      "group": "planning",
+      "routes": [
+        "/start"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:routines",
+      "tests": [
+        "api/test/plan-generator.test.js",
+        "api/test/routine-library.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. Four starter plans and four away plans, a rule-based generator from goal, days, minutes, equipment and experience, and the routine library the Coach can suggest and import. MCP exposes the same generator as draft_plan.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "planning.library",
+      "title": "Community library",
+      "group": "planning",
+      "routes": [
+        "/community"
+      ],
+      "modules": [
+        "community"
+      ],
+      "edition": "all",
+      "serverFlags": [
+        "LIBRARY",
+        "SHARING"
+      ],
+      "api": [
+        "GET /api/shared",
+        "POST /api/shared",
+        "GET /api/shared/{id}",
+        "PATCH /api/shared/{id}",
+        "DELETE /api/shared/{id}",
+        "POST /api/shared/{id}/import",
+        "POST /api/shared/{id}/report",
+        "GET /api/shared/media/{hash}",
+        "GET /api/admin/shared",
+        "POST /api/admin/shared/{id}",
+        "POST /api/admin/users/{uid}/sharing"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/server-library.test.js",
+        "api/test/library-unit.test.js",
+        "api/test/library-focus.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. Shared exercises, photos and sounds on your own server, with moderation and per-type limits. SHARING=off closes it. Not fully proven in this sandbox: server-library.test.js spawns the api server and this sandbox forbids listening sockets; library-unit and library-focus pass.",
+      "resolvedModules": [
+        {
+          "id": "community",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": [
+        {
+          "op": "GET /api/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "PATCH /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "DELETE /api/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/shared/{id}/import",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/shared/{id}/report",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/shared/media/{hash}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "GET /api/admin/shared",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/admin/shared/{id}",
+          "tags": [
+            "shared"
+          ]
+        },
+        {
+          "op": "POST /api/admin/users/{uid}/sharing",
+          "tags": [
+            "shared"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planning.programmes",
+      "title": "Programmes and deloads",
+      "group": "planning",
+      "routes": [
+        "/plan/programmes",
+        "/plan/prog/:id"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:programmes",
+      "tests": [
+        "frontend/src/lib/programmes.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. Weeks with %1RM or RPE per week, deloads, repeat with a bump, calendar or session advance, plus a planned deload every N weeks. Read by MCP get_programme.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "planning.progression",
+      "title": "Progression rules and previews",
+      "group": "planning",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:routines",
+      "tests": [
+        "frontend/src/lib/progression.test.js",
+        "frontend/src/lib/rule-preview.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. Thirteen rules plus off per routine or per exercise, next-four-session previews, RPE ceiling and RPE target weights. The Coach prompt does not yet describe ladder and distance.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "planning.routines",
+      "title": "Weekday routines and routine editing",
+      "group": "planning",
+      "routes": [
+        "/plan",
+        "/plan/r/:id"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:routines",
+      "tests": [
+        "frontend/src/lib/planner.test.js",
+        "frontend/src/lib/rotation.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. A routine per weekday, moved or skipped days, A/B/C rotation, folders, favourites, colours, archive, copy, reorder, variants A to D and planned backups.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "planning.share",
+      "title": "Plan sharing and routine capture",
+      "group": "planning",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:routines",
+      "tests": [
+        "frontend/src/lib/plan-share.test.js",
+        "frontend/src/lib/routine-link.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.3. Share a plan as a file, link or QR with custom exercises carried along, print it with pictures, combine routines in one session, save a logged workout as a routine. Links and printouts carry variant A only.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "quality.gates",
+      "title": "Test suites and static gates",
+      "group": "quality",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "api/test/openapi-routes.test.js",
+        "api/test/endpoint-inventory.test.js",
+        "frontend/scripts/check-bundle-syntax.test.mjs"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.21. Frontend, api and mcp suites, locale packs in sync, route table equals the OpenAPI spec, Safari 15.5 bundle syntax guard. No runtime data; evidence is suite output. Not fully proven in this sandbox: the bundle-build case of check-bundle-syntax needs vite scratch writes through the node_modules junction, which is blocked (EPERM); its other 7 tests pass, as do openapi-routes and endpoint-inventory, and the build case was re-proven with relocated scratch dirs (see the H1 report).",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "recovery.checkin",
+      "title": "Daily form and vital targets",
+      "group": "recovery",
+      "routes": [],
+      "modules": [
+        "health"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:dayForm",
+      "tests": [
+        "frontend/src/lib/daily-form.test.js",
+        "frontend/src/lib/vital-targets.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.8. Four optional 1-to-5 answers before a workout with an offer to go lighter on a rough day, plus steps and sleep targets. Off until switched on, and gated on the health module.",
+      "resolvedModules": [
+        {
+          "id": "health",
+          "group": "body",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "recovery.map",
+      "title": "Muscle recovery map",
+      "group": "recovery",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/recovery.test.js",
+        "frontend/src/lib/recovery-view.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.8. Half-life decay, effort-weighted, with a recovery sheet. Derived from the logged sets; MCP reads it with get_recovery.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "security.controls",
+      "title": "Security and privacy controls",
+      "group": "security",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/rate-limit.test.js",
+        "api/test/server-cors.test.js",
+        "api/test/server-csrf-bearer.test.js",
+        "api/test/no-secrets.test.js",
+        "api/test/permissions.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, allowlisted Coach payloads, EXIF stripping, audit log, no telemetry. Not fully proven in this sandbox: server-cors and server-csrf-bearer spawn the api server and this sandbox forbids listening sockets; rate-limit, no-secrets and permissions pass.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "selfhost.deploy",
+      "title": "Ways to run it",
+      "group": "selfhost",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [
+        "BASE_PATH"
+      ],
+      "api": [
+        "GET /api/health"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "api/test/render-blueprint.test.js",
+        "api/test/k8s-web-port.test.js",
+        "api/test/ci-paths.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.19. Docker Compose with optional mcp profile, Helm, plain Kubernetes, Nix, Render blueprint, Cloudflare failover Worker and sub-path serving. All data lives in DATA_DIR.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/health",
+          "tags": [
+            "meta"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stats.goals",
+      "title": "Exercise, month and year goals",
+      "group": "stats",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:exGoals",
+      "tests": [
+        "frontend/src/lib/ex-goals.test.js",
+        "frontend/src/lib/period-goals.test.js",
+        "frontend/src/lib/fav-lifts.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.5. Goals per exercise, favourite lifts on Home with best estimates, and goals for a month or a year.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "stats.motivation",
+      "title": "Wrapped, challenges, streaks and consistency",
+      "group": "stats",
+      "routes": [],
+      "modules": [
+        "motivation"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:challenges",
+      "tests": [
+        "frontend/src/lib/wrapped.test.js",
+        "frontend/src/lib/challenges.test.js",
+        "frontend/src/lib/streak.test.js",
+        "frontend/src/lib/consistency-grade.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.5. The year in Wrapped, month story, challenges, streaks with rest-day freezes, year heatmap, consistency grades and anniversaries.",
+      "resolvedModules": [
+        {
+          "id": "motivation",
+          "group": "extras",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "stats.overview",
+      "title": "Estimates, records, plateaus and lifetime",
+      "group": "stats",
+      "routes": [
+        "/stats"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/onerm.test.js",
+        "frontend/src/lib/set-records.test.js",
+        "frontend/src/lib/plateaus.test.js",
+        "frontend/src/lib/time-of-day.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.5. Estimated 1RM with curve, records and trophies, stalled lifts, effort creep, workouts by time of day, printable report, lifetime totals and volume. The record line is rep work only; date-only imports are left out of time of day.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "stats.strength",
+      "title": "Strength levels, ratios and calculators",
+      "group": "stats",
+      "routes": [
+        "/structural-balance",
+        "/tools"
+      ],
+      "modules": [
+        "strength"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/strength-level.test.js",
+        "frontend/src/lib/relative-strength.test.js",
+        "frontend/src/lib/calculators.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.5. Strength levels against body weight, IPF GL, Wilks 2020, Foster age factors, Structural Balance ratios and calculators. Thresholds are rounded from strengthlevel.com.",
+      "resolvedModules": [
+        {
+          "id": "strength",
+          "group": "training",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "sync.data",
+      "title": "Revision sync, merge and conflicts",
+      "group": "sync",
+      "routes": [
+        "/replacements"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "GET /api/data",
+        "PUT /api/data",
+        "GET /api/data/rev",
+        "POST /api/activity"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/sync-merge.test.js",
+        "api/test/sync-stamps.test.js",
+        "api/test/server-data-rev.test.js"
+      ],
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "gate": "",
+      "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. Live presence rides on POST /api/activity. Not fully proven in this sandbox: sync-stamps and server-data-rev spawn the api server and this sandbox forbids listening sockets; sync-merge.test.js passes.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/data",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "PUT /api/data",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "GET /api/data/rev",
+          "tags": [
+            "data"
+          ]
+        },
+        {
+          "op": "POST /api/activity",
+          "tags": [
+            "activity"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sync.offline",
+      "title": "Offline shell and sync banner",
+      "group": "sync",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "GET /api/config"
+      ],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/queue.test.js",
+        "frontend/src/lib/media-sync.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.11. Service worker app shell and media cache, local state with an outbox queue, and a sync banner. Boot reads GET /api/config once per page load.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "GET /api/config",
+          "tags": [
+            "meta"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workout.checkin",
+      "title": "Gym check-in and NFC",
+      "group": "workout",
+      "routes": [
+        "/checkin"
+      ],
+      "modules": [
+        "checkin"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:gymCards",
+      "tests": [
+        "frontend/src/lib/nfc-tags.test.js",
+        "frontend/src/views/CheckIn.test.jsx"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Membership codes on Home and NFC stickers that start a workout, show a code or jump to a machine (Web NFC, Chrome on Android). Only the code value is kept, never a photo.",
+      "resolvedModules": [
+        {
+          "id": "checkin",
+          "group": "training",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.circuits",
+      "title": "Supersets, circuits and intervals",
+      "group": "workout",
+      "routes": [
+        "/workout"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/circuit.test.js",
+        "frontend/src/lib/supersetFlow.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Supersets, circuits, AMRAP, EMOM and intervals with a full-screen player whose clock survives a reload.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.history",
+      "title": "Past workouts: backfill, edit, repeat, log from text",
+      "group": "workout",
+      "routes": [
+        "/history"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/backfill.test.js",
+        "frontend/src/lib/session-edit.test.js",
+        "frontend/src/lib/session-repeat.test.js",
+        "frontend/src/lib/log-text.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Log a past workout, edit, move or undo a finished one, repeat one, or paste one as text (cardio, carries, rest-pause, per side, bands and 3x8 @ 60kg).",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.journal",
+      "title": "Journal of all notes",
+      "group": "workout",
+      "routes": [
+        "/journal"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/journal.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2 (set and session notes). One feed of everything ever written down, newest first, narrowed by kind, exercise, dates or words, with saved folders. Most notes live in the logged workouts.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.plates",
+      "title": "Plate math and gym inventories",
+      "group": "workout",
+      "routes": [],
+      "modules": [
+        "plates"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:equipProfiles",
+      "tests": [
+        "frontend/src/lib/plates.test.js",
+        "frontend/src/lib/gym-inventory.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Plate math for barbell, EZ, trap and Smith, dumbbell, band and machine-stack inventories per gym, named cable stacks shared by exercises, and automatic warm-ups rounded to the plates of the gym in use.",
+      "resolvedModules": [
+        {
+          "id": "plates",
+          "group": "training",
+          "optIn": false
+        }
+      ],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.pose",
+      "title": "Camera rep counting",
+      "group": "workout",
+      "routes": [
+        "/addons"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/pose-core.test.js",
+        "frontend/src/components/MovementLab.test.jsx"
+      ],
+      "status": "PARTIAL",
+      "gate": "A second movement waits for clips; not checked on real phones.",
+      "notes": "CAPABILITIES 2.2 and ADR 0006. Squat rep counting on the device, opt-in. One movement only; only the logged sets persist.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.rest-timer",
+      "title": "Rest timer and locked-screen push",
+      "group": "workout",
+      "routes": [],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [
+        "POST /api/push/rest-timer",
+        "POST /api/push/rest-timer/cancel"
+      ],
+      "mcpTools": [],
+      "dataOwner": "server:db.json",
+      "tests": [
+        "frontend/src/components/RestTimer.dock.test.jsx",
+        "frontend/src/components/RestTimer.ready.test.jsx"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Rest timer per exercise or per set, docked, up to 15:00, with own sounds, screen flash and Web Push when the phone is locked. The timer itself is ephemeral UI state; only the push subscription persists.",
+      "resolvedModules": [],
+      "resolvedApi": [
+        {
+          "op": "POST /api/push/rest-timer",
+          "tags": [
+            "push"
+          ]
+        },
+        {
+          "op": "POST /api/push/rest-timer/cancel",
+          "tags": [
+            "push"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workout.session",
+      "title": "Today session, sets and layouts",
+      "group": "workout",
+      "routes": [
+        "/home",
+        "/workout"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/workout-model.test.js",
+        "frontend/src/lib/session-start.test.js",
+        "frontend/src/views/Workout.test.jsx"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Start from the plan with weights pre-filled, card, list or focus layout, guided mode, weight, reps, RIR or RPE, per-side reps, timed holds, distance carries and cardio. Mobility blocks stay out of volume and progression; a 0-rep set is a missed attempt.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.sets",
+      "title": "Set types, shorthand and set detail",
+      "group": "workout",
+      "routes": [
+        "/workout"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/set-shorthand.test.js",
+        "frontend/src/lib/effort.test.js",
+        "frontend/src/lib/per-set.test.js",
+        "frontend/src/lib/tempo.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.2. Drop, rest-pause, cluster, back-off and pyramid sets, typed shorthand, tempo, set notes, set videos, set tags, spoken cues, shortcuts, wake lock, pause and resume. Only the RIR/RPE rating and the form videos are module-gated (effort, videos).",
+      "resolvedModules": [],
+      "resolvedApi": []
+    }
+  ],
+  "coverage": {
+    "routesWithoutCapability": [
+      "/settings",
+      "/settings/:page"
+    ],
+    "apiOpsWithoutCapability": [],
+    "mcpToolsWithoutCapability": []
+  }
+}
