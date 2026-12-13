@@ -12,7 +12,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - They are per exercise only: a training max belongs to one lift, so a whole routine or the profile default cannot pick them.
 - The plan line reads the week the next session opens at and the training max ("3 × 5+ · TM 100 kg", "5 · 3 · 1+"), on the routine and in the workout, failure mark included.
 - Back-off sets: one step lighter as before, or a top set and then a share of it (say 85%, with its own reps). Only the top set decides how the next session goes.
-- Sets to failure: None, Last set, All sets, or Choose sets with a chip per set. "3 × 5+" means every set goes to failure, "3 × 5(+)" some of them.
+- Sets to failure: No sets, Last set, All sets, or Choose sets with a chip per set. "3 × 5+" means every set goes to failure, "3 × 5(+)" some of them.
 - 1RM range: your estimate now has its spread beside it (112.5–119), how far the formulas disagree at those reps. Muted next to Best in the exercise chart, on the strength rows and under the % table in Tools. A single to failure is a measurement, so it has no range. The default formula is still Epley.
 - The kg/lb switch converts a training max and its step, plan files and the printout carry all of it, the Coach knows both rules, and a Coach swap leaves the old lift's training max behind. Watches get ordinary sets for now.
 
@@ -132,6 +132,22 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Preview: a hold of 3 × 0:45 per side says 3 sets, not 6, and a superset's exercises are marked.
 - Tags and chips are in sentence case ("Already in", not "Already In").
 - Hold each rep: the gap between holds says Get set, not Rest. Add to my plan: no strip of the list peeks out under Next.
+- A % back-off reads the same on the routine and the printout as in the workout: "1 × 5 + 2 × 8 · 100 → 85 → 85 kg", not the old one-step-lighter weights.
+- 5/3/1 and accumulation with an empty Training max: the routine and the printout show the training max the workout uses ("3 × 5+ · TM 85 kg") instead of the slot's old "3 × 12".
+- Search: "single", "one" and "unilateral" find only names with those words, not "prone", "peroneal" or the Spanish "elevaciones".
+- Search: "single-arm", "one-arm" and "one-leg" with a hyphen find the other spelling too.
+- Rotation: the printout lists the loop in its order with its rest days, instead of the loop's routines on their old weekdays, and a plan file keeps the loop beside the week.
+- After a reload or a link straight into a screen like a routine, the first letter you type no longer resets the screen (a routine note saved as "S").
+- Start tab: starred routines come first, like on the Start sheet.
+- Rotation: a day's sheet names the loop's next routine instead of "Weekly plan", and the routines outside the loop get their own heading.
+- Home: "rescheduled" sits next to Today instead of being cut off after two long routine names.
+- Training max hint: "90% of your best e1RM: 85 kg", since 85 is the training max, not the e1RM.
+- 5/3/1 and accumulation settings no longer show a Weight stepper the training max overrides anyway.
+- Superset settings: "Rest after each round" fits on one line on a phone; the default (longest exercise rest) sits under it.
+- Exercise names in running text ("Replacing Barbell Bench Press", the import's "Becomes …") are capitalised like everywhere else.
+- Spanish and Catalan: the body-up is called body-up, not a bench raise, and the Spanish barbell squat and body-up have Spanish descriptions.
+- Importing a plan file with a "Leg Day" you already have adds it as "Leg Day 2", like a share link does.
+- Bands: a screen reader names each colour swatch ("Dark Green") instead of reading out its hex code.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).

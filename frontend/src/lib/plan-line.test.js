@@ -3,8 +3,10 @@
 // mark the routine row has. Every other rule's line stays byte for byte what it was.
 import { describe, it, expect } from 'vitest'
 import { exLine, setsRepsOf, entryPlan } from './history.ts'
-import { tmWeekFor } from './progression.ts'
+import { tmWeekFor, tmAtFor } from './progression.ts'
+import { planPrintHTML } from './plan-share.js'
 import { wendlerWeekNext } from './training-max.ts'
+import { backoffPctAt, backoffWeights } from './backoff.js'
 
 // Slots under every rule but the training-max ones: their lines must not move.
 const base = { id: '0025', sets: 3, reps: 8, weight: 60 }
@@ -31,11 +33,13 @@ const FIXTURES = [
   { id: '0025', mode: 'cardio', sets: 1, min: 20, speed: 8 },
 ]
 
+// The % back-off fixture's back-off weight, as the workout builds it (lib/backoff.js).
+const PCT85 = backoffPctAt(60, 85, 2.5)
 // What exLine and setsRepsOf said for FIXTURES before the TM rules read their own numbers.
 const BEFORE = [
   ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8(+) · 60 kg', '3 × 8'], ['3 × 8–12 · 60 kg', '3 × 8–12'],
   ['3 × 6–10+ · 60 kg', '3 × 6–10'], ['3–5 × 8–12 · 60 kg', '3–5 × 8–12'], ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8(+) · 60 kg', '3 × 8'],
-  ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8', '3 × 8'], ['3 × 8 · 60 → 57.5 → 55 kg', '3 × 8'],
+  ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8', '3 × 8'], [`1 × 8 + 2 × 10 · 60 → ${PCT85} → ${PCT85} kg`, '3 × 8'],
   ['12 · 8 · 6 · Max · 12 · 40 → 50 → 60 → – → 40 kg', '12 · 8 · 6 · Max · 12'], ['3 × 16 · 60 kg · 8/side', '3 × 16'],
   ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8 · 60 kg', '3 × 8'], ['3 × 8 · 60 kg', '3 × 8'], ['3 × 0:45(+)', '3 × 0:45'],
   ['3 × 0:45 · per side', '3 × 0:45'], ['2 × 40 m · 32 kg', '2 × 40 m'], ['1 × 20 min @ 8 km/h', '1 × 20 min'],
@@ -115,5 +119,48 @@ describe('the workout plan line', () => {
   })
   it('a session the rule did not stamp (no TM on it) reads as the plan', () => {
     expect(entryPlan({ sets: 4, reps: 8, tm: 100 }, { prog: 'wendler', sets: 4, reps: 8 }, 'reps', 'kg')).toEqual({ text: '4 × 8', sets: 4, tm: false })
+  })
+})
+
+describe('the routine row of a % back-off', () => {
+  // QA 1.4.7 #1: the row and the printout read the step-down weights instead of the % ones.
+  const slot = { id: '0025', sets: 3, reps: 5, weight: 100, inc: 5, backoff: true, backoffPct: 85 }
+  it('reads the back-off sets at their share of the top set, as the workout builds them', () => {
+    const w = backoffPctAt(100, 85, 5)
+    expect(exLine(slot, 'kg')).toBe(`3 × 5 · 100 → ${w} → ${w} kg`)
+  })
+  it('names back-off reps of their own', () => {
+    const w = backoffPctAt(100, 85, 5)
+    expect(exLine({ ...slot, backoffReps: 8 }, 'kg')).toBe(`1 × 5 + 2 × 8 · 100 → ${w} → ${w} kg`)
+  })
+  it('a step-down back-off still steps down by the step', () => {
+    const { backoffPct: _p, ...step } = slot
+    expect(exLine(step, 'kg')).toBe(`3 × 5 · ${backoffWeights(100, 3, 5).join(' → ')} kg`)
+  })
+})
+
+describe('a training-max rule with an empty Training max', () => {
+  // QA 1.4.7 #2: the row and the printout read the slot's leftover "3 × 12", the workout
+  // "3 × 5+ · TM 85 kg" on the TM it derives from the best e1RM.
+  const S = {
+    unit: 'kg', routines: [{ id: 'r1', name: 'A', ex: [{ id: '0025', sets: 3, reps: 12, prog: 'wendler' }] }],
+    workouts: [{ id: 'w1', d: '2026-12-01', start: 1, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] }],
+  }
+  const slot = S.routines[0].ex[0]
+  it('reads the TM the workout builds on', () => {
+    const at = tmAtFor(S, slot, S.routines[0])
+    expect(at.tm).toBeGreaterThan(0)
+    expect(at).toMatchObject({ wk: 0, tmU: 'kg' })
+    expect(exLine(slot, 'kg', null, at)).toBe(`3 × 5+ · TM ${at.tm} kg`)
+    expect(exLine({ ...slot, prog: 'accumulation', repsMin: 8 }, 'kg', null, tmAtFor(S, { ...slot, prog: 'accumulation', repsMin: 8 }))).toBe(`3 × 8–12 · TM ${at.tm} kg`)
+  })
+  it('the printout reads the same line', () => {
+    const html = planPrintHTML(S, '', { routineId: 'r1' })
+    expect(html).toContain(`3 × 5+ · TM ${tmAtFor(S, slot).tm} kg`)
+  })
+  it('with nothing to derive a TM from, the line is the plan as before', () => {
+    const bare = { ...S, workouts: [] }
+    expect(tmAtFor(bare, slot)).toEqual({ wk: 0 })
+    expect(exLine(slot, 'kg', null, tmAtFor(bare, slot))).toBe('3 × 12')
   })
 })

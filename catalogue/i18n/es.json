@@ -19110,6 +19110,7 @@
   },
   "0043": {
     "name": "sentadilla con barra",
+    "description": "Sentadilla profunda con la barra sobre la parte alta de la espalda. Desarrolla cuádriceps, glúteos y la fuerza general de las piernas.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros, con los dedos de los pies ligeramente hacia afuera.",
       "Sujeta la barra sobre la parte superior de la espalda, apoyándola en los trapecios o los deltoides posteriores.",
@@ -20028,7 +20029,8 @@
     "name": "postura del bote (yoga)"
   },
   "0137": {
-    "name": "body-up (elevación en banco)",
+    "name": "body-up",
+    "description": "Desde una plancha sobre los antebrazos, empuja el cuerpo hacia atrás hasta apoyarte en las manos. Trabaja los tríceps.",
     "instructions": [
       "Empieza en plancha sobre los antebrazos: antebrazos y palmas apoyados en el suelo, codos bajo los hombros y el cuerpo recto de la cabeza a los talones.",
       "Activa el core y aprieta los glúteos para que la cadera quede alineada con los hombros.",

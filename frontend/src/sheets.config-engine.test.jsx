@@ -77,7 +77,19 @@ describe('exercise settings: training-max rules', () => {
     useStore.setState(s => ({ S: { ...s.S, workouts: [{ id: 'w1', date: '2026-12-01', entries: [{ id: '0025', target: { sets: 1, reps: 5 }, sets: [{ w: 100, r: 1, done: true }] }] }] } }))
     const { host } = open(base)
     pick(host, 'Rule', '5/3/1')
-    expect(host.textContent).toMatch(/From your best e1RM: 90 kg/)
+    expect(host.textContent).toMatch(/90% of your best e1RM: 90 kg/)
+  })
+
+  it('hides the Weight stepper once a training max decides every weight, and keeps the saved weight', () => {
+    const { host, onSave } = open(base)
+    expect(field(host, 'Weight (kg)')).toBeTruthy()
+    pick(host, 'Rule', '5/3/1')
+    // No TM and no e1RM yet: the first session is a baseline at the plan's weight.
+    expect(field(host, 'Weight (kg)')).toBeTruthy()
+    type(field(host, 'Training max (kg)'), '100')
+    expect(field(host, 'Weight (kg)')).toBeUndefined()
+    save(host)
+    expect(saved(onSave).weight).toBe(60)
   })
 
   it('"Add each cycle" is written only when it differs from the step', () => {

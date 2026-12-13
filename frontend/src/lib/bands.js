@@ -33,6 +33,20 @@ export const BAND_PALETTE = [
   ['#f2c94c', '#f2994a', '#eb5757', '#e85aa8', '#9b51e0', '#2f80ed', '#2bb5a8', '#27ae60', '#8d8d8d'],
   ['#b8901a', '#b8621a', '#a82828', '#a3246b', '#6420a3', '#1a4f9c', '#16756c', '#145c32', '#333333'],
 ]
+// The palette's columns by name, and its rows as light, middle and dark: what a swatch is called
+// for a screen reader ("Light red"), not its hex code (QA 1.4.7). The darkest grey is the starter
+// set's black band.
+const hueNames = () => [t('Yellow'), t('Orange'), t('Red'), t('Pink'), t('Purple'), t('Blue'), t('Teal'), t('Green'), t('Grey')]
+/** A palette swatch's name in the app's language, or '' for a colour that is not one of them. */
+export function bandColourName(color) {
+  const c = String(color || '').toLowerCase()
+  const row = BAND_PALETTE.findIndex(r => r.includes(c))
+  if (row < 0) return ''
+  const col = BAND_PALETTE[row].indexOf(c)
+  if (col === BAND_PALETTE[row].length - 1 && row === 2) return t('Black')
+  const hue = hueNames()[col]
+  return row === 0 ? t('Light {0}', hue) : row === 2 ? t('Dark {0}', hue) : hue
+}
 /** Whether `color` is one of the palette's swatches (else it came from the colour input). */
 export const inBandPalette = color => BAND_PALETTE.some(row => row.includes(String(color || '').toLowerCase()))
 

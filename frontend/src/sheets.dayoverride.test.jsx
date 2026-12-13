@@ -124,6 +124,19 @@ describe('Day sheet list in a coach week', () => {
     } finally { useStore.setState(s => ({ S: { ...s.S, rotation: null } })) }
   })
 
+  // QA 1.4.7 #8: the routines outside the loop sat right under "Your loop", and the header still
+  // said "Weekly plan: …" though a rotation has none.
+  it('in a rotation, heads the other routines apart and names the loop\'s next routine', () => {
+    setS({ queue: { ...queue, rotationId: 'r1' }, rotation: { id: 'r1', sequence: ['d1', 'd2'], label: 'Rotation' }, week: { [new Date().getDay()]: ['d1'] } })
+    try {
+      dayOverrideSheet(todayISO())
+      const host = renderTop()
+      expect([...host.querySelectorAll('h4.sec')].map(h => h.textContent)).toEqual(['Your loop', 'Other routines'])
+      expect(header(host)).toMatch(/^Rotation · Next: US W1 D1/)
+      expect(header(host)).not.toMatch(/Weekly plan/)
+    } finally { useStore.setState(s => ({ S: { ...s.S, rotation: null } })) }
+  })
+
   it('picking a coach row pins that session to the day', () => {
     const friday = daysFromToday(2)
     setS()

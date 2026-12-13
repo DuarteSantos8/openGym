@@ -2193,7 +2193,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     <div className="row between" style={{ marginBottom: 10 }}><h3>{title || t('Add exercise')}</h3>
       <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => setByMuscle(true)}>{t('By muscle')}</Button>
     </div>
-    {likeEx && <p className="small dim" style={{ margin: '0 0 12px' }}>{t('Replacing {0}', exerciseNameFor(likeEx))}</p>}
+    {likeEx && <p className="small dim" style={{ margin: '0 0 12px' }}>{t('Replacing {0}', exerciseNameText(likeEx))}</p>}
     {like && profiles.length > 0 && <div className="sect-b" style={{ marginBottom: 12 }}>
       <SelectRow icon="house" title={t('Gym')} value={profiles.some(p => p.id === profile?.id) ? profile.id : ''}
         options={[{ value: '', label: t('All equipment') }, ...profiles.map(p => ({ value: p.id, label: p.name }))]}
@@ -2611,7 +2611,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           onChange={v => setC(x => ({ ...x, tmInc: v }))} />
       </div>
       <div className="small dim" style={{ marginBottom: active === 'accumulation' ? 8 : 18 }}>
-        {Number(c.tm) > 0 ? '' : tmFromBest != null ? t('From your best e1RM: {0} {1}.', fmtNum(tmFromBest), unit) + ' ' : t('No e1RM yet, so the first session sets the baseline.') + ' '}
+        {Number(c.tm) > 0 ? '' : tmFromBest != null ? t('90% of your best e1RM: {0} {1}.', fmtNum(tmFromBest), unit) + ' ' : t('No e1RM yet, so the first session sets the baseline.') + ' '}
         {/* With a TM to run on the line sits where Sets and Reps were (cycleSets); without one it is said here. */}
         {active === 'wendler' ? (Number(c.tm) > 0 || tmFromBest != null ? '' : t('Sets and reps come from the week of the cycle.')) : t('Then {0} × {1} at {2} % for {3} good sessions.', tmParams(c).intSets, tmParams(c).intReps, tmParams(c).intPct, tmParams(c).intWins)}
       </div>
@@ -2871,6 +2871,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // give way to the line that says so (QA 1.4.7). Without either the first session is a baseline
   // at the plan's numbers, and they stay. Accumulation climbs the plan's sets and rep range.
   const cycleSets = mode === 'reps' && activePolicy === 'wendler' && (Number(c.tm) > 0 || best1RM(st, ex.id)?.est > 0)
+  // Either training-max rule works every weight out of its TM once it has one, so the Weight
+  // stepper would edit a number nothing reads (QA 1.4.7). Without a TM the first session is a
+  // baseline at the plan's weight, and it stays. The saved weight is left as it was either way.
+  const tmLoads = mode === 'reps' && isTmPolicy(activePolicy) && (Number(c.tm) > 0 || best1RM(st, ex.id)?.est > 0)
   // Keep whatever the other mode already had (sets, weight) and fill only what is missing.
   const setMode = m => setC(x => {
     // Intervals and sets count different things: crossing into or out of cardio starts from the
@@ -3094,7 +3098,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
@@ -3315,7 +3319,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           already has its Max set for that. */}
       {!pyramid && (() => {
         const options = [
-          { value: 'none', label: t('None') },
+          { value: 'none', label: t('No sets') },
           { value: 'last', label: t('Last set') },
           { value: 'all', label: t('All sets') },
           { value: 'pick', label: t('Choose sets') },
@@ -3636,7 +3640,7 @@ export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bun
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule }))
+    update(s => mergePlan(s, bundle, { schedule, rename: true }))
     close()
     toast(tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
@@ -3739,7 +3743,10 @@ function DayOverride({ iso, close }) {
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
+    {/* A rotation has no weekly plan: the day reads the loop's next routine (QA 1.4.7 #8). */}
+    <div className="muted small" style={{ marginBottom: 12 }}>{ownLoop
+      ? t('Rotation') + (coach.length ? ' · ' + t('Next: {0}', coach[0].name) : '')
+      : <>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}</>}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
     {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
     {pastRow && <div className="day-note" style={{ marginBottom: 14 }}>
       <div className="item day-past-row" {...tappable(() => { close(); logPastWorkoutSheet({ iso }) })}>
@@ -3779,6 +3786,9 @@ function DayOverride({ iso, close }) {
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
       <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
     </>}
+    {/* The routines outside the loop (or the coach's week) under a heading of their own, not as
+        if they were part of it. */}
+    {coach.length > 0 && st.routines.some(r => !remaining.includes(r.id)) && <h4 className="sec day-other-h">{t('Other routines')}</h4>}
     <div className="list">
       {st.routines.filter(r => !remaining.includes(r.id)).map(row)}
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
@@ -4834,8 +4844,12 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   const countRow = (icon, title, field, min, max) => <Row icon={icon} title={title}>
     <Stepper value={circuit[field]} min={min} max={max} decimal={false} ariaLabel={title} onChange={v => patch({ [field]: v })} />
   </Row>
-  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')}
-    value={rest > 0 ? fmtRest(rest) : type === 'superset' ? t('Longest exercise rest') : t('Off')} accessory="chevron"
+  // A superset without a round rest of its own rests as long as its longest exercise rest. Said
+  // under the title rather than beside it: as the value it left the title a word wide at 390,
+  // "Rest after each round" on four lines (QA 1.4.7).
+  const longest = rest > 0 || type !== 'superset' ? null : t('Longest exercise rest')
+  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')} subtitle={longest}
+    value={rest > 0 ? fmtRest(rest) : longest ? null : t('Off')} accessory="chevron"
     onClick={() => durationSheet({ title: t('Rest after each round'), value: rest, max: REST_MAX, off: type === 'superset' ? t('Longest exercise rest') : t('Off'),
       footer: type === 'superset' ? t('Without one, the superset rests as long as its longest exercise rest.') : null, onDone: setRest })} />
   return <>

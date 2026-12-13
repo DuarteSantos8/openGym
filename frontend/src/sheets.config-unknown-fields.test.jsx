@@ -57,7 +57,7 @@ describe('exercise sheet and the fields it does not know', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, slot, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    pickFailure(host, 'None')
+    pickFailure(host, 'No sets')
     save(host)
     const out = mergeSlotEdit(slot, onSave.mock.calls[0][0])
     expect('lastToFailure' in out).toBe(false)

@@ -23,7 +23,9 @@ import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
 import { tmIn, tmParams } from './training-max.ts'
 import { failureSetsOf } from './failure-selection.ts'
 import { dbLoadOf } from './dumbbells.ts'
-import { MAX_TRIPLE_SETS } from './progression.ts'
+import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
+import { sequenceOf, REST } from './rotation.js'
+import { loopIds } from './queue.ts'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
@@ -350,8 +352,13 @@ export function buildPlanBundle(S, name) {
   // The plan's exercises that are shown in a weight unit of their own (#657), so a shared lb
   // machine arrives as one. The numbers stay in the file's `unit`; an older app skips the map.
   const exUnit = Object.fromEntries([...usedIds].map(id => [id, exUnitPin(S, id)]).filter(([, u]) => u))
+  // The rotation this app runs (lib/rotation.js), in its order with its rest days, beside the week
+  // an older app reads: `rotation: { sequence, label }`, the routines by their ids in this file.
+  const loop = loopIds(S).size ? sequenceOf(S) : []
+  const rotation = loop.length ? { sequence: loop, label: String(S.rotation?.label || '') } : null
   return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', unit, week, routines, customEx,
     ...(Object.keys(exUnit).length ? { exUnit } : {}),
+    ...(rotation ? { rotation } : {}),
     ...(programmes.length ? { programme_fmt: PROGRAMME_FMT, programmes } : {}) }
 }
 
@@ -363,7 +370,7 @@ export function buildProgrammeBundle(S, id) {
   const p = programmeById(S, id)
   if (!p) return null
   const ids = new Set(programmeRoutineIds(S, p))
-  const sub = { ...S, routines: (S.routines || []).filter(r => ids.has(r.id)), week: p.days || {}, programmes: { [p.id]: p } }
+  const sub = { ...S, routines: (S.routines || []).filter(r => ids.has(r.id)), week: p.days || {}, rotation: null, queue: null, programmes: { [p.id]: p } }
   return buildPlanBundle(sub, p.name)
 }
 
@@ -453,14 +460,25 @@ export function parsePlan(raw, destinationUnit = 'kg') {
   }
 }
 
+/** The name the routine gets here: the sender's suffix ("(from Alex)") when they said who they
+ *  are, and never a name already taken ("Push Day 2"), so nothing reads as overwritten. */
+export function importedRoutineName(name, suffix = '', taken = []) {
+  const base = (String(name || '').trim() || t('Shared routine')) + (suffix ? ' ' + suffix : '')
+  const used = new Set(taken.map(n => String(n || '').trim().toLowerCase()))
+  if (!used.has(base.toLowerCase())) return base
+  for (let i = 2; i < 1000; i++) if (!used.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`
+  return base
+}
+
 /**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
  *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
- *  - routines: always added as NEW routines (fresh ids) — never overwrites yours
+ *  - routines: always added as NEW routines (fresh ids) — never overwrites yours; with `rename`
+ *    a name you already have gets a number ("Leg Day 2"), as from a share link
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
  */
-export function mergePlan(s, bundle, { schedule } = {}) {
+export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
   const destination = planUnit(s.unit == null ? 'kg' : s.unit)
   if (!destination) unitError()
   const source = convertedBundle(bundle, destination)
@@ -487,7 +505,9 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     ridMap[r.id] = nid
     s.routines.push({
       id: nid,
-      name: r.name || t('Shared routine'),
+      // `rename`: a plan file or a shared plan, whose "Leg Day" next to yours arrives as "Leg Day 2",
+      // the way a share link names it (QA 1.4.7).
+      name: rename ? importedRoutineName(r.name, '', s.routines.map(x => x.name)) : r.name || t('Shared routine'),
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
@@ -532,14 +552,15 @@ export function mergePlan(s, bundle, { schedule } = {}) {
 // the top alone) and a per-side split reads "8/side" exactly as the routine editor shows it.
 // As parts: the sets line, then what comes on top of it, each printed on a line of its own so the
 // sets line never wraps in the middle of "4 × 12 · 35 kg".
-function schemeParts(e, unit, speedUnit) {
+// `at`: where a training-max rule stands and its TM (progression.ts tmAtFor), as on the routine row.
+function schemeParts(e, unit, speedUnit, at) {
   const sets = e.sets || 1
   const mode = modeOf(e)
   if (mode === 'cardio') {
     const body = `${e.min || 20} min @ ${fmtSpeed(e.speed || 8, speedUnit)}`
     return [sets > 1 ? `${sets} × ${body}` : body]
   }
-  const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit)
+  const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit, at)
   const extras = [intensifierLine(e.intensifier), backoffLine(e), failureLine(e)].filter(Boolean)
   return [line, ...extras]
 }
@@ -615,7 +636,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit))}${boxes}</div></div>`
+    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -644,15 +665,25 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
 }
 
 function weekHTML(S, m) {
+  // A rotation (lib/rotation.js) says when its routines are trained, not the weekdays they had in
+  // the fixed week (#1913): the loop prints in its order, rest days included, and the week below
+  // it only with the routines outside the loop that keep their days.
+  const loop = loopIds(S)
+  const seq = loop.size ? sequenceOf(S) : []
+  const nameOf = id => S.routines.find(x => x.id === id)?.name
+  const loopRows = seq.map((id, i) => `<tr><th scope="row">${i + 1}</th><td>${id === REST ? `<span class="rest">${esc(t('Rest day'))}</span>` : esc(nameOf(id))}</td></tr>`).join('')
+  const loopHTML = loopRows ? `<h3 class="sec-h first">${esc(t('Rotation'))}</h3><table class="week">${loopRows}</table>` : ''
   // The printout is read by whoever exported it, so the week runs in their order.
-  const rows = weekOrder(weekStartOf(S)).map(d => {
-    const names = [].concat(S.week?.[d] || [])
-      .map(id => S.routines.find(x => x.id === id)?.name)
-      .filter(Boolean)
+  const days = weekOrder(weekStartOf(S)).map(d => {
+    const names = [].concat(S.week?.[d] || []).filter(id => !loop.has(id)).map(nameOf).filter(Boolean)
+    return { d, names }
+  })
+  const rows = days.filter(x => !loopHTML || x.names.length).map(({ d, names }) => {
     const val = names.length ? esc(deriveSessionName(names)) : `<span class="rest">${esc(t('Rest'))}</span>`
     return `<tr><th scope="row">${esc(t(DAYN[d]))}</th><td>${val}</td></tr>`
   }).join('')
-  return `<div class="keep">${m.s('week')}${m.h('week')}<h3 class="sec-h first">${esc(t('Week schedule'))}</h3><table class="week">${rows}</table>${m.e('week')}</div>`
+  const weekPart = rows ? `<h3 class="sec-h${loopHTML ? '' : ' first'}">${esc(t('Week schedule'))}</h3><table class="week">${rows}</table>` : ''
+  return `<div class="keep">${m.s('week')}${m.h('week')}${loopHTML}${weekPart}${m.e('week')}</div>`
 }
 
 const PLAN_CSS = `
@@ -709,7 +740,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
     + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit))}</div>`
+    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
     + rest
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
     + boxes

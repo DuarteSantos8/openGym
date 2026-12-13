@@ -559,3 +559,43 @@ describe('a superset\'s rest between its members in a shared plan (#1656)', () =
     expect(big.routines[0].ex[0].sgGap).toBe(900)
   })
 })
+
+// QA 1.4.7 #5: a plan file written in rotation mode carried only the week and dropped the loop.
+describe('buildPlanBundle in rotation mode', () => {
+  const S = {
+    unit: 'kg', week: { 1: ['a'] }, customEx: [],
+    routines: [{ id: 'a', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }] }, { id: 'b', name: 'B', ex: [{ id: '0027', sets: 3, reps: 8 }] }],
+    rotation: { id: 'rot1', sequence: ['a', 'rest', 'b', 'gone'], label: 'AB', at: 0 },
+    queue: { ids: ['a'], since: 1, startsOn: '2026-12-01', label: 'AB', rotationId: 'rot1' },
+  }
+  it('carries the loop beside the week, its rest days kept and a deleted routine left out', () => {
+    const bundle = buildPlanBundle(S, 'Plan')
+    expect(bundle.rotation).toEqual({ sequence: ['a', 'rest', 'b'], label: 'AB' })
+    expect(bundle.week).toEqual({ 1: ['a'] })
+    // An app that does not know the field still reads the file as before.
+    expect(parsePlan(JSON.stringify(bundle)).routines.map(r => r.name)).toEqual(['A', 'B'])
+  })
+  it('a fixed week has no rotation in the file', () => {
+    expect(buildPlanBundle({ ...S, queue: null }, 'Plan').rotation).toBeUndefined()
+  })
+})
+
+// QA 1.4.7: a plan file's "Leg Day" next to yours arrived as a second "Leg Day", where a share
+// link names it "Leg Day 2".
+describe('mergePlan with rename', () => {
+  const file = () => parsePlan(JSON.stringify({ opengym_plan: 1, unit: 'kg', week: {}, routines: [
+    { id: 'x', name: 'Leg Day', ex: [{ id: '0043', sets: 3, reps: 5 }] },
+    { id: 'y', name: 'Arms', ex: [{ id: '0025', sets: 3, reps: 5 }] },
+  ] }))
+  const mine = () => ({ unit: 'kg', week: {}, customEx: [], routines: [{ id: 'a', name: 'Leg Day', ex: [] }, { id: 'b', name: 'leg day 2', ex: [] }] })
+  it('numbers a name you already have, as a share link does', () => {
+    const s = mine()
+    mergePlan(s, file(), { rename: true })
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day 3', 'Arms'])
+  })
+  it('keeps the names as they are without it (the Coach)', () => {
+    const s = mine()
+    mergePlan(s, file())
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
+  })
+})
