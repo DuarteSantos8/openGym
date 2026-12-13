@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.js'
 import { t } from '../../lib/i18n.js'
 import { createEntry, MEALS, NUTRIENTS } from '../../lib/nutrition/entry.js'
-import { addEntry, changeEntry } from '../../lib/nutrition/diary.js'
+import { addEntry, changeEntry, copyEntry } from '../../lib/nutrition/diary.js'
 import { visibleOptionalEntries } from '../../lib/sync-merge.js'
 import { isOn } from '../../lib/modules.js'
+import DateField from '../DateField.jsx'
 import ErrorState from '../ErrorState.jsx'
 import { nutrientLabels } from './DiarySummary.jsx'
 import SourceSnapshot from './SourceSnapshot.jsx'
@@ -24,6 +25,9 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
   }))
   const [dirty, setDirty] = useState(new Set())
   const [error, setError] = useState(false)
+  // Where a copy of this entry would land: another day, another meal.
+  const [copyDay, setCopyDay] = useState(entry?.day || day)
+  const [copyMeal, setCopyMeal] = useState(entry?.meal || 'snack')
   const submitting = useRef(false)
   const set = (key, value) => { setValues(v => ({ ...v, [key]: value })); setDirty(d => new Set([...d, key])); setError(false) }
   const labels = nutrientLabels(), meals = mealLabels()
@@ -56,6 +60,18 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
       max={numeric ? 1000000 : undefined} step={numeric ? 'any' : undefined} maxLength={numeric ? undefined : 200}
       required={key === 'label'} autoFocus={key === 'label'} />
   </label>
+  // A copy is a new entry: it is written only here, and it is undone like any added food.
+  const copy = () => {
+    if (submitting.current) return
+    const current = useStore.getState()
+    if (!isOn(current.S, 'nutrition') || (current.user?.id || null) !== owner) { close(); return }
+    submitting.current = true
+    try {
+      const record = copyEntry(current.S, entry.id, { day: copyDay, meal: copyMeal })
+      useStore.getState().update(s => addEntry(s, record))
+      close()
+    } catch { submitting.current = false; setError(true) }
+  }
   if (!allowed) return null
   return <form className="nutrition-form" onSubmit={save}>
     <h2>{entry ? t('Edit food') : t('Add food')}</h2>
@@ -79,6 +95,15 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
       <p className="ss">{t('Leave unknown values blank. Changing the amount does not change these totals.')}</p>
       <div className="nutrition-pair">{NUTRIENTS.map(k => field(k, labels[k], true))}</div>
     </fieldset>
+    {entry && <fieldset><legend>{t('Copy to')}</legend>
+      <div className="nutrition-pair">
+        <DateField value={copyDay} onChange={setCopyDay} label={t('Date')} />
+        <label className="nutrition-field"><span>{t('Meal')}</span><select name="copyMeal" value={copyMeal} onChange={e => setCopyMeal(e.target.value)}>
+          {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}
+        </select></label>
+      </div>
+      <button className="btn" type="button" onClick={copy}>{t('Copy to')}</button>
+    </fieldset>}
     {error && <ErrorState title={t('Could not save food')} text={t('Check the name, units and numbers. The entry may have changed on another device.')} />}
     <div className="nutrition-pair"><button className="btn" type="button" onClick={close}>{t('Cancel')}</button><button className="btn primary" type="submit">{t('Save')}</button></div>
   </form>

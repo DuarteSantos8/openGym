@@ -1,5 +1,5 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
-import { NUTRIENTS, MEALS, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
 import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {
@@ -10,6 +10,38 @@ export function addEntry(S, entry) {
 export function changeEntry(S, id, patch) {
   if (!visibleOptionalEntries(S, key).some(e => e.id === id)) return
   S[key] = S[key].map(e => e?.id === id ? editEntry(e, patch) : e)
+}
+// The amount of an entry, written the way createEntry wants it.
+const amountInput = source => {
+  const amount = entryAmount(source)
+  if (!amount) return {}
+  return amount.unit === 'serving'
+    ? { ...amount, servingLabel: source.serving.label, servingSize: source.serving.size, servingUnit: source.serving.unit }
+    : amount
+}
+/**
+ * A copy of an entry: a new entry of its own, with the same nutrients and the same source
+ * snapshot, filed on another day or another meal. The copy keeps the time zone of the entry it
+ * came from, so the day it lands on means the same thing as the day it was written on.
+ *
+ * Nothing is written here: the copy is made, and whoever wants it files it like any new entry.
+ */
+export function copyEntry(S, id, { day, meal, now = new Date() } = {}) {
+  const source = visibleOptionalEntries(S, key).find(e => e?.id === id)
+  if (!source) throw new Error('missing')
+  // An entry this app cannot read is not copied: a copy would say less than the original.
+  if (!normalizeEntry(source).supported) throw new Error('unsupported')
+  if (!validDay(day)) throw new Error('day')
+  if (!MEALS.includes(meal)) throw new Error('meal')
+  const input = { label: source.label, day, meal, ...amountInput(source) }
+  for (const k of NUTRIENTS) if (typeof source[k] === 'number') input[k] = source[k]
+  const record = createEntry(input, {
+    now, timeZone: source.timeZone, source: source.source, externalId: source.externalId,
+    contentFingerprint: source.contentFingerprint, sourceSnapshot: source.sourceSnapshot,
+  })
+  // A copy of a corrected entry is corrected too: its totals are the person's, not the source's.
+  if (source.editedFromSource) record.editedFromSource = true
+  return record
 }
 export function deleteEntry(S, id) {
   if (!visibleOptionalEntries(S, key).some(e => e.id === id)) return

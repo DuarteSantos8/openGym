@@ -6280,4 +6280,5 @@ export default {
   "{0} ×{1} remaining": "{0} ×{1} van hátra",
   "All scheduled routines completed": "Minden ütemezett rutin teljesítve",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Edzések hetente: {0}. A hét akkor ér véget, ha minden ütemezett rutin annyiszor készült el, ahányszor a terv kéri, így a kihagyott edzés megvár. A szünet megállítja.",
+  "Copy to": "Másolás ide",
 }

@@ -6277,4 +6277,5 @@ export default {
   "{0} ×{1} remaining": "{0} ×{1} kaldı",
   "All scheduled routines completed": "Planlanmış tüm rutinler tamamlandı",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Haftada seans: {0}. Bir hafta, planlanmış her rutin programın istediği kadar yapıldığında biter, bu yüzden kaçırdığın seans seni bekler. Duraklatma onu tutar.",
+  "Copy to": "Şuraya kopyala",
 }

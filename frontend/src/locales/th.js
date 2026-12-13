@@ -6288,4 +6288,5 @@ export default {
   "{0} ×{1} remaining": "เหลือ {0} ×{1}",
   "All scheduled routines completed": "ทำครบทุกรูทีนตามตารางแล้ว",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "เซสชันต่อสัปดาห์: {0} สัปดาห์จะจบเมื่อทำครบทุกรูทีนตามตารางตามจำนวนที่ตารางกำหนด เซสชันที่พลาดจึงรอคุณอยู่ การหยุดชั่วคราวจะหยุดไว้",
+  "Copy to": "คัดลอกไปที่",
 }

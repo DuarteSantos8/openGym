@@ -6356,4 +6356,5 @@ export default {
   "{0} ×{1} remaining": "{0} ×{1} বাকি",
   "All scheduled routines completed": "সব নির্ধারিত রুটিন সম্পন্ন হয়েছে",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "সপ্তাহে সেশন: {0}। সূচি যতবার চায় প্রতিটি নির্ধারিত রুটিন ততবার সম্পন্ন হলেই সপ্তাহ শেষ হয়, তাই যা বাদ পড়েছে তা আপনার জন্য অপেক্ষা করে। বিরতি নিলে তা থেমে থাকে।",
+  "Copy to": "অন্যত্র কপি করুন",
 }

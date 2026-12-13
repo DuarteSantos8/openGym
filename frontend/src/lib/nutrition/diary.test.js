@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { createEntry } from './entry.js'
-import { addEntry, changeEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, mealTotals, weekTotals, foodSuggestions } from './diary.js'
+import { sourceFingerprint } from './food-source.js'
+import { addEntry, changeEntry, copyEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, mealTotals, weekTotals, foodSuggestions } from './diary.js'
 import { stampChange, mergeStates, visibleOptionalEntries } from '../sync-merge.js'
 const ctx = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'UTC' }
 const food = (patch = {}) => createEntry({ label: 'Oats', day: '2026-11-14', meal: 'breakfast', ...patch }, ctx)
@@ -101,4 +102,41 @@ test('the week starts on the profile weekday, or on the day it is given', () => 
   expect(weekTotals(S, 'nonsense').averages).toBeNull()
   expect(weekTotals({ nutritionEntries: [] }, '2026-11-18').loggedDays).toBe(0)
   expect(weekTotals({ nutritionEntries: [] }, '2026-11-18').averages).toBeNull()
+})
+const snapshot = () => ({ source: 'open-food-facts', externalId: '012345678905', label: 'Oats', per100: { basis: 'g', energyKcal: 200, proteinG: 10 }, fetchedAt: '2026-11-14T10:00:00Z', attribution: { text: 'Contains information from Open Food Facts, available under the Open Database License (ODbL).', license: 'ODbL-1.0' } })
+const sourced = (patch = {}) => {
+  const p = snapshot()
+  return createEntry({ label: 'Oats', day: '2026-11-14', meal: 'breakfast', amount: 100, unit: 'g', energyKcal: 200, proteinG: 10, ...patch }, { ...ctx, source: p.source, externalId: p.externalId, contentFingerprint: sourceFingerprint(p), sourceSnapshot: p })
+}
+test('a copy is a new entry of its own: same nutrients, same source, another day and meal', () => {
+  const entry = sourced()
+  const S = { nutritionEntries: [entry] }
+  const copy = copyEntry(S, entry.id, { day: '2026-11-15', meal: 'dinner' })
+  expect(copy.id).not.toBe(entry.id)
+  expect(copy).toMatchObject({ day: '2026-11-15', meal: 'dinner', label: 'Oats', amountG: 100, energyKcal: 200, proteinG: 10, source: 'open-food-facts', externalId: '012345678905', contentFingerprint: entry.contentFingerprint, timeZone: entry.timeZone })
+  // The source is kept as it was, and the copy owns its own copy of it.
+  expect(copy.sourceSnapshot).toEqual(entry.sourceSnapshot)
+  expect(copy.sourceSnapshot).not.toBe(entry.sourceSnapshot)
+  // Nothing was written: the copy is made, not filed.
+  expect(S.nutritionEntries).toEqual([entry])
+})
+test('a copy keeps what it does not know unknown, and a serving stays a serving', () => {
+  const plain = food({ amount: 100, unit: 'g', energyKcal: 200 })
+  const copy = copyEntry({ nutritionEntries: [plain] }, plain.id, { day: '2026-11-15', meal: 'snack' })
+  expect(copy).not.toHaveProperty('proteinG')
+  expect(copy.amountG).toBe(100)
+  const serving = food({ amount: 1.5, unit: 'serving', servingLabel: 'bowl', servingSize: 200, servingUnit: 'g', energyKcal: 300 })
+  const served = copyEntry({ nutritionEntries: [serving] }, serving.id, { day: '2026-11-15', meal: 'snack' })
+  expect(served).toMatchObject({ amountG: 300, serving: { label: 'bowl', count: 1.5, size: 200, unit: 'g' }, energyKcal: 300 })
+})
+test('a copy needs a real day, a real meal and an entry that is there', () => {
+  const entry = food({ energyKcal: 200 })
+  const S = { nutritionEntries: [entry] }
+  expect(() => copyEntry(S, entry.id, { day: '2026-02-30', meal: 'dinner' })).toThrow()
+  expect(() => copyEntry(S, entry.id, { day: '', meal: 'dinner' })).toThrow()
+  expect(() => copyEntry(S, entry.id, { day: '2026-11-15', meal: 'brunch' })).toThrow()
+  expect(() => copyEntry(S, 'missing', { day: '2026-11-15', meal: 'dinner' })).toThrow()
+  // A removed entry is not there to copy.
+  const removed = { nutritionEntries: [entry], deleted: { nutritionEntries: { [entry.id]: 5 } } }
+  expect(() => copyEntry(removed, entry.id, { day: '2026-11-15', meal: 'dinner' })).toThrow()
 })

@@ -28,6 +28,15 @@ function label(v) {
 export function validDay(day) {
   return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day
 }
+// The amount a saved entry stands for, and the unit it was measured in. A serving is counted
+// in servings, the way it was written down.
+export function entryAmount(entry) {
+  if (!entry || typeof entry !== 'object') return null
+  if (entry.serving) return { amount: entry.serving.count, unit: 'serving' }
+  if (typeof entry.amountG === 'number') return { amount: entry.amountG, unit: 'g' }
+  if (typeof entry.amountMl === 'number') return { amount: entry.amountMl, unit: 'mL' }
+  return null
+}
 export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map(p => [p.type, p.value]))
   return `${parts.year}-${parts.month}-${parts.day}`
