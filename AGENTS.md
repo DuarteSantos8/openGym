@@ -19,7 +19,7 @@ If this is your first time in the project, do the steps below in order before yo
 - **GitHub:** `sorensadrgit-art/openGym` (fork). Upstream is `DuarteSantos8/openGym`: read-only for you.
 - **Base branch:** `main`. Every openGym Next PR so far (#18–#27) is merged, and CI (`Tests`, including `e2e`) is green on it.
 - **Local (WSL2 Ubuntu):** one git worktree per branch under `~/dev/og-<name>`; helper scripts in `~/dev/.ogtools/`.
-- **Node:** run `source ~/.nvm/nvm.sh` first (Node 22).
+- **Node:** run `source ~/.nvm/nvm.sh` first (Node 26, the version CI uses).
 
 ## 3. First-session checklist
 

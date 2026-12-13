@@ -44,7 +44,7 @@ docker compose up -d --build
 # Frontend dev server (hot reload), proxies /api to :3000
 cd frontend && npm install && npm run dev
 
-# Tests (Node 22, the version CI and the Dockerfiles use)
+# Tests (Node 26, the version CI and the api/web images use; the mcp image pins node:22)
 cd frontend && npm test                          # vitest run, the whole suite
 cd frontend && npx vitest run src/lib/progression.test.js   # one file
 cd frontend && npx vitest run -t "some test name"           # one test by name

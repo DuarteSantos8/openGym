@@ -1040,9 +1040,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 - Request: query: date=YYYY-MM-DD
 - Response: 200 {date, done:bool, nudge:bool, rev:int}
 - Errors: 400 date-invalid; 401 -
-- Notes: Used by the native NudgeCheck plugin (Android/iOS), not the web bundle.
-- Web client: frontend/src/lib/nudge-check.js (native NudgeCheck plugin, Android/iOS)
-- Other clients: native NudgeCheck plugin (frontend/android, frontend/ios)
+- Notes: No web caller. The native NudgeCheck plugin that used it was removed with the native shells.
 
 #### `PUT /api/data`
 
