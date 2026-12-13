@@ -54,6 +54,12 @@ describe('Add to my plan, several routines at once', () => {
     expect(useUI.getState().toastMsg).toContain('Push, Legs')
   })
 
+  it('keeps Next pinned to the bottom of the sheet, so a long routine list does not hide it (#1967)', () => {
+    addToRoutineSheet(ex)
+    const host = renderTop()
+    expect(button(host, 'Next').parentElement.className).toBe('mk-foot')
+  })
+
   it('a second tap unticks a routine', () => {
     addToRoutineSheet(ex)
     const host = renderTop()

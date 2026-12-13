@@ -1863,7 +1863,8 @@ function AddToRoutine({ ex, close }) {
       <div className="item" {...tappable(addNew)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="plusCircle" /></span>
         <div className="grow"><div className="tt">{t('New routine')}</div><div className="ss">{t('Create one and start with this exercise')}</div></div><Icon name="plus" className="chev" /></div>
     </div>
-    {st.routines.length > 0 && <Button variant="primary" style={{ marginTop: 12 }} disabled={!picked.length} onClick={next}>{t('Next')}</Button>}
+    {/* pinned: with many routines a tap only ticks, and Next fell below the fold (#1967) */}
+    {st.routines.length > 0 && <div className="mk-foot"><Button variant="primary" disabled={!picked.length} onClick={next}>{t('Next')}</Button></div>}
   </>
 }
 export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex={ex} close={close} />)
