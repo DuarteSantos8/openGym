@@ -112,6 +112,20 @@ jobs:
               - 'frontend/src/content/exercise-levels.js'
               - 'frontend/src/lib/**'
               - 'frontend/src/locales/**'
+              # The capability manifest check and the main-module guard tests (steps near the end
+              # of the api job) read these. lib/modules.js, openapi.yaml and ask-actions.js are
+              # covered above.
+              - 'frontend/src/App.jsx'
+              - 'mcp/src/server.js'
+              - 'mcp/src/http.js'
+              - 'docs/acceptance/ironvane-capabilities*.json'
+              - 'scripts/build-capabilities*.mjs'
+              - 'scripts/main-guard.test.mjs'
+              - 'scripts/catalogue/media-hashes.mjs'
+              - 'scripts/catalogue/split-delts.mjs'
+              - 'scripts/catalogue/everkinetic-pictures.mjs'
+              - 'scripts/routines/validate.mjs'
+              - 'scripts/routines/build.mjs'
             mcp:
               - '.github/workflows/test.yml'
               - 'scripts/ci/**'
@@ -377,6 +391,20 @@ jobs:
         run: node scripts/build-api-docs.mjs --check
       - name: Coach core loads in plain node
         run: node api/scripts/check-core-loadable.mjs
+      # docs/acceptance/ironvane-capabilities.json is generated from the route, module, openapi,
+      # MCP and Coach registries and committed; this fails when it is stale or names a route,
+      # module, operation, tool or test file that no longer exists. The generator loads
+      # mcp/src/server.js for its tool list, and main-guard.test.mjs starts the mcp http server:
+      # both need the mcp dependencies (same install as the mcp job). Without them the generator
+      # quietly parses the source text instead and the http test is skipped.
+      - run: npm ci --no-audit --no-fund
+        working-directory: mcp
+      - name: Capability manifest is current
+        run: node scripts/build-capabilities.mjs --check
+      # The generator's own tests, and a check that each script with a main-module guard really
+      # does its work when started directly (a guard that never matches exits 0 in silence).
+      - name: Capability manifest and main-module guard tests
+        run: node --test scripts/build-capabilities.test.mjs scripts/main-guard.test.mjs
       - name: Stats
         if: always()
         run: >
