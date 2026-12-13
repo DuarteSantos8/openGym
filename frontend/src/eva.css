@@ -1,0 +1,80 @@
+/* EVA-UI (NERV / MAGI) Theme — inspired by ff.bio/ui/evangelion */
+:root[data-theme="eva"] {
+  color-scheme: dark;
+  --bg: #060405;
+  --bg-2: #0b0607;
+  --bg-3: #12090a;
+  --card: #0b0607;
+  --surface: #0b0607;
+  --surface-2: #12090a;
+  --ink: #f4e8dc;
+  --ink-2: rgba(244, 232, 220, 0.78);
+  --muted: rgba(244, 232, 220, 0.56);
+  --line: rgba(240, 135, 36, 0.48);
+  --line-2: rgba(240, 135, 36, 0.24);
+  --acc: #f08724;
+  --acc-2: #ffaa4c;
+  --acc-ink: #f08724;
+  --on-acc: #060405;
+  --green: #5ee39b;
+  --green-ink: #5ee39b;
+  --win-ink: #5ee39b;
+  --red: #e31c18;
+  --orange: #f08724;
+  --blue: #4c96ff;
+  --purple: #f08724;
+  --teal: #5ee39b;
+  --indigo: #4c96ff;
+  --r-card: 3px;
+  --r-btn: 2px;
+}
+
+:root[data-theme="eva"] body {
+  background: #060405;
+  color: #f4e8dc;
+}
+
+:root[data-theme="eva"] .card,
+:root[data-theme="eva"] .scard,
+:root[data-theme="eva"] .excard,
+:root[data-theme="eva"] .lgroup,
+:root[data-theme="eva"] .sheet {
+  background: #0b0607;
+  border: 1px solid rgba(240, 135, 36, 0.46);
+  border-radius: 3px;
+  box-shadow: 0 0 14px rgba(240, 135, 36, 0.08);
+}
+
+:root[data-theme="eva"] .tabbar {
+  background: rgba(6, 4, 5, 0.95);
+  border-top: 1px solid rgba(240, 135, 36, 0.65);
+}
+
+:root[data-theme="eva"] .tabbar button.on {
+  color: #f08724;
+  text-shadow: 0 0 10px rgba(240, 135, 36, 0.55);
+}
+
+:root[data-theme="eva"] .btn.prim,
+:root[data-theme="eva"] .btn-primary {
+  background: #f08724;
+  color: #060405;
+  border-color: #f08724;
+  box-shadow: 0 0 12px rgba(240, 135, 36, 0.42);
+}
+
+:root[data-theme="eva"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.14) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  opacity: 0.65;
+}
