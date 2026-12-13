@@ -90,8 +90,22 @@ test('the week averages over the logged days only and never calls an empty day z
   expect(week.loggedDays).toBe(2)
   // 100 + 300 over the two logged days, not over the seven days of the week.
   expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
-  // The entry without a protein value is still missing, and is counted once.
-  expect(week.averages.proteinG).toEqual({ value: 5, unknown: 1 })
+  // The entry without a protein value is still missing, and is counted once. The day that knows
+  // no protein at all is left out of the protein average: it is not a day of zero protein.
+  expect(week.averages.proteinG).toEqual({ value: 10, unknown: 1 })
+})
+test('a nutrient is averaged over the logged days that know it', () => {
+  const S = { nutritionEntries: [
+    food({ day: '2026-11-16', energyKcal: 100, proteinG: 10 }),
+    food({ day: '2026-11-18', energyKcal: 300 }),
+  ] }
+  const week = weekTotals(S, '2026-11-18')
+  // Both days know the energy: 100 and 300 over two days.
+  expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
+  // Only the first day knows the protein, so the average is that day's protein, not half of it.
+  expect(week.averages.proteinG).toEqual({ value: 10, unknown: 1 })
+  // A nutrient no logged day knows has no average, only the count of what is missing.
+  expect(week.averages.fatG).toEqual({ value: 0, unknown: 2 })
 })
 test('the optional totals of a day show only what an entry knows, and count those that do not', () => {
   const S = { nutritionEntries: [
