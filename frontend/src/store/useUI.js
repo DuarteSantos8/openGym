@@ -23,12 +23,17 @@ import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 //   startHold(owner, at)     starts that hold as if its play button was tapped at `at`
 //   forecast(owner)          the holds after it, for the alerts a locked phone rings
 //   stop()                   "Stop auto": off for the rest of this workout
+//   otherSide(timer, at)     a per-side hold's switch pause is over and no hold counts in by
+//                            itself: the other side of that set starts at `at` (#1854)
 let autoHooks = null
 export function bindAuto (h) {
   autoHooks = h
   return () => { if (autoHooks === h) autoHooks = null }
 }
 const autoPeek = () => { try { return autoHooks?.peek?.() || null } catch { return null } }
+// The switch pause between the two sides of one timed set is part of that set, which you already
+// started: when it ends and the chain has not counted a hold in, the other side starts (#1854).
+const otherSide = (tm, at) => { try { autoHooks?.otherSide?.(tm, Math.min(at, Date.now())) } catch { /* its play button still works */ } }
 const autoWords = {
   ready: n => t('Get ready: {0}', n),
   go: n => t('Go! {0}', n),
@@ -261,6 +266,7 @@ const runRest = (set, get) => {
       if (seenLive) { endTone(snd, endSound, tm.endsAt); alertBuzz([200, 100, 200]); get().flashTimer() }
       stopRestTicking()
       set({ timer: null })
+      otherSide(tm, tm.endsAt)
       return
     }
     if (left <= 0) {
@@ -704,7 +710,7 @@ export const useUI = create((set, get) => ({
   skipRest(at = Date.now()) {
     const tm = get().timer
     get().stopRest()
-    if (tm && !tm.ready) get().autoAfterRest(at)
+    if (tm && !tm.ready && !get().autoAfterRest(at) && tm.kind === 'switch') otherSide(tm, at)
   },
   // One button for whichever clock of the chain is running.
   pauseAuto() {

@@ -2,6 +2,10 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Cambia il piano di oggi",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programmi a training max come il 5/3/1: serie top, serie a scalare e serie a cedimento, tutto calcolato per te.",

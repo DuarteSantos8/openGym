@@ -17,6 +17,7 @@ import { leftoversBefore } from '../lib/leftovers.js'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
+import { Thumb } from './Media.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
 import { recoverySheet } from './RecoverySheet.jsx'
 
@@ -148,7 +149,10 @@ function Preview({ ids, close }) {
       ? <ol className="list preview-list" style={{ margin: '12px 0 16px' }} aria-label={t('In this workout')}>
         {built.entries.map((e, i) => {
           const ex = exOr(e.id)
+          // Its picture, as the library and the routine editor show it (#1856): a still, or the
+          // plain tile for an exercise without one. Decoration beside the name, nothing to tap.
           return <li key={e.id + ':' + i} className="lrow">
+            <Thumb ex={ex} />
             <span className="lrow-m">
               <span className={'lrow-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
               <span className="lrow-s">{setsLine(e, speedUnit) || t('Pick sets as you go')}</span>

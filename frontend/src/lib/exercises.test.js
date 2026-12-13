@@ -137,6 +137,19 @@ describe('the exercise dataset', () => {
   })
 })
 
+// A mail (1.4.7): "single arm row" missed every "one arm" row, the catalogue uses both.
+describe('search: single, one and unilateral are the same side', () => {
+  it('"single arm row" finds the one-arm rows, and "one leg" the single-leg ones', async () => {
+    const { EXDB, searchExercises } = await import('./exercises.ts')
+    const names = q => searchExercises(EXDB, q).map(e => e.n)
+    expect(names('single arm row').some(n => /\bone arm\b.*\brow\b/.test(n))).toBe(true)
+    expect(names('single arm row').some(n => /\bsingle arm\b.*\brow\b/.test(n))).toBe(true)
+    expect(names('one leg').some(n => /\bsingle leg\b/.test(n))).toBe(true)
+    const uni = names('unilateral leg')
+    expect(uni.some(n => /\bsingle leg\b/.test(n)) && uni.some(n => /\bone leg\b/.test(n))).toBe(true)
+  })
+})
+
 describe('search: the everyday version first', () => {
   it('"leg press" finds the 45° sled leg press before the Smith and one-leg versions', async () => {
     const { EXDB, searchExercises } = await import('./exercises.ts')

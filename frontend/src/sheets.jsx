@@ -3650,6 +3650,8 @@ function PlanImport({ bundle, close }) {
       {bundle.programmes?.length > 0 ? ' · ' + tn('{0} programme', '{0} programmes', bundle.programmes.length) : ''}
     </div>
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines. Nothing you already have is touched.')}</div>
+    {/* A routine from the library that someone in the community wrote (components/LibraryLink.jsx). */}
+    {bundle.community && <div className="dim small plan-import-community" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('Made by someone in the community, not by a coach. Train within your limits.')}</div>}
     {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 14, lineHeight: 1.4 }}>
       {t(bundle.dropped === 1
         ? '{0} exercise in the file isn’t in your library and was left out.'
@@ -4103,8 +4105,9 @@ function WorkoutDetail({ w, close, again }) {
         ] },
         { title: t('Share'), items: [
           { icon: 'person', label: t('Share with a friend'), sub: t('As a routine they can do too'), onClick: shareWithFriend },
-          // The share card is part of Motivation (Settings → Modules).
-          isOn(st, 'motivation') && { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
+          // A picture of the workout is a way to share it like the others, not Motivation's
+          // (Discord): it stays with the module off, only its streak line goes (ShareWorkout).
+          { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
           { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
           { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
           { icon: 'download', label: t('Export as .fit file'), onClick: exportFit },

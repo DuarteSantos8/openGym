@@ -492,6 +492,9 @@ const SYNONYMS: Record<string, string[]> = {
   delt: ['delts', 'shoulder'], lat: ['lats', 'latissimus', 'pulldown'], trap: ['traps', 'shrug'],
   glute: ['glutes', 'gluteus'], calf: ['calf', 'calves'], hip: ['hip'], rope: ['rope'], trx: ['suspension'],
   ring: ['ring', 'suspension'], rings: ['ring', 'suspension'], kettle: ['kettlebell'], dumbel: ['dumbbell'],
+  // One side at a time: the catalogue says "single arm" and "one arm", "single leg" and "one leg"
+  // about evenly, so each finds the other, and "unilateral" finds both (a mail, 1.4.7).
+  single: ['single', 'one'], one: ['one', 'single'], unilateral: ['single', 'one'],
 }
 
 // The forms a token may take: as typed, the shorthand it stands for, and the singular of a plural

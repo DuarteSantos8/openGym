@@ -113,6 +113,12 @@ export function finishCompare(st, w) {
         const bandUp = nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+')
         if (nw != null || nr != null) {
           const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
+          // Today's weight was your own call, not the plan's (a heavier top set, then back-offs,
+          // #1964): opening at that weight for more reps than you got there is a step up, not
+          // "same again". A planned weight you just fell short on stays "same again".
+          const planned = Number(entry.target?.weight)
+          const offPlan = !(planned > 0) || Math.abs(planned - nw) > 1e-9
+          const repsAt = today.filter(s => nw != null && Math.abs(s.w - nw) < 1e-9).reduce((m, s) => Math.max(m, s.r), 0)
           const kind = built.plan?.kind === 'deload' ? 'deload'
             : bandUp ? 'up'
               : nw != null && nw > top(today) + 1e-9 ? 'up'
@@ -122,7 +128,8 @@ export function finishCompare(st, w) {
                       // The same weight for more reps, where the rule itself moved up (accumulation
                       // climbing its rep range, double progression a rep at a time): that is the
                       // step up, not "same again" (QA 1.4.7).
-                      : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up' : 'hold'
+                      : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up'
+                        : nw != null && nr != null && offPlan && repsAt > 0 && nr > repsAt ? 'up' : 'hold'
           next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}) }
         }
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }

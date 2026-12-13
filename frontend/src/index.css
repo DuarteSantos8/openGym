@@ -617,6 +617,10 @@ h4.sec{
   content:'';position:absolute;inset-inline-start:14px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep);
 }
 .lrow:has(.lrow-i)+.lrow:has(.lrow-i)::before{inset-inline-start:55px}
+/* A row led by an exercise picture (the start preview, #1856): the hairline starts after it
+   (14 + 50 + 12), and a long name wraps beside it instead of pushing it out of the sheet. */
+.lrow:has(>.thumb)+.lrow:has(>.thumb)::before{inset-inline-start:76px}
+.lrow:has(>.thumb) .lrow-m{min-width:0;overflow-wrap:anywhere}
 .lrow.tap:active{background:var(--press-fill)}
 .lrow-i{
   width:29px;height:29px;border-radius:7px;flex:none;font-size:1.125rem;
@@ -2324,6 +2328,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    buttons beside it. */
 #timer.rest .t{display:flex;flex-direction:column}
 #timer.rest .t::after{content:attr(data-alt);height:0;overflow:hidden;visibility:hidden}
+/* A rest that ran out counts on (+0:23, #1979), a step quieter than the countdown. */
+#timer.rest.ready .t{color:var(--label-2)}
 #timer .lbl{
   font-size:var(--fs-caption);color:var(--label-2);width:0;min-width:100%;margin-top:1px;
   display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;

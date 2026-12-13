@@ -1,5 +1,9 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Đổi kế hoạch hôm nay",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Có gì mới trong {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Giáo án theo training max như 5/3/1: hiệp chính, hiệp back-off và hiệp đến kiệt sức, tất cả được tính sẵn cho bạn.",

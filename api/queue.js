@@ -195,6 +195,18 @@ function weekStartOn(iso, ws) {
 // pin on a done session is fulfilled even when `iso` is asked about as if it were today. Otherwise a live queue's
 // next session wins over the plain weekday assignment, falling back to the weekday only once the
 // queue is finished, not yet started, or absent.
+// The routines of the loop the app runs (the frontend's loopIds in lib/queue.ts), as a Set; empty
+// for a fixed week and for a planner's queue. The loop says when they are trained, so a weekday
+// they were planned on before is no day of theirs (#1913, idea and first version by @skrillmurray
+// in #1956). The whole sequence, not `S.queue.ids`: a loop with rest days runs one segment at a
+// time. Routines outside the loop keep their weekdays beside it.
+export function loopIds(S) {
+  const r = S?.rotation;
+  if (!r || typeof r !== 'object' || !r.id || !Array.isArray(r.sequence)) return new Set();
+  const inCharge = queueOf(S) ? S.queue.rotationId === r.id : S.scheduleMode === 'rotation';
+  return new Set(inCharge ? r.sequence.filter(id => typeof id === 'string' && id !== 'rest') : []);
+}
+
 export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?.tz)) {
   const ov = S.dayPlan?.[iso];
   if (ov === 'rest') return null;
@@ -219,7 +231,8 @@ export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?
   const known = sq ? sq.known : new Set((S.routines || []).map(r => r?.id));
   // A live queue has its known ids in `want`, and only known ids are looked up in it.
   const queued = live ? sq.queue.want : null;
-  return list.find(id => known.has(id) && !(live && queued.has(id))) || null;
+  const loop = loopIds(S);
+  return list.find(id => known.has(id) && !loop.has(id) && !(live && queued.has(id))) || null;
 }
 
 // Is `iso` a day the queue speaks for, with sessions still to do? (`today === iso` here, so

@@ -1,5 +1,9 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "تغییر برنامهٔ امروز",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",

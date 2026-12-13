@@ -294,6 +294,8 @@ function ItemSheet({ item: first, close, onChanged }) {
     {newer && <p className="com-note com-st-pending">{t('{0} shared a new version. Yours stays as it is; take the new one as another copy if you like.', item.by?.name || t('someone who left'))}</p>}
     {item.desc && <p className="com-desc">{item.desc}</p>}
     <Detail item={item} />
+    {/* Someone else's routine or exercise to train with: say whose it is (Discord, 12-11). */}
+    {!item.mine && (item.type === 'plan' || item.type === 'exercise') && <p className="small dim com-made">{t('Made by someone in the community, not by a coach. Train within your limits.')}</p>}
     <div className="com-actions">
       {item.mine ? <>
         {changed && item.status !== 'withdrawn' && item.status !== 'removed' && <Button variant="primary" onClick={update}>{t('Share the new version')}</Button>}

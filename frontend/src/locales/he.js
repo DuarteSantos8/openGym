@@ -1,5 +1,9 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "שינוי התוכנית של היום",
   "New in {0}": "חדש בגרסה {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "תוכניות לפי מקסימום אימון כמו 5/3/1: סט עליון, סטי בק-אוף וסטים עד כשל, הכול מחושב בשבילכם.",
   "Workout went off script? At the end, tick what to keep and your routine catches up.": "האימון יצא מהתוכנית? בסוף מסמנים מה לשמור והשגרה מתעדכנת.",

@@ -32,6 +32,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - `get_workout` returns the session note, each exercise's note and pin, a count of attached photos and videos (#1585, idea and first version by @elmerpc), and each set's tick time and heart rate, plus the session's start, end and heart rate (#1837, idea and first version by @diegobnx).
 - Routines: per side, bodyweight and the weight step (#1614, idea by @sreich), folders (#1740, idea and first version by @KrisWragg in #1740 and #1748), warm-up sets (#1631, idea and first version by @toaksoy; the same idea by @javiclaude25-ai in #1652), and the routine note.
 - Your own exercises without logging a session: `create_custom` on the routine tools and a new `create_exercise` tool, which refuses a name you already have and points at the right one (#1595, #1596, idea and first version by @enriqueqs).
+- `list_favourites`: the exercises you starred, in your order, so an assistant can build a routine around what you already like. Read-only, for any token that may see workouts or plans (#1577, idea and first version by @mark-major).
 - `log_bodyweight`: a weigh-in through the API, with the same "more than 15% off, sure?" question as the app (#1736, idea by @cestivan).
 - The training-max rules, % back-off and sets to failure on the routine tools; `estimate_1rm` uses your chosen formula and returns the low and high of the range.
 - A routine setting cleared through the MCP stays cleared instead of coming back on the next read (#1746, thanks @ege-arhan in #1827).
@@ -49,6 +50,11 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - An optional short rest between the exercises of a round: A, 15 s, B, then the round's rest. Off by default, under the superset's settings as Rest between exercises. Circuits keep their own station rest. Watches do not do it yet (#1656, idea and first version by @Th0masL).
 
 **More new things**
+- Rest timer: once the rest is over it counts on (+0:23) under Ready, so you can see how long you have been chatting (#1979).
+- Share as image in a workout's options no longer needs the Motivation module. With it off the picture just has no streak (asked on Discord).
+- Community: a routine or exercise someone else shared, and a community routine opened from opengym.ch, says it was made by someone in the community, not by a coach (an idea from Discord).
+- Search: "single arm", "one arm" and "unilateral" find each other (and the same for legs). The catalogue uses both words about evenly, so half the one-sided exercises used to hide (asked by mail).
+- Preview before starting shows each exercise's picture beside its name (#1856, thanks @sharishtht in #1862).
 - Hold each rep: for rehab and control work, a rep exercise can hold every rep for a few seconds ("3 × 10 · hold 5 s"), and the workout has a guide that counts it. An idea from a physio user.
 - Calendar: every past day offers Log a past workout, rest days and days already logged too, and opens on that date. A missed planned day keeps its Log this workout with its routines picked (asked by starraider and captainkeyes on Discord).
 - Home: a body measurements card with up to four of the measurements you track, their last reading and a small trend line. Tap it for the measurements screen, Log for the check-in. Hide or move it in Customize Home (asked by tatito786891 on Discord).
@@ -86,6 +92,11 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A swapped-out exercise is no longer offered as one you did not get to (thanks @bash-hike in #1675).
 - A session of only last time's leftovers is saved under their own routine, so the rotation moves on (#1648, thanks @umi008 in #1684).
 - In a superset, ticking a member again mid-round no longer starts the round's rest (#1623, fix by @kurktchiev).
+- Rotation: a routine changed for today can be changed back. Home has Change today’s plan under the today row, since a rotation has no week strip to tap (#1974).
+- Rotation: its routines no longer turn up on the weekdays they had in the old fixed week, on Home, in Plan → Routines, on the streak card and in the calendar feed. Routines outside the loop keep their days (#1913, idea and first version by @skrillmurray in #1956).
+- Stats: a section with nothing left to show (every card hidden in Customize, the More rows switched off) goes away with its tab, instead of leaving an empty heading (#1914, idea and first version by @faizan200991 in #1940).
+- Per-side timed holds: the other side starts by itself when the switch pause ends (or is skipped), since it is the same set. The next set still waits for Play unless Timed holds start by themselves is on, and then the other side counts in once, as before (#1854, thanks @dagov42 in #1936).
+- Finish summary: after a heavier top set of your own (with back-offs), "Next time" at that weight for more reps reads as a step up, not "same again" (#1964).
 - Effort picker: Done and Clear rating are there from the start, so tapping + never slides Done under your thumb (#1841).
 - "Planned sessions start from: Your last session" opens every set of a pyramid at last time's weight too (#1581).
 - Plan → Routines: a pyramid's line shows its per-set weights instead of the old flat weight (thanks @sharishtht in #1766).
@@ -97,6 +108,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Choose measurements: on a profile that never chose, the switches show the fields the screen shows, and turning one off no longer hides all the others (thanks @thimothe-das in #1830).
 - The monthly challenge shows its real progress after a workout is deleted (thanks @qrkks in #1635).
 - Catalogue: seven static stretches start as timed holds, six of them per side (#1537, thanks @RClaudiuM in #1551), and the seated leg curl curls down and back, not up (thanks @bash-hike in #1674).
+- Catalogue: the body-up's steps describe a body-up (forearm plank, press up onto your hands), not a bench dip, in English and the 18 languages that had steps for it (#1849).
 - Home: Done badge has better contrast (thanks @THEclaudi1 in #1828), and an opened folded card is one card instead of two boxes (#1831, reported with the CSS fix by @loewe312).
 - Charts: scrubbing no longer selects text or pops up the touch callout (thanks @Alex-Keyes in #1598).
 - The language chip stays put in the top corner of the welcome and sign-in screens (thanks @Dhruvone8 in #1744).
@@ -156,6 +168,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - With the Coach off, the subscription setup links lead to Modules instead of back to Home (thanks @Be-Woodw in #1680).
 - Chat errors show even while a suggestion card waits (#1778), a streamed answer keeps its timeout and Cancel (#1780), a half-finished one-side set survives a mid-workout swap (#1782), and forgetting a local run stops it (#1803). Thanks @cubetes.
 - Ollama Cloud on Android: requests say they come from openGym, so its firewall no longer answers 403 (#1948, thanks @cubetes in #1951).
+- The weekday chips of the Coach's questions show each day's own short name. In Chinese all seven read 星期 (#1988, thanks @KuanKan410 in #1989).
 
 **Fixes: import**
 - Hevy: imperial exports bring their distance (thanks @jayhemnani9910 in #1589), body measurements come in, also from kg exports with inch measurements (thanks @jokinzengotita in #1666), and timed holds come in as holds (thanks @cubetes in #1809).
@@ -171,6 +184,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The `/coach-auth` folder gets the right owner at start-up (thanks @cubetes in #1805).
 - Trainer dashboard: members that tie in the sort no longer break the page (#1611, thanks @cyphx13 in #1633).
 - Library quota, sound file checks, calendar icons, reminder dates, trainer logs and the summary cache (thanks @cubetes in #1801).
+- `docker stop` stops the api at once with exit code 0. It used to ignore the signal, wait 10 seconds and get killed (137). It now finishes the requests in flight, saves and exits (asked on Discord).
 - The compose file points at 1.4.6 images (thanks @i-yevtushenko in #1734).
 - MCP connector: a sign-in that hit the token limit can be approved after you revoke a token, instead of starting over (thanks @cubetes in #1880).
 - Passkey recovery on a full profile keeps the oldest passkey when adding the new one fails (thanks @cubetes in #1881).
@@ -191,7 +205,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
 **Thanks**
-@00ReI0, @Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @Creatgame, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @duketopceo, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @iamteedoh, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KristapsBerzins, @KrisWragg, @KuanKan410, @kurktchiev, @loewe312, @nathanredblur, @octo-patch, @pvnpll, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @Th0masL, @THEclaudi1, @thimothe-das, @toaksoy, @tonihoohoo, @triplebrocode, @umi008, @viswavishu, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+@00ReI0, @Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @Creatgame, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @duketopceo, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @iamteedoh, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KristapsBerzins, @KrisWragg, @KuanKan410, @kurktchiev, @loewe312, @mark-major, @nathanredblur, @octo-patch, @pvnpll, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @Th0masL, @THEclaudi1, @thimothe-das, @toaksoy, @tonihoohoo, @triplebrocode, @umi008, @viswavishu, @VRamses, @yosef-chai, @zy19940510 and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
 ## v1.4.6.1 (2026-12-07)
 

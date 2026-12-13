@@ -1,5 +1,9 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Muuta tämän päivän suunnitelmaa",
   "New in {0}": "Uutta versiossa {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Treenimaksimiin perustuvat ohjelmat kuten 5/3/1: huippusarja, back-off-sarjat ja sarjat uupumukseen asti, kaikki laskettuna valmiiksi.",
   "Workout went off script? At the end, tick what to keep and your routine catches up.": "Menikö treeni eri tavalla kuin piti? Rastita lopuksi, mitä pidetään, niin ohjelma päivittyy.",

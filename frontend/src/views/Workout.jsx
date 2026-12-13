@@ -2331,6 +2331,25 @@ function ActiveWorkout() {
     if (!en || en.id !== owner.id || !en.sets?.[owner.i] || en.sets[owner.i].done || useUI.getState().work) return
     startTimed(owner.idx, owner.i, undefined, { startedAt })
   }
+  // The switch pause of a per-side hold ran out with nothing counting in (holds that start by
+  // themselves count the other side in on their own, lib/auto-holds.js): the pause belongs to the
+  // set you started, so its other side starts now instead of waiting for Play (#1854, thanks
+  // @dagov42 in #1936). Never over a hold or count-in already running, never on a done row, and
+  // not after Stop auto, which asked for every start to be a tap.
+  const otherSideRef = useRef(null)
+  otherSideRef.current = (tm, startedAt) => {
+    const ui = useUI.getState()
+    if (ui.work || ui.countIn || ui.timer) return
+    const live = useStore.getState().S.active
+    if (!live || live.autoHoldsOff === true || live.editingWorkoutId || live.backfill) return
+    const en = live.entries?.[tm.forIdx]
+    const row = en?.sets?.[tm.forSet]
+    if (!row || isWarmupRow(row) || !timedAt(tm.forIdx)) return
+    const j = row.side === 'L' ? tm.forSet + 1 : row.side === 'R' ? tm.forSet - 1 : -1
+    const other = en.sets[j]
+    if (!other || other.done || isWarmupRow(other) || other.side !== (row.side === 'L' ? 'R' : 'L')) return
+    startTimed(tm.forIdx, j, undefined, { startedAt })
+  }
   useEffect(() => useUI.getState().bindAuto?.({
     peek: () => {
       const live = useStore.getState().S
@@ -2339,6 +2358,7 @@ function ActiveWorkout() {
     },
     focus: owner => { if (!owner.current) update(s => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
     startHold: (owner, startedAt) => autoStartRef.current?.(owner, startedAt),
+    otherSide: (tm, startedAt) => otherSideRef.current?.(tm, startedAt),
     forecast: owner => forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
     stop: () => update(s => { if (s.active) s.active.autoHoldsOff = true }),
   }), [])

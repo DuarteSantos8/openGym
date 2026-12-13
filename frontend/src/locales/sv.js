@@ -1,5 +1,9 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Ändra dagens plan",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Träningsmax-program som 5/3/1: toppset, back-off-set och set till failure, allt uträknat åt dig.",
