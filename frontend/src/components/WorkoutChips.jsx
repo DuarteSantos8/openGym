@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 import { exOr } from '../lib/exercises.js'
 import { exerciseNameText } from '../lib/format.js'
+import { compactExerciseName } from '../lib/exercise-families.js'
+import { workSetGroups } from '../lib/workout-reference-sets.js'
+import './workout-overlay.css'
 import { exerciseChips } from '../lib/exercise-chips.js'
 import { revealChip } from '../lib/use-sheet-keyboard.js'
 import { t } from '../lib/i18n.js'
@@ -33,13 +36,19 @@ export default function WorkoutChips({ entries, cur, onPick }) {
   return <nav ref={strip} className="chips wchips" aria-label={t('Exercises in this workout')}>
     {chips.map(c => {
       const names = c.unit.map(idx => exerciseNameText(exOr(entries[idx].id))).join(' + ')
+      const shortNames = c.unit.map(idx => {
+        const ex = exOr(entries[idx].id)
+        return compactExerciseName(entries[idx].id, exerciseNameText(ex))
+      }).join(' + ')
+      const segments = c.unit.flatMap(idx => workSetGroups(entries[idx].sets).map(group => group.rows.every(s => s.done)))
       const label = c.unit.length > 1
         ? t('Superset {0}: {1} ({2})', c.n, names, STATE_WORD[c.state]())
         : t('Exercise {0}: {1} ({2})', c.n, names, STATE_WORD[c.state]())
       return <button key={c.key} type="button" className={'wchip ' + c.state + (c.current ? ' cur' : '')}
         data-unit-key={c.key} aria-current={c.current ? 'step' : undefined} aria-label={label} title={names}
         style={{ '--f': c.fill }} onClick={() => onPick(c)}>
-        <span>{c.n}</span>{c.unit.length > 1 && <Icon name="link" />}
+        <span className="wchip-name"><span className="wchip-number">{c.n}</span><span className="wchip-title">{shortNames}</span>{c.unit.length > 1 && <Icon name="link" />}</span>
+        <span className="wchip-segments" aria-hidden="true">{segments.map((done, i) => <i key={i} className={done ? 'done' : ''} />)}</span>
       </button>
     })}
   </nav>

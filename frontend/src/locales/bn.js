@@ -1,5 +1,9 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "গতবারের আরও সেট",
+  "Default to RIR 0": "ডিফল্ট RIR 0",
+  "Move earlier": "আগে",
+  "Move later": "পরে",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "সীমার বাইরে অনুমিত",
   "How was this 10RM estimated?": "এই 10RM কীভাবে অনুমান করা হয়েছে?",

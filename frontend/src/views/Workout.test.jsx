@@ -57,6 +57,7 @@ const mocks = vi.hoisted(() => {
     },
   })
   state.uiSnapshot = () => ({
+    sheets: [],
     timer: state.timer,
     work: state.work,
     startRest: state.startRest,
@@ -208,10 +209,9 @@ async function toggleSet(index) {
 }
 
 async function pressNext() {
-  const button = [...container.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === 'Next')
-  expect(button).toBeTruthy()
-  await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const event = new dom.Event('keydown', { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'key', { value: 'ArrowRight' })
+  await act(async () => { document.dispatchEvent(event) })
 }
 
 const buttonNamed = name => container.querySelector(`button[aria-label="${name}"]`)
@@ -242,10 +242,10 @@ async function rerender() {
 }
 
 async function addExerciseThroughSheets(ex = { id: 'added-exercise' }, cfg = { mode: 'reps', sets: 1, reps: 5, weight: 0 }) {
-  const addButton = [...container.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === 'Add exercise')
-  expect(addButton).toBeTruthy()
-  await act(async () => { addButton.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  await click(buttonNamed('Workout options'))
+  const add = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Add exercise')
+  expect(add).toBeTruthy()
+  await act(async () => { add.onClick() })
 
   const pickerCall = mocks.exercisePicker.mock.calls.at(-1)
   expect(pickerCall?.[0]).toEqual(expect.any(Function))
@@ -1626,9 +1626,9 @@ describe('active workout whole-unit move controls', () => {
       selected,
     ], 2)
 
-    expect(action('Move up')?.textContent.trim()).toBe('Move up')
-    expect(action('Move down')?.textContent.trim()).toBe('Move down')
-    await act(async () => { action('Move up').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(action('Move earlier')?.textContent.trim()).toBe('Move earlier')
+    expect(action('Move later')?.textContent.trim()).toBe('Move later')
+    await act(async () => { action('Move earlier').dispatchEvent(new dom.Event('click', { bubbles: true })) })
 
     expect(mocks.S.active.entries.map(entry => entry.occurrenceId || entry.id)).toEqual(['duplicate#1', 'duplicate#2', 'middle'])
     expect(mocks.S.active.entries[1]).toEqual(selected)
@@ -1651,7 +1651,7 @@ describe('active workout whole-unit move controls', () => {
     ], 2)
     mocks.S.active.groupMeta = groupMeta
 
-    await act(async () => { action('Move up').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await act(async () => { action('Move earlier').dispatchEvent(new dom.Event('click', { bubbles: true })) })
 
     expect(mocks.S.active.entries.map(entry => entry.id)).toEqual(['group-a', 'group-b', 'before', 'after'])
     expect(mocks.S.active.entries.slice(0, 2)).toEqual([first, selected])
@@ -1664,8 +1664,8 @@ describe('active workout whole-unit move controls', () => {
     mocks.work = { left: 5, total: 5, endsAt: Date.now() + 5000 }
     await mountLegacy([exercise('first', [false]), exercise('second', [false])], 1)
 
-    expect(action('Move up')?.disabled).toBe(true)
-    expect(action('Move down')?.disabled).toBe(true)
+    expect(action('Move earlier')?.disabled).toBe(true)
+    expect(action('Move later')?.disabled).toBe(true)
   })
 })
 
@@ -1674,9 +1674,9 @@ describe('active exercise swap control', () => {
   it('opens the swap flow for the selected duplicate occurrence', async () => {
     await mountLegacy([exercise('bench', [false]), exercise('bench', [false]), exercise('row', [false])], 1)
 
-    const swap = container.querySelector('button[aria-label="Swap exercise"]')
-    expect(swap).toBeTruthy()
-    await act(async () => { swap.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(buttonNamed('Swap exercise')).toBeNull()
+    await click(buttonNamed('More'))
+    await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Swap exercise').onClick() })
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledOnce()
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(1)
@@ -2095,7 +2095,7 @@ describe('workout focus view', () => {
 
     await click(container.querySelector('button[aria-label="Set 3"]'))
     await rerenderAt(1)
-    await click(container.querySelector('button[aria-label="Move up"]'))
+    await click(buttonNamed('Move earlier'))
     await rerender()
 
     expect(container.textContent).toContain('1/3')
@@ -2116,13 +2116,15 @@ describe('workout focus view', () => {
     expect(container.textContent).toContain('2/3')
   })
 
-  it('clears an inspected set pointer before the Focus bottom swap button', async () => {
+  it('clears an inspected set pointer before a Focus swap with inline reordering enabled', async () => {
     await mount([exercise('plain-bench', [false, false, false])], 0, {
       active: { workoutView: 'focus' }, wc: { exerciseButtons: true },
     })
 
     await click(container.querySelector('button[aria-label="Set 3"]'))
-    await click(container.querySelector('button[aria-label="Swap exercise"]'))
+    expect(buttonNamed('Swap exercise')).toBeNull()
+    await click(buttonNamed('More'))
+    await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Swap exercise').onClick() })
     mocks.S.active.entries[0] = exercise('plain-row', [true, false, false])
     await rerender()
 
@@ -2790,6 +2792,9 @@ describe('exercise chips at the top of the workout (#323)', () => {
     expect(chip(2).getAttribute('aria-label')).toMatch(/^Superset 2: .+ \+ .+ \(Started\)$/)
     expect(chip(3).getAttribute('aria-label')).toMatch(/^Exercise 3: .+ \(Not started yet\)$/)
     expect(chip(2).querySelector('[data-icon="link"]')).toBeTruthy()
+    expect(chip(1).querySelectorAll('.wchip-segments i.done')).toHaveLength(2)
+    expect(chip(2).querySelectorAll('.wchip-segments i')).toHaveLength(3)
+    expect(chip(2).querySelectorAll('.wchip-segments i.done')).toHaveLength(1)
     expect(container.querySelector('nav.wchips').getAttribute('aria-label')).toBe('Exercises in this workout')
     expect(container.textContent).not.toContain('Exercise 3 / 3')
   })
@@ -3247,7 +3252,7 @@ describe('workout controls: the more menu and the set menu', () => {
       wc: { setShortcuts: true, pairButtons: true, exerciseButtons: true },
     })
     const labels = [...container.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move up', 'Swap exercise', 'Remove exercise']))
+    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move earlier', 'Move later']))
   })
 
   it('drops the +/- buttons when steppers are off and keeps the number field', async () => {
@@ -3528,12 +3533,12 @@ describe('the reference line: last time or best set', () => {
 
   it('reads last time in this routine by default, and the best set once switched', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
-    expect(line().textContent).toMatch(/^Last time \(.+\): 55×8$/)
+    expect(line().textContent).toMatch(/^Last time 55×8$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('best')
     await rerender()
     // the heaviest set of the exercise from any routine, not just this one
-    expect(line().textContent).toMatch(/^Best set \(.+\): 80×5$/)
+    expect(line().textContent).toMatch(/^Best set 80×5$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('last')
   })
@@ -3544,22 +3549,21 @@ describe('the reference line: last time or best set', () => {
       recordSince: '2026-08-24',
       exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },
     })
-    expect(line().textContent).toMatch(/^Last time \(.+\): 80×5$/)
+    expect(line().textContent).toMatch(/^Last time 80×5$/)
     expect(container.textContent).toContain('Best: 60 kg')
   })
 
   // #363: how long ago, counted from the session's own day; the date stays in the title and name.
   it('says how long ago, counted from the day the session is logged on', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history, active: { d: '2026-08-29' } })
-    expect(line().textContent).toBe('Last time (3 days ago): 55×8')
-    const time = line().querySelector('time')
-    expect(time.outerHTML).toMatch(/datetime="2026-08-26"/i)
-    expect(time.getAttribute('title')).toMatch(/2026/)
+    expect(line().textContent).toBe('Last time 55×8')
+    expect(line().getAttribute('title')).toMatch(/3 days ago, .+2026/)
     expect(line().getAttribute('aria-label')).toMatch(/^Last time \(3 days ago, .+2026\): 55×8\. Show your best set instead$/)
     await unmount()
     // back-filled into the past: last time is counted from that day, not from today
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history.slice(0, 2), active: { d: '2026-08-25' } })
-    expect(line().textContent).toBe('Last time (yesterday): 60×10')
+    expect(line().textContent).toBe('Last time 60×10')
+    expect(line().getAttribute('title')).toContain('yesterday')
   })
 
   it('is not there before the exercise was ever logged', async () => {
@@ -3577,7 +3581,7 @@ describe('the reference line: last time or best set', () => {
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('last')
     await rerender()
-    expect(line().textContent).toMatch(/^Last time \(.+\): 0:30$/)
+    expect(line().textContent).toMatch(/^Last time 0:30$/)
   })
 
   // #284 review: a workout logged into the past is held against what came before its day, the
@@ -3586,10 +3590,10 @@ describe('the reference line: last time or best set', () => {
     const later = [...history, session('2026-08-28', 'A', 90, 3)]
     const past = { d: '2026-08-25', start: Date.parse('2026-08-25T18:00:00'), backfill: { durationMin: 60, replaceId: null } }
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: later, active: past })
-    expect(line().textContent).toMatch(/^Last time \(.+\): 60×10$/)
+    expect(line().textContent).toMatch(/^Last time 60×10$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
-    expect(line().textContent).toMatch(/^Best set \(.+\): 80×5$/)
+    expect(line().textContent).toMatch(/^Best set 80×5$/)
     expect(container.textContent).toContain('Best: 80 kg')
   })
 
@@ -3599,9 +3603,10 @@ describe('the reference line: last time or best set', () => {
     const two = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
       entries: [{ id: 'plain-bench', rid: 'A', target: { reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, rir: 3, done: true }, { w: 60, r: 8, rir: 2, done: true }] }] }]
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: two })
-    const sets = [...line().querySelectorAll('bdi')]
+    const sets = [...container.querySelectorAll('.refline bdi')]
     expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', '60×8 (RIR 3)'], ['ltr', '60×8 (RIR 2)']])
-    expect(line().textContent).toMatch(/^Last time \(.+\): 60×8 \(RIR 3\), 60×8 \(RIR 2\)$/)
+    expect(line().textContent).toBe('Last time 60×8 (RIR 3)')
+    expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time 60×8 (RIR 2)')
   })
 
   // A per-side set in Arabic carries its side words ("يسار 15×8 · يمين 15×7"). Forced left to

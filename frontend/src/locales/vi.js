@@ -1,5 +1,9 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "More sets last time": "Các hiệp khác lần trước",
+  "Default to RIR 0": "RIR 0 mặc định",
+  "Move earlier": "Sớm hơn",
+  "Move later": "Muộn hơn",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Ngoại suy",
   "How was this 10RM estimated?": "10RM này được ước tính như thế nào?",

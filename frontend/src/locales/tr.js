@@ -1,5 +1,9 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Geçen seferki diğer setler",
+  "Default to RIR 0": "Varsayılan RIR 0",
+  "Move earlier": "Daha önce",
+  "Move later": "Daha sonra",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Ekstrapole edildi",
   "How was this 10RM estimated?": "Bu 10RM nasıl tahmin edildi?",

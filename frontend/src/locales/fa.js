@@ -1,5 +1,9 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "More sets last time": "ست‌های بیشتر دفعه قبل",
+  "Default to RIR 0": "پیش‌فرض RIR 0",
+  "Move earlier": "زودتر",
+  "Move later": "دیرتر",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "برون‌یابی‌شده",
   "How was this 10RM estimated?": "این 10RM چگونه برآورد شده است؟",

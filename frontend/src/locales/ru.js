@@ -1,5 +1,9 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Другие подходы в прошлый раз",
+  "Default to RIR 0": "RIR 0 по умолчанию",
+  "Move earlier": "Раньше",
+  "Move later": "Позже",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Экстраполировано",
   "How was this 10RM estimated?": "Как было оценено это 10RM?",

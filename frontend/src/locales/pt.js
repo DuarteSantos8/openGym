@@ -1,5 +1,9 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Mais séries da última vez",
+  "Default to RIR 0": "RIR 0 por defeito",
+  "Move earlier": "Mais cedo",
+  "Move later": "Mais tarde",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Extrapolado",
   "How was this 10RM estimated?": "Como foi estimado este 10RM?",

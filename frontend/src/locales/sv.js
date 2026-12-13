@@ -1,5 +1,9 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Fler set förra gången",
+  "Default to RIR 0": "Standard RIR 0",
+  "Move earlier": "Tidigare",
+  "Move later": "Senare",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Extrapolerat",
   "How was this 10RM estimated?": "Hur uppskattades detta 10RM?",

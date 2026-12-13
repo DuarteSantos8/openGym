@@ -4,6 +4,10 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "More sets last time": "Mais séries da última vez",
+  "Default to RIR 0": "RIR 0 por padrão",
+  "Move earlier": "Mais cedo",
+  "Move later": "Mais tarde",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",
   "Connections": "Conexões",

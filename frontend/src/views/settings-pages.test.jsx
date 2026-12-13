@@ -365,7 +365,7 @@ describe('the search lands on a row', () => {
     expect(searchSettings('nextcloud', web, tr).map(h => h.title)).toContain('Back up to WebDAV')
     expect(searchSettings('webdav', { ...web, offline: true }, tr)).toEqual([])
     for (const [q, title] of [['rest before the next', 'Rest before the next exercise'], ['new exercises', 'New exercises start with'],
-      ['timed holds', 'Timed holds start by themselves'], ['muscle map', 'Muscle map at the top'],
+      ['timed holds', 'Timed holds start by themselves'], ['reorder exercises', 'Reorder exercises'],
       ['pull-up volume', 'Count body weight in bodyweight lifts'], ['sport', 'Sport counts for the streak']]) {
       expect(searchSettings(q, web, tr).map(h => h.title), q).toContain(title)
     }
@@ -463,7 +463,7 @@ describe('the pages', () => {
     expect([...host.querySelectorAll('.sect-f')].some(f => /screen stays on/.test(f.textContent))).toBe(false)
     mount('advanced')
     expect(titles()).toEqual(['Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Weight and reps buttons',
-      'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Superset buttons in the exercise header', 'Move, swap and remove buttons below the exercise'])
+      'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Superset buttons in the exercise header', 'Reorder exercises'])
   })
 
   it('sets and clears the record start date through the workout settings', () => {
@@ -518,11 +518,10 @@ describe('the pages', () => {
     expect(chips.getAttribute('aria-checked')).toBe('true')
     act(() => chips.click())
     expect(mocks.S.wc.exerciseChips).toBe(false)
-    // the header's muscle map (#670) is on by default too
-    const map = rowTitled('Muscle map at the top').querySelector('[role="switch"]')
-    expect(map.getAttribute('aria-checked')).toBe('true')
-    act(() => map.click())
-    expect(mocks.S.wc.muscleMap).toBe(false)
+    expect(rowTitled('Muscle map at the top')).toBeUndefined()
+    const reorder = rowTitled('Reorder exercises').querySelector('[role="switch"]')
+    act(() => reorder.click())
+    expect(mocks.S.wc.exerciseButtons).toBe(true)
   })
 
   it('a sub-page names where back goes; Fine-tuning goes back to Workout', () => {

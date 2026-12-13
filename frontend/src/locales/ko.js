@@ -1,5 +1,9 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "지난번 추가 세트",
+  "Default to RIR 0": "기본 RIR 0",
+  "Move earlier": "앞으로",
+  "Move later": "뒤로",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "외삽 추정",
   "How was this 10RM estimated?": "이 10RM은 어떻게 추정했나요?",

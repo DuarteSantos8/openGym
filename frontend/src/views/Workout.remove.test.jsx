@@ -27,7 +27,6 @@ let sheetContainer
 
 function setActive(entries, cur = 0) {
   const S = clone(DEF)
-  S.wc = { ...S.wc, exerciseButtons: true }   // the removal button is opt-in now; the menu path is covered in Workout.test.jsx
   S.active = {
     id: 'remove-test', d: '2026-08-11', start: Date.now(), routineId: null,
     name: 'Remove test', bw: null, cur, entries
@@ -43,8 +42,13 @@ function renderWorkout(entries) {
   act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
 }
 
-function removeButton() {
-  return [...container.querySelectorAll('button')].find(button => button.textContent.includes('Remove exercise'))
+function removeItem(index = 0) {
+  const more = [...container.querySelectorAll('button[title="More"]')].filter(button => button.classList.contains('iconbtn'))[index]
+  expect(more).toBeTruthy()
+  act(() => more.click())
+  const item = [...renderTopSheet().querySelectorAll('.menu-item')].find(row => row.querySelector('.tt')?.textContent === 'Remove exercise')
+  expect(item).toBeTruthy()
+  return item
 }
 
 function renderTopSheet() {
@@ -86,12 +90,13 @@ afterEach(() => {
 describe('active-session exercise removal', () => {
   it('disables removal for the whole duration of a timed hold', () => {
     renderWorkout([entry('1001')])
-    expect(removeButton()).toBeTruthy()
-    expect(removeButton().disabled).toBe(false)
+    const item = removeItem()
+    expect(item.getAttribute('aria-disabled')).not.toBe('true')
+    act(() => useUI.getState().closeSheet(useUI.getState().sheets.at(-1).id))
 
     act(() => useUI.getState().startWork(30, 'Hold', vi.fn()))
 
-    expect(removeButton().disabled).toBe(true)
+    expect(removeItem().getAttribute('aria-disabled')).toBe('true')
   })
 
   it('cancels a pending timed callback before indexes shift and cleans a one-member group', () => {
@@ -152,7 +157,8 @@ describe('active-session exercise removal', () => {
   it('does not mutate before confirmation, leaves state unchanged on Cancel, and removes on Confirm', () => {
     renderWorkout([entry('1001'), entry('1002')])
 
-    act(() => removeButton().click())
+    const first = removeItem()
+    act(() => first.click())
     expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['1001', '1002'])
 
     let dialog = renderTopSheet()
@@ -160,7 +166,8 @@ describe('active-session exercise removal', () => {
     act(() => cancel.click())
     expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['1001', '1002'])
 
-    act(() => removeButton().click())
+    const second = removeItem()
+    act(() => second.click())
     dialog = renderTopSheet()
     const confirm = [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Remove')
     act(() => confirm.click())
@@ -174,11 +181,8 @@ describe('active-session exercise removal', () => {
       s.active.entries[1].target.marker = 'remove-second'
     }, false)
 
-    act(() => removeButton().click())
-    const chooser = renderTopSheet()
-    const choices = [...chooser.querySelectorAll('.item')]
-    expect(choices).toHaveLength(2)
-    act(() => choices[1].click())
+    const second = removeItem(1)
+    act(() => second.click())
 
     const dialog = renderTopSheet()
     const confirm = [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Remove')
@@ -192,7 +196,7 @@ describe('active-session exercise removal', () => {
 
   it('hides the remove control for an empty freestyle session', () => {
     renderWorkout([])
-    expect(removeButton()).toBeUndefined()
+    expect([...container.querySelectorAll('button[title="More"]')].filter(button => button.classList.contains('iconbtn'))).toHaveLength(0)
   })
 })
 

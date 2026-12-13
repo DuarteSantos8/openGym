@@ -2,6 +2,10 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "More sets last time": "Altre serie dell’ultima volta",
+  "Default to RIR 0": "RIR 0 predefinito",
+  "Move earlier": "Prima",
+  "Move later": "Dopo",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Estrapolato",
   "How was this 10RM estimated?": "Come è stato stimato questo 10RM?",

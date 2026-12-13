@@ -1,5 +1,9 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Set tambahan terakhir kali",
+  "Default to RIR 0": "RIR 0 sebagai default",
+  "Move earlier": "Lebih awal",
+  "Move later": "Lebih akhir",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Diekstrapolasi",
   "How was this 10RM estimated?": "Bagaimana perkiraan 10RM ini dihitung?",

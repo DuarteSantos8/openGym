@@ -1,5 +1,9 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Daugiau serijų praėjusį kartą",
+  "Default to RIR 0": "Numatytasis RIR 0",
+  "Move earlier": "Anksčiau",
+  "Move later": "Vėliau",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Ekstrapoliuota",
   "How was this 10RM estimated?": "Kaip apskaičiuotas šis 10RM įvertis?",

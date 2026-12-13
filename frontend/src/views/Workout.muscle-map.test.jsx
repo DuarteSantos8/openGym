@@ -54,59 +54,19 @@ afterEach(() => {
   useUI.setState({ sheets: [] })
 })
 
-describe('Workout muscle map (#670)', () => {
+describe('Workout header omits the muscle map', () => {
   for (const view of ['cards', 'list', 'compact', 'focus']) {
-    it(`is in the header in ${view}`, () => {
-      setActive([entry(BENCH, [row(), row()])], { workoutView: view })
+    it(`does not render a map in ${view}, including old saved preferences`, () => {
+      setActive([entry(BENCH, [row(), row()])], { workoutView: view, wc: { muscleMap: true } })
       render()
-      expect(headerMap()).toBeTruthy()
-      expect(headerMap().getAttribute('aria-label')).toBe('What this session hits')
-      // it rides at the end of the exercise chips, not in the crowded header bar
-      expect(headerMap().closest('.wchips-row')).toBeTruthy()
-      expect(container.querySelector('.whdr-bar [data-session-map]')).toBeNull()
+      expect(headerMap()).toBeNull()
+      expect(lastHeaderLevels()).toBeUndefined()
     })
   }
-
-  it('moves into the header bar when the exercise chips are off', () => {
-    setActive([entry(BENCH, [row(), row()])], { wc: { exerciseChips: false } })
-    render()
-    expect(container.querySelector('.whdr-bar [data-session-map]')).toBeTruthy()
-  })
-
-  it('lights a muscle up when its set is ticked, still-to-come ones stay faint', () => {
-    setActive([entry(BENCH, [row(), row()]), entry(SQUAT, [row(), row()])])
-    render()
-    expect(lastHeaderLevels()[CHEST]).toBe(1)
-    expect(lastHeaderLevels()[QUADS]).toBe(1)
-    edit(s => { s.active.entries[0].sets[0].done = true })
-    expect(lastHeaderLevels()[CHEST]).toBeGreaterThanOrEqual(3)
-    expect(lastHeaderLevels()[QUADS]).toBe(1)
-  })
-
-  it('typing a weight does not work the map out again', () => {
-    setActive([entry(BENCH, [row(), row()])])
-    render()
-    const before = lastHeaderLevels()
-    edit(s => { s.active.entries[0].sets[1].w = 25 })
-    expect(useStore.getState().S.active.entries[0].sets[1].w).toBe(25)
-    expect(lastHeaderLevels()).toBe(before)
-  })
-
-  it('is gone when switched off, and absent for an empty freestyle session', () => {
-    setActive([entry(BENCH, [row()])], { wc: { muscleMap: false } })
+  it('does not move the map into the header bar when chips are disabled', () => {
+    setActive([entry(BENCH, [row()])], { wc: { exerciseChips: false, muscleMap: true } })
     render()
     expect(headerMap()).toBeNull()
-    act(() => root.unmount()); container.remove()
-    setActive([])
-    render()
-    expect(headerMap()).toBeNull()
-  })
-
-  it('opens the session sheet on a tap', () => {
-    setActive([entry(BENCH, [row()])])
-    render()
-    act(() => headerMap().click())
-    expect(useUI.getState().sheets).toHaveLength(1)
   })
 })
 

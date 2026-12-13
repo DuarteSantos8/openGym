@@ -1,5 +1,9 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "เซ็ตเพิ่มเติมครั้งก่อน",
+  "Default to RIR 0": "ค่าเริ่มต้น RIR 0",
+  "Move earlier": "ก่อนหน้า",
+  "Move later": "ภายหลัง",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "คาดคะเนนอกช่วงข้อมูล",
   "How was this 10RM estimated?": "ค่า 10RM นี้ประเมินอย่างไร?",

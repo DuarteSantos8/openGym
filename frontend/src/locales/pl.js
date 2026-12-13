@@ -1,5 +1,9 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Dodatkowe serie ostatnio",
+  "Default to RIR 0": "Domyślnie RIR 0",
+  "Move earlier": "Wcześniej",
+  "Move later": "Później",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Ekstrapolowane",
   "How was this 10RM estimated?": "Jak oszacowano to 10RM?",

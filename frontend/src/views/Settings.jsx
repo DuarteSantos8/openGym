@@ -836,17 +836,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           </Row>
           {/* The chip row at the top of a workout (#323): not a button row, but the same question of
               what the workout screen shows. On by default, it is about one line tall. */}
-          <Row icon="more" iconTint="var(--mint)" title={t('Exercise chips at the top')} subtitle={t('A numbered dot per exercise, filled as you go. Tap one to jump there.')}>
+          <Row icon="more" iconTint="var(--mint)" title={t('Exercise chips at the top')}>
             <Switch aria-label={t('Exercise chips at the top')} checked={wc.exerciseChips} onChange={v => setWc('exerciseChips', v)} />
-          </Row>
-          {/* The live session's body (#670): at the end of the chip row, or in the header without it. */}
-          <Row icon="figureStrength" iconTint="var(--orange)" title={t('Muscle map at the top')} subtitle={t('A tiny body that lights up as you tick sets. Tap it for the details.')}>
-            <Switch aria-label={t('Muscle map at the top')} checked={wc.muscleMap} onChange={v => setWc('muscleMap', v)} />
           </Row>
           <Row icon="link" iconTint="var(--blue)" title={t('Superset buttons in the exercise header')}>
             <Switch checked={wc.pairButtons} onChange={v => setWc('pairButtons', v)} />
           </Row>
-          <Row icon="swap" iconTint="var(--teal)" title={t('Move, swap and remove buttons below the exercise')}>
+          <Row icon="swap" iconTint="var(--teal)" title={t('Reorder exercises')}>
             <Switch checked={wc.exerciseButtons} onChange={v => setWc('exerciseButtons', v)} />
           </Row>
         </Section>

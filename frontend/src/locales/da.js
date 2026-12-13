@@ -1,6 +1,10 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "More sets last time": "Flere sæt sidst",
+  "Default to RIR 0": "Standard RIR 0",
+  "Move earlier": "Tidligere",
+  "Move later": "Senere",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Ekstrapoleret",
   "How was this 10RM estimated?": "Hvordan blev dette 10RM estimeret?",

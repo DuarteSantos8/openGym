@@ -1,4 +1,8 @@
 export default {
+  "More sets last time": "上次的其他組數",
+  "Default to RIR 0": "預設 RIR 0",
+  "Move earlier": "提前",
+  "Move later": "延後",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "外推估算",
   "How was this 10RM estimated?": "這個 10RM 是如何估算的？",

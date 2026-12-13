@@ -774,6 +774,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"مجموعات إضافية في المرة السابقة\",\n  \"Default to RIR 0\": \"افتراضيًا RIR 0\",\n  \"Move earlier\": \"أبكر\",\n  \"Move later\": \"لاحقًا\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"تبدأ الأرقام القياسية في\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"تُحتسب التمارين في هذا التاريخ أو بعده ضمن أفضل أرقامك الشخصية. يظل سجل تدريبك الكامل متاحًا.\",\n  \"Use all workouts for records\": \"احتساب جميع التمارين للأرقام القياسية\",\n  ",
       "leading": true,
       "trailing": true,
@@ -792,6 +802,16 @@
     }
   ],
   "frontend/src/locales/bn.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"গতবারের আরও সেট\",\n  \"Default to RIR 0\": \"ডিফল্ট RIR 0\",\n  \"Move earlier\": \"আগে\",\n  \"Move later\": \"পরে\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -818,6 +838,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Další série minule\",\n  \"Default to RIR 0\": \"Výchozí RIR 0\",\n  \"Move earlier\": \"Dříve\",\n  \"Move later\": \"Později\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Rekordy se počítají od\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Do osobních rekordů se počítají tréninky od tohoto data včetně. Celá historie tréninků zůstane dostupná.\",\n  \"Use all workouts for records\": \"Počítat všechny tréninky do rekordů\",\n  ",
       "leading": true,
       "trailing": true,
@@ -836,6 +866,16 @@
     }
   ],
   "frontend/src/locales/da.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Flere sæt sidst\",\n  \"Default to RIR 0\": \"Standard RIR 0\",\n  \"Move earlier\": \"Tidligere\",\n  \"Move later\": \"Senere\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -862,6 +902,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Weitere Sätze letztes Mal\",\n  \"Default to RIR 0\": \"Standardmäßig RIR 0\",\n  \"Move earlier\": \"Früher\",\n  \"Move later\": \"Später\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  'Records start on': 'Rekorde zählen ab',\n  'Only workouts on or after this date count toward personal bests. Your full training history stays available.': 'Für Bestmarken zählen Einheiten ab diesem Tag. Dein gesamter Trainingsverlauf bleibt verfügbar.',\n  'Use all workouts for records': 'Alle Einheiten für Rekorde zählen',\n  ",
       "leading": true,
       "trailing": true,
@@ -880,6 +930,16 @@
     }
   ],
   "frontend/src/locales/es.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Más series la última vez\",\n  \"Default to RIR 0\": \"RIR 0 por defecto\",\n  \"Move earlier\": \"Antes\",\n  \"Move later\": \"Después\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -906,6 +966,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"ست‌های بیشتر دفعه قبل\",\n  \"Default to RIR 0\": \"پیش‌فرض RIR 0\",\n  \"Move earlier\": \"زودتر\",\n  \"Move later\": \"دیرتر\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"محاسبه رکوردها از\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"تمرین‌های انجام‌شده در این تاریخ یا پس از آن برای رکوردهای شخصی محاسبه می‌شوند. تمام سابقه تمرین‌ها در دسترس می‌ماند.\",\n  \"Use all workouts for records\": \"محاسبه همه تمرین‌ها برای رکوردها\",\n  ",
       "leading": true,
       "trailing": true,
@@ -924,6 +994,16 @@
     }
   ],
   "frontend/src/locales/fr.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Autres séries la dernière fois\",\n  \"Default to RIR 0\": \"RIR 0 par défaut\",\n  \"Move earlier\": \"Plus tôt\",\n  \"Move later\": \"Plus tard\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -950,6 +1030,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"पिछली बार के अन्य सेट\",\n  \"Default to RIR 0\": \"डिफ़ॉल्ट RIR 0\",\n  \"Move earlier\": \"पहले\",\n  \"Move later\": \"बाद में\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"रिकॉर्ड की शुरुआत\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"इस तारीख से किए गए वर्कआउट व्यक्तिगत रिकॉर्ड में गिने जाते हैं। आपका पूरा प्रशिक्षण इतिहास उपलब्ध रहता है।\",\n  \"Use all workouts for records\": \"रिकॉर्ड के लिए सभी वर्कआउट गिनें\",\n  ",
       "leading": true,
       "trailing": true,
@@ -968,6 +1058,16 @@
     }
   ],
   "frontend/src/locales/hu.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"További sorozatok legutóbb\",\n  \"Default to RIR 0\": \"Alapértelmezett RIR 0\",\n  \"Move earlier\": \"Korábbra\",\n  \"Move later\": \"Későbbre\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -994,6 +1094,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Set tambahan terakhir kali\",\n  \"Default to RIR 0\": \"RIR 0 sebagai default\",\n  \"Move earlier\": \"Lebih awal\",\n  \"Move later\": \"Lebih akhir\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Rekor dihitung mulai\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Latihan pada atau setelah tanggal ini dihitung untuk rekor pribadi. Seluruh riwayat latihan tetap tersedia.\",\n  \"Use all workouts for records\": \"Hitung semua latihan untuk rekor\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1012,6 +1122,16 @@
     }
   ],
   "frontend/src/locales/it.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Altre serie dell’ultima volta\",\n  \"Default to RIR 0\": \"RIR 0 predefinito\",\n  \"Move earlier\": \"Prima\",\n  \"Move later\": \"Dopo\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1038,6 +1158,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"지난번 추가 세트\",\n  \"Default to RIR 0\": \"기본 RIR 0\",\n  \"Move earlier\": \"앞으로\",\n  \"Move later\": \"뒤로\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"기록 집계 시작일\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"이 날짜부터의 운동이 개인 최고 기록에 반영됩니다. 전체 운동 내역은 계속 볼 수 있습니다.\",\n  \"Use all workouts for records\": \"모든 운동을 기록 집계에 포함\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1056,6 +1186,16 @@
     }
   ],
   "frontend/src/locales/lt.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Daugiau serijų praėjusį kartą\",\n  \"Default to RIR 0\": \"Numatytasis RIR 0\",\n  \"Move earlier\": \"Anksčiau\",\n  \"Move later\": \"Vėliau\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1082,6 +1222,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Dodatkowe serie ostatnio\",\n  \"Default to RIR 0\": \"Domyślnie RIR 0\",\n  \"Move earlier\": \"Wcześniej\",\n  \"Move later\": \"Później\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Rekordy liczone od\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Do rekordów osobistych liczą się treningi od tej daty włącznie. Cała historia treningów pozostaje dostępna.\",\n  \"Use all workouts for records\": \"Uwzględnij wszystkie treningi w rekordach\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1100,6 +1250,16 @@
     }
   ],
   "frontend/src/locales/pt-BR.js": [
+    {
+      "scope": "export_statement:PT_BR_OVERRIDES",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Mais séries da última vez\",\n  \"Default to RIR 0\": \"RIR 0 por padrão\",\n  \"Move earlier\": \"Mais cedo\",\n  \"Move later\": \"Mais tarde\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "92b150a98e6c241195c6bdaa"
+    },
     {
       "scope": "export_statement:PT_BR_OVERRIDES",
       "parent": "object",
@@ -1126,6 +1286,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Mais séries da última vez\",\n  \"Default to RIR 0\": \"RIR 0 por defeito\",\n  \"Move earlier\": \"Mais cedo\",\n  \"Move later\": \"Mais tarde\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Recordes a partir de\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Os treinos a partir desta data contam para os recordes pessoais. Todo o teu histórico de treino continua disponível.\",\n  \"Use all workouts for records\": \"Contar todos os treinos para os recordes\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1144,6 +1314,16 @@
     }
   ],
   "frontend/src/locales/ru.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Другие подходы в прошлый раз\",\n  \"Default to RIR 0\": \"RIR 0 по умолчанию\",\n  \"Move earlier\": \"Раньше\",\n  \"Move later\": \"Позже\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1170,6 +1350,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Fler set förra gången\",\n  \"Default to RIR 0\": \"Standard RIR 0\",\n  \"Move earlier\": \"Tidigare\",\n  \"Move later\": \"Senare\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Rekord räknas från\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Träningspass från och med det här datumet räknas för personliga rekord. Hela träningshistoriken finns kvar.\",\n  \"Use all workouts for records\": \"Räkna alla träningspass för rekord\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1188,6 +1378,16 @@
     }
   ],
   "frontend/src/locales/th.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"เซ็ตเพิ่มเติมครั้งก่อน\",\n  \"Default to RIR 0\": \"ค่าเริ่มต้น RIR 0\",\n  \"Move earlier\": \"ก่อนหน้า\",\n  \"Move later\": \"ภายหลัง\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1214,6 +1414,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Geçen seferki diğer setler\",\n  \"Default to RIR 0\": \"Varsayılan RIR 0\",\n  \"Move earlier\": \"Daha önce\",\n  \"Move later\": \"Daha sonra\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Rekorların başlangıç tarihi\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Bu tarih ve sonrasındaki antrenmanlar kişisel rekorlara dahil edilir. Tüm antrenman geçmişin erişilebilir kalır.\",\n  \"Use all workouts for records\": \"Rekorlar için tüm antrenmanları say\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1232,6 +1442,16 @@
     }
   ],
   "frontend/src/locales/uk.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"Інші підходи минулого разу\",\n  \"Default to RIR 0\": \"Типово RIR 0\",\n  \"Move earlier\": \"Раніше\",\n  \"Move later\": \"Пізніше\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1258,6 +1478,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"Các hiệp khác lần trước\",\n  \"Default to RIR 0\": \"RIR 0 mặc định\",\n  \"Move earlier\": \"Sớm hơn\",\n  \"Move later\": \"Muộn hơn\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"Tính kỷ lục từ ngày\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"Các buổi tập từ ngày này trở đi được tính vào kỷ lục cá nhân. Bạn vẫn có thể xem toàn bộ lịch sử tập luyện.\",\n  \"Use all workouts for records\": \"Tính mọi buổi tập vào kỷ lục\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1280,6 +1510,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"More sets last time\": \"上次的其他組數\",\n  \"Default to RIR 0\": \"預設 RIR 0\",\n  \"Move earlier\": \"提前\",\n  \"Move later\": \"延後\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Records start on\": \"個人最佳紀錄起算日\",\n  \"Only workouts on or after this date count toward personal bests. Your full training history stays available.\": \"從這天起的訓練才會計入個人最佳紀錄。完整的訓練歷史仍可查看。\",\n  \"Use all workouts for records\": \"將所有訓練計入個人最佳紀錄\",\n  ",
       "leading": true,
       "trailing": true,
@@ -1298,6 +1538,16 @@
     }
   ],
   "frontend/src/locales/zh.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"More sets last time\": \"上次的其他组数\",\n  \"Default to RIR 0\": \"默认 RIR 0\",\n  \"Move earlier\": \"提前\",\n  \"Move later\": \"延后\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "d09caa223850fb7e64e13647"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -1693,6 +1943,26 @@
       "trailing": true,
       "before": "3634f49e8678b7be1939c6c6",
       "after": "41347cbd3013a47b14aa15d1"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "jsx_element",
+      "old": [
+        "4de3cbb958c277e133fea506",
+        "b6658fd710cc67f1e01d72db",
+        "ecb6126d2ba346e83736db31"
+      ],
+      "text": "\n          <Row icon=\"more\" iconTint=\"var(--mint)\" title={t('Exercise chips at the top')}>\n            <Switch aria-label={t('Exercise chips at the top')} checked={wc.exerciseChips} onChange={v => setWc('exerciseChips', v)} />\n          </Row>\n          ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "string",
+      "old": [
+        "82aabfc8ee6c98fc06b4ef71"
+      ],
+      "text": "Reorder exercises"
     }
   ],
   "frontend/src/views/Stats.ex-range.test.jsx": [
@@ -1897,6 +2167,26 @@
       "after": "203873ed917bd7e636aeb4aa"
     },
     {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { referenceGroups } from '../lib/workout-reference-sets.js'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "e24e57ce1c4d45e22718e553",
+      "after": "fcd4a747b1b980a5e6af2eac"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "cce8734b500a120b0a0eab52"
+      ],
+      "text": "\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
       "scope": "import_statement:'../lib/progression.js'",
       "parent": "named_imports",
       "old": [],
@@ -1996,6 +2286,29 @@
     },
     {
       "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "991e70827e27ebd4d6dc0950",
+        "0be8884e640cd380c990d6c9"
+      ],
+      "text": "\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "06716e9074e6a203be5bd988",
+        "664ad7b1990429824e2ce076",
+        "b680ba64543671bc85307288"
+      ],
+      "text": "\n  const refGroups = referenceGroups(entry.sets, ref ? (refBest ? [ref.set] : ref.sets) : [], refBest)\n  const refBadge = (rows, extra = false) => {\n    if (!rows.length && !(refBest && last && !ref)) return null\n    const values = rows.map(s => setLabel(entry.id, s, ref?.target, speedUnitOf(S)))\n    const label = extra ? t('More sets last time') : refLabel\n    const accessible = ref ? refLabel + ' (' + refAgo + ', ' + fmtDate(ref.d, true, true) + '): ' + values.join(', ') : t('Best set: nothing logged this way yet')\n    return <button type=\"button\" className={'refline small dim' + (refBest ? ' best' : '')}\n      title={accessible + '. ' + refAction} aria-label={accessible + '. ' + refAction}\n      onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>\n      <Icon name={refBest ? 'trophy' : 'history'} />\n      {ref ? <><span>{label}</span>{' '}{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className=\"wk-ref-value\" dir={isoDir(l)}>{l}</bdi></Fragment>)}</> : accessible}\n    </button>\n  }\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
       "parent": "variable_declarator",
       "old": [
         "6a0c175959e396aee3bbff7d"
@@ -2014,31 +2327,34 @@
     },
     {
       "scope": "function_declaration:ExerciseBlock",
-      "parent": "binary_expression",
+      "parent": "jsx_element",
       "old": [
-        "01f49afe79200e441ffaf574"
+        "db4d735bec9b47194a111a4b",
+        "5365ac4c9e4cda47fd040fac"
       ],
-      "text": "!adaptiveEnabled && guidance ",
+      "text": "\n    {!adaptiveEnabled && guidance && onProgressionSettings && <button type=\"button\" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}\n      aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>\n      <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : plan.kind === 'programme' ? 'calendar' : 'lightbulb'} />\n      <span><strong>{t(guidance.policyLabel)}</strong> · {t(...guidance.why)}{guidance.prog?.rpe != null && <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>}</span>\n    </button>}\n    ",
       "leading": true,
       "trailing": true
     },
     {
       "scope": "function_declaration:ExerciseBlock",
-      "parent": "arguments",
+      "parent": "jsx_element",
       "old": [
-        "ac908bc51010ad0f448c74eb"
+        "ec7ce451570418bc7a597252"
       ],
-      "text": "recordHistory(H).workouts"
+      "text": "\n      {entry.sets.map((s, i) => {\n        const warm = isWarmupRow(s)\n        const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])\n        const isFirstWarmup = warm && !warmBefore\n        // Numbering restarts per phase: with two warm-ups the first work set reads 1, not 3.\n        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length\n        // A timed per-side hold is an L row and an R row that delete and copy as one set, so they\n        // also swipe as one: the L row's turn draws both, the R row's draws neither.\n        const [spanStart, spanCount] = setSpanAt(entry.sets, i)\n        const pairHead = spanCount === 2 && spanStart === i\n        const pairTail = spanCount === 2 && spanStart !== i\n        return <div key={i}>\n          {isFirstWarmup && <div className=\"setph\">{t('Warm-up')}</div>}\n          {!warm && warmBefore && <div className=\"setsep\" />}\n          {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}\n          {/* With the record to beat at this set's weight or heavier, from before this session. */}\n          {!warm && s.max && <div className=\"setph\">{t('Max: as many reps as you can')}{(() => {\n            const rec = maxRecordAt(recordHistory(H).workouts, entry.id, s.w)\n            if (!rec) return null\n            return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))\n          })()}</div>}\n          {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (\n            // Unilateral set: the number sits beside a two-row L/R stack, each side logged and\n            // ticked on its own (issue #60). Warm-ups split the same way as the work sets they\n            // ramp toward, so a warm-up side set shows L/R too (#388).\n            <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>\n              <button type=\"button\" className=\"n\" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>\n              <div className=\"side-rows\">\n                {sideRow(s, i, 'L', col1, col2, col3)}\n                {sideExtras(s, i, 'L')}\n                {sideRow(s, i, 'R', col1, col2, col3)}\n                {sideExtras(s, i, 'R')}\n              </div>\n            </div>\n          ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}\n          {/* Cardio's \"how hard it felt\", on the row instead of only in the set menu (Q5). Its own\n              line under the inputs, so a narrow phone keeps all three columns. */}\n          {!pairTail && cardio && effortOn && !isWarmupRow(s) && <div className=\"cardio-eff-line\">\n            <CardioEffortChip value={s.rpe ?? null} onOpen={() => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true })} />\n          </div>}\n          {swipeHint && swipeHint.i === i && swipeOn && <div className=\"swhint\">\n            <button type=\"button\" onClick={() => setUI({ swipeHint: null })}>\n              <Icon name=\"swap\" /><span>{t('Psst: swipe a set. Left deletes, right copies.')}</span><Icon name=\"xmark\" />\n            </button>\n          </div>}\n          {loadLine(String(i))}\n          {adaptive?.index === i && (s.w !== adaptive.weight || s.r !== adaptive.reps) && (() => {\n            const label = t('After RIR {0}: {1} × {2}', fmtNum(adaptive.rir), fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))\n            return <button type=\"button\" className=\"setnote-line\" title={label} aria-label={inSet(s, i, t('Apply suggestion · {0}', label))}\n              onClick={() => mutSet(i, row => row.done ? row : {\n                ...row, w: adaptive.weight, r: adaptive.reps,\n                ...(row.w !== adaptive.weight ? { weightOrigin: WEIGHT_ORIGIN_MANUAL } : {}),\n              })}>\n              <Icon name=\"lightbulb\" /><span>{t('Apply {0} × {1}', fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))}</span>\n            </button>\n          })()}\n          {/* The bands this set is done with (lib/bands.js, Reddit): \"15 × Red + Yellow\". */}\n          {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}\n          {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={t('Bands for set {0}', setNumOf(s, i))}\n            onToggle={id => mutSet(i, row => toggleSetBand(row, id))} />}\n          {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}\n          {!pairTail && recordLine(i)}\n          {!pairTail && (() => {\n            const eligible = mode === 'reps' && !warm && !isAssisted(entry.id) && !isBw({ ...entry.target, id: entry.id })\n            const candidate = eligible && s.done && !isSideSet(s) ? estimateSet(s, e10Model) : null\n            const missingBest = refBest && last && !ref\n            const comparison = !dense && !warm && (!missingBest || i === refGroups.byIndex.keys().next().value)\n              ? refBadge(refGroups.byIndex.get(i) || []) : null\n            if (!candidate && !comparison) return null\n            return <div className=\"wk-set-meta small dim\">\n              {candidate && <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}\n                {candidate.range_quality === 'high_rep_extrapolation' && <> · {t('Extrapolated')}</>}\n                {' '}<button type=\"button\" className=\"subtle wk-tenrm-info\" aria-haspopup=\"dialog\"\n                  aria-label={t('How was this 10RM estimated?')}\n                  onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>ⓘ</button>\n              </span>}\n              {comparison}\n            </div>\n          })()}\n          {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}\n          {!pairTail && setNoteOf(s) && <button type=\"button\" className=\"setnote-line\" aria-label={t('Edit note') + ': ' + setNoteOf(s)}\n            onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>\n            <Icon name=\"note\" /><span>{setNoteOf(s)}</span>\n          </button>}\n          {/* The set's own form video: a badge, and the player right under the row on a tap. */}\n          {!pairTail && setVideoOf(s) && <>\n            {videosOn && <SetVideoBadge m={setVideoOf(s)} open={videoAt === i} onToggle={() => setVideoAt(videoAt === i ? null : i)} />}\n            {videosOn && videoAt === i && <ActiveSetVideo m={setVideoOf(s)} at={{ entry: entryIdx, set: i }} label={setTitle(s, i)} refilmTitle={t('Film {0}', setTitle(s, i))} />}\n          </>}\n          {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.\n              A planned exercise arrives with these already filled in (applyIntensifierPlan);\n              every value here is just as editable as the main row's own weight/reps. */}\n          {!warm && mode === 'reps' && <>\n            {dropsOf(s).map((d, di) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'d' + di}>\n                <span className=\"subn\">{t('Drop {0}', di + 1)}</span>\n                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}\n                {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)))}\n                <button className=\"iconbtn\" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name=\"xmark\" /></button>\n              </div>\n            )).flatMap((el, di) => [el, <Fragment key={'dl' + di}>{loadLine(i + ':d' + di)}</Fragment>])}\n            {clustersOf(s).map((c, ci) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'c' + ci}>\n                <span className=\"subn\">{isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1)}</span>\n                {miniStepper(c.r, 1, false, v => setClusterField(i, ci, v), false, x => subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), nameIn(col2?.hd, x)))}\n                <span className=\"dim small\">{c.restSec}s</span>\n                <button className=\"iconbtn\" aria-label={subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), t('Remove'))} onClick={() => removeCluster(i, ci)}><Icon name=\"xmark\" /></button>\n              </div>\n            ))}\n            {wc.setShortcuts && <div className=\"setextra\">\n              {!isRestPauseSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, t('+ Drop'))} onClick={() => addDropRow(i)}><Icon name=\"arrowDown\" />{t('+ Drop')}</button>}\n              {!isDropSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, isClusterSet(s) ? t('+ Mini-set') : t('+ Burst'))} onClick={() => addBurstRow(i)}><Icon name=\"bolt\" />{isClusterSet(s) ? t('+ Mini-set') : t('+ Burst')}</button>}\n            </div>}\n          </>}\n        </div>\n      })}\n      {!dense && refGroups.extra.length > 0 && <div className=\"wk-extra-ref\">{refBadge(refGroups.extra, true)}</div>}\n      ",
+      "leading": true,
+      "trailing": true
     },
     {
-      "scope": "function_declaration:ExerciseBlock",
-      "parent": "jsx_element",
-      "old": [],
-      "text": "\n          {adaptive?.index === i && (s.w !== adaptive.weight || s.r !== adaptive.reps) && (() => {\n            const label = t('After RIR {0}: {1} × {2}', fmtNum(adaptive.rir), fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))\n            return <button type=\"button\" className=\"setnote-line\" title={label} aria-label={inSet(s, i, t('Apply suggestion · {0}', label))}\n              onClick={() => mutSet(i, row => row.done ? row : {\n                ...row, w: adaptive.weight, r: adaptive.reps,\n                ...(row.w !== adaptive.weight ? { weightOrigin: WEIGHT_ORIGIN_MANUAL } : {}),\n              })}>\n              <Icon name=\"lightbulb\" /><span>{t('Apply {0} × {1}', fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))}</span>\n            </button>\n          })()}\n          ",
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "statement_block",
+      "old": [
+        "2d2a26a27ec300d8db36ab7d"
+      ],
+      "text": "\n  ",
       "leading": true,
-      "trailing": true,
-      "before": "5f95152cc4489688e846781e",
-      "after": "e62f6a24014bf70836ab20ee"
+      "trailing": true
     },
     {
       "scope": "function_declaration:ActiveWorkout",
@@ -2057,18 +2373,283 @@
       "text": " if (!usesAdaptiveProgression(e) || usesBands(s, e.id, e.target)) e.sets[i] = withDefaultRir(s, e, row)",
       "leading": true,
       "trailing": true
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "statement_block",
+      "old": [
+        "2d47739d8f6e65a193909ba7",
+        "6a69824921320d2c6e24b410",
+        "ec198fe2c6eeee9b53809acd",
+        "74f0e4ff8bb422f8b508a771"
+      ],
+      "text": "\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "jsx_element",
+      "old": [
+        "9c6251f577642d0825a17c61"
+      ],
+      "text": "",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "jsx_element",
+      "old": [
+        "dc20f044c15c399a6fb7c277"
+      ],
+      "text": "\n      ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "jsx_element",
+      "old": [
+        "e07798ce1189eab5d03b9b01",
+        "affc3e0db596f38c1d7c3515",
+        "eb8b00116b95a5c5dc6520a0",
+        "a286be151c58797995f8a5b1",
+        "2a3331422150253f48919ada",
+        "73d7e7126b35b6a73ef26b37",
+        "d0773c6ebc6891eb41fbc745",
+        "2ba4d100ae02bc9ba33b00c5",
+        "89e059d17fff78286efa908c",
+        "ab7852dfdb84d7deded3ec47"
+      ],
+      "text": "\n\n    {wc.exerciseButtons && A.entries.length > 0 && <div className=\"row wk-reorder\">\n      <Button size=\"sm\" icon=\"chevronUp\" aria-label={t('Move earlier')}\n        disabled={working || !canMoveActiveWorkoutUnit(A, cur, -1)} onClick={() => moveCurrentUnit(-1)}>{t('Move earlier')}</Button>\n      <Button size=\"sm\" trailingIcon=\"chevronDown\" aria-label={t('Move later')}\n        disabled={working || !canMoveActiveWorkoutUnit(A, cur, 1)} onClick={() => moveCurrentUnit(1)}>{t('Move later')}</Button>\n    </div>}\n    {(editing || (A.entries.length > 0 && A.entries.every(e => e.sets.length && e.sets.every(s => s.done)))) &&\n      <button className=\"btn primary\" style={{ marginTop: 16 }} onClick={finishWorkout}>\n        {editing ? t('Save changes') : t('Finish workout')}\n      </button>}\n    ",
+      "leading": true,
+      "trailing": true
     }
   ],
   "frontend/src/views/Workout.test.jsx": [
     {
+      "scope": "lexical_declaration:mocks",
+      "parent": "object",
+      "old": [],
+      "text": "\n    sheets: [],\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "48d278b34b06391ea3232a26"
+    },
+    {
+      "scope": "function_declaration:pressNext",
+      "parent": "statement_block",
+      "old": [
+        "008cfc7e6d328408cf9ca2b4",
+        "b6322009c9665cc945e1281b",
+        "2aea1ec76a87bbec1c78b2c2"
+      ],
+      "text": "\n  const event = new dom.Event('keydown', { bubbles: true, cancelable: true })\n  Object.defineProperty(event, 'key', { value: 'ArrowRight' })\n  await act(async () => { document.dispatchEvent(event) })\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:addExerciseThroughSheets",
+      "parent": "statement_block",
+      "old": [
+        "971692b6a2ce3c96e18b7f6d",
+        "348b7dac991b03f6670e7946",
+        "d6e175a4c88275ab50ea26da"
+      ],
+      "text": "\n  await click(buttonNamed('Workout options'))\n  const add = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Add exercise')\n  expect(add).toBeTruthy()\n  await act(async () => { add.onClick() })\n\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active workout whole-unit move controls'",
+      "parent": "statement_block",
+      "old": [
+        "3e4ffce72dc6756d42aeaafa",
+        "7101a5627e92897dc5c8d4df",
+        "e8bbf9f1a67d4caed877aec1"
+      ],
+      "text": "\n\n    expect(action('Move earlier')?.textContent.trim()).toBe('Move earlier')\n    expect(action('Move later')?.textContent.trim()).toBe('Move later')\n    await act(async () => { action('Move earlier').dispatchEvent(new dom.Event('click', { bubbles: true })) })\n\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active workout whole-unit move controls'",
+      "parent": "statement_block",
+      "old": [
+        "e8bbf9f1a67d4caed877aec1"
+      ],
+      "text": "await act(async () => { action('Move earlier').dispatchEvent(new dom.Event('click', { bubbles: true })) })",
+      "before": "0f69c98ffe6ded5aa2efef7f",
+      "after": "8db4fc7dff90791c287d44dc"
+    },
+    {
+      "scope": "expression_statement:'active workout whole-unit move controls'",
+      "parent": "statement_block",
+      "old": [
+        "dde96018a4088cdba6a8607f",
+        "1c14e0973befacc9807e06b4"
+      ],
+      "text": "\n\n    expect(action('Move earlier')?.disabled).toBe(true)\n    expect(action('Move later')?.disabled).toBe(true)\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active exercise swap control'",
+      "parent": "statement_block",
+      "old": [
+        "55ff1e5b339fd5d3470d86d7",
+        "fec968354e2bcfd483947915",
+        "dd7b1a576d634b78b3af8fb6"
+      ],
+      "text": "\n\n    expect(buttonNamed('Swap exercise')).toBeNull()\n    await click(buttonNamed('More'))\n    await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Swap exercise').onClick() })\n\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'workout focus view'",
+      "parent": "call_expression",
+      "old": [
+        "de0adcb0c1fb92e7e0accd37",
+        "e5a4b02cadd2cef8a0e37b80"
+      ],
+      "text": "buttonNamed('Move earlier')",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'workout focus view'",
+      "parent": "string",
+      "old": [
+        "865c818a9aba45d01910f1e1"
+      ],
+      "text": "clears an inspected set pointer before a Focus swap with inline reordering enabled"
+    },
+    {
+      "scope": "expression_statement:'workout focus view'",
+      "parent": "statement_block",
+      "old": [
+        "afbf8afb2a65eb325fe30652"
+      ],
+      "text": "\n    expect(buttonNamed('Swap exercise')).toBeNull()\n    await click(buttonNamed('More'))\n    await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Swap exercise').onClick() })\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'exercise chips at the top of the workout (#323)'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n    expect(chip(1).querySelectorAll('.wchip-segments i.done')).toHaveLength(2)\n    expect(chip(2).querySelectorAll('.wchip-segments i')).toHaveLength(3)\n    expect(chip(2).querySelectorAll('.wchip-segments i.done')).toHaveLength(1)\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "4c2ad6f8e7217d9c49fe86ad",
+      "after": "f4a58291ce1a1e596a25c16c"
+    },
+    {
+      "scope": "expression_statement:'workout controls: the more menu and the set menu'",
+      "parent": "arguments",
+      "old": [
+        "9a25c4cce89c37bcc86684f7"
+      ],
+      "text": "['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move earlier', 'Move later']"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "regex",
+      "old": [
+        "4ba33223b160d220aea1fa9d"
+      ],
+      "text": "^Last time 55×8$"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "dc43da6b250b2a1e081ffde9"
+      ],
+      "text": "expect(line().textContent).toMatch(/^Best set 80×5$/)",
+      "before": "4df52486e05b9b9b966cb5a8",
+      "after": "6df3aeb261f21d9e93a18b7c"
+    },
+    {
       "scope": "expression_statement:'the reference line: last time or best set'",
       "parent": "statement_block",
       "old": [],
-      "text": "\n\n  it('keeps older workouts in the reference while excluding their best loads after a cutoff', async () => {\n    await mount([exercise('plain-bench', [false], { rid: 'B' })], 0, {\n      workouts: history,\n      recordSince: '2026-08-24',\n      exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },\n    })\n    expect(line().textContent).toMatch(/^Last time \\(.+\\): 80×5$/)\n    expect(container.textContent).toContain('Best: 60 kg')\n  })\n\n  ",
+      "text": "\n\n  it('keeps older workouts in the reference while excluding their best loads after a cutoff', async () => {\n    await mount([exercise('plain-bench', [false], { rid: 'B' })], 0, {\n      workouts: history,\n      recordSince: '2026-08-24',\n      exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },\n    })\n    expect(line().textContent).toMatch(/^Last time 80×5$/)\n    expect(container.textContent).toContain('Best: 60 kg')\n  })\n\n  ",
       "leading": true,
       "trailing": true,
       "before": "2126bb1bd20f307202924731",
       "after": "a7f4a192b8fb04851fc55cfb"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "b0c5d414bc1c8b5d3fe1909b",
+        "c01b3added89042be16435a5",
+        "b4bf084e72b06fe7dedaca38",
+        "2100747dffd80b38b31d28da"
+      ],
+      "text": "\n    expect(line().textContent).toBe('Last time 55×8')\n    expect(line().getAttribute('title')).toMatch(/3 days ago, .+2026/)\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "e87e61b8e7b272c2305bb0f8"
+      ],
+      "text": "\n    expect(line().textContent).toBe('Last time 60×10')\n    expect(line().getAttribute('title')).toContain('yesterday')\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "regex",
+      "old": [
+        "0d9d732b30f5b7ab0ea7ca0e"
+      ],
+      "text": "^Last time 0:30$"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "regex",
+      "old": [
+        "1d1516fb0984d90e3092abf0"
+      ],
+      "text": "^Last time 60×10$"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "dc43da6b250b2a1e081ffde9"
+      ],
+      "text": "expect(line().textContent).toMatch(/^Best set 80×5$/)",
+      "before": "8c65373fe14c13870caf802f",
+      "after": "ec380131923586f672e5d135"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "fc117cc4ca506537d3896430"
+      ],
+      "text": "const sets = [...container.querySelectorAll('.refline bdi')]",
+      "before": "a1a0f74992b4cd9b77249c7c",
+      "after": "5ffa661025f54efc97629aca"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "a976d64a4923626752290a00"
+      ],
+      "text": "\n    expect(line().textContent).toBe('Last time 60×8 (RIR 3)')\n    expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time 60×8 (RIR 2)')\n  ",
+      "leading": true,
+      "trailing": true
     },
     {
       "scope": null,
@@ -2090,9 +2671,52 @@
       "trailing": true,
       "before": "50df340836e9e6a98eaec9f3",
       "after": "279297e016ad97f7a8ed381b"
+    },
+    {
+      "scope": "export_statement:SEARCH",
+      "parent": "array",
+      "old": [
+        "4c08918ee7124013aec5ec2a",
+        "50df340836e9e6a98eaec9f3"
+      ],
+      "text": "\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:SEARCH",
+      "parent": "string",
+      "old": [
+        "82aabfc8ee6c98fc06b4ef71"
+      ],
+      "text": "Reorder exercises"
+    },
+    {
+      "scope": "export_statement:SEARCH",
+      "parent": "string",
+      "old": [
+        "58a3efd8cad855c8d100670d"
+      ],
+      "text": "move earlier later reorder exercise workout controls"
     }
   ],
   "frontend/src/views/settings-pages.test.jsx": [
+    {
+      "scope": "expression_statement:'the search lands on a row'",
+      "parent": "string",
+      "old": [
+        "1c89a7bc377d74ea0370fa43"
+      ],
+      "text": "reorder exercises"
+    },
+    {
+      "scope": "expression_statement:'the search lands on a row'",
+      "parent": "string",
+      "old": [
+        "068d994cb26ff366a3f6bdba"
+      ],
+      "text": "Reorder exercises"
+    },
     {
       "scope": "expression_statement:'the pages'",
       "parent": "array",
@@ -2105,6 +2729,25 @@
     },
     {
       "scope": "expression_statement:'the pages'",
+      "parent": "array",
+      "old": [
+        "72b0bbc72fc8634b4b7344fe",
+        "50df340836e9e6a98eaec9f3"
+      ],
+      "text": " ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the pages'",
+      "parent": "string",
+      "old": [
+        "82aabfc8ee6c98fc06b4ef71"
+      ],
+      "text": "Reorder exercises"
+    },
+    {
+      "scope": "expression_statement:'the pages'",
       "parent": "statement_block",
       "old": [],
       "text": "\n\n  it('sets and clears the record start date through the workout settings', () => {\n    const workouts = [{ id: 'old', d: '2026-01-01', entries: [] }]\n    mocks.S = { ...mocks.S, workouts }\n    mount('workout')\n    act(() => rowTitled('Records start on').querySelector('[data-datefield]').click())\n    const picker = document.createElement('div')\n    document.body.appendChild(picker)\n    const pickerRoot = createRoot(picker)\n    act(() => pickerRoot.render(mocks.sheets.at(-1)(vi.fn())))\n    act(() => [...picker.querySelectorAll('button')].find(b => b.textContent === 'Today').click())\n    expect(mocks.S.recordSince).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/)\n    act(() => pickerRoot.unmount())\n    picker.remove()\n    mount('workout')\n    act(() => rowTitled('Use all workouts for records').click())\n    expect(mocks.S.recordSince).toBeUndefined()\n    expect(mocks.S.workouts).toEqual(workouts)\n  })\n\n  ",
@@ -2112,6 +2755,20 @@
       "trailing": true,
       "before": "081e8da3b2d2c7ebfcfaf4eb",
       "after": "14817a0b4b05c49c8cd6d3a3"
+    },
+    {
+      "scope": "expression_statement:'the pages'",
+      "parent": "statement_block",
+      "old": [
+        "8da0bfd22f10792096401e1a",
+        "1ee1b509d1f9157ecc7d6b84",
+        "8f2815903fc2b7a783962395",
+        "e195ea72b98187077482ce0b",
+        "03b275221a6bc1962a7a28ec"
+      ],
+      "text": "\n    expect(rowTitled('Muscle map at the top')).toBeUndefined()\n    const reorder = rowTitled('Reorder exercises').querySelector('[role=\"switch\"]')\n    act(() => reorder.click())\n    expect(mocks.S.wc.exerciseButtons).toBe(true)\n  ",
+      "leading": true,
+      "trailing": true
     }
   ],
   "frontend/src/store/useStore.js": [
@@ -2157,6 +2814,214 @@
       "trailing": true,
       "before": "648b5751e70c63dd1a4374be",
       "after": "e7142f85171e15e80b38c4de"
+    }
+  ],
+  "frontend/src/components/WorkoutChips.jsx": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { compactExerciseName } from '../lib/exercise-families.js'\nimport { workSetGroups } from '../lib/workout-reference-sets.js'\nimport './workout-overlay.css'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "68ef4c745b67371d84a3bc22",
+      "after": "c6e9f76a784babfaec5d541d"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n      const shortNames = c.unit.map(idx => {\n        const ex = exOr(entries[idx].id)\n        return compactExerciseName(entries[idx].id, exerciseNameText(ex))\n      }).join(' + ')\n      const segments = c.unit.flatMap(idx => workSetGroups(entries[idx].sets).map(group => group.rows.every(s => s.done)))\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "5f8407407e88123c88f17666",
+      "after": "3b6b7754cb717a5d06ef69e0"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "jsx_element",
+      "old": [
+        "f840dae7a7def73e923e7060",
+        "10c25e0a18863111b57ad82f"
+      ],
+      "text": "\n        <span className=\"wchip-name\"><span className=\"wchip-number\">{c.n}</span><span className=\"wchip-title\">{shortNames}</span>{c.unit.length > 1 && <Icon name=\"link\" />}</span>\n        <span className=\"wchip-segments\" aria-hidden=\"true\">{segments.map((done, i) => <i key={i} className={done ? 'done' : ''} />)}</span>\n      ",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/views/Workout.muscle-map.test.jsx": [
+    {
+      "scope": "expression_statement:'Workout muscle map (#670)'",
+      "parent": "string",
+      "old": [
+        "136c8979642935c7bd43c833"
+      ],
+      "text": "Workout header omits the muscle map"
+    },
+    {
+      "scope": "expression_statement:'Workout muscle map (#670)'",
+      "parent": "statement_block",
+      "old": [
+        "6315855494268616339a0a02",
+        "d64bcdd1ecea31d88e63085b",
+        "90fd09efbe2c5b3f6b4713f0",
+        "4800316e72b7965f1d9d5157",
+        "e92efbe76fd813a6d48a09b1",
+        "3d4fae1a05b5ca7c8c79171c"
+      ],
+      "text": "\n  for (const view of ['cards', 'list', 'compact', 'focus']) {\n    it(`does not render a map in ${view}, including old saved preferences`, () => {\n      setActive([entry(BENCH, [row(), row()])], { workoutView: view, wc: { muscleMap: true } })\n      render()\n      expect(headerMap()).toBeNull()\n      expect(lastHeaderLevels()).toBeUndefined()\n    })\n  }\n  it('does not move the map into the header bar when chips are disabled', () => {\n    setActive([entry(BENCH, [row()])], { wc: { exerciseChips: false, muscleMap: true } })\n    render()\n    expect(headerMap()).toBeNull()\n  })\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/lib/workout-controls.js": [
+    {
+      "scope": "export_statement:WC_DEFAULT",
+      "parent": "object",
+      "old": [
+        "383c00c459135c825f44b0b5"
+      ],
+      "text": "// Earlier/Later buttons below the exercise"
+    },
+    {
+      "scope": "export_statement:WC_DEFAULT",
+      "parent": "object",
+      "old": [
+        "0712951370175e29e1af68b6"
+      ],
+      "text": "// fixed-width exercise tile at the top of the workout; one row"
+    },
+    {
+      "scope": "export_statement:WC_DEFAULT",
+      "parent": "object",
+      "old": [
+        "da6ce6e23a9c481b81ab93dd",
+        "29f98f50c4546679bc69cf66"
+      ],
+      "text": "        // legacy saved preference; downstream header does not render this map\n  ",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/views/Workout.noprog-session.test.jsx": [
+    {
+      "scope": "expression_statement:'don’t count the whole workout for progression'",
+      "parent": "arrow_function",
+      "old": [
+        "4dcb267a8d7d191953b45cab"
+      ],
+      "text": "{\n    renderWorkout([entry(BENCH, 'main', 100)])\n    tapHeaderItem()\n    const add = [...openHeaderMenu().querySelectorAll('.menu-item')].find(it => it.querySelector('.tt')?.textContent === 'Add exercise')\n    expect(add).toBeTruthy()\n    act(() => add.click())\n    const picker = useUI.getState().sheets.at(-1)\n    act(() => picker.render(picker.close).props.onPick(EXDB.find(e => e.id === SQUAT), true))\n    expect(active().entries.map(e => [e.id, e.noProg])).toEqual([[BENCH, true], [SQUAT, true]])\n  }"
+    },
+    {
+      "scope": "expression_statement:'don’t count the whole workout for progression'",
+      "parent": "arrow_function",
+      "old": [
+        "d3e4c4597e7018826ae0b21a"
+      ],
+      "text": "{\n    renderWorkout([entry(BENCH, 'main', 100)])\n    const add = [...openHeaderMenu().querySelectorAll('.menu-item')].find(it => it.querySelector('.tt')?.textContent === 'Add exercise')\n    expect(add).toBeTruthy()\n    act(() => add.click())\n    const picker = useUI.getState().sheets.at(-1)\n    act(() => picker.render(picker.close).props.onPick(EXDB.find(e => e.id === SQUAT), true))\n    expect(active().entries.map(e => [e.id, e.rid, e.addedInSession])).toEqual([[BENCH, 'main', undefined], [SQUAT, 'main', true]])\n  }"
+    },
+    {
+      "scope": "expression_statement:'don’t count the whole workout for progression'",
+      "parent": "arrow_function",
+      "old": [
+        "824e815e5d1f0d8b86ff9de5"
+      ],
+      "text": "{\n    renderWorkout([entry(BENCH, 'main', 100, { noProg: true })])\n    expect(isOn(headerItem())).toBe(false)\n    const add = [...openHeaderMenu().querySelectorAll('.menu-item')].find(it => it.querySelector('.tt')?.textContent === 'Add exercise')\n    expect(add).toBeTruthy()\n    act(() => add.click())\n    const picker = useUI.getState().sheets.at(-1)\n    act(() => picker.render(picker.close).props.onPick(EXDB.find(e => e.id === SQUAT), true))\n    expect(active().entries.find(e => e.id === SQUAT).noProg).toBeUndefined()\n  }"
+    }
+  ],
+  "frontend/src/views/Workout.remove.test.jsx": [
+    {
+      "scope": "function_declaration:setActive",
+      "parent": "statement_block",
+      "old": [
+        "c61587d3dfee46c1124b69a4"
+      ],
+      "text": "\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:removeButton",
+      "parent": "function_declaration",
+      "old": [
+        "cb8946c2840bb48c904bbb88",
+        "521d9fc33e9929d242ae88b6",
+        "82309e81ae25efc14da453fd"
+      ],
+      "text": " removeItem(index = 0) {\n  const more = [...container.querySelectorAll('button[title=\"More\"]')].filter(button => button.classList.contains('iconbtn'))[index]\n  expect(more).toBeTruthy()\n  act(() => more.click())\n  const item = [...renderTopSheet().querySelectorAll('.menu-item')].find(row => row.querySelector('.tt')?.textContent === 'Remove exercise')\n  expect(item).toBeTruthy()\n  return item\n}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "statement_block",
+      "old": [
+        "ea01850fc9623eff9a0996ea",
+        "9ab5f5be2cbf7fbae18490cc"
+      ],
+      "text": "\n    const item = removeItem()\n    expect(item.getAttribute('aria-disabled')).not.toBe('true')\n    act(() => useUI.getState().closeSheet(useUI.getState().sheets.at(-1).id))\n\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "call_expression",
+      "old": [
+        "40406b9b2601252bcf51b82e",
+        "70221e88cfb04af629c42316"
+      ],
+      "text": "expect(removeItem().getAttribute('aria-disabled')).toBe('true')",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "statement_block",
+      "old": [
+        "872b36fccc7a438e94c40b0a"
+      ],
+      "text": "\n\n    const first = removeItem()\n    act(() => first.click())\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "b42e70e66ca48e6b5dbaf933",
+      "after": "2612752b83de20557db2a222"
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "statement_block",
+      "old": [
+        "872b36fccc7a438e94c40b0a"
+      ],
+      "text": "\n\n    const second = removeItem()\n    act(() => second.click())\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "2612752b83de20557db2a222",
+      "after": "6828c12550f8bf6a608eb3c6"
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "statement_block",
+      "old": [
+        "872b36fccc7a438e94c40b0a",
+        "5e0d5b2a0757b6cb37658b70",
+        "605400522c25591c762de2aa",
+        "12d80d70648c11eb820c88e9",
+        "16e5cf2851ec06489d17274d"
+      ],
+      "text": "\n\n    const second = removeItem(1)\n    act(() => second.click())\n\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'active-session exercise removal'",
+      "parent": "call_expression",
+      "old": [
+        "f9c1c57424fdb58eace17f47",
+        "a1de0c671800170ea3993165"
+      ],
+      "text": "expect([...container.querySelectorAll('button[title=\"More\"]')].filter(button => button.classList.contains('iconbtn'))).toHaveLength(0)",
+      "leading": true,
+      "trailing": true
     }
   ]
 }

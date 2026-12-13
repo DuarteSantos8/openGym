@@ -1,5 +1,9 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "Інші підходи минулого разу",
+  "Default to RIR 0": "Типово RIR 0",
+  "Move earlier": "Раніше",
+  "Move later": "Пізніше",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "Екстрапольовано",
   "How was this 10RM estimated?": "Як було оцінено це 10RM?",

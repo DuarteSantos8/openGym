@@ -1,5 +1,9 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "上次的其他组数",
+  "Default to RIR 0": "默认 RIR 0",
+  "Move earlier": "提前",
+  "Move later": "延后",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "外推估算",
   "How was this 10RM estimated?": "这个 10RM 是如何估算的？",

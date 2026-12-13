@@ -1,5 +1,9 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "More sets last time": "पिछली बार के अन्य सेट",
+  "Default to RIR 0": "डिफ़ॉल्ट RIR 0",
+  "Move earlier": "पहले",
+  "Move later": "बाद में",
   // --- Shared e10RM engine (#46) ---
   "Extrapolated": "सीमा से बाहर अनुमानित",
   "How was this 10RM estimated?": "इस 10RM का अनुमान कैसे लगाया गया?",
