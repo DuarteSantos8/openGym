@@ -227,3 +227,19 @@ test('a good automatic read is handed over without asking', async () => {
   assert.equal(job.status, 'done', job.error)
   assert.equal(job.result.roiAuto, true)
 })
+
+test('no name box to be found and chapters that name the moves: the chapters are the draft, nobody is asked', async () => {
+  jobs._setDeps({ metadata: async () => chapterInfo })
+  const job = await settle(jobs.create({ url: URL_OK, owner: 'u1' }))
+  assert.equal(job.status, 'done', job.error)
+  assert.equal(job.result.method, 'chapters')
+  assert.equal(job.result.fallback, 'no-text')
+  assert.deepEqual(workDirs, [], 'nothing was read off frames with no box to read')
+})
+
+test('"mark them myself" still asks, chapters or not', async () => {
+  jobs._setDeps({ metadata: async () => chapterInfo })
+  const job = await settle(jobs.create({ url: URL_OK, owner: 'u1', manual: true }), j => j.status === 'needs_roi' || j.status === 'done')
+  assert.equal(job.status, 'needs_roi')
+  jobs.cancel(job.id)
+})

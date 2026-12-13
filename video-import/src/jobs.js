@@ -195,6 +195,9 @@ export async function execute(job) {
         console.warn('job', job.id, 'finding the boxes failed:', e.message)
       }
       if (auto?.name && !job.manual) { roi = { name: auto.name, timer: auto.timer || null }; job.roiAuto = true }
+      // No name box to be found, and the chapters name the moves: they are the draft, without
+      // asking for a box around names the screen may not show.
+      if (!auto?.name && !job.manual && meta.usable) return chaptersDraft(job, meta)
     }
     let out
     for (;;) {
@@ -230,12 +233,7 @@ export async function execute(job) {
     // Nothing on the screen named a single move, and the chapters name exercises: that is all there
     // is to go on, and the review screen says where it came from.
     const rows = (out.draft?.sections || []).flatMap(s => s.rows || [])
-    if (!rows.some(r => r.name) && meta.usable) {
-      job.method = meta.source
-      const draft = classify(meta.blocks, { hints: meta.hints })
-      finish(job, 'done', { result: { source: job.source, method: meta.source, fallback: 'no-text', draft, stats: { blocks: meta.blocks.length } } })
-      return
-    }
+    if (!rows.some(r => r.name) && meta.usable) return chaptersDraft(job, meta)
     // A move the screen did not name, or named badly, may have a chapter of its own.
     enrichFromChapters(out.draft, meta.blocks)
     finish(job, 'done', {
@@ -258,6 +256,12 @@ export async function execute(job) {
     if (workDir) fs.rmSync(workDir, { recursive: true, force: true })
     if (holding) release()
   }
+}
+
+function chaptersDraft(job, meta) {
+  job.method = meta.source
+  const draft = classify(meta.blocks, { hints: meta.hints })
+  finish(job, 'done', { result: { source: job.source, method: meta.source, fallback: 'no-text', draft, stats: { blocks: meta.blocks.length } } })
 }
 
 /** For tests: forget everything. */
