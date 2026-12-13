@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useStore } from '../store/useStore.js'
-import { isoOf, weekDayOffset } from '../lib/format.js'
+import { isoOf, weekDayOffset } from '../lib/format.ts'
 import Home from './Home.jsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
