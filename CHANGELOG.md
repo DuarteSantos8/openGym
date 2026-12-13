@@ -123,6 +123,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Stats: the muscles Show more arrow points the right way when it is open (thanks @KuanKan410 in #1991).
 - Home: the week strip shows activity and recovery dots, like the month calendar (thanks @iamteedoh in #1898).
 - Circuits: the countdown fits its ring on a phone in landscape (#1911, thanks @faizan200991 in #1941).
+- A % back-off reads the same on the routine and the printout as in the workout: "1 × 5 + 2 × 8 · 100 → 85 → 85 kg", not the old one-step-lighter weights.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).

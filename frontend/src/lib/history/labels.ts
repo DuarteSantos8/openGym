@@ -6,7 +6,7 @@ import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
 import { hasIncline, hasLevel } from '../incline.js'
 import { isFailureSet, isSideSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
-import { backoffStepOf, backoffWeights } from '../backoff.js'
+import { backoffStepOf, backoffWeights, backoffPctOf, backoffPctAt, backoffRepsOf } from '../backoff.js'
 import { dbLoadOf, bellsIn } from '../dumbbells.ts'
 // i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
 // React. i18n.js is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
@@ -226,6 +226,13 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   // Back-off sets read as the sequence they open at: "3 × 6 · 26 → 24 → 22 kg".
   const backoff = mode === 'reps' && cfg.weight! > 0 ? backoffStepOf(cfg, unit) : 0
+  // Or at a share of the top set, "100 → 85 → 85 kg", at reps of their own when the plan names
+  // them: the numbers the workout builds (session-start.js), so the row and the printout agree.
+  const pct = backoff ? backoffPctOf(cfg) : 0
+  const pctReps = pct && n > 1 ? backoffRepsOf(cfg) : 0
+  const backoffLoads = !backoff ? [] : pct
+    ? Array.from({ length: n }, (_, k) => (k === 0 ? cfg.weight! : backoffPctAt(cfg.weight, pct, backoff)))
+    : backoffWeights(cfg.weight, n, backoff)
   // A pyramid keeps its own weight per set (the flat weight is only the fallback for a set planned
   // at 0), so the line reads those: one number when they match, else the sequence, "–" for a set
   // left to open at what it lifted last time.
@@ -238,7 +245,7 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const rule = mode === 'reps' && isTmRule(cfg) ? tmTarget(cfg, at) : null
   const tm = rule ? tmTag(cfg, unit) : ''
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
-    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
+    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
@@ -246,7 +253,9 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // "+" after the reps (or the time) when every set goes to failure, "(+)" when some do: the
   // number is the least, not the end. Counted over the most sets the plan can have.
   const count = isPyramid(cfg) ? (cfg.pyramid as unknown[]).length : Math.max(n, cfg.setsMax || 0)
-  const target = isoRun(rule ? rule.text : setsRepsText(cfg) + failureSuffix(cfg, count))
+  // Back-off reps of their own read as the two parts they are: "1 × 5 + 2 × 8".
+  const plain = pctReps && !rule && !isPyramid(cfg) && !(cfg.setsMax! > n) ? `1 × ${repsOf(cfg)} + ${n - 1} × ${pctReps}` : setsRepsText(cfg)
+  const target = isoRun(rule ? rule.text : plain + failureSuffix(cfg, count))
   if (mode === 'time' || mode === 'distance') return `${target}${load}${isPerSide(cfg) ? ' · ' + t('per side') : ''}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
   // A TM rule's split is of its own reps, and only when every set has the same.
