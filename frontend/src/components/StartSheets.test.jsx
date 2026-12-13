@@ -121,6 +121,15 @@ describe('the preview (#976)', () => {
     expect(items[1].querySelector('.lrow-s').textContent).toMatch(/^1 set · /)
     expect(items[0].querySelector('button')).toBeNull()
   })
+  // QA 1.4.7 (build 86): "6 sets · 0:45" for a hold planned 3 × 0:45 per side.
+  it('counts a per-side hold by its sets, not its left and right rows', () => {
+    act(() => useStore.getState().update(s => {
+      s.routines.push({ id: 'hold', name: 'Hold', emoji: null, ex: [{ id: '0464', mode: 'time', side: true, sets: 3, sec: 45 }] })
+    }))
+    previewSheet(['hold']); renderTop()
+    const line = host.querySelector('.preview-list li .lrow-s').textContent
+    expect(line).toMatch(/^3 sets · 0:45 · per side/)
+  })
   it('Start resumes a workout that began while the preview was open, instead of replacing it', () => {
     started.length = 0; navs.length = 0
     previewSheet(['push']); renderTop()

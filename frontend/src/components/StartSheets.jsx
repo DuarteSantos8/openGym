@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
-import { setLabel } from '../lib/history.ts'
+import { setLabel, setsFromRows } from '../lib/history.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -125,7 +125,11 @@ function setsLine(entry, speedUnit) {
   const warm = sets.length - work.length
   const labels = work.map(s => setLabel(entry.id, s, entry.target, speedUnit))
   const same = labels.length > 0 && labels.every(l => l === labels[0])
-  const body = !labels.length ? '' : same ? `${tn('{0} set', '{0} sets', labels.length)} · ${labels[0]}` : labels.join(', ')
+  // A per-side hold is a left and a right row per set (buildSets): 3 × 0:45 per side is 3 sets,
+  // not 6 (QA 1.4.7), and says it is per side, as the finish summary does.
+  const perSide = work.some(s => s.side === 'L' || s.side === 'R')
+  const n = perSide ? setsFromRows({ ...entry.target, id: entry.id }, labels.length) : labels.length
+  const body = !labels.length ? '' : same ? `${tn('{0} set', '{0} sets', n)} · ${labels[0]}${perSide ? ' · ' + t('per side') : ''}` : labels.join(', ')
   return [body, warm ? t('warm-ups: {0}', String(warm)) : ''].filter(Boolean).join(' · ')
 }
 
