@@ -4970,3 +4970,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lp-list .lp-card{padding:4px 6px;gap:3px}
 .lp-list .lp-card i{height:5px}
 @media (prefers-reduced-motion:reduce){.lp-opt:active{transform:none}}
+
+/* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
+.e1-range { white-space: nowrap; }

@@ -15,3 +15,11 @@ export function adminT(source, ...args) {
   for (let i = 0; i < args.length; i++) value = value.replaceAll('{' + i + '}', () => String(args[i]))
   return value
 }
+
+// One sentence from translated parts, with the language's own comma and full stop (QA 12-13: the
+// activity log read "23 个事件, 保留 90 天, 不含 IP 地址." with ASCII punctuation in Chinese).
+const PUNCT = { zh: ['，', '。'], 'zh-TW': ['，', '。'], ja: ['、', '。'], ar: ['، ', '.'], fa: ['، ', '.'] }
+export function adminSentence(parts) {
+  const [comma, stop] = PUNCT[getLang()] || [', ', '.']
+  return parts.filter(Boolean).join(comma) + stop
+}
