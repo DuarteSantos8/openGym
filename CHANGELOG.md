@@ -32,6 +32,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - `get_workout` returns the session note, each exercise's note and pin, a count of attached photos and videos (#1585, idea and first version by @elmerpc), and each set's tick time and heart rate, plus the session's start, end and heart rate (#1837, idea and first version by @diegobnx).
 - Routines: per side, bodyweight and the weight step (#1614, idea by @sreich), folders (#1740, idea and first version by @KrisWragg in #1740 and #1748), warm-up sets (#1631, idea and first version by @toaksoy; the same idea by @javiclaude25-ai in #1652), and the routine note.
 - Your own exercises without logging a session: `create_custom` on the routine tools and a new `create_exercise` tool, which refuses a name you already have and points at the right one (#1595, #1596, idea and first version by @enriqueqs).
+- `list_favourites`: the exercises you starred, in your order, so an assistant can build a routine around what you already like. Read-only, for any token that may see workouts or plans (#1577, idea and first version by @mark-major).
 - `log_bodyweight`: a weigh-in through the API, with the same "more than 15% off, sure?" question as the app (#1736, idea by @cestivan).
 - The training-max rules, % back-off and sets to failure on the routine tools; `estimate_1rm` uses your chosen formula and returns the low and high of the range.
 - A routine setting cleared through the MCP stays cleared instead of coming back on the next read (#1746, thanks @ege-arhan in #1827).
@@ -182,7 +183,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
 
 **Thanks**
-@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @KuanKan410, @kurktchiev, @loewe312, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+@Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @cdkooistra, @cestivan, @crazyserver, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KrisWragg, @KristapsBerzins, @KuanKan410, @kurktchiev, @loewe312, @mark-major, @octo-patch, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @THEclaudi1, @Th0masL, @thimothe-das, @toaksoy, @tonihoohoo, @umi008, @VRamses, @yosef-chai, @zy19940510, and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
 
 ## v1.4.6.1 (2026-12-07)
 

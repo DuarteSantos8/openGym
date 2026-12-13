@@ -1591,6 +1591,39 @@ describe('search_exercises (sub-connect-146)', () => {
   })
 })
 
+/* ---------- list_favourites (idea and first version by @mark-major in #1577) ---------- */
+
+describe('list_favourites', () => {
+  afterAll(() => { _seedStateForTests(S = freshState()) })
+  test('the starred exercises in star order, merges followed once, gone ones marked, own ones flagged', async () => {
+    const { listFavourites } = await import('../src/tools.js')
+    const { toolAllowed } = await import('../src/server.js')
+    _seedStateForTests(S = {
+      ...freshState(),
+      customEx: [{ id: 'c_band_row', n: 'band row at the door', bp: 'back', tg: 'lats', eq: 'band', custom: true }],
+      exMerged: { '0027': { into: '0025', at: 1 } },
+      favEx: ['0031', 'c_band_row', '0025', '0027', 'no-such-id', 42],
+    })
+    const r = listFavourites.handler({})
+    expect(r.exercises.map(e => e.id)).toEqual(['0031', 'c_band_row', '0025', 'no-such-id'])
+    expect(r.total).toBe(4)
+    expect(r.exercises[0]).toMatchObject({ id: '0031', name: exOr('0031').n, body_part: exOr('0031').bp })
+    expect(r.exercises[1]).toMatchObject({ name: 'band row at the door', own: true })
+    expect(r.exercises[3].missing).toBe(true)
+    expect(r.exercises[0].missing).toBeUndefined()
+    expect(toolAllowed('list_favourites', { workouts: 'view', plans: 'off' })).toBe(true)
+    expect(toolAllowed('list_favourites', { workouts: 'off', plans: 'view' })).toBe(true)
+    expect(toolAllowed('list_favourites', { workouts: 'off', plans: 'off', bodyweight: 'view' })).toBe(false)
+  })
+  test('nothing starred is an empty list, and no profile is the usual error', async () => {
+    const { listFavourites } = await import('../src/tools.js')
+    _seedStateForTests(S = { ...freshState(), favEx: undefined })
+    expect(listFavourites.handler({})).toEqual({ total: 0, exercises: [] })
+    _seedStateForTests(null)
+    expect(listFavourites.handler({})).toHaveProperty('error')
+  })
+})
+
 /* ---------- muscle_balance: a window of dates (#1099, the idea of @danpetrv's #1099) ---------- */
 
 describe('muscle_balance from/to', () => {

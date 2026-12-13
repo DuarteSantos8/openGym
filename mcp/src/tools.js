@@ -36,6 +36,8 @@ import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
+import { favIds } from '../../frontend/src/lib/favourites.js'
+import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -976,6 +978,12 @@ export const getProgramme = {
 /* ---------- search_exercises ---------- */
 
 const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
+/** One exercise as search_exercises and list_favourites give it. */
+const libraryRow = (ex, S) => ({
+  id: ex.id, name: ex.n, body_part: ex.bp || null, target: ex.tg || null, equipment: ex.eq || null,
+  category: ex.cat || 'strength', ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
+  ...((S.customEx || []).some(c => c && c.id === ex.id) ? { own: true } : {}),
+})
 /** search_exercises — the exercise library (thousands built in, plus the user's own), with ids. */
 export const searchExercises = {
   name: 'search_exercises',
@@ -1008,18 +1016,47 @@ export const searchExercises = {
     const limit = p.limit || 15
     return {
       total: scored.length,
-      exercises: scored.slice(0, limit).map(([, ex]) => ({
-        id: ex.id, name: ex.n, body_part: ex.bp || null, target: ex.tg || null, equipment: ex.eq || null,
-        category: ex.cat || 'strength', ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
-        ...((S.customEx || []).some(c => c && c.id === ex.id) ? { own: true } : {}),
-      })),
+      exercises: scored.slice(0, limit).map(([, ex]) => libraryRow(ex, S)),
       ...(scored.length > limit ? { more: `${scored.length - limit} more: narrow the query or add a filter` } : {}),
     }
   }
 }
 
+/* ---------- list_favourites ---------- */
+
+/**
+ * list_favourites: the exercises the user starred (S.favEx, lib/favourites.js), in the order they
+ * starred them. Read-only. A star on an exercise merged into another since (lib/exercise-merge.js)
+ * names the one it went into, once; a star whose exercise is gone says so instead of vanishing.
+ * Idea and first version by @mark-major in #1577.
+ */
+export const listFavourites = {
+  name: 'list_favourites',
+  description: [
+    'List the exercises the user starred as favourites in openGym, in the order they starred them, with id, name, body part, target muscle, equipment and category.',
+    'The app puts these first in its exercise picker: when building or changing a plan, prefer them, and pass their ids to create_routine, update_routine or log_workout.',
+    'An exercise that no longer exists comes back with missing: true.',
+  ].join(' '),
+  schema: {},
+  handler: () => {
+    const S = getState()
+    if (!S) return noState()
+    const seen = new Set()
+    const exercises = []
+    for (const star of favIds(S)) {
+      if (typeof star !== 'string' || !star) continue
+      const id = mergedInto(S, star)
+      if (seen.has(id)) continue
+      seen.add(id)
+      const ex = exerciseOf(id, S)
+      exercises.push({ ...libraryRow(ex, S), ...(ex.missing ? { missing: true } : {}) })
+    }
+    return { total: exercises.length, exercises }
+  }
+}
+
 export const TOOLS = [
-  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises
+  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises, listFavourites
 ]
 
 function noState() {
