@@ -36,6 +36,7 @@ import {
   dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
+import { installShutdown } from './shutdown.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
@@ -3834,7 +3835,7 @@ server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpI
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
 // One command: a recovery code for a profile named, or picked by id when several share the name.
 const CLI_REQ = { headers: {}, socket: {} };
-startAdminSocket({
+const adminSocket = startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'recover') return { error: 'unknown command' };
     const id = typeof msg.id === 'string' ? msg.id : null;
@@ -3848,4 +3849,14 @@ startAdminSocket({
     const { code, link } = issueRecovery(CLI_REQ, u, null);
     return { ...row(u), code, expires: link.exp };
   }
+});
+
+// docker stop, Ctrl+C: finish what is in flight and exit 0 (shutdown.js). The last save is a
+// belt: every change is already on disk, unless a save failed and only memory has it.
+installShutdown({
+  server,
+  closers: [
+    () => saveDb(),
+    () => adminSocket?.close(),
+  ],
 });

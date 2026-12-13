@@ -161,6 +161,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The `/coach-auth` folder gets the right owner at start-up (thanks @cubetes in #1805).
 - Trainer dashboard: members that tie in the sort no longer break the page (#1611, thanks @cyphx13 in #1633).
 - Library quota, sound file checks, calendar icons, reminder dates, trainer logs and the summary cache (thanks @cubetes in #1801).
+- `docker stop` stops the api at once with exit code 0. It used to ignore the signal, wait 10 seconds and get killed (137). It now finishes the requests in flight, saves and exits (asked on Discord).
 - The compose file points at 1.4.6 images (thanks @i-yevtushenko in #1734).
 
 **New languages**
