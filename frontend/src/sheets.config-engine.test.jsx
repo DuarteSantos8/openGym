@@ -80,6 +80,18 @@ describe('exercise settings: training-max rules', () => {
     expect(host.textContent).toMatch(/90% of your best e1RM: 90 kg/)
   })
 
+  it('hides the Weight stepper once a training max decides every weight, and keeps the saved weight', () => {
+    const { host, onSave } = open(base)
+    expect(field(host, 'Weight (kg)')).toBeTruthy()
+    pick(host, 'Rule', '5/3/1')
+    // No TM and no e1RM yet: the first session is a baseline at the plan's weight.
+    expect(field(host, 'Weight (kg)')).toBeTruthy()
+    type(field(host, 'Training max (kg)'), '100')
+    expect(field(host, 'Weight (kg)')).toBeUndefined()
+    save(host)
+    expect(saved(onSave).weight).toBe(60)
+  })
+
   it('"Add each cycle" is written only when it differs from the step', () => {
     const { host, onSave } = open({ ...base, inc: 2.5 })
     pick(host, 'Rule', '5/3/1')
