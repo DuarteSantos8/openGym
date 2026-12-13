@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
-import { MEALS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
-import { diaryDays, deleteEntry, undoEntry, foodSuggestions } from '../lib/nutrition/diary.js'
+import { MEALS, NUTRIENTS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
+import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealTotals, weekTotals } from '../lib/nutrition/diary.js'
 import DateField from '../components/DateField.jsx'
 import Skeleton from '../components/Skeleton.jsx'
-import DiarySummary from '../components/nutrition/DiarySummary.jsx'
+import DiarySummary, { nutrientLabels } from '../components/nutrition/DiarySummary.jsx'
 import HydrationCard from '../components/nutrition/HydrationCard.jsx'
 import FoodTargets from '../components/nutrition/FoodTargets.jsx'
 import EntrySheet, { mealLabels } from '../components/nutrition/EntrySheet.jsx'
@@ -27,6 +27,14 @@ export default function Nutrition() {
   if (!isOn(S, 'nutrition')) return null
   if (!ready) return <Skeleton label={t('Loading…')} />
   const days = diaryDays(S), rows = days[day] || [], meals = mealLabels()
+  const labels = nutrientLabels()
+  const week = weekTotals(S, day)
+  // A number the diary knows, and how many entries did not say. An unknown value is never
+  // shown as a zero.
+  const totalsLine = totals => NUTRIENTS.map(k => {
+    const { value, unknown } = totals[k]
+    return `${labels[k]} ${formatNutrition(value)}${unknown ? ` (${tn('{0} entry unknown', '{0} entries unknown', unknown)})` : ''}`
+  }).join(' · ')
   const open = (entry, prefill) => {
     const owner = useStore.getState().user?.id || null
     useUI.getState().openSheet(close => <EntrySheet entry={entry} prefill={prefill} day={day} owner={owner} close={close} />)
@@ -36,6 +44,7 @@ export default function Nutrition() {
     <header className="nutrition-header"><button className="btn" onClick={() => nav('/home')}>{t('Back')}</button><h1>{t('Nutrition diary')}</h1></header>
     <div className="nutrition-header"><DateField label={t('Date')} value={day} onChange={setDay} /><button className="btn primary" onClick={() => open()}>{t('Add food')}</button></div>
     <DiarySummary S={S} day={day} />
+    {week.loggedDays > 0 && <p className="card ss nutrition-week-totals">{t('This week')}: {t('Days logged')} {week.loggedDays} · {t('Weekly average')}: {totalsLine(week.averages)}</p>}
     <FoodTargets />
     <HydrationCard day={day} />
     <FoodLookup key={day} day={day} />
@@ -44,7 +53,9 @@ export default function Nutrition() {
     {[...MEALS, 'undated'].map(meal => {
       const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => (MEALS.includes(e.meal) ? e.meal : 'snack') === meal)
       if (!entries.length) return null
-      return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2><ul className="nutrition-list">
+      return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2>
+        {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal))}</p>}
+        <ul className="nutrition-list">
         {entries.map(e => {
           const { supported } = normalizeEntry(e)
           return <li key={e.id}>

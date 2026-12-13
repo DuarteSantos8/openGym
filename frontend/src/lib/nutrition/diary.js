@@ -1,5 +1,6 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
-import { NUTRIENTS, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { NUTRIENTS, MEALS, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {
   if (!normalizeEntry(entry).supported) throw new Error('unsupported')
@@ -29,7 +30,11 @@ export function diaryDays(S) {
   return days
 }
 export function dailyTotals(S, day) {
-  const rows = (diaryDays(S)[day] || []).map(e => normalizeEntry(e))
+  return totalsOf((diaryDays(S)[day] || []).map(e => normalizeEntry(e)))
+}
+// The totals of a set of entries: the known numbers added up, and how many entries were
+// missing a value for each nutrient. A missing value is never counted as zero.
+function totalsOf(rows) {
   return Object.fromEntries(NUTRIENTS.map(k => {
     let value = 0, unknown = 0
     for (const { entry, supported } of rows) {
@@ -38,6 +43,57 @@ export function dailyTotals(S, day) {
     }
     return [k, { value: roundAmount(value), unknown }]
   }))
+}
+// The meal an entry is filed under. An entry that names no meal is a snack.
+export const mealOf = entry => (MEALS.includes(entry?.meal) ? entry.meal : 'snack')
+// One meal of one day: the same numbers the day sums, over the entries of that meal alone.
+export function mealTotals(S, day, meal) {
+  const rows = (diaryDays(S)[day] || []).filter(e => mealOf(e) === meal)
+  return totalsOf(rows.map(e => normalizeEntry(e)))
+}
+const addDays = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
+// Where the week of a day starts: the day it is given, else the profile's own weekday.
+function startOfTheWeek(S, anyDayInWeek, weekStart) {
+  if (typeof weekStart === 'number' && Number.isInteger(weekStart) && weekStart >= 0 && weekStart <= 6)
+    return validDay(anyDayInWeek) ? isoOf(startOfWeek(anyDayInWeek, weekStart)) : null
+  if (validDay(weekStart)) return weekStart
+  if (!validDay(anyDayInWeek)) return null
+  return weekKey(anyDayInWeek, weekStartOf(S))
+}
+// The average over the days that were logged. A day without entries is left out of it, so the
+// average is per logged day. `unknown` counts the entries of those days with no value.
+function averagesOf(days) {
+  return Object.fromEntries(NUTRIENTS.map(k => {
+    let value = 0, unknown = 0
+    for (const day of days) { value += day.totals[k].value; unknown += day.totals[k].unknown }
+    return [k, { value: roundAmount(value / days.length), unknown }]
+  }))
+}
+/**
+ * The seven days of the week a day falls in, what was logged on each of them and the average
+ * over the days that were logged. `weekStart` may name the first day of the week (an ISO day)
+ * or the weekday it starts on (a getDay() index, like the profile's own); without it the
+ * profile's weekday decides.
+ *
+ * A day without entries is reported as not logged and has no totals at all: an empty day is
+ * never counted as a day of zero intake, and the average leaves it out.
+ */
+export function weekTotals(S, anyDayInWeek, weekStart) {
+  const start = startOfTheWeek(S, anyDayInWeek, weekStart)
+  if (!start) return { weekStart: null, days: [], loggedDays: 0, averages: null }
+  const byDay = diaryDays(S)
+  const days = []
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(start, i)
+    const rows = byDay[day] || []
+    days.push({ day, logged: rows.length > 0, entries: rows.length, totals: rows.length ? totalsOf(rows.map(e => normalizeEntry(e))) : null })
+  }
+  const logged = days.filter(d => d.logged)
+  return { weekStart: start, days, loggedDays: logged.length, averages: logged.length ? averagesOf(logged) : null }
 }
 export function foodSuggestions(S, { query = '', order = 'recent', limit = 8 } = {}) {
   const groups = new Map()

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createEntry } from './entry.js'
-import { addEntry, changeEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, foodSuggestions } from './diary.js'
+import { addEntry, changeEntry, deleteEntry, undoEntry, diaryDays, dailyTotals, mealTotals, weekTotals, foodSuggestions } from './diary.js'
 import { stampChange, mergeStates, visibleOptionalEntries } from '../sync-merge.js'
 const ctx = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'UTC' }
 const food = (patch = {}) => createEntry({ label: 'Oats', day: '2026-11-14', meal: 'breakfast', ...patch }, ctx)
@@ -53,4 +53,52 @@ test('invalid persisted serving stays opaque, unknown in totals and absent from 
   expect(dailyTotals(S, row.day).proteinG).toEqual({ value: 0, unknown: 1 })
   expect(foodSuggestions(S)).toEqual([])
   expect(JSON.stringify(S)).toBe(before)
+})
+test('meal totals are the day rows of one meal, with the same unknown counts', () => {
+  const S = { nutritionEntries: [
+    food({ meal: 'breakfast', energyKcal: 100, proteinG: 5 }),
+    food({ meal: 'breakfast', energyKcal: 50 }),
+    food({ meal: 'lunch', energyKcal: 200, proteinG: 7 }),
+    food({ meal: 'snack', energyKcal: 10 }),
+    { ...food({ energyKcal: 5 }), meal: undefined },
+  ] }
+  expect(mealTotals(S, '2026-11-14', 'breakfast')).toEqual({
+    energyKcal: { value: 150, unknown: 0 },
+    proteinG: { value: 5, unknown: 1 },
+    carbohydrateG: { value: 0, unknown: 2 },
+    fatG: { value: 0, unknown: 2 },
+  })
+  expect(mealTotals(S, '2026-11-14', 'lunch')).toMatchObject({ energyKcal: { value: 200, unknown: 0 }, proteinG: { value: 7, unknown: 0 } })
+  // A meal nobody logged is zero known intake, not an unknown one.
+  expect(mealTotals(S, '2026-11-14', 'dinner')).toEqual({ energyKcal: { value: 0, unknown: 0 }, proteinG: { value: 0, unknown: 0 }, carbohydrateG: { value: 0, unknown: 0 }, fatG: { value: 0, unknown: 0 } })
+  // An entry that names no meal is filed as a snack, like the diary list files it.
+  expect(mealTotals(S, '2026-11-14', 'snack').energyKcal).toEqual({ value: 15, unknown: 0 })
+  expect(dailyTotals(S, '2026-11-14').energyKcal).toEqual({ value: 365, unknown: 0 })
+})
+test('the week averages over the logged days only and never calls an empty day zero', () => {
+  const S = { nutritionEntries: [
+    food({ day: '2026-11-16', energyKcal: 100, proteinG: 10 }),
+    food({ day: '2026-11-18', energyKcal: 300 }),
+  ] }
+  const week = weekTotals(S, '2026-11-18')
+  expect(week.weekStart).toBe('2026-11-16')
+  expect(week.days.map(d => d.day)).toEqual(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'])
+  expect(week.days.map(d => d.logged)).toEqual([true, false, true, false, false, false, false])
+  expect(week.days[1].totals).toBeNull()
+  expect(week.days[1].entries).toBe(0)
+  expect(week.loggedDays).toBe(2)
+  // 100 + 300 over the two logged days, not over the seven days of the week.
+  expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
+  // The entry without a protein value is still missing, and is counted once.
+  expect(week.averages.proteinG).toEqual({ value: 5, unknown: 1 })
+})
+test('the week starts on the profile weekday, or on the day it is given', () => {
+  const S = { weekStart: 0, nutritionEntries: [food({ day: '2026-11-18', energyKcal: 100 })] }
+  expect(weekTotals(S, '2026-11-18').weekStart).toBe('2026-11-15')
+  expect(weekTotals(S, '2026-11-18', '2026-11-14').weekStart).toBe('2026-11-14')
+  expect(weekTotals(S, '2026-11-18', 1).weekStart).toBe('2026-11-16')
+  expect(weekTotals(S, 'nonsense').days).toEqual([])
+  expect(weekTotals(S, 'nonsense').averages).toBeNull()
+  expect(weekTotals({ nutritionEntries: [] }, '2026-11-18').loggedDays).toBe(0)
+  expect(weekTotals({ nutritionEntries: [] }, '2026-11-18').averages).toBeNull()
 })
