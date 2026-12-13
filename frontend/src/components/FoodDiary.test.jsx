@@ -52,8 +52,12 @@ describe('food diary', () => {
     type($('input[name=kcal]'), '372')
     type($('input[name=proteinG]'), '13.5')
     await click($('[data-log-manual]'))
-    const [entry] = Object.values(mocks.S.foodLog)
-    expect(entry).toMatchObject({ d: '2026-11-13', meal: 'breakfast', name: 'Rolled oats', amount: 60, basis: 'g', src: { kind: 'manual' } })
+    // The diary the app writes now: one entry, with the totals of the amount that was typed.
+    const [entry] = mocks.S.nutritionEntries
+    expect(entry).toMatchObject({ day: '2026-11-13', meal: 'breakfast', label: 'Rolled oats', amountG: 60, source: 'manual' })
+    expect(entry.energyKcal).toBe(223.2)
+    expect(entry.proteinG).toBe(8.1)
+    expect(mocks.S.foodLog).toBeUndefined()
     expect(host.querySelector('.diary-meal h3').textContent).toBe('Breakfast')
     expect(host.textContent).toContain('223 kcal')
     expect(host.textContent).toContain('8.1 g')
@@ -69,6 +73,7 @@ describe('food diary', () => {
     await click($('[data-log-manual]'))
     expect($('[role=alert]').textContent).toMatch(/Protein per 100 must be between 0 and 100/)
     expect(mocks.S.foodLog).toBeUndefined()
+    expect(mocks.S.nutritionEntries).toBeUndefined()
   })
 
   it('removes with an Undo that brings the entry back', async () => {
