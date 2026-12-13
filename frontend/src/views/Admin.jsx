@@ -11,7 +11,7 @@ import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { dateLocale, useLang } from '../lib/i18n.js'
-import { adminT } from '../lib/admin-i18n.js'
+import { adminT, adminSentence } from '../lib/admin-i18n.js'
 import AdminCoach from './AdminCoach.jsx'
 import AdminCommunity from './AdminCommunity.jsx'
 import AdminOidc from '../components/AdminOidc.jsx'
@@ -391,9 +391,9 @@ function AuditCard({ tick, owner }) {
       {owner && <button className="iconbtn adm-iconbtn" style={{ color: 'var(--red)' }} onClick={clear} aria-label={adminT('clear log')}><Icon name="trash" /></button>}</div>
     <div className="adm-lead">
       {adminT('Who signed in, what failed, and what an admin changed.')}
-      {meta ? ' ' + adminT('{0} events', fmtNum(meta.total))
-        + (meta.retention.days ? ', ' + adminT('kept for {0} days', meta.retention.days) : '')
-        + (meta.ip_mode === 'off' ? ', ' + adminT('without IP addresses') : '') + '.' : ''}
+      {meta ? ' ' + adminSentence([adminT('{0} events', fmtNum(meta.total)),
+        meta.retention.days && adminT('kept for {0} days', meta.retention.days),
+        meta.ip_mode === 'off' && adminT('without IP addresses')]) : ''}
     </div>
     <div className="chips" style={{ marginBottom: 10 }}>
         {[['', 'All'], ['auth', 'Sign-ins'], ['admin', 'Admin'], ['fail', 'Failed']].map(([v, l]) =>
