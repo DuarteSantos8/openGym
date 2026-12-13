@@ -3121,6 +3121,8 @@ export default {
   "Nothing yet": "Na razie nic",
   "Test event": "Zdarzenie testowe",
   "Added": "Dodano",
+  "Log {0} {1} of {2}?": "Zaloguj {0} {1} z {2}?",
+  "Already in your diary.": "Już jest w Twoim dzienniku.",
   "Training apps": "Aplikacje treningowe",
   "Automation": "Automatyzacja",
   "AI & API": "AI i API",

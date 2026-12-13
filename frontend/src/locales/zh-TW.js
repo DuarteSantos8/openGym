@@ -3114,6 +3114,8 @@ export default {
   "Nothing yet": "目前沒有",
   "Test event": "測試事件",
   "Added": "已新增",
+  "Log {0} {1} of {2}?": "記錄 {2} 的 {0} {1}？",
+  "Already in your diary.": "已在你的日記中。",
   "Training apps": "訓練 App",
   "Automation": "自動化",
   "AI & API": "AI 與 API",

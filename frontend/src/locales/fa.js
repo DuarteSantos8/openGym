@@ -3071,6 +3071,8 @@ export default {
   'Nothing yet': 'هنوز چیزی نیست',
   'Test event': 'رویداد آزمایشی',
   'Added': 'اضافه شد',
+  "Log {0} {1} of {2}?": "ثبت {0} {1} از {2}؟",
+  "Already in your diary.": "هم‌اکنون در دفتر خاطرات شماست.",
   'Training apps': 'برنامه‌های تمرینی',
   'Automation': 'خودکارسازی',
   'AI & API': 'هوش مصنوعی و API',

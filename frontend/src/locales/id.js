@@ -3060,6 +3060,8 @@ export default {
   "Nothing yet": "Belum ada",
   "Test event": "Event uji coba",
   "Added": "Ditambahkan",
+  "Log {0} {1} of {2}?": "Catat {0} {1} dari {2}?",
+  "Already in your diary.": "Sudah ada di jurnal Anda.",
   "Training apps": "Aplikasi latihan",
   "Automation": "Otomatisasi",
   "AI & API": "AI & API",

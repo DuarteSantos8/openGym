@@ -3121,6 +3121,8 @@ export default {
   "Nothing yet": "Henüz bir şey yok",
   "Test event": "Test olayı",
   "Added": "Eklendi",
+  "Log {0} {1} of {2}?": "{2} için {0} {1} kaydet?",
+  "Already in your diary.": "Zaten günlüğünde var.",
   "Training apps": "Antrenman uygulamaları",
   "Automation": "Otomasyon",
   "AI & API": "Yapay zekâ ve API",

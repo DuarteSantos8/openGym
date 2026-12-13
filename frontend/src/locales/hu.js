@@ -3124,6 +3124,8 @@ export default {
   "Nothing yet": "Még semmi",
   "Test event": "Teszt esemény",
   "Added": "Hozzáadva",
+  "Log {0} {1} of {2}?": "{0} {1} {2} bejegyzése?",
+  "Already in your diary.": "Már benne van a naplóban.",
   "Training apps": "Edzésappok",
   "Automation": "Automatizálás",
   "AI & API": "MI és API",

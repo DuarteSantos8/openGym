@@ -3118,6 +3118,8 @@ export default {
   "Nothing yet": "Поки нічого",
   "Test event": "Тестова подія",
   "Added": "Додано",
+  "Log {0} {1} of {2}?": "Записати {0} {1} з {2}?",
+  "Already in your diary.": "Уже є у вашому щоденнику.",
   "Training apps": "Застосунки для тренувань",
   "Automation": "Автоматизація",
   "AI & API": "ШІ та API",

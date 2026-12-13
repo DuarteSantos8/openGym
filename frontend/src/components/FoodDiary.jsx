@@ -1,12 +1,16 @@
 // The food diary card of the Extension Lab (lib/nutrition-diary.js holds every rule). One day at a
 // time: its totals, its entries by meal, and a form to log a food by hand. A barcode lookup logs
 // into the same day through the parent's `onLog`.
+//
+// The form writes into the canonical diary (lib/nutrition/diary.js, S.nutritionEntries): the rows
+// of the old diary are read and never written any more.
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
-import { MEALS, addFood, removeFood, restoreFood, nutrientsOf, dayRows, dayTotalsFor } from '../lib/nutrition-diary.js'
-import { deleteEntry, undoEntry } from '../lib/nutrition/diary.js'
+import { MEALS, removeFood, restoreFood, nutrientsOf, dayRows, dayTotalsFor } from '../lib/nutrition-diary.js'
+import { deleteEntry, undoEntry, addEntry } from '../lib/nutrition/diary.js'
+import { manualEntry } from '../lib/nutrition/manual-entry.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 
 export const MEAL_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' }
@@ -44,8 +48,12 @@ function ManualForm({ day, onDone }) {
     ev.preventDefault()
     const input = { d: day, meal: f.meal, name: f.name, amount: f.amount === '' ? NaN : Number(f.amount), basis: f.basis,
       per100: { kcal: f.kcal, proteinG: f.proteinG, carbohydrateG: f.carbohydrateG, fatG: f.fatG } }
-    try { update(s => { addFood(s, input) }); setF({ ...blank, meal: f.meal }); onDone?.() }
-    catch (err) { setError(t(err?.message || 'Could not log this food')) }
+    // The diary the app writes now: one entry, with the totals of the amount that was typed.
+    try {
+      const record = manualEntry(input)
+      update(s => { addEntry(s, record) })
+      setF({ ...blank, meal: f.meal }); onDone?.()
+    } catch (err) { setError(t(err?.message || 'Could not log this food')) }
   }
   const field = (k, label) => <label className="diary-field"><span>{label}</span>
     <input name={k} type="text" inputMode="decimal" autoComplete="off" value={f[k]} onChange={set(k)} /></label>

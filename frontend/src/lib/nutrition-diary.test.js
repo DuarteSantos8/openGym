@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import {
   MEALS, foodEntryProblem, addFood, removeFood, restoreFood, readFood, foodsOn, nutrientsOf,
   dayTotals, dayRows, dayTotalsFor, fromLookup, foodDays, fromNutriTrace, nutriTraceProblem,
@@ -217,5 +219,28 @@ describe('a NutriTrace food the diary must not take', () => {
     expect(n.proteinG).toBe(16.5)
     expect(n.carbohydrateG).toBe(6)
     expect(n.fatG).toBe(0.3)
+  })
+})
+
+describe('the old diary takes no new rows', () => {
+  it('no component writes a legacy foodLog row any more', () => {
+    // The diary the app writes now is the canonical one (S.nutritionEntries). The rows of the
+    // old diary are read, edited and removed where they are, and no new one is written.
+    const src = resolve(process.cwd(), 'src')
+    const files = []
+    const walk = dir => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name)
+        if (statSync(p).isDirectory()) { if (name !== 'locales') walk(p) }
+        else if (/\.(js|jsx)$/.test(name)) files.push(p)
+      }
+    }
+    walk(src)
+    // The old diary's own writer may live here; nothing else may call it.
+    const offenders = files
+      .filter(f => !/\.test\.(js|jsx)$/.test(f) && !f.endsWith(join('lib', 'nutrition-diary.js')))
+      .filter(f => /\baddFood\s*\(/.test(readFileSync(f, 'utf8')))
+      .map(f => relative(src, f))
+    expect(offenders).toEqual([])
   })
 })

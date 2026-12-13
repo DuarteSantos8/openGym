@@ -4738,5 +4738,7 @@ export const PT_BR_OVERRIDES = {
   "Copy to": "Copiar para",
   "You changed these totals. The source stays as it was.": "Você alterou estes totais. A fonte fica como estava.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Deixe em branco os valores desconhecidos. Mudar a quantidade recalcula estes totais.",
+  "Log {0} {1} of {2}?": "Registrar {0} {1} de {2}?",
+  "Already in your diary.": "Já está no seu diário.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

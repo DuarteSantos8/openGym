@@ -16,7 +16,9 @@
 // many entries it is missing instead of counting them as zero.
 //
 // This is the old diary. The diary the app writes now is the canonical one (lib/nutrition/diary.js,
-// S.nutritionEntries): the food diary card shows both, and never counts the same food twice.
+// S.nutritionEntries): the food diary card shows both, and never counts the same food twice. The
+// rows here are read, edited and removed where they are, and no component writes a new one: the
+// source-text test in nutrition-diary.test.js keeps it that way.
 
 import { diaryDays, dailyTotals, mealOf } from './nutrition/diary.js'
 import { normalizeEntry } from './nutrition/entry.js'
