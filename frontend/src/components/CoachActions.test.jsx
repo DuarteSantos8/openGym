@@ -197,6 +197,25 @@ describe('a meal the Coach proposed for the diary', () => {
     expect(toastOf()).not.toHaveBeenLastCalledWith('Added')
   })
 
+  it('a card the thread read again keeps its identity, and writes its rows once', () => {
+    shareDiary()
+    const card = mealCard()
+    inThread(card)
+    runAction(card)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    const ids = useStore.getState().S.nutritionEntries.map(e => e.id)
+    expect(ids).toHaveLength(2)
+    // The thread is read again (a sync, a reload), so the card is another object now.
+    const reread = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id: 'c1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [reread] }] } } }))
+    // The card the thread was drawn from is confirmed again, the stale one.
+    runAction(card)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    const entries = useStore.getState().S.nutritionEntries
+    expect(entries).toHaveLength(2)
+    expect(entries.map(e => e.id)).toEqual(ids)
+  })
+
   it('two cards with the same food are two cards: each writes its own entries', () => {
     shareDiary()
     // The same banana at 10:00 and again at 16:00, proposed in two answers.

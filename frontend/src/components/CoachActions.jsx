@@ -11,7 +11,7 @@ import { parsePlan } from '../lib/plan-share.js'
 import { addEntry } from '../lib/nutrition/diary.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
-import { mealEntries, mealCardId, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
+import { mealEntries, mealCardId, mealKey, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
 import { mealLabels } from './nutrition/EntrySheet.jsx'
 import { nutrientLabels } from './nutrition/DiarySummary.jsx'
 import { shareOf } from '../../../api/coach/core/categories.js'
@@ -67,7 +67,19 @@ function cardOwner(a, S) {
     if (found) return null                 // the same card in two lines: no line to name it by
     found = { id: m.id == null ? '' : String(m.id), index: i }
   }
-  return found?.id ? found : null
+  if (found?.id) return found
+  // The thread was read again (a sync, a reload) and holds another copy of the card, so the
+  // very object the card was drawn from is no longer in it. One line with the same food is
+  // the same card: two lines with it are two cards, and neither is named by that, so the
+  // card falls back to what it says.
+  const key = mealKey(a)
+  const same = []
+  for (const m of chat) {
+    const acts = m?.actions || []
+    const i = acts.findIndex(x => x?.type === 'meal' && mealKey(x) === key)
+    if (i >= 0) same.push({ id: m.id == null ? '' : String(m.id), index: i })
+  }
+  return same.length === 1 && same[0].id ? same[0] : null
 }
 
 /**
