@@ -1,5 +1,7 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "更改今天的计划",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等基于训练最大重量的计划：顶组、递减组和力竭组，全都替你算好。",

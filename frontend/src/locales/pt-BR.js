@@ -4,6 +4,8 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Mudar o plano de hoje",
   "Have a look": "Dar uma olhada",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",

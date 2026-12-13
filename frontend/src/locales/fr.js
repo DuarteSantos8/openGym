@@ -1,5 +1,7 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Modifier le programme du jour",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nouveau dans la {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Des programmes sur training max comme le 5/3/1 : série principale, séries dégressives et séries à l’échec, tout est calculé pour toi.",

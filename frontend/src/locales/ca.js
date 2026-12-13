@@ -1,5 +1,7 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Canvia el pla d’avui",
   "Same muscle and exercise type. The movement may differ.": "Mateix múscul i tipus d'exercici. El moviment pot ser diferent.",
   "Related muscles and exercise type. The movement may differ.": "Músculs i tipus d'exercici relacionats. El moviment pot ser diferent.",
   "Same muscle, different exercise type. Check suitability.": "Mateix múscul, diferent tipus d'exercici. Comprova'n l'adequació.",

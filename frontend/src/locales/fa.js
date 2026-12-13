@@ -1,5 +1,7 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "تغییر برنامهٔ امروز",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",

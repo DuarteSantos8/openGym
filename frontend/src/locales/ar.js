@@ -1,5 +1,7 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "غيّر خطة اليوم",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "الجديد في {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برامج مبنية على الحد الأقصى التدريبي مثل 5/3/1: مجموعة قمة ومجموعات تنازلية ومجموعات حتى الفشل، وكلها محسوبة لك.",

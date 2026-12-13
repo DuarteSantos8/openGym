@@ -1,4 +1,6 @@
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "更改今天的計畫",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等以訓練最大重量為基礎的課表：頂組、遞減組和力竭組，全都幫你算好。",

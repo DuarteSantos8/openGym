@@ -1,5 +1,7 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "Bugünün planını değiştir",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} sürümünde yeni",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 gibi antrenman maksimumlu programlar: üst set, azalan setler ve tükenişe kadar setler, hepsi senin için hesaplanır.",

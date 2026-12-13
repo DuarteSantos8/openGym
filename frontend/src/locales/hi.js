@@ -1,5 +1,7 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: change today's plan in rotation mode (#1974) ---
+  "Change today’s plan": "आज का प्लान बदलें",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} में नया",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 जैसे ट्रेनिंग मैक्स वाले प्रोग्राम: टॉप सेट, बैक-ऑफ़ सेट और फ़ेलियर तक सेट, सब आपके लिए गिना हुआ।",

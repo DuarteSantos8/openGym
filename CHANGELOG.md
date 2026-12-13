@@ -85,6 +85,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A swapped-out exercise is no longer offered as one you did not get to (thanks @bash-hike in #1675).
 - A session of only last time's leftovers is saved under their own routine, so the rotation moves on (#1648, thanks @umi008 in #1684).
 - In a superset, ticking a member again mid-round no longer starts the round's rest (#1623, fix by @kurktchiev).
+- Rotation: a routine changed for today can be changed back. Home has Change today’s plan under the today row, since a rotation has no week strip to tap (#1974).
 - Effort picker: Done and Clear rating are there from the start, so tapping + never slides Done under your thumb (#1841).
 - "Planned sessions start from: Your last session" opens every set of a pyramid at last time's weight too (#1581).
 - Plan → Routines: a pyramid's line shows its per-set weights instead of the old flat weight (thanks @sharishtht in #1766).
