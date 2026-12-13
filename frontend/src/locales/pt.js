@@ -1,5 +1,8 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('pt'),
   "Rep": "Repetição",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Um movimento completo de um exercício: descer e subir uma vez num agachamento corresponde a uma repetição.",
   "Set": "Série",

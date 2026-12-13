@@ -1,5 +1,8 @@
 // Vietnamese UI strings. Generated for openGym.
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('vi'),
   "Rep": "Lần lặp",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Một lần thực hiện trọn vẹn động tác của bài tập: hạ xuống rồi đứng lên một lần trong động tác squat được tính là một lần lặp.",
   "Set": "Hiệp",

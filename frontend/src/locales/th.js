@@ -1,5 +1,8 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('th'),
   "Rep": "ครั้ง",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "การเคลื่อนไหวของท่าฝึกให้ครบหนึ่งรอบ เช่น ในท่าสควอต การย่อตัวลงแล้วกลับขึ้นมาหนึ่งครั้งเท่ากับ 1 ครั้ง",
   "Set": "เซ็ต",

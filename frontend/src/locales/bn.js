@@ -1,5 +1,8 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('bn'),
   "Rep": "রেপ",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "একটি ব্যায়ামের একটি পূর্ণ নড়াচড়া। স্কোয়াটে একবার নিচে গিয়ে আবার উপরে ওঠা হলো এক রেপ।",
   "Set": "সেট",

@@ -1,6 +1,9 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('da'),
   "Rep": "Gentagelse",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Én fuld bevægelse i en øvelse: Ned og op én gang i en squat er én gentagelse.",
   "Set": "Sæt",

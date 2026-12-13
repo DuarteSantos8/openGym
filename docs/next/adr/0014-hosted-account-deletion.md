@@ -25,11 +25,16 @@ opens a browser session. A verified absent profile also allows hosted deletion
 to proceed. A local signed-in copy is cleared only when its profile ID matches
 the deleted profile. Device-only workouts stay available.
 
-After success or verified absence, the client requests hosted deletion. The
-hosted function checks eligibility again. The stores have no shared transaction:
-a subscription change or other hosted failure after preflight can still prevent
-the final deletion. A retry verifies server profile absence and never recreates
-the profile.
+After the OIDC return and before requesting profile deletion, the client prepares
+hosted deletion. The hosted function repeats the eligibility check and records a
+deletion intent under the same lock that creates Stripe Checkout. Checkout is
+blocked while the intent exists. After profile deletion or verified absence, the
+client completes hosted deletion, which removes the intent by cascade. If the
+flow is interrupted, retry from Account. The retry reuses the intent and verifies
+profile absence when the training data is already gone.
+If the server explicitly refuses deletion because the profile is disabled or is
+the last administrator, Account releases that attempt's intent. An ambiguous
+network failure keeps the intent because the training data may already be gone.
 
 ## Hosted verification
 

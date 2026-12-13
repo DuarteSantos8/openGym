@@ -1,5 +1,8 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('cs'),
   "Rep": "Opakování",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Jedno úplné provedení cviku: pohyb dolů a zpět nahoru při dřepu je jedno opakování.",
   "Set": "Série",

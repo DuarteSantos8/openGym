@@ -16,9 +16,9 @@ const stripeSub = (id, status, { user = A, customer = 'cus_1', end = NOW + 2_000
   id, status, customer, cancel_at_period_end: false, metadata: meta ? { supabase_user_id: user } : {},
   items: { data: [{ price: { id: 'price_month' }, current_period_end: end }] },
 })
-const hook = async (w, event, { secret = w.env.STRIPE_WEBHOOK_SECRET, t = NOW } = {}) => {
+const hook = async (w, event, { secret = w.env.STRIPE_WEBHOOK_SECRET, t = NOW, now = NOW } = {}) => {
   const body = JSON.stringify(event)
-  return stripeWebhook(post('stripe-webhook', { body, headers: { 'stripe-signature': await signStripe(body, secret, t) } }), w.env, w.fetchImpl, NOW)
+  return stripeWebhook(post('stripe-webhook', { body, headers: { 'stripe-signature': await signStripe(body, secret, t) } }), w.env, w.fetchImpl, now)
 }
 const subEvent = (id, type, subId) => ({ id, type, data: { object: { id: subId } } })
 
@@ -71,10 +71,62 @@ test('checkout: the same tap twice gives the same page and one customer', async 
   assert.equal(one.url, two.url)
   assert.equal(w.stripe.sessions.length, 1)
   assert.equal(w.stripe.customers.length, 1)
-  // an hour later it is a new page, still the same customer
+  // An expired Stripe session can be replaced without making a second customer.
+  w.stripe.sessions[0].status = 'expired'
   await createCheckoutSession(post('c', { token: 'tok-a', body: { priceId: 'price_month' } }), w.env, w.fetchImpl, NOW * 1000 + 3_600_000)
   assert.equal(w.stripe.sessions.length, 2)
   assert.equal(w.stripe.customers.length, 1)
+})
+
+test('checkout serializes plans, and account deletion refuses an open or just completed session', async () => {
+  const w = world()
+  const start = priceId => createCheckoutSession(post('c', { token: 'tok-a', body: { priceId } }), w.env, w.fetchImpl)
+  const remove = () => deleteAccount(post('d', { token: 'tok-a', body: { confirm: 'delete' } }), w.env, w.fetchImpl)
+  const responses = await Promise.all([start('price_month'), start('price_year')])
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 409])
+  assert.equal(w.stripe.sessions.length, 1)
+  const first = w.stripe.sessions[0]
+  const other = first.metadata.ironvane_price_id === 'price_month' ? 'price_year' : 'price_month'
+  assert.deepEqual(await (await start(other)).json(), { error: 'checkout_pending' })
+  assert.deepEqual(await (await remove()).json(), { error: 'checkout_pending' })
+  first.status = 'complete'
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  assert.deepEqual(await (await start(other)).json(), { error: 'already-subscribed' })
+  assert.deepEqual(await (await remove()).json(), { error: 'subscription_active' })
+  assert.deepEqual(w.admin.deleted, [])
+})
+
+test('checkout: a canceled Account checkout can switch prices without reopening an expired session', async () => {
+  const w = world()
+  const start = (priceId, replaceCanceledCheckout = false) => createCheckoutSession(post('c', {
+    token: 'tok-a', body: { priceId, returnToBilling: true, replaceCanceledCheckout },
+  }), w.env, w.fetchImpl, NOW * 1000)
+  assert.equal((await start('price_month')).status, 200)
+  assert.equal((await start('price_year')).status, 409)
+  assert.equal((await start('price_year', true)).status, 200)
+  assert.equal((await start('price_month', true)).status, 200)
+  assert.deepEqual(w.stripe.sessions.map(s => s.status), ['expired', 'expired', 'open'])
+  assert.deepEqual(await (await start('price_month', true)).json(), { url: w.stripe.sessions[2].url })
+})
+
+test('checkout: deletion preparation blocks checkout across requests until deletion completes', async () => {
+  const w = world()
+  const remove = (confirm, intent) => deleteAccount(post('d', { token: 'tok-a', body: { confirm, subject: A, intent } }), w.env, w.fetchImpl)
+  const checkout = token => createCheckoutSession(post('c', { token, body: { priceId: 'price_month' } }), w.env, w.fetchImpl)
+  assert.equal((await remove('check')).status, 200)
+  assert.deepEqual(w.table('billing_deletion_intents'), [])
+  const prior = await (await remove('prepare')).json()
+  const current = await (await remove('prepare')).json()
+  assert.equal(prior.allowed, true)
+  assert.equal(current.allowed, true)
+  assert.equal((await remove('abort', prior.intent)).status, 200)
+  assert.deepEqual(await (await checkout('tok-a')).json(), { error: 'deletion_pending' })
+  assert.equal((await remove('abort', current.intent)).status, 200)
+  assert.deepEqual(w.table('billing_deletion_intents'), [])
+  assert.equal((await remove('prepare')).status, 200)
+  assert.equal((await checkout('tok-b')).status, 200)
+  assert.equal((await remove('delete')).status, 200)
+  assert.deepEqual(w.table('billing_deletion_intents'), [])
 })
 
 test('checkout: someone already subscribed is sent to the portal instead of paying twice', async () => {
@@ -87,6 +139,17 @@ test('checkout: someone already subscribed is sent to the portal instead of payi
   // someone else's subscription does not count
   const other = await createCheckoutSession(post('c', { token: 'tok-b', body: { priceId: 'price_month' } }), w.env, w.fetchImpl)
   assert.equal(other.status, 200)
+})
+
+test('checkout checks later Stripe history pages before offering another subscription', async () => {
+  const w = world()
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  for (let i = 0; i < 100; i++) w.stripe.subscriptions['sub_' + i] = stripeSub('sub_' + i, 'canceled')
+  w.stripe.subscriptions.sub_active = stripeSub('sub_active', 'active')
+  const res = await createCheckoutSession(post('c', { token: 'tok-a', body: { priceId: 'price_month' } }), w.env, w.fetchImpl)
+  assert.equal(res.status, 409)
+  assert.deepEqual(await res.json(), { error: 'already-subscribed' })
+  assert.equal(w.stripe.sessions.length, 0)
 })
 
 test('no response ever carries a secret', async () => {
@@ -116,6 +179,71 @@ test('portal: opens for the caller\'s own customer only', async () => {
 
 // ───────────────────────────── entitlement token ─────────────────────────────
 
+test('billing view returns configured prices, the caller’s subscription and a verified entitlement', async () => {
+  const { privateJwk, publicJwk } = await generateKeyPair()
+  const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
+  w.stripe.prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  w.stripe.prices.price_year = { ...w.stripe.prices.price_month, id: 'price_year', active: false }
+  w.table('subscriptions').push(
+    { id: 'sub_a', user_id: A, status: 'past_due', current_period_end: iso(NOW + 1), cancel_at_period_end: false },
+    { id: 'sub_b', user_id: B, status: 'active' },
+  )
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_a' })
+  w.table('entitlements').push({ user_id: A, feature: 'pro', expires_at: iso(NOW + 1) })
+  const response = await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)
+  assert.equal(response.status, 200)
+  const data = await response.json()
+  assert.deepEqual(data.billing.plans, [{ id: 'price_month', amount: 500, currency: 'usd', interval: 'month', count: 1 }])
+  assert.deepEqual(data.billing.subscriptions.map(s => s.status), ['past_due'])
+  assert.equal(data.billing.hasCustomer, true)
+  assert.deepEqual((await verifyEntitlement(data.token, publicJwk)).features, ['pro'])
+  w.stripe.down = true
+  const failed = await (await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)).json()
+  assert.deepEqual(failed.billing.plans, [])
+  assert.equal(failed.billing.pricingUnavailable, true)
+  assert.equal(failed.billing.hasCustomer, true)
+})
+
+test('billing checkout and portal return to the account subscription panel', async () => {
+  const w = world()
+  const checkout = await createCheckoutSession(post('c', { token: 'tok-a', body: { priceId: 'price_month', returnToBilling: true } }), w.env, w.fetchImpl, NOW)
+  assert.equal(checkout.status, 200)
+  assert.equal(w.stripe.sessions[0].params.success_url, 'https://app.example/#/account?billing=done')
+  assert.equal(w.stripe.sessions[0].params.cancel_url, 'https://app.example/#/account?billing=cancelled')
+  const portal = await createPortalSession(post('p', { token: 'tok-a', body: { returnToBilling: true } }), w.env, w.fetchImpl)
+  assert.equal(portal.status, 200)
+  assert.equal(w.stripe.portals[0].params.return_url, 'https://app.example/#/account?billing=portal')
+  w.table('subscriptions').push({ id: 'sub_a', user_id: A, status: 'active', cancel_at_period_end: false })
+  w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const cancel = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_cancel', subscription: 'sub_other' } }), w.env, w.fetchImpl)
+  assert.equal(cancel.status, 200)
+  assert.equal(w.stripe.portals[1].params['flow_data[subscription_cancel][subscription]'], 'sub_a')
+  w.stripe.subscriptions.sub_a.cancel_at = NOW + 2_000_000
+  const repeat = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_cancel' } }), w.env, w.fetchImpl)
+  assert.deepEqual(await repeat.json(), { error: 'cancellation_synced' })
+  assert.equal(w.table('subscriptions')[0].cancel_at_period_end, true)
+  assert.equal(w.table('subscriptions')[0].cancel_at, iso(NOW + 2_000_000))
+  const update = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'payment_method_update' } }), w.env, w.fetchImpl)
+  assert.equal(update.status, 200)
+  assert.equal(w.stripe.portals[2].params['flow_data[type]'], 'payment_method_update')
+})
+
+test('invoice recovery links only the caller’s open Stripe invoice', async () => {
+  const w = world()
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ id: 'sub_a', user_id: A, status: 'past_due' })
+  const invoice = { id: 'in_open', customer: 'cus_1', status: 'open', amount_remaining: 500, hosted_invoice_url: 'https://invoice.stripe.com/i/test' }
+  w.stripe.subscriptions.sub_a = { ...stripeSub('sub_a', 'past_due'), latest_invoice: 'in_newer_draft' }
+  w.stripe.openInvoices.sub_a = [invoice]
+  const pay = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'pay_open_invoice' } }), w.env, w.fetchImpl)
+  assert.deepEqual(await (await pay()).json(), { url: invoice.hosted_invoice_url })
+  invoice.customer = 'cus_2'
+  assert.equal((await pay()).status, 409)
+  invoice.customer = 'cus_1'
+  invoice.status = 'paid'
+  assert.equal((await pay()).status, 409)
+})
+
 test('entitlement token: signs what is live for the caller, and only the caller', async () => {
   const { privateJwk, publicJwk } = await generateKeyPair()
   const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
@@ -136,6 +264,17 @@ test('entitlement token: signs what is live for the caller, and only the caller'
   const guest = await (await entitlementToken(post('t', { token: 'tok-guest' }), w.env, w.fetchImpl, NOW)).json()
   assert.deepEqual(guest.features, [])
   assert.equal((await entitlementToken(post('t', {}), w.env, w.fetchImpl, NOW)).status, 401)
+})
+
+test('billing snapshot orders subscriptions by verified access, not an unpaid period', async () => {
+  const { privateJwk } = await generateKeyPair()
+  const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
+  w.table('subscriptions').push(
+    { user_id: A, status: 'past_due', current_period_end: iso(NOW + 7200), paid_through: iso(NOW + 60) },
+    { user_id: A, status: 'active', current_period_end: iso(NOW + 3600) },
+  )
+  const result = await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)
+  assert.deepEqual((await result.json()).billing.subscriptions.map(s => s.status), ['active', 'past_due'])
 })
 
 // ───────────────────────────── webhook ─────────────────────────────
@@ -201,13 +340,24 @@ test('webhook: cancelling takes Pro away, and only the Stripe-granted part', asy
 
 test('webhook: a failed payment keeps Pro until the paid period ends, then not', async () => {
   const w = world()
-  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW + 3600 })
+  const paidLine = end => ({ parent: { type: 'subscription_item_details', subscription_item_details: { proration: false } }, period: { end } })
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW + 2_000_000 })
+  w.stripe.paidInvoices.sub_1 = [{
+    id: 'in_paid', lines: { data: [
+      paidLine(NOW + 3600),
+      { type: 'subscription', proration: true, period: { end: NOW + 2_000_000 } },
+      { type: 'invoiceitem', proration: false, period: { end: NOW + 2_000_000 } },
+    ] },
+  }]
   await hook(w, { id: 'evt_1', type: 'invoice.payment_failed', data: { object: { id: 'in_1', subscription: 'sub_1' } } })
-  assert.equal(w.table('entitlements').length, 1)
-  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'past_due', { end: NOW - 1 })
+  assert.equal(w.table('entitlements')[0].expires_at, iso(NOW + 3600))
+  // Stripe still reports the newer, unpaid period. The paid period has expired.
+  const later = NOW + 3601
   // the newer invoice shape names the subscription under parent
-  await hook(w, { id: 'evt_2', type: 'invoice.payment_failed', data: { object: { id: 'in_2', parent: { subscription_details: { subscription: 'sub_1' } } } } })
+  await hook(w, { id: 'evt_2', type: 'invoice.payment_failed', data: { object: { id: 'in_2', parent: { subscription_details: { subscription: 'sub_1' } } } } }, { now: later, t: later })
   assert.equal(w.table('entitlements').length, 0)
+  assert.equal(w.table('subscriptions')[0].current_period_end, iso(NOW + 2_000_000))
+  assert.equal(w.table('subscriptions')[0].paid_through, iso(NOW + 3600))
 })
 
 test('webhook: a finished checkout links the customer and grants Pro', async () => {

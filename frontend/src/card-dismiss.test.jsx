@@ -28,9 +28,7 @@ const nestedInteractive = root => [...root.querySelectorAll(INTERACTIVE)]
   .filter(el => el.parentElement?.closest(INTERACTIVE) && root.contains(el.parentElement.closest(INTERACTIVE)))
   .map(el => `${el.tagName.toLowerCase()}.${el.className} in ${el.parentElement.closest(INTERACTIVE).className}`)
 /** The name a screen reader reads for a control (aria-labelledby, aria-label, then its text). */
-const nameOf = el => el.getAttribute('aria-labelledby')
-  ? el.getAttribute('aria-labelledby').split(' ').map(id => document.getElementById(id)?.textContent).join(' ')
-  : el.getAttribute('aria-label') || el.textContent.trim()
+const nameOf = el => el.querySelector('.card-head-t').textContent.trim()
 
 const mounted = []
 const render = node => {

@@ -14,7 +14,9 @@
 export const FEATURE_PRO = 'pro'
 const LIVE = new Set(['active', 'trialing', 'past_due'])
 
-/** When the paid period ends, in seconds since the epoch, or null when the subscription does not say. */
+export const scheduledCancellation = sub => sub?.cancel_at_period_end === true || Number(sub?.cancel_at) > 0
+
+/** When the current Stripe billing period ends, in seconds since the epoch. */
 export function periodEndOf(sub) {
   const top = Number(sub?.current_period_end)
   if (Number.isFinite(top) && top > 0) return top
@@ -31,19 +33,24 @@ export const userIdOf = sub => {
 const iso = sec => (sec == null ? null : new Date(sec * 1000).toISOString())
 
 /** The row for public.subscriptions. */
-export function subscriptionRow(sub, userId) {
+export function subscriptionRow(sub, userId, paidThrough = null) {
   return {
     id: sub.id,
     user_id: userId,
     status: String(sub.status || ''),
     price_id: sub?.items?.data?.[0]?.price?.id || null,
     current_period_end: iso(periodEndOf(sub)),
-    cancel_at_period_end: sub.cancel_at_period_end === true,
+    ...(sub.status === 'past_due' ? { paid_through: iso(paidThrough) } : { paid_through: null }),
+    cancel_at_period_end: scheduledCancellation(sub),
+    cancel_at: iso(Number(sub.cancel_at) > 0 ? Number(sub.cancel_at) : sub.cancel_at_period_end ? periodEndOf(sub) : null),
     source: 'stripe',
   }
 }
 
-const endSecOf = row => (row?.current_period_end ? Date.parse(row.current_period_end) / 1000 : null)
+export const endSecOf = row => {
+  const end = row?.status === 'past_due' ? row.paid_through : row?.current_period_end
+  return end ? Date.parse(end) / 1000 : null
+}
 
 /** Whether one public.subscriptions row grants anything at `nowSec`. */
 export function rowIsLive(row, nowSec = Math.floor(Date.now() / 1000)) {

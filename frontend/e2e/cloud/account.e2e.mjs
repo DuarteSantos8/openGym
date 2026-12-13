@@ -533,7 +533,7 @@ test('a tab left open does not undo a sign-in made in another tab, and lets go w
 
 
 test('a signed-out server profile goes first, and a server refusal leaves the hosted account', async ({ page }) => {
-  const { state } = await pretendProject(page)
+  const { state, seen } = await pretendProject(page)
   const { email, password } = state.users[0]
   const user = async () => (await (await page.request.get('/api/me')).json()).user
   const confirmDelete = async () => {
@@ -577,6 +577,17 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   expect((await page.request.get('/api/me')).status()).toBe(401)
 
   await page.unroute('**/api/oidc/delete-profile', failDelete)
+  expect(seen.some(r => r.body.confirm === 'abort')).toBe(false)
+
+  const refuseLastAdmin = route => route.fulfill({ status: 409, json: { code: 'last-admin', error: 'last admin' } })
+  await page.route('**/api/oidc/delete-profile', refuseLastAdmin)
+  await open(page)
+  await confirmDelete()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(seen.filter(r => r.body.confirm === 'abort').map(r => r.body.intent)).toEqual(['a2af3230-f0eb-40f0-be65-c9ad6c739927'])
+  expect(state.deleted).toEqual([])
+  await page.unroute('**/api/oidc/delete-profile', refuseLastAdmin)
+
   await open(page)
   await confirmDelete()
   await expect(mode(page)).toHaveAttribute('data-mode', 'signin', { timeout: 20_000 })
@@ -629,7 +640,7 @@ test('active subscription refuses before deleting a linked training profile', as
   await page.locator('[data-delete]').evaluate(el => el.click())
   await recheck
   await expect(page.getByRole('alert')).toBeVisible()
-  expect(seen.filter(r => r.path === '/functions/v1/delete-account').map(r => r.body.confirm)).toEqual(['check', 'check', 'check'])
+  expect(seen.filter(r => r.path === '/functions/v1/delete-account').map(r => r.body.confirm)).toEqual(['check', 'check', 'prepare'])
   expect(profileDeletes).toBe(0)
   expect(state.deleted).toEqual([])
   await page.click('[data-continue]')

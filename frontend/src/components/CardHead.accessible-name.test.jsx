@@ -17,22 +17,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const labelledText = button => (button.getAttribute('aria-labelledby') || '').split(/\s+/)
-  .map(id => document.getElementById(id)?.textContent).filter(Boolean).join(' ')
-
 test('the primary action includes all of its visible label in reading order', () => {
   act(() => root.render(<CardHead eyebrow="At the gym" title="Check in" sub="Membership cards"
     open={{ onClick() {} }} action={<button>Dismiss</button>} />))
   const primary = host.querySelector('.tap-main')
-  expect(labelledText(primary)).toBe('At the gym Check in Membership cards')
-  expect(primary.textContent.replace(/\s+/g, ' ').trim()).toBe(labelledText(primary))
-  expect(labelledText(primary)).not.toContain('Dismiss')
+  expect(primary.textContent.trim()).toBe('At the gym Check in Membership cards')
+  expect(primary.hasAttribute('aria-labelledby')).toBe(false)
+  expect(primary.hasAttribute('aria-label')).toBe(false)
   expect(primary.hasAttribute('aria-describedby')).toBe(false)
 })
 
-test('custom title ids stay connected and absent labels create no dangling references', () => {
+test('a custom title id stays on the visible title', () => {
   act(() => root.render(<CardHead title="Your week" titleProps={{ id: 'weekly-title' }} open={{ onClick() {} }} />))
   const primary = host.querySelector('.tap-main')
-  expect(labelledText(primary)).toBe('Your week')
-  expect(primary.getAttribute('aria-labelledby')).toBe('weekly-title')
+  expect(primary.querySelector('#weekly-title').textContent).toBe('Your week')
 })

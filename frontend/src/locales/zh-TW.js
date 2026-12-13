@@ -1,4 +1,7 @@
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('zh-TW'),
   "Rep": "反覆次數",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "一次完整的動作。以深蹲為例，蹲下再站起來一次，就是一次反覆。",
   "Set": "組",

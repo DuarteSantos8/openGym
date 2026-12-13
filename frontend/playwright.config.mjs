@@ -6,7 +6,8 @@
 //   E2E_CHANNEL=chrome ...                       the installed Chrome for the Chromium projects
 //   npx playwright test --project=iphone-webkit  one project only
 //   npx playwright test --project=cloud-chromium the Cloud edition's own tests (e2e/cloud/)
-//   E2E_FIREFOX=1 npx playwright test --project=firefox-smoke  optional local smoke
+//   E2E_FIREFOX=1 npx playwright test --project=firefox
+//   Add --project=cloud-firefox when Playwright starts the servers or E2E_CLOUD_BASE_URL is set.
 //
 // Projects: a phone-sized Chromium (the default), an iPhone 13 profile on WebKit (Safari's
 // engine; the iOS app is a WKWebView) and a Pixel 7 profile on Chromium (the Android app is a
@@ -50,6 +51,14 @@ const fakeCamera = {
   permissions: ['camera'],
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
 }
+const firefoxCamera = {
+  launchOptions: {
+    firefoxUserPrefs: {
+      'media.navigator.streams.fake': true,
+      'media.navigator.permission.disabled': true,
+    },
+  },
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -75,6 +84,8 @@ export default defineConfig({
     ] : []),
     ...(process.env.E2E_FIREFOX === '1' ? [
       { name: 'firefox-smoke', testMatch: /responsive-acceptance\.e2e\.mjs$/, grep: /@firefox-smoke/, use: { browserName: 'firefox' } },
+      { name: 'firefox', testIgnore: CLOUD_TESTS, use: { browserName: 'firefox', viewport: { width: 390, height: 844 }, ...firefoxCamera } },
+      ...(cloud ? [{ name: 'cloud-firefox', testMatch: CLOUD_TESTS, use: { browserName: 'firefox', baseURL: CLOUD_URL } }] : []),
     ] : []),
   ],
   webServer: reuse ? undefined : [

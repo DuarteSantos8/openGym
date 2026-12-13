@@ -19,6 +19,11 @@ for (const route of SCREENS) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await enterAsGuest(page, [workout(1, EX.squat, 6), workout(2, EX.bench, 6)])
     await openRoute(page, route)
+    if (route === '/home') {
+      const checkIn = page.getByRole('button', { name: 'At the gym Check in', exact: true })
+      await expect(checkIn).toBeVisible()
+      await expect(checkIn).not.toHaveAttribute('aria-labelledby')
+    }
     if (route === '/addons') await click(page.getByRole('button', { name: 'Show in 3D' }))
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
     await page.waitForTimeout(300)

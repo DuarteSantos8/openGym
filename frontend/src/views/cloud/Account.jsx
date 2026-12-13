@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t } from '../../lib/i18n.js'
 import { Button, TextField } from '../../components/ui.jsx'
 import { cloud } from '../../lib/cloud/client.js'
+import Billing from './Billing.jsx'
 import { api } from '../../lib/api.js'
 import { createPendingReset } from '../../lib/cloud/pending-reset.js'
 import { enterApp } from '../../lib/cloud/enter-app.js'
@@ -47,6 +48,8 @@ export function wordFor(code) {
     case 'otp_expired': case 'flow_state_expired': case 'flow_state_not_found': return t('This link has expired. Ask for a new one.')
     case 'user_banned': return t('This account has been disabled.')
     case 'subscription_active': return t('Cancel your subscription first, then delete the account.')
+    case 'checkout_pending': return t('Finish checkout or wait for it to expire before deleting your account.')
+    case 'billing_in_progress': return t('A billing operation is in progress. Try again shortly.')
     case 'server_unavailable': return t('Could not reach your server')
     case 'server_origin': return t('Sign-in is only available on the server’s configured website.')
     case 'storage_refused': return t('This browser will not store anything for this site, so the app cannot open here. Free up storage or leave private browsing, then try again.')
@@ -162,9 +165,9 @@ export default function Account({ client = cloud(), go = url => { location.assig
   }, [client, session?.user?.id, authorizationId])
 
   const deletion = params.get('server-delete')
-  const hostedDeletion = async (subject, confirm) => {
+  const hostedDeletion = async (subject, confirm, intent) => {
     if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
-    const { status, data } = await client.fn('delete-account', { confirm, subject })
+    const { status, data } = await client.fn('delete-account', { confirm, subject, ...(intent ? { intent } : {}) })
     if (status !== 200) throw { code: data?.error }
     return data
   }
@@ -193,12 +196,21 @@ export default function Account({ client = cloud(), go = url => { location.assig
         throw new Error('identity not confirmed')
       }
       await checkDeletionServer()
-      await checkHostedDeletion(subject)
+      const preparation = await hostedDeletion(subject, 'prepare')
+      if (preparation?.allowed !== true || !preparation.intent) throw new Error('eligibility unavailable')
+      if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
       const finish = note.beginDeletion(subject)
       try {
         const { deleted, profileId } = await api('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject, confirm: 'delete' }) })
         if (deleted === true && typeof profileId === 'string' && profileId) await server.forgetDeletedAccount(profileId)
         else if (deleted !== false) throw new Error('unexpected deletion result')
+      } catch (error) {
+        // Release only after a refusal that guarantees the profile was left intact.
+        if ((error?.status === 409 && error.data?.code === 'last-admin') ||
+            (error?.status === 403 && error.data?.code === 'disabled')) {
+          await hostedDeletion(subject, 'abort', preparation.intent)
+        }
+        throw error
       } finally { finish() }
       await finishHostedDeletion(subject)
     })
@@ -308,6 +320,8 @@ export default function Account({ client = cloud(), go = url => { location.assig
       {/* Always in the page, so that a screen reader hears it fill in. */}
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
     </form>
+    {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
+      userId={session.user.id} returnState={params.get('billing')} />}
     <div className="iv-acct-list">
       <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {

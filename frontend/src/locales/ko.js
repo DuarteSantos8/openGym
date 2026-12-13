@@ -1,5 +1,8 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('ko'),
   "Rep": "반복",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "운동 동작을 처음부터 끝까지 한 번 완전히 하는 것입니다. 스쿼트에서 한 번 내려갔다가 올라오면 1회 반복입니다.",
   "Set": "세트",

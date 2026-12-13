@@ -1,5 +1,8 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('lt'),
   "Rep": "Pakartojimas",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Vienas visas pratimo judesys: pritūpimo metu vieną kartą nusileisti ir atsistoti yra vienas pakartojimas.",
   "Set": "Serija",

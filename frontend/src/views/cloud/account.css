@@ -49,3 +49,9 @@
   .iv-acct-panel{animation:iv-acct-in var(--med) var(--ease) both}
   @keyframes iv-acct-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
+.iv-billing{display:grid;gap:.75rem;overflow-wrap:anywhere}
+.iv-billing h2,.iv-billing p,.iv-billing dl,.iv-billing dd{margin:0}
+.iv-billing dt{font-weight:600}
+.iv-billing dd+dt{margin-top:.5rem}
+.iv-billing-plans{display:grid;gap:.5rem;padding:0;margin:0;list-style:none}
+.iv-billing .btn{max-width:100%;white-space:normal}

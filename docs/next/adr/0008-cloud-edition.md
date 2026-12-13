@@ -20,6 +20,7 @@ Rules that make this safe:
 
 1. **Cloud code lives under `frontend/src/lib/cloud/` and is only reached through `import()` behind `isCloud()`** (`frontend/src/lib/edition.js`). Nothing outside that folder may import it statically or name a hosted provider: `frontend/src/lib/edition.test.js` reads the source tree and fails on either. So the default build cannot contain the Supabase client, a Supabase or Stripe address, or a paywall.
 2. **The default E2E guard is not weakened.** A second Playwright project for the cloud build may allow exactly these origins and nothing else: the project's own `https://<ref>.supabase.co`, `https://js.stripe.com`, `https://checkout.stripe.com`, `https://billing.stripe.com`.
+   The hosted billing acceptance run also follows an explicit customer action to `https://invoice.stripe.com`. The account's Edge Function verifies ownership and an open invoice balance before returning that URL. The browser checks the exact origin before navigating.
 3. **The API changes nothing unless `SUPABASE_URL` is set.** With it unset, `api/` behaves byte for byte as before (`api/supabase-jwt.js` is not consulted).
 4. **Self-hosted means everything.** No feature is paywalled in the default edition, now or later.
 5. **No telemetry in either edition.** Stripe and Supabase see what they must to do their job; the app adds no analytics.

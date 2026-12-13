@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('fa'),
   "Rep": "تکرار",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "یک حرکت کامل از یک تمرین؛ مثلاً در اسکوات، یک بار پایین رفتن و بالا آمدن برابر با یک تکرار است.",
   "Set": "ست",

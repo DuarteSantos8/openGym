@@ -1,5 +1,8 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('zh'),
   "Rep": "次数",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "一个练习的完整动作。例如，深蹲下去再站起来一次，就是一次。",
   "Set": "组",

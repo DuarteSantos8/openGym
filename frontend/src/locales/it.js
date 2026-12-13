@@ -1,7 +1,10 @@
 // Italian UI strings. Keys are the English source strings (see lib/i18n.js).
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
+import { billingCopy } from '../lib/billing-copy.js'
+
 export default {
+  ...billingCopy('it'),
   "Rep": "Ripetizione",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Un movimento completo di un esercizio: scendere e risalire una volta in uno squat equivale a una ripetizione.",
   "Set": "Serie",

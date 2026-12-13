@@ -27,7 +27,7 @@ const enterCloud = async page => {
   await page.goto('/')
 }
 
-test('cloud signed-in user saves workout, sees real values in a new context, and sign-out hides all data', async ({ page, browser, baseURL }) => {
+test('cloud signed-in user saves during a network interruption, syncs on reconnect, and sign-out hides all data', async ({ page, browser, baseURL, context }) => {
   await enterCloud(page)
 
   // 1. Sign in as synthetic cloud user Sam
@@ -69,11 +69,19 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   await timer.locator('.skip').click()
   await expect(timer).toHaveCount(0)
 
+  await context.setOffline(true)
+  const failedPush = page.waitForEvent('requestfailed', request =>
+    request.method() === 'PUT' && new URL(request.url()).pathname === '/api/data')
   await page.locator('[data-tour="finish"]').click()
   await page.locator('.sheet').getByRole('button', { name: /Finish and save/ }).click()
   const summary = page.locator('.sheet, .center')
   await expect(summary).toContainText('850 kg')
   await summary.getByRole('button', { name: 'Nice!', exact: true }).click()
+
+  await page.evaluate(() => { location.hash = '#/history' })
+  await expect(page.locator('[data-tour="history-row"]')).toContainText('850 kg')
+  await failedPush
+  await context.setOffline(false)
 
   // Wait until the workout has synced to /api/data
   await expect.poll(async () => {

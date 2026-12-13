@@ -2,16 +2,16 @@
 // the handlers: PostgREST's eq / in / not.in filters, upsert by on_conflict, PATCH, DELETE, the
 // auth /user endpoint, and Stripe's customers, checkout sessions, portal sessions and
 // subscriptions. Every request is recorded so a test can say what was, and was not, sent.
-const PK = { customers: ['user_id'], subscriptions: ['id'], entitlements: ['user_id', 'feature', 'source'], webhook_events: ['id'], profiles: ['id'] }
+const PK = { customers: ['user_id'], subscriptions: ['id'], entitlements: ['user_id', 'feature', 'source'], webhook_events: ['id'], profiles: ['id'], billing_operations: ['user_id'], billing_deletion_intents: ['user_id'] }
 
 export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   // A copy: deleting an account in one test must not delete it for the next.
   const users = { ...seed }
-  const tables = { customers: [], subscriptions: [], entitlements: [], webhook_events: [], profiles: [] }
+  const tables = Object.fromEntries(Object.keys(PK).map(name => [name, []]))
   // What deleting an auth user takes with it (every table's `on delete cascade`).
-  const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id' }
+  const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id', billing_operations: 'user_id', billing_deletion_intents: 'user_id' }
   const admin = { down: false, deleted: [] }
-  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, idempotency: new Map(), down: false }
+  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, openInvoices: {}, prices: {}, idempotency: new Map(), down: false }
   const calls = []
   const env = {
     SUPABASE_URL: 'https://proj.example', SUPABASE_SECRET_KEY: 'secret-key', STRIPE_SECRET_KEY: 'sk_test_x',
@@ -22,9 +22,10 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   const matcher = params => {
     const tests = []
     for (const [k, v] of params) {
-      if (k === 'select' || k === 'on_conflict') continue
+      if (['select', 'on_conflict', 'order', 'limit'].includes(k)) continue
       let m
       if ((m = /^eq\.(.*)$/.exec(v))) tests.push(r => String(r[k]) === m[1])
+      else if ((m = /^lt\.(.*)$/.exec(v))) tests.push(r => String(r[k]) < m[1])
       else if ((m = /^in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => set.includes(String(r[k]))) }
       else if ((m = /^not\.in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => !set.includes(String(r[k]))) }
       else throw new Error('world: filter not supported: ' + k + '=' + v)
@@ -38,7 +39,11 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     if (!tables[table]) return reply(404, {})
     const rows = tables[table], match = matcher(url.searchParams)
     const body = init.body ? JSON.parse(init.body) : null
-    if (init.method === 'GET') return reply(200, rows.filter(match).map(r => ({ ...r })))
+    if (init.method === 'GET') {
+      const out = rows.filter(match).map(r => ({ ...r }))
+      if (url.searchParams.get('order') === 'current_period_end.desc.nullslast') out.sort((a, b) => (b.current_period_end || '').localeCompare(a.current_period_end || ''))
+      return reply(200, out.slice(0, Number(url.searchParams.get('limit') || out.length)))
+    }
     if (init.method === 'POST') {
       const merge = /resolution=merge-duplicates/.test(init.headers.Prefer || '')
       const keys = (url.searchParams.get('on_conflict') || PK[table].join(',')).split(',')
@@ -67,15 +72,45 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       stripe.customers.push(c); return keep(c)
     }
     if (init.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
-      const s = { id: 'cs_' + (stripe.sessions.length + 1), url: 'https://checkout.stripe.test/c/' + (stripe.sessions.length + 1), params: p }
+      if (p['payment_method_types[0]'] || p['allowed_payment_method_types[0]']) {
+        return reply(400, { error: { message: 'Expected Checkout to use Stripe dashboard payment methods' } })
+      }
+      const s = { id: 'cs_' + (stripe.sessions.length + 1), url: 'https://checkout.stripe.test/c/' + (stripe.sessions.length + 1), params: p, status: 'open', mode: p.mode,
+        metadata: { ironvane_price_id: p['metadata[ironvane_price_id]'], ironvane_return: p['metadata[ironvane_return]'] } }
       stripe.sessions.push(s); return keep(s)
     }
     if (init.method === 'POST' && url.pathname === '/v1/billing_portal/sessions') {
       const s = { id: 'bps_' + (stripe.portals.length + 1), url: 'https://billing.stripe.test/p/' + (stripe.portals.length + 1), params: p }
       stripe.portals.push(s); return keep(s)
     }
+    const expiry = /^\/v1\/checkout\/sessions\/([^/]+)\/expire$/.exec(url.pathname)
+    if (init.method === 'POST' && expiry) {
+      const session = stripe.sessions.find(s => s.id === expiry[1])
+      if (session?.status !== 'open') return reply(400, { error: { message: 'Session is not open' } })
+      session.status = 'expired'
+      return reply(200, session)
+    }
     const m = /^\/v1\/subscriptions\/(.+)$/.exec(url.pathname)
     if (init.method === 'GET' && m) return stripe.subscriptions[m[1]] ? reply(200, stripe.subscriptions[m[1]]) : reply(404, { error: { message: 'No such subscription' } })
+    const page = rows => {
+      const start = rows.findIndex(row => row.id === url.searchParams.get('starting_after')) + 1
+      const limit = Number(url.searchParams.get('limit') || 10)
+      return reply(200, { data: rows.slice(start, start + limit), has_more: rows.length > start + limit })
+    }
+    if (init.method === 'GET' && url.pathname === '/v1/checkout/sessions') return page(
+      stripe.sessions.filter(s => s.status === url.searchParams.get('status') && s.params.customer === url.searchParams.get('customer')).reverse())
+    if (init.method === 'GET' && url.pathname === '/v1/subscriptions') return page(
+      Object.values(stripe.subscriptions).filter(s => s.customer === url.searchParams.get('customer')))
+    if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {
+      return reply(200, { data: stripe.paidInvoices[url.searchParams.get('subscription')] || [], has_more: false })
+    }
+    if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'open') {
+      return page(stripe.openInvoices[url.searchParams.get('subscription')] || [])
+    }
+    if (init.method === 'GET' && url.pathname.startsWith('/v1/prices/')) {
+      const price = stripe.prices[url.pathname.split('/').at(-1)]
+      return price ? reply(200, price) : reply(404, { error: { message: 'No such price' } })
+    }
     return reply(404, { error: { message: 'world: no such Stripe route ' + init.method + ' ' + url.pathname } })
   }
 
