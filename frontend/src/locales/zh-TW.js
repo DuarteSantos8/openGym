@@ -1,4 +1,6 @@
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "更改今天的計畫",
   // --- What's new after an update, and the update nudge ---

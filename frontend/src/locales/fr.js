@@ -1,5 +1,7 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "Fait par quelqu’un de la communauté, pas par un coach. Entraîne-toi dans tes limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Modifier le programme du jour",
   // --- What's new after an update, and the update nudge ---

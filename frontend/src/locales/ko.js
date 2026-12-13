@@ -1,5 +1,7 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
+  "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "오늘 계획 바꾸기",
   // --- What's new after an update, and the update nudge ---
