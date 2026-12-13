@@ -354,6 +354,9 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
     },
     state: {
       name: A.name || '',
+      // ActivityKit attributes are fixed when the activity starts, so carry the current start in
+      // state too: resuming a paused workout shifts A.start forward (#1915).
+      start: num(A.start),
       cur: next.length ? setView(S, A, next[0], needs, true) : null,
       ahead: next.slice(1, 1 + LIVE_AHEAD).map((x, i) => setView(S, A, x, needs, i === 0)),
       unitStarts: starts.map(x => setView(S, A, x, needs, true)),
@@ -381,7 +384,11 @@ function liveExtras (S, A, needs, ctx) {
   const tv = sessionValues(S, A, needs.sx, ctx)
   if (Object.keys(tv).length) out.tv = tv
   if (tv.hr) out.hs = heartSource(A, ctx.live)
-  if (isPaused(A)) out.paused = true
+  if (isPaused(A)) {
+    out.paused = true
+    const pausedAt = num(A.pausedAt)
+    if (pausedAt != null && pausedAt > 0) out.pausedAt = pausedAt
+  }
   return out
 }
 

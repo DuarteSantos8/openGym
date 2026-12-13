@@ -278,7 +278,8 @@ export function glanceView (attributes, state, surface = 'lock', now = Date.now(
   const holding = holdLeft != null || (Number.isFinite(st.holdEndsAt) && st.holdEndsAt > now)
   const phase = phaseOf({ cur, resting, holding, fresh: !!cur?.fr })
   const out = { phase, clock: null, since: null, heading: '', title: '', sub: '', big: '', chips: [], note: '', progress: null, buttons: [], steps: [], logWords: true, still: null, paused: !!st.paused }
-  const elapsedOn = !!g.el && Number.isFinite(a.start) && a.start > 0
+  const start = Number.isFinite(st.start) && st.start > 0 ? st.start : a.start
+  const elapsedOn = !!g.el && Number.isFinite(start) && start > 0
   const total = Math.max(0, Number(st.total) || 0)
   const done = Math.min(total, Math.max(0, Number(st.done) || 0))
   out.count = `${done}/${total}`
@@ -293,7 +294,7 @@ export function glanceView (attributes, state, surface = 'lock', now = Date.now(
   if (phase === 'done') {
     out.title = done < total ? (L.openApp || '') : (L.allDone || '')
     out.sub = st.name || ''
-    if (elapsedOn) out.clock = { kind: 'elapsed', start: a.start }
+    if (elapsedOn) out.clock = { kind: 'elapsed', start }
     out.buttons = g.lk ? ['finish'] : []
     return out
   }
@@ -306,7 +307,7 @@ export function glanceView (attributes, state, surface = 'lock', now = Date.now(
     out.big = bigOf(cur)
     out.buttons = [...(st.auto ? ['stopAuto'] : []), 'log']
     // The time since the start under the hold's clock, as during a rest.
-    if (elapsedOn) out.since = a.start
+    if (elapsedOn) out.since = start
     out.logWords = out.buttons.length === 1
     return out
   }
@@ -325,7 +326,7 @@ export function glanceView (attributes, state, surface = 'lock', now = Date.now(
     out.chips = chipsOf({ tv: {}, ck: [] })
     // "Time since start" counts on through a rest, under the rest's clock (it showed in no moment
     // but a set before, so switching it on while previewing a rest changed nothing).
-    if (elapsedOn) out.since = a.start
+    if (elapsedOn) out.since = start
     out.buttons = (g.rb || ['restSkip', 'log']).filter(k => k !== 'restAdd' || resting)
   } else {
     out.title = cur.exName
@@ -333,7 +334,7 @@ export function glanceView (attributes, state, surface = 'lock', now = Date.now(
     out.big = bigOf(cur)
     out.chips = chipsOf(cur)
     if (g.lk === 'detailed' && cur.tv?.pr) out.note = cur.tv.pr
-    if (elapsedOn) out.clock = { kind: 'elapsed', start: a.start }
+    if (elapsedOn) out.clock = { kind: 'elapsed', start }
     out.buttons = cur.b || ['log']
   }
   const nextOpen = (st.unitStarts || []).some(x => (x.unit ?? x.entryIdx) !== (cur.unit ?? cur.entryIdx))
