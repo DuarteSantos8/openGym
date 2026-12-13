@@ -59,7 +59,9 @@ describe('hold each rep in the workout', () => {
     expect(stage.textContent).toContain('Rep 1 of 8')
     act(() => { vi.advanceTimersByTime(5000) })
     expect(guide.querySelector('.tempo-stage').className).toContain('ph-back')
-    expect(guide.querySelector('.tempo-stage').textContent).toContain('Rest')
+    // The gap between holds gets you ready for the next rep (QA 1.4.7), it is not a rest.
+    expect(guide.querySelector('.tempo-stage').textContent).toContain('Get set')
+    expect(guide.querySelector('.tempo-stage').textContent).toContain('Rep 2 of 8')
   })
   it('no hold, no tag', () => {
     mount([{ r: 10, done: false }], { mode: 'reps', sets: 1, reps: 10, bodyweight: true })
