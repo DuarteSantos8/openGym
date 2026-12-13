@@ -4169,4 +4169,14 @@ describe('Start workout: other routines by folder', () => {
     expect(container.querySelectorAll('.plan-folder').length).toBe(0)
     expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
   })
+
+  // QA 1.4.7 #7: the Start sheet put starred routines first, the Start tab did not.
+  it('lists the starred routines first, out of their folders, with their star', async () => {
+    await start([r('a', 'Push'), { ...r('b', 'Pull'), fav: true }, { ...r('c', 'Legs', 'Block 1'), fav: true }, r('d', 'Arms', 'Block 1')])
+    const first = container.querySelector('.list')
+    expect([...first.querySelectorAll('.tt')].map(x => x.textContent)).toEqual(['Pull', 'Legs'])
+    expect(first.querySelectorAll('.fav-star').length).toBe(2)
+    const all = [...container.querySelectorAll('.list .tt')].map(x => x.textContent)
+    expect(all.slice(0, 3)).toEqual(['Pull', 'Legs', 'Push'])
+  })
 })
