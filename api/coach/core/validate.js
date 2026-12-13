@@ -893,7 +893,7 @@ export const MEAL_NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG'
 export const MEAL_ITEMS_MAX = 8;
 export const MEAL_LABEL_MAX = 80;
 export const MEAL_NOTE_MAX = 300;
-/** How far from the day the question was asked a meal may be filed. */
+/** How far from the day the question was asked a meal may be filed: the days before it. */
 export const MEAL_DAY_SPAN = 7;
 // The app's own bounds (frontend/src/lib/nutrition/entry.js number()): a saved number is 0 to
 // 1e6, and the label at most 200 characters. The meal's label is held to 80, which the app
@@ -915,7 +915,8 @@ const daysApart = (a, b) => Math.round(Math.abs(Date.parse(a + 'T00:00:00Z') - D
  *
  * `ctx` carries what the request knows: `nutrition` (the person shared their food diary with
  * the Coach — without it no meal may be proposed at all) and `today` (the day the question was
- * asked, so a meal cannot be filed for a day far away from now).
+ * asked: a meal is food that was eaten, so it is filed for today or a day in the past week,
+ * never for a day still to come).
  *
  * Returns { ok:true, meal:{ day, meal, items, note? } } | { ok:false, error }.
  */
@@ -923,8 +924,16 @@ export function validateMeal(action, ctx = {}) {
   if (!ctx.nutrition) return { ok: false, error: 'the food diary is not shared with the Coach, so a meal cannot be proposed' };
   const day = typeof action?.day === 'string' ? action.day.trim() : '';
   if (!realDay(day)) return { ok: false, error: 'a meal needs a day as YYYY-MM-DD' };
-  if (ctx.today && realDay(ctx.today) && daysApart(day, ctx.today) > MEAL_DAY_SPAN) {
-    return { ok: false, error: `a meal must be within ${MEAL_DAY_SPAN} days of the day the question was asked` };
+  if (ctx.today && realDay(ctx.today)) {
+    // A meal is food that was eaten, not a plan for a meal still to come: the day may never
+    // be later than the day the question was asked. ISO days compare as words, so no clock
+    // and no time zone is involved.
+    if (day > ctx.today) {
+      return { ok: false, error: 'a meal is food that was eaten: the day must be today or an earlier day, never a day still to come' };
+    }
+    if (daysApart(day, ctx.today) > MEAL_DAY_SPAN) {
+      return { ok: false, error: `a meal must be filed within the ${MEAL_DAY_SPAN} days before the day the question was asked` };
+    }
   }
   if (!MEALS.includes(action.meal)) return { ok: false, error: `a meal is one of: ${MEALS.join(', ')}` };
   const items = Array.isArray(action.items) ? action.items : [];

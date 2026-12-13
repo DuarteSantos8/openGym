@@ -70,12 +70,22 @@ test('more than eight items, and an amount that is not one, are refused', () => 
   assert.equal(validateMeal(meal({ items: [] }), CTX).ok, false);
 });
 
-test('a day more than a week from the day the question was asked is refused', () => {
-  assert.equal(validateMeal(meal({ day: '2026-12-21' }), CTX).ok, false, 'eight days later is too far');
-  assert.equal(validateMeal(meal({ day: '2026-12-20' }), CTX).ok, true, 'a week later is close enough');
-  assert.equal(validateMeal(meal({ day: '2026-12-05' }), CTX).ok, false, 'eight days before is too far');
-  assert.equal(validateMeal(meal({ day: '2026-12-06' }), CTX).ok, true);
+test('a meal is filed for a day that has happened: today, or a day in the past week', () => {
+  // A meal is food that was eaten, not a plan for a meal still to come: the day may never
+  // be later than the day the question was asked.
+  assert.equal(validateMeal(meal({ day: '2026-12-14' }), CTX).ok, false, 'tomorrow has not happened');
+  assert.equal(validateMeal(meal({ day: '2026-12-13' }), CTX).ok, true, 'today is today');
+  assert.equal(validateMeal(meal({ day: '2026-12-06' }), CTX).ok, true, 'a week back is the window');
+  assert.equal(validateMeal(meal({ day: '2026-12-05' }), CTX).ok, false, 'eight days back is too far');
   assert.equal(validateMeal(meal({ day: 'sometime' }), CTX).ok, false);
+});
+
+test('a meal for a day that has not happened is dropped, and the answer around it still stands', () => {
+  const data = { answer: 'Here is the lunch you described.', actions: [meal({ day: '2026-12-14' })] };
+  const sorted = sortActions(data, payloadOf({ nutrition: true }), data.answer, {});
+  assert.equal(sorted.ok, true, 'the answer is not refused for what one action says');
+  assert.equal(sorted.actions.length, 0, 'the meal is not shown');
+  assert.match((sorted.dropped || []).join(' '), /day/);
 });
 
 test('sortActions takes a meal and leaves the rest of the answer alone', () => {
@@ -115,6 +125,13 @@ test('the prompt tells the model about the meal only when the food diary is shar
   assert.equal(off.system.includes('`meal`'), false, 'a profile who did not share the diary is never told');
   assert.equal(on.system.includes('`meal`'), true);
   assert.equal(on.user.includes('nutritionConsent'), false, 'the switch itself never reaches the model');
+});
+
+test('the prompt tells the model a meal is food that was eaten, never a plan', () => {
+  const on = buildPromptParts('ask', payloadOf({ nutrition: true }));
+  assert.match(on.system, /past seven days/, 'the window is in the prompt');
+  assert.match(on.system, /never a plan/i, 'a meal still to come is not a meal');
+  assert.doesNotMatch(on.system, /what they could eat next/, 'the old wording offered a future meal');
 });
 
 test('the rules half of the ask prompt is the same for every job of one profile', () => {
