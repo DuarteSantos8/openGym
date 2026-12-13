@@ -36,6 +36,22 @@ describe('shareCardModel', () => {
     expect(m.stats.find(s => s.id === 'sets').value).toBe('8')
   })
 
+  // QA 1.4.7 (build 86): the summary said 320 kg, the share card 0 kg, for a band workout.
+  it('counts the volume the way the finish summary does: bands and body weight included', async () => {
+    const { sessionVolume } = await import('./history.ts')
+    const { fmtVol } = await import('./format.ts')
+    const w = { id: 'w', d: '2026-11-05', start: 0, end: 30 * 60000, vol: 0,
+      entries: [{ id: 'a', target: { mode: 'reps' }, sets: [S(0, 16, { bands: ['b-red'] }), S(0, 16, { bands: ['b-red'] })] }] }
+    const state = { unit: 'kg', bands: [{ id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 }], workouts: [w] }
+    const vol = m => m.stats.find(s => s.id === 'volume').value
+    expect(sessionVolume(w, state)).toBe(320)
+    expect(vol(shareCardModel(w, { unit: 'kg', nameOf, state }))).toBe(fmtVol(320, 'kg'))
+    // With body weight counted, the same number as the summary too.
+    const pull = { ...w, bw: 80, entries: [{ id: '0652', target: { mode: 'reps' }, sets: [S(0, 10)] }] }
+    const withBw = { ...state, volumeBodyweight: true, workouts: [pull] }
+    expect(vol(shareCardModel(pull, { unit: 'kg', nameOf, state: withBw }))).toBe(fmtVol(sessionVolume(pull, withBw), 'kg'))
+  })
+
   it('takes the heart rate of the session, or of its sets when the session has none', () => {
     expect(workoutHr({ hr: { avg: 130, max: 170 } })).toEqual({ avg: 130, max: 170 })
     expect(workoutHr({ entries: [{ sets: [{ hr: { avg: 120, max: 140 } }, { hr: { avg: 140, max: 160 } }, { hr: { avg: 999, max: 999 } }] }] })).toEqual({ avg: 130, max: 160 })
