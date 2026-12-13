@@ -13,7 +13,7 @@ declare global {
 }
 
 /** What the search keeps per exercise (corpusOf). */
-interface CorpusEntry { v: number; s: string; name: string; aliases: unknown; joined: string; starts: Set<number>; nameWords: string[] }
+interface CorpusEntry { v: number; s: string; name: string; named: string; aliases: unknown; joined: string; starts: Set<number>; nameWords: string[] }
 /** Per search, per query word form: the vocabulary words it starts, is near, or is one typo further from. */
 type QueryContext = Map<string, { prefix: Set<string>; near: Set<string>; extra: Set<string> }>
 /** Anything isAssisted reads: an id, an exercise, a routine slot or an entry with its target. */
@@ -419,7 +419,9 @@ function corpusOf(e: Exercise): CorpusEntry {
   // a body part and an equipment word would start matching as one.
   // The joined form only counts from the start of a name word, or "thigh" would find "sumo
   // deadlift high pull" through "deadlifthighpull".
-  const entry: CorpusEntry = { v, s, name, aliases: aliasSnapshot(), ...joinedOf(name), nameWords: name.split(/[\s\-‐-―()/,]+/).filter(Boolean) }
+  // The name and the aliases, without the description and the muscles: where a one-side word counts.
+  const named = normalizeStr([name, ...exerciseAliases(e)].join(' '))
+  const entry: CorpusEntry = { v, s, name, named, aliases: aliasSnapshot(), ...joinedOf(name), nameWords: name.split(/[\s\-‐-―()/,]+/).filter(Boolean) }
   for (const w of entry.nameWords) VOCAB.add(w)
   corpusCache.set(e, entry)
   return entry
@@ -496,6 +498,10 @@ const SYNONYMS: Record<string, string[]> = {
   // about evenly, so each finds the other, and "unilateral" finds both (a mail, 1.4.7).
   single: ['single', 'one'], one: ['one', 'single'], unilateral: ['single', 'one'],
 }
+// The one-side words find their forms only as words of their own (at the start of a word), in the
+// name or an alias: "one" inside "prone", "peroneal" or the Spanish "elevaciones" is not one arm,
+// and neither is "one" in a description's "hold one dumbbell" (QA 1.4.7).
+const WORD_ONLY = new Set(['single', 'one', 'unilateral'])
 
 // The forms a token may take: as typed, the shorthand it stands for, and the singular of a plural
 // ("curls" finds "curl", "raises" finds "raise", "presses" finds "press").
@@ -521,6 +527,13 @@ function formsOfUncached(tok: string): string[] {
 const queryTokens = (query: string | null | undefined) => normalizeStr(query || '').split(/\s+/).filter(Boolean)
 const SEPARATOR = /[\s\-‐-―]/
 const WORD_CHAR = /[\p{L}\p{N}]/u
+// `needle` in `str` where a word starts, not inside one.
+function atWordStart(str: string, needle: string): boolean {
+  for (let at = str.indexOf(needle); at !== -1; at = str.indexOf(needle, at + 1)) {
+    if (at === 0 || !WORD_CHAR.test(str[at - 1]!)) return true
+  }
+  return false
+}
 const joinWords = (str: string) => str.replace(/[\s\-‐-―]+/g, '')
 
 // The name with its spaces and hyphens left out, and where each of its words starts in that.
@@ -546,7 +559,9 @@ function joinedHit(entry: CorpusEntry, tok: string): boolean {
 // A token appears in the corpus as typed, or in the name with its spaces and hyphens left out,
 // starting at a word.
 const literalHit = (entry: CorpusEntry, tok: string) => entry.s.includes(tok) || (tok.length >= 4 && joinedHit(entry, tok))
-const hits = (entry: CorpusEntry, tok: string) => formsOf(tok).some(form => literalHit(entry, form))
+const hits = (entry: CorpusEntry, tok: string) => (WORD_ONLY.has(tok)
+  ? formsOf(tok).some(form => atWordStart(entry.named, form))
+  : formsOf(tok).some(form => literalHit(entry, form)))
 
 // Every token has to appear in the corpus; a token listed in `fuzzy` may instead be one edit
 // away from a name word.
@@ -639,6 +654,7 @@ function tokenScore(entry: CorpusEntry, tok: string, ctx: QueryContext | null | 
     }
     if (entry.nameWords.includes(form)) best = Math.max(best, 100 - exact)
     else if (c ? entry.nameWords.some(w => c.prefix.has(w)) : entry.nameWords.some(w => w.startsWith(form))) best = Math.max(best, 80 - exact)
+    else if (WORD_ONLY.has(tok)) { if (atWordStart(entry.named, form)) best = Math.max(best, 60 - exact) }
     else if (entry.name.includes(form)) best = Math.max(best, 60 - exact)
     else if (form.length >= 4 && joinedHit(entry, form)) best = Math.max(best, 55 - exact)
     else if (c ? entry.nameWords.some(w => c.near.has(w)) : entry.nameWords.some(w => nearWord(form, w))) best = Math.max(best, 40 - exact)
