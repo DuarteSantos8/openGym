@@ -6,7 +6,7 @@ import { t, tn } from '../lib/i18n.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
 import { MEALS, NUTRIENTS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
-import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealTotals, weekTotals } from '../lib/nutrition/diary.js'
+import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealOf, mealTotals, weekTotals } from '../lib/nutrition/diary.js'
 import DateField from '../components/DateField.jsx'
 import Skeleton from '../components/Skeleton.jsx'
 import DiarySummary, { nutrientLabels } from '../components/nutrition/DiarySummary.jsx'
@@ -51,7 +51,7 @@ export default function Nutrition() {
     {removed && <div role="status" className="nutrition-header card"><span>{t('Food deleted')}</span><button className="btn" onClick={() => { useStore.getState().update(s => undoEntry(s, removed)); setRemoved(null) }}>{t('Undo')}</button></div>}
     {!rows.length && <p className="card muted">{t('No food logged for this day.')}</p>}
     {[...MEALS, 'undated'].map(meal => {
-      const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => (MEALS.includes(e.meal) ? e.meal : 'snack') === meal)
+      const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => mealOf(e) === meal)
       if (!entries.length) return null
       return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2>
         {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal))}</p>}
