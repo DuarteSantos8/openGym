@@ -7,7 +7,8 @@
  * the original below, the way the other copied rules are. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MEALS as APP_MEALS, NUTRIENTS as APP_NUTRIENTS } from '../../frontend/src/lib/nutrition/entry.js';
+import { MEALS as APP_MEALS, NUTRIENTS as APP_NUTRIENTS, createEntry, entryAmount, normalizeEntry } from '../../frontend/src/lib/nutrition/entry.js';
+import { MEAL_UNITS as CARD_UNITS, MEAL_NUTRIENTS as CARD_NUTRIENTS, mealEntries } from '../../frontend/src/lib/coach-meal.js';
 import { tempData } from './helpers.mjs';
 
 tempData();
@@ -33,6 +34,38 @@ test('the meals, units and nutrients are the app\'s own', () => {
   assert.deepEqual(MEAL_NUTRIENTS, APP_NUTRIENTS);
   assert.equal(MEAL_ITEMS_MAX, 8);
   assert.ok(ACTION_TYPES.includes('meal'));
+});
+
+/* The diary's rules live in the app and are copied into the api (the api cannot import the
+ * frontend at runtime) and once more into the app's own meal card. Three copies of one list
+ * drift apart silently, so they are pinned here: the api's, the card's and the diary's own.
+ *
+ * The units are pinned by what the diary does with them, not by a list written out again:
+ * entry.js files a gram as an amountG, a millilitre as an amountMl and a serving as a count
+ * of what one weighs, and entryAmount() says which is which. */
+const DIARY_DAY = '2026-12-13';
+const diaryUnits = () => ['g', 'mL', 'serving'].map(unit => {
+  const input = { label: 'Oats', day: DIARY_DAY, meal: 'lunch', amount: 2, unit };
+  if (unit === 'serving') { input.servingLabel = 'a serving'; input.servingSize = 100; input.servingUnit = 'g'; }
+  const entry = createEntry(input, { now: new Date('2026-12-13T12:00:00Z'), timeZone: 'UTC' });
+  return entryAmount(entry)?.unit;
+});
+// The meal action spells the millilitre the way the model writes it; the diary calls it mL.
+const diaryUnit = unit => (unit === 'ml' ? 'mL' : unit);
+
+test('the meal units and nutrients are the diary\'s own, on every side', () => {
+  // The nutrients: the diary's list, in the api and in the card.
+  assert.deepEqual(MEAL_NUTRIENTS, APP_NUTRIENTS);
+  assert.deepEqual(CARD_NUTRIENTS, APP_NUTRIENTS);
+  assert.deepEqual(MEAL_NUTRIENTS, CARD_NUTRIENTS);
+  // The units: the diary's own, read out of the diary's rules.
+  assert.deepEqual(MEAL_UNITS.map(diaryUnit), diaryUnits());
+  assert.deepEqual(CARD_UNITS, MEAL_UNITS);
+  // And every one of them is a unit the card files an entry the diary takes.
+  for (const unit of MEAL_UNITS) {
+    const [entry] = mealEntries({ type: 'meal', day: DIARY_DAY, meal: 'lunch', items: [{ label: 'Oats', amount: 20, unit }] }, { owner: { id: 'm1', index: 0 } });
+    assert.equal(normalizeEntry(entry).supported, true, `${unit} is a unit the diary takes`);
+  }
 });
 
 test('a meal the diary can take is accepted, and a nutrient it does not know stays unknown', () => {
