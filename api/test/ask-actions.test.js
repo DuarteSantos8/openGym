@@ -2,7 +2,7 @@
  * plan-shaped ones turned into the proposal they are, through the plan and review validators. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateAsk } from '../coach/core/validate.js';
+import { validateAsk, validatePlan } from '../coach/core/validate.js';
 import { attemptOnce } from '../coach/core/pipeline.js';
 import { build } from '../coach/core/payload.js';
 import { builtinIndex, compactEntry } from '../coach/core/routine-library.js';
@@ -26,6 +26,33 @@ test('three full-body bodyweight routines with a schedule become one created pla
   assert.equal(r.proposal.bundle.routines[2].ex[0].mode, 'time');
   assert.equal(r.proposal.bundle.routines[2].ex[1].id, '0662', 'a numeric id is read as the padded one');
   assert.equal(r.proposal.summary, 'Here you go.');
+});
+
+// A weekday holds a list of routines (prompts/common.md, frontend lib/plan-share.js mergePlan): two
+// new routines put on one day are a combined day, and neither is dropped from what gets saved.
+test('two new routines scheduled on one weekday are both kept, in the order the answer gave them', () => {
+  const r = ask([
+    { type: 'routine', name: 'Push', items: [{ id: '0662', sets: 3, reps: 10 }] },
+    { type: 'routine', name: 'Pull', items: [{ id: '1772', sets: 3, reps: 10 }] },
+    { type: 'schedule', day: 1, name: 'Push' }, { type: 'schedule', day: 1, name: 'Pull' },
+    { type: 'schedule', day: 4, name: 'Pull' }, { type: 'schedule', day: 4, name: 'pull' }
+  ]);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.equal(r.kind, 'create');
+  assert.deepEqual(r.proposal.bundle.week, { 1: ['r0', 'r1'], 4: 'r1' }, 'the same routine twice on a day is one session');
+});
+
+test('a plan week lists several routines on a day, each one checked against the plan', () => {
+  const ex = [{ id: '0662', sets: 3, reps: 10 }];
+  const routines = [{ id: 'a', name: 'A', ex }, { id: 'b', name: 'B', ex: [{ id: '1772', sets: 3, reps: 10 }] }];
+  const ok = validatePlan({ name: 'P', week: { 1: ['a', 'b'], 3: ['b'], 5: 'a', 6: [] }, routines });
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.deepEqual(ok.bundle.week, { 1: ['a', 'b'], 3: 'b', 5: 'a' });
+  const bad = validatePlan({ name: 'P', week: { 1: ['a', 'nope'] }, routines });
+  assert.equal(bad.ok, false);
+  assert.match(bad.errors[0], /week\[1\] points at "nope"/);
+  // A combined day is still one training day.
+  assert.equal(validatePlan({ name: 'P', week: { 1: ['a', 'b'], 3: 'b' }, routines }, { daysPerWeek: 2 }).ok, true);
 });
 
 test('a routine naming an exercise the library lacks, or off their equipment, goes back for repair', () => {
@@ -53,6 +80,11 @@ test('swap, target and schedule on routines they have become a review change-set
   assert.equal(r.proposal.changes[1].before, 3, 'before is read off the plan, not the answer');
   assert.equal(ask([{ type: 'swap', routineId: 'nope', exId: '0085', to: '0739' }]).ok, false);
   assert.equal(ask([{ type: 'target', routineId: 'r1', exId: '0043' }]).ok, false);
+  // A review's `week` change sets the whole day, so two of them on one day go back for repair
+  // rather than one silently winning.
+  const twice = ask([{ type: 'schedule', day: 4, routineId: 'r1' }, { type: 'schedule', day: 4, routineId: 'rest' }]);
+  assert.equal(twice.ok, false);
+  assert.match(twice.errors.join(' '), /both reschedule weekday 4/);
   // Asking for what the plan already says is an answer, not a proposal.
   const same = ask([{ type: 'target', routineId: 'r1', exId: '0043', sets: 3 }]);
   assert.deepEqual([same.ok, same.kind], [true, undefined]);

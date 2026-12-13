@@ -75,7 +75,7 @@ const bundle = week => ({
 const everyDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, 'x1']))
 
 const pushPull = 'Add a push day on Tuesday and a pull day on Wednesday'
-async function pushPullProposal(S, id, note = pushPull) {
+async function pushPullProposal(S, id, note = pushPull, [pushDay, pullDay] = [2, 3]) {
   const payload = build(S, { handle: 'test', kind: 'ask', note })
   const adapter = { spawns: false, async invoke({ prompt }) {
     expect(prompt).toContain(note)
@@ -83,8 +83,8 @@ async function pushPullProposal(S, id, note = pushPull) {
       coach_contract: 1, answer: 'Here are the two days.', actions: [
         { type: 'routine', name: 'Push', items: [{ id: '0662', sets: 2, reps: 8 }] },
         { type: 'routine', name: 'Pull', items: [{ id: '1772', sets: 2, reps: 8 }] },
-        { type: 'schedule', name: 'Push', day: 2 },
-        { type: 'schedule', name: 'Pull', day: 3 },
+        { type: 'schedule', name: 'Push', day: pushDay },
+        { type: 'schedule', name: 'Pull', day: pullDay },
       ],
     }) }
   } }
@@ -203,6 +203,16 @@ describe('the Coach chat', () => {
     expect(S.week[2]).toEqual(['old', S.routines.find(r => r.name === 'Push').id])
     expect(S.dayPlan['2099-01-01']).toBe('rest')
     expect(S.rotation).toEqual({ id: 'loop', sequence: ['old', 'rest'], at: 1 })
+  })
+
+  it('saves both routines when the Coach puts push and pull on the same day', async () => {
+    const S = withMonday()
+    const note = 'Add push and pull together on Tuesday'
+    await mount(await pushPullProposal(S, 'first', note, [2, 2]), null, { S })
+    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Tu'])
+    await click(byText(/Import this plan/))
+    expect(S.week[2].map(id => S.routines.find(r => r.id === id)?.name)).toEqual(['Push', 'Pull'])
+    expect(S.week[1]).toEqual(['old'])
   })
 
   it('keeps one copy when the same push/pull request is sent and confirmed on a second visit', async () => {

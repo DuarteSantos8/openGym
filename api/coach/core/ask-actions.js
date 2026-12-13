@@ -107,12 +107,14 @@ export function sortActions(data, payload, answer, ctx = {}) {
       if (ex) routines.push({ id: 'r' + k, name: cut(a.name, 40), emoji: 'figureStrength', ...(isStr(a.why) ? { why: cut(a.why, 600) } : {}), ex });
     });
     const byName = new Map(routines.map(r => [r.name.toLowerCase(), r.id]));
+    // Two routines on one weekday are a combined day, kept in the order given: a day holds a list
+    // (validatePlan, frontend lib/plan-share.js mergePlan), so neither schedule is dropped.
     const week = {};
     acts.filter(a => a.type === 'schedule').forEach(a => {
       const rid = isStr(a.name) ? byName.get(cut(a.name, 40).toLowerCase()) : null;
       if (!isInt(a.day, 0, 6)) errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`);
       else if (!rid) errors.push(`actions[${a._i}] schedules ${JSON.stringify(a.name)}, which is not the name of a routine action in this answer`);
-      else week[a.day] = rid;
+      else week[a.day] = (week[a.day] || []).concat(rid);
     });
     if (errors.length) return { ok: false, errors };
     const v = validatePlan({ name: routines.length === 1 ? routines[0].name : cut(data.planName || 'Coach routines', 40), summary: answer, week, routines }, ctx);
