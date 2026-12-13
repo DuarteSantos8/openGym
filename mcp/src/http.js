@@ -16,6 +16,7 @@
 import http from 'node:http'
 import { connectorOrigin } from '../../api/connector-origin.js'
 import crypto from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { buildServer, VERSION } from './server.js'
 import { withProfile } from './state.js'
@@ -169,7 +170,7 @@ export function createMcpHandler({
 }
 
 // Started as a program (the container's command), not when imported by a test.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = +(process.env.MCP_PORT || 3100)
   const handle = createMcpHandler()
   const srv = http.createServer((req, res) => { handle(req, res).catch(e => { console.error(e); if (!res.headersSent) { res.writeHead(500); res.end() } }) })
