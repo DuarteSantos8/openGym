@@ -3637,7 +3637,7 @@ export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bun
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule }))
+    update(s => mergePlan(s, bundle, { schedule, rename: true }))
     close()
     toast(tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')

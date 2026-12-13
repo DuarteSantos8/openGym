@@ -579,3 +579,23 @@ describe('buildPlanBundle in rotation mode', () => {
     expect(buildPlanBundle({ ...S, queue: null }, 'Plan').rotation).toBeUndefined()
   })
 })
+
+// QA 1.4.7: a plan file's "Leg Day" next to yours arrived as a second "Leg Day", where a share
+// link names it "Leg Day 2".
+describe('mergePlan with rename', () => {
+  const file = () => parsePlan(JSON.stringify({ opengym_plan: 1, unit: 'kg', week: {}, routines: [
+    { id: 'x', name: 'Leg Day', ex: [{ id: '0043', sets: 3, reps: 5 }] },
+    { id: 'y', name: 'Arms', ex: [{ id: '0025', sets: 3, reps: 5 }] },
+  ] }))
+  const mine = () => ({ unit: 'kg', week: {}, customEx: [], routines: [{ id: 'a', name: 'Leg Day', ex: [] }, { id: 'b', name: 'leg day 2', ex: [] }] })
+  it('numbers a name you already have, as a share link does', () => {
+    const s = mine()
+    mergePlan(s, file(), { rename: true })
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day 3', 'Arms'])
+  })
+  it('keeps the names as they are without it (the Coach)', () => {
+    const s = mine()
+    mergePlan(s, file())
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
+  })
+})

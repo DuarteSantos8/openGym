@@ -460,14 +460,25 @@ export function parsePlan(raw, destinationUnit = 'kg') {
   }
 }
 
+/** The name the routine gets here: the sender's suffix ("(from Alex)") when they said who they
+ *  are, and never a name already taken ("Push Day 2"), so nothing reads as overwritten. */
+export function importedRoutineName(name, suffix = '', taken = []) {
+  const base = (String(name || '').trim() || t('Shared routine')) + (suffix ? ' ' + suffix : '')
+  const used = new Set(taken.map(n => String(n || '').trim().toLowerCase()))
+  if (!used.has(base.toLowerCase())) return base
+  for (let i = 2; i < 1000; i++) if (!used.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`
+  return base
+}
+
 /**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
  *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
- *  - routines: always added as NEW routines (fresh ids) — never overwrites yours
+ *  - routines: always added as NEW routines (fresh ids) — never overwrites yours; with `rename`
+ *    a name you already have gets a number ("Leg Day 2"), as from a share link
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
  */
-export function mergePlan(s, bundle, { schedule } = {}) {
+export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
   const destination = planUnit(s.unit == null ? 'kg' : s.unit)
   if (!destination) unitError()
   const source = convertedBundle(bundle, destination)
@@ -494,7 +505,9 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     ridMap[r.id] = nid
     s.routines.push({
       id: nid,
-      name: r.name || t('Shared routine'),
+      // `rename`: a plan file or a shared plan, whose "Leg Day" next to yours arrives as "Leg Day 2",
+      // the way a share link names it (QA 1.4.7).
+      name: rename ? importedRoutineName(r.name, '', s.routines.map(x => x.name)) : r.name || t('Shared routine'),
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
