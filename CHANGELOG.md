@@ -88,6 +88,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Rotation: a routine changed for today can be changed back. Home has Change today’s plan under the today row, since a rotation has no week strip to tap (#1974).
 - Rotation: its routines no longer turn up on the weekdays they had in the old fixed week, on Home, in Plan → Routines, on the streak card and in the calendar feed. Routines outside the loop keep their days (#1913, idea and first version by @skrillmurray in #1956).
 - Stats: a section with nothing left to show (every card hidden in Customize, the More rows switched off) goes away with its tab, instead of leaving an empty heading (#1914, idea and first version by @faizan200991 in #1940).
+- Per-side timed holds: the other side starts by itself when the switch pause ends (or is skipped), since it is the same set. The next set still waits for Play unless Timed holds start by themselves is on, and then the other side counts in once, as before (#1854, thanks @dagov42 in #1936).
 - Effort picker: Done and Clear rating are there from the start, so tapping + never slides Done under your thumb (#1841).
 - "Planned sessions start from: Your last session" opens every set of a pyramid at last time's weight too (#1581).
 - Plan → Routines: a pyramid's line shows its per-set weights instead of the old flat weight (thanks @sharishtht in #1766).
