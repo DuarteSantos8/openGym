@@ -17,7 +17,7 @@ import { DEMO } from '../lib/demo.js'
 import { exOr } from '../lib/exercises.js'
 import { exerciseNameFor } from '../lib/i18n-core.js'
 import { fmtDuration } from '../lib/duration.js'
-import { draftRows, rowBadge, rowsMissingName, mergeRows, duplicateRow, splitRow, applyToRounds, buildVideoRoutine, mergeVideoRoutine, videoLinkAt } from '../lib/import-video.js'
+import { draftRows, rowBadge, rowsMissingName, mergeRows, duplicateRow, splitRow, applyToRounds, buildVideoRoutine, mergeVideoRoutine, videoLinkAt, MAX_SEC, MAX_SETS } from '../lib/import-video.js'
 import { videoImportAvailable, startVideoImport, videoImportJob, submitVideoRoi, cancelVideoImport, stageText, videoImportError } from '../lib/video-import-api.js'
 import { exercisePicker } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -339,9 +339,9 @@ function ReviewRow({ row, S, kind, sourceUrl, onPatch, onRename, onPick, onDelet
             <button className="chip" onClick={onPick}>{t('Pick existing')}</button>
           </div>}
       <div className="vi-nums">
-        <label><span className="small muted">{interval ? t('Work (s)') : t('Time (s)')}</span><NumberField decimal={false} value={row.sec} onChange={v => onPatch({ sec: v || 1 })} /></label>
+        <label><span className="small muted">{interval ? t('Work (s)') : t('Time (s)')}</span><NumberField decimal={false} value={row.sec} max={MAX_SEC} onChange={v => onPatch({ sec: Math.min(MAX_SEC, v || 1) })} /></label>
         {interval && <label><span className="small muted">{t('Rest (s)')}</span><NumberField decimal={false} value={row.rest} onChange={v => onPatch({ rest: v || 0 })} /></label>}
-        {interval && row.rounds > 1 && <label><span className="small muted">{t('Rounds')}</span><NumberField decimal={false} value={row.rounds} onChange={v => onPatch({ rounds: v || 1 })} /></label>}
+        {interval && row.rounds > 1 && <label><span className="small muted">{t('Rounds')}</span><NumberField decimal={false} value={row.rounds} max={MAX_SETS} onChange={v => onPatch({ rounds: Math.min(MAX_SETS, v || 1) })} /></label>}
         {!interval && <label className="vi-side"><Check checked={row.side} onChange={v => onPatch({ side: v })} label={t('Per side')} /><span className="small">{t('Per side')}</span></label>}
         <span className={'vi-conf ' + tone} title={badge.kind === 'match' ? t('How sure the reading and the match are') : badge.kind === 'new' ? t('Not in the library: it will be added as your own exercise') : t('Nothing on screen named this one: pick the exercise')}>
           {badge.kind === 'match' ? badge.pct + '%' : badge.kind === 'new' ? t('new') : '?'}

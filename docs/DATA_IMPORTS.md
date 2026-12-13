@@ -208,10 +208,12 @@ paste the link under **Plan → share icon → Import from a video**, check the 
    how sure the reading and the match are.
 8. **The routine** keeps the video's order: A B C D E, then A B C D E again. Each round is its
    own row on the review screen. A block that repeats whole, with the same exercises, times and
-   rests every round, is saved as one circuit: a named superset of A to E whose exercises each
-   have a timed set per round (with its rest), so the app walks it as the video does and round two
-   of a squat still has its own weight on the day. A block that does not repeat that way (a round
-   you changed, one cut short) stays as separate entries, one timed set each. Picking an exercise
+   rests every round, is saved as one circuit on the clock (the circuit player): A to E, each for
+   its own time with the video's rest after it, round after round, and round two of a squat still
+   has its own weight on the day. A block that does not repeat that way (a round you changed, one
+   cut short, moves that rest for different lengths, more than 20 rounds) stays as separate
+   entries, one timed set each. Times and rounds on the review screen stop at what a routine keeps
+   (an hour, 20 sets). Picking an exercise
    for one round picks it for the other rounds of the same caption too. The warm-up and the
    stretch each become a named group of single timed holds, done straight through. A left/right
    stretch becomes one per-side hold. The routine keeps a link to the video, and importing the same

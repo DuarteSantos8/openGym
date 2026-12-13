@@ -17,6 +17,13 @@
 import { CATALOGUE, EXIDX, canonicalExId, normalizeStr } from './exercises.js'
 import { bpFromName, importId, matchExercise as matchImported } from './import-csv.js'
 import { uid } from './format.js'
+import { cleanCircuit } from './circuit.js'
+
+// What a routine keeps: the review never shows a number the save would change.
+export const MAX_SETS = 20
+export const MAX_SEC = 3600
+const boundSec = v => Math.min(MAX_SEC, Math.max(1, Math.round(v || 0)))
+const boundRounds = v => Math.min(MAX_SETS, Math.max(1, Math.round(v || 1)))
 
 /* -------------------------------------------------------------------- matching */
 
@@ -214,8 +221,8 @@ export function draftRows(result, S = {}) {
         ocrConf: typeof r.conf === 'number' ? r.conf : 0,
         exId: m.id, matchConf: m.conf, how: m.how, candidates: m.candidates,
         create: m.id ? null : { n: shown.toLowerCase(), bp: bpFromName(shown) || (s.kind === 'stretch' ? 'upper legs' : 'cardio') },
-        sec: Math.max(1, Math.round(r.sec || 0)), rest: Math.max(0, Math.round(r.rest || 0)),
-        rounds: each.length > 1 ? 1 : Math.max(1, Math.round(r.rounds || 1)), side: !!r.side,
+        sec: boundSec(r.sec), rest: Math.max(0, Math.round(r.rest || 0)),
+        rounds: each.length > 1 ? 1 : boundRounds(r.rounds), side: !!r.side,
         start: first.start, dur: first.dur, occurrences: each.length > 1 ? [first] : (r.occurrences || []),
         thumb: typeof r.thumb === 'string' && r.thumb.startsWith('data:image/') ? r.thumb : null,
         strip: Array.isArray(r.strip) ? r.strip.filter(x => x && typeof x.src === 'string' && x.src.startsWith('data:image/')).map(x => ({ t: Number(x.t) || 0, src: x.src })) : []
@@ -299,15 +306,12 @@ export function mergeRows(rows, keepRid, dropRid) {
     variants: [...new Set([...keep.variants, ...drop.variants, drop.text])],
     occurrences: [...keep.occurrences, ...drop.occurrences].sort((a, b) => a.start - b.start),
     // An interval done in two readings is done more times; a warm-up move read twice ran longer.
-    ...(keep.section === 'interval' ? { rounds: keep.rounds + drop.rounds } : { sec: keep.sec + drop.sec })
+    ...(keep.section === 'interval' ? { rounds: boundRounds(keep.rounds + drop.rounds) } : { sec: boundSec(keep.sec + drop.sec) })
   }
   return rows.filter(r => r.rid !== dropRid).map(r => (r.rid === keepRid ? merged : r))
 }
 
 /* ------------------------------------------------------------ the routine */
-
-const MAX_SETS = 20
-const MAX_SEC = 3600
 
 /**
  * Reviewed rows → { routine, customEx }.
@@ -367,27 +371,32 @@ export function buildVideoRoutine(rows, { name, source = {}, labels = {}, custom
       const entries = part.map(row => {
         const id = idFor(row)
         if (!id) return null
-        const cfg = { id, mode: 'time', sec: Math.min(MAX_SEC, Math.max(1, Math.round(row.sec) || 1)), weight: 0 }
-        cfg.sets = Math.min(MAX_SETS, Math.max(1, Math.round(row.rounds) || 1))
+        const cfg = { id, mode: 'time', sec: boundSec(row.sec), weight: 0 }
+        cfg.sets = boundRounds(row.rounds)
         const rest = Math.round(row.rest) || 0
         if (rest > 0) cfg.restSec = rest
         return cfg
       }).filter(Boolean)
       const cycle = circuitOf(entries)
-      if (!cycle) { ex.push(...entries); continue }
-      // A circuit is one superset whose exercises each have a set per round, so the app walks it
-      // the way the video does: A B C D E, then A B C D E again.
+      // A block done again and again runs as a circuit on the clock (lib/circuit.js): each move for
+      // its own time, the video's rest after each one, A B C D E and again. One whose moves rest
+      // for different lengths, or with more rounds than a routine keeps, stays as the video showed it.
+      const rest = cycle ? entries[0].restSec || 0 : 0
+      const clock = cycle?.len > 1 ? cleanCircuit({ mode: 'circuit', rounds: cycle.rounds, gap: rest }) : null
+      const fits = cycle && cycle.rounds <= MAX_SETS && (cycle.len === 1 ||
+        (clock.gap === rest && entries.slice(0, cycle.len).every(e => (e.restSec || 0) === rest)))
+      if (!fits) { ex.push(...entries); continue }
       const sg = cycle.len > 1 ? 'vs' + uid() : null
       const name = sg ? `${labels.circuit || 'Circuit'} ${++circuits}` : ''
       for (const cfg of entries.slice(0, cycle.len)) {
-        ex.push({ ...cfg, sets: Math.min(MAX_SETS, cycle.rounds), ...(sg ? { sg, sgName: name } : {}) })
+        ex.push({ ...cfg, sets: cycle.rounds, ...(sg ? { sg, sgName: name, sgCircuit: { ...clock }, ...(rest > 0 ? { sgRest: rest } : {}) } : {}) })
       }
       continue
     }
     for (const row of part) {
       const id = idFor(row)
       if (!id) continue
-      const cfg = { id, mode: 'time', sec: Math.min(MAX_SEC, Math.max(1, Math.round(row.sec) || 1)), weight: 0, sets: 1 }
+      const cfg = { id, mode: 'time', sec: boundSec(row.sec), weight: 0, sets: 1 }
       if (row.side) cfg.side = true
       const key = row.section + ':' + row.sectionIdx
       if (!groups.has(key)) groups.set(key, { sg: 'vs' + uid(), name: labels[row.section] || '' })

@@ -300,6 +300,40 @@ describe('the review screen’s tools', async () => {
     // a block cut short (A B A) is not a circuit: separate entries, as the video showed it
     expect(v.slice(4).map(e => [e.sets, e.sg])).toEqual([[1, undefined], [1, undefined], [1, undefined]])
   })
+  it('a circuit keeps the rest after each move: it runs on the clock, the rest between moves and rounds', async () => {
+    const { stepAt, stepCount } = await import('./circuit.js')
+    const rowsOf = (ids, rest = () => 20) => ids.map(([id, name, starts], i) => ({ id, name, conf: 0.9, sec: 40, rest: rest(i), rounds: starts.length, occurrences: starts.map(start => ({ start, dur: 40 })) }))
+    const two = { draft: { sections: [{ kind: 'interval', rows: rowsOf([['a', 'Burpees', [0, 120]], ['b', 'Plank Jacks', [60, 180]]]) }] } }
+    const v = buildVideoRoutine(draftRows(two), {}).routine.ex
+    expect(v.map(e => [e.sets, e.sgCircuit, e.sgRest])).toEqual([[2, { mode: 'circuit', rounds: 2, gap: 20 }, 20], [2, { mode: 'circuit', rounds: 2, gap: 20 }, 20]])
+    const cfg = { ...v[0].sgCircuit, roundRest: v[0].sgRest }
+    const stations = [{ mode: 'time', sec: 40 }, { mode: 'time', sec: 40 }]
+    const steps = Array.from({ length: stepCount(cfg, 2, stations) }, (_, i) => stepAt(cfg, stations, i)).slice(1).map(s => s.k + s.sec)
+    expect(steps).toEqual(['work40', 'rest20', 'work40', 'rest20', 'work40', 'rest20', 'work40'])
+    // moves that rest for different lengths cannot share one gap: as the video showed them
+    const uneven = { draft: { sections: [{ kind: 'interval', rows: rowsOf([['a', 'Burpees', [0, 120]], ['b', 'Plank Jacks', [60, 180]]], i => (i ? 30 : 20)) }] } }
+    const u = buildVideoRoutine(draftRows(uneven), {}).routine.ex
+    expect(u.map(e => [e.sets, e.restSec, e.sg])).toEqual([[1, 20, undefined], [1, 30, undefined], [1, 20, undefined], [1, 30, undefined]])
+  })
+  it('the review never shows a number the save would change', async () => {
+    const { MAX_SETS, MAX_SEC, mergeRows } = await import('./import-video.js')
+    const big = { draft: { sections: [
+      { kind: 'interval', rows: [{ id: 'a', name: 'Burpees', conf: 0.9, sec: 5000, rest: 0, rounds: 25, occurrences: [{ start: 0, dur: 40 }] }] },
+      { kind: 'warmup', rows: [{ id: 'b', name: 'Plank Jacks', conf: 0.9, sec: 3000, occurrences: [{ start: 9000, dur: 3000 }] }, { id: 'c', name: 'Plank Jacks', conf: 0.9, sec: 3000, occurrences: [{ start: 12000, dur: 3000 }] }] }] } }
+    const rows = draftRows(big)
+    expect([rows[0].sec, rows[0].rounds]).toEqual([MAX_SEC, MAX_SETS])
+    const merged = mergeRows(rows, rows[1].rid, rows[2].rid)
+    expect(merged[1].sec).toBe(MAX_SEC)
+    const ex = buildVideoRoutine(merged, {}).routine.ex
+    expect(ex.map(e => [e.sec, e.sets])).toEqual([[rows[0].sec, rows[0].rounds], [merged[1].sec, 1]])
+    // a block done more times than a routine keeps sets for is not squeezed into one
+    const many = { draft: { sections: [{ kind: 'interval', rows: [
+      { id: 'a', name: 'Burpees', conf: 0.9, sec: 20, rest: 10, rounds: 21, occurrences: Array.from({ length: 21 }, (_, i) => ({ start: i * 60, dur: 20 })) },
+      { id: 'b', name: 'Plank Jacks', conf: 0.9, sec: 20, rest: 10, rounds: 21, occurrences: Array.from({ length: 21 }, (_, i) => ({ start: i * 60 + 30, dur: 20 })) }] }] } }
+    const m = buildVideoRoutine(draftRows(many), {}).routine.ex
+    expect(m).toHaveLength(42)
+    expect(m.every(e => e.sets === 1)).toBe(true)
+  })
   it('a pick for one round goes to the other rounds of the same caption', async () => {
     const { applyToRounds } = await import('./import-video.js')
     const r = draftRows(RESULT)
