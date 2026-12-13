@@ -43,6 +43,25 @@ test('a serving the provider states in another way is left out', () => {
   food.serving = '125 ml'
   expect(addonProduct(food).serving).toEqual({ label: '125 ml', millilitres: 125 })
 })
+test('the add-on answer keeps the sugars the label gives', () => {
+  expect(addonProduct(addonFood()).per100.sugarsG).toBe(56.3)
+  const food = addonFood(); food.per100 = { kcal: 100 }
+  expect(addonProduct(food).per100).not.toHaveProperty('sugarsG')
+})
+test('the source keeps the optional nutrients the label gives, and scales them like the others', () => {
+  const p = product(); p.per100 = { basis: 'g', energyKcal: 200, proteinG: 8, fiberG: 10, sugarsG: 3, sodiumMg: 50 }
+  expect(sourceSnapshot(p).per100).toEqual({ basis: 'g', energyKcal: 200, proteinG: 8, fiberG: 10, sugarsG: 3, sodiumMg: 50 })
+  expect(lookupInput(p, 25, 'g')).toEqual({ label: 'Synthetic oats', amount: 25, unit: 'g',
+    energyKcal: 50, proteinG: 2, fiberG: 2.5, sugarsG: 0.75, sodiumMg: 12.5 })
+})
+test('an optional nutrient no food has is refused', () => {
+  const p = product(); p.per100.fiberG = 101
+  expect(() => sourceSnapshot(p)).toThrow()
+  p.per100.fiberG = 10; p.per100.sodiumMg = 20000
+  expect(() => sourceSnapshot(p)).toThrow()
+  p.per100.sodiumMg = -1
+  expect(() => sourceSnapshot(p)).toThrow()
+})
 test('GTIN preserves leading zeros and rejects non-ASCII, newline and check digit errors', () => {
   for (const value of ['96385074', '012345678905', '3017620422003', '03017620422003']) expect(validateBarcode(value)).toBe(true)
   for (const value of ['3017620422004', '3017620422003\n', '１２３４５６７８', '123', 3017620422003]) expect(validateBarcode(value)).toBe(false)

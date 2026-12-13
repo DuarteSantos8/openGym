@@ -1,5 +1,10 @@
 import { sha256HexJs } from '../sha256.js'
-import { NUTRIENTS, roundAmount, servingAmount, validDay } from './entry.js'
+import { ALL_NUTRIENTS, roundAmount, servingAmount, validDay } from './entry.js'
+
+// Per 100 of the basis: what no food has more of. Energy is capped as the diary caps it; a
+// macro, fiber or sugars cannot be more than the whole of it; sodium is milligrams, so it is
+// capped where salt would be. These are input bounds, not dietary guidance.
+const PER_100 = { energyKcal: 900, proteinG: 100, carbohydrateG: 100, fatG: 100, fiberG: 100, sugarsG: 100, sodiumMg: 10000 }
 
 export function validateBarcode(value) {
   if (typeof value !== 'string' || !/^(?:[0-9]{8}|[0-9]{12,14})$/.test(value) || /\D/.test(value)) return false
@@ -25,7 +30,7 @@ export function sourceSnapshot(value) {
   const out = { source: value.source, externalId: value.externalId, label: text(value.label, 160) }
   for (const [key, max] of [['brand', 120], ['quantityText', 80]]) if (Object.hasOwn(value, key)) out[key] = text(value[key], max)
   out.per100 = { basis }
-  for (const key of NUTRIENTS) if (Object.hasOwn(value.per100, key)) out.per100[key] = number(value.per100[key], (key === 'energyKcal' ? 900 : 100) * (basis === 'ml' ? 2 : 1))
+  for (const key of ALL_NUTRIENTS) if (Object.hasOwn(value.per100, key)) out.per100[key] = number(value.per100[key], PER_100[key] * (basis === 'ml' ? 2 : 1))
   if (Object.hasOwn(value.per100, 'energyConversion')) {
     if (value.per100.energyConversion !== 'kJ/4.184' || out.per100.energyKcal === undefined) throw new Error('conversion')
     out.per100.energyConversion = 'kJ/4.184'
@@ -82,6 +87,8 @@ export function addonProduct(food, { fetchedAt = new Date().toISOString() } = {}
   const per100 = { basis }
   if (per.kcal != null) per100.energyKcal = number(per.kcal, 900 * (basis === 'ml' ? 2 : 1))
   for (const key of ['proteinG', 'carbohydrateG', 'fatG']) if (per[key] != null) per100[key] = number(per[key], 100 * (basis === 'ml' ? 2 : 1))
+  // The add-on answer states sugars; it states no fiber and no sodium.
+  if (per.sugarG != null) per100.sugarsG = number(per.sugarG, 100 * (basis === 'ml' ? 2 : 1))
   const product = {
     source: 'open-food-facts', externalId, label: text(food.name || externalId, 160),
     ...(food.brand ? { brand: text(food.brand, 120) } : {}),
@@ -104,6 +111,6 @@ export function lookupInput(value, amount, unit) {
   const converted = servingAmount(input)
   const total = converted[basisUnit === 'g' ? 'amountG' : 'amountMl']
   input.amount = converted.serving?.count ?? total
-  for (const key of NUTRIENTS) if (p.per100[key] !== undefined) input[key] = roundAmount(number(p.per100[key] * total / 100, 1000000))
+  for (const key of ALL_NUTRIENTS) if (p.per100[key] !== undefined) input[key] = roundAmount(number(p.per100[key] * total / 100, 1000000))
   return input
 }

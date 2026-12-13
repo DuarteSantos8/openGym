@@ -1,5 +1,5 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
-import { NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { NUTRIENTS, OPTIONAL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
 import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {
@@ -63,6 +63,24 @@ export function diaryDays(S) {
 }
 export function dailyTotals(S, day) {
   return totalsOf((diaryDays(S)[day] || []).map(e => normalizeEntry(e)))
+}
+/**
+ * The optional nutrients of a day, or of one meal: the ones at least one entry knows, with the
+ * count of the entries that did not say them. A nutrient no entry of the day knows is left out
+ * of the totals altogether: it is unknown, not zero.
+ */
+export function optionalTotals(S, day, meal = null) {
+  const rows = (diaryDays(S)[day] || []).filter(e => meal == null || mealOf(e) === meal).map(e => normalizeEntry(e))
+  const out = {}
+  for (const k of OPTIONAL_NUTRIENTS) {
+    let value = 0, unknown = 0, known = 0
+    for (const { entry, supported } of rows) {
+      if (!supported || entry[k] == null) unknown++
+      else { value += entry[k]; known++ }
+    }
+    if (known > 0) out[k] = { value: roundAmount(value), unknown }
+  }
+  return out
 }
 // The totals of a set of entries: the known numbers added up, and how many entries were
 // missing a value for each nutrient. A missing value is never counted as zero.

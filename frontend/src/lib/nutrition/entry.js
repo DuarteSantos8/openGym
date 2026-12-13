@@ -1,6 +1,11 @@
 import { sourceSnapshot as copySourceSnapshot, sourceFingerprint } from './food-source.js'
 // Saved-entry amounts, never per-100g values. Limits bound input, not dietary guidance.
 export const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
+// Nutrients a label may give and the diary keeps when it does. Absent means unknown: never a
+// zero, and never a value the label did not state. Fiber and sugars are grams of the same
+// weight as the macros; sodium is milligrams, its own unit.
+export const OPTIONAL_NUTRIENTS = ['fiberG', 'sugarsG', 'sodiumMg']
+export const ALL_NUTRIENTS = [...NUTRIENTS, ...OPTIONAL_NUTRIENTS]
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 export function entryId() {
@@ -58,7 +63,7 @@ export function rescaledNutrients(entry, { amount, unit, servingSize } = {}) {
     factor = (to * now) / (from.amount * was)
   } else factor = to / from.amount
   const out = {}
-  for (const k of NUTRIENTS) if (typeof entry[k] === 'number') out[k] = roundAmount(entry[k] * factor)
+  for (const k of ALL_NUTRIENTS) if (typeof entry[k] === 'number') out[k] = roundAmount(entry[k] * factor)
   return out
 }
 export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
@@ -77,7 +82,7 @@ export function servingAmount({ amount, unit = 'g', servingLabel, servingSize, s
   return { [servingUnit === 'g' ? 'amountG' : 'amountMl']: number(count * size), serving: { label: label(servingLabel), count, size, unit: servingUnit } }
 }
 function nutrients(input, out) {
-  for (const key of NUTRIENTS) if (Object.hasOwn(input, key)) {
+  for (const key of ALL_NUTRIENTS) if (Object.hasOwn(input, key)) {
     const v = number(input[key])
     if (v === undefined) delete out[key]
     else out[key] = v
@@ -114,7 +119,7 @@ export function normalizeEntry(entry) {
     for (const key of ['source', 'externalId', 'idempotencyKey']) if (Object.hasOwn(entry, key)) label(entry[key])
     if (Object.hasOwn(entry, 'contentFingerprint') && (typeof entry.contentFingerprint !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(entry.contentFingerprint))) throw new Error('fingerprint')
     if (entry.meal != null && !MEALS.includes(entry.meal)) throw new Error('meal')
-    for (const key of [...NUTRIENTS, 'amountG', 'amountMl']) if (entry[key] != null) {
+    for (const key of [...ALL_NUTRIENTS, 'amountG', 'amountMl']) if (entry[key] != null) {
       if (typeof entry[key] !== 'number') throw new Error('number')
       number(entry[key])
     }
@@ -145,6 +150,6 @@ export function editEntry(entry, patch) {
   nutrients(patch, next)
   // An entry with a source says where its numbers came from. When the person changes them, the
   // source is left exactly as it was saved and the entry says the numbers are now theirs.
-  if (entry.sourceSnapshot !== undefined && NUTRIENTS.some(k => Object.hasOwn(patch, k) && next[k] !== entry[k])) next.editedFromSource = true
+  if (entry.sourceSnapshot !== undefined && ALL_NUTRIENTS.some(k => Object.hasOwn(patch, k) && next[k] !== entry[k])) next.editedFromSource = true
   return next
 }
