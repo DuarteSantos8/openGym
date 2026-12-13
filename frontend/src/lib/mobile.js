@@ -156,22 +156,22 @@ export async function loadRemoteFile({ strict = false } = {}) {
   }
 }
 
-async function androidPairingFile() {
-  const { Capacitor } = await import('@capacitor/core')
-  if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable?.('PairingFile')) {
-    const { registerPlugin } = await import('@capacitor/core')
-    return registerPlugin('PairingFile')
+// Keep this synchronous. Returning Capacitor's proxy from an async function calls
+// a nonexistent native "then" method and leaves the pairing write pending forever.
+function androidPairingFile(core) {
+  if (core.Capacitor.getPlatform() === 'android' && core.Capacitor.isPluginAvailable?.('PairingFile')) {
+    return core.registerPlugin('PairingFile')
   }
 }
 
 export async function retireCertificateRevocation(revocationId) {
-  const pairing = await androidPairingFile()
+  const pairing = androidPairingFile(await import('@capacitor/core'))
   await pairing?.retireCertificateRevocation({ revocationId: revocationId ?? '' })
 }
 
 export async function saveRemoteFile(data) {
   try {
-    const pairing = await androidPairingFile()
+    const pairing = androidPairingFile(await import('@capacitor/core'))
     if (pairing) {
       await pairing.replace({ data: JSON.stringify(data) })
       return true
