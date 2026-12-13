@@ -133,6 +133,14 @@ function setsLine(entry, speedUnit) {
   return [body, warm ? t('warm-ups: {0}', String(warm)) : ''].filter(Boolean).join(' · ')
 }
 
+// The superset an exercise is done in, by its name or "Superset", as the workout card says it; ''
+// for one done on its own. A group is neighbours sharing a tag (lib/circuit.js).
+function supersetOf(entries, i) {
+  const sg = entries[i]?.sg
+  if (sg == null || sg === '' || (entries[i - 1]?.sg !== sg && entries[i + 1]?.sg !== sg)) return ''
+  return entries[i].target?.sgName || t('Superset')
+}
+
 function Preview({ ids, close }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
@@ -159,7 +167,7 @@ function Preview({ ids, close }) {
             <Thumb ex={ex} />
             <span className="lrow-m">
               <span className={'lrow-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
-              <span className="lrow-s">{setsLine(e, speedUnit) || t('Pick sets as you go')}</span>
+              <span className="lrow-s">{[supersetOf(built.entries, i), setsLine(e, speedUnit) || t('Pick sets as you go')].filter(Boolean).join(' · ')}</span>
             </span>
           </li>
         })}
