@@ -397,7 +397,7 @@
     "tests": ["api/test/coach-ask.test.js", "api/test/ask-actions.test.js", "api/test/coach-evals.test.js", "frontend/src/components/CoachActions.test.jsx"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key wired by the server owner.",
-    "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show and import actions; each becomes a preview the person confirms. New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled)."
+    "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show, import and meal actions (a closed list, ACTION_TYPES in api/coach/core/ask-actions.js); each becomes a preview the person confirms. The meal action is consent-gated: it exists only for a profile that shared the food diary (see coach.meal-draft). New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled)."
   },
   {
     "id": "coach.consent",
@@ -445,7 +445,7 @@
     "tests": ["api/test/coach-meal.test.js", "frontend/src/lib/coach-meal.test.js", "frontend/src/components/CoachActions.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only.",
-    "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), nothing is written until the person confirms, and confirming twice writes the same rows once. Model numbers are estimates; real provider not exercised. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass."
+    "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The day must be today or up to 7 days back, never a day still to come. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), and nothing is written until the person confirms. At the confirm the app checks again that the nutrition module is on and the diary is still shared with the Coach; if either was turned off in between, nothing is written. The entry ids derive from the card, which is named by the id of the chat message it sits in and its place there, so confirming twice writes the same rows once, and two cards with the same food are two cards. The toast reports what was actually written: 'Added' when rows were written, 'Already in your diary.' when they were all there already, and 'Could not log this food' when nothing could be filed. Model numbers are estimates; real provider not exercised. Verified in the final integrated run at 74ab93c83 (api coach-meal tests and frontend coach-meal/CoachActions tests pass, after the review fixes)."
   },
   {
     "id": "coach.plan",
@@ -730,10 +730,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx"],
+    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx", "frontend/src/components/nutrition/EntrySheet.reused.test.jsx"],
     "status": "PARTIAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag, optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows (no component writes one; a source-text test in nutrition-diary.test.js keeps it that way); existing rows can still be removed and restored with Undo, and the food diary card shows both diaries of a day without counting a food twice. There are no favourites or recipes yet."
+    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows (no component writes one; a source-text test in nutrition-diary.test.js keeps it that way); existing rows can still be removed and restored with Undo. The food diary card (Add-ons) and the Coach's nutrition context total a day as every visible canonical entry plus every visible legacy S.foodLog row: no code path ever wrote the same food into both diaries, so there are no twins to drop, and a day kept in both diaries counts both. The Nutrition screen reads the canonical diary only. A canonical entry this app cannot read adds nothing to a day's totals, on the app side or on the Coach side. There are no favourites or recipes yet."
   },
   {
     "id": "nutrition.hydration",

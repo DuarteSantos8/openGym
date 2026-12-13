@@ -2,6 +2,30 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-13: IronVane functional freeze (newest; read first)
+
+Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of
+PR #278). Goal: every advertised, enabled option is real or truthfully gated, so a frontend team
+can redesign the UI without touching persistence. No merge to `main`, no deploy, no hosted or
+production change, no paid service, no secrets; a draft PR on the fork only if the owner
+authorizes it.
+
+- [IRONVANE-FUNCTIONAL-FREEZE.md](IRONVANE-FUNCTIONAL-FREEZE.md): decisions, slices and their
+  commits, independent review findings (all fixed and merged), final verification at 74ab93c83,
+  read-only hosted inventory, deferred items, open owner gates and the three verdicts.
+- [IRONVANE-FUNCTIONAL-MATRIX.md](../acceptance/IRONVANE-FUNCTIONAL-MATRIX.md): per-capability
+  status by group, generated from
+  [ironvane-capabilities.json](../acceptance/ironvane-capabilities.json) (the JSON is
+  authoritative).
+- [IRONVANE-FRONTEND-HANDOFF.md](IRONVANE-FRONTEND-HANDOFF.md): the contract the frontend team
+  works against (routes, write paths, states, units, gates).
+
+Final integrated verification ran at 74ab93c83; see section 7.3 of the freeze record. Verdicts:
+FRONTEND_CONTRACT_READY yes, HOSTED_FUNCTIONAL_READY no, PRODUCTION_RELEASE_READY no (section 10).
+PRs #275 and #263 were left untouched.
+
+### 2026-12-12 takeover
+
 See the [finalization ledger](FINALIZATION-LEDGER.md#takeover-checkpoint-2026-12-12) for current branch, integration and accepted Phase B work. [Release blockers](../acceptance/RELEASE_BLOCKERS.md#takeover-release-gate-2026-12-12) records which hosted checks still require isolation and owner approval. The context below is historical.
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
@@ -30,6 +54,12 @@ was Node 24, not CI's Node 26. Owner device/assistive-technology checks and rele
 remain outstanding. No deployment is implied.
 and 13 are built (#241, merged); phase 14 is built and waits for review; phase 15 is proposed only.
 and 13 are built (#241, merged); phase 14 is built (#242, merged); phase 15 (R12, R13, R14) and the wrap-up fixes are built and wait for review (#244); R11 waits for D19.
+
+> **Superseded/clarified 2026-12-13.** The three statements above about Round 3 phases 14 and 15
+> disagree (and the last two lines are fragments of earlier edits, kept as evidence). Checked
+> with `gh pr view` on 2026-12-13: #242 (phase 14) and #244 (phase 15 and wrap-up) are both
+> merged. "`main` is at the merge of PR #241" is also out of date: `main` is at `1eb066493`, the
+> merge of PR #278. R11 still waits for D19.
 
 **The full map of what the app does and what is left is [CAPABILITIES.md](../CAPABILITIES.md)** (2026-12-09). Its
 section 4 is the current to-do list: open agent gaps, owner decisions, acceptance with real files and devices,
@@ -75,6 +105,10 @@ release and people tasks. The round 3 browser check is
 - The Coach's validator copies fields one by one: a new slot field must be added there or the Coach drops it.
 - No deployment is recorded after 2026-12-06 (`docs/deployment/ROLLBACK.md`): the hosted API runs #201, the MCP
   service #203 and the web app #206. Nothing from #207 on is live.
+  *Clarified 2026-12-13:* for the hosted state, the read-only provider inventory recorded on
+  2026-12-12 in [RELEASE_BLOCKERS.md](../acceptance/RELEASE_BLOCKERS.md#takeover-release-gate-2026-12-12)
+  is newer than this line. The functional freeze re-read hosted state read-only on 2026-12-13
+  (freeze record section 8a) and deployed nothing.
 
 **Remaining, agent-executable:** none on the roadmap; the small gaps left after the wrap-up are in
 [CAPABILITIES.md](../CAPABILITIES.md) section 4a. Round 3's R11 (common mistakes) waits for D19.
