@@ -47,7 +47,7 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
   // The same tap twice within ten minutes gets the same page, not a second one.
   const bucket = Math.floor(nowMs / 600000)
   const session = await stripeRequest('POST', '/v1/checkout/sessions', {
-    key: env.STRIPE_SECRET_KEY, fetchImpl, idempotencyKey: `checkout-${user.id}-${priceId}-${bucket}`,
+    key: env.STRIPE_SECRET_KEY, fetchImpl, idempotencyKey: `checkout-${user.id}-${priceId}-${bucket}${body?.returnToBilling === true ? '-billing' : ''}`,
     params: {
       mode: 'subscription',
       customer: customerId,
@@ -55,8 +55,8 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: { metadata: { supabase_user_id: user.id } },
       allow_promotion_codes: true,
-      success_url: appUrl(env, '/settings?checkout=done'),
-      cancel_url: appUrl(env, '/settings?checkout=cancelled'),
+      success_url: appUrl(env, body?.returnToBilling === true ? '/account?billing=done' : '/settings?checkout=done'),
+      cancel_url: appUrl(env, body?.returnToBilling === true ? '/account?billing=cancelled' : '/settings?checkout=cancelled'),
     },
   })
   return json(env, 200, { url: session.url })
@@ -69,8 +69,9 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
   const db = database(env, fetchImpl)
   const customerId = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user.id)}`))[0]?.stripe_customer_id
   if (!customerId) return fail(env, 404, 'no-customer')
+  const body = await req.json().catch(() => null)
   const session = await stripeRequest('POST', '/v1/billing_portal/sessions', {
-    key: env.STRIPE_SECRET_KEY, fetchImpl, params: { customer: customerId, return_url: appUrl(env, '/settings') },
+    key: env.STRIPE_SECRET_KEY, fetchImpl, params: { customer: customerId, return_url: appUrl(env, body?.returnToBilling === true ? '/account?billing=portal' : '/settings') },
   })
   return json(env, 200, { url: session.url })
 }
@@ -83,7 +84,22 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   const rows = await db.select('entitlements', `select=feature,expires_at&user_id=eq.${q(user.id)}`)
   const features = liveFeatures(rows, nowSec)
   const token = await signEntitlement({ sub: user.id, features, nowSec }, JSON.parse(env.ENTITLEMENT_SIGNING_JWK))
-  return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC })
+  const body = await req.json().catch(() => null)
+  if (body?.billing !== true) return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC })
+  const subscriptions = await db.select('subscriptions', `select=status,current_period_end,cancel_at_period_end&user_id=eq.${q(user.id)}&order=current_period_end.desc.nullslast`)
+  const customer = await db.select('customers', `select=user_id&user_id=eq.${q(user.id)}&limit=1`)
+  const priceIds = [...new Set(String(env.STRIPE_PRICE_IDS || '').split(',').map(id => id.trim()).filter(Boolean))]
+  let plans = []
+  let pricingUnavailable = false
+  try {
+    const prices = await Promise.all(priceIds.map(id => stripeRequest('GET', '/v1/prices/' + q(id), { key: env.STRIPE_SECRET_KEY, fetchImpl })))
+    plans = prices.filter(p => p.active && p.recurring && Number.isInteger(p.unit_amount) && p.billing_scheme === 'per_unit')
+      .map(p => ({ id: p.id, amount: p.unit_amount, currency: p.currency, interval: p.recurring.interval, count: p.recurring.interval_count }))
+  } catch {
+    // Existing subscribers can still see their status and open the portal if price lookup fails.
+    pricingUnavailable = true
+  }
+  return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC, billing: { subscriptions, plans, pricingUnavailable, hasCustomer: customer.length > 0 } })
 }
 
 // The subscription a webhook event is about, whichever object it carries.

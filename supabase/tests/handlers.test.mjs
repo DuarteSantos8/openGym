@@ -116,6 +116,42 @@ test('portal: opens for the caller\'s own customer only', async () => {
 
 // ───────────────────────────── entitlement token ─────────────────────────────
 
+test('billing view returns configured prices, the caller’s subscription and a verified entitlement', async () => {
+  const { privateJwk, publicJwk } = await generateKeyPair()
+  const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
+  w.stripe.prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  w.stripe.prices.price_year = { ...w.stripe.prices.price_month, id: 'price_year', active: false }
+  w.table('subscriptions').push(
+    { id: 'sub_a', user_id: A, status: 'past_due', current_period_end: iso(NOW + 1), cancel_at_period_end: false },
+    { id: 'sub_b', user_id: B, status: 'active' },
+  )
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_a' })
+  w.table('entitlements').push({ user_id: A, feature: 'pro', expires_at: iso(NOW + 1) })
+  const response = await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)
+  assert.equal(response.status, 200)
+  const data = await response.json()
+  assert.deepEqual(data.billing.plans, [{ id: 'price_month', amount: 500, currency: 'usd', interval: 'month', count: 1 }])
+  assert.deepEqual(data.billing.subscriptions.map(s => s.status), ['past_due'])
+  assert.equal(data.billing.hasCustomer, true)
+  assert.deepEqual((await verifyEntitlement(data.token, publicJwk)).features, ['pro'])
+  w.stripe.down = true
+  const failed = await (await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)).json()
+  assert.deepEqual(failed.billing.plans, [])
+  assert.equal(failed.billing.pricingUnavailable, true)
+  assert.equal(failed.billing.hasCustomer, true)
+})
+
+test('billing checkout and portal return to the account subscription panel', async () => {
+  const w = world()
+  const checkout = await createCheckoutSession(post('c', { token: 'tok-a', body: { priceId: 'price_month', returnToBilling: true } }), w.env, w.fetchImpl, NOW)
+  assert.equal(checkout.status, 200)
+  assert.equal(w.stripe.sessions[0].params.success_url, 'https://app.example/#/account?billing=done')
+  assert.equal(w.stripe.sessions[0].params.cancel_url, 'https://app.example/#/account?billing=cancelled')
+  const portal = await createPortalSession(post('p', { token: 'tok-a', body: { returnToBilling: true } }), w.env, w.fetchImpl)
+  assert.equal(portal.status, 200)
+  assert.equal(w.stripe.portals[0].params.return_url, 'https://app.example/#/account?billing=portal')
+})
+
 test('entitlement token: signs what is live for the caller, and only the caller', async () => {
   const { privateJwk, publicJwk } = await generateKeyPair()
   const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })

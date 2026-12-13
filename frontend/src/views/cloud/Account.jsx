@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t } from '../../lib/i18n.js'
 import { Button, TextField } from '../../components/ui.jsx'
 import { cloud } from '../../lib/cloud/client.js'
+import Billing from './Billing.jsx'
 import { api } from '../../lib/api.js'
 import { createPendingReset } from '../../lib/cloud/pending-reset.js'
 import { enterApp } from '../../lib/cloud/enter-app.js'
@@ -308,6 +309,8 @@ export default function Account({ client = cloud(), go = url => { location.assig
       {/* Always in the page, so that a screen reader hears it fill in. */}
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
     </form>
+    {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
+      userId={session.user.id} returnState={params.get('billing')} />}
     <div className="iv-acct-list">
       <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {

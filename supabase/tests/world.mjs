@@ -11,7 +11,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   // What deleting an auth user takes with it (every table's `on delete cascade`).
   const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id' }
   const admin = { down: false, deleted: [] }
-  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, idempotency: new Map(), down: false }
+  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, prices: {}, idempotency: new Map(), down: false }
   const calls = []
   const env = {
     SUPABASE_URL: 'https://proj.example', SUPABASE_SECRET_KEY: 'secret-key', STRIPE_SECRET_KEY: 'sk_test_x',
@@ -22,7 +22,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   const matcher = params => {
     const tests = []
     for (const [k, v] of params) {
-      if (k === 'select' || k === 'on_conflict') continue
+      if (['select', 'on_conflict', 'order', 'limit'].includes(k)) continue
       let m
       if ((m = /^eq\.(.*)$/.exec(v))) tests.push(r => String(r[k]) === m[1])
       else if ((m = /^in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => set.includes(String(r[k]))) }
@@ -38,7 +38,11 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     if (!tables[table]) return reply(404, {})
     const rows = tables[table], match = matcher(url.searchParams)
     const body = init.body ? JSON.parse(init.body) : null
-    if (init.method === 'GET') return reply(200, rows.filter(match).map(r => ({ ...r })))
+    if (init.method === 'GET') {
+      const out = rows.filter(match).map(r => ({ ...r }))
+      if (url.searchParams.get('order') === 'current_period_end.desc.nullslast') out.sort((a, b) => (b.current_period_end || '').localeCompare(a.current_period_end || ''))
+      return reply(200, out.slice(0, Number(url.searchParams.get('limit') || out.length)))
+    }
     if (init.method === 'POST') {
       const merge = /resolution=merge-duplicates/.test(init.headers.Prefer || '')
       const keys = (url.searchParams.get('on_conflict') || PK[table].join(',')).split(',')
@@ -78,6 +82,10 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     if (init.method === 'GET' && m) return stripe.subscriptions[m[1]] ? reply(200, stripe.subscriptions[m[1]]) : reply(404, { error: { message: 'No such subscription' } })
     if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {
       return reply(200, { data: stripe.paidInvoices[url.searchParams.get('subscription')] || [], has_more: false })
+    }
+    if (init.method === 'GET' && url.pathname.startsWith('/v1/prices/')) {
+      const price = stripe.prices[url.pathname.split('/').at(-1)]
+      return price ? reply(200, price) : reply(404, { error: { message: 'No such price' } })
     }
     return reply(404, { error: { message: 'world: no such Stripe route ' + init.method + ' ' + url.pathname } })
   }
