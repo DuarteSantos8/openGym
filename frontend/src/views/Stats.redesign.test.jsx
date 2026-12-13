@@ -134,7 +134,12 @@ describe('Stats redesign: Muscles', () => {
     // the plan (12 chest sets a week) is a tick on this week's bar, and said in words
     expect(chest.querySelector('.sbar-tick')).toBeTruthy()
     expect(chest.getAttribute('aria-label')).toBe('Chest: 8 sets, Target range 10–20, room for more, Planned 12 sets')
-    click(muscles().querySelector('.weekly-volume-toggle'))
+    const toggle = muscles().querySelector('.weekly-volume-toggle')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.querySelector('.icn').dataset.icon).toBe('chevronDown')
+    click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.querySelector('.icn').dataset.icon).toBe('chevronUp')
     expect(rows()).toHaveLength(TARGET_MUSCLES.length + 1)
     // a muscle without a range has no band
     expect(rowOf('forearm').querySelector('.sbar-band')).toBeNull()
