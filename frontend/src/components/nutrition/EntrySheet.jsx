@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.js'
 import { t } from '../../lib/i18n.js'
-import { createEntry, MEALS, NUTRIENTS, rescaledNutrients } from '../../lib/nutrition/entry.js'
+import { createEntry, MEALS, NUTRIENTS, OPTIONAL_NUTRIENTS, rescaledNutrients } from '../../lib/nutrition/entry.js'
 import { addEntry, changeEntry, copyEntry } from '../../lib/nutrition/diary.js'
 import { visibleOptionalEntries } from '../../lib/sync-merge.js'
 import { isOn } from '../../lib/modules.js'
@@ -22,6 +22,7 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
     unit: source?.serving ? 'serving' : source?.amountMl != null ? 'mL' : 'g',
     servingLabel: source?.serving?.label || '', servingSize: source?.serving?.size ?? '', servingUnit: source?.serving?.unit || 'g',
     ...Object.fromEntries(NUTRIENTS.map(k => [k, source?.[k] ?? ''])),
+    ...Object.fromEntries(OPTIONAL_NUTRIENTS.map(k => [k, source?.[k] ?? ''])),
   }))
   const [dirty, setDirty] = useState(new Set())
   const [error, setError] = useState(false)
@@ -108,6 +109,9 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
     <fieldset><legend>{t('Totals for this entry')}</legend>
       <p className="ss">{prefill ? t('Leave unknown values blank. Changing the amount scales these totals.') : t('Leave unknown values blank. Changing the amount does not change these totals.')}</p>
       <div className="nutrition-pair">{NUTRIENTS.map(k => field(k, labels[k], true))}</div>
+    </fieldset>
+    <fieldset><legend>{t('Optional totals')}</legend>
+      <div className="nutrition-pair">{OPTIONAL_NUTRIENTS.map(k => field(k, labels[k], true))}</div>
     </fieldset>
     {entry && <fieldset><legend>{t('Copy to')}</legend>
       <div className="nutrition-pair">

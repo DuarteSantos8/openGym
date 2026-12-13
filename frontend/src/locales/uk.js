@@ -6277,4 +6277,8 @@ export default {
   "Copy to": "Копіювати до",
   "You changed these totals. The source stays as it was.": "Ви змінили ці підсумки. Джерело залишається таким самим.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Невідомі значення залиште порожніми. Зміна кількості перераховує ці підсумки.",
+  "Fiber (g)": "Клітковина (г)",
+  "Sugars (g)": "Цукор (г)",
+  "Sodium (mg)": "Натрій (мг)",
+  "Optional totals": "Необов'язкові підсумки",
 }

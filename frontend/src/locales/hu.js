@@ -6283,4 +6283,8 @@ export default {
   "Copy to": "Másolás ide",
   "You changed these totals. The source stays as it was.": "Megváltoztattad ezeket az összegeket. A forrás változatlan marad.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Hagyja üresen az ismeretlen értékeket. A mennyiség megváltoztatása újraszámolja ezeket az összegeket.",
+  "Fiber (g)": "Rost (g)",
+  "Sugars (g)": "Cukrok (g)",
+  "Sodium (mg)": "Nátrium (mg)",
+  "Optional totals": "Opcionális összegek",
 }

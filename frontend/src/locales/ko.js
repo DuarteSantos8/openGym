@@ -6280,4 +6280,8 @@ export default {
   "Copy to": "다른 날짜에 복사",
   "You changed these totals. The source stays as it was.": "이 합계를 변경했습니다. 출처는 그대로입니다.",
   "Leave unknown values blank. Changing the amount scales these totals.": "모르는 값은 비워 두세요. 양을 바꾸면 이 합계가 다시 계산됩니다.",
+  "Fiber (g)": "섬유질 (g)",
+  "Sugars (g)": "설탕 (g)",
+  "Sodium (mg)": "나트륨 (mg)",
+  "Optional totals": "선택 합계",
 }

@@ -6280,4 +6280,8 @@ export default {
   "Copy to": "Copier vers",
   "You changed these totals. The source stays as it was.": "Tu as modifié ces totaux. La source reste telle quelle.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Laissez vides les valeurs inconnues. Changer la quantité recalcule ces totaux.",
+  "Fiber (g)": "Fibres (g)",
+  "Sugars (g)": "Sucres (g)",
+  "Sodium (mg)": "Sodium (mg)",
+  "Optional totals": "Totaux facultatifs",
 }

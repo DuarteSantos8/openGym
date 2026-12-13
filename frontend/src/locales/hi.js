@@ -6280,4 +6280,8 @@ export default {
   "Copy to": "कॉपी करें",
   "You changed these totals. The source stays as it was.": "आपने ये कुल बदल दिए। स्रोत जैसा था वैसा ही रहेगा।",
   "Leave unknown values blank. Changing the amount scales these totals.": "अज्ञात मान खाली छोड़ें। मात्रा बदलने पर ये कुल दोबारा गिने जाते हैं।",
+  "Fiber (g)": "फाइबर (ग्राम)",
+  "Sugars (g)": "शर्करा (ग्राम)",
+  "Sodium (mg)": "सोडियम (मिलीग्राम)",
+  "Optional totals": "वैकल्पिक कुल",
 }

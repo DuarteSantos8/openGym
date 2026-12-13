@@ -6271,4 +6271,8 @@ export default {
   "Copy to": "Kopijuoti į",
   "You changed these totals. The source stays as it was.": "Pakeitėte šias sumas. Šaltinis lieka toks pat.",
   "Leave unknown values blank. Changing the amount scales these totals.": "Nežinomus reikšmes palikite tuščias. Pakeitus kiekį, šios sumos perskaičiuojamos.",
+  "Fiber (g)": "Skaidulys (g)",
+  "Sugars (g)": "Cukrų (g)",
+  "Sodium (mg)": "Natris (mg)",
+  "Optional totals": "Nebūtinosios sumos",
 }

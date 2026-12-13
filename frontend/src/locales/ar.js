@@ -6335,4 +6335,8 @@ export default {
   "Copy to": "نسخ إلى",
   "You changed these totals. The source stays as it was.": "غيّرت هذه المجموع. يبقى المصدر كما كان.",
   "Leave unknown values blank. Changing the amount scales these totals.": "اترك القيم غير المعروفة فارغة. تغيير الكمية يضاعف هذه المجاميع.",
+  "Fiber (g)": "الألياف (غ)",
+  "Sugars (g)": "السكر (غ)",
+  "Sodium (mg)": "الصوديوم (ملغ)",
+  "Optional totals": "الإجماليات الاختيارية",
 }
