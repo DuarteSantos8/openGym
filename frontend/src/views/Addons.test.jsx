@@ -102,6 +102,22 @@ describe('Add-on lab is opt-in and read-only', () => {
     expect(host.querySelector('form.diary-form')).not.toBeNull()
     expect(host.querySelector('input[name=name]')).not.toBeNull()
   })
+
+  it('the way to log by hand opens the form again after a food was logged', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422004')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    await act(async () => host.querySelector('button[data-manual-entry]').click())
+    type(host.querySelector('form.diary-form input[name=name]'), 'Greek yogurt')
+    type(host.querySelector('form.diary-form input[name=kcal]'), '60')
+    await act(async () => host.querySelector('form.diary-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    expect(host.querySelector('form.diary-form')).toBeNull()
+    expect(mocks.S.nutritionEntries).toHaveLength(1)
+    // Another barcode is refused: the same button opens the form again.
+    await act(async () => host.querySelector('button[data-manual-entry]').click())
+    expect(host.querySelector('form.diary-form')).not.toBeNull()
+  })
 })
 
 describe('Add-on lab navigation and labelling', () => {

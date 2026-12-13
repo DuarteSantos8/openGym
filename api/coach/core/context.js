@@ -275,10 +275,14 @@ export function canonicalSupported(e) {
     const s = e.serving;
     if (!isMap(s)) return false;
     const { label: name, count, size, unit } = s;
-    if (typeof count !== 'number' || typeof size !== 'number' || !(size > 0) || size > CANON_MAX || count < 0) return false;
+    if (typeof count !== 'number' || typeof size !== 'number' || !(size > 0)) return false;
+    // entry.js servingAmount: the count and the size are each a saved number (0 to 1e6, to a
+    // thousandth), the size still more than nothing once rounded, and the amount is the product
+    // of the two rounded numbers, itself a saved number.
+    if (!canonNumber(count) || !canonNumber(size) || !(round3(size) > 0)) return false;
     if (unit !== 'g' && unit !== 'mL') return false;
     if (!canonLabel(name)) return false;
-    const amount = round3(round3(count) * size);
+    const amount = round3(round3(count) * round3(size));
     if (!canonNumber(amount)) return false;
     if (e[unit === 'g' ? 'amountG' : 'amountMl'] !== amount) return false;
   }
@@ -334,7 +338,7 @@ export function nutritionOf(S, now) {
     let gap = false;
     for (const k of NUTRIENTS) {
       const raw = e.per100[k];
-      const v = raw == null || raw === '' ? NaN : fin(raw);
+      const v = raw == null || raw === '' ? Number.NaN : fin(raw);
       if (!Number.isFinite(v) || v < 0 || v > PER100_MAX[k]) { gap = true; continue; }
       const scaled = v * amount / 100;
       r[k] += k === 'kcal' ? Math.round(scaled) : r1(scaled);

@@ -49,3 +49,22 @@ test('the week line counts the logged days only and leaves the empty days out of
   expect(week).toContain('Energy (kcal) 400')
   expect(week).not.toContain('999')
 })
+test('a nutrient no entry of a meal, a day or a week knows is shown as unknown, not as a zero intake', async () => {
+  const day = localDay()
+  const entries = [
+    createEntry({ label: 'Tea', day, meal: 'breakfast', proteinG: 1 }),
+    createEntry({ label: 'Toast', day, meal: 'breakfast', proteinG: 4 }),
+  ]
+  useStore.setState({ S: { ...useStore.getState().S, nutritionEntries: entries } })
+  await render(<Nutrition />)
+  const breakfast = section('Breakfast').querySelector('.nutrition-meal-totals').textContent
+  expect(breakfast).toContain('Energy (kcal) – (2 entries unknown)')
+  expect(breakfast).not.toContain('Energy (kcal) 0')
+  expect(breakfast).toContain('Protein (g) 5')
+  const week = host.querySelector('.nutrition-week-totals').textContent
+  expect(week).toContain('Energy (kcal) –')
+  expect(week).not.toContain('Energy (kcal) 0')
+  const summary = host.querySelector('.nutrition-summary').textContent
+  expect(summary).not.toMatch(/Energy \(kcal\)\s*0/)
+  expect(summary).toContain('–')
+})

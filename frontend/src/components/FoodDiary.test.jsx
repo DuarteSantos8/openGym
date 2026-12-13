@@ -98,6 +98,17 @@ describe('food diary', () => {
     expect(host.textContent).toContain('Amount unknown')
   })
 
+  it('a nutrient no entry of the day knows is unknown, not a zero intake', async () => {
+    const { createEntry } = await import('../lib/nutrition/entry.js')
+    mocks.S.nutritionEntries = [createEntry({ label: 'Tea', day: '2026-11-13', meal: 'breakfast', amount: 250, unit: 'mL', proteinG: 1 })]
+    await mount()
+    const metrics = $('.diary-metrics').textContent
+    expect(metrics).not.toContain('0 kcal')
+    expect(metrics).toContain('Energy–')
+    expect(metrics).toContain('1 g')
+    expect($('[data-gaps]').textContent).toContain('energy')
+  })
+
   it('pages to yesterday and shows only that day', async () => {
     mocks.S.foodLog = {
       t: { d: '2026-11-13', meal: 'lunch', name: 'Today soup', amount: 300, basis: 'ml', per100: { kcal: 40, proteinG: null, carbohydrateG: null, fatG: null }, _ts: 1 },

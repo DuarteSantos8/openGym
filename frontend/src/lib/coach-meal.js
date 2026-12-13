@@ -48,7 +48,8 @@ export function mealKey(action) {
  * first said it had. A card that is in no line yet falls back to what it says, so it is
  * still the same card every time.
  *
- * `owner` is { id, index }: the id of the chat line and the card's place in it.
+ * `owner` is { id, index }: what names the chat line (the Coach job its reply answers, else the
+ * line's own id: components/CoachActions.jsx lineKey) and the card's place in it.
  */
 export function mealCardId(action, owner = null) {
   const seed = owner?.id ? `${owner.id}:${owner.index}` : mealKey(action)

@@ -3,11 +3,26 @@ import assert from 'node:assert/strict'
 import { barcodeProblem, normalizeOpenFoodFacts, createFoodLookup } from '../addons/food.js'
 
 test('barcodes are strictly numeric GTIN-sized strings, preserving leading zeros', () => {
-  assert.equal(barcodeProblem('01234567'), null)
+  assert.equal(barcodeProblem('01234565'), null)
   assert.equal(barcodeProblem(' 3017620422003 '), null)
   assert.match(barcodeProblem('123'), /8 to 14/)
   assert.match(barcodeProblem('123456789012345'), /8 to 14/)
   assert.match(barcodeProblem('1234567x'), /digits/)
+})
+
+test('a barcode is checked as the app checks it: a GTIN length and a right check digit', async () => {
+  // The app refuses these before any request (frontend lib/nutrition/food-source.js
+  // validateBarcode); the server refuses them too, so a request made without the app never
+  // reaches Open Food Facts with a barcode that cannot be one.
+  for (const code of ['3017620422004', '01234567', '123456789', '12345678901', '96385075'])
+    assert.equal(barcodeProblem(code), 'Enter a valid barcode.', code)
+  for (const code of ['3017620422003', '96385074', '036000291452', '10012345000017'])
+    assert.equal(barcodeProblem(code), null, code)
+  let calls = 0
+  const lookup = createFoodLookup({ fetchImpl: async () => { calls++; throw new Error('no request expected') } })
+  const res = await lookup('3017620422004')
+  assert.deepEqual(res, { status: 400, body: { error: 'Enter a valid barcode.' } })
+  assert.equal(calls, 0)
 })
 
 test('normalization preserves zero, distinguishes missing nutrition, and does not echo untrusted image URLs', () => {

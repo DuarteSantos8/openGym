@@ -48,6 +48,16 @@ function mealMessage(a) {
 }
 
 /**
+ * What names a chat line for its cards: the Coach job the reply answers (`pid`) when it has one,
+ * else the line's own id.
+ *
+ * Two devices that both saw the same finished job each write its reply under an id of their own
+ * (lib/coach.js appendChat), and the sync keeps both lines. The job is the same, so the card is
+ * the same: named by the job, both copies write the same rows and the diary keeps them once.
+ */
+const lineKey = m => (m?.pid != null && m.pid !== '' ? `pid:${m.pid}` : m?.id == null ? '' : String(m.id))
+
+/**
  * The chat line a card belongs to, and the card's place in it: the card's own identity.
  *
  * The food does not name the card. The same banana at 10:00 and again at 16:00 are two
@@ -64,22 +74,24 @@ function cardOwner(a, S) {
   for (const m of chat) {
     const i = (m?.actions || []).indexOf(a)
     if (i < 0) continue
-    if (found) return null                 // the same card in two lines: no line to name it by
-    found = { id: m.id == null ? '' : String(m.id), index: i }
+    const id = lineKey(m)
+    if (found && (found.id !== id || found.index !== i)) return null   // the same card in two lines: no line to name it by
+    found = { id, index: i }
   }
   if (found?.id) return found
   // The thread was read again (a sync, a reload) and holds another copy of the card, so the
   // very object the card was drawn from is no longer in it. One line with the same food is
-  // the same card: two lines with it are two cards, and neither is named by that, so the
-  // card falls back to what it says.
+  // the same card (and so are the copies of one reply: they name the same job): two lines
+  // with it are two cards, and neither is named by that, so the card falls back to what it says.
   const key = mealKey(a)
-  const same = []
+  const same = new Map()
   for (const m of chat) {
     const acts = m?.actions || []
     const i = acts.findIndex(x => x?.type === 'meal' && mealKey(x) === key)
-    if (i >= 0) same.push({ id: m.id == null ? '' : String(m.id), index: i })
+    if (i >= 0) same.set(`${lineKey(m)}#${i}`, { id: lineKey(m), index: i })
   }
-  return same.length === 1 && same[0].id ? same[0] : null
+  const only = same.size === 1 ? [...same.values()][0] : null
+  return only?.id ? only : null
 }
 
 /**
@@ -93,11 +105,12 @@ function markMealApplied(s, action, owner) {
     const actions = m.actions || []
     if (owner?.id) {
       // The card's own line and its place in it: another card with the same food is another
-      // card, and marking it applied would say the food is in the diary twice over.
-      if (String(m.id || '') !== owner.id) continue
+      // card, and marking it applied would say the food is in the diary twice over. Every copy
+      // of the same reply is the same card, so each is marked.
+      if (lineKey(m) !== owner.id) continue
       const i = owner.index
       if (i >= 0 && actions[i]?.type === 'meal') actions[i] = { ...actions[i], applied: true }
-      return
+      continue
     }
     const i = actions.findIndex(x => x?.type === 'meal' && mealCardId(x) === mealCardId(action))
     if (i >= 0) actions[i] = { ...actions[i], applied: true }
@@ -177,6 +190,9 @@ export function runAction(a) {
       // meal the Coach named. The ids come from the card and the item, so confirming twice
       // (a double tap, a replay) writes the same rows once: the diary refuses the duplicate.
       const owner = cardOwner(a, S)
+      // The account the card was opened in. Another tab can sign this browser into another
+      // account while the card is open, and its diary is not the one the card was proposed for.
+      const account = st.user?.id || null
       return confirmSheet({
         title: t('Add to diary'),
         message: mealMessage(a),
@@ -185,12 +201,13 @@ export function runAction(a) {
           // The diary is the person's, and it has to be theirs now: the module on and the
           // diary shared with the Coach at the moment of the confirm, not when the Coach
           // proposed the meal. A switch turned off in between means nothing is written.
-          const cur = useStore.getState().S
+          const now = useStore.getState(), cur = now.S
+          if ((now.user?.id || null) !== account) return toast(t('Could not log this food'))
           if (!isOn(cur, 'nutrition') || !shareOf(cur).nutrition) return toast(t('Could not log this food'))
           let written = 0
           try {
             const entries = mealEntries(a, { owner })
-            st.update(s => {
+            now.update(s => {
               for (const entry of entries) {
                 try { addEntry(s, entry); written++ } catch (e) { /* already in the diary */ }
               }

@@ -46,10 +46,11 @@ export function entryAmount(entry) {
  * The totals of an entry scaled to another amount, or null when they cannot be scaled.
  *
  * The unit has to be the one the entry was measured in: another unit has no density to scale
- * with, so the numbers are left alone and the person edits them. A value the entry does not
- * know stays unknown: it is never scaled into a zero.
+ * with, so the numbers are left alone and the person edits them. That holds for a serving too:
+ * its own unit (g or mL) has to be the one the entry's serving was weighed in. A value the entry
+ * does not know stays unknown: it is never scaled into a zero.
  */
-export function rescaledNutrients(entry, { amount, unit, servingSize } = {}) {
+export function rescaledNutrients(entry, { amount, unit, servingSize, servingUnit } = {}) {
   const from = entryAmount(entry)
   if (!from || from.unit !== unit) return null
   if (missing(amount)) return null
@@ -58,6 +59,7 @@ export function rescaledNutrients(entry, { amount, unit, servingSize } = {}) {
   if (!(from.amount > 0)) return null
   let factor
   if (unit === 'serving') {
+    if (servingUnit !== entry.serving?.unit) return null
     const was = Number(entry.serving?.size), now = Number(servingSize)
     if (!(was > 0) || !(now > 0)) return null
     factor = (to * now) / (from.amount * was)

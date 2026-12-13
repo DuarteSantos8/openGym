@@ -171,6 +171,15 @@ test('the Coach counts exactly the entries the app can read (parity)', () => {
     { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'g' } },
     { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'g' }, amountG: 200 },
     { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'oz' } },
+    // A count past the diary's limit, kept in range by a small size: the app refuses the count.
+    { ...canon(1), serving: { label: 'crumb', count: 2000000, size: 0.1, unit: 'g' }, amountG: 200000 },
+    // The app rounds the size to a thousandth before it multiplies.
+    { ...canon(1), serving: { label: 'bowl', count: 2, size: 1.2344, unit: 'g' }, amountG: 2.468 },
+    { ...canon(1), serving: { label: 'bowl', count: 2, size: 1.2344, unit: 'g' }, amountG: 2.469 },
+    // A size that rounds to nothing is no serving at all.
+    { ...canon(1), serving: { label: 'bowl', count: 2, size: 0.0001, unit: 'g' }, amountG: 0 },
+    { ...canon(1), serving: { label: 'bowl', count: -1, size: 100, unit: 'g' }, amountG: 0 },
+    { ...canon(1), serving: { label: 'bowl', count: Number.NaN, size: 100, unit: 'g' } },
   ];
   for (const e of cases) assert.equal(canonicalSupported(e), normalizeEntry(e).supported, JSON.stringify(e));
 });

@@ -28,7 +28,22 @@ const validEntry = () => ({
 
 describe('build-capabilities', () => {
   it('--check passes on the committed file', () => {
-    execFileSync(process.execPath, ['scripts/build-capabilities.mjs', '--check'], { cwd: root, stdio: 'pipe' })
+    // execFileSync throws when the script exits non-zero: the check failing fails this test.
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['scripts/build-capabilities.mjs', '--check'], { cwd: root, stdio: 'pipe' }))
+  })
+
+  it('a list field that is not a list is reported, not thrown', async () => {
+    const registries = await loadRegistries()
+    for (const k of ['routes', 'modules', 'serverFlags', 'api', 'mcpTools', 'tests']) {
+      for (const bad of [5, true, { length: 1 }, 'abc']) {
+        const e = validEntry()
+        e[k] = bad
+        let r
+        assert.doesNotThrow(() => { r = validate([e], registries) }, `${k}: ${JSON.stringify(bad)}`)
+        assert.equal(r.ok, false)
+        assert.match(r.errors.join('\n'), new RegExp(`${k} must be an array of strings`))
+      }
+    }
   })
 
   it('a valid entry passes validation', async () => {

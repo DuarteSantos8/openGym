@@ -11,6 +11,7 @@ import { todayISO } from '../lib/format.js'
 import { MEALS, removeFood, restoreFood, nutrientsOf, dayRows, dayTotalsFor } from '../lib/nutrition-diary.js'
 import { deleteEntry, undoEntry, addEntry } from '../lib/nutrition/diary.js'
 import { manualEntry } from '../lib/nutrition/manual-entry.js'
+import { noneKnown } from '../lib/nutrition/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 
 export const MEAL_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' }
@@ -24,12 +25,14 @@ const dayLabel = (d, today) => d === today ? t('Today') : d === shiftDay(today, 
 
 function Totals({ totals }) {
   const gaps = Object.entries(totals.missing).filter(([, n]) => n > 0)
+  // A total no entry of the day gave is unknown ('–'), not an intake of zero.
+  const shown = (k, unit) => noneKnown(totals.missing[k], totals.entries) ? '–' : `${totals[k].toLocaleString()} ${unit}`
   return <div className="diary-totals" aria-live="polite">
     <div className="addon-metrics diary-metrics">
-      <div className="addon-metric"><span className="addon-metric-label">{t('Energy')}</span><strong>{totals.kcal.toLocaleString()} kcal</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Protein')}</span><strong>{totals.proteinG} g</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Carbs')}</span><strong>{totals.carbohydrateG} g</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Fat')}</span><strong>{totals.fatG} g</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Energy')}</span><strong>{shown('kcal', 'kcal')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Protein')}</span><strong>{shown('proteinG', 'g')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Carbs')}</span><strong>{shown('carbohydrateG', 'g')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Fat')}</span><strong>{shown('fatG', 'g')}</strong></div>
     </div>
     {gaps.length > 0 && <p className="addon-footnote" data-gaps>
       {t('Totals leave out values the label did not give: {0}.', gaps.map(([k, n]) => tn('{1} on {0} entry', '{1} on {0} entries', n, t({ kcal: 'energy', proteinG: 'protein', carbohydrateG: 'carbs', fatG: 'fat' }[k]))).join(', '))}
@@ -81,7 +84,8 @@ export default function FoodDiary({ day, setDay, openManual = false }) {
   const toast = useUI(s => s.toast)
   const [adding, setAdding] = useState(false)
   const today = todayISO()
-  // A barcode that failed the check sends the person here: the form opens by hand.
+  // A barcode that failed the check sends the person here: the form opens by hand. `openManual`
+  // counts the presses (views/Addons.jsx), so each one opens the form, also after a save.
   useEffect(() => { if (openManual) setAdding(true) }, [openManual])
   // The day as it is written now (the canonical diary) and the rows of the old diary.
   const entries = useMemo(() => dayRows(S, day), [S, day])

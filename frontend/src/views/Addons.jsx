@@ -233,7 +233,8 @@ export default function Addons() {
   const workouts = Array.isArray(S?.workouts) ? S.workouts : []
   const [day, setDay] = useState(todayISO)
   // A barcode that fails the check never reaches the network: the food is logged by hand instead.
-  const [manual, setManual] = useState(false)
+  // A count, not a flag: every press opens the form, also after the last one was saved and closed.
+  const [manual, setManual] = useState(0)
   return <div className="addons-page">
     <button type="button" className="sp-back addons-back" data-back={backPreview} onClick={back}><Icon name="chevronLeft" /><span>{canGoBack ? t('Back') : t('Integrations')}</span></button>
     <motion.header className="addons-hero" initial={reduceMotion ? false : { opacity: 0, y: 10 }}
@@ -245,7 +246,7 @@ export default function Addons() {
       <FoodDiary day={day} setDay={setDay} openManual={manual} />
       <TrainingInsights S={S} workouts={workouts} unit={S?.unit || 'kg'} />
       <AnatomyViewer />
-      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(true)} />
+      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(n => n + 1)} />
       {signedIn && config?.integrations?.providers?.includes('nutritrace') && <NutriTraceCard day={day} />}
       <ActivityPreview />
       <MovementLab />

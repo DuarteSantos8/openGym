@@ -31,7 +31,8 @@ const meal = (over = {}) => ({
   items: [{ label: 'Oats', amount: 80, unit: 'g', energyKcal: 300, proteinG: 10, carbohydrateG: 50, fatG: 6 }],
   ...over
 });
-const payloadOf = (share = {}) => build({ coach: { share }, routines: [] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'log my lunch', now: NOW });
+// The food diary is the Nutrition module's (opt-in): on here, unless a test says otherwise.
+const payloadOf = (share = {}, modules = { nutrition: true }) => build({ coach: { share }, modules, routines: [] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'log my lunch', now: NOW });
 
 test('the meals, units and nutrients are the app\'s own', () => {
   assert.deepEqual(MEALS, APP_MEALS);
@@ -143,6 +144,23 @@ test('a meal the diary cannot take is dropped, and the answer around it still st
   assert.match((sorted.dropped || []).join(' '), /unit/);
 });
 
+test('no meal is proposed while the Nutrition module is off, shared or not: the app could not take it', () => {
+  // The app's card writes only with the module on and the diary shared (components/CoachActions.jsx),
+  // so the server offers a meal on the same two conditions.
+  for (const modules of [{}, { nutrition: false }]) {
+    const p = payloadOf({ nutrition: true }, modules);
+    assert.equal(p.nutritionConsent, undefined, JSON.stringify(modules));
+    const data = { answer: 'Here is the lunch you described.', actions: [meal()] };
+    const sorted = sortActions(data, p, data.answer, {});
+    assert.equal(sorted.ok, true);
+    assert.equal(sorted.actions.length, 0, 'the meal is not shown');
+    assert.equal(askSchema(p.nutritionConsent === true).properties.actions.items.properties.type.enum.includes('meal'), false);
+    assert.equal(buildPromptParts('ask', p).system.includes('`meal`'), false);
+  }
+  assert.equal(payloadOf({ nutrition: true }).nutritionConsent, true);
+  assert.equal(payloadOf({}).nutritionConsent, undefined, 'the module alone shares nothing');
+});
+
 test('the schema holds the meal action only when the food diary is shared', () => {
   const without = askSchema(false);
   const with_ = askSchema(true);
@@ -175,7 +193,7 @@ test('the rules half of the ask prompt is the same for every job of one profile'
   // The prefix cache depends on it: the rules are the same text for every question of a
   // profile that shared the diary, and the profile that did not gets a different one.
   const one = buildPromptParts('ask', payloadOf({ nutrition: true }));
-  const two = buildPromptParts('ask', build({ coach: { share: { nutrition: true } }, routines: [{ id: 'r1', name: 'A', ex: [] }] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'and tomorrow?', now: NOW }));
+  const two = buildPromptParts('ask', build({ coach: { share: { nutrition: true } }, modules: { nutrition: true }, routines: [{ id: 'r1', name: 'A', ex: [] }] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'and tomorrow?', now: NOW }));
   assert.equal(one.system, two.system);
   assert.notEqual(one.system, buildPromptParts('ask', payloadOf({})).system);
 });

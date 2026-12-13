@@ -829,8 +829,11 @@ export function build(S, opts = {}) {
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
     // The switch itself, not only the data it opens: a meal action is allowed when the diary
     // is shared, even on a day the diary holds nothing yet. The validator and the prompt
-    // (core/validate.js validateMeal, core/prompt.js) read this one flag.
-    if (shareOf(S).nutrition) p.nutritionConsent = true;
+    // (core/validate.js validateMeal, core/prompt.js) read this one flag. The diary is also the
+    // Nutrition module's, which is opt-in (frontend lib/modules.js isOn: off unless switched
+    // on), and the app's meal card writes nothing while it is off (components/CoachActions.jsx):
+    // a meal the app would refuse is not offered.
+    if (shareOf(S).nutrition && S?.modules?.nutrition === true) p.nutritionConsent = true;
     const workouts = (S.workouts || []).filter(w => w && w.d).slice(-ASK_SESSIONS);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {

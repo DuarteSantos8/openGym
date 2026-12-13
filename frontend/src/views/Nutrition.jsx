@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { formatNutrition } from '../lib/nutrition/format.js'
+import { formatNutrition, formatTotal } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
 import { MEALS, NUTRIENTS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
 import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealOf, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
@@ -30,12 +30,13 @@ export default function Nutrition() {
   const labels = nutrientLabels()
   const week = weekTotals(S, day)
   // A number the diary knows, and how many entries did not say. An unknown value is never
-  // shown as a zero. The optional totals of a meal join the line only when an entry of that
-  // meal has them.
-  const totalsLine = (totals, optional = {}) => [...NUTRIENTS, ...Object.keys(optional)].map(k => {
-    const { value, unknown } = totals[k] || optional[k]
-    return `${labels[k]} ${formatNutrition(value)}${unknown ? ` (${tn('{0} entry unknown', '{0} entries unknown', unknown)})` : ''}`
+  // shown as a zero, and a total none of the `entries` entries gave is unknown as a whole. The
+  // optional totals of a meal join the line only when an entry of that meal has them.
+  const totalsLine = (totals, optional = {}, entries = 0) => [...NUTRIENTS, ...Object.keys(optional)].map(k => {
+    const total = totals[k] || optional[k], { unknown } = total
+    return `${labels[k]} ${formatTotal(total, entries)}${unknown ? ` (${tn('{0} entry unknown', '{0} entries unknown', unknown)})` : ''}`
   }).join(' · ')
+  const weekEntries = (week.days || []).reduce((n, d) => n + d.entries, 0)
   const open = (entry, prefill) => {
     const owner = useStore.getState().user?.id || null
     useUI.getState().openSheet(close => <EntrySheet entry={entry} prefill={prefill} day={day} owner={owner} close={close} />)
@@ -45,7 +46,7 @@ export default function Nutrition() {
     <header className="nutrition-header"><button className="btn" onClick={() => nav('/home')}>{t('Back')}</button><h1>{t('Nutrition diary')}</h1></header>
     <div className="nutrition-header"><DateField label={t('Date')} value={day} onChange={setDay} /><button className="btn primary" onClick={() => open()}>{t('Add food')}</button></div>
     <DiarySummary S={S} day={day} />
-    {week.loggedDays > 0 && <p className="card ss nutrition-week-totals">{t('This week')}: {t('Days logged')} {week.loggedDays} · {t('Weekly average')}: {totalsLine(week.averages)}</p>}
+    {week.loggedDays > 0 && <p className="card ss nutrition-week-totals">{t('This week')}: {t('Days logged')} {week.loggedDays} · {t('Weekly average')}: {totalsLine(week.averages, {}, weekEntries)}</p>}
     <FoodTargets />
     <HydrationCard day={day} />
     <FoodLookup key={day} day={day} />
@@ -55,7 +56,7 @@ export default function Nutrition() {
       const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => mealOf(e) === meal)
       if (!entries.length) return null
       return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2>
-        {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal), optionalTotals(S, day, meal))}</p>}
+        {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal), optionalTotals(S, day, meal), entries.length)}</p>}
         <ul className="nutrition-list">
         {entries.map(e => {
           const { supported } = normalizeEntry(e)

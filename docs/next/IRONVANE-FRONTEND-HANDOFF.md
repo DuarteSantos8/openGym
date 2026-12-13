@@ -179,8 +179,11 @@ The manifest's `coverage` block lists what has no capability: routes `/settings`
 | Server `DATA_DIR/vapid.json`, `DATA_DIR/secret`, `DATA_DIR/integrations/`, `DATA_DIR/inbox/` | server | Push keys, session signing secret, sealed integration connections, uploaded activity files | `api/server.js`, `CLAUDE.md` |
 | Supabase, Stripe | Cloud edition only | Hosted accounts; billing parked by policy | `frontend/src/lib/cloud/`, `supabase/`, ADR 0008, ADR 0011 |
 
-The default build and every self-hosted server make no third-party runtime calls (`AGENTS.md`,
-hard rules). Cloud code is reached only through a dynamic import behind `isCloud()`
+The default build and a self-hosted server with its defaults make no third-party runtime calls
+(`AGENTS.md`, hard rules). What does call out is opt-in and named: the barcode lookup asks Open
+Food Facts only when the operator turns it on (`ADDON_NUTRITION=1`, `api/server.js`) and a
+signed-in person looks up a barcode, and the features an operator configures (an AI Coach
+provider, integrations, Web Push) reach only the services they are set up for. Cloud code is reached only through a dynamic import behind `isCloud()`
 (`lib/edition.js`); `scripts/check-bundle-budget.mjs` fails a default build that contains it.
 
 ### 4.2 Keys of `S` by domain

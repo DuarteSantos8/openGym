@@ -61,6 +61,17 @@ describe('the same food, imported again', () => {
     const S = { nutritionEntries: [entry], deleted: { nutritionEntries: { [entry.id]: 5 } } }
     expect(providerEntryLogged(S, logged)).toBe(false)
   })
+  it('a row the diary cannot read is not the food: the diary hides it, so it is not there', () => {
+    // The same food in the same meal, but a row the diary does not support (a schema it does not
+    // know): the diaries leave it out of the day (lib/nutrition-diary.js dayRows), so it cannot
+    // be what says the food is already logged.
+    const unreadable = { ...entry, id: '22222222-2222-4222-8222-222222222222', schemaVersion: 2 }
+    expect(normalizeEntry(unreadable).supported).toBe(false)
+    const S = { nutritionEntries: [unreadable] }
+    expect(providerEntryLogged(S, logged)).toBe(false)
+    addProviderEntry(S, entry)
+    expect(S.nutritionEntries).toHaveLength(2)
+  })
   it('a diary without it has nothing to dedupe', () => {
     expect(providerEntryLogged({}, logged)).toBe(false)
     expect(providerEntryLogged({ nutritionEntries: [] }, logged)).toBe(false)

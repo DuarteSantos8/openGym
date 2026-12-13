@@ -173,12 +173,15 @@ export function validate (source, registries) {
     if (typeof e.dataOwner === 'string' && !['server:db.json', 'supabase', 'stripe', 'external-snapshot'].includes(e.dataOwner) && !OWNER_RE.test(e.dataOwner)) {
       errors.push(`${at}: bad dataOwner ${JSON.stringify(e.dataOwner)}`)
     }
-    for (const r of e.routes || []) if (!routes.has(r)) errors.push(`${at}: unknown route ${r}`)
-    for (const m of e.modules || []) if (!modules.has(m)) errors.push(`${at}: unknown module ${m}`)
-    for (const f of e.serverFlags || []) if (!FLAG_RE.test(f)) errors.push(`${at}: bad server flag ${f}`)
-    for (const o of e.api || []) if (!api.has(o)) errors.push(`${at}: unknown api op ${o}`)
-    for (const t of e.mcpTools || []) if (!tools.has(t)) errors.push(`${at}: unknown mcp tool ${t}`)
-    for (const t of e.tests || []) if (!isRelFile(t)) errors.push(`${at}: unknown test file ${t}`)
+    // A field that is not a list was reported above; its items are not read, so a value such as
+    // a number cannot throw here before the report is made.
+    const items = v => (Array.isArray(v) ? v : [])
+    for (const r of items(e.routes)) if (!routes.has(r)) errors.push(`${at}: unknown route ${r}`)
+    for (const m of items(e.modules)) if (!modules.has(m)) errors.push(`${at}: unknown module ${m}`)
+    for (const f of items(e.serverFlags)) if (!FLAG_RE.test(f)) errors.push(`${at}: bad server flag ${f}`)
+    for (const o of items(e.api)) if (!api.has(o)) errors.push(`${at}: unknown api op ${o}`)
+    for (const t of items(e.mcpTools)) if (!tools.has(t)) errors.push(`${at}: unknown mcp tool ${t}`)
+    for (const t of items(e.tests)) if (!isRelFile(t)) errors.push(`${at}: unknown test file ${t}`)
   })
   return { ok: errors.length === 0, errors }
 }

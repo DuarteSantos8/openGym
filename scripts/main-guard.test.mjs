@@ -71,7 +71,22 @@ test('mcp http server starts when run directly', async t => {
   })
   child.kill()
   if (child.exitCode == null) await new Promise(resolve => child.once('exit', resolve))
-  // Started and listening, or main ran and the listen itself failed (a sandbox refusing the
-  // socket still proves the guard matched: the stack names the listen line inside it).
-  assert.ok(result === 'started' || /http\.js:\d+/.test(out), `server did nothing: ${result}, output was: ${out}`)
+  assert.ok(mcpMainRan(result, out), `server did nothing: ${result}, output was: ${out}`)
+})
+
+// Started and listening, or main ran and the listen itself failed (a sandbox refusing the
+// socket still proves the guard matched: only main calls listen). Any other error that names a
+// line of http.js (an import that threw, a typo at the top) is not proof that main ran.
+function mcpMainRan(result, out) {
+  return result === 'started' || /\blisten E[A-Z]+\b/.test(out)
+}
+
+test('the mcp start check counts a listen failure, never any error in http.js', () => {
+  assert.equal(mcpMainRan('started', ''), true)
+  assert.equal(mcpMainRan('exit:1', 'Error: listen EPERM: operation not permitted 0.0.0.0:0\n    at Server.setupListenHandle'), true)
+  assert.equal(mcpMainRan('exit:1', 'Error: listen EADDRINUSE: address already in use :::3100'), true)
+  // An import-time failure names http.js too, without main having run.
+  assert.equal(mcpMainRan('exit:1', 'SyntaxError: Unexpected token\n    at file:///app/mcp/src/http.js:12:3'), false)
+  assert.equal(mcpMainRan('exit:1', 'Error: Cannot find module x\n    at mcp/src/http.js:5:1'), false)
+  assert.equal(mcpMainRan('timeout', ''), false)
 })

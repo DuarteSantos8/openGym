@@ -32,16 +32,15 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
   const submitting = useRef(false)
   const set = (key, value) => { setValues(v => ({ ...v, [key]: value })); setDirty(d => new Set([...d, key])); setError(false) }
   // Changing the amount of a reused food scales its totals with it. The numbers come from the
-  // food that was reused, so a total it does not know stays unknown.
+  // food that was reused, so a total it does not know stays unknown. A total the person typed or
+  // cleared is theirs: the scaling leaves it as they left it.
   const setAmount = (key, value) => {
     set(key, value)
     if (!prefill) return
-    const scaled = rescaledNutrients(prefill, {
-      amount: key === 'amount' ? value : values.amount,
-      unit: key === 'unit' ? value : values.unit,
-      servingSize: key === 'servingSize' ? value : values.servingSize,
-    })
+    const pick = k => (key === k ? value : values[k])
+    const scaled = rescaledNutrients(prefill, { amount: pick('amount'), unit: pick('unit'), servingSize: pick('servingSize'), servingUnit: pick('servingUnit') })
     if (!scaled) return
+    for (const k of dirty) delete scaled[k]
     setValues(v => ({ ...v, ...scaled }))
   }
   const labels = nutrientLabels(), meals = mealLabels()
@@ -108,7 +107,7 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
     {values.unit === 'serving' && <>
       {field('servingLabel', t('Serving name'))}
       <div className="nutrition-pair">{field('servingSize', t('Amount per serving'), true, setAmount)}
-        <label className="nutrition-field"><span>{t('Serving unit')}</span><select name="servingUnit" value={values.servingUnit} onChange={e => set('servingUnit', e.target.value)}><option value="g">g</option><option value="mL">mL</option></select></label>
+        <label className="nutrition-field"><span>{t('Serving unit')}</span><select name="servingUnit" value={values.servingUnit} onChange={e => setAmount('servingUnit', e.target.value)}><option value="g">g</option><option value="mL">mL</option></select></label>
       </div>
     </>}
     <fieldset><legend>{t('Totals for this entry')}</legend>

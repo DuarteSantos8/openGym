@@ -128,10 +128,17 @@ test('reused food scales its totals with the amount, in the unit it was measured
 })
 test('a serving scales with its count and with its size', () => {
   const serving = createEntry({ ...input, amount: 1, unit: 'serving', servingLabel: 'bowl', servingSize: 50, servingUnit: 'g', energyKcal: 200 }, context)
-  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50 })).toEqual({ energyKcal: 400 })
-  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100 })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50, servingUnit: 'g' })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100, servingUnit: 'g' })).toEqual({ energyKcal: 400 })
   expect(rescaledNutrients(serving, { amount: 1, unit: 'g' })).toBeNull()
-  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: '' })).toBeNull()
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: '', servingUnit: 'g' })).toBeNull()
+})
+test('a serving measured in another unit scales nothing: grams and millilitres have no density between them', () => {
+  const serving = createEntry({ ...input, amount: 1, unit: 'serving', servingLabel: 'bowl', servingSize: 50, servingUnit: 'g', energyKcal: 200 }, context)
+  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50, servingUnit: 'mL' })).toBeNull()
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100, servingUnit: 'mL' })).toBeNull()
+  // A serving whose unit is not said is not known to be the same serving.
+  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50 })).toBeNull()
 })
 describe('the optional nutrients', () => {
   test('are kept when they are given, and stay unknown when they are not', () => {

@@ -267,6 +267,92 @@ describe('a meal the Coach proposed for the diary', () => {
   })
 })
 
+describe('a meal card is one card wherever its reply landed', () => {
+  it('the same reply written on two devices is one card: confirming both writes the rows once', () => {
+    shareDiary()
+    // Two devices each wrote the Coach's reply to the same job (pid) under their own line id,
+    // and the sync kept both lines.
+    const first = mealCard()
+    const second = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [
+      { id: 'phone', pid: 'job-1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [first] },
+      { id: 'laptop', pid: 'job-1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [second] }
+    ] } } }))
+    runAction(first)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    runAction(second)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+    expect(toastOf()).toHaveBeenLastCalledWith('Already in your diary.')
+    // Both copies of the reply say the card is done.
+    const chat = useStore.getState().S.coach.chat
+    expect(chat.map(m => m.actions[0].applied)).toEqual([true, true])
+  })
+
+  it('two replies to two jobs are two cards, even with the same food', () => {
+    shareDiary()
+    const first = mealCard()
+    const second = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [
+      { id: 'c1', pid: 'job-1', role: 'coach', kind: 'text', text: 'At 10:00.', actions: [first] },
+      { id: 'c2', pid: 'job-2', role: 'coach', kind: 'text', text: 'At 16:00.', actions: [second] }
+    ] } } }))
+    runAction(first)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    runAction(second)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(4)
+  })
+
+  it('a reply read again from the server keeps its identity by its job, and writes once', () => {
+    shareDiary()
+    const card = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id: 'phone', pid: 'job-1', role: 'coach', kind: 'text', text: 'x', actions: [card] }] } } }))
+    runAction(card)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    // The thread now holds both devices' copies, as other objects: the stale card falls back
+    // to what it says, and both copies name the same job.
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [
+      { id: 'phone', pid: 'job-1', role: 'coach', kind: 'text', text: 'x', actions: [mealCard()] },
+      { id: 'laptop', pid: 'job-1', role: 'coach', kind: 'text', text: 'x', actions: [mealCard()] }
+    ] } } }))
+    runAction(card)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+  })
+})
+
+describe('a meal card belongs to the account it was opened in', () => {
+  afterEach(() => useStore.setState({ user: null }))
+  it('another account signed in while the card was open: nothing is written', () => {
+    useStore.setState({ user: { id: 'one' } })
+    shareDiary()
+    runAction(mealCard())
+    // Another tab switched this browser to another account; its diary is on and shared too.
+    useStore.setState({ user: { id: 'two' } })
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
+
+  it('signed out while the card was open: nothing is written', () => {
+    useStore.setState({ user: { id: 'one' } })
+    shareDiary()
+    runAction(mealCard())
+    useStore.setState({ user: null })
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+  })
+
+  it('the same account still writes', () => {
+    useStore.setState({ user: { id: 'one' } })
+    shareDiary()
+    runAction(mealCard())
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+  })
+})
+
 describe('what the Coach sees', () => {
   it('health starts off, a switch writes S.coach.share, web needs the admin', async () => {
     useStore.setState({ config: { coach: { web: false } } })

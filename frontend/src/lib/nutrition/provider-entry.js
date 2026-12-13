@@ -12,7 +12,7 @@
 
 import { AMOUNT_MAX, nutriTraceProblem } from '../nutrition-diary.js'
 import { visibleOptionalEntries } from '../sync-merge.js'
-import { createEntry } from './entry.js'
+import { createEntry, normalizeEntry } from './entry.js'
 import { addEntry } from './diary.js'
 
 // The provider's own id, the one the connection and the server use for NutriTrace.
@@ -58,11 +58,12 @@ export function nutriTraceEntry(food, { day, meal, amount, now = new Date(), tim
  *
  * The same food from the same source, in the same meal of the same day, is one row: importing it
  * again does not duplicate it. Another meal or another day is another row, as it always was. An
- * entry that was removed is not there any more.
+ * entry that was removed is not there any more, and neither is a row the diary cannot read
+ * (normalizeEntry): the diary leaves it out of the day, so it cannot say the food is logged.
  */
 export function providerEntryLogged(S, { source, externalId, day, meal }) {
   return visibleOptionalEntries(S, 'nutritionEntries').some(e =>
-    e?.source === source && e?.externalId === externalId && e?.day === day && e?.meal === meal)
+    e?.source === source && e?.externalId === externalId && e?.day === day && e?.meal === meal && normalizeEntry(e).supported)
 }
 
 /**

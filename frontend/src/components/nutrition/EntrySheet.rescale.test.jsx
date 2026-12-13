@@ -54,3 +54,28 @@ test('a reused food says that the amount scales its totals', async () => {
   await render(<EntrySheet prefill={reused()} day="2026-11-15" owner="one" close={() => {}} />)
   expect(host.textContent).toContain('Changing the amount scales these totals')
 })
+const servingOf = unit => createEntry({ label: 'Soup', day: '2026-11-14', meal: 'lunch', amount: 1, unit: 'serving', servingLabel: 'bowl', servingSize: 300, servingUnit: unit, energyKcal: 150, proteinG: 6 })
+test('a serving switched from grams to millilitres scales nothing: there is no density between them', async () => {
+  await render(<EntrySheet prefill={servingOf('g')} day="2026-11-15" owner="one" close={() => {}} />)
+  await change('servingUnit', 'mL')
+  await input('amount', '2')
+  expect(field('energyKcal')).toBe('150')
+  expect(field('proteinG')).toBe('6')
+  await input('servingSize', '600')
+  expect(field('energyKcal')).toBe('150')
+  // Back in the unit the food was measured in, the totals follow the amount again.
+  await change('servingUnit', 'g')
+  expect(field('energyKcal')).toBe('600')
+})
+test('a total the person typed or cleared is theirs: a later amount change leaves it alone', async () => {
+  await render(<EntrySheet prefill={reused()} day="2026-11-15" owner="one" close={() => {}} />)
+  await input('proteinG', '12')
+  await input('energyKcal', '')
+  await input('amount', '200')
+  expect(field('proteinG')).toBe('12')
+  expect(field('energyKcal')).toBe('')
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+  const saved = useStore.getState().S.nutritionEntries[0]
+  expect(saved).toMatchObject({ amountG: 200, proteinG: 12 })
+  expect('energyKcal' in saved).toBe(false)
+})
