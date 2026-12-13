@@ -106,6 +106,20 @@ export function finishCompare(st, w) {
         // Nothing on the bar today and nothing next time (a dip, a band curl): no "0 kg" either,
         // the way the Today line leaves it out (night QA 146).
         if (nw === 0 && top(today) === 0) nw = null
+        // A training-max rule plans every set's weight (lib/training-max.ts): 5/3/1 opens each week
+        // light and ends on its heaviest set, so its first set against today's top set said
+        // "lighter" going into the heaviest week (QA 1.4.7). Its top set against today's is the
+        // like-for-like, and the rule's own steps decide the word: a deload week is the deload, a
+        // TM raised or a phase moved on (accumulation's reps, intensification) is the step up.
+        let tmTop = null
+        if (Number(built.target?.tm) > 0 && Array.isArray(built.target?.rowWeights)) {
+          const rows = (Array.isArray(built.sets) ? built.sets : []).filter(s => s && !isWarmupRow(s))
+          tmTop = rows.reduce((m, s) => (!m || (Number(s.w) || 0) >= (Number(m.w) || 0) ? s : m), null)
+          if (tmTop && Number(tmTop.w) > 0) {
+            nw = Number(tmTop.w)
+            nr = Math.round(Number(tmTop.r)) || nr
+          } else tmTop = null
+        }
         // A band lift says which bands it opens with; going to a heavier one is the step up.
         const firstWork = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
         const nb = firstWork ? setBandsOf(firstWork) : []
@@ -119,7 +133,9 @@ export function finishCompare(st, w) {
           const planned = Number(entry.target?.weight)
           const offPlan = !(planned > 0) || Math.abs(planned - nw) > 1e-9
           const repsAt = today.filter(s => nw != null && Math.abs(s.w - nw) < 1e-9).reduce((m, s) => Math.max(m, s.r), 0)
-          const kind = built.plan?.kind === 'deload' ? 'deload'
+          const tmDeload = tmTop && built.plan?.policy === 'wendler' && built.target?.wk === 3
+          const kind = built.plan?.kind === 'deload' || tmDeload ? 'deload'
+            : tmTop && built.plan?.kind === 'up' ? 'up'
             : bandUp ? 'up'
               : nw != null && nw > top(today) + 1e-9 ? 'up'
                 : nw != null && nw < top(today) - 1e-9 ? 'down'
@@ -130,7 +146,8 @@ export function finishCompare(st, w) {
                       // step up, not "same again" (QA 1.4.7).
                       : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up'
                         : nw != null && nr != null && offPlan && repsAt > 0 && nr > repsAt ? 'up' : 'hold'
-          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}) }
+          // `amrap`: the top set of a 5/3/1 week is as many reps as you can, "95 kg × 1+".
+          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}), ...(tmTop && isFailureSet(tmTop) ? { amrap: true } : {}) }
         }
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }
