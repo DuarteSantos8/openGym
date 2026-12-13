@@ -199,3 +199,12 @@ describe('gym selection in a swap', () => {
     expect(rows(host).some(s => s.startsWith('Biceps'))).toBe(true)
   })
 })
+
+// QA 1.4.7: "Replacing barbell bench press": the name lower-case in the middle of a sentence.
+describe('the picker\'s "Replacing …" line', () => {
+  it('names the replaced exercise the way lists show it', () => {
+    exercisePicker(() => {}, { like: '0025' })
+    const host = renderTop()
+    expect([...host.querySelectorAll('p.small')].map(p => p.textContent)).toContain('Replacing Barbell Bench Press')
+  })
+})

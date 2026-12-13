@@ -135,6 +135,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Training max hint: "90% of your best e1RM: 85 kg", since 85 is the training max, not the e1RM.
 - 5/3/1 and accumulation settings no longer show a Weight stepper the training max overrides anyway.
 - Superset settings: "Rest after each round" fits on one line on a phone; the default (longest exercise rest) sits under it.
+- Exercise names in running text ("Replacing Barbell Bench Press", the import's "Becomes …") are capitalised like everywhere else.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
