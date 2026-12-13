@@ -4,7 +4,11 @@
  *
  * The diary's own rules live in the app (frontend/src/lib/nutrition/entry.js). The api cannot
  * import the frontend, so the list of meals and nutrients is copied here and pinned against
- * the original below, the way the other copied rules are. */
+ * the original below, the way the other copied rules are.
+ *
+ * The ask path's own rules are checked here too, because this is where the ask path is
+ * exercised: the meal is what the Coach may do from a chat answer, and the weekday is what
+ * the same answer may schedule a routine on. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MEALS as APP_MEALS, NUTRIENTS as APP_NUTRIENTS, createEntry, entryAmount, normalizeEntry } from '../../frontend/src/lib/nutrition/entry.js';
@@ -204,4 +208,23 @@ test('the validator refuses a meal when the answer is validated without the diar
   const v = validateAsk({ coach_contract: 1, answer: 'Here it is.', actions: [meal()] }, payloadOf({}));
   assert.equal(v.ok, true, 'the answer stands');
   assert.equal(v.proposal.actions, undefined, 'the meal does not');
+});
+
+/* A weekday is a weekday: 0 to 6, and nothing else. The answer says which range it takes, so
+ * a day outside it is refused with that message and not with a stranger's. */
+const weekPlan = { plan: { routines: [{ id: 'r1', name: 'Legs', ex: [] }], week: {} }, library: [], routineLibrary: [] };
+const scheduleOn = day => {
+  const data = { answer: 'On that day.', actions: [{ type: 'schedule', day, routineId: 'r1' }] };
+  return sortActions(data, weekPlan, data.answer, {});
+};
+
+test('a weekday is 0 to 6, and the refusal says so', () => {
+  const saturday = scheduleOn(6);
+  assert.equal(saturday.ok, true, JSON.stringify(saturday.errors));
+  assert.equal(saturday.proposal.changes[0].target.weekday, 6);
+  for (const day of [7, 12, -1]) {
+    const bad = scheduleOn(day);
+    assert.equal(bad.ok, false, `${day} is not a weekday`);
+    assert.match(bad.errors.join(' '), /weekday number 0-6/, `${day} is refused with the range it accepts`);
+  }
 });
