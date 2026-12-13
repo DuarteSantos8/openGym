@@ -48,7 +48,7 @@ afterEach(() => { vi.useRealTimers() })
 
 describe('what you plan is what you train', () => {
   it('a routine edited from 2 × 15 to 2 × 10 opens at 10 on the next training day', () => {
-    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 15, weight: 50, mode: 'reps' }] }])
+    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 15, weight: 50, mode: 'reps' }] }], { startFrom: 'plan' })
     startOn('2026-09-07', ['A'])
     expect(rowsOf('A')).toEqual(['50x15', '50x15'])
     trainActive('2026-09-07')
@@ -61,7 +61,7 @@ describe('what you plan is what you train', () => {
   })
 
   it('logging 15 once on a 2 × 10 plan does not turn every later session into 15s', () => {
-    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }])
+    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }], { startFrom: 'plan' })
     startOn('2026-09-07', ['A'])
     expect(rowsOf('A')).toEqual(['50x10', '50x10'])
     trainActive('2026-09-07', 15)
@@ -73,7 +73,7 @@ describe('what you plan is what you train', () => {
     install([
       { id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 60, mode: 'reps' }] },
       { id: 'B', name: 'Plan B', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 15, weight: 40, mode: 'reps' }] },
-    ])
+    ], { startFrom: 'plan' })
     startOn('2026-09-07', ['A'])
     expect(rowsOf('A')).toEqual(['60x10', '60x10'])
     trainActive('2026-09-07')
@@ -88,8 +88,8 @@ describe('what you plan is what you train', () => {
     expect(rowsOf('B')).toEqual(['40x15', '40x15'])      // B holds after its own miss
   })
 
-  it('"Your last session" still carries the 15s over', () => {
-    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }], { startFrom: 'last' })
+  it('carries the 15s over by default', () => {
+    install([{ id: 'A', name: 'Plan A', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }])
     startOn('2026-09-07', ['A'])
     trainActive('2026-09-07', 15)
     startOn('2026-09-14', ['A'])

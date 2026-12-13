@@ -5,9 +5,9 @@ import data from './exercise-families.json'
 describe('semantic exercise families', () => {
   it.each([
     ['2267','Leg Press'],['2661','Row'],['0576','Chest Press'],
-    ['2291','Lat Pulldown'],['11254','Reverse Fly'],['0599','Leg Curl'],
+    ['2291','Lat PD'],['11254','Rev Fly'],['0599','Leg Curl'],
     ['0178','Lateral Raise'],['0175','Cable Crunch'],['0430','Triceps Ext.'],
-    ['0294','Biceps Curl'],['0585','Leg Extension'],
+    ['0294','Biceps Curl'],['0585','Leg Ext.'],
   ])('labels exercise %s as %s', (id, name) => expect(compactExerciseName(id, 'Fallback')).toBe(name))
   it.each([
     ['8225','Renegade Row Walk'], ['2980','Renegade Row'],
@@ -18,7 +18,7 @@ describe('semantic exercise families', () => {
     ['10560','Bench Press Catch'], ['6553','Single-leg RDL'],
     ['4629','Squat + Row'], ['4736','Push-up + Row'],
   ])('preserves the movement in %s as %s', (id, name) => expect(compactExerciseName(id, 'Fallback')).toBe(name))
-  it('falls back for unknown IDs', () => expect(compactExerciseName('custom-abc','My exercise')).toBe('My exercise'))
+  it('falls back for unknown IDs', () => expect(compactExerciseName('custom-abc','My Reverse Pull Down')).toBe('My Reverse Pull Down'))
   it('has only valid, compact family references', () => {
     for (const family of Object.values(data.entries)) {
       expect(data.families[family]).toBeTruthy()
@@ -28,7 +28,7 @@ describe('semantic exercise families', () => {
   })
   it('keeps variant distinctions and avoids dropping a compound movement', () => {
     expect(compactExerciseName('0035', 'Fallback')).toBe('Skullcrusher')
-    expect(compactExerciseName('0316', 'Fallback')).toBe('Incline Press')
+    expect(compactExerciseName('0316', 'Fallback')).toBe('Incl. Press')
     expect(compactExerciseName('2920', 'Fallback')).toBe('Single-leg RDL')
     expect(compactExerciseName('10997', 'Fallback')).toBe('Handstand to Planche')
     expect(compactExerciseName('__proto__', 'Custom')).toBe('Custom')

@@ -787,11 +787,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
           {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.js). */}
           <DeloadRows />
-          {/* Whose reps a planned session opens with (lib/session-start.js). The plan's by default:
-              the routine is what you said you would do, and history and progression decide the
-              weight. The other choice is the old behaviour, reps carried over from last time, and
-              the weight too for an exercise with progression off. Absent (an older profile) reads
-              as the plan. */}
+          {/* Whose reps a planned session opens with (lib/session-start.js). */}
           <SelectRow icon="clipboard" iconTint="var(--green)" title={t('Planned sessions start from')}
             value={S.startFrom === 'last' ? 'last' : 'plan'} onChange={v => update(s => { s.startFrom = v })}
             options={[

@@ -1092,19 +1092,20 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {!pairTail && recordLine(i)}
           {!pairTail && (() => {
             const eligible = mode === 'reps' && !warm && !isAssisted(entry.id) && !isBw({ ...entry.target, id: entry.id })
-            const candidate = eligible && s.done && !isSideSet(s) ? estimateSet(s, e10Model) : null
+            const candidate = eligible && !isSideSet(s)
+              ? estimateSet(s.done ? s : { ...s, done: true }, e10Model) : null
             const missingBest = refBest && last && !ref
             const comparison = !dense && !warm && (!missingBest || i === refGroups.byIndex.keys().next().value)
               ? refBadge(refGroups.byIndex.get(i) || []) : null
             if (!candidate && !comparison) return null
-            return <div className="wk-set-meta small dim">
+            return <div className={'wk-set-meta small dim' + (col3 ? ' eff3' : '')}>
+              {comparison}
               {candidate && <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}
                 {candidate.range_quality === 'high_rep_extrapolation' && <> · {t('Extrapolated')}</>}
                 {' '}<button type="button" className="subtle wk-tenrm-info" aria-haspopup="dialog"
                   aria-label={t('How was this 10RM estimated?')}
                   onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>ⓘ</button>
               </span>}
-              {comparison}
             </div>
           })()}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}

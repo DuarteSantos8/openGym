@@ -4030,6 +4030,8 @@ describe('RIR default and estimated 10RM', () => {
     })], 0, { effort: 'rir', defaultRir: true })
     const row = mocks.S.active.entries[0].sets[0]
     const estimate = row.w * (30 + row.r) / 40
+    expect(container.textContent).toContain('≈ 10RM ' + estimate)
+    expect(row.rir).toBeUndefined()
     await toggleSet(0)
     expect(mocks.S.active.entries[0].sets[0].rir).toBe(0)
     await act(async () => { root.render(React.createElement(Workout)) })

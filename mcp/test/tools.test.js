@@ -5,7 +5,7 @@
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
 import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
 import { EXDB, exOr } from '../../frontend/src/lib/exercises.js'
-import { _seedStateForTests } from '../src/state.js'
+import { withRemoteState, _seedStateForTests } from '../src/state.js'
 import { TOOLS } from '../src/tools.js'
 import { bestSetOf } from '../../frontend/src/lib/onerm.js'
 
@@ -1289,7 +1289,7 @@ describe('preview_session', () => {
     expect(out.overridden_count).toBe(0)
   })
 
-  test('progression off under "start from your last session" reports last time as the source (#217)', () => {
+  test.each([undefined, 'last', 'plan'])('progression off respects the stored start preference %s', startFrom => {
     only({ id: '0025', sets: 2, reps: 8, weight: 50 }, {
       prog: 'off',
       workouts: [{
@@ -1297,18 +1297,16 @@ describe('preview_session', () => {
         entries: [{ id: '0025', target: { id: '0025', sets: 2, reps: 8, weight: 50 }, sets: [{ w: 60, r: 6, done: true }, { w: 60, r: 6, done: true }] }]
       }]
     })
-    S.startFrom = 'last'
-    _seedStateForTests(S)
-    try {
-      const e = call('preview_session').exercises[0]
-      expect(e.prescription.kind).toBe('off')
-      expect(e.opening_sets.map(s => [s.w, s.r])).toEqual([[60, 6], [60, 6]])
-      expect(e.weight_source).toBe('last_session')
-      expect(e.reps_source).toBe('last_session')
-    } finally {
-      delete S.startFrom
-      _seedStateForTests(S)
-    }
+    const stored = { ...S }
+    delete stored.startFrom
+    if (startFrom !== undefined) stored.startFrom = startFrom
+    const e = withRemoteState(stored, () => call('preview_session')).exercises[0]
+    const fromPlan = startFrom === 'plan'
+    const source = fromPlan ? 'routine_plan' : 'last_session'
+    expect(e.prescription.kind).toBe('off')
+    expect(e.opening_sets.map(s => [s.w, s.r])).toEqual(fromPlan ? [[50, 8], [50, 8]] : [[60, 6], [60, 6]])
+    expect(e.weight_source).toBe(source)
+    expect(e.reps_source).toBe(source)
   })
 
   test('a deload routine (excludeFromProgression) opens its own numbers even under a policy', () => {

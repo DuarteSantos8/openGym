@@ -173,7 +173,7 @@ describe('changes kept aside by a forced sign-out', () => {
     window.dispatchEvent(new Event('online'))
     await new Promise(r => setTimeout(r, 10))
 
-    useStore.getState().update(s => { s.startFrom = 'last'; benchOf(s).reps = 8 })
+    useStore.getState().update(s => { s.startFrom = 'plan'; benchOf(s).reps = 8 })
     const edited = clone(useStore.getState().S.routines[0])
     // A setting and a routine: two changes the server has not seen.
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 2 })
@@ -181,9 +181,9 @@ describe('changes kept aside by a forced sign-out', () => {
     api.mockReset()
     api.mockRejectedValue(netError())
     expect(await useStore.getState().signOut({ force: true })).toEqual({ owed: true, count: 2, stashed: true })
-    expect(useStore.getState().S.startFrom).toBe('plan')   // the copy is gone …
+    expect(useStore.getState().S.startFrom).toBe('last')   // the copy is gone …
     const [kept] = Object.values(JSON.parse(localStorage.getItem('gym_stash')))
-    expect(kept.state.startFrom).toBe('last')              // … and kept here
+    expect(kept.state.startFrom).toBe('plan')              // … and kept here
     expect(kept.state.routines).toEqual([edited])
 
     // Back to the same account: the server still has the plan as it was, and a routine the
@@ -196,7 +196,7 @@ describe('changes kept aside by a forced sign-out', () => {
     await useStore.getState().adoptProfile(async () => false)
 
     for (const S of [useStore.getState().S, puts().at(-1).state]) {
-      expect(S.startFrom).toBe('last')
+      expect(S.startFrom).toBe('plan')
       expect(S.routines.map(r => r.id).sort()).toEqual(['A', 'B'])
       expect(S.routines.find(r => r.id === 'A')).toEqual(edited)
     }

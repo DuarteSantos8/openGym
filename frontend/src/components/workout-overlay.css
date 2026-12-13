@@ -1,9 +1,9 @@
 /* Downstream workout UI, using the existing light/dark theme tokens. */
 .chips.wchips .wchip {
   box-sizing: border-box;
-  flex: 0 0 124px;
-  width: 124px;
-  height: 43px;
+  flex: 0 0 92px;
+  width: 92px;
+  height: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -19,13 +19,23 @@
 .chips.wchips .wchip::before, .chips.wchips .wchip::after { display: none; }
 .chips.wchips .wchip.done { background: rgba(48, 209, 88, .28); background: color-mix(in srgb, var(--green) 28%, var(--surface)); }
 .chips.wchips .wchip.cur { border-color: var(--acc); }
-.wchip-name { display: flex; gap: 4px; align-items: baseline; min-width: 0; font-size: var(--fs-caption); line-height: 1.15; }
+.wchip-name { display: flex; gap: 4px; align-items: baseline; min-width: 0; min-block-size: 2.3em; font-size: var(--fs-caption); line-height: 1.15; }
 .wchip-number { flex: none; color: var(--label-2); }
-.wchip-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; min-width: 0; }
+.wchip-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-weight: 600;
+  min-width: 0;
+}
 .wchip-segments { display: flex; gap: 3px; min-width: 0; }
 .wchip-segments > i { flex: 1; min-width: 0; height: 4px; border-radius: 2px; background: var(--label-3); }
 .wchip-segments > i.done { background: var(--green); }
-.wk-set-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 6px; padding: 2px 12px 6px; font-variant-numeric: tabular-nums; }
+.wk-set-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-block: 2px 6px; padding-inline-start: 32px; font-variant-numeric: tabular-nums; }
+.wk-set-meta.eff3 { padding-inline-start: 30px; }
 .wk-set-meta .wk-tenrm-info { text-decoration: none; cursor: pointer; padding: 3px 6px; min-height: 32px; }
 .wk-set-meta .wk-tenrm-info:hover, .wk-set-meta .wk-tenrm-info:focus, .wk-set-meta .wk-tenrm-info:active { text-decoration: none; }
 .wk-set-meta .refline, .wk-extra-ref .refline {
