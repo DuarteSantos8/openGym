@@ -2,8 +2,10 @@
 // Tests fingerprint every deliberately inherited entry so upstream changes require review.
 // Some byte-identical overrides intentionally pin wording that must not drift with pt-PT.
 import pt from './pt.js'
+import { billingCopy } from '../lib/billing-copy.js'
 
 export const PT_BR_OVERRIDES = {
+  ...billingCopy('pt-BR'),
   // Hydration: pt-PT uses registada/eliminada (European); Brazilian wording is overridden here.
   "No water logged for this day.": "Nenhuma água registrada neste dia.",
   "Water deleted": "Água excluída",
