@@ -19,7 +19,7 @@
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
 import { isAssisted, beatsWeight } from './exercises.ts'
-import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
+import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
 import { historyAs } from './dumbbells.ts'
 import { t, tn } from './i18n.js'
 
@@ -111,7 +111,7 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
   const rec = repsRecordAt(base, w)
   if (rec != null && r > rec) kinds.push('reps')
   if (!base.assisted && w > 0) {
-    const est = estimate1RM(w, r, formula, set.rir ?? null)
+    const est = estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null)
     if (est != null && base.e1rm > 0 && est > base.e1rm + EPS) kinds.push('e1rm')
     if (base.volume > 0 && w * r > base.volume + EPS) kinds.push('volume')
   }
@@ -122,7 +122,7 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
 function fold(base, set, formula) {
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return base
-  const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
+  const est = !base.assisted && w > 0 ? estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null) : null
   const better = w > 0 && (base.weight <= 0 || (base.assisted ? w < base.weight : w > base.weight))
   return {
     ...base,
@@ -195,7 +195,7 @@ export function recordHint(set, base, formula = DEFAULT_FORMULA) {
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return null
   const record = recordKindsOf(set, base, formula)
-  const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
+  const est = !base.assisted && w > 0 ? estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null) : null
   const pct = est != null && base.e1rm > 0 ? Math.round(est / base.e1rm * 100) : null
   const rec = repsRecordAt(base, w)
   const moreReps = rec != null && r <= rec ? rec + 1 - r : null
