@@ -131,6 +131,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - After a reload or a link straight into a screen like a routine, the first letter you type no longer resets the screen (a routine note saved as "S").
 - Start tab: starred routines come first, like on the Start sheet.
 - Rotation: a day's sheet names the loop's next routine instead of "Weekly plan", and the routines outside the loop get their own heading.
+- Home: "rescheduled" sits next to Today instead of being cut off after two long routine names.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
