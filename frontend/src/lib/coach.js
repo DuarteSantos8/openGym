@@ -220,6 +220,32 @@ export function markStale(proposal, S) {
 }
 export const applicable = proposal => (proposal?.changes || []).filter(c => c.status !== 'stale')
 
+// Reads (a question, a debrief) resolve with a marker instead of change ids.
+const READ_MARKERS = new Set(['ask', 'debrief'])
+
+/**
+ * The plan hash a pending resolve carries (api/coach/jobs.js resolvePending compares it with
+ * the plan on record; a mismatch is a 409 and changes nothing), or null when the resolve
+ * carries none. Reads and dismissals write no plan, so they always clear without one; a
+ * workout apply touches the running session only, likewise. A plan or review apply mutated
+ * the plan before resolving, so the decided plan is read back from the snapshot the apply
+ * just pushed, falling back to the live plan when the apply pushed none (an additive plan
+ * that changed nothing). A hash the caller captured wins over anything computed here.
+ */
+export function resolvePlanHash(S, body) {
+  if (!body || typeof body !== 'object') return null
+  if (typeof body.planHash === 'string' && body.planHash) return body.planHash
+  if (body.dismissed) return null
+  const accepted = Array.isArray(body.accepted) ? body.accepted : []
+  if (!accepted.length || accepted.every(id => READ_MARKERS.has(id))) return null
+  const snap = (S?.coach?.snapshots || []).at(-1)
+  const decided = snap && Array.isArray(snap.routines) && snap.week && typeof snap.week === 'object'
+    ? { routines: snap.routines, week: snap.week } : S
+  if (accepted.length === 1 && accepted[0] === 'plan') return planHash(decided)
+  const last = (S?.coach?.log || []).at(-1)
+  return last?.kind === 'review' ? planHash(decided) : null
+}
+
 /* ============================ validation ============================ */
 
 /** Client-side mirror of the server's gate — the plan must survive a bad day at either end. */

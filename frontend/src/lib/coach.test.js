@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   canonicalPlan, planHash, hashPlan, markStale, applicable, currentValue, ROUTINE_NAME_SEEN,
   pushSnapshot, revertLast, canRevert, appendLog, applyChangeSet, applyCreatedPlan,
-  recordDismissal, validateProposal, coachAvailable, hasConsent,
+  recordDismissal, validateProposal, coachAvailable, hasConsent, resolvePlanHash,
   recordDebrief, logEntry, lightBundle, changeValues, defaultTrainingDays,
   CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION
 } from './coach.js'
@@ -836,5 +836,58 @@ describe('defaultTrainingDays (the intake pre-selection, #620)', () => {
   it('hands out a copy, so editing one selection never changes the next default', () => {
     defaultTrainingDays(3).push(0)
     expect(defaultTrainingDays(3)).toEqual([1, 3, 5])
+  })
+})
+
+describe('the plan a resolve was decided against', () => {
+  it('reads and dismissals carry no token: they write no plan and must always clear', () => {
+    const S = state()
+    expect(resolvePlanHash(S, null)).toBe(null)
+    expect(resolvePlanHash(S, {})).toBe(null)
+    expect(resolvePlanHash(S, { dismissed: true })).toBe(null)
+    expect(resolvePlanHash(S, { accepted: [] })).toBe(null)
+    expect(resolvePlanHash(S, { accepted: ['ask'] })).toBe(null)
+    expect(resolvePlanHash(S, { accepted: ['debrief'] })).toBe(null)
+    expect(resolvePlanHash(S, { accepted: ['c1'] })).toBe(null)
+  })
+
+  it('a hash the caller captured wins over anything computed here', () => {
+    expect(resolvePlanHash(state(), { accepted: ['c1'], planHash: 'caller-hash' })).toBe('caller-hash')
+  })
+
+  it('a plan apply resolves against the snapshot the apply pushed, or the live plan without one', () => {
+    const S = state()
+    const decided = planHash(S)
+    const s = JSON.parse(JSON.stringify(S))
+    s.routines.push({ id: 'r9', name: 'Added', ex: [] })
+    expect(planHash(s)).not.toBe(decided)
+    s.coach.snapshots = [{ at: Date.now(), proposalId: 'p', label: '', routines: S.routines, week: S.week }]
+    expect(resolvePlanHash(s, { accepted: ['plan'] })).toBe(decided)
+    s.coach.snapshots = []
+    expect(resolvePlanHash(s, { accepted: ['plan'] })).toBe(planHash(s))
+    s.coach.snapshots = [null]
+    expect(resolvePlanHash(s, { accepted: ['plan'] })).toBe(planHash(s))
+  })
+
+  it('change ids resolve against the snapshot only for a review apply, never an adapt', () => {
+    const S = state()
+    const decided = planHash(S)
+    const s = JSON.parse(JSON.stringify(S))
+    s.routines[0].ex[0].sets = 5
+    s.coach.snapshots = [{ at: Date.now(), proposalId: 'p', label: '', routines: S.routines, week: S.week }]
+    s.coach.log = [{ id: 'l1', kind: 'review', at: Date.now(), proposalId: 'p' }]
+    expect(resolvePlanHash(s, { accepted: ['c1'], rejected: ['c2'] })).toBe(decided)
+    s.coach.log = [{ id: 'l2', kind: 'adapt', at: Date.now(), proposalId: 'p' }]
+    expect(resolvePlanHash(s, { accepted: ['a0'], rejected: [] })).toBe(null)
+    s.coach.log = []
+    expect(resolvePlanHash(s, { accepted: ['c1'] })).toBe(null)
+  })
+
+  it('an applied change set resolves against the plan as it was before the apply', () => {
+    const S = state()
+    const before = planHash(S)
+    const s = apply(S, proposal([change()]), ['c1'])
+    expect(planHash(s)).not.toBe(before)
+    expect(resolvePlanHash(s, { accepted: ['c1'], rejected: [] })).toBe(before)
   })
 })

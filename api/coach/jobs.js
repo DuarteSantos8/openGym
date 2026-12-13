@@ -522,10 +522,19 @@ async function execute(job) {
 
 /* ---------- decisions ---------- */
 
-/** The client has applied (or discarded) the pending proposal. Record it and clear. */
-export function resolvePending(uid, { accepted = [], rejected = [], dismissed = false } = {}) {
+/** The client has applied (or discarded) the pending proposal. Record it and clear.
+ *  `planHash` names the plan the decision was made against; when present and non-empty it must
+ *  match the plan on record, or the resolve is refused (`stale`) and changes nothing. Absent,
+ *  resolving behaves exactly as before. */
+export function resolvePending(uid, { accepted = [], rejected = [], dismissed = false, planHash = null } = {}) {
   const rec = readUser(uid);
   if (!rec.pending) return { ok: true };
+  if (typeof planHash === 'string' && planHash && planHash !== hashPlan(payloadLib.canonicalPlan(readState(uid)))) {
+    // The words are the stale-change line the app already shows (views/CoachChat.jsx), reused
+    // verbatim so no new user-facing string is introduced; the client swallows resolve errors,
+    // and any surface that reads one falls back to this English the way 'shared' does.
+    throw new CoachError('stale', 'Doesn’t match your plan any more, so it can’t be applied.');
+  }
   const history = [...(rec.history || []), {
     id: rec.pending.id, kind: rec.pending.kind,
     outcome: dismissed ? 'dismissed' : 'applied',

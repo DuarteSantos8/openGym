@@ -28,7 +28,9 @@ const USER_ERROR = {
   unprivileged: 'the Coach is switched off on this instance for safety reasons'
 };
 const hostOf = url => { try { return url ? new URL(url).host : null; } catch { return null; } };
-const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503 };
+// `stale` rides failEnqueue with the words the CoachError carries (a line the app already
+// translates, so it stays out of USER_ERROR, whose every class needs its own JOB_ERRORS line).
+const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503, stale: 409 };
 
 // The one Sign in with ChatGPT in flight (admin only, ten-minute window: chatgpt-plan.js).
 let chatgptPending = null;
@@ -187,11 +189,16 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     'POST /api/coach/pending/resolve': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
-      json(res, 200, jobs.resolvePending(user.id, {
-        accepted: Array.isArray(body.accepted) ? body.accepted : [],
-        rejected: Array.isArray(body.rejected) ? body.rejected : [],
-        dismissed: !!body.dismissed
-      }));
+      try {
+        json(res, 200, jobs.resolvePending(user.id, {
+          accepted: Array.isArray(body.accepted) ? body.accepted : [],
+          rejected: Array.isArray(body.rejected) ? body.rejected : [],
+          dismissed: !!body.dismissed,
+          // A plan fingerprint is 16 hex characters; anything longer is not one, but slicing
+          // still leaves it not matching, so the check below stays exact.
+          planHash: typeof body.planHash === 'string' ? body.planHash.slice(0, 64) : null
+        }));
+      } catch (e) { failEnqueue(res, e); }
     },
 
     // Consent withdrawn, or the profile turned the Coach off: drop everything held server-side
