@@ -123,6 +123,15 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Stats: the muscles Show more arrow points the right way when it is open (thanks @KuanKan410 in #1991).
 - Home: the week strip shows activity and recovery dots, like the month calendar (thanks @iamteedoh in #1898).
 - Circuits: the countdown fits its ring on a phone in landscape (#1911, thanks @faizan200991 in #1941).
+- % back-off sets open at a weight you can load (70 kg from a 77.5 kg top set, not 69.8), on your own plates or rack when the profile lists them.
+- Finish summary: under 5/3/1 or accumulation, "Next time" compares top set with top set, so the heaviest week reads as a step up instead of "lighter", and shows that set ("95 kg × 1+").
+- Share image: the volume matches the finish summary, bands and counted body weight included.
+- "Most reps at this weight" counts a rest-pause set's first set, not every burst, and a cluster's biggest mini-set. Volume records still count every rep.
+- Finish summary: Today and Last time show rest-pause sets as "60 kg × 8+4+2+1+1" and drop sets with their drops.
+- Different from: switching an exercise to rest-pause mid-workout no longer offers "3 → 1 sets".
+- Preview: a hold of 3 × 0:45 per side says 3 sets, not 6, and a superset's exercises are marked.
+- Tags and chips are in sentence case ("Already in", not "Already In").
+- Hold each rep: the gap between holds says Get set, not Rest. Add to my plan: no strip of the list peeks out under Next.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
