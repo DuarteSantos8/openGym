@@ -110,6 +110,20 @@ test('the diary fills only days with no canonical entries, never doubling a day 
   ]);
 });
 
+test('a day whose canonical entries are all deleted falls back to the legacy rows', () => {
+  // The rule is about what is visible: the legacy diary fills a day with no visible canonical
+  // entry, so a day whose canonical entries are all tombstoned is a day with none of them.
+  const gone = canon(1), alsoGone = canon(1);
+  const S = {
+    nutritionEntries: [gone, alsoGone],
+    deleted: { nutritionEntries: { [gone.id]: Date.now(), [alsoGone.id]: Date.now() } },
+    foodLog: { a: food(1) }
+  };
+  assert.deepEqual(nutritionOf(S, NOW), [
+    { d: day(1), kcal: 190, proteinG: 6.5, carbohydrateG: 30, fatG: 3.5, entries: 1 }
+  ]);
+});
+
 test('canonical entries outside the window, without an id or day, or past what the schema allows are left out', () => {
   const S = { nutritionEntries: [
     canon(30), canon(-2), { day: day(1), meal: 'lunch', label: 'no id', energyKcal: 10 },

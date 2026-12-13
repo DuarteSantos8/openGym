@@ -8,11 +8,56 @@ import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.js'
 import { confirmSheet, exerciseDetailSheet, customExSheet, startBuiltSession, startFlow, planImportSheet } from '../sheets.jsx'
 import { parsePlan } from '../lib/plan-share.js'
+import { addEntry } from '../lib/nutrition/diary.js'
+import { formatNutrition } from '../lib/nutrition/format.js'
+import { mealEntries, mealCardId, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
+import { mealLabels } from './nutrition/EntrySheet.jsx'
+import { nutrientLabels } from './nutrition/DiarySummary.jsx'
 import Icon from './Icon.jsx'
 
 const exName = id => (EXIDX[id]?.n) || t('Unknown exercise')
 const itemLine = it => `${exName(it.id)} · ${it.sec ? t('{0} × {1} s', it.sets, it.sec) : t('{0} × {1}', it.sets, it.reps)}`
 const NOTE_MAX = 600
+
+// One food of a meal the Coach proposed: what it is, how much of it, and the numbers it gave.
+// The numbers are its estimates, and the card says so.
+const mealLine = (it, labels) => {
+  const amount = it.unit === 'serving' ? `${formatNutrition(it.amount)} × ${t('Serving')}`
+    : `${formatNutrition(it.amount)} ${it.unit === 'ml' ? 'mL' : 'g'}`
+  const nutrients = MEAL_NUTRIENTS.filter(k => typeof it[k] === 'number').map(k => `${labels[k]} ${formatNutrition(it[k])}`).join(' · ')
+  return `${it.label} · ${amount}${nutrients ? ' · ' + nutrients : ''}`
+}
+
+// The meal the Coach proposed: which meal of which day, and that its numbers are estimates.
+const mealName = meal => mealLabels()[meal] || t('Snack')
+const mealSub = a => `${mealName(a.meal)} · ${t('Estimate')}`
+
+/**
+ * The meal card: the food, the amounts and the numbers the Coach knows, and that they are
+ * estimates. Nothing is written until the person says yes.
+ */
+function mealMessage(a) {
+  const labels = nutrientLabels()
+  return <>
+    <div>{mealSub(a)}</div>
+    {(a.items || []).map((it, i) => <div key={i}>{mealLine(it, labels)}</div>)}
+    {a.note ? <div>{a.note}</div> : null}
+  </>
+}
+
+/**
+ * The card that was confirmed is marked as applied in the thread, so it does not read as
+ * something still to do. It is found by what it is, not by where it sits, so the mark is the
+ * same on every device that has the same chat.
+ */
+function markMealApplied(s, action) {
+  const key = mealCardId(action)
+  for (const m of s.coach?.chat || []) {
+    const actions = m.actions || []
+    const i = actions.findIndex(x => x?.type === 'meal' && mealCardId(x) === key)
+    if (i >= 0) actions[i] = { ...actions[i], applied: true }
+  }
+}
 
 /** The card's title and icon for one action. */
 function look(a, S) {
@@ -23,6 +68,11 @@ function look(a, S) {
     case 'exercise': return { icon: 'plusCircle', title: t('Add “{0}” to your exercises', a.name) }
     case 'show': return { icon: 'info', title: exName(a.exId), sub: t('How it’s done') }
     case 'import': return { icon: 'download', title: t('Add “{0}” to my plan', a.title || t('this plan')), sub: t('From the routines library') }
+    case 'meal': {
+      // Once it is in the diary the card says so, and stops looking like something to do.
+      return a.applied ? { icon: 'check', title: t('Added'), sub: mealSub(a), applied: true }
+        : { icon: 'plusCircle', title: t('Add to diary'), sub: mealSub(a) }
+    }
     default: return null
   }
 }
@@ -77,6 +127,25 @@ export function runAction(a) {
         if (!b) return toast(t('That plan isn’t in the library any more.'))
         planImportSheet(parsePlan(b, S.unit || 'kg'))
       }).catch(() => toast(t('That plan isn’t in the library any more.')))
+    case 'meal': {
+      // The one card that writes: the diary's own entries, one per food, on the day and the
+      // meal the Coach named. The ids come from the card and the item, so confirming twice
+      // (a double tap, a replay) writes the same rows once: the diary refuses the duplicate.
+      return confirmSheet({
+        title: t('Add to diary'),
+        message: mealMessage(a),
+        confirmText: t('Add to diary'),
+        onConfirm: () => {
+          st.update(s => {
+            for (const entry of mealEntries(a)) {
+              try { addEntry(s, entry) } catch (e) { /* already in the diary */ }
+            }
+            markMealApplied(s, a)
+          })
+          toast(t('Added'))
+        }
+      })
+    }
   }
 }
 
@@ -88,7 +157,7 @@ export function ActionCards({ actions }) {
     {list.map(({ a, l }, i) => <button key={i} type="button" className="coach-act" onClick={() => runAction(a)}>
       <span className="coach-act-i"><Icon name={l.icon} /></span>
       <span className="coach-act-t"><b>{l.title}</b>{l.sub && <span>{l.sub}</span>}</span>
-      <Icon name="chevronRight" className="chev" />
+      {!l.applied && <Icon name="chevronRight" className="chev" />}
     </button>)}
   </div>
 }
