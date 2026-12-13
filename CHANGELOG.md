@@ -101,6 +101,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Choose measurements: on a profile that never chose, the switches show the fields the screen shows, and turning one off no longer hides all the others (thanks @thimothe-das in #1830).
 - The monthly challenge shows its real progress after a workout is deleted (thanks @qrkks in #1635).
 - Catalogue: seven static stretches start as timed holds, six of them per side (#1537, thanks @RClaudiuM in #1551), and the seated leg curl curls down and back, not up (thanks @bash-hike in #1674).
+- Catalogue: the body-up's steps describe a body-up (forearm plank, press up onto your hands), not a bench dip, in English and the 18 languages that had steps for it (#1849).
 - Home: Done badge has better contrast (thanks @THEclaudi1 in #1828), and an opened folded card is one card instead of two boxes (#1831, reported with the CSS fix by @loewe312).
 - Charts: scrubbing no longer selects text or pops up the touch callout (thanks @Alex-Keyes in #1598).
 - The language chip stays put in the top corner of the welcome and sign-in screens (thanks @Dhruvone8 in #1744).
