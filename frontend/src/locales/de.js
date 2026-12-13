@@ -6298,4 +6298,5 @@ export default {
   "All scheduled routines completed": "Alle geplanten Routinen sind abgeschlossen",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Einheiten pro Woche: {0}. Eine Woche endet, sobald jede geplante Routine so oft erledigt ist, wie der Plan es verlangt, damit eine ausgelassene Einheit auf dich wartet. Eine Pause hält sie an.",
   "Copy to": "Kopieren nach",
+  "You changed these totals. The source stays as it was.": "Du hast diese Summen geändert. Die Quelle bleibt, wie sie war.",
 }

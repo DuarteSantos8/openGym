@@ -76,6 +76,7 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
   return <form className="nutrition-form" onSubmit={save}>
     <h2>{entry ? t('Edit food') : t('Add food')}</h2>
     {source?.sourceSnapshot !== undefined && <SourceSnapshot value={source.sourceSnapshot} />}
+    {source?.editedFromSource && <p className="ss">{t('You changed these totals. The source stays as it was.')}</p>}
     {field('label', t('Food name'))}
     <label className="nutrition-field"><span>{t('Meal')}</span><select name="meal" value={values.meal} onChange={e => set('meal', e.target.value)}>
       {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}

@@ -119,5 +119,8 @@ export function editEntry(entry, patch) {
     Object.assign(next, servingAmount(patch))
   }
   nutrients(patch, next)
+  // An entry with a source says where its numbers came from. When the person changes them, the
+  // source is left exactly as it was saved and the entry says the numbers are now theirs.
+  if (entry.sourceSnapshot !== undefined && NUTRIENTS.some(k => Object.hasOwn(patch, k) && next[k] !== entry[k])) next.editedFromSource = true
   return next
 }

@@ -6278,4 +6278,5 @@ export default {
   "All scheduled routines completed": "예정된 루틴을 모두 완료했습니다",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "주간 세션: {0}. 일정에 적힌 횟수만큼 예정된 루틴을 모두 완료하면 한 주가 끝나므로, 놓친 세션은 기다려 줍니다. 일시 중지하면 멈춥니다.",
   "Copy to": "다른 날짜에 복사",
+  "You changed these totals. The source stays as it was.": "이 합계를 변경했습니다. 출처는 그대로입니다.",
 }

@@ -140,3 +140,16 @@ test('a copy needs a real day, a real meal and an entry that is there', () => {
   const removed = { nutritionEntries: [entry], deleted: { nutritionEntries: { [entry.id]: 5 } } }
   expect(() => copyEntry(removed, entry.id, { day: '2026-11-15', meal: 'dinner' })).toThrow()
 })
+test('the user-edited flag travels with the entry through a merge and the saved copy', () => {
+  const entry = sourced()
+  const start = change({}, s => { addEntry(s, entry) })
+  const edited = change(start, s => changeEntry(s, entry.id, { energyKcal: 250 }), 200)
+  expect(edited.nutritionEntries[0].editedFromSource).toBe(true)
+  const other = change(start, s => changeEntry(s, entry.id, { label: 'Oats (bought)' }), 300)
+  const merged = mergeStates(edited, other)
+  const row = visibleOptionalEntries(merged, 'nutritionEntries')[0]
+  expect(row.editedFromSource).toBe(true)
+  expect(row.sourceSnapshot).toEqual(entry.sourceSnapshot)
+  // The saved copy keeps it too.
+  expect(JSON.parse(JSON.stringify(edited)).nutritionEntries[0].editedFromSource).toBe(true)
+})

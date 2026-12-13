@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createEntry, editEntry, servingAmount, normalizeEntry } from './entry.js'
+import { sourceFingerprint } from './food-source.js'
 
 const context = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'Europe/Lisbon' }
 const input = { label: ' Oats ', day: '2026-11-14', meal: 'breakfast', energyKcal: '0' }
@@ -81,4 +82,28 @@ test('legacy missing creation/provenance stays unknown, never invented on read o
   expect(normalizeEntry(e)).toEqual({ supported: true, entry: e })
   const edited = editEntry(e, { proteinG: 0.024 })
   for (const k of ['createdAt', 'createdBy', 'source', 'occurredAt']) expect(edited).not.toHaveProperty(k)
+})
+const source = () => ({ source: 'open-food-facts', externalId: '012345678905', label: 'Oats', per100: { basis: 'g', energyKcal: 200, proteinG: 10 }, fetchedAt: '2026-11-14T10:00:00Z', attribution: { text: 'Contains information from Open Food Facts, available under the Open Database License (ODbL).', license: 'ODbL-1.0' } })
+const sourced = () => {
+  const p = source()
+  return createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 200 }, { ...context, source: p.source, externalId: p.externalId, contentFingerprint: sourceFingerprint(p), sourceSnapshot: p })
+}
+test('changing the totals of a sourced entry marks it as the person\'s, and leaves the source alone', () => {
+  const e = sourced()
+  const before = structuredClone(e.sourceSnapshot)
+  const edited = editEntry(e, { energyKcal: 250 })
+  expect(edited.editedFromSource).toBe(true)
+  expect(edited.sourceSnapshot).toEqual(e.sourceSnapshot)
+  expect(normalizeEntry(edited).supported).toBe(true)
+  // The entry that was edited is untouched: the source stays as it was saved.
+  expect(e.editedFromSource).toBeUndefined()
+  expect(e.energyKcal).toBe(200)
+  expect(e.sourceSnapshot).toEqual(before)
+  // A name, an amount or the same number again is not a change of the totals.
+  expect(editEntry(e, { label: 'Oats (bought)' }).editedFromSource).toBeUndefined()
+  expect(editEntry(e, { amount: 200, unit: 'g' }).editedFromSource).toBeUndefined()
+  expect(editEntry(e, { energyKcal: 200 }).editedFromSource).toBeUndefined()
+  // An entry without a source has nothing to drift from.
+  const plain = createEntry({ ...input, energyKcal: 200 }, context)
+  expect(editEntry(plain, { energyKcal: 250 }).editedFromSource).toBeUndefined()
 })

@@ -6325,4 +6325,5 @@ export default {
   "All scheduled routines completed": "Alla planerade rutiner är klara",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Pass per vecka: {0}. En vecka slutar när varje planerad rutin är gjord så många gånger som schemat kräver, så det pass du hoppar över väntar på dig. En paus håller den.",
   "Copy to": "Kopiera till",
+  "You changed these totals. The source stays as it was.": "Du ändrade dessa summor. Källan är som den var.",
 }
