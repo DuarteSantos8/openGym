@@ -7,12 +7,14 @@ import EntrySheet from './EntrySheet.jsx'
 import { DEF, useStore } from '../../store/useStore.js'
 import { useUI } from '../../store/useUI.js'
 import { createEntry } from '../../lib/nutrition/entry.js'
+import { deleteEntry, undoEntry } from '../../lib/nutrition/diary.js'
+import { visibleOptionalEntries } from '../../lib/sync-merge.js'
 import { pickDate } from '../DateField.test-util.js'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root
 const render = async node => act(async () => root.render(node))
 const click = async text => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text).click())
-const rows = () => useStore.getState().S.nutritionEntries || []
+const rows = () => visibleOptionalEntries(useStore.getState().S, 'nutritionEntries')
 const entry = () => createEntry({ label: 'Oats', day: '2026-11-14', meal: 'breakfast', amount: 100, unit: 'g', energyKcal: 200, proteinG: 10 })
 beforeEach(() => {
   useUI.setState({ sheets: [] })
@@ -38,7 +40,7 @@ test('copying an entry to another day writes nothing until it is confirmed', asy
   expect(rows()[1].id).not.toBe(source.id)
   expect(close).toHaveBeenCalledTimes(1)
 })
-test('a copy is an entry of its own: it can be removed and undone like any added food', async () => {
+test('a copy is an entry of its own: it is removed and undone like any added food', async () => {
   const source = entry()
   useStore.setState({ S: { ...useStore.getState().S, nutritionEntries: [source] } })
   await render(<EntrySheet entry={source} day="2026-11-14" owner="one" close={() => {}} />)
@@ -47,6 +49,12 @@ test('a copy is an entry of its own: it can be removed and undone like any added
   expect(copy).toBeTruthy()
   expect(copy.id).not.toBe(source.id)
   expect(copy.label).toBe(source.label)
+  // The copy is removed like any other entry, and Undo brings it back.
+  await act(async () => useStore.getState().update(s => deleteEntry(s, copy.id)))
+  expect(rows()).toHaveLength(1)
+  await act(async () => useStore.getState().update(s => undoEntry(s, copy.id)))
+  expect(rows()).toHaveLength(2)
+  expect(rows()[1].id).toBe(copy.id)
 })
 test('a copy that cannot be made writes nothing and says so', async () => {
   const source = entry()
