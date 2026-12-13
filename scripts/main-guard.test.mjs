@@ -46,7 +46,7 @@ test('split-delts --check reports on shoulder heads', () => {
 test('everkinetic-pictures runs its main (fails fast without sharp)', async t => {
   let hasSharp = false
   try { await import('sharp'); hasSharp = true } catch { /* not installed */ }
-  if (hasSharp) t.skip('sharp is installed, the script would fetch from the network')
+  if (hasSharp) return t.skip('sharp is installed, the script would fetch from the network')
   const { code, out } = run('scripts/catalogue/everkinetic-pictures.mjs')
   assert.equal(code, 1, `expected exit 1, got ${code} with output: ${out}`)
   assert.match(out, /needs sharp/)
@@ -54,7 +54,7 @@ test('everkinetic-pictures runs its main (fails fast without sharp)', async t =>
 
 test('mcp http server starts when run directly', async t => {
   if (!fs.existsSync(path.join(ROOT, 'mcp/node_modules/@modelcontextprotocol'))) {
-    t.skip('mcp dependencies are not installed')
+    return t.skip('mcp dependencies are not installed')
   }
   const child = spawn(process.execPath, [path.join(ROOT, 'mcp/src/http.js')], {
     cwd: ROOT, encoding: 'utf8', env: { ...process.env, MCP_PORT: '0' },
