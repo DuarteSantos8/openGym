@@ -430,11 +430,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const values = rows.map(s => setLabel(entry.id, s, ref?.target, speedUnitOf(S)))
     const label = extra ? t('More sets last time') : refLabel
     const accessible = ref ? refLabel + ' (' + refAgo + ', ' + fmtDate(ref.d, true, true) + '): ' + values.join(', ') : t('Best set: nothing logged this way yet')
-    return <button type="button" className={'refline small dim' + (refBest ? ' best' : '')}
+    return <button type="button" className={'refline' + (refBest ? ' best' : '')}
       title={accessible + '. ' + refAction} aria-label={accessible + '. ' + refAction}
       onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>
       <Icon name={refBest ? 'trophy' : 'history'} />
-      {ref ? <><span>{label}</span>{' '}{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className="wk-ref-value" dir={isoDir(l)}>{l}</bdi></Fragment>)}</> : accessible}
+      {ref ? <>{extra && <span>{label}: </span>}<span className="wk-ref-values">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className="wk-ref-value" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className="wk-ref-values">{accessible}</span>}
     </button>
   }
   // Zero added weight must stay editable: a bodyweight set can become weighted
@@ -1094,18 +1094,19 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             const eligible = mode === 'reps' && !warm && !isAssisted(entry.id) && !isBw({ ...entry.target, id: entry.id })
             const candidate = eligible && !isSideSet(s)
               ? estimateSet(s.done ? s : { ...s, done: true }, e10Model) : null
-            const missingBest = refBest && last && !ref
-            const comparison = !dense && !warm && (!missingBest || i === refGroups.byIndex.keys().next().value)
+            const comparison = !dense && !warm && (!refBest || i === refGroups.byIndex.keys().next().value)
               ? refBadge(refGroups.byIndex.get(i) || []) : null
             if (!candidate && !comparison) return null
-            return <div className={'wk-set-meta small dim' + (col3 ? ' eff3' : '')}>
+            const extrapolated = candidate?.range_quality === 'high_rep_extrapolation'
+            return <div className={'wk-set-meta' + (col3 ? ' eff3' : '') + (timed && !editing ? ' timed' : '') + (isSideSet(s) ? ' per-side' : '')}>
               {comparison}
-              {candidate && <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}
-                {candidate.range_quality === 'high_rep_extrapolation' && <> · {t('Extrapolated')}</>}
-                {' '}<button type="button" className="subtle wk-tenrm-info" aria-haspopup="dialog"
-                  aria-label={t('How was this 10RM estimated?')}
-                  onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>ⓘ</button>
-              </span>}
+              {candidate && <button type="button" className={'wk-tenrm-info' + (extrapolated ? ' extrapolated' : '')} aria-haspopup="dialog"
+                aria-label={'≈ 10RM ' + fmtNum(candidate.value) + ' ' + S.unit + (extrapolated ? ' · ' + t('Extrapolated') : '') + '. ' + t('How was this 10RM estimated?')}
+                title={extrapolated ? t('Extrapolated') : t('How was this 10RM estimated?')}
+                onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>
+                <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}</span>
+                <Icon name={extrapolated ? 'warning' : 'info'} />
+              </button>}
             </div>
           })()}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}

@@ -9,7 +9,7 @@ import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { discardedFor } from '../lib/watch-sync.js'
-import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
+import { finishWorkout, finishWorkoutSheet, e10rmInfoSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
@@ -108,6 +108,7 @@ vi.mock('../sheets.jsx', () => ({
   // sessionNoteSheet during render, so a missing export is a render crash, not a no-op.
   exerciseNoteSheet: vi.fn(),
   setNoteSheet: mocks.setNoteSheet,
+  e10rmInfoSheet: vi.fn(),
   sessionNoteSheet: vi.fn(),
   renameWorkoutSheet: mocks.renameWorkoutSheet,
   effortPickerSheet: mocks.effortPickerSheet,
@@ -2408,7 +2409,7 @@ describe('workout compact view', () => {
 
     expect(container.querySelector('.progline')).toBeTruthy()
     expect(container.textContent).toContain('Best:')
-    expect(container.textContent).toContain('Last time')
+    expect(container.querySelector('.refline')?.getAttribute('aria-label')).toContain('Last time')
   })
 
   it('completing a set still starts the rest, like list and cards', async () => {
@@ -3533,12 +3534,12 @@ describe('the reference line: last time or best set', () => {
 
   it('reads last time in this routine by default, and the best set once switched', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
-    expect(line().textContent).toMatch(/^Last time 55×8$/)
+    expect(line().textContent).toMatch(/^55×8$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('best')
     await rerender()
     // the heaviest set of the exercise from any routine, not just this one
-    expect(line().textContent).toMatch(/^Best set 80×5$/)
+    expect(line().textContent).toMatch(/^80×5$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('last')
   })
@@ -3549,21 +3550,32 @@ describe('the reference line: last time or best set', () => {
       recordSince: '2026-08-24',
       exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },
     })
-    expect(line().textContent).toMatch(/^Last time 80×5$/)
+    expect(line().textContent).toMatch(/^80×5$/)
     expect(container.textContent).toContain('Best: 60 kg')
   })
 
   // #363: how long ago, counted from the session's own day; the date stays in the title and name.
   it('says how long ago, counted from the day the session is logged on', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history, active: { d: '2026-08-29' } })
-    expect(line().textContent).toBe('Last time 55×8')
+    expect(line().textContent).toBe('55×8')
     expect(line().getAttribute('title')).toMatch(/3 days ago, .+2026/)
     expect(line().getAttribute('aria-label')).toMatch(/^Last time \(3 days ago, .+2026\): 55×8\. Show your best set instead$/)
     await unmount()
     // back-filled into the past: last time is counted from that day, not from today
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history.slice(0, 2), active: { d: '2026-08-25' } })
-    expect(line().textContent).toBe('Last time 60×10')
+    expect(line().textContent).toBe('60×10')
     expect(line().getAttribute('title')).toContain('yesterday')
+  })
+
+  it('shows the best reference once, and switching to last time restores ordinal references', async () => {
+    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })
+    expect(container.querySelectorAll('.refline.best')).toHaveLength(1)
+    expect(line().textContent).toBe('80×5')
+    await click(line())
+    await rerender()
+    expect(mocks.S.logRef).toBe('last')
+    expect(container.querySelectorAll('.refline')).toHaveLength(1)
+    expect(line().textContent).toBe('55×8')
   })
 
   it('is not there before the exercise was ever logged', async () => {
@@ -3581,7 +3593,7 @@ describe('the reference line: last time or best set', () => {
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('last')
     await rerender()
-    expect(line().textContent).toMatch(/^Last time 0:30$/)
+    expect(line().textContent).toMatch(/^0:30$/)
   })
 
   // #284 review: a workout logged into the past is held against what came before its day, the
@@ -3590,10 +3602,10 @@ describe('the reference line: last time or best set', () => {
     const later = [...history, session('2026-08-28', 'A', 90, 3)]
     const past = { d: '2026-08-25', start: Date.parse('2026-08-25T18:00:00'), backfill: { durationMin: 60, replaceId: null } }
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: later, active: past })
-    expect(line().textContent).toMatch(/^Last time 60×10$/)
+    expect(line().textContent).toMatch(/^60×10$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
-    expect(line().textContent).toMatch(/^Best set 80×5$/)
+    expect(line().textContent).toMatch(/^80×5$/)
     expect(container.textContent).toContain('Best: 80 kg')
   })
 
@@ -3605,8 +3617,8 @@ describe('the reference line: last time or best set', () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: two })
     const sets = [...container.querySelectorAll('.refline bdi')]
     expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', '60×8 (RIR 3)'], ['ltr', '60×8 (RIR 2)']])
-    expect(line().textContent).toBe('Last time 60×8 (RIR 3)')
-    expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time 60×8 (RIR 2)')
+    expect(line().textContent).toBe('60×8 (RIR 3)')
+    expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time: 60×8 (RIR 2)')
   })
 
   // A per-side set in Arabic carries its side words ("يسار 15×8 · يمين 15×7"). Forced left to
@@ -4038,6 +4050,19 @@ describe('RIR default and estimated 10RM', () => {
     expect(container.textContent).toContain('≈ 10RM')
     expect(container.textContent).toContain(String(estimate))
   })
+  it('keeps high-rep extrapolation compact, accessible and linked to its explanation', async () => {
+    await mount([exercise('0025', [false, false], {
+      sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 18, done: false }],
+    })], 0, { effort: 'rir' })
+    const [normal, extrapolated] = [...container.querySelectorAll('.wk-tenrm-info')]
+    expect(normal.classList.contains('extrapolated')).toBe(false)
+    expect(extrapolated.classList.contains('extrapolated')).toBe(true)
+    expect(extrapolated.textContent).not.toContain('Extrapolated')
+    expect(extrapolated.getAttribute('aria-label')).toContain('Extrapolated')
+    await click(extrapolated)
+    expect(e10rmInfoSheet).toHaveBeenCalledWith(expect.objectContaining({ range_quality: 'high_rep_extrapolation' }), expect.anything(), 'kg')
+  })
+
   it('allows switching off the default and keeps explicit ratings', async () => {
     await mount([exercise('plain-bench', [false, false])], 0, { effort: 'rir', defaultRir: false })
     await toggleSet(0)
