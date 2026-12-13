@@ -10,8 +10,10 @@ import { workoutDay, sessionVolume } from '../lib/history.js'
 import { trainingVolumeSeries } from '../lib/addon-trends.js'
 import { previewActivityFile, activityFromPreview } from '../lib/addon-activity.js'
 import { mergeImportedActivities, SPORT_LABEL } from '../lib/activities.js'
-import { MEALS, addFood, fromLookup } from '../lib/nutrition-diary.js'
-import { validateBarcode } from '../lib/nutrition/food-source.js'
+import { MEALS } from '../lib/nutrition-diary.js'
+import { createEntry } from '../lib/nutrition/entry.js'
+import { addEntry } from '../lib/nutrition/diary.js'
+import { addonProduct, lookupInput, sourceFingerprint, sourceSnapshot, validateBarcode } from '../lib/nutrition/food-source.js'
 import FoodDiary, { MEAL_LABEL } from '../components/FoodDiary.jsx'
 import NutriTraceCard from '../components/NutriTraceCard.jsx'
 import ProgressionLab from '../components/ProgressionLab.jsx'
@@ -34,7 +36,7 @@ function Metric({ label, value, unit }) {
 const BASIS = { '100g': 'Values per 100 g, as the label states.', '100ml': 'Values per 100 mL, as the label states.' }
 
 // After a lookup: how much of it, at which meal, into the diary's day.
-function LogFromLookup({ food, day }) {
+function LogFromLookup({ food, fetchedAt, day }) {
   const update = useStore(s => s.update)
   const [amount, setAmount] = useState('100')
   const [meal, setMeal] = useState('snack')
@@ -43,9 +45,19 @@ function LogFromLookup({ food, day }) {
   const log = ev => {
     ev.preventDefault()
     try {
-      update(s => { addFood(s, fromLookup(food, { d: day, meal, amount: amount === '' ? NaN : Number(amount) })) })
+      // The entry the food lookup writes: the product's own source snapshot, the amount the
+      // person chose, and the totals of that amount. Nothing is logged without this button.
+      const snapshot = sourceSnapshot(addonProduct(food, { fetchedAt }))
+      const input = lookupInput(snapshot, amount === '' ? NaN : Number(amount), unit)
+      const record = createEntry({ ...input, day, meal }, {
+        source: snapshot.source, externalId: snapshot.externalId,
+        contentFingerprint: sourceFingerprint(snapshot), sourceSnapshot: snapshot,
+      })
+      update(s => { addEntry(s, record) })
       setState({ done: true, error: '' })
-    } catch (err) { setState({ done: false, error: t(err?.message || 'Could not log this food') }) }
+    } catch (err) {
+      setState({ done: false, error: err?.message === 'barcode' ? t('Enter a valid barcode.') : t('Could not log this food') })
+    }
   }
   if (state.done) return <p className="diary-logged" role="status">{t('Logged {0} {1} of {2} to {3}.', amount, unit, food.name, t(MEAL_LABEL[meal]).toLocaleLowerCase())}</p>
   return <form className="diary-quick" onSubmit={log} aria-label={t('Add to food diary')}>
@@ -61,6 +73,7 @@ function LogFromLookup({ food, day }) {
 function FoodLookup({ enabled, day, onManual }) {
   const [barcode, setBarcode] = useState('')
   const [food, setFood] = useState(null)
+  const [fetchedAt, setFetchedAt] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const lookup = async ev => {
@@ -74,7 +87,7 @@ function FoodLookup({ enabled, day, onManual }) {
     try {
       const response = await api('/api/addons/food?barcode=' + encodeURIComponent(code))
       if (!response?.food) throw new Error('Product not found')
-      setFood(response.food)
+      setFood(response.food); setFetchedAt(new Date().toISOString())
     } catch (err) {
       setError(t(err?.message || 'Food lookup unavailable'))
     } finally { setLoading(false) }
@@ -107,7 +120,7 @@ function FoodLookup({ enabled, day, onManual }) {
       </div>
       <p className="addon-footnote" data-basis>{t(BASIS[food.basis] || 'Per 100 g or mL, as the label states.')}</p>
       {food.allergens?.length > 0 && <p>{t('Reported allergens: {0}', food.allergens.join(', '))}</p>}
-      <LogFromLookup key={food.barcode} food={food} day={day} />
+      <LogFromLookup key={food.barcode} food={food} fetchedAt={fetchedAt} day={day} />
       <p className="addon-footnote">{t('Source: Open Food Facts (ODbL database). Product data may be incomplete; check the label.')}</p>
     </div>}
     <p className="addon-footnote">{t('Nothing is sent on page load. Only the barcode you submit is looked up; no workout history is shared.')}</p>
