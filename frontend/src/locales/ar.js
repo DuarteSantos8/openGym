@@ -3175,6 +3175,8 @@ export default {
   "Nothing yet": "لا شيء بعد",
   "Test event": "حدث اختبار",
   "Added": "أُضيف",
+  "Log {0} {1} of {2}?": "تسجيل {0} {1} من {2}؟",
+  "Already in your diary.": "موجود في يومياتك بالفعل.",
   "Training apps": "تطبيقات التدريب",
   "Automation": "الأتمتة",
   "AI & API": "الذكاء الاصطناعي وAPI",

@@ -3132,6 +3132,8 @@ export default {
   "Nothing yet": "ยังไม่มีอะไร",
   "Test event": "เหตุการณ์ทดสอบ",
   "Added": "เพิ่มแล้ว",
+  "Log {0} {1} of {2}?": "บันทึก {0} {1} ของ {2}?",
+  "Already in your diary.": "มีอยู่ในบันทึกของคุณแล้ว",
   "Training apps": "แอปออกกำลังกาย",
   "Automation": "ระบบอัตโนมัติ",
   "AI & API": "AI และ API",

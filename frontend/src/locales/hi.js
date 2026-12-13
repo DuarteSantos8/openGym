@@ -3121,6 +3121,8 @@ export default {
   "Nothing yet": "अभी कुछ नहीं",
   "Test event": "टेस्ट इवेंट",
   "Added": "जोड़ा गया",
+  "Log {0} {1} of {2}?": "{2} में {0} {1} लॉग करें?",
+  "Already in your diary.": "यह पहले से आपकी डायरी में है।",
   "Training apps": "ट्रेनिंग ऐप",
   "Automation": "ऑटोमेशन",
   "AI & API": "AI और API",

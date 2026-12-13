@@ -3168,6 +3168,8 @@ export default {
   "Nothing yet": "Inget än",
   "Test event": "Testhändelse",
   "Added": "Tillagd",
+  "Log {0} {1} of {2}?": "Logga {0} {1} av {2}?",
+  "Already in your diary.": "Finns redan i din dagbok.",
   "Training apps": "Träningsappar",
   "Automation": "Automation",
   "AI & API": "AI och API",

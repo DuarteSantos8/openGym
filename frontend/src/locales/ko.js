@@ -3121,6 +3121,8 @@ export default {
   "Nothing yet": "아직 없음",
   "Test event": "테스트 이벤트",
   "Added": "추가됨",
+  "Log {0} {1} of {2}?": "{2}에서 {0} {1} 기록하기?",
+  "Already in your diary.": "이미 일지에 있습니다.",
   "Training apps": "운동 앱",
   "Automation": "자동화",
   "AI & API": "AI 및 API",

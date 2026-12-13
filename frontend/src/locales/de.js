@@ -3141,6 +3141,8 @@ export default {
   "Nothing yet": "Noch nichts",
   "Test event": "Test-Ereignis",
   "Added": "Hinzugefügt",
+  "Log {0} {1} of {2}?": "{0} {1} von {2} protokollieren?",
+  "Already in your diary.": "Steht bereits in deinem Tagebuch.",
   "Training apps": "Trainings-Apps",
   "Automation": "Automatisierung",
   "AI & API": "KI & API",

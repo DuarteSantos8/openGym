@@ -3071,6 +3071,8 @@ export default {
   'Nothing yet': 'Chưa có gì',
   'Test event': 'Sự kiện thử',
   'Added': 'Đã thêm',
+  "Log {0} {1} of {2}?": "Ghi {0} {1} của {2}?",
+  "Already in your diary.": "Đã có trong nhật ký của bạn.",
   'Training apps': 'Ứng dụng tập luyện',
   'Automation': 'Tự động hóa',
   'AI & API': 'AI & API',

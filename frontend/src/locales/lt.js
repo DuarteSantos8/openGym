@@ -3092,6 +3092,8 @@ export default {
   "Nothing yet": "Kol kas nieko",
   "Test event": "Testinis įvykis",
   "Added": "Pridėta",
+  "Log {0} {1} of {2}?": "Įrašyti {0} {1} iš {2}?",
+  "Already in your diary.": "Jau yra jūsų dienoraštyje.",
   "Training apps": "Treniruočių programėlės",
   "Automation": "Automatizavimas",
   "AI & API": "Dirbtinis intelektas ir API",

@@ -3200,6 +3200,8 @@ export default {
   "Nothing yet": "এখনও কিছু নেই",
   "Test event": "টেস্ট ইভেন্ট",
   "Added": "যোগ হয়েছে",
+  "Log {0} {1} of {2}?": "{0} {1} {2} লগ করবেন?",
+  "Already in your diary.": "এটি ইতিমধ্যে আপনার ডায়েরিতে আছে।",
   "Training apps": "ট্রেনিং অ্যাপ",
   "Automation": "অটোমেশন",
   "AI & API": "AI ও API",

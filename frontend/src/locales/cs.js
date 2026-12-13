@@ -3071,6 +3071,8 @@ export default {
   'Nothing yet': 'Zatím nic',
   'Test event': 'Testovací událost',
   'Added': 'Přidáno',
+  "Log {0} {1} of {2}?": "Zapsat {0} {1} z {2}?",
+  "Already in your diary.": "Už je ve vašem deníku.",
   'Training apps': 'Tréninkové aplikace',
   'Automation': 'Automatizace',
   'AI & API': 'AI a API',

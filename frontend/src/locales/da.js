@@ -3066,6 +3066,8 @@ export default {
   "Nothing yet": "Intet endnu",
   "Test event": "Testhændelse",
   "Added": "Tilføjet",
+  "Log {0} {1} of {2}?": "Log {0} {1} af {2}?",
+  "Already in your diary.": "Findes allerede i din dagbog.",
   "Training apps": "Træningsapps",
   "Automation": "Automatisering",
   "AI & API": "AI og API",
