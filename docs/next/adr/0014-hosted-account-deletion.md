@@ -32,6 +32,9 @@ blocked while the intent exists. After profile deletion or verified absence, the
 client completes hosted deletion, which removes the intent by cascade. If the
 flow is interrupted, retry from Account. The retry reuses the intent and verifies
 profile absence when the training data is already gone.
+If the server explicitly refuses deletion because the profile is disabled or is
+the last administrator, Account releases that attempt's intent. An ambiguous
+network failure keeps the intent because the training data may already be gone.
 
 ## Hosted verification
 

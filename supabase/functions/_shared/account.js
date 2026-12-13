@@ -41,10 +41,15 @@ export async function deleteAccount(req, env, fetchImpl = fetch) {
   const { response, user } = await enter(req, env, fetchImpl)
   if (response) return response
   const body = await req.json().catch(() => null)
-  if (!['delete', 'check', 'prepare'].includes(body?.confirm)) return fail(env, 400, 'confirm')
+  if (!['delete', 'check', 'prepare', 'abort'].includes(body?.confirm)) return fail(env, 400, 'confirm')
   if (Object.hasOwn(body, 'subject') && body.subject !== user.id) return fail(env, 403, 'subject_mismatch')
   const db = database(env, fetchImpl)
-  return guardBilling(db, env, user.id, () => removeEligibleAccount(user, body.confirm, env, fetchImpl, db))
+  return guardBilling(db, env, user.id, async () => {
+    if (body.confirm !== 'abort') return removeEligibleAccount(user, body.confirm, env, fetchImpl, db)
+    if (typeof body.intent !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.intent)) return fail(env, 400, 'confirm')
+    await db.remove('billing_deletion_intents', `user_id=eq.${q(user.id)}&intent_id=eq.${q(body.intent)}`)
+    return json(env, 200, { aborted: true })
+  })
 }
 
 async function removeEligibleAccount(user, confirm, env, fetchImpl, db) {
@@ -58,8 +63,9 @@ async function removeEligibleAccount(user, confirm, env, fetchImpl, db) {
   }
   if (confirm === 'check') return json(env, 200, { allowed: true })
   if (confirm === 'prepare') {
-    await db.upsert('billing_deletion_intents', [{ user_id: user.id }], 'user_id')
-    return json(env, 200, { allowed: true })
+    const intent = crypto.randomUUID()
+    await db.upsert('billing_deletion_intents', [{ user_id: user.id, intent_id: intent }], 'user_id')
+    return json(env, 200, { allowed: true, intent })
   }
   const key = secretKey(env)
   const res = await fetchImpl(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/admin/users/' + q(user.id), { method: 'DELETE', headers: { apikey: key, Authorization: 'Bearer ' + key } })

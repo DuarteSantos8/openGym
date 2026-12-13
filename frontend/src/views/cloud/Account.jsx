@@ -165,9 +165,9 @@ export default function Account({ client = cloud(), go = url => { location.assig
   }, [client, session?.user?.id, authorizationId])
 
   const deletion = params.get('server-delete')
-  const hostedDeletion = async (subject, confirm) => {
+  const hostedDeletion = async (subject, confirm, intent) => {
     if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
-    const { status, data } = await client.fn('delete-account', { confirm, subject })
+    const { status, data } = await client.fn('delete-account', { confirm, subject, ...(intent ? { intent } : {}) })
     if (status !== 200) throw { code: data?.error }
     return data
   }
@@ -196,13 +196,21 @@ export default function Account({ client = cloud(), go = url => { location.assig
         throw new Error('identity not confirmed')
       }
       await checkDeletionServer()
-      if ((await hostedDeletion(subject, 'prepare'))?.allowed !== true) throw new Error('eligibility unavailable')
+      const preparation = await hostedDeletion(subject, 'prepare')
+      if (preparation?.allowed !== true || !preparation.intent) throw new Error('eligibility unavailable')
       if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
       const finish = note.beginDeletion(subject)
       try {
         const { deleted, profileId } = await api('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject, confirm: 'delete' }) })
         if (deleted === true && typeof profileId === 'string' && profileId) await server.forgetDeletedAccount(profileId)
         else if (deleted !== false) throw new Error('unexpected deletion result')
+      } catch (error) {
+        // Release only after a refusal that guarantees the profile was left intact.
+        if ((error?.status === 409 && error.data?.code === 'last-admin') ||
+            (error?.status === 403 && error.data?.code === 'disabled')) {
+          await hostedDeletion(subject, 'abort', preparation.intent)
+        }
+        throw error
       } finally { finish() }
       await finishHostedDeletion(subject)
     })

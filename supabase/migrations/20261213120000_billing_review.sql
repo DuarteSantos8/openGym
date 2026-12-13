@@ -3,11 +3,12 @@ begin;
 alter table public.subscriptions add column cancel_at timestamptz;
 
 create table public.billing_deletion_intents (
-  user_id uuid primary key references auth.users(id) on delete cascade
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  intent_id uuid not null
 );
 alter table public.billing_deletion_intents enable row level security;
 revoke all on public.billing_deletion_intents from anon, authenticated;
-grant select, insert, update on public.billing_deletion_intents to service_role;
+grant select, insert, update, delete on public.billing_deletion_intents to service_role;
 
 -- Legacy past-due rows lack proof of the paid boundary. Cap any existing Stripe Pro
 -- grant using other verified coverage while the affected subscriptions are reconciled.
