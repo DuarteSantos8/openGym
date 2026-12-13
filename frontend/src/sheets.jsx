@@ -4841,8 +4841,12 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   const countRow = (icon, title, field, min, max) => <Row icon={icon} title={title}>
     <Stepper value={circuit[field]} min={min} max={max} decimal={false} ariaLabel={title} onChange={v => patch({ [field]: v })} />
   </Row>
-  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')}
-    value={rest > 0 ? fmtRest(rest) : type === 'superset' ? t('Longest exercise rest') : t('Off')} accessory="chevron"
+  // A superset without a round rest of its own rests as long as its longest exercise rest. Said
+  // under the title rather than beside it: as the value it left the title a word wide at 390,
+  // "Rest after each round" on four lines (QA 1.4.7).
+  const longest = rest > 0 || type !== 'superset' ? null : t('Longest exercise rest')
+  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')} subtitle={longest}
+    value={rest > 0 ? fmtRest(rest) : longest ? null : t('Off')} accessory="chevron"
     onClick={() => durationSheet({ title: t('Rest after each round'), value: rest, max: REST_MAX, off: type === 'superset' ? t('Longest exercise rest') : t('Off'),
       footer: type === 'superset' ? t('Without one, the superset rests as long as its longest exercise rest.') : null, onDone: setRest })} />
   return <>

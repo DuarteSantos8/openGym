@@ -48,4 +48,19 @@ describe('the superset sheet\'s rest between exercises (#1656)', () => {
     act(() => saveButton(host).click())
     expect(onSave.mock.calls[0][0].gap).toBe(0)
   })
+  // QA 1.4.7: the default round rest as the row's value left its title a word wide at 390.
+  it('says the default round rest under the title, not beside it', () => {
+    supersetSheet({ name: '', rest: 0 }, vi.fn())
+    const host = renderTop()
+    const row = [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Rest after each round')
+    expect(row.querySelector('.lrow-s').textContent).toBe('Longest exercise rest')
+    expect(row.querySelector('.lrow-v')).toBeNull()
+  })
+  it('a round rest of its own is the row\'s value', () => {
+    supersetSheet({ name: '', rest: 90 }, vi.fn())
+    const host = renderTop()
+    const row = [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Rest after each round')
+    expect(row.querySelector('.lrow-s')).toBeNull()
+    expect(row.querySelector('.lrow-v').textContent).toBe('1:30')
+  })
 })
