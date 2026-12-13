@@ -13,7 +13,7 @@
 import { asksForBodyweightOnly, asksForNoAddedWeight } from './routine-library.js';
 import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
-import { SCHEMAS } from './schemas.js';
+import { schemaFor } from './schemas.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
@@ -33,7 +33,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   const r = await adapter.invoke({
     cfg,
     prompt: split ? parts.user : parts.system + '\n\n---\n\n' + parts.user,
-    ...(split ? { system: parts.system, schema: SCHEMAS[parts.task] || null } : {}),
+    ...(split ? { system: parts.system, schema: schemaFor(parts.task, payload) } : {}),
     model: model || null, timeoutMs, ...invokeOpts
   });
 

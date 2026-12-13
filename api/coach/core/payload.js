@@ -827,6 +827,10 @@ export function build(S, opts = {}) {
     // A question in the chat: the recent sessions (the newest in full), the stalls, and the
     // session running now when the phone sent it.
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
+    // The switch itself, not only the data it opens: a meal action is allowed when the diary
+    // is shared, even on a day the diary holds nothing yet. The validator and the prompt
+    // (core/validate.js validateMeal, core/prompt.js) read this one flag.
+    if (shareOf(S).nutrition) p.nutritionConsent = true;
     const workouts = (S.workouts || []).filter(w => w && w.d).slice(-ASK_SESSIONS);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {

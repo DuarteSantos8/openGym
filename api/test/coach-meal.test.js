@@ -1,0 +1,136 @@
+/* The meal action (C3): the one thing the Coach may write to the food diary, and only when the
+ * person shared that diary with it (core/categories.js). What a meal may carry, what it may
+ * not, and the fact that an answer around a refused meal still stands.
+ *
+ * The diary's own rules live in the app (frontend/src/lib/nutrition/entry.js). The api cannot
+ * import the frontend, so the list of meals and nutrients is copied here and pinned against
+ * the original below, the way the other copied rules are. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MEALS as APP_MEALS, NUTRIENTS as APP_NUTRIENTS } from '../../frontend/src/lib/nutrition/entry.js';
+import { tempData } from './helpers.mjs';
+
+tempData();
+const { validateMeal, validateAsk, MEALS, MEAL_UNITS, MEAL_NUTRIENTS, MEAL_ITEMS_MAX } = await import('../coach/core/validate.js');
+const { sortActions, ACTION_TYPES } = await import('../coach/core/ask-actions.js');
+const { askSchema, ASK_SCHEMA } = await import('../coach/core/schemas.js');
+const { buildPromptParts } = await import('../coach/core/prompt.js');
+const { build } = await import('../coach/core/payload.js');
+const { runPipeline } = await import('../coach/core/pipeline.js');
+
+const NOW = Date.parse('2026-12-13T12:00:00Z');
+const CTX = { nutrition: true, today: '2026-12-13' };
+const meal = (over = {}) => ({
+  type: 'meal', day: '2026-12-13', meal: 'lunch',
+  items: [{ label: 'Oats', amount: 80, unit: 'g', energyKcal: 300, proteinG: 10, carbohydrateG: 50, fatG: 6 }],
+  ...over
+});
+const payloadOf = (share = {}) => build({ coach: { share }, routines: [] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'log my lunch', now: NOW });
+
+test('the meals, units and nutrients are the app\'s own', () => {
+  assert.deepEqual(MEALS, APP_MEALS);
+  assert.deepEqual(MEAL_NUTRIENTS, APP_NUTRIENTS);
+  assert.equal(MEAL_ITEMS_MAX, 8);
+  assert.ok(ACTION_TYPES.includes('meal'));
+});
+
+test('a meal the diary can take is accepted, and a nutrient it does not know stays unknown', () => {
+  const v = validateMeal(meal({ items: [{ label: 'Oats', amount: 80, unit: 'g', energyKcal: 300, proteinG: 10 }] }), CTX);
+  assert.equal(v.ok, true, v.error);
+  assert.equal(v.meal.day, '2026-12-13');
+  assert.equal(v.meal.meal, 'lunch');
+  assert.deepEqual(v.meal.items[0], { label: 'Oats', amount: 80, unit: 'g', energyKcal: 300, proteinG: 10 });
+  assert.equal('fatG' in v.meal.items[0], false, 'a nutrient nobody gave is unknown, never a zero');
+});
+
+test('a meal is refused when the food diary is not shared with the Coach', () => {
+  const v = validateMeal(meal(), { today: '2026-12-13' });
+  assert.equal(v.ok, false);
+  assert.match(v.error, /food diary/);
+});
+
+test('a unit the diary does not know is refused', () => {
+  const v = validateMeal(meal({ items: [{ label: 'Oats', amount: 80, unit: 'cup' }] }), CTX);
+  assert.equal(v.ok, false);
+  assert.match(v.error, /unit/);
+});
+
+test('a nutrient that is negative or not a number is refused', () => {
+  assert.equal(validateMeal(meal({ items: [{ label: 'Oats', amount: 80, unit: 'g', proteinG: -1 }] }), CTX).ok, false);
+  assert.equal(validateMeal(meal({ items: [{ label: 'Oats', amount: 80, unit: 'g', proteinG: 'lots' }] }), CTX).ok, false);
+  assert.equal(validateMeal(meal({ items: [{ label: 'Oats', amount: 80, unit: 'g', energyKcal: Infinity }] }), CTX).ok, false);
+});
+
+test('more than eight items, and an amount that is not one, are refused', () => {
+  const many = Array.from({ length: 9 }, (_, i) => ({ label: 'Food ' + i, amount: 10, unit: 'g' }));
+  assert.equal(validateMeal(meal({ items: many }), CTX).ok, false);
+  assert.equal(validateMeal(meal({ items: [{ label: 'Oats', amount: 0, unit: 'g' }] }), CTX).ok, false);
+  assert.equal(validateMeal(meal({ items: [{ label: 'Oats', amount: -5, unit: 'g' }] }), CTX).ok, false);
+  assert.equal(validateMeal(meal({ items: [] }), CTX).ok, false);
+});
+
+test('a day more than a week from the day the question was asked is refused', () => {
+  assert.equal(validateMeal(meal({ day: '2026-12-21' }), CTX).ok, false, 'eight days later is too far');
+  assert.equal(validateMeal(meal({ day: '2026-12-20' }), CTX).ok, true, 'a week later is close enough');
+  assert.equal(validateMeal(meal({ day: '2026-12-05' }), CTX).ok, false, 'eight days before is too far');
+  assert.equal(validateMeal(meal({ day: '2026-12-06' }), CTX).ok, true);
+  assert.equal(validateMeal(meal({ day: 'sometime' }), CTX).ok, false);
+});
+
+test('sortActions takes a meal and leaves the rest of the answer alone', () => {
+  const data = { answer: 'Here is the lunch you described.', actions: [meal()] };
+  const sorted = sortActions(data, payloadOf({ nutrition: true }), data.answer, {});
+  assert.equal(sorted.ok, true, (sorted.errors || []).join('; '));
+  assert.equal(sorted.actions.length, 1);
+  assert.equal(sorted.actions[0].type, 'meal');
+  assert.equal(sorted.actions[0].day, '2026-12-13');
+  assert.equal(sorted.actions[0].items[0].label, 'Oats');
+});
+
+test('a meal the diary cannot take is dropped, and the answer around it still stands', () => {
+  const data = { answer: 'Here is the lunch you described.', actions: [meal({ items: [{ label: 'Oats', amount: 80, unit: 'cup' }] })] };
+  const sorted = sortActions(data, payloadOf({ nutrition: true }), data.answer, {});
+  assert.equal(sorted.ok, true, 'the answer is not refused for what one action says');
+  assert.equal(sorted.actions.length, 0, 'the meal is not shown');
+  assert.match((sorted.dropped || []).join(' '), /unit/);
+});
+
+test('the schema holds the meal action only when the food diary is shared', () => {
+  const without = askSchema(false);
+  const with_ = askSchema(true);
+  const types = s => s.properties.actions.items.properties.type.enum;
+  assert.equal(types(without).includes('meal'), false);
+  assert.equal(types(with_).includes('meal'), true);
+  assert.deepEqual(types(without), ASK_SCHEMA.properties.actions.items.properties.type.enum);
+  // The food of a meal and the exercises of a routine share one array, so it declares both.
+  const item = with_.properties.actions.items.properties.items.items;
+  assert.ok(item.properties.label && item.properties.amount && item.properties.unit);
+  assert.ok(item.properties.energyKcal && item.properties.proteinG);
+});
+
+test('the prompt tells the model about the meal only when the food diary is shared', () => {
+  const off = buildPromptParts('ask', payloadOf({}));
+  const on = buildPromptParts('ask', payloadOf({ nutrition: true }));
+  assert.equal(off.system.includes('`meal`'), false, 'a profile who did not share the diary is never told');
+  assert.equal(on.system.includes('`meal`'), true);
+  assert.equal(on.user.includes('nutritionConsent'), false, 'the switch itself never reaches the model');
+});
+
+test('an ask that returns a meal while the diary is not shared is dropped', async () => {
+  const adapter = { spawns: false, async invoke() {
+    return { code: 0, text: JSON.stringify({ coach_contract: 1, answer: 'Here it is.', actions: [meal()] }) };
+  } };
+  const off = await runPipeline({ adapter, cfg: {}, kind: 'ask', payload: payloadOf({}) });
+  assert.equal(off.ok, true, JSON.stringify(off.errors));
+  assert.equal(off.result.actions, undefined, 'no action reaches the screen');
+  const on = await runPipeline({ adapter, cfg: {}, kind: 'ask', payload: payloadOf({ nutrition: true }) });
+  assert.equal(on.ok, true, JSON.stringify(on.errors));
+  assert.equal(on.result.actions.length, 1);
+  assert.equal(on.result.actions[0].type, 'meal');
+});
+
+test('the validator refuses a meal when the answer is validated without the diary', () => {
+  const v = validateAsk({ coach_contract: 1, answer: 'Here it is.', actions: [meal()] }, payloadOf({}));
+  assert.equal(v.ok, true, 'the answer stands');
+  assert.equal(v.proposal.actions, undefined, 'the meal does not');
+});
