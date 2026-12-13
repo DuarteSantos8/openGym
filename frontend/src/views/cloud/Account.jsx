@@ -48,6 +48,8 @@ export function wordFor(code) {
     case 'otp_expired': case 'flow_state_expired': case 'flow_state_not_found': return t('This link has expired. Ask for a new one.')
     case 'user_banned': return t('This account has been disabled.')
     case 'subscription_active': return t('Cancel your subscription first, then delete the account.')
+    case 'checkout_pending': return t('Finish checkout or wait for it to expire before deleting your account.')
+    case 'billing_in_progress': return t('A billing operation is in progress. Try again shortly.')
     case 'server_unavailable': return t('Could not reach your server')
     case 'server_origin': return t('Sign-in is only available on the server’s configured website.')
     case 'storage_refused': return t('This browser will not store anything for this site, so the app cannot open here. Free up storage or leave private browsing, then try again.')

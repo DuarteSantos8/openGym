@@ -34,7 +34,7 @@ export function stripeBillingUrl(value, origin) {
 export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(false)
-  const [actionError, setActionError] = useState(false)
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const action = useRef(false)
@@ -88,14 +88,19 @@ export default function Billing({ client, userId, returnState, verifier = import
     if (action.current) return
     action.current = true
     setBusy(true)
-    setActionError(false)
+    setActionError('')
     try {
       const { status, data } = await client.fn(name, body)
       if (client.auth.session()?.user?.id !== userId) return
-      if (status !== 200) throw new Error('billing action unavailable')
+      if (status !== 200) {
+        if (data?.error === 'already-subscribed') setRefresh(n => n + 1)
+        setActionError(data?.error === 'checkout_pending' ? 'Another checkout is still open. Finish it or wait for it to expire.'
+          : data?.error === 'billing_in_progress' ? 'A billing operation is in progress. Try again shortly.' : 'Could not open Stripe. Try again.')
+        return
+      }
       window.location.assign(stripeBillingUrl(data?.url, origin))
     } catch {
-      if (client.auth.session()?.user?.id === userId) setActionError(true)
+      if (client.auth.session()?.user?.id === userId) setActionError('Could not open Stripe. Try again.')
     } finally {
       action.current = false
       setBusy(false)
@@ -104,6 +109,8 @@ export default function Billing({ client, userId, returnState, verifier = import
 
   const subscription = view?.subscriptions.find(s => currentStatus.has(s.status)) || view?.subscriptions[0]
   const hasCurrent = view?.subscriptions.some(s => currentStatus.has(s.status))
+  const billingEnd = subscription?.status === 'past_due' ? subscription.paid_through : subscription?.current_period_end
+  const portal = action => openStripe('create-portal-session', 'https://billing.stripe.com', { returnToBilling: true, action })
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
     <dl>
@@ -119,27 +126,31 @@ export default function Billing({ client, userId, returnState, verifier = import
       : returnState === 'cancelled' ? t('Checkout canceled.')
       : returnState === 'portal' ? t('Subscription refreshed.') : ''}</p>
     {error && <p role="alert">{t('Could not verify your subscription. Try again.')}</p>}
-    {actionError && <p role="alert">{t('Could not open Stripe. Try again.')}</p>}
+    {actionError && <p role="alert">{t(actionError)}</p>}
     {view && <>
       <p><strong>{t('Current plan')}</strong>{' · '}{view.pro ? t('Pro') : t('Free')}</p>
       {subscription && <>
         <p>{t(labels[subscription.status] || 'Unknown subscription status')}</p>
-        {subscription.current_period_end && currentStatus.has(subscription.status) &&
+        {billingEnd && currentStatus.has(subscription.status) &&
           <p>{t(subscription.status === 'past_due' ? 'Paid access ends {0}' : subscription.cancel_at_period_end ? 'Cancels on {0}' : 'Current billing period ends {0}',
-            new Date(subscription.current_period_end).toLocaleDateString(document.documentElement.lang || undefined))}</p>}
+            new Date(billingEnd).toLocaleDateString(document.documentElement.lang || undefined))}</p>}
         {['past_due', 'unpaid', 'incomplete'].includes(subscription.status) &&
           <p>{t('Update your payment method in Stripe to recover your subscription.')}</p>}
       </>}
-      {!hasCurrent && !view.pro && returnState !== 'done' && (view.plans.length ? <ul className="iv-billing-plans">
+      {!hasCurrent && !view.pro && !view.pending && (view.plans.length ? <ul className="iv-billing-plans">
         {view.plans.map(plan => <li key={plan.id}>
           <Button type="button" variant="tinted" disabled={busy} onClick={() => openStripe('create-checkout-session', 'https://checkout.stripe.com', { priceId: plan.id, returnToBilling: true })}>
             {t('Upgrade to Pro · {0}', priceLabel(plan))}
           </Button>
         </li>)}
       </ul> : <p>{t(view.pricingUnavailable ? 'Pricing is temporarily unavailable.' : 'Pro plans are currently unavailable.')}</p>)}
-      {view.hasCustomer && <Button type="button" disabled={busy} onClick={() => openStripe('create-portal-session', 'https://billing.stripe.com', { returnToBilling: true })}>
-        {t('Manage or cancel in Stripe')}
-      </Button>}
+      {view.hasCustomer && <div className="iv-acct-actions">
+        <Button type="button" disabled={busy} onClick={() => portal()}>{t('Manage or cancel in Stripe')}</Button>
+        {['past_due', 'unpaid', 'incomplete'].includes(subscription?.status) &&
+          <Button type="button" disabled={busy} onClick={() => portal('payment_method_update')}>{t('Update payment method')}</Button>}
+        {view.subscriptions.filter(s => ['active', 'trialing', 'past_due'].includes(s.status) && !s.cancel_at_period_end).length === 1 &&
+          <Button type="button" disabled={busy} onClick={() => portal('subscription_cancel')}>{t('Cancel subscription in Stripe')}</Button>}
+      </div>}
     </>}
     {(error || view) && <Button type="button" variant="ghost" disabled={busy} onClick={() => setRefresh(n => n + 1)}>{t('Refresh subscription')}</Button>}
   </section>

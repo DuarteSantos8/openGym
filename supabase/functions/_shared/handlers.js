@@ -15,6 +15,7 @@
 // Nothing secret is ever put in a response, a URL or a log line.
 import { verifyStripeEvent, stripeRequest, StripeSignatureError } from './stripe.js'
 import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, userIdOf } from './entitlements.js'
+import { checkoutState, guardBilling, liveBilling } from './billing-guard.js'
 import { signEntitlement, TOKEN_TTL_SEC } from './token.js'
 
 import { secretKey, cors, json, fail, database, q, enter } from './http.js'
@@ -32,7 +33,12 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
   const priceId = body?.priceId
   if (!priceAllowed(env, priceId)) return fail(env, 400, 'price')
   const db = database(env, fetchImpl)
-  const live = await db.select('subscriptions', `select=id,status&user_id=eq.${q(user.id)}&status=in.(active,trialing,past_due)`)
+  return guardBilling(db, env, user.id, () => startCheckout(user, body, env, fetchImpl, db, nowMs))
+}
+
+async function startCheckout(user, body, env, fetchImpl, db, nowMs) {
+  const { priceId } = body
+  const live = await db.select('subscriptions', `select=id,status&user_id=eq.${q(user.id)}&status=in.(${liveBilling.join(',')})`)
   if (live.length) return fail(env, 409, 'already-subscribed')
 
   let customerId = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user.id)}`))[0]?.stripe_customer_id
@@ -43,6 +49,17 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
     })
     customerId = customer.id
     await db.upsert('customers', [{ user_id: user.id, stripe_customer_id: customerId }], 'user_id')
+  } else {
+    const { pending, subscribed } = await checkoutState(customerId, env, fetchImpl)
+    if (subscribed) return fail(env, 409, 'already-subscribed')
+    if (pending.length) {
+      const [open] = pending
+      if (pending.length === 1 && open.url && open.metadata?.ironvane_price_id === priceId &&
+          open.metadata?.ironvane_return === (body.returnToBilling === true ? 'account' : 'settings')) {
+        return json(env, 200, { url: open.url })
+      }
+      return fail(env, 409, 'checkout_pending')
+    }
   }
   // The same tap twice within ten minutes gets the same page, not a second one.
   const bucket = Math.floor(nowMs / 600000)
@@ -52,7 +69,9 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
       mode: 'subscription',
       customer: customerId,
       client_reference_id: user.id,
+      payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
+      metadata: { ironvane_price_id: priceId, ironvane_return: body.returnToBilling === true ? 'account' : 'settings' },
       subscription_data: { metadata: { supabase_user_id: user.id } },
       allow_promotion_codes: true,
       success_url: appUrl(env, body?.returnToBilling === true ? '/account?billing=done' : '/settings?checkout=done'),
@@ -70,8 +89,20 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
   const customerId = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user.id)}`))[0]?.stripe_customer_id
   if (!customerId) return fail(env, 404, 'no-customer')
   const body = await req.json().catch(() => null)
+  const returnUrl = appUrl(env, body?.returnToBilling === true ? '/account?billing=portal' : '/settings')
+  const params = { customer: customerId, return_url: returnUrl }
+  const action = body?.action
+  if (action != null) {
+    if (action !== 'subscription_cancel' && action !== 'payment_method_update') return fail(env, 400, 'invalid_portal_action')
+    params.flow_data = { type: action, after_completion: { type: 'redirect', redirect: { return_url: returnUrl } } }
+    if (action === 'subscription_cancel') {
+      const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(user.id)}&status=in.(active,trialing,past_due)&cancel_at_period_end=eq.false`)
+      if (rows.length !== 1) return fail(env, 409, 'select-in-portal')
+      params.flow_data.subscription_cancel = { subscription: rows[0].id }
+    }
+  }
   const session = await stripeRequest('POST', '/v1/billing_portal/sessions', {
-    key: env.STRIPE_SECRET_KEY, fetchImpl, params: { customer: customerId, return_url: appUrl(env, body?.returnToBilling === true ? '/account?billing=portal' : '/settings') },
+    key: env.STRIPE_SECRET_KEY, fetchImpl, params,
   })
   return json(env, 200, { url: session.url })
 }
@@ -86,20 +117,28 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   const token = await signEntitlement({ sub: user.id, features, nowSec }, JSON.parse(env.ENTITLEMENT_SIGNING_JWK))
   const body = await req.json().catch(() => null)
   if (body?.billing !== true) return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC })
-  const subscriptions = await db.select('subscriptions', `select=status,current_period_end,cancel_at_period_end&user_id=eq.${q(user.id)}&order=current_period_end.desc.nullslast`)
+  const subscriptions = await db.select('subscriptions', `select=status,current_period_end,paid_through,cancel_at_period_end&user_id=eq.${q(user.id)}&order=current_period_end.desc.nullslast`)
   const customer = await db.select('customers', `select=user_id&user_id=eq.${q(user.id)}&limit=1`)
   const priceIds = [...new Set(String(env.STRIPE_PRICE_IDS || '').split(',').map(id => id.trim()).filter(Boolean))]
-  let plans = []
-  let pricingUnavailable = false
-  try {
-    const prices = await Promise.all(priceIds.map(id => stripeRequest('GET', '/v1/prices/' + q(id), { key: env.STRIPE_SECRET_KEY, fetchImpl })))
-    plans = prices.filter(p => p.active && p.recurring && Number.isInteger(p.unit_amount) && p.billing_scheme === 'per_unit')
-      .map(p => ({ id: p.id, amount: p.unit_amount, currency: p.currency, interval: p.recurring.interval, count: p.recurring.interval_count }))
-  } catch {
-    // Existing subscribers can still see their status and open the portal if price lookup fails.
-    pricingUnavailable = true
-  }
+  const prices = await Promise.allSettled(priceIds.map(id => configuredPrice(id, env, fetchImpl)))
+  const pricingUnavailable = prices.some(p => p.status === 'rejected')
+  const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
   return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC, billing: { subscriptions, plans, pricingUnavailable, hasCustomer: customer.length > 0 } })
+}
+
+const priceCache = new Map()
+function configuredPrice(id, env, fetchImpl) {
+  const now = Date.now()
+  // Tests inject fetch, and each deployment binds its own Stripe account.
+  const enabled = fetchImpl === fetch
+  const cached = enabled && priceCache.get(id)
+  if (cached && cached.expires > now) return cached.promise
+  const promise = stripeRequest('GET', '/v1/prices/' + q(id), { key: env.STRIPE_SECRET_KEY, fetchImpl })
+    .then(p => p.active && p.recurring && Number.isInteger(p.unit_amount) && p.billing_scheme === 'per_unit'
+      ? { id: p.id, amount: p.unit_amount, currency: p.currency, interval: p.recurring.interval, count: p.recurring.interval_count }
+      : null)
+  if (enabled) priceCache.set(id, { promise, expires: now + 60000 })
+  return promise
 }
 
 // The subscription a webhook event is about, whichever object it carries.
@@ -162,7 +201,7 @@ async function syncSubscription(subId, env, fetchImpl, db, nowSec) {
   const paidThrough = sub.status === 'past_due' ? await paidThroughOf(sub, stripeOptions) : null
   if (customerId) await db.upsert('customers', [{ user_id: userId, stripe_customer_id: customerId }], 'user_id')
   await db.upsert('subscriptions', [subscriptionRow(sub, userId, paidThrough)], 'id')
-  const all = await db.select('subscriptions', `select=user_id,status,current_period_end&user_id=eq.${q(userId)}`)
+  const all = await db.select('subscriptions', `select=user_id,status,current_period_end,paid_through&user_id=eq.${q(userId)}`)
   const grants = entitlementRows(all, userId, { nowSec })
   // Grant first, then take away what is no longer granted: an account that stays Pro is never
   // without its entitlement for the length of two requests.

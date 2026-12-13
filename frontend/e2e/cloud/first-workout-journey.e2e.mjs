@@ -70,6 +70,8 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
   await expect(timer).toHaveCount(0)
 
   await context.setOffline(true)
+  const failedPush = page.waitForEvent('requestfailed', request =>
+    request.method() === 'PUT' && new URL(request.url()).pathname === '/api/data')
   await page.locator('[data-tour="finish"]').click()
   await page.locator('.sheet').getByRole('button', { name: /Finish and save/ }).click()
   const summary = page.locator('.sheet, .center')
@@ -78,6 +80,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
 
   await page.evaluate(() => { location.hash = '#/history' })
   await expect(page.locator('[data-tour="history-row"]')).toContainText('850 kg')
+  await failedPush
   await context.setOffline(false)
 
   // Wait until the workout has synced to /api/data

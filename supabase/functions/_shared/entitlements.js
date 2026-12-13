@@ -37,13 +37,17 @@ export function subscriptionRow(sub, userId, paidThrough = null) {
     user_id: userId,
     status: String(sub.status || ''),
     price_id: sub?.items?.data?.[0]?.price?.id || null,
-    current_period_end: iso(sub.status === 'past_due' ? paidThrough : periodEndOf(sub)),
+    current_period_end: iso(periodEndOf(sub)),
+    ...(sub.status === 'past_due' ? { paid_through: iso(paidThrough) } : { paid_through: null }),
     cancel_at_period_end: sub.cancel_at_period_end === true,
     source: 'stripe',
   }
 }
 
-const endSecOf = row => (row?.current_period_end ? Date.parse(row.current_period_end) / 1000 : null)
+const endSecOf = row => {
+  const end = row?.status === 'past_due' ? row.paid_through : row?.current_period_end
+  return end ? Date.parse(end) / 1000 : null
+}
 
 /** Whether one public.subscriptions row grants anything at `nowSec`. */
 export function rowIsLive(row, nowSec = Math.floor(Date.now() / 1000)) {

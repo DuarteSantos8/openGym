@@ -6,7 +6,7 @@
 //   E2E_CHANNEL=chrome ...                       the installed Chrome for the Chromium projects
 //   npx playwright test --project=iphone-webkit  one project only
 //   npx playwright test --project=cloud-chromium the Cloud edition's own tests (e2e/cloud/)
-//   E2E_FIREFOX=1 npx playwright test --project=firefox --project=cloud-firefox
+//   E2E_FIREFOX=1 npx playwright test --project=firefox (add --project=cloud-firefox when Cloud is enabled)
 //
 // Projects: a phone-sized Chromium (the default), an iPhone 13 profile on WebKit (Safari's
 // engine; the iOS app is a WKWebView) and a Pixel 7 profile on Chromium (the Android app is a
