@@ -279,6 +279,9 @@ test('switching the weight unit to pounds converts the stored numbers', async ({
   await click(pounds)
   await click(page.locator('.menu-item', { hasText: 'Convert the numbers' }))
   await expect(pounds).toHaveAttribute('aria-pressed', 'true')
+  // The closed menu takes back its history entry with history.go(-1) (Modals.jsx). Navigating
+  // before that lands lets the late back undo the navigation (WebKit), so wait for it first.
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
   // The one-rep workout's volume is 100 kg, rounded to the nearest half pound.
   await page.goto('/#/history')
   await expect(page).toHaveURL(/#\/history$/)
