@@ -29,7 +29,9 @@ const ASK = 'api/coach/core/ask-actions.js'
 const METHODS = new Set(['get', 'post', 'put', 'delete', 'patch'])
 
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8')
-const sortStr = arr => [...new Set(arr)].sort()
+// UTF-16 code-unit order: what a bare .sort() gives strings, so the committed manifest keeps its order.
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const sortStr = arr => [...new Set(arr)].sort(byCodeUnit)
 
 /* ------------------------------------------------------------ registries */
 
@@ -47,9 +49,10 @@ function loadRoutes () {
 }
 
 function modulesFallback (text) {
-  // Flat { id, group, ... } literals with no nested braces.
+  // Flat { id, group, ... } literals with no nested braces. `[^{}]` (not `[^}]`) before id: so a
+  // run of `{` is not rescanned from every one of them.
   const out = []
-  for (const m of text.matchAll(/\{[^}]*?\bid:\s*'([^']+)'[^}]*?\}/g)) {
+  for (const m of text.matchAll(/\{[^{}]*?\bid:\s*'([^']+)'[^}]*?\}/g)) {
     const g = /group:\s*'([^']+)'/.exec(m[0])
     if (!g) continue
     out.push({ id: m[1], group: g[1], optIn: /optIn:\s*true/.test(m[0]) })
@@ -74,7 +77,7 @@ function loadApi () {
   for (const [p, methods] of Object.entries(spec.paths || {})) {
     for (const [m, op] of Object.entries(methods || {})) {
       if (!METHODS.has(m) || !op || typeof op !== 'object') continue
-      ops.push({ op: `${m.toUpperCase()} ${p}`, tags: [...(op.tags || [])].sort() })
+      ops.push({ op: `${m.toUpperCase()} ${p}`, tags: [...(op.tags || [])].sort(byCodeUnit) })
     }
   }
   return ops.sort((a, b) => (a.op < b.op ? -1 : 1))
@@ -91,7 +94,8 @@ function needsOf (need) {
 function mcpFallback (text) {
   const block = /TOOL_NEEDS\s*=\s*\{([\s\S]*?)\n\}/.exec(text)?.[1] || ''
   const out = []
-  for (const m of block.matchAll(/(\w+):\s*(\[(?:[^\][]|\[[^\]]*\])*\])/g)) {
+  // \b: a name starts at a word boundary, so a long word is not rescanned from every letter.
+  for (const m of block.matchAll(/\b(\w+):\s*(\[(?:[^\][]|\[[^\]]*\])*\])/g)) {
     const pairs = [...m[2].matchAll(/\['([^']+)',\s*'([^']+)'\]/g)].map(x => [x[1], x[2]])
     if (!pairs.length) continue
     const { scopes, write } = needsOf(pairs.length === 1 && !m[2].startsWith('[[') ? pairs[0] : pairs)
@@ -224,9 +228,9 @@ function diffSummary (current, fresh) {
   const lines = []
   const curCaps = new Map((current.capabilities || []).map(e => [e.id, e]))
   const newCaps = new Map(fresh.capabilities.map(e => [e.id, e]))
-  const added = [...newCaps.keys()].filter(id => !curCaps.has(id)).sort()
-  const removed = [...curCaps.keys()].filter(id => !newCaps.has(id)).sort()
-  const changed = [...newCaps.keys()].filter(id => curCaps.has(id) && JSON.stringify(curCaps.get(id)) !== JSON.stringify(newCaps.get(id))).sort()
+  const added = [...newCaps.keys()].filter(id => !curCaps.has(id)).sort(byCodeUnit)
+  const removed = [...curCaps.keys()].filter(id => !newCaps.has(id)).sort(byCodeUnit)
+  const changed = [...newCaps.keys()].filter(id => curCaps.has(id) && JSON.stringify(curCaps.get(id)) !== JSON.stringify(newCaps.get(id))).sort(byCodeUnit)
   if (added.length) lines.push(`capabilities added: ${added.join(', ')}`)
   if (removed.length) lines.push(`capabilities removed: ${removed.join(', ')}`)
   if (changed.length) lines.push(`capabilities changed: ${changed.join(', ')}`)
@@ -238,8 +242,8 @@ function diffSummary (current, fresh) {
     ['coachActions', r => r.registries.coachActions]
   ]) {
     const a = new Set(fmt(current)), b = new Set(fmt(fresh))
-    const plus = [...b].filter(x => !a.has(x)).sort()
-    const minus = [...a].filter(x => !b.has(x)).sort()
+    const plus = [...b].filter(x => !a.has(x)).sort(byCodeUnit)
+    const minus = [...a].filter(x => !b.has(x)).sort(byCodeUnit)
     if (plus.length) lines.push(`${key} added: ${plus.join(', ')}`)
     if (minus.length) lines.push(`${key} removed: ${minus.join(', ')}`)
   }

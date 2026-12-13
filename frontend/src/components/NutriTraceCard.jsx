@@ -58,7 +58,7 @@ function Result({ food, day, meal }) {
   const cancel = () => { setConfirming(false); setError('') }
   const add = () => {
     try {
-      const record = nutriTraceEntry(food, { day, meal, amount: amount === '' ? NaN : Number(amount) })
+      const record = nutriTraceEntry(food, { day, meal, amount: amount === '' ? Number.NaN : Number(amount) })
       if (!record) throw new Error('Could not log this food')
       update(s => { addProviderEntry(s, record) })
       setConfirming(false); setError('')

@@ -20,7 +20,7 @@ export const NUTRITRACE_SOURCE = 'nutritrace'
 
 // The nutrients the diary keeps, and the names the library states them under.
 const CANONICAL = { kcal: 'energyKcal', proteinG: 'proteinG', carbohydrateG: 'carbohydrateG', fatG: 'fatG' }
-const num = v => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : NaN)
+const num = v => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : Number.NaN)
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 /**

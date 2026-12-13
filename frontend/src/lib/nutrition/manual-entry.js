@@ -14,7 +14,7 @@ import { createEntry } from './entry.js'
 const CANONICAL = { kcal: 'energyKcal', proteinG: 'proteinG', carbohydrateG: 'carbohydrateG', fatG: 'fatG' }
 
 // A value nobody gave is unknown, not a zero. A blank field is blank, not 0.
-const num = v => (v == null || v === '' || (typeof v === 'string' && !v.trim()) ? null : Number.isFinite(Number(v)) ? Number(v) : NaN)
+const num = v => (v == null || v === '' || (typeof v === 'string' && !v.trim()) ? null : Number.isFinite(Number(v)) ? Number(v) : Number.NaN)
 
 /**
  * The canonical entry of a food typed in by hand.

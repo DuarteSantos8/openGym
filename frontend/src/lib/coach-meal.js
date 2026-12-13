@@ -60,7 +60,7 @@ export function mealEntryId(cardId, index) {
   const s = digest(`${cardId}:${index}`)
   // The shape lib/nutrition/entry.js expects of an id: a v4 UUID, with the version and the
   // variant bits set, so normalizeEntry() reads it as an entry this app wrote.
-  const variant = ((parseInt(s[16], 16) & 3) | 8).toString(16)
+  const variant = ((Number.parseInt(s[16], 16) & 3) | 8).toString(16)
   return `${s.slice(0, 8)}-${s.slice(8, 12)}-4${s.slice(13, 16)}-${variant}${s.slice(17, 20)}-${s.slice(20, 32)}`
 }
 

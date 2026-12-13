@@ -397,7 +397,8 @@ jobs:
       # mcp/src/server.js for its tool list, and main-guard.test.mjs starts the mcp http server:
       # both need the mcp dependencies (same install as the mcp job). Without them the generator
       # quietly parses the source text instead and the http test is skipped.
-      - run: npm ci --no-audit --no-fund
+      # --ignore-scripts: nothing the generator or the mcp http server needs runs an install script.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: mcp
       - name: Capability manifest is current
         run: node scripts/build-capabilities.mjs --check

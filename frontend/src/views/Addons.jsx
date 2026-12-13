@@ -48,7 +48,7 @@ function LogFromLookup({ food, fetchedAt, day }) {
       // The entry the food lookup writes: the product's own source snapshot, the amount the
       // person chose, and the totals of that amount. Nothing is logged without this button.
       const snapshot = sourceSnapshot(addonProduct(food, { fetchedAt }))
-      const input = lookupInput(snapshot, amount === '' ? NaN : Number(amount), unit)
+      const input = lookupInput(snapshot, amount === '' ? Number.NaN : Number(amount), unit)
       const record = createEntry({ ...input, day, meal }, {
         source: snapshot.source, externalId: snapshot.externalId,
         contentFingerprint: sourceFingerprint(snapshot), sourceSnapshot: snapshot,

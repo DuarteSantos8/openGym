@@ -319,7 +319,7 @@ export function nutritionOf(S, now) {
     let gap = false;
     for (const [fromK, toK] of CANON_NUTRIENTS) {
       const raw = e[fromK];
-      const v = raw == null || raw === '' ? NaN : fin(raw);
+      const v = raw == null || raw === '' ? Number.NaN : fin(raw);
       if (!Number.isFinite(v) || v < 0 || v > CANON_MAX) { gap = true; continue; }
       r[toK] += toK === 'kcal' ? Math.round(v) : r1(v);
     }
