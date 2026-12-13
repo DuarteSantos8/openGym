@@ -14,6 +14,7 @@ tempData();
 const { validateMeal, validateAsk, MEALS, MEAL_UNITS, MEAL_NUTRIENTS, MEAL_ITEMS_MAX } = await import('../coach/core/validate.js');
 const { sortActions, ACTION_TYPES } = await import('../coach/core/ask-actions.js');
 const { askSchema, ASK_SCHEMA } = await import('../coach/core/schemas.js');
+const { strictSchema } = await import('../coach/core/adapters/openai.js');
 const { buildPromptParts } = await import('../coach/core/prompt.js');
 const { build } = await import('../coach/core/payload.js');
 const { runPipeline } = await import('../coach/core/pipeline.js');
@@ -114,6 +115,26 @@ test('the prompt tells the model about the meal only when the food diary is shar
   assert.equal(off.system.includes('`meal`'), false, 'a profile who did not share the diary is never told');
   assert.equal(on.system.includes('`meal`'), true);
   assert.equal(on.user.includes('nutritionConsent'), false, 'the switch itself never reaches the model');
+});
+
+test('the rules half of the ask prompt is the same for every job of one profile', () => {
+  // The prefix cache depends on it: the rules are the same text for every question of a
+  // profile that shared the diary, and the profile that did not gets a different one.
+  const one = buildPromptParts('ask', payloadOf({ nutrition: true }));
+  const two = buildPromptParts('ask', build({ coach: { share: { nutrition: true } }, routines: [{ id: 'r1', name: 'A', ex: [] }] }, { handle: 'h'.repeat(16), kind: 'ask', note: 'and tomorrow?', now: NOW }));
+  assert.equal(one.system, two.system);
+  assert.notEqual(one.system, buildPromptParts('ask', payloadOf({})).system);
+});
+
+test('the ask shape stays flat: no type union, so a grammar sampler can read it', () => {
+  // A meal's day is a date and a schedule's is a weekday number, and one key holds both. The
+  // shape says string and the validator reads either, because a union of types is what a
+  // grammar sampler cannot read (schemas.js says so at the top).
+  assert.equal(/"type":\[/.test(JSON.stringify(askSchema(true))), false);
+  assert.equal(/"type":\[/.test(JSON.stringify(askSchema(false))), false);
+  const strict = strictSchema(askSchema(true));
+  assert.equal(strict.properties.actions.items.properties.type.enum.includes('meal'), true);
+  assert.equal(strict.properties.actions.items.properties.items.items.properties.label.type, 'string');
 });
 
 test('an ask that returns a meal while the diary is not shared is dropped', async () => {
