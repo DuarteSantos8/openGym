@@ -559,3 +559,23 @@ describe('a superset\'s rest between its members in a shared plan (#1656)', () =
     expect(big.routines[0].ex[0].sgGap).toBe(900)
   })
 })
+
+// QA 1.4.7 #5: a plan file written in rotation mode carried only the week and dropped the loop.
+describe('buildPlanBundle in rotation mode', () => {
+  const S = {
+    unit: 'kg', week: { 1: ['a'] }, customEx: [],
+    routines: [{ id: 'a', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }] }, { id: 'b', name: 'B', ex: [{ id: '0027', sets: 3, reps: 8 }] }],
+    rotation: { id: 'rot1', sequence: ['a', 'rest', 'b', 'gone'], label: 'AB', at: 0 },
+    queue: { ids: ['a'], since: 1, startsOn: '2026-12-01', label: 'AB', rotationId: 'rot1' },
+  }
+  it('carries the loop beside the week, its rest days kept and a deleted routine left out', () => {
+    const bundle = buildPlanBundle(S, 'Plan')
+    expect(bundle.rotation).toEqual({ sequence: ['a', 'rest', 'b'], label: 'AB' })
+    expect(bundle.week).toEqual({ 1: ['a'] })
+    // An app that does not know the field still reads the file as before.
+    expect(parsePlan(JSON.stringify(bundle)).routines.map(r => r.name)).toEqual(['A', 'B'])
+  })
+  it('a fixed week has no rotation in the file', () => {
+    expect(buildPlanBundle({ ...S, queue: null }, 'Plan').rotation).toBeUndefined()
+  })
+})

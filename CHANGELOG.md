@@ -127,6 +127,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - 5/3/1 and accumulation with an empty Training max: the routine and the printout show the training max the workout uses ("3 × 5+ · TM 85 kg") instead of the slot's old "3 × 12".
 - Search: "single", "one" and "unilateral" find only names with those words, not "prone", "peroneal" or the Spanish "elevaciones".
 - Search: "single-arm", "one-arm" and "one-leg" with a hyphen find the other spelling too.
+- Rotation: the printout lists the loop in its order with its rest days, instead of the loop's routines on their old weekdays, and a plan file keeps the loop beside the week.
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
