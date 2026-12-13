@@ -160,6 +160,47 @@ test('workout.started: the session the phone pushes, while it runs, is sent once
   assert.deepEqual(rx.got.map(g => g.headers['x-opengym-event']), ['workout.started', 'workout.finished']);
 });
 
+test('workout.updated and workout.deleted: an edit, a deletion and a reset pushed by the app, each with a higher revision', async t => {
+  const rx = await receiver(t);
+  const h = await startServer(t, { INTEGRATIONS: 'webhook', INTEGRATIONS_ALLOW_LAN: '1', ALLOWED_PRIVATE_IPS: '127.0.0.1' });
+  const made = await h.call('POST', '/api/integrations/connect', { provider: 'webhook', url: rx.url, events: ['workout.finished', 'workout.updated', 'workout.deleted'] });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  const start = Date.now() + 1000;
+  const d = new Date(start).toISOString().slice(0, 10);
+  const w = (weight, ts) => ({ id: 'w-1', d, name: 'Legs', start, end: start + 1000, _ts: ts, entries: [{ id: '0025', sets: [{ w: weight, r: 5, done: true }] }] });
+  const base = { unit: 'kg', routines: [] };
+  const stored = () => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_a.json'), 'utf8'));
+  const events = () => rx.got.map(g => g.headers['x-opengym-event']);
+  assert.equal((await h.call('PUT', '/api/data', { state: { ...base, _ts: start, workouts: [w(100, start)] } })).status, 200);
+  await rx.next(1);
+  // One weight corrected.
+  assert.equal((await h.call('PUT', '/api/data', { state: { ...base, _ts: start + 2, workouts: [w(102.5, start + 2)] } })).status, 200);
+  await rx.next(2);
+  assert.deepEqual(events(), ['workout.finished', 'workout.updated']);
+  const upd = JSON.parse(rx.got[1].body);
+  assert.equal(upd.data.workout.totals.volume, 512.5);
+  assert.ok(upd.data.workout.revision > JSON.parse(rx.got[0].body).data.workout.revision, 'a later write, a higher revision');
+  // Saved again unchanged: nothing.
+  await h.call('PUT', '/api/data', { state: { ...base, _ts: start + 3, workouts: [w(102.5, start + 2)] } });
+  // Deleted.
+  assert.equal((await h.call('PUT', '/api/data', { state: { ...base, _ts: start + 4, workouts: [], deleted: { workouts: { 'w-1': start + 4 } } } })).status, 200);
+  await rx.next(3);
+  assert.deepEqual(events(), ['workout.finished', 'workout.updated', 'workout.deleted']);
+  const del = JSON.parse(rx.got[2].body).data.workout;
+  assert.deepEqual({ id: del.id, date: del.date }, { id: 'w-1', date: d });
+  assert.ok(del.revision > upd.data.workout.revision);
+  assert.deepEqual(stored().workouts, []);
+  // Logged again under a new id, then "Reset everything": a deletion too (resetIds, not deleted).
+  const w2 = { ...w(90, start + 5), id: 'w-2' };
+  await h.call('PUT', '/api/data', { state: { ...base, _ts: start + 5, workouts: [w2] } });
+  await rx.next(4);
+  const reset = await h.call('PUT', '/api/data', { state: { ...base, _ts: start + 6, workouts: [], resetAt: start + 6, resetIds: { workouts: ['w-2'] } } });
+  assert.equal(reset.status, 200);
+  await rx.next(5);
+  assert.deepEqual(events().slice(3), ['workout.finished', 'workout.deleted']);
+  assert.equal(JSON.parse(rx.got[4].body).data.workout.id, 'w-2');
+});
+
 test('without the home network opened, a LAN receiver is refused', async t => {
   const h = await startServer(t, { INTEGRATIONS: 'webhook' });
   const r = await h.call('POST', '/api/integrations/connect', { provider: 'webhook', url: 'http://192.168.1.20:8123/api/webhook/x' });

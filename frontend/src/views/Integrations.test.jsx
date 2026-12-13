@@ -177,6 +177,11 @@ describe('webhooks', () => {
     // Records too, on top of the default, and the start of a workout (#1152), first in the list.
     const rows = [...sheetHost.querySelectorAll('.lrow')]
     expect(rows.map(r => r.textContent).filter(x => /Workout (started|finished)/.test(x))).toEqual(['Workout started', 'Workout finished'])
+    // Edits and deletions are offered after the others, and off: a webhook only gets them when asked.
+    const edits = rows.filter(r => /^Workout (updated|deleted)$/.test(r.textContent))
+    expect(edits.map(r => r.textContent)).toEqual(['Workout updated', 'Workout deleted'])
+    expect(rows.indexOf(edits[0])).toBeGreaterThan(rows.findIndex(r => r.textContent === 'Weigh-in logged'))
+    expect(edits.map(r => r.querySelector('[role="switch"]').getAttribute('aria-checked'))).toEqual(['false', 'false'])
     act(() => rows.find(r => r.textContent.includes('New personal record')).querySelector('[role="switch"]').click())
     act(() => rows.find(r => r.textContent.includes('Workout started')).querySelector('[role="switch"]').click())
     await act(async () => { sheetBtn('Add webhook').click() })

@@ -16,6 +16,11 @@
  *   rate limit   Token buckets per provider and per connection (rateOf), so one profile's burst
  *                cannot hammer a receiver or use up a provider's quota for everyone. A job that
  *                finds no token waits for one without spending an attempt.
+ *   supersede    A job may name its `subject` (a workout id) and the event types it `supersedes`:
+ *                queued or failed jobs of those types for the same subject, profile and connection
+ *                are dropped when it is queued. A newer version of an edited workout so replaces
+ *                one still waiting for its retry, and Retry cannot bring an older one back over
+ *                it. Order is not promised otherwise; receivers get a revision to compare.
  *
  * Bounded: MAX_JOBS in all, MAX_PER_USER per profile, FAILED_MAX failures kept. `now` and `random`
  * are injectable so the tests can walk the clock. */
@@ -64,10 +69,11 @@ export function createBuckets({ now = Date.now, maxKeys = 5000 } = {}) {
 const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 200;
 
 export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () => {}, now = Date.now, random = Math.random, concurrency = 2 }) {
-  let st = { jobs: [], done: {}, failed: [] };
+  let st = { jobs: [], done: {}, failed: [], rev: 0 };
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (d && typeof d === 'object') {
+      st.rev = typeof d.rev === 'number' && Number.isFinite(d.rev) && d.rev > 0 ? d.rev : 0;
       st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
       st.done = d.done && typeof d.done === 'object' && !Array.isArray(d.done) ? d.done : {};
       st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
@@ -101,11 +107,22 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   function enqueue(job) {
     if (!okKey(job?.key)) throw new Error('job key required');
     if (st.done[job.key] || st.jobs.some(j => j.key === job.key) || st.failed.some(j => j.key === job.key)) return 'duplicate';
-    if (st.jobs.length >= MAX_JOBS || st.jobs.filter(j => j.uid === job.uid).length >= MAX_PER_USER) return 'full';
+    const subject = typeof job.subject === 'string' && job.subject ? job.subject.slice(0, 80) : null;
+    const types = subject && Array.isArray(job.supersedes) ? job.supersedes : [];
+    const moot = j => types.length > 0 && j.subject === subject && j.uid === job.uid && j.conn === job.conn && types.includes(j.ev);
+    const jobs = st.jobs.filter(j => !moot(j));
+    if (jobs.length >= MAX_JOBS || jobs.filter(j => j.uid === job.uid).length >= MAX_PER_USER) return 'full';
     const body = JSON.stringify(job.payload ?? null);
     if (body.length > PAYLOAD_MAX) return 'full';
+    // Dropped only once the newer one is sure to be queued. One being sent right now finishes;
+    // runOne lets it go without marking it delivered.
+    st.jobs = jobs;
+    if (types.length) st.failed = st.failed.filter(j => !moot(j));
+    // The highest revision queued (index.js), kept across restarts.
+    if (typeof job.revision === 'number' && Number.isFinite(job.revision) && job.revision > st.rev) st.rev = job.revision;
     st.jobs.push({
       id: job.id, key: job.key, uid: job.uid, conn: job.conn, provider: job.provider, ev: job.ev,
+      ...(subject ? { subject } : {}),
       payload: job.payload ?? null, attempts: 0, createdAt: now(), nextAt: now(),
     });
     persist();
@@ -179,6 +196,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   return {
     enqueue,
     run,
+    /** The highest `revision` a queued job carried, 0 when none did. */
+    lastRevision: () => st.rev,
     start(everyMs = 5000) { if (!timer) { timer = setInterval(run, everyMs); timer.unref?.(); } soon(); },
     stop() { clearInterval(timer); clearTimeout(kick); timer = null; kick = null; },
     /** The connection's failed jobs, queued again from attempt 0. Answers how many. */
