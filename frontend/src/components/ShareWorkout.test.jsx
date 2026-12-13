@@ -55,6 +55,14 @@ describe('ShareWorkout', () => {
     expect(useStore.getState().S.shareHide || []).toEqual([])
   })
 
+  // Share as image no longer needs Motivation (Discord); its streak is still Motivation's.
+  it('offers the streak only with the Motivation module on', () => {
+    expect(button(render(), 'Streak')).toBeTruthy()
+    act(() => root.unmount()); root = createRoot(host)
+    useStore.setState(s => ({ S: { ...s.S, modules: { motivation: false } } }))
+    expect(button(render(), 'Streak')).toBeFalsy()
+  })
+
   it('keeps the element switches with the profile', () => {
     const el = render()
     act(() => button(el, 'Volume').click())

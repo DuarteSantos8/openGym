@@ -50,6 +50,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **More new things**
 - Rest timer: once the rest is over it counts on (+0:23) under Ready, so you can see how long you have been chatting (#1979).
+- Share as image in a workout's options no longer needs the Motivation module. With it off the picture just has no streak (asked on Discord).
 - Hold each rep: for rehab and control work, a rep exercise can hold every rep for a few seconds ("3 × 10 · hold 5 s"), and the workout has a guide that counts it. An idea from a physio user.
 - Calendar: every past day offers Log a past workout, rest days and days already logged too, and opens on that date. A missed planned day keeps its Log this workout with its routines picked (asked by starraider and captainkeyes on Discord).
 - Home: a body measurements card with up to four of the measurements you track, their last reading and a small trend line. Tap it for the measurements screen, Log for the check-in. Hide or move it in Customize Home (asked by tatito786891 on Discord).
