@@ -29,11 +29,22 @@ const mealCard = (over = {}) => ({
   ],
   ...over
 })
+// The meal card writes to the diary, so the diary has to be the person's: the module on and
+// the diary shared with the Coach (the switch under "What the Coach sees").
+const shareDiary = () => useStore.setState(s => ({ S: { ...s.S, modules: { ...(s.S.modules || {}), nutrition: true }, coach: { ...s.S.coach, share: { ...(s.S.coach?.share || {}), nutrition: true } } } }))
+// The card in a line of the thread: the line and the card's place in it are its identity.
+const inThread = (card, id = 'c1') => useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id, role: 'coach', kind: 'text', text: 'Here it is.', actions: [card] }] } } }))
+const toastOf = () => useUI.getState().toast
 
 let host, root
 beforeEach(() => {
   Object.values(sheets).forEach(f => f.mockReset())
-  useStore.setState(s => ({ S: { ...s.S, active: null, routines: [{ id: 'r1', name: 'Legs', ex: [] }], coach: { profile: { notes: 'likes squats' }, share: {} } } }))
+  useStore.setState(s => {
+    // A clean diary for every test: what one card writes is not the next card's business.
+    const S = { ...s.S, active: null, routines: [{ id: 'r1', name: 'Legs', ex: [] }], coach: { profile: { notes: 'likes squats' }, share: {} } }
+    delete S.nutritionEntries
+    return { S }
+  })
   useUI.setState({ toast: vi.fn() })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
@@ -130,6 +141,7 @@ describe('a meal the Coach proposed for the diary', () => {
   })
 
   it('yes writes one diary entry per food, and the numbers it did not know stay unknown', () => {
+    shareDiary()
     runAction(mealCard())
     sheets.confirmSheet.mock.calls[0][0].onConfirm()
     const entries = useStore.getState().S.nutritionEntries
@@ -149,6 +161,7 @@ describe('a meal the Coach proposed for the diary', () => {
   })
 
   it('confirming the same card twice writes the rows once', () => {
+    shareDiary()
     runAction(mealCard())
     const confirm = sheets.confirmSheet.mock.calls[0][0].onConfirm
     confirm()
@@ -157,8 +170,9 @@ describe('a meal the Coach proposed for the diary', () => {
   })
 
   it('the card is marked applied once it is in the diary', async () => {
+    shareDiary()
     const card = mealCard()
-    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id: 'c1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [card] }] } } }))
+    inThread(card)
     runAction(card)
     sheets.confirmSheet.mock.calls[0][0].onConfirm()
     const chat = useStore.getState().S.coach.chat
@@ -167,6 +181,89 @@ describe('a meal the Coach proposed for the diary', () => {
     await act(async () => { root.render(<ActionCards actions={chat[0].actions} />) })
     expect(host.textContent).toContain('Added')
     expect(host.querySelector('.coach-act .chev')).toBeNull()
+  })
+
+  it('the second confirm says the food is already there, and claims no write', () => {
+    shareDiary()
+    const card = mealCard()
+    inThread(card)
+    runAction(card)
+    const confirm = sheets.confirmSheet.mock.calls[0][0].onConfirm
+    confirm()
+    expect(toastOf()).toHaveBeenLastCalledWith('Added')
+    confirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+    expect(toastOf()).toHaveBeenLastCalledWith('Already in your diary.')
+    expect(toastOf()).not.toHaveBeenLastCalledWith('Added')
+  })
+
+  it('a card the thread read again keeps its identity, and writes its rows once', () => {
+    shareDiary()
+    const card = mealCard()
+    inThread(card)
+    runAction(card)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    const ids = useStore.getState().S.nutritionEntries.map(e => e.id)
+    expect(ids).toHaveLength(2)
+    // The thread is read again (a sync, a reload), so the card is another object now.
+    const reread = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id: 'c1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [reread] }] } } }))
+    // The card the thread was drawn from is confirmed again, the stale one.
+    runAction(card)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    const entries = useStore.getState().S.nutritionEntries
+    expect(entries).toHaveLength(2)
+    expect(entries.map(e => e.id)).toEqual(ids)
+  })
+
+  it('two cards with the same food are two cards: each writes its own entries', () => {
+    shareDiary()
+    // The same banana at 10:00 and again at 16:00, proposed in two answers.
+    const first = mealCard()
+    const second = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [
+      { id: 'c1', role: 'coach', kind: 'text', text: 'At 10:00.', actions: [first] },
+      { id: 'c2', role: 'coach', kind: 'text', text: 'At 16:00.', actions: [second] }
+    ] } } }))
+    runAction(first)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+    // The first card is applied; the second one is still to do.
+    let chat = useStore.getState().S.coach.chat
+    expect(chat[0].actions[0].applied).toBe(true)
+    expect(chat[1].actions[0].applied).toBeUndefined()
+    runAction(second)
+    sheets.confirmSheet.mock.calls[1][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(4)
+    chat = useStore.getState().S.coach.chat
+    expect(chat[1].actions[0].applied).toBe(true)
+  })
+
+  it('a card confirmed after the food diary is switched off writes nothing', () => {
+    shareDiary()
+    runAction(mealCard())
+    // The diary was shared when the Coach proposed the meal, and is not shared now.
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, share: { ...(s.S.coach?.share || {}), nutrition: false } } } }))
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
+
+  it('a card confirmed with the nutrition module off writes nothing', () => {
+    shareDiary()
+    runAction(mealCard())
+    useStore.setState(s => ({ S: { ...s.S, modules: { ...(s.S.modules || {}), nutrition: false } } }))
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
+
+  it('a card the diary cannot take says so instead of throwing', () => {
+    shareDiary()
+    runAction({ type: 'meal', day: 'sometime', meal: 'lunch', items: [{ label: 'Oats', amount: 80, unit: 'g' }] })
+    expect(() => sheets.confirmSheet.mock.calls[0][0].onConfirm()).not.toThrow()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
   })
 })
 

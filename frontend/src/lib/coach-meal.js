@@ -1,9 +1,10 @@
 // The meal the Coach proposes for the food diary (api/coach/core/ask-actions.js): the card the
 // person confirms, and the entries it writes into the canonical diary.
 //
-// The ids are derived from the card, not drawn at random: the same meal confirmed twice (a
+// The ids are derived from the card, not drawn at random: the same card confirmed twice (a
 // double tap, a replay of the chat) writes the same entries, and the diary's own duplicate
 // guard (lib/nutrition/diary.js addEntry) keeps the second write from making a second row.
+// The card is named by the chat line it is in, so two cards with the same food are two cards.
 //
 // Pure: no store, no clock of its own, nothing user-facing in it. The card's words live in the
 // component that shows them (components/CoachActions.jsx).
@@ -38,9 +39,20 @@ export function mealKey(action) {
   return `${action?.day || ''}|${action?.meal || ''}|${items}`
 }
 
-/** The card's own id. The same meal in the chat is the same card, on every device. */
-export function mealCardId(action) {
-  return 'meal-' + digest(mealKey(action)).slice(0, 16)
+/**
+ * The card's own id: the chat line it belongs to and its place in that line.
+ *
+ * The food does not name the card. The same banana at 10:00 and again at 16:00 are two
+ * meals in two answers, and only the line each arrived in tells them apart: ids drawn from
+ * the food alone gave both cards the same ids, so the second one wrote nothing while the
+ * first said it had. A card that is in no line yet falls back to what it says, so it is
+ * still the same card every time.
+ *
+ * `owner` is { id, index }: the id of the chat line and the card's place in it.
+ */
+export function mealCardId(action, owner = null) {
+  const seed = owner?.id ? `${owner.id}:${owner.index}` : mealKey(action)
+  return 'meal-' + digest(seed).slice(0, 16)
 }
 
 /** The id of one entry of that card: a UUID, so the diary takes it, and the same every time. */
@@ -63,9 +75,13 @@ export function mealEntryId(cardId, index) {
  * a count and what one serving weighs (lib/nutrition/entry.js servingAmount), and the Coach
  * said neither, so there is nothing to file but the food and its numbers — which is the
  * diary's own "amount unknown", not a made-up weight.
+ *
+ * `owner` is the card's own identity (the chat line it is in and its place there): the ids
+ * come from the card and the item, so the same card never becomes a second row and another
+ * card with the same food writes its own.
  */
-export function mealEntries(action, { now = new Date(), timeZone } = {}) {
-  const cardId = mealCardId(action)
+export function mealEntries(action, { now = new Date(), timeZone, owner = null } = {}) {
+  const cardId = mealCardId(action, owner)
   return (action?.items || []).map((it, i) => {
     const input = { label: String(it?.label || '').trim(), day: action?.day, meal: action?.meal }
     const unit = it?.unit

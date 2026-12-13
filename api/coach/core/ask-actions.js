@@ -36,9 +36,13 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const cut = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 // A weekday the model wrote: a number, or the digits of one. The ask schema says `day` is a
 // string (a meal's day is a date, and one key has to hold both), so a schema-constrained
-// decoder writes "2" where an unconstrained one writes 2. Both mean Tuesday.
-const weekdayOf = v => (typeof v === 'number' && Number.isInteger(v) ? v
-  : typeof v === 'string' && /^\d$/.test(v.trim()) ? Number(v.trim()) : null);
+// decoder writes "2" where an unconstrained one writes 2. Both mean Tuesday. Only 0 to 6 is a
+// weekday: anything else is refused here, so the message names the range it accepts.
+const weekdayOf = v => {
+  const n = typeof v === 'number' && Number.isInteger(v) ? v
+    : typeof v === 'string' && /^\d$/.test(v.trim()) ? Number(v.trim()) : null;
+  return n != null && n >= 0 && n <= 6 ? n : null;
+};
 // "0024" sent back as 24 or "24", as validate.js asLibraryId reads it.
 const libId = v => {
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0) v = String(v);

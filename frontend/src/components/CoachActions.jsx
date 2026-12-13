@@ -10,9 +10,11 @@ import { confirmSheet, exerciseDetailSheet, customExSheet, startBuiltSession, st
 import { parsePlan } from '../lib/plan-share.js'
 import { addEntry } from '../lib/nutrition/diary.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
-import { mealEntries, mealCardId, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
+import { isOn } from '../lib/modules.js'
+import { mealEntries, mealCardId, mealKey, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
 import { mealLabels } from './nutrition/EntrySheet.jsx'
 import { nutrientLabels } from './nutrition/DiarySummary.jsx'
+import { shareOf } from '../../../api/coach/core/categories.js'
 import Icon from './Icon.jsx'
 
 const exName = id => (EXIDX[id]?.n) || t('Unknown exercise')
@@ -46,15 +48,58 @@ function mealMessage(a) {
 }
 
 /**
+ * The chat line a card belongs to, and the card's place in it: the card's own identity.
+ *
+ * The food does not name the card. The same banana at 10:00 and again at 16:00 are two
+ * meals in two answers, and only the line each arrived in tells them apart. The line is
+ * found by the very card object the thread holds, so a card keeps its identity when the
+ * thread is re-read from the server and the same card on two devices is the same card.
+ *
+ * Null when the card is in no line (nothing to name it by): the card then falls back to
+ * what it says, which is the same card every time.
+ */
+function cardOwner(a, S) {
+  const chat = S?.coach?.chat || []
+  let found = null
+  for (const m of chat) {
+    const i = (m?.actions || []).indexOf(a)
+    if (i < 0) continue
+    if (found) return null                 // the same card in two lines: no line to name it by
+    found = { id: m.id == null ? '' : String(m.id), index: i }
+  }
+  if (found?.id) return found
+  // The thread was read again (a sync, a reload) and holds another copy of the card, so the
+  // very object the card was drawn from is no longer in it. One line with the same food is
+  // the same card: two lines with it are two cards, and neither is named by that, so the
+  // card falls back to what it says.
+  const key = mealKey(a)
+  const same = []
+  for (const m of chat) {
+    const acts = m?.actions || []
+    const i = acts.findIndex(x => x?.type === 'meal' && mealKey(x) === key)
+    if (i >= 0) same.push({ id: m.id == null ? '' : String(m.id), index: i })
+  }
+  return same.length === 1 && same[0].id ? same[0] : null
+}
+
+/**
  * The card that was confirmed is marked as applied in the thread, so it does not read as
  * something still to do. It is found by what it is, not by where it sits, so the mark is the
  * same on every device that has the same chat.
  */
-function markMealApplied(s, action) {
-  const key = mealCardId(action)
-  for (const m of s.coach?.chat || []) {
+function markMealApplied(s, action, owner) {
+  const chat = s.coach?.chat || []
+  for (const m of chat) {
     const actions = m.actions || []
-    const i = actions.findIndex(x => x?.type === 'meal' && mealCardId(x) === key)
+    if (owner?.id) {
+      // The card's own line and its place in it: another card with the same food is another
+      // card, and marking it applied would say the food is in the diary twice over.
+      if (String(m.id || '') !== owner.id) continue
+      const i = owner.index
+      if (i >= 0 && actions[i]?.type === 'meal') actions[i] = { ...actions[i], applied: true }
+      return
+    }
+    const i = actions.findIndex(x => x?.type === 'meal' && mealCardId(x) === mealCardId(action))
     if (i >= 0) actions[i] = { ...actions[i], applied: true }
   }
 }
@@ -131,18 +176,34 @@ export function runAction(a) {
       // The one card that writes: the diary's own entries, one per food, on the day and the
       // meal the Coach named. The ids come from the card and the item, so confirming twice
       // (a double tap, a replay) writes the same rows once: the diary refuses the duplicate.
+      const owner = cardOwner(a, S)
       return confirmSheet({
         title: t('Add to diary'),
         message: mealMessage(a),
         confirmText: t('Add to diary'),
         onConfirm: () => {
-          st.update(s => {
-            for (const entry of mealEntries(a)) {
-              try { addEntry(s, entry) } catch (e) { /* already in the diary */ }
-            }
-            markMealApplied(s, a)
-          })
-          toast(t('Added'))
+          // The diary is the person's, and it has to be theirs now: the module on and the
+          // diary shared with the Coach at the moment of the confirm, not when the Coach
+          // proposed the meal. A switch turned off in between means nothing is written.
+          const cur = useStore.getState().S
+          if (!isOn(cur, 'nutrition') || !shareOf(cur).nutrition) return toast(t('Could not log this food'))
+          let written = 0
+          try {
+            const entries = mealEntries(a, { owner })
+            st.update(s => {
+              for (const entry of entries) {
+                try { addEntry(s, entry); written++ } catch (e) { /* already in the diary */ }
+              }
+              markMealApplied(s, a, owner)
+            })
+          } catch (e) {
+            // A card the diary cannot take (a day that is not a day, a meal it does not know)
+            // says so instead of throwing out of the confirm.
+            return toast(t('Could not log this food'))
+          }
+          // Only what was written counts: a card whose rows are already in the diary has
+          // nothing to add, and saying "Added" would claim a write that never happened.
+          toast(written ? t('Added') : t('Already in your diary.'))
         }
       })
     }
