@@ -6,6 +6,9 @@ import zh from '../admin-locales/zh.ts'
 // pack does not carry.
 const PACKS = { it, zh }
 
+/** Whether the selected language has its own admin pack, rather than falling back to English. */
+export const adminHasPack = lang => !!PACKS[lang]
+
 export function adminT(source, ...args) {
   const pack = PACKS[getLang()]
   let value = (pack && pack[source]) || source

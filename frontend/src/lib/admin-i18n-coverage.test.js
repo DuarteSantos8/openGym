@@ -6,6 +6,7 @@ import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
 import zhPack from '../admin-locales/zh.ts'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
+import { MODERATION_ACTIONS, MODERATION_REASON_LABELS } from './admin-moderation.ts'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
 import { _setLangState } from './i18n-core.ts'
 import { adminT } from './admin-i18n.js'
@@ -13,9 +14,17 @@ import { adminT } from './admin-i18n.js'
 afterEach(() => _setLangState('en', {}, null, null))
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', './audit.js']
+const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', '../views/AdminCommunity.jsx', '../components/AdminOidc.jsx', './audit.js']
   .map(file => path.resolve(here, file))
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
+
+// Keys reached through a value rather than a literal adminT('...') call: status pills, client
+// suffixes, on/off and the paused marker. The moderation tokens come from admin-moderation.ts.
+const ADMIN_DYNAMIC_KEYS = [
+  'live', 'pending', 'hidden', 'removed', 'withdrawn',
+  ' (with a secret)', ' (public, PKCE only)', 'on', 'off',
+  ' (paused)', 'a deleted profile', 'auto'
+]
 
 function placeholders(value) {
   return [...value.matchAll(/\{\d+\}/g)].map(match => match[0]).sort()
@@ -52,7 +61,7 @@ describe('admin localization coverage', () => {
       const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
       expect(mismatched).toEqual([])
 
-      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
+      const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts, ...ADMIN_DYNAMIC_KEYS, ...Object.values(MODERATION_REASON_LABELS), ...Object.values(MODERATION_ACTIONS)]
       const missingDynamic = [...new Set(dynamic.filter(key => !(key in pack)))]
       expect(missingDynamic).toEqual([])
       const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(pack[key]).join()))]
@@ -80,7 +89,7 @@ describe('admin localization coverage', () => {
           if (/[A-Za-z]/.test(text) && !technicalText.has(text)) rawJsx.push(text)
         }
         if (node.type === 'JSXExpressionContainer' && ['JSXElement', 'JSXFragment'].includes(parent?.type) && parent.openingElement?.name?.name !== 'code') renderedLiterals(node.expression, technicalText, rawJsx)
-        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder'].includes(node.name?.name)) {
+        if (node.type === 'JSXAttribute' && ['title', 'message', 'confirmText', 'aria-label', 'placeholder', 'lead', 'confirm', 'label'].includes(node.name?.name)) {
           if (node.value?.type === 'StringLiteral') rawProps.push(node.value.value)
           else if (node.value?.type === 'JSXExpressionContainer') renderedLiterals(node.value.expression, technicalText, rawProps)
         }
