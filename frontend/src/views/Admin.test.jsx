@@ -6,7 +6,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Admin from './Admin.jsx'
-import { _setLangState } from '../lib/i18n-core.js'
+import { _setLangState } from '../lib/i18n-core.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
