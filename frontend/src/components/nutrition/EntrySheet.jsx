@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.js'
 import { t } from '../../lib/i18n.js'
-import { createEntry, MEALS, NUTRIENTS } from '../../lib/nutrition/entry.js'
+import { createEntry, MEALS, NUTRIENTS, rescaledNutrients } from '../../lib/nutrition/entry.js'
 import { addEntry, changeEntry, copyEntry } from '../../lib/nutrition/diary.js'
 import { visibleOptionalEntries } from '../../lib/sync-merge.js'
 import { isOn } from '../../lib/modules.js'
@@ -30,6 +30,19 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
   const [copyMeal, setCopyMeal] = useState(entry?.meal || 'snack')
   const submitting = useRef(false)
   const set = (key, value) => { setValues(v => ({ ...v, [key]: value })); setDirty(d => new Set([...d, key])); setError(false) }
+  // Changing the amount of a reused food scales its totals with it. The numbers come from the
+  // food that was reused, so a total it does not know stays unknown.
+  const setAmount = (key, value) => {
+    set(key, value)
+    if (!prefill) return
+    const scaled = rescaledNutrients(prefill, {
+      amount: key === 'amount' ? value : values.amount,
+      unit: key === 'unit' ? value : values.unit,
+      servingSize: key === 'servingSize' ? value : values.servingSize,
+    })
+    if (!scaled) return
+    setValues(v => ({ ...v, ...scaled }))
+  }
   const labels = nutrientLabels(), meals = mealLabels()
   const save = event => {
     event.preventDefault()
@@ -54,8 +67,8 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
       close()
     } catch { submitting.current = false; setError(true) }
   }
-  const field = (key, title, numeric = false) => <label className="nutrition-field" key={key}>
-    <span>{title}</span><input name={key} value={values[key]} onChange={e => set(key, e.target.value)}
+  const field = (key, title, numeric = false, change = set) => <label className="nutrition-field" key={key}>
+    <span>{title}</span><input name={key} value={values[key]} onChange={e => change(key, e.target.value)}
       type={numeric ? 'number' : 'text'} inputMode={numeric ? 'decimal' : undefined} min={numeric ? 0 : undefined}
       max={numeric ? 1000000 : undefined} step={numeric ? 'any' : undefined} maxLength={numeric ? undefined : 200}
       required={key === 'label'} autoFocus={key === 'label'} />
@@ -81,19 +94,19 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
     <label className="nutrition-field"><span>{t('Meal')}</span><select name="meal" value={values.meal} onChange={e => set('meal', e.target.value)}>
       {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}
     </select></label>
-    <div className="nutrition-pair">{field('amount', t('Amount'), true)}
-      <label className="nutrition-field"><span>{t('Unit')}</span><select name="unit" value={values.unit} onChange={e => set('unit', e.target.value)}>
+    <div className="nutrition-pair">{field('amount', t('Amount'), true, setAmount)}
+      <label className="nutrition-field"><span>{t('Unit')}</span><select name="unit" value={values.unit} onChange={e => setAmount('unit', e.target.value)}>
         <option value="g">g</option><option value="mL">mL</option><option value="serving">{t('Serving')}</option>
       </select></label>
     </div>
     {values.unit === 'serving' && <>
       {field('servingLabel', t('Serving name'))}
-      <div className="nutrition-pair">{field('servingSize', t('Amount per serving'), true)}
+      <div className="nutrition-pair">{field('servingSize', t('Amount per serving'), true, setAmount)}
         <label className="nutrition-field"><span>{t('Serving unit')}</span><select name="servingUnit" value={values.servingUnit} onChange={e => set('servingUnit', e.target.value)}><option value="g">g</option><option value="mL">mL</option></select></label>
       </div>
     </>}
     <fieldset><legend>{t('Totals for this entry')}</legend>
-      <p className="ss">{t('Leave unknown values blank. Changing the amount does not change these totals.')}</p>
+      <p className="ss">{prefill ? t('Leave unknown values blank. Changing the amount scales these totals.') : t('Leave unknown values blank. Changing the amount does not change these totals.')}</p>
       <div className="nutrition-pair">{NUTRIENTS.map(k => field(k, labels[k], true))}</div>
     </fieldset>
     {entry && <fieldset><legend>{t('Copy to')}</legend>

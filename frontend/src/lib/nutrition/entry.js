@@ -37,6 +37,30 @@ export function entryAmount(entry) {
   if (typeof entry.amountMl === 'number') return { amount: entry.amountMl, unit: 'mL' }
   return null
 }
+/**
+ * The totals of an entry scaled to another amount, or null when they cannot be scaled.
+ *
+ * The unit has to be the one the entry was measured in: another unit has no density to scale
+ * with, so the numbers are left alone and the person edits them. A value the entry does not
+ * know stays unknown: it is never scaled into a zero.
+ */
+export function rescaledNutrients(entry, { amount, unit, servingSize } = {}) {
+  const from = entryAmount(entry)
+  if (!from || from.unit !== unit) return null
+  if (missing(amount)) return null
+  const to = Number(amount)
+  if (!Number.isFinite(to) || to < 0) return null
+  if (!(from.amount > 0)) return null
+  let factor
+  if (unit === 'serving') {
+    const was = Number(entry.serving?.size), now = Number(servingSize)
+    if (!(was > 0) || !(now > 0)) return null
+    factor = (to * now) / (from.amount * was)
+  } else factor = to / from.amount
+  const out = {}
+  for (const k of NUTRIENTS) if (typeof entry[k] === 'number') out[k] = roundAmount(entry[k] * factor)
+  return out
+}
 export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map(p => [p.type, p.value]))
   return `${parts.year}-${parts.month}-${parts.day}`

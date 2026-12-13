@@ -6334,4 +6334,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "جلسات في الأسبوع: {0}. ينتهي الأسبوع عند إتمام كل روتين مجدول بعدد المرات التي يطلبها الجدول، لذا ينتظرك ما فاتك. الإيقاف المؤقت يوقفه.",
   "Copy to": "نسخ إلى",
   "You changed these totals. The source stays as it was.": "غيّرت هذه المجموع. يبقى المصدر كما كان.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "اترك القيم غير المعروفة فارغة. تغيير الكمية يضاعف هذه المجاميع.",
 }

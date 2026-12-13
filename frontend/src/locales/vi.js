@@ -6245,4 +6245,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Số buổi mỗi tuần: {0}. Một tuần kết thúc khi mọi lịch tập đã lên lịch được thực hiện đủ số lần mà lịch yêu cầu, nên buổi bạn bỏ lỡ sẽ chờ bạn. Tạm dừng sẽ giữ tuần lại.",
   "Copy to": "Sao chép đến",
   "You changed these totals. The source stays as it was.": "Bạn đã đổi các tổng này. Nguồn vẫn như cũ.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Để trống những giá trị chưa biết. Đổi khối lượng sẽ tính lại các tổng này.",
 };

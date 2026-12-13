@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createEntry, editEntry, servingAmount, normalizeEntry } from './entry.js'
+import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients } from './entry.js'
 import { sourceFingerprint } from './food-source.js'
 
 const context = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'Europe/Lisbon' }
@@ -106,4 +106,28 @@ test('changing the totals of a sourced entry marks it as the person\'s, and leav
   // An entry without a source has nothing to drift from.
   const plain = createEntry({ ...input, energyKcal: 200 }, context)
   expect(editEntry(plain, { energyKcal: 250 }).editedFromSource).toBeUndefined()
+})
+test('reused food scales its totals with the amount, in the unit it was measured in', () => {
+  const e = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 350, proteinG: 10 }, context)
+  expect(rescaledNutrients(e, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 700, proteinG: 20 })
+  expect(rescaledNutrients(e, { amount: '50', unit: 'g' })).toEqual({ energyKcal: 175, proteinG: 5 })
+  // Another unit has no density to scale with: nothing is scaled.
+  expect(rescaledNutrients(e, { amount: 200, unit: 'mL' })).toBeNull()
+  // Nothing to scale from.
+  expect(rescaledNutrients(createEntry({ ...input, energyKcal: 200 }, context), { amount: 200, unit: 'g' })).toBeNull()
+  // A value the entry does not know stays unknown: it never becomes a zero.
+  const partial = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 200 }, context)
+  expect(rescaledNutrients(partial, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 400 })
+  // Nothing to scale to.
+  expect(rescaledNutrients(e, { amount: '', unit: 'g' })).toBeNull()
+  expect(rescaledNutrients(e, { amount: -5, unit: 'g' })).toBeNull()
+  // An amount of zero is an amount.
+  expect(rescaledNutrients(e, { amount: 0, unit: 'g' })).toEqual({ energyKcal: 0, proteinG: 0 })
+})
+test('a serving scales with its count and with its size', () => {
+  const serving = createEntry({ ...input, amount: 1, unit: 'serving', servingLabel: 'bowl', servingSize: 50, servingUnit: 'g', energyKcal: 200 }, context)
+  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50 })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100 })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'g' })).toBeNull()
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: '' })).toBeNull()
 })

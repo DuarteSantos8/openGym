@@ -6279,4 +6279,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Sesje w tygodniu: {0}. Tydzień kończy się, gdy każdy zaplanowany plan treningowy zostanie wykonany tyle razy, ile prosi rozpiska, więc pominięta sesja na ciebie poczeka. Pauza go wstrzymuje.",
   "Copy to": "Kopiuj do",
   "You changed these totals. The source stays as it was.": "Zmieniłeś te sumy. Źródło zostaje takie samo.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Zostaw nieznane wartości puste. Zmiana ilości przelicza te sumy.",
 }

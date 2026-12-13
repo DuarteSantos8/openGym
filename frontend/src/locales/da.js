@@ -6219,4 +6219,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Træninger om ugen: {0}. Ugen slutter, når hver planlagt rutine er gennemført så mange gange, som skemaet beder om, så en oversprunget træning venter på dig. En pause holder den.",
   "Copy to": "Kopiér til",
   "You changed these totals. The source stays as it was.": "Du har ændret disse totaler. Kilden er stadig, som den var.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Lad ukendte værdier tomme. Ændrer du mængden, følger summerne med.",
 }

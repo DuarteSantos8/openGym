@@ -6283,4 +6283,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Тренировок в неделю: {0}. Неделя заканчивается, когда каждая запланированная программа выполнена столько раз, сколько просит расписание, поэтому пропущенная тренировка вас дождётся. Пауза её останавливает.",
   "Copy to": "Копировать в",
   "You changed these totals. The source stays as it was.": "Вы изменили эти итоги. Источник остаётся прежним.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Оставьте неизвестные значения пустыми. Изменение количества пересчитывает эти итоги.",
 }

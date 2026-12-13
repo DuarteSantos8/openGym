@@ -6270,4 +6270,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Treniruočių per savaitę: {0}. Savaitė baigiasi, kai kiekviena suplanuota programa atlikta tiek kartų, kiek prašo tvarkaraštis, todėl praleista treniruotė jūsų laukia. Pauzė ją sulaiko.",
   "Copy to": "Kopijuoti į",
   "You changed these totals. The source stays as it was.": "Pakeitėte šias sumas. Šaltinis lieka toks pat.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Nežinomus reikšmes palikite tuščias. Pakeitus kiekį, šios sumos perskaičiuojamos.",
 }

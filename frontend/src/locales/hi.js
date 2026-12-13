@@ -6279,4 +6279,5 @@ export default {
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "प्रति सप्ताह सत्र: {0}। सप्ताह तभी समाप्त होता है जब प्रत्येक निर्धारित रूटीन उतनी बार पूरा हो जितनी बार सूची मांगती है, इसलिए छूटा हुआ सत्र आपका इंतज़ार करता है। विराम लेने पर यह रुक जाता है।",
   "Copy to": "कॉपी करें",
   "You changed these totals. The source stays as it was.": "आपने ये कुल बदल दिए। स्रोत जैसा था वैसा ही रहेगा।",
+  "Leave unknown values blank. Changing the amount scales these totals.": "अज्ञात मान खाली छोड़ें। मात्रा बदलने पर ये कुल दोबारा गिने जाते हैं।",
 }
