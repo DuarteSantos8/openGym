@@ -14,6 +14,8 @@ export interface LastEntry {
   planned?: Record<string, unknown>
   /** The entry's warm-up rows, done or not. */
   warmups?: SetRow[]
+  /** Per-side timed holds: how many sets the rows made (an L and R row are one set). */
+  sideTimeSets?: number
 }
 
 /** The next day with something to train (lib/history/day-plan.ts nextTrainingDay). */
