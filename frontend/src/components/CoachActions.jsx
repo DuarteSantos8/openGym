@@ -10,9 +10,11 @@ import { confirmSheet, exerciseDetailSheet, customExSheet, startBuiltSession, st
 import { parsePlan } from '../lib/plan-share.js'
 import { addEntry } from '../lib/nutrition/diary.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
+import { isOn } from '../lib/modules.js'
 import { mealEntries, mealCardId, MEAL_NUTRIENTS } from '../lib/coach-meal.js'
 import { mealLabels } from './nutrition/EntrySheet.jsx'
 import { nutrientLabels } from './nutrition/DiarySummary.jsx'
+import { shareOf } from '../../../api/coach/core/categories.js'
 import Icon from './Icon.jsx'
 
 const exName = id => (EXIDX[id]?.n) || t('Unknown exercise')
@@ -168,6 +170,11 @@ export function runAction(a) {
         message: mealMessage(a),
         confirmText: t('Add to diary'),
         onConfirm: () => {
+          // The diary is the person's, and it has to be theirs now: the module on and the
+          // diary shared with the Coach at the moment of the confirm, not when the Coach
+          // proposed the meal. A switch turned off in between means nothing is written.
+          const cur = useStore.getState().S
+          if (!isOn(cur, 'nutrition') || !shareOf(cur).nutrition) return toast(t('Could not log this food'))
           let written = 0
           try {
             const entries = mealEntries(a, { owner })

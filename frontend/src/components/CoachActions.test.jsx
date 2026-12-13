@@ -219,6 +219,33 @@ describe('a meal the Coach proposed for the diary', () => {
     chat = useStore.getState().S.coach.chat
     expect(chat[1].actions[0].applied).toBe(true)
   })
+
+  it('a card confirmed after the food diary is switched off writes nothing', () => {
+    shareDiary()
+    runAction(mealCard())
+    // The diary was shared when the Coach proposed the meal, and is not shared now.
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, share: { ...(s.S.coach?.share || {}), nutrition: false } } } }))
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
+
+  it('a card confirmed with the nutrition module off writes nothing', () => {
+    shareDiary()
+    runAction(mealCard())
+    useStore.setState(s => ({ S: { ...s.S, modules: { ...(s.S.modules || {}), nutrition: false } } }))
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
+
+  it('a card the diary cannot take says so instead of throwing', () => {
+    shareDiary()
+    runAction({ type: 'meal', day: 'sometime', meal: 'lunch', items: [{ label: 'Oats', amount: 80, unit: 'g' }] })
+    expect(() => sheets.confirmSheet.mock.calls[0][0].onConfirm()).not.toThrow()
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+    expect(toastOf()).toHaveBeenLastCalledWith('Could not log this food')
+  })
 })
 
 describe('what the Coach sees', () => {
