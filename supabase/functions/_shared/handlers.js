@@ -69,7 +69,6 @@ async function startCheckout(user, body, env, fetchImpl, db, nowMs) {
       mode: 'subscription',
       customer: customerId,
       client_reference_id: user.id,
-      allowed_payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       metadata: { ironvane_price_id: priceId, ironvane_return: body.returnToBilling === true ? 'account' : 'settings' },
       subscription_data: { metadata: { supabase_user_id: user.id } },
