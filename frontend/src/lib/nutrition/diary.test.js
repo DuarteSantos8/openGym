@@ -143,6 +143,16 @@ test('a copy keeps what it does not know unknown, and a serving stays a serving'
   const served = copyEntry({ nutritionEntries: [serving] }, serving.id, { day: '2026-11-15', meal: 'snack' })
   expect(served).toMatchObject({ amountG: 300, serving: { label: 'bowl', count: 1.5, size: 200, unit: 'g' }, energyKcal: 300 })
 })
+test('a copy keeps the optional nutrients too: fiber, sugars and sodium', () => {
+  const entry = food({ amount: 100, unit: 'g', energyKcal: 200, fiberG: 10, sugarsG: 1, sodiumMg: 5 })
+  const copy = copyEntry({ nutritionEntries: [entry] }, entry.id, { day: '2026-11-15', meal: 'snack' })
+  expect(copy).toMatchObject({ energyKcal: 200, fiberG: 10, sugarsG: 1, sodiumMg: 5 })
+  // A nutrient the entry does not know stays unknown, never a zero.
+  const plain = food({ amount: 100, unit: 'g', energyKcal: 200 })
+  const thin = copyEntry({ nutritionEntries: [plain] }, plain.id, { day: '2026-11-15', meal: 'snack' })
+  expect(thin).not.toHaveProperty('fiberG')
+})
+
 test('a copy needs a real day, a real meal and an entry that is there', () => {
   const entry = food({ energyKcal: 200 })
   const S = { nutritionEntries: [entry] }

@@ -1,5 +1,5 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
-import { NUTRIENTS, OPTIONAL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { NUTRIENTS, ALL_NUTRIENTS, OPTIONAL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
 import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {
@@ -20,7 +20,7 @@ const amountInput = source => {
     : amount
 }
 /**
- * A copy of an entry: a new entry of its own, with the same nutrients and the same source
+ * A copy of an entry: a new entry of its own, with every nutrient it knows and the same source
  * snapshot, filed on another day or another meal. The copy keeps the time zone of the entry it
  * came from, so the day it lands on means the same thing as the day it was written on.
  *
@@ -34,7 +34,7 @@ export function copyEntry(S, id, { day, meal, now = new Date() } = {}) {
   if (!validDay(day)) throw new Error('day')
   if (!MEALS.includes(meal)) throw new Error('meal')
   const input = { label: source.label, day, meal, ...amountInput(source) }
-  for (const k of NUTRIENTS) if (typeof source[k] === 'number') input[k] = source[k]
+  for (const k of ALL_NUTRIENTS) if (typeof source[k] === 'number') input[k] = source[k]
   const record = createEntry(input, {
     now, timeZone: source.timeZone, source: source.source, externalId: source.externalId,
     contentFingerprint: source.contentFingerprint, sourceSnapshot: source.sourceSnapshot,
