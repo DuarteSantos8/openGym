@@ -11,7 +11,7 @@ export default {
   'Invite codes': 'Codici di invito', 'New code': 'Nuovo codice', 'Already used': 'Già usati', 'used': 'usato', 'Activity log': 'Registro attività',
   'All': 'Tutti', 'Sign-ins': 'Accessi', 'Admin': 'Amministrazione', 'Failed': 'Falliti', 'failed': 'fallito', 'Nothing logged yet.': 'Nessuna attività registrata.', 'Show more': 'Mostra altro',
   'Could not load': 'Impossibile caricare', 'Users': 'Utenti', 'Training now': 'Allenamento in corso', 'Active 7 days': 'Attivi da 7 giorni', 'Disabled': 'Disabilitati', 'No users yet.': 'Nessun utente.',
-  'Try again': 'Riprova', 'AI Coach': 'Coach AI', 'ready': 'pronto', 'not ready': 'non pronto', 'Set up the Coach': 'Configura il Coach',
+  'Try again': 'Riprova', 'AI Coach': 'Coach AI', 'ready': 'pronto', 'nochange': 'nessuna modifica', 'not ready': 'non pronto', 'Set up the Coach': 'Configura il Coach',
   'Provider': 'Provider', 'Endpoint': 'Endpoint', 'Credential': 'Credenziale', 'Model': 'Modello', 'Test': 'Test', 'Advanced': 'Avanzate', 'Activity': 'Attività', 'Limits': 'Limiti',
   'Recent jobs': 'Processi recenti', 'Last failure': 'Ultimo errore', 'Jobs today': 'Processi oggi', 'Last success': 'Ultimo successo', 'Plan': 'Piano', 'Review': 'Revisione', 'scheduled': 'programmato', 'No jobs yet.': 'Nessun processo.',
   'Test the Coach': 'Testa il Coach', 'Passed': 'Superato', 'Failed': 'Fallito', 'Asking the provider…': 'Richiesta al provider…', 'Runtime': 'Runtime', 'missing': 'mancante', 'connected': 'connesso', 'not needed': 'non necessario', 'optional, none saved': 'facoltativo, nessuno salvato', "can't be read": 'impossibile leggere', 'needed': 'necessario',
