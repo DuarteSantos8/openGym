@@ -79,25 +79,8 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
     : meaning === 'each' ? `${t('{0} each', amount(w || 0))} × ${reps}`
       : meaning === 'total' ? `${t('{0} total', amount(w || 0))} × ${reps}`
         : ltrRun(wUnit ? `${amount(w || 0)} × ${reps}` : `${fmtNum(w || 0)}×${reps}`))
-  // A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
-  // down. The row's own `r` is the total either way; a planned set's bursts already add up to it
-  // (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
-  // then whatever the total leaves over. Bursts that do not fit the total are not shown.
-  // A planned set has no activation set in front of its bursts, so when its total was raised by
-  // hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody did. Which burst
-  // the extra reps belong to is not known, so such a set reads as its plain total. The target
-  // says whether the exercise plans rest-pause; a row added to it and given bursts live can only
-  // be told apart by that, and reads as its plain total too, which is still what was lifted.
-  const planned = c.intensifier?.type === 'restpause' || c.intensifier?.type === 'cluster'
-  const repsOf = (side: SetRow): string | number => {
-    const reps = side.r || 0
-    const bursts = clustersOf(side).map(b => Number(b?.r) || 0).filter(r => r > 0)
-    const sum = bursts.reduce((a, b) => a + b, 0)
-    // A row planned since 1.4.6 carries its activation set in `r` (`act`, #1252), so what the
-    // bursts leave over is that set, however it was edited.
-    if (!bursts.length || sum > reps || (planned && side.act !== true && sum !== reps)) return reps
-    return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
-  }
+  // A rest-pause set's reps read as its bursts, "60×10+4+2" (burstRepsOf).
+  const repsOf = (side: SetRow): string | number => burstRepsOf(side, c)
   // One side's "weight×reps" (or bodyweight "reps" / "+belt × reps"), the same shape a whole
   // straight set reads as — reused for each side of a unilateral set below. A drop-set's drops
   // follow it ("100×8 ↘ 80×6"): the volume of the workout counts them, so the list has to show
@@ -124,6 +107,29 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   // Bodyweight reads as what you did — "12", or "+10 × 12" once there is a belt involved —
   // rather than "0×12", which says a set was performed with no weight and means nothing.
   return oneSide(s) + fail + effortTail(s) + hold
+}
+
+/**
+ * A set's reps as its label writes them: a rest-pause set's bursts, "8+4+2+1+1", a cluster's
+ * mini-sets, and any other set its plain count. The row's own `r` is the total either way; a
+ * planned set's bursts already add up to it (applyIntensifierPlan), while bursts added live sit on
+ * top of the activation set, which is then whatever the total leaves over. Bursts that do not fit
+ * the total are not shown. A planned set has no activation set in front of its bursts, so when its
+ * total was raised by hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody
+ * did. Which burst the extra reps belong to is not known, so such a set reads as its plain total.
+ * The target (`cfg`) says whether the exercise plans rest-pause; a row added to it and given bursts
+ * live can only be told apart by that, and reads as its plain total too, which is still what was
+ * lifted. Also the finish summary's "Today" line (sheets.jsx setsLine).
+ */
+export function burstRepsOf(side: SetRow, cfg?: ExerciseCfg | null): string | number {
+  const planned = cfg?.intensifier?.type === 'restpause' || cfg?.intensifier?.type === 'cluster'
+  const reps = side.r || 0
+  const bursts = clustersOf(side).map(b => Number(b?.r) || 0).filter(r => r > 0)
+  const sum = bursts.reduce((a, b) => a + b, 0)
+  // A row planned since 1.4.6 carries its activation set in `r` (`act`, #1252), so what the
+  // bursts leave over is that set, however it was edited.
+  if (!bursts.length || sum > reps || (planned && side.act !== true && sum !== reps)) return reps
+  return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
 }
 
 /** " · hold 5 s" for a hold of that many seconds, '' for none. */

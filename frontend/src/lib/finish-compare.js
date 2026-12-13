@@ -2,16 +2,24 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
-import { isWarmupRow, isFailureSet } from './workout-model.ts'
+import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf } from './history.ts'
+import { workoutAt, modeOf, burstRepsOf } from './history.ts'
 import { setBandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
   // `f`: taken to failure, so the summary can mark it; written only when true.
   // `bands`: the colours of a band set, so "Today" says "12 × Red" as History does (QA 1.4.5).
-  .map(s => ({ w: Number(s.w) || 0, r: Math.round(Number(s.r)), ...(isFailureSet(s) ? { f: true } : {}), ...(setBandsOf(s).length ? { bands: setBandsOf(s) } : {}) }))
+  // `rt` and `drops`: a rest-pause set's reps as its label writes them ("8+4+2+1+1") and a drop
+  // set's drops, so "Today" reads special sets as the set labels do, not as "60 kg × 16" (QA 1.4.7).
+  .map(s => {
+    const r = Math.round(Number(s.r))
+    const rt = burstRepsOf(s, entry.target)
+    const drops = dropsOf(s).filter(d => Number(d?.r) > 0).map(d => ({ w: Number(d.w) || 0, r: Math.round(Number(d.r)) }))
+    return { w: Number(s.w) || 0, r, ...(isFailureSet(s) ? { f: true } : {}), ...(setBandsOf(s).length ? { bands: setBandsOf(s) } : {}),
+      ...(String(rt) !== String(r) ? { rt: String(rt) } : {}), ...(drops.length ? { drops } : {}) }
+  })
 
 // The timed holds of an entry (a plank, a dead hang): done, not a warm-up, a time and no reps.
 // `side`: a per-side hold is one row per side (buildWorkSets), so the summary can say which.

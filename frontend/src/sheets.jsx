@@ -4962,15 +4962,19 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // In a right-to-left language every set is an isolate of its own, its numbers a left-to-right run
 // inside it: a Hebrew "כ" (F) loose in the run of numbers turned the list round (QA 1.4.7).
 // Elsewhere isoRun and ltrRun hand the text back as it is.
+// A rest-pause set reads as its bursts, "60 kg × 8+4+2+1+1", and a drop set with its drops,
+// "100 kg × 8 ↘ 80×6", the way the set labels write them (finish-compare.js `rt` and `drops`).
 export function setsLine(sets, unit) {
   const ws = new Set(sets.map(s => s.w))
-  const tail = s => (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
+  const tail = s => (s.drops?.length ? s.drops.map(d => ' ↘ ' + (d.w > 0 ? fmtNum(d.w) + '×' : '') + d.r).join('') : '')
+    + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
   const one = (s, nums) => (tail(s) ? isoRun(ltrRun(nums) + tail(s)) : isoRun(nums))
+  const reps = s => s.rt || String(s.r)
   if (ws.size === 1) {
     const w0 = sets[0].w
-    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(s => one(s, String(s.r))).join(', '))
+    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(s => one(s, reps(s))).join(', '))
   }
-  return sets.map(s => one(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + s.r)).join(' · ')
+  return sets.map(s => one(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s))).join(' · ')
 }
 // The holds of a session the same way: "0:45, 0:45, 0:45", "10 kg × 1:00, 1:00" with weight added,
 // and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25". Each hold isolated as above.
