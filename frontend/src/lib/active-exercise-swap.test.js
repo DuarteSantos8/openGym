@@ -190,6 +190,18 @@ describe('moving logged sets to the exercise that was actually done', () => {
     expect(active.entries[0]).toMatchObject({ planned: { sets: 3, reps: 5, weight: 140 }, brand: 'Eleiko', muscleSnapshot: { glutes: 1 } })
   })
 
+  it('refuses rows with bands when the bands would change from help to resistance', () => {
+    const BAND_PULLUP = '0970' // band assisted pull-up: the band helps, though no machine
+    const banded = id => ({ ...lift(id, { weight: 0 }), sets: [{ w: 0, r: 8, done: true, bands: ['b-red'] }] })
+    const plain = id => ({ ...lift(id, { weight: 0 }), sets: [{ w: 0, r: 8, done: true }] })
+    expect(setsCarryTo(banded(BAND_PULLUP), lift(PULLUP, { weight: 0 }))).toBe(false)
+    expect(setsCarryTo(banded(PULLUP), lift(BAND_PULLUP, { weight: 0 }))).toBe(false)
+    // no band in the rows: nothing to read differently
+    expect(setsCarryTo(plain(BAND_PULLUP), lift(PULLUP, { weight: 0 }))).toBe(true)
+    // the same meaning on both sides still carries
+    expect(setsCarryTo(banded(PULLUP), lift(PULLUP, { weight: 0, bodyweight: true }))).toBe(true)
+  })
+
   it('refuses a dumbbell weight whose meaning would change', () => {
     const each = { ...lift(RDL, { dbLoad: 'each' }), sets: [{ w: 30, r: 10, done: true }] }
     expect(setsCarryTo(each, lift(DEADLIFT))).toBe(false)

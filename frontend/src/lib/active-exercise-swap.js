@@ -2,10 +2,13 @@ import { supersetUnits, unitOf, modeOf, isBw, isPerSide } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 import { entryDbLoad } from './dumbbells.ts'
+import { bandsHelp, setBandsOf } from './bands.js'
 
 function hasLoggedSet(entry) {
   return Array.isArray(entry?.sets) && entry.sets.some(hasCompletedWork)
 }
+
+const hasBands = entry => Array.isArray(entry?.sets) && entry.sets.some(set => setBandsOf(set).length > 0)
 
 const cfgOf = entry => ({ ...(entry?.target || {}), id: entry?.id })
 
@@ -14,6 +17,8 @@ const cfgOf = entry => ({ ...(entry?.target || {}), id: entry?.id })
  * logging mode, and the same reading of `w` (total load, added weight on a bodyweight exercise,
  * assistance on an assisted one, one bell or both on a dumbbell lift: the meaning the session
  * stamped on its target, lib/dumbbells.js) and of a rep count (both sides, or per-side rows).
+ * Rows with bands also need the bands to work the same way: help on a band assisted pull-up,
+ * resistance on a pull-up (lib/bands.js bandsHelp, which reads the exercise, not its target).
  * Barbell deadlift → Romanian deadlift carries; pull-up → lat pulldown or plank → crunch does not.
  */
 export function setsCarryTo(current, replacement) {
@@ -25,6 +30,7 @@ export function setsCarryTo(current, replacement) {
     && isBw(from) === isBw(to)
     && isAssisted(from) === isAssisted(to)
     && entryDbLoad(current) === entryDbLoad(replacement)
+    && (!hasBands(current) || bandsHelp(from) === bandsHelp(to))
 }
 
 // What described the old exercise rather than this occurrence: what its routine planned (#275),

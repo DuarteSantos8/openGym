@@ -56,7 +56,8 @@ import { readWatchPrefs, settingsForWatch, writeWatchStatus, readWatchStatus, no
 import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenChange, gymReminderOn } from './forgotten-workout.js'
 import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
-import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
+import { exView, exConverted, exUnitOf, profileUnit, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
+import { convertExact } from './units.js'
 import { streakInfo } from './streak.ts'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
 import { circuitClock } from './circuit.js'
@@ -661,6 +662,19 @@ function tickFields (ev: WatchEvent): TickFields {
 }
 const whereOf = (ev: WatchEvent, wid: string | null | undefined = ev.wid): SetWhere => ({ wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) })
 
+/**
+ * The watch's weight in the unit of the entry that holds the row now. The watch logs in the unit
+ * of the exercise it was sent (`exId`, #657); a swap that moved the rows to another exercise keeps
+ * their set ids, so a tick queued before it lands on an entry that may read another unit. Stored
+ * as the Keep path would store it (storedWeight), then shown unrounded in the new exercise's unit,
+ * so the screen's mutEntry stores that same number back.
+ */
+function watchWeightFor (S: WatchProfile, ev: WatchEvent, entryId: string | undefined): number | null {
+  const w = num(ev.w)
+  if (w == null || !ev.exId || !entryId || ev.exId === entryId || exUnitOf(S, ev.exId) === exUnitOf(S, entryId)) return w
+  return convertExact(storedWeight(S, ev.exId, w), profileUnit(S), exUnitOf(S, entryId), 10)
+}
+
 /** The entry an event means: by position when it still holds that exercise, else by the exercise. */
 function entryIndexOf (A: LiveWorkout, ev: WatchEvent): number {
   // entryIdx can be missing: no entry at undefined
@@ -853,7 +867,7 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
         const hit = rowOf(A!, ev)
         // `restEnd`: the end of the rest the watch started for this set (0: none), for the phone's
         // to end with it (watchTickRest).
-        if (hit) handlers.setDone(hit[0], hit[1], { w: num(ev.w), r: num(ev.r), at: num(ev.at), hr: sanitizeHr(ev.hr), ...extraOf(ev), ...(ev.restEnd === 0 || num(ev.restEnd) ? { restEnd: num(ev.restEnd) } : {}) })
+        if (hit) handlers.setDone(hit[0], hit[1], { w: watchWeightFor(S!, ev, A!.entries[hit[0]]!.id), r: num(ev.r), at: num(ev.at), hr: sanitizeHr(ev.hr), ...extraOf(ev), ...(ev.restEnd === 0 || num(ev.restEnd) ? { restEnd: num(ev.restEnd) } : {}) })
         // The workout here has no such row: the exercise was taken out on the phone while the watch
         // logged it, a row was removed, or the watch started a routine the phone has changed (or
         // deleted) since the watch last heard. A set done at the wrist is never thrown away: the
