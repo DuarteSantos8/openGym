@@ -3,9 +3,11 @@
  * and sources are free text (typed, or fetched from Open Food Facts) and never leave. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nutritionOf, MAX_NUTRITION_DAYS } from '../coach/core/context.js';
+import { nutritionOf, MAX_NUTRITION_DAYS, canonicalSupported } from '../coach/core/context.js';
 import { shareOf } from '../coach/core/categories.js';
 import { build } from '../coach/core/payload.js';
+import { normalizeEntry } from '../../frontend/src/lib/nutrition/entry.js';
+import { dayTotalsFor } from '../../frontend/src/lib/nutrition-diary.js';
 
 const NOW = Date.parse('2026-11-08T12:00:00Z');
 const day = n => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
@@ -74,7 +76,7 @@ test('the payload carries nutrition only when switched on, and only for a review
 /* Canonical entries (frontend/src/lib/nutrition/entry.js): saved totals under S.nutritionEntries,
  * unknown as null or absent, deleted as a positive stamp under S.deleted.nutritionEntries. */
 let canonSeq = 0;
-const canon = (n, o = {}) => ({ id: 'canon-' + (++canonSeq), schemaVersion: 1, day: day(n), meal: 'lunch',
+const canon = (n, o = {}) => ({ id: '11111111-1111-4111-8111-' + String(++canonSeq).padStart(12, '0'), schemaVersion: 1, day: day(n), meal: 'lunch',
   label: 'Oats', timeZone: 'Europe/Zurich', energyKcal: 380, proteinG: 13, carbohydrateG: 60, fatG: 7, ...o });
 
 test('canonical entries aggregate per day, unknown stays unknown rather than 0', () => {
@@ -99,14 +101,25 @@ test('deleted canonical entries are left out, restored ones are counted again', 
   ]);
 });
 
-test('the diary fills only days with no canonical entries, never doubling a day in both', () => {
+test('a day kept in both diaries counts the legacy rows and the canonical entries together', () => {
+  // The same fixture the food diary card is checked with (frontend/src/lib/nutrition-diary.test.js).
+  const S = {
+    nutritionEntries: [canon(1, { meal: 'snack', energyKcal: 200, proteinG: 6, carbohydrateG: 20, fatG: 2 })],
+    foodLog: { a: food(1, { meal: 'breakfast', amount: 100, per100: { kcal: 150, proteinG: 5, carbohydrateG: 20, fatG: 2 } }) }
+  };
+  assert.deepEqual(nutritionOf(S, NOW), [
+    { d: day(1), kcal: 350, proteinG: 11, carbohydrateG: 40, fatG: 4, entries: 2 }
+  ]);
+});
+
+test('a legacy row fills a day of its own, and a day in both diaries counts both', () => {
   const S = {
     nutritionEntries: [canon(1, { energyKcal: 500, proteinG: 20, carbohydrateG: 50, fatG: 10 })],
     foodLog: { a: food(1), b: food(2, { amount: 100 }) }
   };
   assert.deepEqual(nutritionOf(S, NOW), [
     { d: day(2), kcal: 380, proteinG: 13, carbohydrateG: 60, fatG: 7, entries: 1 },
-    { d: day(1), kcal: 500, proteinG: 20, carbohydrateG: 50, fatG: 10, entries: 1 }
+    { d: day(1), kcal: 690, proteinG: 26.5, carbohydrateG: 80, fatG: 13.5, entries: 2 }
   ]);
 });
 
@@ -124,15 +137,64 @@ test('a day whose canonical entries are all deleted falls back to the legacy row
   ]);
 });
 
-test('canonical entries outside the window, without an id or day, or past what the schema allows are left out', () => {
+test('canonical entries outside the window, without an id or day, or of a shape this app cannot read are left out', () => {
   const S = { nutritionEntries: [
     canon(30), canon(-2), { day: day(1), meal: 'lunch', label: 'no id', energyKcal: 10 },
     canon(1, { day: '2026-13-40' }),
     canon(3, { energyKcal: 2000000, proteinG: 5, carbohydrateG: 5, fatG: 5 })
   ] };
-  const out = nutritionOf(S, NOW);
-  assert.equal(out.length, 1);
-  assert.deepEqual(out[0], { d: day(3), kcal: 0, proteinG: 5, carbohydrateG: 5, fatG: 5, entries: 1, unknown: 1 });
+  // An entry this app cannot read is not an entry: the app leaves it out of the diary, so the
+  // Coach leaves it out of the day's totals too.
+  assert.equal(nutritionOf(S, NOW), null);
+});
+
+test('the Coach counts exactly the entries the app can read (parity)', () => {
+  // The API image cannot import the frontend, so the app's own reader is copied
+  // (core/context.js canonicalSupported). These are the shapes the two must agree on.
+  const cases = [
+    canon(1),
+    { ...canon(1), schemaVersion: 2 },
+    { ...canon(1), id: 'canon-1' },
+    { ...canon(1), label: '  ' },
+    { ...canon(1), label: 'x'.repeat(201) },
+    { ...canon(1), timeZone: 'Mars/Olympus' },
+    { ...canon(1), timeZone: 7 },
+    { ...canon(1), meal: 'brunch' },
+    { ...canon(1), createdAt: '2026-11-08 09:00' },
+    { ...canon(1), occurredAt: '2026-11-08T09:00:00Z' },
+    { ...canon(1), createdBy: 'robot' },
+    { ...canon(1), contentFingerprint: 'sha256:zz' },
+    { ...canon(1), externalId: 7 },
+    { ...canon(1), energyKcal: 2000000 },
+    { ...canon(1), energyKcal: '200' },
+    { ...canon(1), amountG: 100, amountMl: 100 },
+    { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'g' } },
+    { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'g' }, amountG: 200 },
+    { ...canon(1), serving: { label: 'bowl', count: 1, size: 200, unit: 'oz' } },
+  ];
+  for (const e of cases) assert.equal(canonicalSupported(e), normalizeEntry(e).supported, JSON.stringify(e));
+});
+
+test('the food diary card and the Coach read the same day totals (parity)', () => {
+  // The card shows the day to the person; the Coach is told the same day. One state, one set of
+  // numbers: the app's own dayTotalsFor (frontend/src/lib/nutrition-diary.js) and the Coach's
+  // nutrition context must agree.
+  const S = {
+    nutritionEntries: [
+      canon(1, { meal: 'snack', energyKcal: 200, proteinG: 6, carbohydrateG: 20, fatG: 2 }),
+      canon(1, { meal: 'lunch', energyKcal: 380, proteinG: 13, carbohydrateG: 60, fatG: 7 }),
+    ],
+    foodLog: { a: food(1, { meal: 'breakfast', amount: 100, per100: { kcal: 150, proteinG: 5, carbohydrateG: 20, fatG: 2 } }) },
+  };
+  const card = dayTotalsFor(S, day(1));
+  const coach = nutritionOf(S, NOW).find(r => r.d === day(1));
+  assert.equal(card.kcal, 730);
+  assert.equal(card.entries, 3);
+  assert.equal(card.kcal, coach.kcal);
+  assert.equal(card.proteinG, coach.proteinG);
+  assert.equal(card.carbohydrateG, coach.carbohydrateG);
+  assert.equal(card.fatG, coach.fatG);
+  assert.equal(card.entries, coach.entries);
 });
 
 test('no canonical labels, sources or fingerprints ever reach the payload', () => {

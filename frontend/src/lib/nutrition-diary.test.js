@@ -75,15 +75,39 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(rows[1].canonical).toBeUndefined()
     expect(nutrientsOf(rows[0])).toEqual({ kcal: 200, proteinG: 8, carbohydrateG: null, fatG: null })
   })
-  it('counts a day once: the legacy rows of a day that has canonical entries are not added', () => {
+  it('counts a day kept in both diaries: the legacy rows and the canonical entries together', () => {
     const S = state()
     addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
     S.nutritionEntries = [entry()]
     const totals = dayTotalsFor(S, '2026-11-13')
-    expect(totals.kcal).toBe(200)
-    expect(totals.proteinG).toBe(8)
-    expect(totals.entries).toBe(1)
+    // The legacy row is food the person ate: 60 g of 372 kcal per 100 g is 223 kcal.
+    expect(totals.kcal).toBe(423)
+    expect(totals.proteinG).toBe(16.1)
+    expect(totals.carbohydrateG).toBe(35.2)
+    expect(totals.fatG).toBe(4.2)
+    expect(totals.entries).toBe(2)
     expect(totals.missing).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 })
+  })
+  it('a legacy breakfast and a canonical snack on one day add up together', () => {
+    // The same fixture the Coach's nutrition context is checked with (api/test/coach-nutrition-context.test.js).
+    const S = state()
+    addFood(S, { d: '2026-11-13', meal: 'breakfast', name: 'Legacy oats', amount: 100, basis: 'g',
+      per100: { kcal: 150, proteinG: 5, carbohydrateG: 20, fatG: 2 } }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry({ meal: 'snack', energyKcal: 200, proteinG: 6, carbohydrateG: 20, fatG: 2 })]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    expect(totals.kcal).toBe(350)
+    expect(totals.proteinG).toBe(11)
+    expect(totals.carbohydrateG).toBe(40)
+    expect(totals.fatG).toBe(4)
+    expect(totals.entries).toBe(2)
+  })
+  it('leaves an entry the app cannot read out of the totals', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry(), { ...entry(), schemaVersion: 2 }]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    expect(totals.kcal).toBe(423)
+    expect(totals.entries).toBe(2)
   })
   it('counts the legacy rows of a day that has no canonical entries, as it always did', () => {
     const S = state()
