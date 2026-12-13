@@ -1,5 +1,5 @@
 // Responsive & layout acceptance (Phase C3):
-// Verifies Home, Plan, Library, Workout (active), Progress, History, Settings across 9 viewports
+// Verifies Home, Plan, Library, Workout (active), Progress, History, Settings across 10 viewports
 // (320x640 .. 2560x1440 + landscape 844x390) for horizontal overflow, primary-control
 // visibility/hit-testing, dialog fit, mid-workout resize state retention, RTL (ar) layout,
 // prefers-reduced-motion compliance, and 200% zoom usability.
@@ -25,6 +25,7 @@ const VIEWPORTS = [
   { name: '320x640', width: 320, height: 640 },
   { name: '375x667', width: 375, height: 667 },
   { name: '390x844', width: 390, height: 844 },
+  { name: 'foldable-unfolded 712x814', width: 712, height: 814 },
   { name: '768x1024', width: 768, height: 1024 },
   { name: '1024x768', width: 1024, height: 768 },
   { name: '1440x900', width: 1440, height: 900 },
@@ -418,6 +419,59 @@ test('resizing mid-workout keeps logged sets, inputs and rest timer state', asyn
     await expect(page.locator('[data-session-volume]')).toContainText('450')
     if (browserName === 'chromium') await assertNoOverflowAndControlsHitTestable(page, WORKOUT_CONTROLS, false, vp)
   }
+})
+
+test('a rest timer catches up from its deadline when the workout returns to view', async ({ page }) => {
+  await seedResponsiveState(page)
+  await openRoute(page, '/workout')
+  const now = new Date('2026-01-01T12:00:00Z')
+  await page.clock.setFixedTime(now)
+  await page.getByRole('textbox', { name: 'Set 1: Weight (kg)' }).fill('75')
+  await page.getByRole('textbox', { name: 'Set 1: Reps' }).fill('6')
+  await page.getByRole('checkbox', { name: 'Set 1 done' }).click()
+  const clock = page.locator('#timer .tclock .t')
+  await expect(clock).toHaveText(/^\d+:\d{2}$/)
+  const [minutes, seconds] = (await clock.innerText()).split(':').map(Number)
+  const duration = minutes * 60 + seconds
+  expect(duration).toBeGreaterThan(1)
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.clock.setFixedTime(new Date(now.getTime() + (duration + 5) * 1000))
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(clock).toHaveText('Ready')
+  await expect(page.getByRole('checkbox', { name: 'Set 1 done' })).toBeChecked()
+  await expect(page.locator('[data-session-volume]')).toContainText('450')
+})
+
+test('an active workout keeps completed sets and unsubmitted inputs after reload and tab closure', async ({ page, context }) => {
+  await seedResponsiveState(page)
+  await openRoute(page, '/workout')
+  await page.getByRole('textbox', { name: 'Set 1: Weight (kg)' }).fill('75')
+  await page.getByRole('textbox', { name: 'Set 1: Reps' }).fill('6')
+  await page.getByRole('checkbox', { name: 'Set 1 done' }).click()
+  await page.getByRole('textbox', { name: 'Set 2: Weight (kg)' }).fill('77.5')
+  await page.getByRole('textbox', { name: 'Set 2: Reps' }).fill('7')
+  await page.getByRole('textbox', { name: 'Set 2: Reps' }).press('Tab')
+  const url = page.url()
+
+  const expectDraft = async current => {
+    await expect(current.getByRole('checkbox', { name: 'Set 1 done' })).toBeChecked()
+    await expect(current.getByRole('textbox', { name: 'Set 2: Weight (kg)' })).toHaveValue('77.5')
+    await expect(current.getByRole('textbox', { name: 'Set 2: Reps' })).toHaveValue('7')
+    await expect(current.locator('[data-session-volume]')).toContainText('450')
+  }
+  await page.reload()
+  await expectDraft(page)
+  await page.close()
+  const reopened = await context.newPage()
+  await reopened.goto(url)
+  await expectDraft(reopened)
 })
 
 for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
