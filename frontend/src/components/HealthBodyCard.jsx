@@ -2,7 +2,8 @@
 // latest body fat, lean mass, bone mass and BMR a scale saved there, with the change over about a
 // month. Read-only and only on this phone; the switch is in Settings → Health.
 import { useEffect, useState } from 'react'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
+import { loadHealth, onHealthChange, healthCaps } from '../lib/health-sync.js'
+import { bodyKindsReadable } from '../lib/health-caps.ts'
 import { bodyCompSummary, LB_PER_KG } from '../lib/health-read.js'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { fmtDate, fmtNum, isoOf } from '../lib/format.ts'
@@ -21,16 +22,21 @@ export function bodyCompValue(kind, v, unit) {
 export default function HealthBodyCard({ unit }) {
   const [h, setH] = useState(null)
   const [platform, setPlatform] = useState(null)
+  const [caps, setCaps] = useState(null)
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
     loadHealth().then(f => { if (!gone) setH(f) }).catch(() => {})
+    healthCaps().then(c => { if (!gone) setCaps(c) }).catch(() => {})
     nativePlatform().then(p => { if (!gone) setPlatform(p) }).catch(() => {})
     const off = onHealthChange(f => { if (!gone) setH(f) })
     return () => { gone = true; off() }
   }, [])
-  if (!h?.readBody) return null
-  const rows = bodyCompSummary(h.body)
+  if (!h?.readBody || !caps) return null
+  // Only what this build can read (lib/health-caps.ts): the Play build shows body fat and lean
+  // mass, not the bone mass, body water or BMR an earlier build may have kept in the file.
+  const kinds = bodyKindsReadable(caps)
+  const rows = bodyCompSummary(h.body).filter(r => kinds.has(r.kind))
   if (!rows.length) return null
   return <div className="card hc-body">
     <div className="muted small">{platform === 'ios' ? t('From Apple Health') : t('From Health Connect')}</div>
