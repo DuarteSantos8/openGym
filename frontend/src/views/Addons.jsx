@@ -11,6 +11,7 @@ import { trainingVolumeSeries } from '../lib/addon-trends.js'
 import { previewActivityFile, activityFromPreview } from '../lib/addon-activity.js'
 import { mergeImportedActivities, SPORT_LABEL } from '../lib/activities.js'
 import { MEALS, addFood, fromLookup } from '../lib/nutrition-diary.js'
+import { validateBarcode } from '../lib/nutrition/food-source.js'
 import FoodDiary, { MEAL_LABEL } from '../components/FoodDiary.jsx'
 import NutriTraceCard from '../components/NutriTraceCard.jsx'
 import ProgressionLab from '../components/ProgressionLab.jsx'
@@ -57,7 +58,7 @@ function LogFromLookup({ food, day }) {
   </form>
 }
 
-function FoodLookup({ enabled, day }) {
+function FoodLookup({ enabled, day, onManual }) {
   const [barcode, setBarcode] = useState('')
   const [food, setFood] = useState(null)
   const [error, setError] = useState('')
@@ -66,7 +67,9 @@ function FoodLookup({ enabled, day }) {
     ev.preventDefault()
     if (!enabled || loading) return
     const code = barcode.trim()
-    if (!/^\d{8,14}$/.test(code)) { setFood(null); setError(t('Enter a barcode of 8 to 14 digits.')); return }
+    // One barcode rule, the one the diary uses: digits and a right check digit. A barcode that
+    // fails it never reaches the network, and the food can still be logged by hand.
+    if (!validateBarcode(code)) { setFood(null); setError(t('Enter a valid barcode.')); return }
     setLoading(true); setFood(null); setError('')
     try {
       const response = await api('/api/addons/food?barcode=' + encodeURIComponent(code))
@@ -93,6 +96,7 @@ function FoodLookup({ enabled, day }) {
       </div>
     </form>
     {error && <p className="addon-error" role="alert">{error}</p>}
+    {error && onManual && <button type="button" className="diary-secondary" data-manual-entry onClick={onManual}>{t('Log a food by hand')}</button>}
     {food && <div className="addon-food" aria-live="polite">
       <div className="addon-food-name"><strong>{food.name}</strong><span>{[food.brand, food.quantity].filter(Boolean).join(' · ')}</span></div>
       <div className="addon-metrics">
@@ -215,6 +219,8 @@ export default function Addons() {
   const backPreview = canGoBack ? pathBefore() || '' : '/settings/integrations'
   const workouts = Array.isArray(S?.workouts) ? S.workouts : []
   const [day, setDay] = useState(todayISO)
+  // A barcode that fails the check never reaches the network: the food is logged by hand instead.
+  const [manual, setManual] = useState(false)
   return <div className="addons-page">
     <button type="button" className="sp-back addons-back" data-back={backPreview} onClick={back}><Icon name="chevronLeft" /><span>{canGoBack ? t('Back') : t('Integrations')}</span></button>
     <motion.header className="addons-hero" initial={reduceMotion ? false : { opacity: 0, y: 10 }}
@@ -223,10 +229,10 @@ export default function Addons() {
       <p>{t('Optional, isolated additions to the tracker. Existing workout records are not changed here.')}</p>
     </motion.header>
     <div className="addons-layout">
-      <FoodDiary day={day} setDay={setDay} />
+      <FoodDiary day={day} setDay={setDay} openManual={manual} />
       <TrainingInsights S={S} workouts={workouts} unit={S?.unit || 'kg'} />
       <AnatomyViewer />
-      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} />
+      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(true)} />
       {signedIn && config?.integrations?.providers?.includes('nutritrace') && <NutriTraceCard day={day} />}
       <ActivityPreview />
       <MovementLab />

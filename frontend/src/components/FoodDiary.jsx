@@ -1,7 +1,7 @@
 // The food diary card of the Extension Lab (lib/nutrition-diary.js holds every rule). One day at a
 // time: its totals, its entries by meal, and a form to log a food by hand. A barcode lookup logs
 // into the same day through the parent's `onLog`.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
@@ -66,12 +66,14 @@ function ManualForm({ day, onDone }) {
   </form>
 }
 
-export default function FoodDiary({ day, setDay }) {
+export default function FoodDiary({ day, setDay, openManual = false }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const [adding, setAdding] = useState(false)
   const today = todayISO()
+  // A barcode that failed the check sends the person here: the form opens by hand.
+  useEffect(() => { if (openManual) setAdding(true) }, [openManual])
   const entries = useMemo(() => foodsOn(S, day), [S, day])
   const totals = useMemo(() => dayTotals(entries), [entries])
   const remove = entry => {

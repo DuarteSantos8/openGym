@@ -72,6 +72,35 @@ describe('Add-on lab is opt-in and read-only', () => {
     expect(host.textContent).toContain('Test yogurt')
     expect(host.textContent).toContain('0 kcal')
   })
+
+  it('a barcode with a wrong check digit is refused here, without a request', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422004')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(mocks.calls).toEqual([])
+    expect(host.querySelector('.addon-error').textContent).toContain('Enter a valid barcode.')
+  })
+
+  it('a barcode that is not a barcode at all is refused here, without a request', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '123')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(mocks.calls).toEqual([])
+    expect(host.querySelector('.addon-error').textContent).toContain('Enter a valid barcode.')
+  })
+
+  it('a refused barcode leaves a way to log the food by hand', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    type(host.querySelector('input[name=barcode]'), '3017620422004')
+    await act(async () => host.querySelector('button[data-lookup]').click())
+    expect(host.querySelector('form.diary-form')).toBeNull()
+    await act(async () => host.querySelector('button[data-manual-entry]').click())
+    expect(host.querySelector('form.diary-form')).not.toBeNull()
+    expect(host.querySelector('input[name=name]')).not.toBeNull()
+  })
 })
 
 describe('Add-on lab navigation and labelling', () => {
