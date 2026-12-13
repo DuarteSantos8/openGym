@@ -197,6 +197,46 @@ describe('webhooks', () => {
     expect(sheetHost.querySelector('[role="alert"]').textContent).toBe('Your server said no to that URL: url points at a private address (your admin can allow the home network)')
   })
 
+  it('a header of its own (#1267): sent only when filled in, a refusal said under it, only its name shown after', async () => {
+    mocks.answers['/api/integrations'] = { providers: [{ id: 'webhook', max: 10 }], connections: [] }
+    mocks.answers['/api/integrations/connect'] = Object.assign(new Error('a webhook cannot set Host'), { status: 400, data: { error: 'a webhook cannot set Host', code: 'header' } })
+    await mount()
+    act(() => action('webhook').click())
+    await showSheet()
+    const name = sheetHost.querySelector('#intg-header-name')
+    const value = sheetHost.querySelector('#intg-header-value')
+    expect(sheetHost.querySelector('label[for="intg-header-name"]').textContent).toBe('Header (optional)')
+    expect(name.getAttribute('aria-describedby')).toBe('intg-header-hint')
+    await type(sheetHost.querySelector('#intg-url'), 'https://hooks.example.com/behind-access')
+    await type(name, 'Host')
+    await type(value, 'evil.example.com')
+    await act(async () => { sheetBtn('Add webhook').click() })
+    // The refusal sits under the header, not the URL, and the URL is not blamed.
+    const alert = sheetHost.querySelector('[role="alert"]')
+    expect(alert.id).toBe('intg-header-problem')
+    expect(alert.textContent).toBe('Your server said no to that header: a webhook cannot set Host')
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(sheetHost.querySelector('#intg-url').getAttribute('aria-invalid')).toBeNull()
+
+    mocks.answers['/api/integrations/connect'] = { connection: conn({ info: { url: 'https://hooks.example.com/behind-access', header: 'Authorization' } }), reveal: { secret: 'ogwh_abc123' } }
+    await type(name, ' Authorization ')
+    await type(value, 'Bearer abc123')
+    await act(async () => { sheetBtn('Add webhook').click() })
+    const sent = mocks.calls.filter(c => c[0] === '/api/integrations/connect').at(-1)[1]
+    expect(sent.header).toEqual({ name: 'Authorization', value: 'Bearer abc123' })
+    expect(sheetHost.querySelector('.intg-secret').textContent).toBe('ogwh_abc123')
+  })
+
+  it('a webhook with a header says which one in its sheet, never the value', async () => {
+    mocks.answers['/api/integrations'] = { providers: [{ id: 'webhook', max: 10 }], connections: [conn({ info: { url: 'https://hooks.example.com/…cess', header: 'cf-access-token' } })] }
+    await mount()
+    act(() => action('webhook').click())
+    await showSheet()
+    act(() => [...sheetHost.querySelectorAll('.lrow')].find(r => r.textContent.includes('Home Assistant')).click())
+    await showSheet()
+    expect(sheetHost.textContent).toContain('Sends the cf-access-token header')
+  })
+
   it('a webhook that needs attention: test, retry and disconnect from its sheet', async () => {
     const broken = conn({ status: 'attention', failed: 2, lastError: { at: Date.now() - 60000, msg: 'The receiver answered 503.' } })
     mocks.answers['/api/integrations'] = { providers: [{ id: 'webhook', max: 10 }], connections: [broken] }

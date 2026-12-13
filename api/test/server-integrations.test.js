@@ -160,6 +160,25 @@ test('workout.started: the session the phone pushes, while it runs, is sent once
   assert.deepEqual(rx.got.map(g => g.headers['x-opengym-event']), ['workout.started', 'workout.finished']);
 });
 
+test('a header of the webhook\'s own reaches the receiver on the wire, and one openGym sets is refused (#1267)', async t => {
+  const rx = await receiver(t);
+  const h = await startServer(t, { INTEGRATIONS: 'webhook', INTEGRATIONS_ALLOW_LAN: '1', ALLOWED_PRIVATE_IPS: '127.0.0.1' });
+  const bad = await h.call('POST', '/api/integrations/connect', { provider: 'webhook', url: rx.url, header: { name: 'X-OpenGym-Signature', value: 'forged' } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.code, 'header');
+
+  const made = await h.call('POST', '/api/integrations/connect', { provider: 'webhook', url: rx.url, header: { name: 'cf-access-token', value: 'svc-token-8d1e' } });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.equal(made.body.connection.info.header, 'cf-access-token');
+  assert.ok(!JSON.stringify((await h.call('GET', '/api/integrations')).body).includes('svc-token-8d1e'));
+
+  const tst = await h.call('POST', '/api/integrations/test', { id: made.body.connection.id });
+  assert.equal(tst.body.ok, true);
+  const g = rx.got.at(-1);
+  assert.equal(g.headers['cf-access-token'], 'svc-token-8d1e');
+  assert.equal(verifySignature(made.body.reveal.secret, g.body, g.headers['x-opengym-signature']), true);
+});
+
 test('without the home network opened, a LAN receiver is refused', async t => {
   const h = await startServer(t, { INTEGRATIONS: 'webhook' });
   const r = await h.call('POST', '/api/integrations/connect', { provider: 'webhook', url: 'http://192.168.1.20:8123/api/webhook/x' });

@@ -372,7 +372,12 @@ function AddWebhook({ close, server, lan, toast }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState(null)
   const [secret, setSecret] = useState(null)
+  // A header of the user's own (#1267), for a receiver that only lets in a request with a key.
+  const [headerName, setHeaderName] = useState('')
+  const [headerValue, setHeaderValue] = useState('')
+  const [headerProblem, setHeaderProblem] = useState(null)
   const urlRef = useRef(null)
+  const headerRef = useRef(null)
   const toggle = (id, v) => setEvents(cur => (v ? [...new Set([...cur, id])] : cur.filter(x => x !== id)))
   const add = async () => {
     // A host pasted without https:// is taken as https (Integrations pass: take the common format
@@ -383,12 +388,20 @@ function AddWebhook({ close, server, lan, toast }) {
     // Focus goes to the field the problem is about (WIG: focus the first error on submit).
     if (p) { setProblem(t(p)); urlRef.current?.focus(); return }
     if (!events.length) { setProblem(t('Pick at least one thing to send.')); return }
-    setBusy(true); setProblem(null)
+    setBusy(true); setProblem(null); setHeaderProblem(null)
+    const header = headerName.trim() || headerValue.trim() ? { header: { name: headerName.trim(), value: headerValue.trim() } } : {}
     try {
-      const r = await api('/api/integrations/connect', { method: 'POST', body: JSON.stringify({ provider: 'webhook', url: full, label: label.trim(), events }) })
+      const r = await api('/api/integrations/connect', { method: 'POST', body: JSON.stringify({ provider: 'webhook', url: full, label: label.trim(), events, ...header }) })
       setSecret(r?.reveal?.secret || '')
       server.load()
     } catch (e) {
+      // api() puts the server's own code on e.data (lib/api.js).
+      if (e?.data?.code === 'header') {
+        setHeaderProblem(t('Your server said no to that header: {0}', errText(e, t('Something went wrong'))))
+        headerRef.current?.focus()
+        setBusy(false)
+        return
+      }
       setProblem(e?.code === 'url' || e?.status === 400 ? t('Your server said no to that URL: {0}', errText(e, t('it is not one it calls.'))) : errText(e, t('Something went wrong')))
       urlRef.current?.focus()
     }
@@ -419,6 +432,18 @@ function AddWebhook({ close, server, lan, toast }) {
     <div className="intg-field">
       <label className="intg-label" htmlFor="intg-name">{t('Name')}</label>
       <TextField id="intg-name" name="webhook-name" autoComplete="off" placeholder={t('Name (optional)')} value={label} onChange={e => setLabel(e.target.value)} maxLength={60} aria-label={t('Name')} />
+    </div>
+    <div className="intg-field">
+      <label className="intg-label" htmlFor="intg-header-name">{t('Header (optional)')}</label>
+      <TextField ref={headerRef} id="intg-header-name" name="webhook-header-name" placeholder="Authorization" value={headerName} onChange={e => { setHeaderName(e.target.value); setHeaderProblem(null) }}
+        autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={64} aria-label={t('Header name')} translate="no"
+        aria-invalid={headerProblem ? true : undefined} aria-describedby={headerProblem ? 'intg-header-problem' : 'intg-header-hint'} />
+      <TextField id="intg-header-value" name="webhook-header-value" placeholder="Bearer …" value={headerValue} onChange={e => { setHeaderValue(e.target.value); setHeaderProblem(null) }}
+        autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={2048} aria-label={t('Header value')} translate="no"
+        aria-invalid={headerProblem ? true : undefined} aria-describedby={headerProblem ? 'intg-header-problem' : 'intg-header-hint'} />
+      {headerProblem
+        ? <div className="intg-problem" id="intg-header-problem" role="alert">{headerProblem}</div>
+        : <div className="intg-hint" id="intg-header-hint">{t('For a receiver that asks for a key, like a bearer token. Your server keeps it sealed and shows only its name again.')}</div>}
     </div>
     <Section title={t('Send when')}>
       <EventSwitches events={events} onToggle={toggle} disabled={busy} />
@@ -464,6 +489,7 @@ function WebhookDetail({ close, conn: initial, server, toast }) {
   return <>
     <SheetHead icon="webhook" title={c.label} status={statusOf(c)} />
     <p className="intg-url intg-lead" translate="no">{c.info?.url}</p>
+    {c.info?.header && <p className="intg-lead">{t('Sends the {0} header', c.info.header)}</p>}
     <Section title={t('Send when')}>
       <EventSwitches events={c.events} onToggle={toggle} disabled={busy} />
     </Section>
