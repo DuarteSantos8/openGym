@@ -51,6 +51,22 @@ describe('the meal the Coach proposed', () => {
     expect(mealEntryId(mealCardId(action()), 1)).not.toBe(id)
   })
 
+  it('two cards with the same food are two cards, and each writes its own entries', () => {
+    // The same banana at 10:00 and again at 16:00, proposed in two answers. The food does
+    // not name the card: the line each card arrived in does.
+    const one = mealEntries(action(), { owner: { id: 'm1', index: 0 } })
+    const two = mealEntries(action(), { owner: { id: 'm2', index: 0 } })
+    expect(two.map(e => e.id)).not.toEqual(one.map(e => e.id))
+    expect(new Set([...one, ...two].map(e => e.id)).size).toBe(4)
+  })
+
+  it('the same card writes the same entries every time it is confirmed', () => {
+    const owner = { id: 'm1', index: 0 }
+    const first = mealEntries(action(), { owner })
+    const again = mealEntries(action(), { owner })
+    expect(again.map(e => e.id)).toEqual(first.map(e => e.id))
+  })
+
   it('a serving the Coach does not weigh is filed without an amount', () => {
     const [rice] = mealEntries(action({ items: [{ label: 'Rice', amount: 2, unit: 'serving', energyKcal: 200 }] }))
     // The diary keeps a serving as a count and what one serving weighs (entry.js servingAmount),
