@@ -28,6 +28,7 @@ import { isOn } from './modules.js'
 import { exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { speedUnitOf } from './speed.js'
+import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsReadable } from './health-caps.ts'
 
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
@@ -74,6 +75,22 @@ export async function healthStatus() {
     if (!p) return { status: 'unsupported', granted: false, platform: null }
     return { ...(await p.HC.status()), platform: p.platform }
   } catch { return { status: 'unsupported', granted: false, platform: null } }
+}
+
+// What this build may read (lib/health-caps.ts): the package's declared permissions, which do not
+// change while it runs, so asked once. A failed answer is not kept and counts as "everything".
+let capsP = null
+/** { reads: [names] | null } from the native status (`available`); null reads = all of them. */
+export function healthCaps() {
+  if (!MOBILE) return Promise.resolve(ALL_CAPS)
+  if (capsP) return capsP
+  const ask = (async () => {
+    const p = await plugin()
+    if (!p) return ALL_CAPS
+    return capsOf(await p.HC.status())
+  })()
+  capsP = ask.catch(() => { capsP = null; return ALL_CAPS })
+  return capsP
 }
 
 /** iPhone: asks Apple Health for the birth date the watch's Zones page needs (or opens Health once answered). */
@@ -300,11 +317,9 @@ let lastBodyRead = 0
 let lastVitalsRead = 0
 let lastSportRead = 0
 
-// The hub's names for what the body-composition switch reads; Apple Health has the first two.
-export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr']
-// Vitals (v1.4.5, lib/vitals.js): sleep, resting heart rate, heart rate variability and steps, one
-// switch for the four, each its own permission in the store's dialog.
-export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
+// The hub's names for what the body-composition switch reads (Apple Health has the first two) and
+// for the vitals switch (lib/vitals.js), now in lib/health-caps.ts with what this build may read.
+export { BODY_READS, VITAL_READS }
 // Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts (a run from Strava or the watch,
 // a padel match) as activities. One permission: the store's exercise sessions / workouts.
 export const SPORT_READS = ['exercise']
@@ -321,9 +336,12 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   const st = await p.HC.status().catch(() => ({ status: 'unsupported' }))
   if (st.status !== 'available') return { ok: false, reason: st.status }
   const perm = kind === 'hr' ? 'heartRate' : kind === 'body' ? 'body' : kind === 'vitals' ? 'vitals' : kind === 'sport' ? 'exercise' : 'weight'
+  // Only what this build declares (the Play build leaves some out, lib/health-caps.ts).
+  const caps = capsOf(st)
   // The history permission only where Health Connect has it (status says so); Apple Health has none.
-  const history = kind === 'weight' && p.platform !== 'ios' && st.history === true
-  const read = kind === 'body' ? BODY_READS : kind === 'vitals' ? VITAL_READS : kind === 'sport' ? SPORT_READS : history ? [perm, 'history'] : [perm]
+  const history = kind === 'weight' && p.platform !== 'ios' && st.history === true && canRead(caps, 'history')
+  const read = readsFor(kind === 'body' ? BODY_READS : kind === 'vitals' ? VITAL_READS : kind === 'sport' ? SPORT_READS : history ? [perm, 'history'] : [perm], caps)
+  if (!read.length) return { ok: false, reason: 'unsupported' }
   const res = await p.HC.requestPermissions({ read, write: [] }).catch(() => null)
   // Apple Health never says whether reading was allowed (that it was refused is itself private):
   // `read` is then missing, and a refusal just reads nothing. Body composition: any one of them.
@@ -442,7 +460,7 @@ async function readOnce(getState, force, now, applyFn) {
 
   // Vitals: the last two days again (today's steps are still growing, last night's sleep may have
   // synced late from a watch), the month before the first time. Into this phone's file only.
-  if (h.readVitals && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
+  if (h.readVitals && vitalsReadable(await healthCaps()) && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
     try {
       const known = Object.keys(h.vitals?.days || {}).length > 0
       const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))

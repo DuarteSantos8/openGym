@@ -98,7 +98,8 @@ import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max
 import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
-import { loadHealth } from './lib/health-sync.js'
+import { loadHealth, healthCaps } from './lib/health-sync.js'
+import { vitalsReadable } from './lib/health-caps.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
@@ -4346,9 +4347,10 @@ function dailyCheckinSheet(routineIds, opts) {
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
   const preview = { entries: buildCombinedEntries(st, routineIds).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
-  // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js).
-  const sleep = MOBILE ? Promise.all([loadHealth(), nativePlatform()])
-    .then(([h, platform]) => (h?.readVitals ? { hours: sleepHoursOn(h.vitals, today), platform } : null)).catch(() => null) : null
+  // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
+  // this build may read them at all (lib/health-caps.ts: not the Play build).
+  const sleep = MOBILE ? Promise.all([loadHealth(), nativePlatform(), healthCaps()])
+    .then(([h, platform, caps]) => (h?.readVitals && vitalsReadable(caps) ? { hours: sleepHoursOn(h.vitals, today), platform } : null)).catch(() => null) : null
   const go = more => startFlow(routineIds, { ...opts, checked: true, ...more })
   ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {

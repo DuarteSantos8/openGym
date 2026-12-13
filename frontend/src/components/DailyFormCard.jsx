@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
+import { loadHealth, onHealthChange, healthCaps } from '../lib/health-sync.js'
+import { vitalsReadable } from '../lib/health-caps.ts'
 import { vitalsSummary } from '../lib/vitals.js'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
@@ -63,15 +64,19 @@ export function cachedPerformance(S) {
 export default function DailyFormCard({ S }) {
   const [h, setH] = useState(null)
   const [platform, setPlatform] = useState(null)
+  // Whether this build reads vitals at all (lib/health-caps.ts; not the Play build). Until it is
+  // known, none are shown: a switch from an earlier build must not bring back old numbers.
+  const [vitalsOk, setVitalsOk] = useState(false)
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
     loadHealth().then(f => { if (!gone) setH(f) }).catch(() => {})
+    healthCaps().then(c => { if (!gone) setVitalsOk(vitalsReadable(c)) }).catch(() => {})
     nativePlatform().then(p => { if (!gone) setPlatform(p) }).catch(() => {})
     const off = onHealthChange(f => { if (!gone) setH(f) })
     return () => { gone = true; off() }
   }, [])
-  const vitals = h?.readVitals ? h.vitals : null
+  const vitals = h?.readVitals && vitalsOk ? h.vitals : null
   const today = todayISO()
   const days = formDays(S)
   const vs = vitals ? vitalsSummary(vitals, today) : null
