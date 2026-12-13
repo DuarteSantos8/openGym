@@ -1121,6 +1121,23 @@ describe('preview_session', () => {
     }
   })
 
+  test('a routine edited in the app for this date only (dayEdits) previews as edited, and get_week_plan names it', () => {
+    only({ id: '0025', sets: 3, reps: 8, weight: 60 }, { prog: 'off' })
+    S.dayEdits = { [FAKE_TODAY_ISO]: { 'r-preview': { ex: [{ id: '0027', sets: 4, reps: 6, weight: 50 }], at: 1 } } }
+    try {
+      const r = call('preview_session')
+      expect(r.edited_for_day).toBe(true)
+      expect(r.exercises.map(e => e.id)).toEqual(['0027'])
+      expect(r.exercises[0].opening_sets.filter(x => x.phase !== 'warmup')).toHaveLength(4)
+      expect(call('preview_session', { date: '2026-07-30' }).edited_for_day).toBeUndefined()
+      expect(call('get_week_plan').days[0].edited_for_day).toEqual(['r-preview'])
+      expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025'])
+    } finally {
+      delete S.dayEdits
+      _seedStateForTests(S)
+    }
+  })
+
   test('triple progression previews its per-set aims and failure plan', () => {
     only({ id: '0025', sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 50, lastToFailure: true }, { prog: 'triple' })
     const e = call('preview_session').exercises[0]

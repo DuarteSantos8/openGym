@@ -14,6 +14,7 @@ import {
 } from '../../frontend/src/lib/history.ts'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
+import { dayEditedIds, routineOnDay } from '../../frontend/src/lib/day-edit.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
@@ -354,7 +355,9 @@ export const getWeekPlan = {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12)
       const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       const ids = effectiveRoutineIds(S, iso, isoToday)
-      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids) }
+      // Routines the app edited for that date only (frontend lib/day-edit.ts): they start as edited.
+      const edited = dayEditedIds(S, iso).filter(id => ids.includes(id))
+      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids), ...(edited.length ? { edited_for_day: edited } : {}) }
     })
     return {
       today: isoToday,
@@ -820,6 +823,10 @@ export const previewSession = {
       r = effectiveRoutine(S, iso)
       if (!r) return { date: iso, routine_id: null, routine_name: null, rest_day: true, note: t('no_routine_scheduled'), exercises: [] }
     }
+    // Edited in the app for this date only (frontend lib/day-edit.ts): the session starts from that
+    // day's exercises, so the preview does too. The routine itself is unchanged.
+    const saved = r
+    r = routineOnDay(S, r, iso)
 
     const unit = S.unit || 'kg'
     const speedUnit = speedUnitOf(S)
@@ -905,6 +912,7 @@ export const previewSession = {
       date: iso,
       routine_id: r.id,
       routine_name: r.name,
+      ...(r !== saved ? { edited_for_day: true } : {}),
       unit,
       // The profile's "Planned sessions start from" setting: 'plan' opens at the routine's own
       // reps, 'last_session' carries them over from the last time.
