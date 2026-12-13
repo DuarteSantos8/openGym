@@ -26,6 +26,21 @@ it('optional stamping preserves malformed retained elements during unrelated edi
     expect(JSON.stringify(legacy)).toBe(before)
   }
 })
+it('a row new to the copy keeps its own field clocks only when asked, none later than the change, on both sides', () => {
+  const row = { id: 'meal', label: 'Oats', energyKcal: 300, note: 'x', _f: { label: 1, energyKcal: 1, note: 99 } }
+  for (const stamp of [stampOptionalCollections, S.stampOptionalCollections]) {
+    const own = stamp({ nutritionEntries: [] }, { nutritionEntries: [clone(row)] }, 20, { ownClocks: true })
+    // `note` claims a clock after the change itself: it is the change's.
+    expect(own.nutritionEntries[0]).toMatchObject({ _ts: 20, _f: { label: 1, energyKcal: 1, note: 20 } })
+    // Without it (a replace, an unstamped writer) every first value is the change's, as before.
+    const plain = stamp({ nutritionEntries: [] }, { nutritionEntries: [clone(row)] }, 20)
+    expect(plain.nutritionEntries[0]._f).toEqual({ label: 20, energyKcal: 20, note: 20 })
+    // A row the copy held already is an edit, clocks or not.
+    const held = { nutritionEntries: [{ id: 'meal', label: 'Oats', energyKcal: 300, note: 'x', _ts: 10, _f: { label: 10, energyKcal: 10, note: 10 } }] }
+    const edit = stamp(held, { nutritionEntries: [{ ...clone(row), energyKcal: 450 }] }, 20, { ownClocks: true })
+    expect(edit.nutritionEntries[0]._f).toEqual({ label: 10, energyKcal: 20, note: 10 })
+  }
+})
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 } }
 
 describe('api/sync-stamps.js matches sync-merge.js', () => {

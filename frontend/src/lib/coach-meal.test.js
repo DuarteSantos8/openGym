@@ -3,6 +3,9 @@
 import { describe, it, expect } from 'vitest'
 import { mealEntries, mealCardId, mealEntryId, MEAL_NUTRIENTS } from './coach-meal.js'
 import { normalizeEntry } from './nutrition/entry.js'
+import { addEntry, changeEntry, deleteEntry } from './nutrition/diary.js'
+import { mergeStates, stampChange, visibleOptionalEntries } from './sync-merge.js'
+import * as server from '../../../api/sync-stamps.js'
 
 const action = (over = {}) => ({
   type: 'meal', day: '2026-12-13', meal: 'lunch',
@@ -76,5 +79,93 @@ describe('the meal the Coach proposed', () => {
     expect(rice.serving).toBeUndefined()
     expect(rice.energyKcal).toBe(200)
     expect(normalizeEntry(rice).supported).toBe(true)
+  })
+})
+
+// The same card on two devices (components/CoachActions.jsx names it by the Coach job, so both
+// copies of one reply write the same ids). A device that confirms it without knowing the other
+// already did must not undo what the person changed in the diary since: the card's values are
+// where the entry started, not an edit of it.
+describe('the same card confirmed on two devices', () => {
+  const T = 1_800_000_000_000
+  const owner = { id: 'pid:job-1', index: 0 }
+  const card = () => action({ items: [{ label: 'Oats', amount: 80, unit: 'g', energyKcal: 300 }] })
+  const base = () => ({ _ts: T, unit: 'kg', workouts: [], routines: [], nutritionEntries: [] })
+  // A change the way the store makes one (useStore update): a copy changed, then stamped.
+  const change = (prev, wall, mut) => {
+    const next = structuredClone(prev)
+    mut(next)
+    next._ts = stampChange(prev, next, wall)
+    return next
+  }
+  const confirm = (prev, wall) => change(prev, wall, s => {
+    for (const entry of mealEntries(card(), { owner, now: new Date(wall) })) addEntry(s, entry)
+  })
+  const diary = S => visibleOptionalEntries(S, 'nutritionEntries')
+  // Both orders on the device, and the server joining the phone's push into what it stored.
+  const meetings = (laptop, phone) => [
+    mergeStates(laptop, phone), mergeStates(phone, laptop),
+    server.stampPut(structuredClone(laptop), structuredClone(phone), { stamped: true, now: T + 9000 }),
+    server.stampPut(structuredClone(phone), structuredClone(laptop), { stamped: true, now: T + 9000 })
+  ]
+
+  it('an edit made after one device confirmed it survives the other confirming it later', () => {
+    const laptop0 = confirm(base(), T + 1000)
+    const [{ id }] = diary(laptop0)
+    const laptop = change(laptop0, T + 2000, s => changeEntry(s, id, { energyKcal: 450 }))
+    // Offline all along: it never saw the laptop's confirm, nor the edit, and confirms later.
+    const phone = confirm(base(), T + 5000)
+    for (const merged of meetings(laptop, phone)) {
+      expect(diary(merged)).toHaveLength(1)
+      expect(diary(merged)[0]).toMatchObject({ id, label: 'Oats', amountG: 80, energyKcal: 450 })
+    }
+  })
+
+  it('a field the edit cleared stays cleared', () => {
+    const laptop0 = confirm(base(), T + 1000)
+    const [{ id }] = diary(laptop0)
+    const laptop = change(laptop0, T + 2000, s => changeEntry(s, id, { amount: null }))
+    expect(diary(laptop)[0].amountG).toBeUndefined()
+    const phone = confirm(base(), T + 5000)
+    for (const merged of meetings(laptop, phone)) expect(diary(merged)[0].amountG).toBeUndefined()
+  })
+
+  it('confirmed on both and edited on neither: one row with the card\'s numbers', () => {
+    const laptop = confirm(base(), T + 1000), phone = confirm(base(), T + 5000)
+    for (const merged of meetings(laptop, phone)) {
+      expect(diary(merged)).toHaveLength(1)
+      expect(diary(merged)[0]).toMatchObject({ label: 'Oats', amountG: 80, energyKcal: 300, source: 'coach' })
+    }
+    // Every copy settles on the same entry, whichever met first.
+    const [ab, ba] = meetings(laptop, phone)
+    expect(diary(ab)).toEqual(diary(ba))
+  })
+
+  it('an entry removed after one device confirmed it stays removed', () => {
+    const laptop0 = confirm(base(), T + 1000)
+    const [{ id }] = diary(laptop0)
+    const laptop = change(laptop0, T + 2000, s => deleteEntry(s, id))
+    const phone = confirm(base(), T + 5000)
+    for (const merged of meetings(laptop, phone)) expect(diary(merged)).toHaveLength(0)
+  })
+
+  it('two real edits still keep the one made last', () => {
+    const laptop0 = confirm(base(), T + 1000)
+    const [{ id }] = diary(laptop0)
+    const laptop = change(laptop0, T + 2000, s => changeEntry(s, id, { energyKcal: 450 }))
+    const phone0 = confirm(base(), T + 5000)
+    const phone = change(phone0, T + 6000, s => changeEntry(s, id, { energyKcal: 500 }))
+    for (const merged of meetings(laptop, phone)) expect(diary(merged)[0].energyKcal).toBe(500)
+    const later = change(laptop, T + 7000, s => changeEntry(s, id, { energyKcal: 420 }))
+    for (const merged of meetings(later, phone)) expect(diary(merged)[0].energyKcal).toBe(420)
+  })
+
+  it('an entry logged by hand is still stamped at the time it was made', () => {
+    const [entry] = mealEntries(card(), { owner, now: new Date(T + 1000) })
+    const hand = { ...entry, id: '00000000-0000-4000-8000-000000000001' }
+    delete hand._f
+    const next = change(base(), T + 1000, s => addEntry(s, hand))
+    const row = next.nutritionEntries[0]
+    expect(Object.values(row._f).every(at => at === T + 1000)).toBe(true)
   })
 })

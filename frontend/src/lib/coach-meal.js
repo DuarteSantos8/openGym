@@ -11,6 +11,9 @@
 import { createEntry } from './nutrition/entry.js'
 
 export const MEAL_UNITS = ['g', 'ml', 'serving']
+// The clock of the values a card writes (mealEntries): one every device shares, and earlier than
+// any edit, since an edit is stamped after every clock the copy it is made on holds.
+const CARD_CLOCK = 1
 // The nutrients a meal item may carry (lib/nutrition/entry.js NUTRIENTS).
 export const MEAL_NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
 
@@ -92,6 +95,12 @@ export function mealEntries(action, { now = new Date(), timeZone, owner = null }
     const entry = createEntry(input, { now, timeZone, source: 'coach' })
     // The id the card and the item decide, so the same meal never becomes a second row.
     entry.id = mealEntryId(cardId, i)
+    // Where the entry starts, the same on every device: each value the card writes carries the
+    // card's clock, older than any edit (the store keeps it, lib/sync-merge.js
+    // stampOptionalCollections). Stamped with the time of the confirm instead, the same card
+    // confirmed later on a device that had not seen the first confirm undid every change the
+    // person made to the entry in between.
+    entry._f = Object.fromEntries(Object.keys(entry).filter(k => k !== 'id').map(k => [k, CARD_CLOCK]))
     return entry
   })
 }
