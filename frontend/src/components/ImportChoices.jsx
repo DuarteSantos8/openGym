@@ -8,6 +8,7 @@ import { t, tn, exerciseNameFor } from '../lib/i18n.js'
 import { Check, Switch } from './ui.jsx'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import { capFirst } from '../lib/format.ts'
 
 /** The state the choices start from: everything in, nothing picked. */
 export const freshChoices = () => ({ picks: new Map(), skip: new Set(), from: '', to: '', notes: true, effort: true })
@@ -106,7 +107,7 @@ export default function ImportChoices({ names, choices, setChoices, remembered, 
               <span className="tt capitalize">{n.name}</span>
               <span className="ss">
                 {t('Becomes {0}', m.text)}
-                {mine && <span className="tag imp-pick">{t('your pick')}</span>}
+                {mine && <span className="tag imp-pick">{capFirst(t('your pick'))}</span>}
               </span>
             </button>
             {n.sets > 0 && <span className="small dim imp-sets">{tn('{0} set', '{0} sets', n.sets)}</span>}

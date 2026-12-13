@@ -78,10 +78,10 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     seed(custom())
     exConfigSheet(EXIDX.cqa1, null, vi.fn())
     const tags = h => [...h.querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags(renderTop())).toEqual(['barbell', 'upper legs', 'Glutes 56%', 'Forearms 22%', 'Hip flexors 22%'])
+    expect(tags(renderTop())).toEqual(['Barbell', 'Upper legs', 'Glutes 56%', 'Forearms 22%', 'Hip flexors 22%'])
     // #207 Olympic lifts list their secondaries as map ids ('forearm', 'deltoids').
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    expect(tags(renderTop())).toEqual(['barbell', 'full body', 'Quads 16%', 'Glutes 16%', 'Other 69%'])
+    expect(tags(renderTop())).toEqual(['Barbell', 'Full body', 'Quads 16%', 'Glutes 16%', 'Other 69%'])
   })
 
   it('translates them in German too — "forearm" was staying English', () => {

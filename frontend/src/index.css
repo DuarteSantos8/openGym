@@ -301,11 +301,11 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
 .small{font-size:var(--fs-footnote);line-height:var(--lh-small)}
 .accent{color:var(--acc-ink)}
 .capitalize{text-transform:capitalize}
-/* exercise names and body-part/equipment terms arrive lowercase from the dataset,
-   so tags and chips capitalise by default. Anything that is a unit or a sentence opts
-   back out — blanket-capitalising turned "60 kg" into "60 Kg" and a whole hint into
-   Title Case. The compound selectors are needed: .tag/.chip come later in this file
-   and would otherwise win on source order. */
+/* Tags and chips no longer capitalise every word ("Already In", QA 1.4.7): the app writes
+   sentence case, and labels whose words arrive lower-case (body parts, equipment, muscles)
+   go through format.ts capFirst. .nocap stays for the elements that still opt out of a
+   capitalize of their own. The compound selectors are needed: .tag/.chip come later in this
+   file and would otherwise win on source order. */
 .nocap,.tag.nocap,.chip.nocap{text-transform:none}
 
 /* ---------------------------------------------------------------- layout -- */
@@ -929,7 +929,7 @@ h4.sec{
 .tag{
   display:inline-flex;align-items:center;gap:3px;background:var(--surface-2);
   color:var(--label-2);border-radius:6px;padding:3px 7px;font-size:var(--fs-caption);
-  font-weight:500;text-transform:capitalize;
+  font-weight:500;
 }
 .tag.acc{background:var(--acc-soft);color:var(--acc-ink)}
 /* Left / Right on a per-side row: one width for both (#322). The two hidden words share the
@@ -1022,7 +1022,7 @@ h4.sec{
 .chips.fit .chip::before{top:-7px;bottom:-7px}
 .chip{
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
-  font-size:.875rem;font-weight:400;color:var(--label);text-transform:capitalize;
+  font-size:.875rem;font-weight:400;color:var(--label);
   letter-spacing:-.006em;transition:background var(--fast),color var(--fast),transform var(--fast) var(--ease);
 }
 .chip:active{transform:scale(var(--press-scale))}

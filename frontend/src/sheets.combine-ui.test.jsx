@@ -65,9 +65,9 @@ describe('Add routine mid-session sheet', () => {
     addRoutineToSessionSheet()
     const host = renderTop()
     expect(rowFor(host, 'Strength').className).toContain('disabled')
-    expect(rowFor(host, 'Strength').textContent).toContain('already added')
+    expect(rowFor(host, 'Strength').textContent).toContain('Already added')
     expect(rowFor(host, 'Empty').className).toContain('disabled')
-    expect(rowFor(host, 'Empty').textContent).toContain('no exercises')
+    expect(rowFor(host, 'Empty').textContent).toContain('No exercises')
   })
 })
 
