@@ -6274,4 +6274,7 @@ export default {
   "{0} ×{1} remaining": "Залишилось {0} ×{1}",
   "All scheduled routines completed": "Усі заплановані програми виконано",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Занять на тиждень: {0}. Тиждень завершується, коли кожну заплановану програму виконано стільки разів, скільки просить розклад, тож пропущене заняття на вас чекає. Пауза його зупиняє.",
+  "Copy to": "Копіювати до",
+  "You changed these totals. The source stays as it was.": "Ви змінили ці підсумки. Джерело залишається таким самим.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Невідомі значення залиште порожніми. Зміна кількості перераховує ці підсумки.",
 }

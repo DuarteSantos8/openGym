@@ -6277,4 +6277,7 @@ export default {
   "{0} ×{1} remaining": "Il reste {0} ×{1}",
   "All scheduled routines completed": "Toutes les routines planifiées sont terminées",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Séances par semaine : {0}. Une semaine se termine quand chaque routine planifiée a été faite autant de fois que le planning le demande, donc celle que vous manquez vous attend. Une pause la suspend.",
+  "Copy to": "Copier vers",
+  "You changed these totals. The source stays as it was.": "Tu as modifié ces totaux. La source reste telle quelle.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Laissez vides les valeurs inconnues. Changer la quantité recalcule ces totaux.",
 }

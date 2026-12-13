@@ -4735,5 +4735,8 @@ export const PT_BR_OVERRIDES = {
   "{0} ×{1} remaining": "Faltam {0} ×{1}",
   "All scheduled routines completed": "Todas as rotinas agendadas concluídas",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "Sessões por semana: {0}. Uma semana termina quando cada rotina agendada for feita quantas vezes o plano pedir, por isso a que você perder fica esperando por você. Uma pausa segura a semana.",
+  "Copy to": "Copiar para",
+  "You changed these totals. The source stays as it was.": "Você alterou estes totais. A fonte fica como estava.",
+  "Leave unknown values blank. Changing the amount scales these totals.": "Deixe em branco os valores desconhecidos. Mudar a quantidade recalcula estes totais.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { createEntry, editEntry, servingAmount, normalizeEntry } from './entry.js'
+import { createEntry, editEntry, servingAmount, normalizeEntry, rescaledNutrients } from './entry.js'
+import { sourceFingerprint } from './food-source.js'
 
 const context = { now: new Date('2026-11-14T10:00:00Z'), timeZone: 'Europe/Lisbon' }
 const input = { label: ' Oats ', day: '2026-11-14', meal: 'breakfast', energyKcal: '0' }
@@ -81,4 +82,52 @@ test('legacy missing creation/provenance stays unknown, never invented on read o
   expect(normalizeEntry(e)).toEqual({ supported: true, entry: e })
   const edited = editEntry(e, { proteinG: 0.024 })
   for (const k of ['createdAt', 'createdBy', 'source', 'occurredAt']) expect(edited).not.toHaveProperty(k)
+})
+const source = () => ({ source: 'open-food-facts', externalId: '012345678905', label: 'Oats', per100: { basis: 'g', energyKcal: 200, proteinG: 10 }, fetchedAt: '2026-11-14T10:00:00Z', attribution: { text: 'Contains information from Open Food Facts, available under the Open Database License (ODbL).', license: 'ODbL-1.0' } })
+const sourced = () => {
+  const p = source()
+  return createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 200 }, { ...context, source: p.source, externalId: p.externalId, contentFingerprint: sourceFingerprint(p), sourceSnapshot: p })
+}
+test('changing the totals of a sourced entry marks it as the person\'s, and leaves the source alone', () => {
+  const e = sourced()
+  const before = structuredClone(e.sourceSnapshot)
+  const edited = editEntry(e, { energyKcal: 250 })
+  expect(edited.editedFromSource).toBe(true)
+  expect(edited.sourceSnapshot).toEqual(e.sourceSnapshot)
+  expect(normalizeEntry(edited).supported).toBe(true)
+  // The entry that was edited is untouched: the source stays as it was saved.
+  expect(e.editedFromSource).toBeUndefined()
+  expect(e.energyKcal).toBe(200)
+  expect(e.sourceSnapshot).toEqual(before)
+  // A name, an amount or the same number again is not a change of the totals.
+  expect(editEntry(e, { label: 'Oats (bought)' }).editedFromSource).toBeUndefined()
+  expect(editEntry(e, { amount: 200, unit: 'g' }).editedFromSource).toBeUndefined()
+  expect(editEntry(e, { energyKcal: 200 }).editedFromSource).toBeUndefined()
+  // An entry without a source has nothing to drift from.
+  const plain = createEntry({ ...input, energyKcal: 200 }, context)
+  expect(editEntry(plain, { energyKcal: 250 }).editedFromSource).toBeUndefined()
+})
+test('reused food scales its totals with the amount, in the unit it was measured in', () => {
+  const e = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 350, proteinG: 10 }, context)
+  expect(rescaledNutrients(e, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 700, proteinG: 20 })
+  expect(rescaledNutrients(e, { amount: '50', unit: 'g' })).toEqual({ energyKcal: 175, proteinG: 5 })
+  // Another unit has no density to scale with: nothing is scaled.
+  expect(rescaledNutrients(e, { amount: 200, unit: 'mL' })).toBeNull()
+  // Nothing to scale from.
+  expect(rescaledNutrients(createEntry({ ...input, energyKcal: 200 }, context), { amount: 200, unit: 'g' })).toBeNull()
+  // A value the entry does not know stays unknown: it never becomes a zero.
+  const partial = createEntry({ ...input, amount: 100, unit: 'g', energyKcal: 200 }, context)
+  expect(rescaledNutrients(partial, { amount: 200, unit: 'g' })).toEqual({ energyKcal: 400 })
+  // Nothing to scale to.
+  expect(rescaledNutrients(e, { amount: '', unit: 'g' })).toBeNull()
+  expect(rescaledNutrients(e, { amount: -5, unit: 'g' })).toBeNull()
+  // An amount of zero is an amount.
+  expect(rescaledNutrients(e, { amount: 0, unit: 'g' })).toEqual({ energyKcal: 0, proteinG: 0 })
+})
+test('a serving scales with its count and with its size', () => {
+  const serving = createEntry({ ...input, amount: 1, unit: 'serving', servingLabel: 'bowl', servingSize: 50, servingUnit: 'g', energyKcal: 200 }, context)
+  expect(rescaledNutrients(serving, { amount: 2, unit: 'serving', servingSize: 50 })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: 100 })).toEqual({ energyKcal: 400 })
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'g' })).toBeNull()
+  expect(rescaledNutrients(serving, { amount: 1, unit: 'serving', servingSize: '' })).toBeNull()
 })

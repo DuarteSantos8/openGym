@@ -6277,4 +6277,7 @@ export default {
   "{0} ×{1} remaining": "还差 {0} ×{1}",
   "All scheduled routines completed": "所有计划训练日均已完成",
   "Sessions a week: {0}. A week ends once every scheduled routine has been done as often as the schedule asks for it, so a missed one waits for you. A pause holds it.": "每周训练次数：{0}。当每个计划训练日都按计划要求的次数完成时，本周才算结束，因此错过的训练会等你。暂停会把它停住。",
+  "Copy to": "复制到",
+  "You changed these totals. The source stays as it was.": "你改了这些合计。来源保持原样。",
+  "Leave unknown values blank. Changing the amount scales these totals.": "未知的数值留空。改变分量会重新计算这些合计。",
 }

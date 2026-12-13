@@ -28,6 +28,39 @@ function label(v) {
 export function validDay(day) {
   return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day
 }
+// The amount a saved entry stands for, and the unit it was measured in. A serving is counted
+// in servings, the way it was written down.
+export function entryAmount(entry) {
+  if (!entry || typeof entry !== 'object') return null
+  if (entry.serving) return { amount: entry.serving.count, unit: 'serving' }
+  if (typeof entry.amountG === 'number') return { amount: entry.amountG, unit: 'g' }
+  if (typeof entry.amountMl === 'number') return { amount: entry.amountMl, unit: 'mL' }
+  return null
+}
+/**
+ * The totals of an entry scaled to another amount, or null when they cannot be scaled.
+ *
+ * The unit has to be the one the entry was measured in: another unit has no density to scale
+ * with, so the numbers are left alone and the person edits them. A value the entry does not
+ * know stays unknown: it is never scaled into a zero.
+ */
+export function rescaledNutrients(entry, { amount, unit, servingSize } = {}) {
+  const from = entryAmount(entry)
+  if (!from || from.unit !== unit) return null
+  if (missing(amount)) return null
+  const to = Number(amount)
+  if (!Number.isFinite(to) || to < 0) return null
+  if (!(from.amount > 0)) return null
+  let factor
+  if (unit === 'serving') {
+    const was = Number(entry.serving?.size), now = Number(servingSize)
+    if (!(was > 0) || !(now > 0)) return null
+    factor = (to * now) / (from.amount * was)
+  } else factor = to / from.amount
+  const out = {}
+  for (const k of NUTRIENTS) if (typeof entry[k] === 'number') out[k] = roundAmount(entry[k] * factor)
+  return out
+}
 export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map(p => [p.type, p.value]))
   return `${parts.year}-${parts.month}-${parts.day}`
@@ -110,5 +143,8 @@ export function editEntry(entry, patch) {
     Object.assign(next, servingAmount(patch))
   }
   nutrients(patch, next)
+  // An entry with a source says where its numbers came from. When the person changes them, the
+  // source is left exactly as it was saved and the entry says the numbers are now theirs.
+  if (entry.sourceSnapshot !== undefined && NUTRIENTS.some(k => Object.hasOwn(patch, k) && next[k] !== entry[k])) next.editedFromSource = true
   return next
 }
