@@ -128,6 +128,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Search: "single", "one" and "unilateral" find only names with those words, not "prone", "peroneal" or the Spanish "elevaciones".
 - Search: "single-arm", "one-arm" and "one-leg" with a hyphen find the other spelling too.
 - Rotation: the printout lists the loop in its order with its rest days, instead of the loop's routines on their old weekdays, and a plan file keeps the loop beside the week.
+- After a reload or a link straight into a screen like a routine, the first letter you type no longer resets the screen (a routine note saved as "S").
 
 **Fixes: Apple Watch**
 - The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
