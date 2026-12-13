@@ -11,6 +11,24 @@ const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
 const { ActionCards, Sources, runAction } = await import('./CoachActions.jsx')
 const { CoachSeesSection } = await import('./CoachSees.jsx')
+const { dailyTotals } = await import('../lib/nutrition/diary.js')
+
+// The words of a React node, so a card that lists things can be read in a test.
+const textOf = node => {
+  if (node == null || node === false) return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join(' ')
+  if (node.props?.children != null) return textOf(node.props.children)
+  return ''
+}
+const mealCard = (over = {}) => ({
+  type: 'meal', day: '2026-12-13', meal: 'lunch',
+  items: [
+    { label: 'Oats', amount: 80, unit: 'g', energyKcal: 300, proteinG: 10 },
+    { label: 'Milk', amount: 200, unit: 'ml', proteinG: 7 }
+  ],
+  ...over
+})
 
 let host, root
 beforeEach(() => {
@@ -86,6 +104,69 @@ describe('what the Coach offers to do', () => {
     const links = [...host.querySelectorAll('.coach-src a')]
     expect(links.map(a => a.getAttribute('href'))).toEqual(['https://e.org/a'])
     expect(links[0].getAttribute('rel')).toContain('noopener')
+  })
+})
+
+describe('a meal the Coach proposed for the diary', () => {
+  it('the card lists the food, the amounts and the numbers it knows, and says they are estimates', () => {
+    runAction(mealCard())
+    const opts = sheets.confirmSheet.mock.calls[0][0]
+    expect(opts.title).toBe('Add to diary')
+    const text = textOf(opts.message)
+    expect(text).toContain('Lunch')
+    expect(text).toContain('Oats')
+    expect(text).toContain('80 g')
+    expect(text).toContain('Milk')
+    expect(text).toContain('200 mL')
+    expect(text).toContain('Energy (kcal)')
+    expect(text).toContain('300')
+    expect(text).toContain('Estimate')
+  })
+
+  it('nothing is written until the person says yes', () => {
+    runAction(mealCard())
+    expect(sheets.confirmSheet).toHaveBeenCalledTimes(1)
+    expect(useStore.getState().S.nutritionEntries).toBeUndefined()
+  })
+
+  it('yes writes one diary entry per food, and the numbers it did not know stay unknown', () => {
+    runAction(mealCard())
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    const entries = useStore.getState().S.nutritionEntries
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toMatchObject({
+      day: '2026-12-13', meal: 'lunch', label: 'Oats', amountG: 80,
+      energyKcal: 300, proteinG: 10, source: 'coach'
+    })
+    expect(entries[0].sourceSnapshot).toBeUndefined()
+    expect(entries[1]).toMatchObject({ label: 'Milk', amountMl: 200, proteinG: 7 })
+    expect('energyKcal' in entries[1]).toBe(false)
+    // The diary's own totals add them up.
+    const totals = dailyTotals(useStore.getState().S, '2026-12-13')
+    expect(totals.energyKcal.value).toBe(300)
+    expect(totals.energyKcal.unknown).toBe(1)
+    expect(totals.proteinG.value).toBe(17)
+  })
+
+  it('confirming the same card twice writes the rows once', () => {
+    runAction(mealCard())
+    const confirm = sheets.confirmSheet.mock.calls[0][0].onConfirm
+    confirm()
+    confirm()
+    expect(useStore.getState().S.nutritionEntries).toHaveLength(2)
+  })
+
+  it('the card is marked applied once it is in the diary', async () => {
+    const card = mealCard()
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, chat: [{ id: 'c1', role: 'coach', kind: 'text', text: 'Here it is.', actions: [card] }] } } }))
+    runAction(card)
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    const chat = useStore.getState().S.coach.chat
+    expect(chat[0].actions[0].applied).toBe(true)
+    // And the card says so, with a tick instead of the arrow.
+    await act(async () => { root.render(<ActionCards actions={chat[0].actions} />) })
+    expect(host.textContent).toContain('Added')
+    expect(host.querySelector('.coach-act .chev')).toBeNull()
   })
 })
 
