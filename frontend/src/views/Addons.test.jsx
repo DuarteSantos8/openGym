@@ -179,7 +179,7 @@ describe('a looked-up product goes into the diary', () => {
     expect(mocks.S.foodLog).toBeUndefined()
   })
 
-  it('shows the rows of the old diary, and does not count them twice', async () => {
+  it('shows the rows of the old diary, and counts a day kept in both diaries in both', async () => {
     mocks.config = { addons: { nutrition: true } }
     mocks.S = { workouts: [], unit: 'kg', foodLog: {
       old: { d: todayISO(), meal: 'lunch', name: 'Legacy oats', amount: 100, basis: 'g',
@@ -188,7 +188,8 @@ describe('a looked-up product goes into the diary', () => {
     // The old row still shows.
     expect(host.querySelector('.diary').textContent).toContain('Legacy oats')
     expect(host.querySelector('.diary').textContent).toContain('100 kcal')
-    // A day that also has an entry of the canonical diary counts the canonical one, not both.
+    // A day that also has an entry of the canonical diary counts both: the old row is food the
+    // person ate, and nothing says it is the same food as the new entry.
     const entry = { id: '11111111-1111-4111-8111-111111111111', schemaVersion: 1, createdAt: '2026-11-13T09:00:00Z', createdBy: 'manual',
       source: 'manual', day: todayISO(), timeZone: 'UTC', meal: 'lunch', label: 'Oats', amountG: 100, energyKcal: 200, proteinG: 5 }
     mocks.S = { ...mocks.S, nutritionEntries: [entry] }
@@ -197,7 +198,7 @@ describe('a looked-up product goes into the diary', () => {
     expect(diary).toContain('Oats')
     expect(diary).toContain('Legacy oats')
     expect(diary).toContain('200 kcal')
-    expect(diary).not.toContain('300 kcal')
+    expect(diary).toContain('300 kcal')
   })
 })
 

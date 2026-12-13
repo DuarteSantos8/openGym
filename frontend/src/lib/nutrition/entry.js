@@ -153,3 +153,29 @@ export function editEntry(entry, patch) {
   if (entry.sourceSnapshot !== undefined && ALL_NUTRIENTS.some(k => Object.hasOwn(patch, k) && next[k] !== entry[k])) next.editedFromSource = true
   return next
 }
+
+// The numbers of a form, as the diary keeps them: a blank field is unknown, not a zero.
+function formNutrients(values) {
+  const out = {}
+  for (const k of ALL_NUTRIENTS) {
+    const v = values?.[k]
+    if (v === '' || v == null) continue
+    const n = Number(v)
+    if (!Number.isFinite(n) || n < 0 || n > 1000000) continue
+    out[k] = roundAmount(n)
+  }
+  return out
+}
+
+/**
+ * Did the person change a number of a reused food?
+ *
+ * The numbers of a reused food are the source's. A number the person typed that is no longer the
+ * source's is theirs, and the new entry says so: the same rule editEntry uses for an entry that
+ * is edited. `changed` are the fields the person touched: a number they did not touch is the
+ * source's, whatever the form holds.
+ */
+export function nutrientChanged(source, values, changed) {
+  const typed = formNutrients(values)
+  return ALL_NUTRIENTS.some(k => changed?.has(k) && typed[k] !== source?.[k])
+}

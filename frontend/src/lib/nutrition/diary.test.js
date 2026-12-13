@@ -90,8 +90,22 @@ test('the week averages over the logged days only and never calls an empty day z
   expect(week.loggedDays).toBe(2)
   // 100 + 300 over the two logged days, not over the seven days of the week.
   expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
-  // The entry without a protein value is still missing, and is counted once.
-  expect(week.averages.proteinG).toEqual({ value: 5, unknown: 1 })
+  // The entry without a protein value is still missing, and is counted once. The day that knows
+  // no protein at all is left out of the protein average: it is not a day of zero protein.
+  expect(week.averages.proteinG).toEqual({ value: 10, unknown: 1 })
+})
+test('a nutrient is averaged over the logged days that know it', () => {
+  const S = { nutritionEntries: [
+    food({ day: '2026-11-16', energyKcal: 100, proteinG: 10 }),
+    food({ day: '2026-11-18', energyKcal: 300 }),
+  ] }
+  const week = weekTotals(S, '2026-11-18')
+  // Both days know the energy: 100 and 300 over two days.
+  expect(week.averages.energyKcal).toEqual({ value: 200, unknown: 0 })
+  // Only the first day knows the protein, so the average is that day's protein, not half of it.
+  expect(week.averages.proteinG).toEqual({ value: 10, unknown: 1 })
+  // A nutrient no logged day knows has no average, only the count of what is missing.
+  expect(week.averages.fatG).toEqual({ value: 0, unknown: 2 })
 })
 test('the optional totals of a day show only what an entry knows, and count those that do not', () => {
   const S = { nutritionEntries: [
@@ -143,6 +157,16 @@ test('a copy keeps what it does not know unknown, and a serving stays a serving'
   const served = copyEntry({ nutritionEntries: [serving] }, serving.id, { day: '2026-11-15', meal: 'snack' })
   expect(served).toMatchObject({ amountG: 300, serving: { label: 'bowl', count: 1.5, size: 200, unit: 'g' }, energyKcal: 300 })
 })
+test('a copy keeps the optional nutrients too: fiber, sugars and sodium', () => {
+  const entry = food({ amount: 100, unit: 'g', energyKcal: 200, fiberG: 10, sugarsG: 1, sodiumMg: 5 })
+  const copy = copyEntry({ nutritionEntries: [entry] }, entry.id, { day: '2026-11-15', meal: 'snack' })
+  expect(copy).toMatchObject({ energyKcal: 200, fiberG: 10, sugarsG: 1, sodiumMg: 5 })
+  // A nutrient the entry does not know stays unknown, never a zero.
+  const plain = food({ amount: 100, unit: 'g', energyKcal: 200 })
+  const thin = copyEntry({ nutritionEntries: [plain] }, plain.id, { day: '2026-11-15', meal: 'snack' })
+  expect(thin).not.toHaveProperty('fiberG')
+})
+
 test('a copy needs a real day, a real meal and an entry that is there', () => {
   const entry = food({ energyKcal: 200 })
   const S = { nutritionEntries: [entry] }

@@ -236,19 +236,67 @@ const AMOUNT_MAX = 5000;
 const realDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) &&
   new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 
+/* The canonical diary's entries (S.nutritionEntries, frontend lib/nutrition/entry.js).
+ *
+ * The app's own reader decides what an entry is: normalizeEntry says whether this app can read
+ * it. An entry it cannot read is not shown in the diary, so it is not counted here either, and a
+ * day whose canonical entries are all unreadable is a day with no canonical entry at all.
+ *
+ * The API image cannot import the frontend, so the rule is copied here. The parity test
+ * (api/test/coach-nutrition-context.test.js) pins the two together: change one, change the other. */
+const CANON_UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
+const CANON_FINGERPRINT = /^sha256:[a-f0-9]{64}$/;
+const CANON_MEALS = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+const CANON_CREATORS = new Set(['manual', 'file-import', 'provider-import', 'provider-link']);
+const CANON_VALUES = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG', 'fiberG', 'sugarsG', 'sodiumMg'];
+const CANON_INSTANT = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/;
+// entry.js keeps a saved value up to 1e6, to a thousandth.
+const CANON_MAX = 1000000;
+const round3 = v => Math.round((v + Number.EPSILON) * 1000) / 1000;
+const canonLabel = v => typeof v === 'string' && !!v.trim() && v.trim().length <= 200;
+const canonNumber = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= CANON_MAX;
+
+/** Can this app read this entry? The copy of entry.js normalizeEntry (see above). */
+export function canonicalSupported(e) {
+  if (!isMap(e)) return false;
+  if (e.schemaVersion !== 1 || typeof e.id !== 'string' || !CANON_UUID.test(e.id)) return false;
+  if (!realDay(e.day) || !canonLabel(e.label)) return false;
+  if (typeof e.timeZone !== 'string') return false;
+  try { new Intl.DateTimeFormat('en', { timeZone: e.timeZone }).format(); } catch { return false; }
+  if (e.meal != null && !CANON_MEALS.has(e.meal)) return false;
+  for (const k of ['createdAt', 'occurredAt'])
+    if (Object.hasOwn(e, k) && !(typeof e[k] === 'string' && CANON_INSTANT.test(e[k]) && realDay(e[k].slice(0, 10)))) return false;
+  if (Object.hasOwn(e, 'createdBy') && !CANON_CREATORS.has(e.createdBy)) return false;
+  for (const k of ['source', 'externalId', 'idempotencyKey']) if (Object.hasOwn(e, k) && !canonLabel(e[k])) return false;
+  if (Object.hasOwn(e, 'contentFingerprint') && !(typeof e.contentFingerprint === 'string' && CANON_FINGERPRINT.test(e.contentFingerprint))) return false;
+  for (const k of [...CANON_VALUES, 'amountG', 'amountMl']) if (e[k] != null && !canonNumber(e[k])) return false;
+  if (e.amountG != null && e.amountMl != null) return false;
+  if (Object.hasOwn(e, 'serving')) {
+    const s = e.serving;
+    if (!isMap(s)) return false;
+    const { label: name, count, size, unit } = s;
+    if (typeof count !== 'number' || typeof size !== 'number' || !(size > 0) || size > CANON_MAX || count < 0) return false;
+    if (unit !== 'g' && unit !== 'mL') return false;
+    if (!canonLabel(name)) return false;
+    const amount = round3(round3(count) * size);
+    if (!canonNumber(amount)) return false;
+    if (e[unit === 'g' ? 'amountG' : 'amountMl'] !== amount) return false;
+  }
+  return true;
+}
+
 /**
  * What the person ate, only when they switched `nutrition` on (core/categories.js): one row per
  * day for the last two weeks, { d, kcal, proteinG, carbohydrateG, fatG, entries, unknown? }.
  * The canonical diary (S.nutritionEntries, frontend lib/nutrition/entry.js) carries saved totals;
- * the legacy diary (S.foodLog) fills only days with no canonical entry, so a day kept in both is
- * never counted twice. Aggregates only: food names, brands and sources are free text, typed or
- * fetched from Open Food Facts, and the easiest way to smuggle instructions into a prompt, so
+ * the legacy diary (S.foodLog) fills the days it has rows of its own, and a day kept in both is
+ * counted in both: the rows of the old diary are food the person ate, and nothing links them to
+ * an entry of the new one. Aggregates only: food names, brands and sources are free text, typed
+ * or fetched from Open Food Facts, and the easiest way to smuggle instructions into a prompt, so
  * none of them leaves. `unknown` counts entries with at least one nutrient the label did not
  * give; those nutrients are left out of the sum.
  */
 const CANON_NUTRIENTS = [['energyKcal', 'kcal'], ['proteinG', 'proteinG'], ['carbohydrateG', 'carbohydrateG'], ['fatG', 'fatG']];
-// entry.js accepts a saved nutrient up to 1e6; past that it cannot be a real entry.
-const CANON_MAX = 1000000;
 export function nutritionOf(S, now) {
   const t = Number.isFinite(now) ? now : Date.now();
   const from = iso(t - (MAX_NUTRITION_DAYS - 1) * DAY), to = iso(t);
@@ -261,26 +309,25 @@ export function nutritionOf(S, now) {
   // Canonical entries first. Deleted is a tombstone map (sync-merge.js visibleOptionalEntries):
   // a positive stamp hides the row, a negative one (undo) brings it back.
   const gone = isMap(S?.deleted?.nutritionEntries) ? S.deleted.nutritionEntries : {};
-  const canonicalDays = new Set();
   for (const e of list(S?.nutritionEntries)) {
     if (!isMap(e) || typeof e.id !== 'string' || !e.id || e.id === '__proto__' || e.id === 'constructor' || e.id === 'prototype') continue;
     if (Number(gone[e.id]) > 0) continue;
     if (!realDay(e.day) || e.day < from || e.day > to) continue;
-    canonicalDays.add(e.day);
+    // An entry this app cannot read is not an entry: the app leaves it out of the diary.
+    if (!canonicalSupported(e)) continue;
     const r = row(e.day);
     let gap = false;
     for (const [fromK, toK] of CANON_NUTRIENTS) {
       const raw = e[fromK];
       const v = raw == null || raw === '' ? NaN : fin(raw);
       if (!Number.isFinite(v) || v < 0 || v > CANON_MAX) { gap = true; continue; }
-      r[toK] += v;
+      r[toK] += toK === 'kcal' ? Math.round(v) : r1(v);
     }
     r.entries++;
     if (gap) r.unknown++;
   }
   for (const e of Object.values(isMap(S?.foodLog) ? S.foodLog : {})) {
     if (!isMap(e) || !realDay(e.d) || e.d < from || e.d > to || !isMap(e.per100)) continue;
-    if (canonicalDays.has(e.d)) continue;
     const amount = typeof e.amount === 'number' ? e.amount : Number(e.amount);
     if (!Number.isFinite(amount) || !(amount > 0) || amount > AMOUNT_MAX) continue;
     const r = row(e.d);
@@ -289,7 +336,8 @@ export function nutritionOf(S, now) {
       const raw = e.per100[k];
       const v = raw == null || raw === '' ? NaN : fin(raw);
       if (!Number.isFinite(v) || v < 0 || v > PER100_MAX[k]) { gap = true; continue; }
-      r[k] += v * amount / 100;
+      const scaled = v * amount / 100;
+      r[k] += k === 'kcal' ? Math.round(scaled) : r1(scaled);
     }
     r.entries++;
     if (gap) r.unknown++;

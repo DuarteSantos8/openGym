@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.js'
 import { t } from '../../lib/i18n.js'
-import { createEntry, MEALS, NUTRIENTS, OPTIONAL_NUTRIENTS, rescaledNutrients } from '../../lib/nutrition/entry.js'
+import { createEntry, MEALS, NUTRIENTS, OPTIONAL_NUTRIENTS, rescaledNutrients, nutrientChanged } from '../../lib/nutrition/entry.js'
 import { addEntry, changeEntry, copyEntry } from '../../lib/nutrition/diary.js'
 import { visibleOptionalEntries } from '../../lib/sync-merge.js'
 import { isOn } from '../../lib/modules.js'
@@ -63,6 +63,11 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
       } else {
         // EP-05b seam: pass a confirmed snapshot and creation-only provenance here.
         const record = createEntry({ ...values, day }, prefill ? { source: prefill.source, externalId: prefill.externalId, contentFingerprint: prefill.contentFingerprint, sourceSnapshot: prefill.sourceSnapshot } : undefined)
+        // A reused food carries the source's numbers. When the person changes one of them the
+        // numbers are theirs, not the source's, and the new entry says so: the same rule editEntry
+        // uses. A food that was already corrected keeps saying so.
+        if (prefill?.sourceSnapshot !== undefined && (prefill.editedFromSource === true || nutrientChanged(prefill, values, dirty)))
+          record.editedFromSource = true
         useStore.getState().update(s => addEntry(s, record))
       }
       close()

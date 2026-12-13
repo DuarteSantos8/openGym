@@ -115,7 +115,7 @@ export default function FoodDiary({ day, setDay, openManual = false }) {
           const n = nutrientsOf(e)
           return <li key={e.id} className="diary-entry" data-entry={e.id}>
             <div className="diary-entry-main"><strong>{e.name}</strong>
-              <span>{e.amount.toLocaleString()} {e.basis === 'ml' ? 'mL' : 'g'}{e.brand ? ` · ${e.brand}` : ''}{e.src.kind === 'off' ? ' · Open Food Facts' : ''}</span></div>
+              <span>{e.amount == null ? t('Amount unknown') : `${e.amount.toLocaleString()} ${e.basis === 'ml' ? 'mL' : 'g'}`}{e.brand ? ` · ${e.brand}` : ''}{e.src.kind === 'off' ? ' · Open Food Facts' : ''}</span></div>
             <div className="diary-entry-kcal">{fmt(n.kcal, 'kcal')}</div>
             <button type="button" className="diary-remove" onClick={() => remove(e)} aria-label={t('Remove {0}', e.name)}>×</button>
           </li>
