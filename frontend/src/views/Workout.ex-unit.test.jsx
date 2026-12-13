@@ -148,3 +148,31 @@ describe('a weight typed into one set of a pyramid', () => {
     expect(S.active.entries[1].sets.map(s => s.w)).toEqual([62.5, 62.5, 62.5])
   })
 })
+
+describe('switching kg and lb from the weight heading, mid-workout', () => {
+  const swap = (unit = 0) => act(() => container.querySelectorAll('.sethead .w-sp')[unit].querySelector('.hd-swap').click())
+
+  it('shows the exercise in lb and back in kg, and never touches the stored numbers', () => {
+    mount([entry(BENCH, [{ w: 60, r: 5, done: true }, work(60)]), entry(SQUAT, [work(100)])])
+    expect(heads()).toEqual(['Weight (kg)', 'Weight (kg)'])
+    swap(0)
+    expect(heads()).toEqual(['Weight (lb)', 'Weight (kg)'])
+    expect(useStore.getState().S.exUnit[BENCH].unit).toBe('lb')
+    expect(weights()[0]).toEqual(['132.28', '132.28'])
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([60, 60])
+    swap(0)
+    expect(heads()).toEqual(['Weight (kg)', 'Weight (kg)'])
+    // Back on the profile's unit as a stamped null, so it wins a sync against an older pin.
+    expect(useStore.getState().S.exUnit[BENCH].unit).toBe(null)
+    expect(weights()[0]).toEqual(['60', '60'])
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([60, 60])
+  })
+
+  it('on a lb profile switches to kg', () => {
+    mount([entry(BENCH, [work(135)])], { unit: 'lb' })
+    swap(0)
+    expect(heads()).toEqual(['Weight (kg)'])
+    expect(useStore.getState().S.exUnit[BENCH].unit).toBe('kg')
+    expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(135)
+  })
+})
