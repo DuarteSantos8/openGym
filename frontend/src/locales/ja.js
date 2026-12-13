@@ -6063,7 +6063,7 @@ export default {
   "Training max ({0})": "トレーニングマックス（{0}）",
   "Add each cycle ({0})": "サイクルごとの加算（{0}）",
   "Round to ({0})": "丸め幅（{0}）",
-  "From your best e1RM: {0} {1}.": "ベストe1RMから：{0} {1}。",
+  "90% of your best e1RM: {0} {1}.": "ベストe1RMの90%：{0} {1}。",
   "No e1RM yet, so the first session sets the baseline.": "まだe1RMがないので、最初のセッションが基準になります。",
   "Sets and reps come from the week of the cycle.": "セット数と回数はサイクルの週で決まります。",
   "Then {0} × {1} at {2} % for {3} good sessions.": "その後、{2} %で{0} × {1}を良いセッション{3}回分。",

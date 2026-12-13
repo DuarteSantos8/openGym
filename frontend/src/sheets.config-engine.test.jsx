@@ -77,7 +77,7 @@ describe('exercise settings: training-max rules', () => {
     useStore.setState(s => ({ S: { ...s.S, workouts: [{ id: 'w1', date: '2026-12-01', entries: [{ id: '0025', target: { sets: 1, reps: 5 }, sets: [{ w: 100, r: 1, done: true }] }] }] } }))
     const { host } = open(base)
     pick(host, 'Rule', '5/3/1')
-    expect(host.textContent).toMatch(/From your best e1RM: 90 kg/)
+    expect(host.textContent).toMatch(/90% of your best e1RM: 90 kg/)
   })
 
   it('"Add each cycle" is written only when it differs from the step', () => {

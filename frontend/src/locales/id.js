@@ -6096,7 +6096,7 @@ export default {
   "Training max ({0})": "Maksimum latihan ({0})",
   "Add each cycle ({0})": "Tambah tiap siklus ({0})",
   "Round to ({0})": "Bulatkan ke ({0})",
-  "From your best e1RM: {0} {1}.": "Dari e1RM terbaikmu: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90% dari e1RM terbaikmu: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Belum ada e1RM, jadi sesi pertama yang menentukan titik awal.",
   "Sets and reps come from the week of the cycle.": "Set dan repetisi mengikuti minggu dalam siklus.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Lalu {0} × {1} pada {2} % selama {3} sesi bagus.",

@@ -6124,7 +6124,7 @@ export default {
   "Training max ({0})": "訓練最大重量（{0}）",
   "Add each cycle ({0})": "每個週期增加（{0}）",
   "Round to ({0})": "取整單位（{0}）",
-  "From your best e1RM: {0} {1}.": "來自你的最佳 e1RM：{0} {1}。",
+  "90% of your best e1RM: {0} {1}.": "你最佳 e1RM 的 90%：{0} {1}。",
   "No e1RM yet, so the first session sets the baseline.": "還沒有 e1RM，所以第一次訓練定下基準。",
   "Sets and reps come from the week of the cycle.": "組數和次數由週期中的那一週決定。",
   "Then {0} × {1} at {2} % for {3} good sessions.": "然後以 {2} % 做 {0} × {1}，持續 {3} 次好的訓練。",

@@ -6135,7 +6135,7 @@ export default {
   "Training max ({0})": "Тренировочный максимум ({0})",
   "Add each cycle ({0})": "Прибавка за цикл ({0})",
   "Round to ({0})": "Округлять до ({0})",
-  "From your best e1RM: {0} {1}.": "Из твоего лучшего e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90 % твоего лучшего e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "e1RM пока нет, так что базу задаст первая тренировка.",
   "Sets and reps come from the week of the cycle.": "Подходы и повторения берутся из недели цикла.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Затем {0} × {1} на {2} % в течение {3} удачных тренировок.",

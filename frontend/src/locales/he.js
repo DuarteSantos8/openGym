@@ -6038,7 +6038,7 @@ export default {
   "Training max ({0})": "מקסימום אימון ({0})",
   "Add each cycle ({0})": "תוספת בכל מחזור ({0})",
   "Round to ({0})": "עיגול ל ({0})",
-  "From your best e1RM: {0} {1}.": "מה-e1RM הטוב ביותר שלך: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90% מה-e1RM הטוב ביותר שלך: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "עדיין אין e1RM, אז האימון הראשון קובע את נקודת הפתיחה.",
   "Sets and reps come from the week of the cycle.": "הסטים והחזרות נקבעים לפי השבוע במחזור.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "אחר כך {0} × {1} ב-{2} % במשך {3} אימונים טובים.",

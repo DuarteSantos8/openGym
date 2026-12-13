@@ -6131,7 +6131,7 @@ export default {
   "Training max ({0})": "트레이닝 맥스 ({0})",
   "Add each cycle ({0})": "사이클마다 추가 ({0})",
   "Round to ({0})": "반올림 단위 ({0})",
-  "From your best e1RM: {0} {1}.": "최고 e1RM 기준: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "최고 e1RM의 90%: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "아직 e1RM이 없어서 첫 세션이 기준이 돼요.",
   "Sets and reps come from the week of the cycle.": "세트와 반복수는 사이클의 주차에 따라 정해져요.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "그다음 {2} %로 {0} × {1}, 좋은 세션 {3}번 동안.",

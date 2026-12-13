@@ -6071,7 +6071,7 @@ export default {
   "Training max ({0})": "Træningsmax ({0})",
   "Add each cycle ({0})": "Læg til hver cyklus ({0})",
   "Round to ({0})": "Afrund til ({0})",
-  "From your best e1RM: {0} {1}.": "Fra dit bedste e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90 % af dit bedste e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Intet e1RM endnu, så den første træning sætter udgangspunktet.",
   "Sets and reps come from the week of the cycle.": "Sæt og reps kommer fra ugen i cyklussen.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Derefter {0} × {1} på {2} % i {3} gode træninger.",

@@ -4528,7 +4528,7 @@ export const PT_BR_OVERRIDES = {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Máximo de treino ({0})",
   "Add each cycle ({0})": "Somar a cada ciclo ({0})",
-  "From your best e1RM: {0} {1}.": "Do seu melhor e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90% do seu melhor e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ainda sem e1RM, então a primeira sessão define a base.",
   "Sets and reps come from the week of the cycle.": "As séries e as repetições vêm da semana do ciclo.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Depois {0} × {1} a {2} % por {3} sessões boas.",

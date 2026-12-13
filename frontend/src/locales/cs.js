@@ -6097,7 +6097,7 @@ export default {
   "Training max ({0})": "Tréninkové maximum ({0})",
   "Add each cycle ({0})": "Přidat každý cyklus ({0})",
   "Round to ({0})": "Zaokrouhlit na ({0})",
-  "From your best e1RM: {0} {1}.": "Z tvého nejlepšího e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90 % tvého nejlepšího e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Zatím žádné e1RM, takže základ určí první trénink.",
   "Sets and reps come from the week of the cycle.": "Série a opakování určuje týden cyklu.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Pak {0} × {1} na {2} % po {3} dobrých trénincích.",

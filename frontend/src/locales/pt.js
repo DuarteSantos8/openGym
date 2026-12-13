@@ -6131,7 +6131,7 @@ export default {
   "Training max ({0})": "Máximo de treino ({0})",
   "Add each cycle ({0})": "Somar a cada ciclo ({0})",
   "Round to ({0})": "Arredondar a ({0})",
-  "From your best e1RM: {0} {1}.": "Do teu melhor e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90% do teu melhor e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ainda sem e1RM, por isso a primeira sessão define a base.",
   "Sets and reps come from the week of the cycle.": "As séries e as repetições vêm da semana do ciclo.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Depois {0} × {1} a {2} % durante {3} sessões boas.",

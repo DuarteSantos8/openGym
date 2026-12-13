@@ -6142,7 +6142,7 @@ export default {
   "Training max ({0})": "ค่าสูงสุดสำหรับฝึก ({0})",
   "Add each cycle ({0})": "เพิ่มทุกรอบ ({0})",
   "Round to ({0})": "ปัดเศษทีละ ({0})",
-  "From your best e1RM: {0} {1}.": "จาก e1RM ที่ดีที่สุดของคุณ: {0} {1}",
+  "90% of your best e1RM: {0} {1}.": "90% ของ e1RM ที่ดีที่สุดของคุณ: {0} {1}",
   "No e1RM yet, so the first session sets the baseline.": "ยังไม่มี e1RM เซสชันแรกจึงเป็นตัวตั้งต้น",
   "Sets and reps come from the week of the cycle.": "จำนวนเซ็ตและครั้งมาจากสัปดาห์ในรอบ",
   "Then {0} × {1} at {2} % for {3} good sessions.": "จากนั้น {0} × {1} ที่ {2} % เป็นเวลา {3} ครั้งที่ผ่านดี",

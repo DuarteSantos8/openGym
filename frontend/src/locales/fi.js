@@ -6038,7 +6038,7 @@ export default {
   "Training max ({0})": "Harjoitusmaksimi ({0})",
   "Add each cycle ({0})": "Lisäys joka sykli ({0})",
   "Round to ({0})": "Pyöristys ({0})",
-  "From your best e1RM: {0} {1}.": "Parhaasta e1RM:stäsi: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90 % parhaasta e1RM:stäsi: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ei vielä e1RM:ää, joten ensimmäinen treeni asettaa lähtötason.",
   "Sets and reps come from the week of the cycle.": "Sarjat ja toistot tulevat syklin viikosta.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Sitten {0} × {1} {2} %:lla {3} onnistuneen treenin ajan.",

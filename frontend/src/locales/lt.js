@@ -6127,7 +6127,7 @@ export default {
   "Training max ({0})": "Treniruočių maksimumas ({0})",
   "Add each cycle ({0})": "Pridėti kas ciklą ({0})",
   "Round to ({0})": "Apvalinti iki ({0})",
-  "From your best e1RM: {0} {1}.": "Iš tavo geriausio e1RM: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90 % tavo geriausio e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Dar nėra e1RM, tad pirmoji treniruotė nustatys atskaitos tašką.",
   "Sets and reps come from the week of the cycle.": "Serijos ir pakartojimai priklauso nuo ciklo savaitės.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Tada {0} × {1} su {2} % per {3} geras treniruotes.",

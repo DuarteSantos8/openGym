@@ -6134,7 +6134,7 @@ export default {
   "Training max ({0})": "Edzésmaximum ({0})",
   "Add each cycle ({0})": "Ciklusonkénti növelés ({0})",
   "Round to ({0})": "Kerekítés ({0})",
-  "From your best e1RM: {0} {1}.": "A legjobb e1RM-edből: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "A legjobb e1RM-ed 90%-a: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Még nincs e1RM, így az első edzés adja az alapot.",
   "Sets and reps come from the week of the cycle.": "A sorozatok és ismétlések a ciklus hetéből jönnek.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Utána {0} × {1} {2} %-on {3} jó edzésen át.",

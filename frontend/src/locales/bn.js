@@ -6210,7 +6210,7 @@ export default {
   "Training max ({0})": "ট্রেনিং ম্যাক্স ({0})",
   "Add each cycle ({0})": "প্রতি সাইকেলে যোগ করুন ({0})",
   "Round to ({0})": "রাউন্ড করার ধাপ ({0})",
-  "From your best e1RM: {0} {1}.": "আপনার সেরা e1RM থেকে: {0} {1}।",
+  "90% of your best e1RM: {0} {1}.": "আপনার সেরা e1RM-এর 90%: {0} {1}।",
   "No e1RM yet, so the first session sets the baseline.": "এখনও কোনো e1RM নেই, তাই প্রথম সেশনই শুরুর ভিত্তি ঠিক করবে।",
   "Sets and reps come from the week of the cycle.": "সেট আর রেপ আসে সাইকেলের সপ্তাহ থেকে।",
   "Then {0} × {1} at {2} % for {3} good sessions.": "তারপর {3}টি ভালো সেশন ধরে {2} %-এ {0} × {1}।",

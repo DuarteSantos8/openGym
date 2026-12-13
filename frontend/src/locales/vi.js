@@ -6097,7 +6097,7 @@ export default {
   "Training max ({0})": "Mức tối đa tập luyện ({0})",
   "Add each cycle ({0})": "Cộng thêm mỗi chu kỳ ({0})",
   "Round to ({0})": "Làm tròn theo ({0})",
-  "From your best e1RM: {0} {1}.": "Từ e1RM tốt nhất của bạn: {0} {1}.",
+  "90% of your best e1RM: {0} {1}.": "90% e1RM tốt nhất của bạn: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Chưa có e1RM, nên buổi đầu tiên sẽ đặt mốc khởi đầu.",
   "Sets and reps come from the week of the cycle.": "Số hiệp và số rep lấy theo tuần trong chu kỳ.",
   "Then {0} × {1} at {2} % for {3} good sessions.": "Sau đó {0} × {1} ở {2} % trong {3} buổi tốt.",
