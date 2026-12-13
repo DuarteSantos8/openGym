@@ -7,6 +7,9 @@ msgstr "Código de pareamento"
 msgid "how"
 msgstr "No openGym, abra Configurações, Relógio Zepp OS, Parear um relógio, e digite aqui o endereço e o código."
 
+msgid "cf_how"
+msgstr "Só se o seu servidor estiver atrás do Cloudflare Access: o token de serviço que este celular envia a cada requisição."
+
 msgid "pair"
 msgstr "Parear"
 
