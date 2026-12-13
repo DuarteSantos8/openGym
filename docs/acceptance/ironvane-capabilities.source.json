@@ -11,9 +11,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-admin-state.test.js", "api/test/server-admin-delete.test.js", "api/test/server-first-user-admin.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets, Coach setup and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Not proven in this sandbox: all three listed files spawn the api server and this sandbox forbids listening sockets."
+    "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets, Coach setup and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included."
   },
   {
     "id": "account.billing",
@@ -93,7 +93,7 @@
     "tests": ["api/test/openapi-routes.test.js"],
     "status": "IMPLEMENTED_UNVERIFIED",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. No dedicated invite-flow test was found; only the route-table parity check covers these endpoints."
+    "notes": "CAPABILITIES 2.1. The only listed test, api/test/openapi-routes.test.js, passes in the integrated run of 2026-12-13 (Windows, Node 24.23.0), but it only checks that the route table and the OpenAPI spec agree. No test calls the three admin endpoints (list, new, revoke), so the capability stays unverified. The sign-up side of INVITE_ONLY (refused without a valid code, the code burned on use) is exercised by the register cases of server-password.test.js and server-passkeys.test.js, which are listed under account.password and account.passkeys."
   },
   {
     "id": "account.oidc",
@@ -107,9 +107,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-oidc.test.js", "api/test/oidc-jwt.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "Owner must configure the provider (issuer, client id and secret).",
-    "notes": "CAPABILITIES 2.1. Group to role mapping, link and unlink. OIDC_ONLY, OIDC_LABEL and related vars tune it; OIDC_ISSUER is the on switch. Not fully proven in this sandbox: server-oidc.test.js spawns the api server and this sandbox forbids listening sockets; oidc-jwt.test.js passes."
+    "notes": "CAPABILITIES 2.1. Group to role mapping, link and unlink. OIDC_ONLY, OIDC_LABEL and related vars tune it; OIDC_ISSUER is the on switch. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-oidc.test.js (api server against the mock provider) included."
   },
   {
     "id": "account.passkeys",
@@ -123,9 +123,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-passkeys.test.js", "api/test/passkeys-store.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. Face ID, Touch ID or a security key; several passkeys per profile. RP_ID and ORIGIN configure the deployment but gate nothing. Not fully proven in this sandbox: server-passkeys.test.js spawns the api server and this sandbox forbids listening sockets; passkeys-store.test.js passes."
+    "notes": "CAPABILITIES 2.1. Face ID, Touch ID or a security key; several passkeys per profile. RP_ID and ORIGIN configure the deployment but gate nothing. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-passkeys.test.js (api server) included."
   },
   {
     "id": "account.password",
@@ -139,9 +139,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/password.test.js", "api/test/server-password.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. Wrong answers pause sign-in through api/rate-limit.js. Not fully proven in this sandbox: server-password.test.js spawns the api server and this sandbox forbids listening sockets; password.test.js passes."
+    "notes": "CAPABILITIES 2.1. Wrong answers pause sign-in through api/rate-limit.js. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-password.test.js (api server) included."
   },
   {
     "id": "account.recovery",
@@ -157,7 +157,7 @@
     "tests": ["api/test/server-recovery.test.js"],
     "status": "IMPLEMENTED_UNVERIFIED",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. The only covering test is in the known Windows-only failure list, so this is not proven on this machine."
+    "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. The only listed test, api/test/server-recovery.test.js, passes on Linux CI per baseline, fails on Windows for platform reasons (2 of its cases: recover.js against the running server and the private admin socket, which the server does not start on win32), so it is not verified on this machine."
   },
   {
     "id": "account.session",
@@ -171,9 +171,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-token-refresh.test.js", "api/test/server-account-delete.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. Signed session cookie (HMAC with DATA_DIR/secret); paired phones renew past half life on GET /api/me. Not proven in this sandbox: both listed files spawn the api server and this sandbox forbids listening sockets."
+    "notes": "CAPABILITIES 2.1. Signed session cookie (HMAC with DATA_DIR/secret); paired phones renew past half life on GET /api/me. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, the api-server cases included."
   },
   {
     "id": "account.trainers",
@@ -187,9 +187,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-trainers.test.js", "api/test/server-trainer-dashboard.test.js", "api/test/trainer-ops.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. A trainer sees and plans for members who agreed, with consent texts versioned in api/consent.js. Sharing codes, gym staff and the member-only sharing log are part of the same feature. Not fully proven in this sandbox: the server-trainers files spawn the api server and this sandbox forbids listening sockets; trainer-ops.test.js passes."
+    "notes": "CAPABILITIES 2.1. A trainer sees and plans for members who agreed, with consent texts versioned in api/consent.js. Sharing codes, gym staff and the member-only sharing log are part of the same feature. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included."
   },
   {
     "id": "accessibility.audit",
@@ -283,9 +283,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/inbox.test.js", "api/test/server-inbox.test.js", "frontend/src/lib/activity-inbox.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "Not tried against a real FitoTrack or other posting app.",
-    "notes": "CAPABILITIES 2.9 and ADR 0017. FitoTrack or any app POSTs GPX, TCX or FIT with an upload-only inbox token; the server holds files in DATA_DIR/inbox until a device collects them. server-inbox.test.js also needs a listening socket, which this sandbox forbids; inbox and activity-inbox pass."
+    "notes": "CAPABILITIES 2.9 and ADR 0017. FitoTrack or any app POSTs GPX, TCX or FIT with an upload-only inbox token; the server holds files in DATA_DIR/inbox until a device collects them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-inbox.test.js (api server) included."
   },
   {
     "id": "activity.live",
@@ -442,10 +442,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": [],
-    "status": "IMPLEMENTED_UNVERIFIED",
-    "gate": "Parallel slice not merged yet; the orchestrator updates this entry.",
-    "notes": "New since CAPABILITIES.md. The Coach drafts a meal from the canonical diary. Placeholder entry: no code or tests are referenced yet."
+    "tests": ["api/test/coach-meal.test.js", "frontend/src/lib/coach-meal.test.js", "frontend/src/components/CoachActions.test.jsx"],
+    "status": "VERIFIED_LOCAL",
+    "gate": "A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only.",
+    "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), nothing is written until the person confirms, and confirming twice writes the same rows once. Model numbers are estimates; real provider not exercised. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass."
   },
   {
     "id": "coach.plan",
@@ -587,9 +587,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/oauth.test.js", "api/test/server-oauth.test.js", "frontend/src/lib/connect-resume.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.14. Connect an assistant with OAuth consent; resume the consent link after sign-in. Not fully proven in this sandbox: server-oauth.test.js spawns the api server and this sandbox forbids listening sockets; oauth and connect-resume pass."
+    "notes": "CAPABILITIES 2.14. Connect an assistant with OAuth consent; resume the consent link after sign-in. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-oauth.test.js (api server) included."
   },
   {
     "id": "integrations.tokens",
@@ -603,9 +603,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/tokens.test.js", "api/test/server-tokens.test.js", "api/test/calendar.test.js", "api/test/server-calendar.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Not fully proven in this sandbox: server-tokens and server-calendar spawn the api server and this sandbox forbids listening sockets; tokens and calendar pass."
+    "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included."
   },
   {
     "id": "integrations.webhooks",
@@ -619,9 +619,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/strava.test.js", "api/test/server-strava.test.js", "frontend/src/lib/integrations.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "Strava needs the owner client id and secret.",
-    "notes": "CAPABILITIES 2.14. Signed webhooks to Home Assistant, n8n, ntfy and Node-RED with an outbox and retry, plus Strava upload of finished workouts. INTEGRATIONS=webhook is the on switch. Not fully proven in this sandbox: server-strava.test.js spawns the api server and this sandbox forbids listening sockets; strava and integrations pass."
+    "notes": "CAPABILITIES 2.14. Signed webhooks to Home Assistant, n8n, ntfy and Node-RED with an outbox and retry, plus Strava upload of finished workouts. INTEGRATIONS=webhook is the on switch. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-strava.test.js (api server) included."
   },
   {
     "id": "learning.learn",
@@ -683,9 +683,9 @@
     "mcpTools": ["list_routines", "get_routine", "get_week_plan", "preview_session", "get_programme", "draft_plan", "list_workouts", "get_workout", "estimate_1rm", "muscle_balance", "list_gear", "get_recovery", "get_training_summary", "get_bodyweight", "search_exercises", "log_workout", "create_routine", "update_routine", "delete_routine", "log_bodyweight", "set_weight_goal", "set_progression", "create_programme"],
     "dataOwner": "server:db.json",
     "tests": ["mcp/test/tools.test.js", "mcp/test/write-tools.test.js", "mcp/test/assistant-tools.test.js", "mcp/test/plan-tools.test.js", "mcp/test/http.e2e.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Not fully proven in this sandbox: write-tools and http.e2e need listening sockets, which this sandbox forbids (EACCES); the tools, assistant-tools and plan-tools files pass."
+    "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included."
   },
   {
     "id": "notifications.feedback",
@@ -715,9 +715,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/push-messages.test.js", "api/test/server-push-status.test.js", "api/test/nudge.test.js", "api/test/server-nudge.test.js", "api/test/checkin-reminder.test.js", "api/test/server-reminder.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.15. Rest over, workout and check-in reminders, nudges and trainer notices through web-push with VAPID keys in data/vapid.json. Not checked on real iPhones. Not fully proven in this sandbox: the server-push, server-nudge and server-reminder files spawn the api server and this sandbox forbids listening sockets; push-messages, nudge and checkin-reminder pass."
+    "notes": "CAPABILITIES 2.15. Rest over, workout and check-in reminders, nudges and trainer notices through web-push with VAPID keys in data/vapid.json. Not checked on real iPhones. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all six listed test files pass, the api-server cases included."
   },
   {
     "id": "nutrition.diary",
@@ -730,10 +730,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx"],
+    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx"],
     "status": "PARTIAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag, optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical; legacy S.foodLog is read-only. There are no favourites or recipes yet."
+    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag, optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows (no component writes one; a source-text test in nutrition-diary.test.js keeps it that way); existing rows can still be removed and restored with Undo, and the food diary card shows both diaries of a day without counting a food twice. There are no favourites or recipes yet."
   },
   {
     "id": "nutrition.hydration",
@@ -779,9 +779,9 @@
     "mcpTools": [],
     "dataOwner": "external-snapshot",
     "tests": ["frontend/src/lib/nutrition/food-source.test.js", "frontend/src/components/nutrition/FoodLookup.test.jsx", "frontend/src/views/Addons.test.jsx", "api/test/food-lookup.test.js", "api/test/server-addon-food.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.7. Open Food Facts through the server, in the Nutrition view and on the Add-ons lookup card. One barcode rule (validateBarcode) serves both lookups; an answer is saved as a source snapshot into the canonical diary. Not fully proven in this sandbox: server-addon-food.test.js spawns the api server and this sandbox forbids listening sockets; the other four listed files pass."
+    "notes": "CAPABILITIES 2.7. Open Food Facts through the server, in the Nutrition view and on the Add-ons lookup card. One barcode rule (validateBarcode) serves both lookups; an answer is saved as a source snapshot into the canonical diary. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-addon-food.test.js (api server) included."
   },
   {
     "id": "nutrition.sister",
@@ -795,9 +795,9 @@
     "mcpTools": [],
     "dataOwner": "external-snapshot",
     "tests": ["frontend/src/components/NutriTraceCard.test.jsx", "frontend/src/lib/nutrition/provider-entry.test.js", "api/test/nutritrace.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "Not checked end to end against a real openNutrition or NutriTrace server.",
-    "notes": "CAPABILITIES 2.7. Read-only link to openNutrition or NutriTrace. New: a NutriTrace food goes into the canonical diary after a confirmation. The api nutritrace test also needs a listening stub server, which this sandbox forbids; the NutriTraceCard and provider-entry files pass."
+    "notes": "CAPABILITIES 2.7. Read-only link to openNutrition or NutriTrace. New: a NutriTrace food goes into the canonical diary after a confirmation. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, api/test/nutritrace.test.js (local stub server) included."
   },
   {
     "id": "nutrition.targets",
@@ -843,9 +843,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-library.test.js", "api/test/library-unit.test.js", "api/test/library-focus.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.3. Shared exercises, photos and sounds on your own server, with moderation and per-type limits. SHARING=off closes it. Not fully proven in this sandbox: server-library.test.js spawns the api server and this sandbox forbids listening sockets; library-unit and library-focus pass."
+    "notes": "CAPABILITIES 2.3. Shared exercises, photos and sounds on your own server, with moderation and per-type limits. SHARING=off closes it. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-library.test.js (api server) included."
   },
   {
     "id": "planning.programmes",
@@ -923,9 +923,9 @@
     "mcpTools": [],
     "dataOwner": "external-snapshot",
     "tests": ["api/test/openapi-routes.test.js", "api/test/endpoint-inventory.test.js", "frontend/scripts/check-bundle-syntax.test.mjs"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.21. Frontend, api and mcp suites, locale packs in sync, route table equals the OpenAPI spec, Safari 15.5 bundle syntax guard. No runtime data; evidence is suite output. Not fully proven in this sandbox: the bundle-build case of check-bundle-syntax needs vite scratch writes through the node_modules junction, which is blocked (EPERM); its other 7 tests pass, as do openapi-routes and endpoint-inventory, and the build case was re-proven with relocated scratch dirs (see the H1 report)."
+    "notes": "CAPABILITIES 2.21. Frontend, api and mcp suites, locale packs in sync, route table equals the OpenAPI spec, Safari 15.5 bundle syntax guard. No runtime data; evidence is suite output. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, including all 8 cases of check-bundle-syntax (the bundle-build case ran for real)."
   },
   {
     "id": "recovery.checkin",
@@ -971,9 +971,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/rate-limit.test.js", "api/test/server-cors.test.js", "api/test/server-csrf-bearer.test.js", "api/test/no-secrets.test.js", "api/test/permissions.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, allowlisted Coach payloads, EXIF stripping, audit log, no telemetry. Not fully proven in this sandbox: server-cors and server-csrf-bearer spawn the api server and this sandbox forbids listening sockets; rate-limit, no-secrets and permissions pass."
+    "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, allowlisted Coach payloads, EXIF stripping, audit log, no telemetry. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-cors and server-csrf-bearer (api server) included."
   },
   {
     "id": "selfhost.deploy",
@@ -1067,9 +1067,9 @@
     "mcpTools": [],
     "dataOwner": "state:workouts",
     "tests": ["frontend/src/lib/sync-merge.test.js", "api/test/sync-stamps.test.js", "api/test/server-data-rev.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. Live presence rides on POST /api/activity. Not fully proven in this sandbox: sync-stamps and server-data-rev spawn the api server and this sandbox forbids listening sockets; sync-merge.test.js passes."
+    "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. Live presence rides on POST /api/activity. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases of sync-stamps and server-data-rev included."
   },
   {
     "id": "sync.offline",
