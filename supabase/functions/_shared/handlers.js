@@ -116,15 +116,20 @@ export async function createPortalSession(req, env, fetchImpl = fetch) {
 async function recoveryInvoice(env, fetchImpl, db, userId, customerId) {
   const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(userId)}&status=in.(past_due,unpaid,incomplete)`)
   if (rows.length !== 1) return fail(env, 409, 'select-in-portal')
-  const sub = await stripeRequest('GET', '/v1/subscriptions/' + q(rows[0].id), {
-    key: env.STRIPE_SECRET_KEY, fetchImpl, params: { expand: ['latest_invoice'] },
-  })
-  const invoice = sub.latest_invoice
-  if (sub.customer !== customerId || invoice?.customer !== customerId ||
-      invoice.status !== 'open' || !invoice.hosted_invoice_url || !(invoice.amount_remaining > 0)) {
-    return fail(env, 409, 'no-open-invoice')
-  }
-  return json(env, 200, { url: invoice.hosted_invoice_url })
+  let cursor
+  do {
+    const invoices = await stripeRequest('GET', '/v1/invoices', {
+      key: env.STRIPE_SECRET_KEY, fetchImpl,
+      params: { customer: customerId, subscription: rows[0].id, status: 'open', limit: 100, starting_after: cursor },
+    })
+    const invoice = invoices.data.find(item => item.customer === customerId && item.status === 'open' &&
+      item.amount_remaining > 0 && item.hosted_invoice_url)
+    if (invoice) return json(env, 200, { url: invoice.hosted_invoice_url })
+    if (!invoices.has_more) return fail(env, 409, 'no-open-invoice')
+    const next = invoices.data.at(-1)?.id
+    if (!next || next === cursor) throw new Error('invalid Stripe invoice cursor')
+    cursor = next
+  } while (true)
 }
 
 /** POST → { token, features, exp }: the signed note the app keeps for offline checks. */

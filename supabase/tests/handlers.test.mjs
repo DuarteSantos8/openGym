@@ -198,8 +198,9 @@ test('invoice recovery links only the caller’s open Stripe invoice', async () 
   const w = world()
   w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
   w.table('subscriptions').push({ id: 'sub_a', user_id: A, status: 'past_due' })
-  const invoice = { customer: 'cus_1', status: 'open', amount_remaining: 500, hosted_invoice_url: 'https://invoice.stripe.com/i/test' }
-  w.stripe.subscriptions.sub_a = { ...stripeSub('sub_a', 'past_due'), latest_invoice: invoice }
+  const invoice = { id: 'in_open', customer: 'cus_1', status: 'open', amount_remaining: 500, hosted_invoice_url: 'https://invoice.stripe.com/i/test' }
+  w.stripe.subscriptions.sub_a = { ...stripeSub('sub_a', 'past_due'), latest_invoice: 'in_newer_draft' }
+  w.stripe.openInvoices.sub_a = [invoice]
   const pay = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'pay_open_invoice' } }), w.env, w.fetchImpl)
   assert.deepEqual(await (await pay()).json(), { url: invoice.hosted_invoice_url })
   invoice.customer = 'cus_2'

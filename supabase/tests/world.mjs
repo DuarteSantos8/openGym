@@ -11,7 +11,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   // What deleting an auth user takes with it (every table's `on delete cascade`).
   const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id', billing_operations: 'user_id' }
   const admin = { down: false, deleted: [] }
-  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, prices: {}, idempotency: new Map(), down: false }
+  const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, openInvoices: {}, prices: {}, idempotency: new Map(), down: false }
   const calls = []
   const env = {
     SUPABASE_URL: 'https://proj.example', SUPABASE_SECRET_KEY: 'secret-key', STRIPE_SECRET_KEY: 'sk_test_x',
@@ -93,6 +93,9 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       Object.values(stripe.subscriptions).filter(s => s.customer === url.searchParams.get('customer')))
     if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {
       return reply(200, { data: stripe.paidInvoices[url.searchParams.get('subscription')] || [], has_more: false })
+    }
+    if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'open') {
+      return page(stripe.openInvoices[url.searchParams.get('subscription')] || [])
     }
     if (init.method === 'GET' && url.pathname.startsWith('/v1/prices/')) {
       const price = stripe.prices[url.pathname.split('/').at(-1)]
