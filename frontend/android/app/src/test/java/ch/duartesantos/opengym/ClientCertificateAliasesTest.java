@@ -139,7 +139,7 @@ public class ClientCertificateAliasesTest {
         new Thread(saving).start();
         try {
             assertTrue(writing.await(5, TimeUnit.SECONDS));
-            activity.reset(null, false);
+            activity.reset(null);
         } finally {
             resume.countDown();
         }
