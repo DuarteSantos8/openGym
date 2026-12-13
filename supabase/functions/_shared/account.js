@@ -17,7 +17,7 @@ export async function exportAccount(req, env, fetchImpl = fetch, nowSec = Math.f
   const id = q(user.id)
   const [profiles, subscriptions, entitlements] = await Promise.all([
     db.select('profiles', `select=display_name,experience,node_uid,created_at,updated_at&id=eq.${id}`),
-    db.select('subscriptions', `select=id,status,price_id,current_period_end,paid_through,cancel_at_period_end,source,updated_at&user_id=eq.${id}`),
+    db.select('subscriptions', `select=id,status,price_id,current_period_end,paid_through,cancel_at_period_end,cancel_at,source,updated_at&user_id=eq.${id}`),
     db.select('entitlements', `select=feature,source,expires_at,updated_at&user_id=eq.${id}`),
   ])
   return json(env, 200, {
@@ -28,21 +28,20 @@ export async function exportAccount(req, env, fetchImpl = fetch, nowSec = Math.f
   })
 }
 
-/** A subscription in one of these states is still being charged for, or about to be. */
-
 /**
  * "Delete my account": the auth user, and with it every row that refers to them (each table's
  * `on delete cascade`). Always the caller, never an id from the body. Needs `{ confirm: "delete" }`
  * so a stray request cannot do it, and is refused while a subscription is still running: the
  * account is what a later refund or cancellation would be looked up by, so that comes first.
  * `{ confirm: "check" }` checks eligibility without deleting anything.
+ * `{ confirm: "prepare" }` checks eligibility and blocks new checkout until deletion finishes.
  * An optional `subject` must match the signed-in user in either mode.
  */
 export async function deleteAccount(req, env, fetchImpl = fetch) {
   const { response, user } = await enter(req, env, fetchImpl)
   if (response) return response
   const body = await req.json().catch(() => null)
-  if (body?.confirm !== 'delete' && body?.confirm !== 'check') return fail(env, 400, 'confirm')
+  if (!['delete', 'check', 'prepare'].includes(body?.confirm)) return fail(env, 400, 'confirm')
   if (Object.hasOwn(body, 'subject') && body.subject !== user.id) return fail(env, 403, 'subject_mismatch')
   const db = database(env, fetchImpl)
   return guardBilling(db, env, user.id, () => removeEligibleAccount(user, body.confirm, env, fetchImpl, db))
@@ -58,6 +57,10 @@ async function removeEligibleAccount(user, confirm, env, fetchImpl, db) {
     if (pending.length) return fail(env, 409, 'checkout_pending')
   }
   if (confirm === 'check') return json(env, 200, { allowed: true })
+  if (confirm === 'prepare') {
+    await db.upsert('billing_deletion_intents', [{ user_id: user.id }], 'user_id')
+    return json(env, 200, { allowed: true })
+  }
   const key = secretKey(env)
   const res = await fetchImpl(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/admin/users/' + q(user.id), { method: 'DELETE', headers: { apikey: key, Authorization: 'Bearer ' + key } })
   if (!res.ok) return fail(env, 502, 'upstream')

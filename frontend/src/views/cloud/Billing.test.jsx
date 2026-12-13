@@ -45,3 +45,18 @@ test('accepts exact hosted Stripe destinations and rejects deceptive redirects',
   expect(() => stripeBillingUrl('https://checkout.stripe.com.example.org', origin)).toThrow()
   expect(() => stripeBillingUrl('https://fake@checkout.stripe.com', origin)).toThrow()
 })
+
+test('shows the scheduled cancellation date when it differs from the current period end', async () => {
+  const { publicJwk, privateJwk } = await generateKeyPair()
+  const token = await signEntitlement({ sub: userId, features: ['pro'], nowSec: Math.floor(Date.now() / 1000) }, privateJwk)
+  const cancelAt = '2030-06-15T12:00:00Z'
+  const periodEnd = '2030-05-15T12:00:00Z'
+  const subscriptions = [{ status: 'active', cancel_at_period_end: true, cancel_at: cancelAt, current_period_end: periodEnd }]
+  const fn = vi.fn().mockResolvedValue({ status: 200, data: { token, billing: { subscriptions, plans: [], hasCustomer: true } } })
+  const client = { fn, auth: { session: () => ({ user: { id: userId } }) } }
+  await act(async () => root.render(<Billing client={client} userId={userId} verifier={JSON.stringify(publicJwk)} />))
+  const localDate = value => new Date(value).toLocaleDateString(document.documentElement.lang || undefined)
+  await vi.waitFor(() => expect(host.textContent).toContain('Cancels on ' + localDate(cancelAt)))
+  expect(host.textContent).toContain('Current billing period ends ' + localDate(periodEnd))
+  expect(host.textContent).not.toContain('Cancels on ' + localDate(periodEnd))
+})

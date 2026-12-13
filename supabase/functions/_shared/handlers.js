@@ -13,9 +13,9 @@
 //   ENTITLEMENT_SIGNING_JWK      the private P-256 JWK that signs entitlement tokens
 //
 // Nothing secret is ever put in a response, a URL or a log line.
-import { verifyStripeEvent, stripeRequest, StripeSignatureError } from './stripe.js'
-import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, scheduledCancellation, userIdOf } from './entitlements.js'
-import { checkoutState, guardBilling, liveBilling } from './billing-guard.js'
+import { verifyStripeEvent, stripeRequest, StripeApiError, StripeSignatureError } from './stripe.js'
+import { subscriptionRow, entitlementRows, liveFeatures, periodEndOf, scheduledCancellation, userIdOf, endSecOf, rowIsLive } from './entitlements.js'
+import { checkoutState, guardBilling, latestExpiredCheckout, liveBilling } from './billing-guard.js'
 import { signEntitlement, TOKEN_TTL_SEC } from './token.js'
 
 import { secretKey, cors, json, fail, database, q, enter } from './http.js'
@@ -38,10 +38,15 @@ export async function createCheckoutSession(req, env, fetchImpl = fetch, nowMs =
 
 async function startCheckout(user, body, env, fetchImpl, db, nowMs) {
   const { priceId } = body
+  const returnTo = body.returnToBilling === true ? 'account' : 'settings'
+  const stripeOptions = { key: env.STRIPE_SECRET_KEY, fetchImpl }
+  const deletion = await db.select('billing_deletion_intents', `select=user_id&user_id=eq.${q(user.id)}`)
+  if (deletion.length) return fail(env, 409, 'deletion_pending')
   const live = await db.select('subscriptions', `select=id,status&user_id=eq.${q(user.id)}&status=in.(${liveBilling.join(',')})`)
   if (live.length) return fail(env, 409, 'already-subscribed')
 
   let customerId = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user.id)}`))[0]?.stripe_customer_id
+  let expired
   if (!customerId) {
     const customer = await stripeRequest('POST', '/v1/customers', {
       key: env.STRIPE_SECRET_KEY, fetchImpl, idempotencyKey: 'customer-' + user.id,
@@ -55,16 +60,27 @@ async function startCheckout(user, body, env, fetchImpl, db, nowMs) {
     if (pending.length) {
       const [open] = pending
       if (pending.length === 1 && open.url && open.metadata?.ironvane_price_id === priceId &&
-          open.metadata?.ironvane_return === (body.returnToBilling === true ? 'account' : 'settings')) {
+          open.metadata?.ironvane_return === returnTo) {
         return json(env, 200, { url: open.url })
       }
-      return fail(env, 409, 'checkout_pending')
+      if (pending.length !== 1 || returnTo !== 'account' || body.replaceCanceledCheckout !== true ||
+          open.metadata?.ironvane_return !== returnTo || !priceAllowed(env, open.metadata?.ironvane_price_id)) {
+        return fail(env, 409, 'checkout_pending')
+      }
+      try {
+        expired = await stripeRequest('POST', '/v1/checkout/sessions/' + q(open.id) + '/expire', stripeOptions)
+      } catch (error) {
+        if (error instanceof StripeApiError && error.status === 400) return fail(env, 409, 'checkout_pending')
+        throw error
+      }
+      if (expired.status !== 'expired') return fail(env, 409, 'checkout_pending')
     }
+    expired ??= await latestExpiredCheckout(customerId, stripeOptions)
   }
   // The same tap twice within ten minutes gets the same page, not a second one.
   const bucket = Math.floor(nowMs / 600000)
   const session = await stripeRequest('POST', '/v1/checkout/sessions', {
-    key: env.STRIPE_SECRET_KEY, fetchImpl, idempotencyKey: `checkout-${user.id}-${priceId}-${bucket}${body?.returnToBilling === true ? '-billing' : ''}`,
+    ...stripeOptions, idempotencyKey: `checkout-${user.id}-${priceId}-${bucket}-${returnTo}-${expired?.id || 'first'}`,
     params: {
       mode: 'subscription',
       customer: customerId,
@@ -141,7 +157,9 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   const token = await signEntitlement({ sub: user.id, features, nowSec }, JSON.parse(env.ENTITLEMENT_SIGNING_JWK))
   const body = await req.json().catch(() => null)
   if (body?.billing !== true) return json(env, 200, { token, features, exp: nowSec + TOKEN_TTL_SEC })
-  const subscriptions = await db.select('subscriptions', `select=status,current_period_end,paid_through,cancel_at_period_end&user_id=eq.${q(user.id)}&order=current_period_end.desc.nullslast`)
+  const subscriptions = await db.select('subscriptions', `select=status,current_period_end,paid_through,cancel_at_period_end,cancel_at&user_id=eq.${q(user.id)}&order=current_period_end.desc.nullslast`)
+  subscriptions.sort((a, b) => Number(rowIsLive(b, nowSec)) - Number(rowIsLive(a, nowSec)) ||
+    (endSecOf(b) ?? 0) - (endSecOf(a) ?? 0))
   const customer = await db.select('customers', `select=user_id&user_id=eq.${q(user.id)}&limit=1`)
   const priceIds = [...new Set(String(env.STRIPE_PRICE_IDS || '').split(',').map(id => id.trim()).filter(Boolean))]
   const prices = await Promise.allSettled(priceIds.map(id => configuredPrice(id, env, fetchImpl)))
@@ -224,7 +242,7 @@ async function syncSubscription(subId, env, fetchImpl, db, nowSec) {
   if (!userId) return 'orphan'
   const paidThrough = sub.status === 'past_due' ? await paidThroughOf(sub, stripeOptions) : null
   if (customerId) await db.upsert('customers', [{ user_id: userId, stripe_customer_id: customerId }], 'user_id')
-  await db.upsert('subscriptions', [subscriptionRow(sub, userId, paidThrough)], 'id')
+    await db.upsert('subscriptions', [subscriptionRow(sub, userId, paidThrough)], 'id')
   const all = await db.select('subscriptions', `select=user_id,status,current_period_end,paid_through&user_id=eq.${q(userId)}`)
   const grants = entitlementRows(all, userId, { nowSec })
   // Grant first, then take away what is no longer granted: an account that stays Pro is never

@@ -629,7 +629,7 @@ test('active subscription refuses before deleting a linked training profile', as
   await page.locator('[data-delete]').evaluate(el => el.click())
   await recheck
   await expect(page.getByRole('alert')).toBeVisible()
-  expect(seen.filter(r => r.path === '/functions/v1/delete-account').map(r => r.body.confirm)).toEqual(['check', 'check', 'check'])
+  expect(seen.filter(r => r.path === '/functions/v1/delete-account').map(r => r.body.confirm)).toEqual(['check', 'check', 'prepare'])
   expect(profileDeletes).toBe(0)
   expect(state.deleted).toEqual([])
   await page.click('[data-continue]')

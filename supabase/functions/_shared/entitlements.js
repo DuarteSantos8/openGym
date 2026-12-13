@@ -42,11 +42,12 @@ export function subscriptionRow(sub, userId, paidThrough = null) {
     current_period_end: iso(periodEndOf(sub)),
     ...(sub.status === 'past_due' ? { paid_through: iso(paidThrough) } : { paid_through: null }),
     cancel_at_period_end: scheduledCancellation(sub),
+    cancel_at: iso(Number(sub.cancel_at) > 0 ? Number(sub.cancel_at) : sub.cancel_at_period_end ? periodEndOf(sub) : null),
     source: 'stripe',
   }
 }
 
-const endSecOf = row => {
+export const endSecOf = row => {
   const end = row?.status === 'past_due' ? row.paid_through : row?.current_period_end
   return end ? Date.parse(end) / 1000 : null
 }

@@ -96,6 +96,33 @@ test('checkout serializes plans, and account deletion refuses an open or just co
   assert.deepEqual(w.admin.deleted, [])
 })
 
+test('checkout: a canceled Account checkout can switch prices without reopening an expired session', async () => {
+  const w = world()
+  const start = (priceId, replaceCanceledCheckout = false) => createCheckoutSession(post('c', {
+    token: 'tok-a', body: { priceId, returnToBilling: true, replaceCanceledCheckout },
+  }), w.env, w.fetchImpl, NOW * 1000)
+  assert.equal((await start('price_month')).status, 200)
+  assert.equal((await start('price_year')).status, 409)
+  assert.equal((await start('price_year', true)).status, 200)
+  assert.equal((await start('price_month', true)).status, 200)
+  assert.deepEqual(w.stripe.sessions.map(s => s.status), ['expired', 'expired', 'open'])
+  assert.deepEqual(await (await start('price_month', true)).json(), { url: w.stripe.sessions[2].url })
+})
+
+test('checkout: deletion preparation blocks checkout across requests until deletion completes', async () => {
+  const w = world()
+  const remove = confirm => deleteAccount(post('d', { token: 'tok-a', body: { confirm, subject: A } }), w.env, w.fetchImpl)
+  const checkout = token => createCheckoutSession(post('c', { token, body: { priceId: 'price_month' } }), w.env, w.fetchImpl)
+  assert.equal((await remove('check')).status, 200)
+  assert.deepEqual(w.table('billing_deletion_intents'), [])
+  assert.equal((await remove('prepare')).status, 200)
+  assert.equal((await remove('prepare')).status, 200)
+  assert.deepEqual(await (await checkout('tok-a')).json(), { error: 'deletion_pending' })
+  assert.equal((await checkout('tok-b')).status, 200)
+  assert.equal((await remove('delete')).status, 200)
+  assert.deepEqual(w.table('billing_deletion_intents'), [])
+})
+
 test('checkout: someone already subscribed is sent to the portal instead of paying twice', async () => {
   const w = world()
   w.table('subscriptions').push({ id: 'sub_1', user_id: A, status: 'active', current_period_end: iso(NOW + 99) })
@@ -189,6 +216,7 @@ test('billing checkout and portal return to the account subscription panel', asy
   const repeat = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_cancel' } }), w.env, w.fetchImpl)
   assert.deepEqual(await repeat.json(), { error: 'cancellation_synced' })
   assert.equal(w.table('subscriptions')[0].cancel_at_period_end, true)
+  assert.equal(w.table('subscriptions')[0].cancel_at, iso(NOW + 2_000_000))
   const update = await createPortalSession(post('p', { token: 'tok-a', body: { action: 'payment_method_update' } }), w.env, w.fetchImpl)
   assert.equal(update.status, 200)
   assert.equal(w.stripe.portals[2].params['flow_data[type]'], 'payment_method_update')
@@ -230,6 +258,17 @@ test('entitlement token: signs what is live for the caller, and only the caller'
   const guest = await (await entitlementToken(post('t', { token: 'tok-guest' }), w.env, w.fetchImpl, NOW)).json()
   assert.deepEqual(guest.features, [])
   assert.equal((await entitlementToken(post('t', {}), w.env, w.fetchImpl, NOW)).status, 401)
+})
+
+test('billing snapshot orders subscriptions by verified access, not an unpaid period', async () => {
+  const { privateJwk } = await generateKeyPair()
+  const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
+  w.table('subscriptions').push(
+    { user_id: A, status: 'past_due', current_period_end: iso(NOW + 7200), paid_through: iso(NOW + 60) },
+    { user_id: A, status: 'active', current_period_end: iso(NOW + 3600) },
+  )
+  const result = await entitlementToken(post('t', { token: 'tok-a', body: { billing: true } }), w.env, w.fetchImpl, NOW)
+  assert.deepEqual((await result.json()).billing.subscriptions.map(s => s.status), ['active', 'past_due'])
 })
 
 // ───────────────────────────── webhook ─────────────────────────────

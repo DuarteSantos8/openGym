@@ -196,7 +196,8 @@ export default function Account({ client = cloud(), go = url => { location.assig
         throw new Error('identity not confirmed')
       }
       await checkDeletionServer()
-      await checkHostedDeletion(subject)
+      if ((await hostedDeletion(subject, 'prepare'))?.allowed !== true) throw new Error('eligibility unavailable')
+      if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
       const finish = note.beginDeletion(subject)
       try {
         const { deleted, profileId } = await api('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject, confirm: 'delete' }) })

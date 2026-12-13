@@ -80,7 +80,8 @@ test('userIdOf: only a real uuid from the metadata', () => {
 
 test('subscriptionRow: what goes into public.subscriptions', () => {
   const row = subscriptionRow({ id: 'sub_1', status: 'active', cancel_at_period_end: true, items: { data: [{ price: { id: 'price_month' }, current_period_end: NOW }] } }, USER)
-  assert.deepEqual(row, { id: 'sub_1', user_id: USER, status: 'active', price_id: 'price_month', current_period_end: new Date(NOW * 1000).toISOString(), paid_through: null, cancel_at_period_end: true, source: 'stripe' })
+  const periodEnd = new Date(NOW * 1000).toISOString()
+  assert.deepEqual(row, { id: 'sub_1', user_id: USER, status: 'active', price_id: 'price_month', current_period_end: periodEnd, paid_through: null, cancel_at_period_end: true, cancel_at: periodEnd, source: 'stripe' })
 })
 
 const sub = (status, endSec, user = USER) => {

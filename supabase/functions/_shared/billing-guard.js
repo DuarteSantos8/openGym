@@ -35,6 +35,13 @@ export async function checkoutState(customer, env, fetchImpl) {
   return { pending, subscribed: false }
 }
 
+export async function latestExpiredCheckout(customer, options) {
+  for await (const session of listPages('/v1/checkout/sessions', customer, 'expired', options)) {
+    if (session.mode === 'subscription') return session
+  }
+  return null
+}
+
 async function* listPages(path, customer, status, options) {
   let cursor
   do {

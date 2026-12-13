@@ -2,14 +2,14 @@
 // the handlers: PostgREST's eq / in / not.in filters, upsert by on_conflict, PATCH, DELETE, the
 // auth /user endpoint, and Stripe's customers, checkout sessions, portal sessions and
 // subscriptions. Every request is recorded so a test can say what was, and was not, sent.
-const PK = { customers: ['user_id'], subscriptions: ['id'], entitlements: ['user_id', 'feature', 'source'], webhook_events: ['id'], profiles: ['id'], billing_operations: ['user_id'] }
+const PK = { customers: ['user_id'], subscriptions: ['id'], entitlements: ['user_id', 'feature', 'source'], webhook_events: ['id'], profiles: ['id'], billing_operations: ['user_id'], billing_deletion_intents: ['user_id'] }
 
 export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   // A copy: deleting an account in one test must not delete it for the next.
   const users = { ...seed }
-  const tables = { customers: [], subscriptions: [], entitlements: [], webhook_events: [], profiles: [], billing_operations: [] }
+  const tables = Object.fromEntries(Object.keys(PK).map(name => [name, []]))
   // What deleting an auth user takes with it (every table's `on delete cascade`).
-  const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id', billing_operations: 'user_id' }
+  const OWNED = { profiles: 'id', customers: 'user_id', subscriptions: 'user_id', entitlements: 'user_id', billing_operations: 'user_id', billing_deletion_intents: 'user_id' }
   const admin = { down: false, deleted: [] }
   const stripe = { customers: [], sessions: [], portals: [], subscriptions: {}, paidInvoices: {}, openInvoices: {}, prices: {}, idempotency: new Map(), down: false }
   const calls = []
@@ -83,6 +83,13 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       const s = { id: 'bps_' + (stripe.portals.length + 1), url: 'https://billing.stripe.test/p/' + (stripe.portals.length + 1), params: p }
       stripe.portals.push(s); return keep(s)
     }
+    const expiry = /^\/v1\/checkout\/sessions\/([^/]+)\/expire$/.exec(url.pathname)
+    if (init.method === 'POST' && expiry) {
+      const session = stripe.sessions.find(s => s.id === expiry[1])
+      if (session?.status !== 'open') return reply(400, { error: { message: 'Session is not open' } })
+      session.status = 'expired'
+      return reply(200, session)
+    }
     const m = /^\/v1\/subscriptions\/(.+)$/.exec(url.pathname)
     if (init.method === 'GET' && m) return stripe.subscriptions[m[1]] ? reply(200, stripe.subscriptions[m[1]]) : reply(404, { error: { message: 'No such subscription' } })
     const page = rows => {
@@ -91,7 +98,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       return reply(200, { data: rows.slice(start, start + limit), has_more: rows.length > start + limit })
     }
     if (init.method === 'GET' && url.pathname === '/v1/checkout/sessions') return page(
-      stripe.sessions.filter(s => s.status === 'open' && s.params.customer === url.searchParams.get('customer')))
+      stripe.sessions.filter(s => s.status === url.searchParams.get('status') && s.params.customer === url.searchParams.get('customer')).reverse())
     if (init.method === 'GET' && url.pathname === '/v1/subscriptions') return page(
       Object.values(stripe.subscriptions).filter(s => s.customer === url.searchParams.get('customer')))
     if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {

@@ -31,3 +31,22 @@ Starting price, to be confirmed by the owner: 3.99 a month or 29.99 a year, in l
 ## Not decided here
 
 Store developer accounts and bundle ids for Ironvane (upstream's App Store listing and its AGPL App Store exception belong to upstream's copyright holder), tax settings, and the exact Pro feature list. Each needs the owner.
+# Migration rollout for existing billing records
+
+Apply `20261213120000_billing_review.sql` before deploying the revised Edge
+Functions and frontend. The migration caps Stripe Pro grants backed only by
+legacy past-due rows whose paid cutoff is unknown. It preserves other payment
+sources and verified Stripe coverage.
+
+Before opening billing, reconcile each Stripe subscription with
+`status = 'past_due' AND paid_through IS NULL` or
+`cancel_at_period_end AND cancel_at IS NULL`. In the matching Stripe environment,
+use the latest relevant `invoice.payment_failed` or
+`customer.subscription.updated` event for each subscription. Resending an event
+already marked processed does not reconcile it. Use a newly generated
+subscription update event where replay would be deduplicated, for example by
+setting a dedicated rollout metadata field on the identified subscription.
+The existing signed webhook reads the current Stripe subscription and paid
+invoice lines. Check the resulting paid cutoff, cancellation date and aggregate
+entitlement against Stripe before enabling billing. An account may have no
+paid cutoff if Stripe has no eligible paid invoice.

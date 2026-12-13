@@ -55,13 +55,14 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (closed || client.auth.session()?.user?.id !== userId) return
         if (claims.sub !== userId) throw new Error('billing subject mismatch')
         const pro = hasFeature(claims, 'pro', { userId })
-        if (!pro && retries > 0) {
+        const pending = !pro && retries > 0
+        if (pending) {
           retries--
           clearTimeout(retryTimer)
           retryTimer = setTimeout(read, 3000)
         } else retries = 0
         saveToken(data.token)
-        setView({ ...data.billing, pro, pending: !pro && Boolean(retries) })
+        setView({ ...data.billing, pro, pending })
         setError(false)
       } catch {
         if (!closed) { setView(null); setError(true) }
@@ -97,7 +98,8 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (data?.error === 'already-subscribed') setRefresh(n => n + 1)
         setActionError(data?.error === 'checkout_pending' ? 'Another checkout is still open. Finish it or wait for it to expire.'
           : data?.error === 'billing_in_progress' ? 'A billing operation is in progress. Try again shortly.'
-            : data?.error === 'no-open-invoice' ? 'No unpaid invoice found. Refresh subscription to check your status.' : 'Could not open Stripe. Try again.')
+            : data?.error === 'no-open-invoice' ? 'No unpaid invoice found. Refresh subscription to check your status.'
+              : data?.error === 'deletion_pending' ? 'Account deletion is pending. Return to Account to finish deleting your account.' : 'Could not open Stripe. Try again.')
         return
       }
       window.location.assign(stripeBillingUrl(data?.url, origin))
@@ -112,6 +114,7 @@ export default function Billing({ client, userId, returnState, verifier = import
   const subscription = view?.subscriptions.find(s => currentStatus.has(s.status)) || view?.subscriptions[0]
   const hasCurrent = view?.subscriptions.some(s => currentStatus.has(s.status))
   const billingEnd = subscription?.status === 'past_due' ? subscription.paid_through : subscription?.current_period_end
+  const cancellationEnd = subscription?.cancel_at || (subscription?.cancel_at_period_end ? subscription.current_period_end : null)
   const portal = action => openStripe('create-portal-session', 'https://billing.stripe.com', { returnToBilling: true, action })
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
@@ -134,14 +137,18 @@ export default function Billing({ client, userId, returnState, verifier = import
       {subscription && <>
         <p>{t(labels[subscription.status] || 'Unknown subscription status')}</p>
         {billingEnd && currentStatus.has(subscription.status) &&
-          <p>{t(subscription.status === 'past_due' ? 'Paid access ends {0}' : subscription.cancel_at_period_end ? 'Cancels on {0}' : 'Current billing period ends {0}',
+          <p>{t(subscription.status === 'past_due' ? 'Paid access ends {0}' : cancellationEnd === billingEnd ? 'Cancels on {0}' : 'Current billing period ends {0}',
             new Date(billingEnd).toLocaleDateString(document.documentElement.lang || undefined))}</p>}
+        {cancellationEnd && currentStatus.has(subscription.status) && (subscription.status === 'past_due' || cancellationEnd !== billingEnd) &&
+          <p>{t('Cancels on {0}', new Date(cancellationEnd).toLocaleDateString(document.documentElement.lang || undefined))}</p>}
         {['past_due', 'unpaid', 'incomplete'].includes(subscription.status) &&
           <p>{t('Update your payment method in Stripe to recover your subscription.')}</p>}
       </>}
       {!hasCurrent && !view.pro && !view.pending && (view.plans.length ? <ul className="iv-billing-plans">
         {view.plans.map(plan => <li key={plan.id}>
-          <Button type="button" variant="tinted" disabled={busy} onClick={() => openStripe('create-checkout-session', 'https://checkout.stripe.com', { priceId: plan.id, returnToBilling: true })}>
+          <Button type="button" variant="tinted" disabled={busy} onClick={() => openStripe('create-checkout-session', 'https://checkout.stripe.com', {
+            priceId: plan.id, returnToBilling: true, replaceCanceledCheckout: returnState === 'cancelled',
+          })}>
             {t('Upgrade to Pro · {0}', priceLabel(plan))}
           </Button>
         </li>)}
