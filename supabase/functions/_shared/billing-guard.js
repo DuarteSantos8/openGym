@@ -16,16 +16,33 @@ export async function guardBilling(db, env, userId, operation) {
   try {
     return await operation()
   } finally {
-    await db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`)
+    // A failed release must not hide a completed operation. The lease expires on its own.
+    await db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`).catch(() => {})
   }
 }
 
 export async function checkoutState(customer, env, fetchImpl) {
   const options = { key: env.STRIPE_SECRET_KEY, fetchImpl }
   // Read sessions first so a Checkout completing between reads appears in at least one list.
-  const open = await stripeRequest('GET', '/v1/checkout/sessions', { ...options, params: { customer, status: 'open', limit: 100 } })
-  const subscriptions = await stripeRequest('GET', '/v1/subscriptions', { ...options, params: { customer, status: 'all', limit: 100 } })
-  // Fail closed on unusually large histories instead of overlooking a payable session.
-  if (open.has_more || subscriptions.has_more) throw new Error('billing history requires reconciliation')
-  return { pending: open.data.filter(session => session.mode === 'subscription'), subscribed: subscriptions.data.some(sub => liveBilling.includes(sub.status)) }
+  const pending = []
+  for await (const session of listPages('/v1/checkout/sessions', customer, 'open', options)) {
+    if (session.mode === 'subscription') pending.push(session)
+    if (pending.length > 1) break
+  }
+  for await (const sub of listPages('/v1/subscriptions', customer, 'all', options)) {
+    if (liveBilling.includes(sub.status)) return { pending, subscribed: true }
+  }
+  return { pending, subscribed: false }
+}
+
+async function* listPages(path, customer, status, options) {
+  let cursor
+  do {
+    const page = await stripeRequest('GET', path, { ...options, params: { customer, status, limit: 100, starting_after: cursor } })
+    yield* page.data
+    if (!page.has_more) return
+    const next = page.data.at(-1)?.id
+    if (!next || next === cursor) throw new Error('invalid Stripe list cursor')
+    cursor = next
+  } while (true)
 }

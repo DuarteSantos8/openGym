@@ -108,6 +108,17 @@ test('checkout: someone already subscribed is sent to the portal instead of payi
   assert.equal(other.status, 200)
 })
 
+test('checkout checks later Stripe history pages before offering another subscription', async () => {
+  const w = world()
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  for (let i = 0; i < 100; i++) w.stripe.subscriptions['sub_' + i] = stripeSub('sub_' + i, 'canceled')
+  w.stripe.subscriptions.sub_active = stripeSub('sub_active', 'active')
+  const res = await createCheckoutSession(post('c', { token: 'tok-a', body: { priceId: 'price_month' } }), w.env, w.fetchImpl)
+  assert.equal(res.status, 409)
+  assert.deepEqual(await res.json(), { error: 'already-subscribed' })
+  assert.equal(w.stripe.sessions.length, 0)
+})
+
 test('no response ever carries a secret', async () => {
   const w = world()
   const texts = []

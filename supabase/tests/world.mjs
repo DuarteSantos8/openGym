@@ -82,12 +82,15 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     }
     const m = /^\/v1\/subscriptions\/(.+)$/.exec(url.pathname)
     if (init.method === 'GET' && m) return stripe.subscriptions[m[1]] ? reply(200, stripe.subscriptions[m[1]]) : reply(404, { error: { message: 'No such subscription' } })
-    if (init.method === 'GET' && url.pathname === '/v1/checkout/sessions') return reply(200, {
-      data: stripe.sessions.filter(s => s.status === 'open' && s.params.customer === url.searchParams.get('customer')),
-    })
-    if (init.method === 'GET' && url.pathname === '/v1/subscriptions') return reply(200, {
-      data: Object.values(stripe.subscriptions).filter(s => s.customer === url.searchParams.get('customer')),
-    })
+    const page = rows => {
+      const start = rows.findIndex(row => row.id === url.searchParams.get('starting_after')) + 1
+      const limit = Number(url.searchParams.get('limit') || 10)
+      return reply(200, { data: rows.slice(start, start + limit), has_more: rows.length > start + limit })
+    }
+    if (init.method === 'GET' && url.pathname === '/v1/checkout/sessions') return page(
+      stripe.sessions.filter(s => s.status === 'open' && s.params.customer === url.searchParams.get('customer')))
+    if (init.method === 'GET' && url.pathname === '/v1/subscriptions') return page(
+      Object.values(stripe.subscriptions).filter(s => s.customer === url.searchParams.get('customer')))
     if (init.method === 'GET' && url.pathname === '/v1/invoices' && url.searchParams.get('status') === 'paid') {
       return reply(200, { data: stripe.paidInvoices[url.searchParams.get('subscription')] || [], has_more: false })
     }
