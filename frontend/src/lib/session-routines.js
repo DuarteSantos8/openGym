@@ -107,6 +107,8 @@ function copiedEntry(entry, source) {
   // a lift switched off per side is stored without it and must not get it back (#736).
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
   if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
+  // A stair climber's row has steps per minute instead of a speed (lib/stairs.ts).
+  else if (mode === 'cardio' && row && Number(row.spm) > 0) Object.assign(cfg, { min: row.min ?? cfg.min, spm: row.spm })
   else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
   else if (mode === 'reps') {
     // A planned session's intensifier comes with its target; the plan owns it (see below).

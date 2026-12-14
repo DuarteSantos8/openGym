@@ -6079,4 +6079,16 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "צעדים/דק׳",
+  "Floors": "קומות",
+  "Climbed ({0})": "טיפוס ({0})",
+  "{0} steps/min": "{0} צעדים/דק׳",
+  "{0} floor": "{0} קומה",
+  "{0} floors": "{0} קומות",
+  "{0} step": "{0} צעד",
+  "{0} steps": "{0} צעדים",
+  "{0} climbed": "טיפוס של {0}",
+  "Switch to {0}": "מעבר אל {0}",
+  "Top steps per minute per workout": "הכי הרבה צעדים לדקה בכל אימון",
 }

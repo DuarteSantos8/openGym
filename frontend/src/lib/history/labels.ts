@@ -5,6 +5,8 @@ import { fmtSpeed } from '../speed.js'
 import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
 import { hasIncline, hasLevel } from '../incline.js'
+import { stairsFits, stairsRows, stairsParts, climbUnitFor } from '../stairs.ts'
+import { exerciseOf } from '../exercises.ts'
 import { isFailureSet, isSideSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
 import { backoffStepOf, backoffWeights, backoffPctOf, backoffPctAt, backoffRepsOf } from '../backoff.js'
 import { dbLoadOf, bellsIn } from '../dumbbells.ts'
@@ -52,6 +54,12 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r! > 0 && !(s.min! > 0 || s.speed! > 0 || s.sec! > 0)) mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r! > 0) && !(s.sec! > 0)) mode = 'distance'
+  // A stair climber (lib/stairs.ts) reads as its steps per minute and its climb: "20 min · 75
+  // steps/min · 62 floors". One logged before stairs had their own columns (a speed, a distance, a
+  // level or a grade) reads as it was, by the same rule the workout rows use.
+  if (mode === 'cardio' && stairsRows(exerciseOf(c.id), [s])) {
+    return [`${s.min || 0} min`, ...stairsParts(s, climbUnitFor(speedUnit))].join(' · ')
+  }
   // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
@@ -261,6 +269,8 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
+  // A stair climber's plan is minutes and, when set, steps per minute (lib/stairs.ts).
+  if (mode === 'cardio' && stairsFits(exerciseOf(cfg.id))) return `${n} × ${cfg.min || 20} min` + (Number(cfg.spm) > 0 ? ' @ ' + t('{0} steps/min', fmtNum(Number(cfg.spm))) : '')
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.

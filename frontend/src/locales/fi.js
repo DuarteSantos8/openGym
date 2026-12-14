@@ -6079,4 +6079,16 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Askelta/min",
+  "Floors": "Kerrokset",
+  "Climbed ({0})": "Nousu ({0})",
+  "{0} steps/min": "{0} askelta/min",
+  "{0} floor": "{0} kerros",
+  "{0} floors": { one: "{0} kerros", other: "{0} kerrosta" },
+  "{0} step": "{0} askel",
+  "{0} steps": { one: "{0} askel", other: "{0} askelta" },
+  "{0} climbed": "nousua {0}",
+  "Switch to {0}": "Vaihda: {0}",
+  "Top steps per minute per workout": "Eniten askelia minuutissa treeniä kohden",
 }

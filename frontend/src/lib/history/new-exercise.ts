@@ -2,6 +2,7 @@
 // time (timed, per side), and the profile's own pick of sets, reps and seconds.
 import { speedUnitOf } from '../speed.js'
 import { cardioStartSpeed } from '../cardio-kind.js'
+import { stairsFits } from '../stairs.ts'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, exerciseOf } from '../exercises.ts'
 import { isSideSet } from '../workout-model.ts'
 import { modeOf } from './modes.ts'
@@ -18,6 +19,8 @@ export function defaultConfig(id: string | undefined, mode?: string | null, S?: 
   const m = mode || (isHold(id) ? 'time' : isDistanceEx(id) ? 'distance' : modeOf({ id }))
   if (m === 'cardio') {
     const ex = exerciseOf(id)
+    // A stair climber has no speed: its rows ask for steps per minute and the climb (lib/stairs.ts).
+    if (stairsFits(ex)) return { sets: 1, min: 20 }
     return { sets: 1, min: 20, speed: cardioStartSpeed(ex?.n, ex?.eq, speedUnitOf(S)) }
   }
   // Written only when it is true, so a barbell config is byte-for-byte what it was before

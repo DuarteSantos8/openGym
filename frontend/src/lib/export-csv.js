@@ -23,11 +23,12 @@ import { workoutDay } from './history.ts'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
+import { isStairsSet } from './stairs.ts'
 
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
-  'seconds', 'incline', 'resistance_level', 'note', 'set_note', 'tempo', 'bands', 'set_color', 'rep_hold_sec',
+  'seconds', 'incline', 'resistance_level', 'steps_per_minute', 'floors', 'steps', 'climb_m', 'note', 'set_note', 'tempo', 'bands', 'set_color', 'rep_hold_sec',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -110,8 +111,12 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       // Hold each rep (lib/rep-hold.ts): the seconds every rep of a rep set was held; blank without.
       let tagNow = ''
-      const push = (cells, setNote = '', tempo = '', bands = '', hold = '') => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow, hold]); noteLeft = '' }
-      const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
+      // A stair climber's steps per minute and climb (lib/stairs.ts) follow the resistance level;
+      // every other row leaves them blank. The height in metres, the way it is stored.
+      const push = (cells, setNote = '', tempo = '', bands = '', hold = '', stairs = ['', '', '', '']) => { rows.push([...head, ...exCells, ...cells, ...stairs, noteLeft, setNote, tempo, bands, tagNow, hold]); noteLeft = '' }
+      const count = v => (Number(v) > 0 ? n(v) : '')
+      // A stair set is cardio by its steps per minute or climb alone, minutes cleared or not.
+      const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0 || isStairsSet(s))
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
         no++
@@ -119,7 +124,8 @@ export function workoutRows(S, { from = null, to = null } = {}) {
         let setNote = setNoteOf(s)
         tagNow = setTagCell(s)
         if (cardio(s)) {
-          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote)
+          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote, '', '', '',
+            isStairsSet(s) ? [count(s.spm), count(s.floors), count(s.steps), count(s.climbM)] : undefined)
           continue
         }
         const effort = x => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']

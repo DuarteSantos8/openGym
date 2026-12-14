@@ -4,6 +4,8 @@
 import { barWeightFor } from '../bar.ts'
 import { setBandsOf, bandsOf, usesBands, withSetBands, nextBandsUp } from '../bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from '../incline.js'
+import { stairsFits, stairsFrom } from '../stairs.ts'
+import { exerciseOf } from '../exercises.ts'
 import { modeForSet, isWarmupRow, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
@@ -128,6 +130,15 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
   const planReps = !!options.planReps && !preferLast && cfg.reps! > 0
 
   if (mode === 'cardio') {
+    // A stair climber (lib/stairs.ts): the minutes, and last time's steps per minute or the plan's.
+    // Never a speed, not even one an older plan still holds.
+    if (stairsFits(exerciseOf(cfg.id))) {
+      for (let i = 0; i < n; i++) {
+        const prev = prevAt(i)
+        sets.push({ min: prev ? prev.min : (cfg.min || 20), ...stairsFrom(Number(prev?.spm) > 0 ? prev : cfg), done: false })
+      }
+      return sets
+    }
     for (let i = 0; i < n; i++) {
       const prev = prevAt(i)
       // The grade is last time's when it had one, else the routine's own (set in the exercise's

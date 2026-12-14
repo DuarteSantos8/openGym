@@ -2,10 +2,11 @@
 // owned or the gym's plates, never under the bar), re-aiming it, adding a warm-up row, and turning
 // a row into a warm-up and back.
 import { isWarmupRow, isDropSet, isRestPauseSet, hasCompletedWork, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
-import { isAssisted } from '../exercises.ts'
+import { isAssisted, exerciseOf } from '../exercises.ts'
 import { ownedFloor } from '../dumbbells.ts'
 import { isRungRow, rungWeight } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
+import { stairsRows, stairsFrom } from '../stairs.ts'
 import { isPerSide } from './modes.ts'
 import type { SetRow } from '../../types/model.ts'
 import type { ExerciseCfg, MaybeRow } from '../../types/training.ts'
@@ -116,7 +117,13 @@ export function insertWarmupRow(rows: SetRow[], mode: string, target: ExerciseCf
     // under `floor` (barFloor), and never over the work weight even when the bar is heavier.
     return Math.min(to, Math.max(0, floor, rungDown(from + (to - from) / 2, step)))
   }
-  const warm = mode === 'cardio'
+  const warm = mode === 'cardio' && stairsRows(exerciseOf(target?.id), rows)
+    ? {
+      min: prev ? prev.min : (work ? work.min : (target.min || 20)),
+      ...stairsFrom(prev || work || target),
+      done: false, phase: 'warmup', warmup: true,
+    }
+    : mode === 'cardio'
     ? {
       min: prev ? prev.min : (work ? work.min : (target.min || 20)),
       speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)),

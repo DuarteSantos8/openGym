@@ -104,6 +104,8 @@ export interface ExerciseCfg {
   /** Cardio: minutes and speed. */
   min?: number | null
   speed?: number | null
+  /** A stair climber's planned steps per minute, in place of a speed (lib/stairs.ts). */
+  spm?: number | null
   /** Pyramid sets: each set's reps, or 'max' (lib/pyramid.js). */
   pyramid?: unknown
   /** Warm-up sets a session opens with (lib/history/build-sets.ts buildSets). */

@@ -6201,4 +6201,16 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Passos/min",
+  "Floors": "Pisos",
+  "Climbed ({0})": "Desnivell ({0})",
+  "{0} steps/min": "{0} passos/min",
+  "{0} floor": "{0} pis",
+  "{0} floors": "{0} pisos",
+  "{0} step": "{0} pas",
+  "{0} steps": "{0} passos",
+  "{0} climbed": "{0} de desnivell",
+  "Switch to {0}": "Canvia a {0}",
+  "Top steps per minute per workout": "Màxim de passos per minut per entrenament",
 }

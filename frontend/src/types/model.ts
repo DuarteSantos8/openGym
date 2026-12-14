@@ -44,6 +44,12 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A stair climber's average steps per minute (lib/stairs.ts). */
+  spm?: number | null
+  /** A stair climber's climb, one of three totals: floors, steps, or the height in metres. */
+  floors?: number | null
+  steps?: number | null
+  climbM?: number | null
   /** A per-side (unilateral) row's two limbs (lib/workout-model.ts isSideSet). */
   sides?: { L?: SetRow | null; R?: SetRow | null } | null
   /** Cardio: minutes, and the speed in km/h (lib/speed.js). */
@@ -161,6 +167,8 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** The climb a stair climber's new rows ask for, per exercise; absent is floors (lib/stairs.ts). */
+  climbBy?: Record<string, 'steps' | 'height'>
   /** The one-rep-max formula picked in Settings (lib/onerm.ts formulaOf); unknown reads as Epley. */
   oneRmFormula?: string
   /** The progression rule for a reps exercise whose routine names none (lib/progression.ts profileRule). */

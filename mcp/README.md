@@ -22,6 +22,9 @@ The numbers it answers with are computed by the **same pure functions the React 
 
 ### 1. Install
 
+Needs Node 22.18 or later: the server loads some of the app's TypeScript files, and Node strips
+their types itself from that version on ([docs/dev/TYPESCRIPT.md](../docs/dev/TYPESCRIPT.md)).
+
 ```bash
 cd mcp
 npm install
