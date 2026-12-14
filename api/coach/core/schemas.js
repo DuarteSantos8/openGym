@@ -195,3 +195,31 @@ export const ADAPT_SCHEMA = {
 };
 
 export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA };
+
+/* A revision of a plan that has a combined day.
+ *
+ * A chat answer can propose two routines on one weekday (core/ask-actions.js), and that day is a
+ * list of ids. Revising it under CREATE_SCHEMA, whose days are one string each, leaves a
+ * constrained decoder no way to write the list back: one routine is dropped from the day. So that
+ * revision, and only that one, gets a week whose days take one id or a list (a type union, which
+ * the grammar converter supports; no anyOf). Every other revision keeps CREATE_SCHEMA, because a
+ * union costs something elsewhere: Gemini's responseSchema cannot say it (geminiSchema() declines
+ * the schema and the answer goes to the validator unconstrained), and MiniMax refuses it (#928)
+ * and costs a retry on JSON mode. maxItems is the validator's routine cap, so a repeating small
+ * model stops.
+ */
+const DAY_OR_LIST = { type: ['string', 'array'], items: STR, maxItems: 7 };
+const COMBINED_REFINE_SCHEMA = {
+  ...CREATE_SCHEMA,
+  properties: {
+    ...CREATE_SCHEMA.properties,
+    week: { ...WEEK_SCHEMA, properties: Object.fromEntries(Object.keys(WEEK_SCHEMA.properties).map(d => [d, DAY_OR_LIST])) }
+  }
+};
+
+/** The schema for one job's task: SCHEMAS[task], except a revision of a plan with a combined day. */
+export function schemaFor(task, payload) {
+  const week = payload && payload.refine && payload.refine.previous && payload.refine.previous.week;
+  if (task === 'refine' && week && typeof week === 'object' && Object.values(week).some(Array.isArray)) return COMBINED_REFINE_SCHEMA;
+  return SCHEMAS[task] || null;
+}
