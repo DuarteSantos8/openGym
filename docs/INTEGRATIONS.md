@@ -148,7 +148,7 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
 ```
 
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
-`minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
+`minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `metres` (a carry or sled push logged by distance, with its `weight`), `rpe` or `rir`, `warmup: true`, or `sides` with
 `left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
 `timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
