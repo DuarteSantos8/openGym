@@ -14,8 +14,8 @@
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.js healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.js'
-import { stampWorkout } from './sync-merge.js'
-import { isoOf } from './format.js'
+import { stampWorkout } from './sync-merge.ts'
+import { isoOf } from './format.ts'
 import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.js'
 
 export const LB_PER_KG = 2.2046226218

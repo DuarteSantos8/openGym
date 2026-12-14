@@ -46,7 +46,9 @@ export const WARMUP_MODES = ['auto', 'own', 'none'];
 const MAX_PROGRAMME_WEEKS = 16;
 const MAX_WEEK_TARGETS = 24;
 const halfStep = v => Math.round(v * 2) / 2;
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation'];
+// The training-max rules (frontend lib/training-max.ts) are an exercise's own: a routine cannot default to them.
+const ROUTINE_POLICIES = POLICIES.filter(p => p !== 'wendler' && p !== 'accumulation');
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
@@ -216,7 +218,7 @@ export function validatePlan(data, ctx = {}) {
   (Array.isArray(data.routines) ? data.routines : []).slice(0, MAX_ROUTINES).forEach((r, ri) => {
     if (!r || typeof r !== 'object') { errors.push(`routines[${ri}] is not an object`); return; }
     if (!isStr(r.name)) errors.push(`routines[${ri}].name is required`);
-    if (r.prog != null && !POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${POLICIES.join(', ')}`);
+    if (r.prog != null && !ROUTINE_POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${ROUTINE_POLICIES.join(', ')}`);
     const ex = [];
     (Array.isArray(r.ex) ? r.ex : []).slice(0, MAX_EX_PER_ROUTINE).forEach((e, ei) => {
       const where = `routines[${ri}].ex[${ei}]`;
@@ -302,7 +304,7 @@ export function validatePlan(data, ctx = {}) {
       id: rid,
       name: clampStr(r.name || 'Routine', 40),
       emoji: glyphStr(r.emoji),
-      ...(POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
+      ...(ROUTINE_POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
       ...(isStr(r.why) ? { why: clampText(r.why, 1500) } : {}),
       ex
     });
@@ -534,6 +536,8 @@ export function validateReview(data, plan, ctx = {}) {
       }
       case 'inc': if (!isNum(c.after) || c.after <= 0 || c.after > MAX_INC) { errors.push(`${where}.after must be a positive increment no larger than ${MAX_INC}`); return; } break;
       case 'routine-prog':
+        if (!ROUTINE_POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${ROUTINE_POLICIES.join(', ')}`); return; }
+        break;
       case 'exercise-prog':
         if (!POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${POLICIES.join(', ')}`); return; }
         break;
@@ -594,7 +598,7 @@ export function validateReview(data, plan, ctx = {}) {
         if (odd) { errors.push(ODD_PER_SIDE(`${where}.after.ex "${odd.id}"`)); return; }
         out.after = {
           name: clampStr(a.name, 40), emoji: glyphStr(a.emoji),
-          ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
+          ...(ROUTINE_POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
           ex: ex.map(e => ({
             id: e.id, name: nameOf(e.id, ctx),
             sets: isInt(e.sets, 1, 10) ? e.sets : 3,
@@ -729,6 +733,7 @@ export function validateReview(data, plan, ctx = {}) {
   // Checked per change above against the plan as it stands; two changes that each bring the
   // same exercise into one routine pass that alone and duplicate it together.
   const incoming = new Map();
+  const droppedOrSwapped = new Map();
   kept.forEach(ch => {
     const rid = ch.target.routineId;
     if (['add-exercise', 'swap-exercise'].includes(ch.type)) {
@@ -736,6 +741,12 @@ export function validateReview(data, plan, ctx = {}) {
       if (incoming.has(key)) {
         errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${ch.after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
       } else incoming.set(key, ch.id);
+    }
+    if (ch.type === 'remove-exercise' || ch.type === 'swap-exercise') {
+      const key = rid + '\u0000' + ch.target.exId;
+      if (droppedOrSwapped.has(key)) {
+        errors.push(`changes "${droppedOrSwapped.get(key).id}" and "${ch.id}" both remove or replace exercise "${ch.target.exId}" in routine "${routines.get(rid)?.name || rid}"`);
+      } else droppedOrSwapped.set(key, ch);
     }
     if (rid) {
       if (!byRoutine.has(rid)) byRoutine.set(rid, []);
@@ -761,6 +772,20 @@ export function validateReview(data, plan, ctx = {}) {
     }
     if (removedRoutines.has(rid) && types.some(t => t !== 'remove-routine')) {
       errors.push(`routine "${routines.get(rid)?.name || rid}" is removed and also changed in the same review`);
+    }
+  });
+
+  // A change that targets (or supersets with) an exercise removed or swapped out in the same
+  // routine passes per-change validation against the original plan, then throws mid-apply.
+  kept.forEach(ch => {
+    const rid = ch.target.routineId;
+    if (!rid || ch.type === 'remove-exercise' || ch.type === 'swap-exercise') return;
+    const refs = [ch.target.exId, ch.type === 'superset' && ch.after?.link ? ch.after.with : null].filter(isStr);
+    for (const exId of refs) {
+      const killer = droppedOrSwapped.get(rid + '\u0000' + exId);
+      if (killer) {
+        errors.push(`routine "${routines.get(rid)?.name || rid}" both ${killer.type === 'remove-exercise' ? 'removes' : 'swaps out'} exercise "${exId}" ("${killer.id}") and changes it in "${ch.id}" (${ch.type})`);
+      }
     }
   });
 

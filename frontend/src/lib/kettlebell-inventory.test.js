@@ -1,19 +1,21 @@
 // The kettlebells you own, with a count per size (lib/kettlebells.ts), as the rest of the app reads
 // them through lib/dumbbells.js ownedWeightsFor: the stepper, progression, warm-ups, drops, sync.
 import { describe, expect, it } from 'vitest'
-import { ownedWeightsFor, ownedKindFor, bellPairFor, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.js'
+import { ownedWeightsFor, ownedKindFor, bellPairFor, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.ts'
 import { withKettlebells, withNoKettlebells, ownsNoKettlebells, pairTotals } from './kettlebells.ts'
-import { nextPrescription } from './progression.js'
+import { nextPrescription } from './progression.ts'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
-import { dropGrid } from './plates.js'
-import { nextDropWeight, isWarmupRow } from './workout-model.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { dropGrid } from './plates.ts'
+import { nextDropWeight, isWarmupRow } from './workout-model.ts'
+import { backoffPctAt } from './backoff.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const PRESS = '0553'     // kettlebell two arm military press
 const ONE = '0531'       // kettlebell extended range one arm press on floor
 const SWING = '0549'     // kettlebell swing
+const GOBLET = '0534'    // kettlebell goblet squat
 const CURL = '0294'      // dumbbell biceps curl
 const bells = (...pairs) => pairs.map(([n, w]) => ({ w, n }))
 const THREE_PAIRS = bells([2, 16], [2, 20], [2, 24])
@@ -33,6 +35,9 @@ describe('what a kettlebell lift can be loaded at', () => {
     expect(EXIDX[ONE].eq).toBe('kettlebell')
     expect(EXIDX[ONE].n).toMatch(/one arm/)
     expect(EXIDX[SWING].eq).toBe('kettlebell')
+    expect(EXIDX[SWING].bp).toBe('upper legs')
+    expect(EXIDX[GOBLET].eq).toBe('kettlebell')
+    expect(EXIDX[GOBLET].n).toMatch(/goblet/)
     expect(EXIDX[CURL].eq).toBe('dumbbell')
   })
 
@@ -54,7 +59,14 @@ describe('what a kettlebell lift can be loaded at', () => {
 
   it('one arm holds one bell, whatever the meaning', () => {
     expect(ownedWeightsFor(state(), { id: ONE, dbLoad: 'total' })).toEqual([16, 24, 32, 40])
-    expect(ownedWeightsFor(state(), { id: SWING, dbLoad: 'total', side: true })).toEqual([16, 24, 32, 40])
+    // An arm lift logged per side is one bell; so is a goblet lift, held in both hands.
+    expect(ownedWeightsFor(state(), { id: PRESS, dbLoad: 'total', side: true })).toEqual([16, 24, 32, 40])
+    expect(ownedWeightsFor(state(), { id: GOBLET, dbLoad: 'total' })).toEqual([16, 24, 32, 40])
+    expect(bellPairFor(state(), { id: GOBLET, dbLoad: 'total' }, 32)).toBe(null)
+  })
+
+  it('a leg lift logged per side still has a bell in each hand (#1657)', () => {
+    expect(ownedWeightsFor(state(), { id: SWING, dbLoad: 'total', side: true })).toEqual([32, 40, 48, 56, 64, 72])
   })
 
   it('keeps to its own list, unit and kind of lift', () => {
@@ -164,6 +176,15 @@ describe('warm-ups and drops over owned kettlebells', () => {
     const grid = dropGrid(state(), cfg(SWING))
     expect(typeof grid).toBe('function')
     expect(nextDropWeight(32, 20, grid)).toBe(24)
+  })
+
+  it('puts a % back-off set on a load the bells make', () => {
+    // Bells of 16, 24, 32 and 40: 80% of 40 is the 32; 75% (30) is nearer the 32 than the 24;
+    // 65% (26) is nearer the 24. Never a weight between two bells.
+    const grid = dropGrid(state(), cfg(SWING))
+    expect(backoffPctAt(40, 80, 4, grid)).toBe(32)
+    expect(backoffPctAt(40, 75, 4, grid)).toBe(32)
+    expect(backoffPctAt(40, 65, 4, grid)).toBe(24)
   })
 })
 

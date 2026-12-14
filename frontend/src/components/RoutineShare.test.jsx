@@ -32,7 +32,7 @@ vi.mock('../lib/nav.js', () => ({ nav: to => m.navs.push(to) }))
 
 import { shareRoutineSheet, openRoutinePayload, incomingLink, _resetRoutineLinksForTests } from './RoutineShare.jsx'
 import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle } from '../lib/routine-link.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 const BENCH = '0025'
 let host, root

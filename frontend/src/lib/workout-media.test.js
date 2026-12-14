@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { addWorkoutMedia, removeWorkoutMedia, restoreWorkoutMedia } from './workout-media.js'
 import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, stateMediaRefs } from './media-refs.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
 import { workoutText } from './workout-text.js'
 import { saveSessionAsRoutine } from './session-routines.js'

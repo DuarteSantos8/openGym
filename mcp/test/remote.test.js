@@ -73,6 +73,8 @@ describe('which tools a scoped token sees', () => {
     expect(toolAllowed('get_measurements', { measurements: 'view' })).toBe(true)
     expect(toolAllowed('get_measurements', { bodyweight: 'apply', workouts: 'apply' })).toBe(false)
     expect(toolAllowed('get_bodyweight', { measurements: 'apply' })).toBe(false)
+    expect(toolAllowed('create_exercise', { plans: 'apply' })).toBe(true)
+    expect(toolAllowed('create_exercise', { plans: 'view', workouts: 'apply' })).toBe(false)
     expect(toolAllowed('some_new_tool', { workouts: 'apply', plans: 'apply' })).toBe(false)
     expect(toolAllowed('list_routines', {})).toBe(false)
   })

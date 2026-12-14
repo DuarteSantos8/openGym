@@ -1,7 +1,7 @@
 import { supersetMeta } from './superset-meta.js'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const hasWork = (entries, idx) => !!entries[idx]?.sets?.some(set => !set.done)
 
@@ -76,8 +76,10 @@ export function restAfterSet({ unitDone, lastUnit }) {
  * So: fill a gap, never disturb a rest that is already counting down. A timer that is running
  * belongs to the set you finished most recently, which is a better answer than restarting it.
  */
-export function restOnRecheck({ timerRunning, unitDone, lastUnit }) {
-  return !timerRunning && restAfterSet({ unitDone, lastUnit })
+// `roundDone`: in a superset, whether this was the round's last open member. A set ticked again in
+// the middle of a round owes no rest yet: the round's rest comes after its last member (#1623).
+export function restOnRecheck({ timerRunning, unitDone, lastUnit, roundDone = true }) {
+  return !timerRunning && (unitDone || roundDone) && restAfterSet({ unitDone, lastUnit })
 }
 
 /**
@@ -215,6 +217,28 @@ export function supersetFlowStep(entries, unit, fromIdx) {
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
   const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
+}
+
+/**
+ * The superset's own short rest between its members (#1656, `sgGap`), in seconds, 0 for none:
+ * A, then 15 s, then B. Off unless the group set one. A circuit (lib/circuit.js) times its own
+ * stations, so a gap a member still carries from before it became one does nothing there.
+ */
+export function supersetGapFor(entries, unit) {
+  if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length < 2) return 0
+  if (unit.some(idx => entries[idx]?.target?.sgCircuit)) return 0
+  return supersetMeta(entries, unit, { onTarget: true }).gap || 0
+}
+
+/**
+ * The rest a newly ticked set of member `fromIdx` earns on its way to the next member of the same
+ * round (#1656), or 0: no gap set, the round is over (its rest is the round's, restSecFor) or the
+ * whole group is done (the rest into the next exercise, transitionRestFor).
+ */
+export function supersetGapRest(entries, unit, fromIdx) {
+  const step = supersetFlowStep(entries, unit, fromIdx)
+  if (!step || step.unitDone || step.roundDone || step.nextIdx == null) return 0
+  return supersetGapFor(entries, unit)
 }
 
 /**

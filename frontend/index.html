@@ -9,10 +9,10 @@
   // i18n-core RTL_LANGS is the runtime source of truth — keep this list in sync.
   try {
     var s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}');
-    var browserLang = (navigator.language || '').slice(0, 2).toLowerCase();
-    var l = s.lang || (browserLang === 'ar' || browserLang === 'fa' ? browserLang : 'en');
+    var browserLang = (navigator.language || '').slice(0, 2).toLowerCase().replace('iw', 'he');
+    var l = s.lang || (browserLang === 'ar' || browserLang === 'fa' || browserLang === 'he' ? browserLang : 'en');
     document.documentElement.lang = l;
-    document.documentElement.dir = l === 'ar' || l === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.dir = l === 'ar' || l === 'fa' || l === 'he' ? 'rtl' : 'ltr';
   } catch (e) {}
   // Boot watchdog. A chunk this browser cannot parse (1.4.2's regex lookbehind on iOS 15.5 to
   // 16.3) kills the module graph before any of the app runs, and the logo lifted forever. Here,

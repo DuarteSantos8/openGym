@@ -7,6 +7,9 @@ msgstr "Código de vinculación"
 msgid "how"
 msgstr "En openGym, abre Ajustes, Reloj Zepp OS, Vincular un reloj, y escribe aquí la dirección y el código que aparecen."
 
+msgid "cf_how"
+msgstr "Solo si tu servidor está detrás de Cloudflare Access: el token de servicio que este móvil envía con cada petición."
+
 msgid "pair"
 msgstr "Vincular"
 

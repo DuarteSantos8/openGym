@@ -130,3 +130,20 @@ test('nudge: a crafted state costs one pass, not one per day looked back on', ()
   // the same, with that session pinned to a later day, so every day falls to the weekday list
   assert.ok(within(S({ queue: { ids: long, since: 1, startsOn: '2026-10-01' }, dayPlan: { '2026-11-01': 'push' }, week: { 0: 'pull', 1: 'pull', 2: 'pull', 3: 'pull', 4: 'pull', 5: 'pull', 6: 'pull' } })) < 1000);
 });
+
+test('pinned queue days evaluate as of each checked date, matching the phone', () => {
+  // Both sessions done in week 1; week 2 pins push onto Tue 11-03 through Fri 11-06.
+  const q = S({
+    week: {},
+    queue: { ids: ['push', 'pull'], startsOn: '2026-10-26', since: 1 },
+    workouts: [
+      { id: 'w1', d: '2026-10-28', start: 2, routineId: 'push', name: 'Push Day' },
+      { id: 'w2', d: '2026-10-29', start: 3, routineId: 'pull', name: 'Pull Day' },
+    ],
+    dayPlan: { '2026-11-03': 'push', '2026-11-04': 'push', '2026-11-05': 'push', '2026-11-06': 'push' },
+  });
+  assert.equal(nudgeFor(q, '2026-11-03'), 'push');
+  assert.equal(nudgeFor(q, '2026-11-04'), 'push');
+  assert.equal(nudgeFor(q, '2026-11-05'), 'push');
+  assert.equal(nudgeFor(q, '2026-11-06'), null, 'three pinned misses in the lookback trigger back-off');
+});

@@ -119,6 +119,22 @@ function dayIn(ms, tz) {
 // either is none, as in the frontend: dated from 0 the week began in 1970 and read as finished.
 // A session whose routine was deleted is dropped from the week (the frontend's queue.js does the
 // same — it could never be started or logged).
+// A date's pick by hand (the frontend's lib/day-pick.ts): `S.dayPlan[iso]` holds one routine id
+// (or 'rest'), the one every app version reads; a date given several (app 1.4.7) also keeps the
+// whole list in `S.dayPlanIds[iso]`, which counts only while its first id is still dayPlan's (an
+// older app that changed the day rewrote dayPlan alone, so a mismatch means a stale list).
+// The ids in pick order; [] for no pick and for 'rest'.
+export function dayPick(S, iso) {
+  const ov = S?.dayPlan && typeof S.dayPlan === 'object' ? S.dayPlan[iso] : undefined;
+  if (typeof ov !== 'string' || !ov || ov === 'rest') return [];
+  const raw = S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds[iso] : undefined;
+  if (Array.isArray(raw) && raw[0] === ov) {
+    const ids = [...new Set(raw.filter(x => typeof x === 'string' && x && x !== 'rest'))];
+    if (ids.length > 1) return ids;
+  }
+  return [ov];
+}
+
 function queueOf(S) {
   return stateQueue(S)?.queue ?? null;
 }
@@ -133,7 +149,9 @@ function queueNext(S, iso) {
   const done = doneIds(S, q, iso);
   const remaining = q.ids.filter(id => !done.has(id));
   const open = new Set(remaining);
-  const pins = Object.entries(S.dayPlan || {}).filter(([d, id]) => d >= iso && open.has(id));
+  // Every queue session of a date's pick is pinned there, a combined pick's too (dayPick).
+  const pins = Object.keys(S.dayPlan && typeof S.dayPlan === 'object' ? S.dayPlan : {})
+    .filter(d => d >= iso).flatMap(d => dayPick(S, d).filter(id => open.has(id)).map(id => [d, id]));
   const here = pins.find(([d]) => d === iso);
   if (here) return here[1];
   const pinned = new Set(pins.map(([, id]) => id));
@@ -177,9 +195,27 @@ function weekStartOn(iso, ws) {
 // pin on a done session is fulfilled even when `iso` is asked about as if it were today. Otherwise a live queue's
 // next session wins over the plain weekday assignment, falling back to the weekday only once the
 // queue is finished, not yet started, or absent.
+// The routines of the loop the app runs (the frontend's loopIds in lib/queue.ts), as a Set; empty
+// for a fixed week and for a planner's queue. The loop says when they are trained, so a weekday
+// they were planned on before is no day of theirs (#1913, idea and first version by @skrillmurray
+// in #1956). The whole sequence, not `S.queue.ids`: a loop with rest days runs one segment at a
+// time. Routines outside the loop keep their weekdays beside it.
+export function loopIds(S) {
+  const r = S?.rotation;
+  if (!r || typeof r !== 'object' || !r.id || !Array.isArray(r.sequence)) return new Set();
+  const inCharge = queueOf(S) ? S.queue.rotationId === r.id : S.scheduleMode === 'rotation';
+  return new Set(inCharge ? r.sequence.filter(id => typeof id === 'string' && id !== 'rest') : []);
+}
+
 export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?.tz)) {
   const ov = S.dayPlan?.[iso];
   if (ov === 'rest') return null;
+  // A combined pick: its first routine still there and not a fulfilled pin.
+  const pick = dayPick(S, iso);
+  if (pick.length > 1) {
+    const first = pick.find(id => S.routines?.some(r => r?.id === id) && pinState(S, id, today, iso) !== 'done');
+    if (first) return first;
+  }
   const pin = pinState(S, ov, today, iso);
   if (pin === 'open') return ov;
   if (!pin && ov && S.routines?.some(r => r?.id === ov)) return ov;
@@ -195,7 +231,8 @@ export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?
   const known = sq ? sq.known : new Set((S.routines || []).map(r => r?.id));
   // A live queue has its known ids in `want`, and only known ids are looked up in it.
   const queued = live ? sq.queue.want : null;
-  return list.find(id => known.has(id) && !(live && queued.has(id))) || null;
+  const loop = loopIds(S);
+  return list.find(id => known.has(id) && !loop.has(id) && !(live && queued.has(id))) || null;
 }
 
 // Is `iso` a day the queue speaks for, with sessions still to do? (`today === iso` here, so

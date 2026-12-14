@@ -59,3 +59,37 @@ test('a plan that pins the whole budget still leaves room for alternatives', () 
   assert.ok(fresh.length >= payload.REVIEW_FRESH, `${fresh.length} alternatives`);
   assert.ok(waist(fresh).length >= 6, `${waist(fresh).length} core alternatives`);
 });
+
+// #1737: asked for a yoga or a pilates session, the Coach answered that the library has no yoga
+// or pilates moves. It has 109 and 62, but the catalogue it reasons over carried no exercise type,
+// "yoga" was no focus word, and those exercises come last in every lane, past any budget.
+const kinded = (lib, c) => lib.filter(e => e.c === c);
+
+test('the exercise types a note names, in a few languages, whole words only', () => {
+  assert.ok(focusOf('Can you build me a yoga session?').kinds.has('yoga'));
+  assert.ok(focusOf('Pilates am Morgen').kinds.has('pilates'));
+  assert.ok(focusOf('more mobility work').kinds.has('mobility'));
+  assert.ok(focusOf('étirements après la séance').kinds.has('stretching'));
+  assert.equal(focusOf('yogurt and pilatesque').kinds.size, 0);
+  assert.equal(focusOf('more core work').kinds.size, 0);
+});
+
+test('a question about yoga or pilates gets yoga and pilates exercises to pick from', () => {
+  const S = sampleState();
+  for (const [word, c] of [['yoga', 'yoga'], ['pilates', 'pilates']]) {
+    const lib = payload.build(S, { handle: H, kind: 'ask', note: `Prepare a ${word} session for me` }).library;
+    assert.ok(kinded(lib, c).length >= 20, `only ${kinded(lib, c).length} ${c} exercises`);
+    assert.ok(lib.length <= payload.ASK_LIBRARY, 'the size budget holds');
+  }
+  // Without the word they stay out of the way, as before.
+  const plain = payload.build(S, { handle: H, kind: 'ask', note: 'What should I train today?' }).library;
+  assert.equal(kinded(plain, 'yoga').length, 0);
+  assert.ok(plain.every(e => !('c' in e)), 'no type rides along when none was asked for');
+});
+
+test('a named exercise type still leaves room for the rest of the plan', () => {
+  const lib = payload.librarySlice({}, [], { max: 90, focus: 'yoga and some chest work' });
+  assert.ok(kinded(lib, 'yoga').length >= 20);
+  assert.ok(lib.filter(e => e.bp === 'chest' && !e.c).length >= 10, 'chest lifts are still there');
+  assert.deepEqual(lib.map(e => e.id), payload.librarySlice({}, [], { max: 90, focus: 'yoga and some chest work' }).map(e => e.id));
+});

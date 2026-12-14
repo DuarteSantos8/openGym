@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { PhotoView, progressPhotosOf, AddPhotosSheet } from './ProgressPhotos.jsx'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { pickDate } from '../components/DateField.test-util.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

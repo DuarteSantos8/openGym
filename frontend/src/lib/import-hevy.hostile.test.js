@@ -5,7 +5,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseHevyWorkouts, parseHevyRoutines, parseHevyBodyweight, mergeHevyRoutines, fetchHevyPages, importHevyData } from './import-hevy.js'
 
-const BODY_PARTS = new Set(['chest', 'back', 'shoulders', 'upper arms', 'lower arms', 'upper legs', 'lower legs', 'waist', 'cardio', 'neck'])
 const kg = { unit: 'kg' }
 // 4E5257DE is in HEVY_ID_MAP (a lat pulldown); ZZZ1 / DEADBEEF are not, so they become customs.
 const T_LAT = { id: '4E5257DE', title: 'Lat Pulldown - Close Grip (Cable)', type: 'weight_reps', primary_muscle_group: 'lats' }
@@ -17,15 +16,14 @@ const routines = (r = {}, templates = [T_LAT, T_MINE]) => parseHevyRoutines([{ i
 const reply = body => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body })
 
 describe('a template whose muscle group spells a prototype property', () => {
-  it('still gets a real body part', () => {
+  it('never gets the prototype as its body part (no body part rather than a made-up one, #1618)', () => {
     for (const g of ['__proto__', 'constructor']) {
       const tpl = [{ id: 'ZZZ1', title: 'Zorb', primary_muscle_group: g }]
       const p = parseHevyWorkouts([workout({ exercises: [{ exercise_template_id: 'ZZZ1', sets: [set()] }] })], tpl, kg)
       expect(p.customEx).toHaveLength(1)
-      expect(typeof p.customEx[0].bp, `group "${g}" gave bp ${String(p.customEx[0].bp)}`).toBe('string')
-      expect(BODY_PARTS.has(p.customEx[0].bp)).toBe(true)
+      expect(p.customEx[0].bp, `group "${g}" gave bp ${String(p.customEx[0].bp)}`).toBeNull()
       const r = parseHevyRoutines([{ id: 'r1', title: 'Push', exercises: [{ exercise_template_id: 'ZZZ1', sets: [set()] }] }], tpl, kg)
-      expect(typeof r.customEx[0].bp, `routine group "${g}"`).toBe('string')
+      expect(r.customEx[0].bp, `routine group "${g}"`).toBeNull()
     }
   })
 })
@@ -126,8 +124,11 @@ describe('workout fields of the wrong type', () => {
     expect(one(set({ rpe: 1e9 })).workouts[0].entries[0].sets[0].rpe).toBe(10)
     expect(one(set({ weight_kg: null, reps: null, duration_seconds: 'abc', distance_meters: 'abc' })).sets).toBe(0)
     const timed = one(set({ weight_kg: null, reps: null, duration_seconds: 600, distance_meters: 'abc' })).workouts[0].entries[0].sets[0]
-    expect(timed.min).toBe(10)
-    expect(Number.isFinite(timed.speed), `speed ${timed.speed}`).toBe(true)
+    expect(timed).toEqual({ sec: 600, w: 0, done: true })
+    const cardioTpl = { id: '3303376C', title: 'Elliptical Trainer', type: 'distance_duration', primary_muscle_group: 'cardio' }
+    const cardio = parseHevyWorkouts([workout({ exercises: [{ exercise_template_id: '3303376C', sets: [set({ weight_kg: null, reps: null, duration_seconds: 600, distance_meters: 'abc' })] }] })], [cardioTpl], kg).workouts[0].entries[0].sets[0]
+    expect(cardio.min).toBe(10)
+    expect(Number.isFinite(cardio.speed), `speed ${cardio.speed}`).toBe(true)
   })
 
   it('a start that is not a timestamp skips the session — null included, which Date would read as 1970', () => {
@@ -220,5 +221,18 @@ describe('mergeHevyRoutines adds and only replaces its own', () => {
       expect(r.ex.length).toBeGreaterThan(0)
       for (const e of r.ex) { expect(typeof e.id).toBe('string'); expect(e.sets).toBeGreaterThan(0) }
     }
+  })
+})
+
+describe('a muscle group with no body part (#1618)', () => {
+  it('reads the name, and leaves it without one when the name says nothing', () => {
+    const tpl = [
+      { id: 'ZZZ2', title: 'Zorb Twirl', primary_muscle_group: 'full_body' },
+      { id: 'ZZZ3', title: 'Wall Slide Shrug', primary_muscle_group: 'other' },
+    ]
+    const p = parseHevyWorkouts([workout({ exercises: [{ exercise_template_id: 'ZZZ2', sets: [set()] }, { exercise_template_id: 'ZZZ3', sets: [set()] }] })], tpl, kg)
+    const bp = n => p.customEx.find(c => c.n === n)?.bp
+    expect(bp('zorb twirl')).toBeNull()
+    expect(bp('wall slide shrug')).not.toBe('upper legs')
   })
 })

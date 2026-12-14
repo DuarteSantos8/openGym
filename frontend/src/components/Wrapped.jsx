@@ -16,7 +16,7 @@ import { wrappedCards, layoutWrappedCard, drawWrappedCard } from '../lib/wrapped
 import { monthStats, monthCards, monthLabel, monthExtras, monthRange } from '../lib/month-story.js'
 import { useNutritionLink } from './SisterApps.jsx'
 import { daysIn } from '../lib/sister-nutrition.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { cardPalette } from '../lib/card-draw.js'
 import { makeCanvas, toPng, currentAccent, isRtl } from '../lib/share-image.js'
 import { viewAspect, CARD_FONT } from '../lib/workout-card.js'

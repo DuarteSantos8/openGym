@@ -4,7 +4,7 @@
 import { Fragment } from 'react'
 import { t } from '../lib/i18n.js'
 import { watchPill } from '../lib/watch-settings.js'
-import { fmtAgo, routineCount } from '../lib/format.js'
+import { fmtAgo, routineCount } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 
 const WORDS = { connected: 'Connected', syncing: 'Syncing', away: 'Not in reach', setup: 'Not set up', update: 'Update watch app', checking: 'Checking…' }

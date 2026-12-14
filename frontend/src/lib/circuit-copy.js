@@ -1,6 +1,6 @@
 // The words of a circuit (lib/circuit.js): what each mode is called, its one-line plan, what the
 // player says out loud and what the history shows. Kept apart so the engine stays free of i18n.
-import { t, tn } from './i18n-core.js'
+import { t, tn } from './i18n-core.ts'
 import { RUNWALK } from './circuit.js'
 
 /** A clock face: 0:20, 1:00, 12:30, 1:05:00. Digits stay Western, as everywhere in the app. */
