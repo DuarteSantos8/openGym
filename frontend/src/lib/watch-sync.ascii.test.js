@@ -7,7 +7,7 @@ let platform = 'ios'
 vi.mock('./mobile.js', async orig => ({ ...(await orig()), nativePlatform: async () => platform }))
 vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
 
-import { asciiJson, fitSnapshot, iosBytes, startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { asciiJson, fitSnapshot, iosBytes, startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 
 const ascii = s => [...s].every(c => c.charCodeAt(0) <= 0x7f)
 

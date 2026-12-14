@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nfcSupport, writeTag, writeErrorCode, _resetNfcForTests } from './nfc.js'
+import { nfcSupport, writeTag, writeErrorCode, widgetOwned, _resetNfcForTests } from './nfc.js'
 
 afterEach(() => { delete globalThis.NDEFReader; _resetNfcForTests() })
 
@@ -30,5 +30,12 @@ describe('Web NFC (Chrome on Android)', () => {
   it('rejects with a code the sheet understands', async () => {
     globalThis.NDEFReader = function NDEFReader() { this.write = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) }
     await expect(writeTag('https://opengym.ch/nfc?do=start')).rejects.toMatchObject({ code: 'denied' })
+  })
+})
+
+describe('widgetOwned', () => {
+  it('claims the widget, Siri and shortcut start links, not the bare one or a sticker', () => {
+    for (const u of ['opengym://start?r=r1', 'opengym://start?today=1', 'opengym://start/?do=finish', ' OPENGYM://start?r=a,b']) expect(widgetOwned(u)).toBe(true)
+    for (const u of ['opengym://start', 'opengym://nfc?do=start', 'opengym://checkin?start=1', 'https://opengym.ch/nfc?do=start']) expect(widgetOwned(u)).toBe(false)
   })
 })

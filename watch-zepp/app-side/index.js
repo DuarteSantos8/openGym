@@ -14,6 +14,12 @@ import { boxUrl, redeemUrl, cleanServer, bodyOf } from '../lib/relay-client.js'
 const store = () => settings.settingsStorage
 const get = k => { try { return store().getItem(k) || '' } catch (e) { return '' } }
 const put = (k, v) => { try { store().setItem(k, v) } catch (e) { /* nothing to keep it in */ } }
+// A server behind Cloudflare Access needs its service token on every request (setting/index.js).
+const accessHeaders = () => {
+  const id = get('cfId')
+  const secret = get('cfSecret')
+  return id && secret ? { 'CF-Access-Client-Id': id, 'CF-Access-Client-Secret': secret } : {}
+}
 const status = (state, extra = {}) => put('status', JSON.stringify({ state, at: Date.now(), ...extra }))
 
 AppSideService(
@@ -36,7 +42,7 @@ AppSideService(
       const r = await this.fetch({
         url: boxUrl(server),
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...accessHeaders() },
         body: JSON.stringify({ events: Array.isArray(events) ? events.slice(0, 50) : [] }),
         timeout: 15000,
       })
@@ -59,7 +65,7 @@ AppSideService(
         const r = await this.fetch({
           url: redeemUrl(server),
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...accessHeaders() },
           body: JSON.stringify({ code, name: get('device') || 'Zepp OS watch' }),
           timeout: 15000,
         })

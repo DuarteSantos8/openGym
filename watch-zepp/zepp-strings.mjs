@@ -25,6 +25,7 @@ export const LANGS = {
   hu: ['values-hu', 'hu-HU'], tr: ['values-tr', 'tr-TR'], ru: ['values-ru', 'ru-RU'], uk: ['values-uk', 'uk-UA'],
   ar: ['values-ar', 'ar-EG'], hi: ['values-hi', 'hi-IN'], bn: ['values-bn', 'bn-BD'], th: ['values-th', 'th-TH'],
   ko: ['values-ko', 'ko-KR'], sv: ['values-sv', 'sv-SE'], zh: ['values-zh', 'zh-CN'], 'zh-TW': ['values-zh-rTW', 'zh-TW'],
+  fi: ['values-fi', 'fi-FI'],
 }
 
 // Only this watch says these: on the watch...
@@ -93,6 +94,28 @@ const SETTING = {
     zh: '在 openGym 里打开设置、Zepp OS 手表、配对手表，把显示的地址和配对码填在这里。',
     'zh-TW': '在 openGym 裡打開設定、Zepp OS 手錶、配對手錶，把顯示的位址和配對碼填在這裡。',
   },
+  cf_how: {
+    en: 'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it.',
+    de: 'Nur nötig, wenn dein Server hinter Cloudflare Access steht: der Service-Token, den dieses Handy bei jeder Anfrage mitschickt.',
+    fr: 'Uniquement si ton serveur est derrière Cloudflare Access : le jeton de service que ce téléphone envoie avec chaque requête.',
+    es: 'Solo si tu servidor está detrás de Cloudflare Access: el token de servicio que este móvil envía con cada petición.',
+    it: 'Solo se il tuo server è dietro Cloudflare Access: il token di servizio che questo telefono invia a ogni richiesta.',
+    pt: 'Só se o teu servidor estiver atrás do Cloudflare Access: o token de serviço que este telemóvel envia em cada pedido.',
+    'pt-BR': 'Só se o seu servidor estiver atrás do Cloudflare Access: o token de serviço que este celular envia a cada requisição.',
+    pl: 'Tylko jeśli serwer jest za Cloudflare Access: token usługi, który ten telefon wysyła z każdym żądaniem.',
+    hu: 'Csak ha a szervered Cloudflare Access mögött van: az a szolgáltatási token, amelyet ez a telefon minden kéréssel elküld.',
+    tr: 'Yalnızca sunucun Cloudflare Access arkasındaysa: bu telefonun her isteğe eklediği servis jetonu.',
+    ru: 'Только если ваш сервер стоит за Cloudflare Access: сервисный токен, который этот телефон отправляет с каждым запросом.',
+    uk: 'Лише якщо твій сервер за Cloudflare Access: сервісний токен, який цей телефон надсилає з кожним запитом.',
+    ar: 'فقط إذا كان خادمك خلف Cloudflare Access: رمز الخدمة الذي يرسله هذا الهاتف مع كل طلب.',
+    hi: 'सिर्फ़ तब जब आपका सर्वर Cloudflare Access के पीछे हो: वह सर्विस टोकन जो यह फ़ोन हर रिक्वेस्ट के साथ भेजता है।',
+    bn: 'শুধু যদি আপনার সার্ভার Cloudflare Access-এর পেছনে থাকে: এই ফোন প্রতিটি অনুরোধের সাথে যে সার্ভিস টোকেন পাঠায়।',
+    th: 'ใช้เฉพาะเมื่อเซิร์ฟเวอร์ของคุณอยู่หลัง Cloudflare Access: โทเค็นบริการที่โทรศัพท์เครื่องนี้ส่งไปพร้อมทุกคำขอ',
+    ko: '서버가 Cloudflare Access 뒤에 있을 때만 사용합니다: 이 휴대폰이 모든 요청과 함께 보내는 서비스 토큰입니다.',
+    sv: 'Bara om din server ligger bakom Cloudflare Access: tjänstetoken som telefonen skickar med varje förfrågan dit.',
+    zh: '仅当你的服务器位于 Cloudflare Access 之后才需要：这部手机会在每个请求中附带的服务令牌。',
+    'zh-TW': '僅當你的伺服器位於 Cloudflare Access 之後才需要：這支手機會在每個請求中附帶的服務權杖。',
+  },
   pair: {
     en: 'Pair', de: 'Koppeln', fr: 'Associer', es: 'Vincular', it: 'Abbina', pt: 'Emparelhar', 'pt-BR': 'Parear', pl: 'Sparuj',
     hu: 'Párosítás', tr: 'Eşle', ru: 'Подключить', uk: 'Під’єднати', ar: 'ربط', hi: 'जोड़ें', bn: 'যুক্ত করুন', th: 'จับคู่',
@@ -148,6 +171,10 @@ const SETTING = {
     bn: 'এখনও যুক্ত হয়নি।', th: 'ยังไม่ได้จับคู่', ko: '아직 페어링되지 않았어요.', sv: 'Inte parkopplad än.', zh: '还没有配对。', 'zh-TW': '還沒有配對。',
   },
 }
+
+// Finnish: the lines only this watch says (translated with Gemini, reviewed by a native speaker).
+for (const [k, v] of Object.entries({"not_paired":"Yhdistä ensin: Zepp-sovellus, openGym, Asetukset.","syncing":"Otetaan yhteys palvelimeen…","discard_confirm":"Hylkää napauttamalla uudelleen"})) OWN[k].fi = v
+for (const [k, v] of Object.entries({"server":"Palvelimen osoite","code":"Pariliitoskoodi","how":"Avaa openGymissä Asetukset, Zepp OS -kello, Parita kello ja kirjoita sen näyttämä osoite ja koodi tähän.","pair":"Parita","pairing":"Paritetaan…","paired":"Paritettu: {0}. Avaa openGym kellossa.","failed":"Ei onnistunut. Tarkista osoite ja koodi, koodi on voimassa kymmenen minuuttia.","unpair":"Poista paritus","not_paired_yet":"Ei paritettu vielä.","cf_how":"Vain jos palvelimesi on Cloudflare Accessin takana: palvelutunnus, jonka tämä puhelin lähettää jokaisen pyynnön mukana."})) SETTING[k].fi = v
 
 // Android's escaping undone, its numbered placeholders as ours ("%2$d" → "{1}").
 function unescapeRes (s) {

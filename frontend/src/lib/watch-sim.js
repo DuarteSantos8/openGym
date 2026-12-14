@@ -24,7 +24,7 @@
 // The port is the point: the Swift, Kotlin and Monkey C cannot run on the machine the tests run on,
 // so the rules they follow are written down here a second time and run against the real page under
 // every kind of bad link. When a watch changes, this changes with it (docs/WATCH_SYNC.md).
-import { bindWatchActions, bindWatchAppActions, startWatchSync, patchSetIn, markDiscarded, ensureWatchSet, watchTickRest, applyRestStep, restAtFor, setStamp, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { bindWatchActions, bindWatchAppActions, startWatchSync, patchSetIn, markDiscarded, ensureWatchSet, watchTickRest, applyRestStep, restAtFor, setStamp, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 

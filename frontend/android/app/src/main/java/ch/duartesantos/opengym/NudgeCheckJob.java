@@ -53,11 +53,13 @@ public class NudgeCheckJob extends JobService {
         if (!server.isEmpty()) {
             for (JSONObject entry : NudgeCheck.upcoming(config, now)) {
                 if (entry.optLong("at") - now > 12 * 3_600_000L) break;
+                if (NudgeCheck.checkedInWindow(entry)) continue;
                 String date = entry.optString("date", "");
                 JSONObject answer = ask(server, date, headers);
                 List<Integer> ids = NudgeCheck.idsToCancel(entry, answer);
                 if (!ids.isEmpty()) NudgeCheck.cancelScheduled(ctx, ids);
                 if (answer != null && Boolean.TRUE.equals(answer.opt("done"))) settled.add(date);
+                else NudgeCheck.recordCheck(entry, answer != null, System.currentTimeMillis());
             }
         }
         // A day settled is not checked again; the rest is asked about again closer to its time.

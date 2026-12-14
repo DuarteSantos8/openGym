@@ -8,7 +8,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { addToRoutineSheet } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 
 const mounted = []
 const ex = EXDB.find(e => e.bp !== 'cardio')
@@ -52,6 +52,12 @@ describe('Add to my plan, several routines at once', () => {
     expect(rs.map(r => r.ex.map(x => x.id))).toEqual([[ex.id], [], [ex.id]])
     expect(rs[0].ex[0]).toEqual(rs[2].ex[0])
     expect(useUI.getState().toastMsg).toContain('Push, Legs')
+  })
+
+  it('keeps Next pinned to the bottom of the sheet, so a long routine list does not hide it (#1967)', () => {
+    addToRoutineSheet(ex)
+    const host = renderTop()
+    expect(button(host, 'Next').parentElement.className).toBe('mk-foot')
   })
 
   it('a second tap unticks a routine', () => {

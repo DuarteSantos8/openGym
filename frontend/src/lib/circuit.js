@@ -23,7 +23,7 @@
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10
@@ -107,7 +107,7 @@ export function setCircuit(ex, sg, cfg) {
 export function rememberRegular(ex) {
   for (const e of ex || []) {
     if (!e || e.preType) continue
-    e.preType = { sets: e.sets, sg: e.sg || null, ...(e.sgName ? { sgName: e.sgName } : {}), ...(e.sgRest ? { sgRest: e.sgRest } : {}) }
+    e.preType = { sets: e.sets, sg: e.sg || null, ...(e.sgName ? { sgName: e.sgName } : {}), ...(e.sgRest ? { sgRest: e.sgRest } : {}), ...(e.sgGap ? { sgGap: e.sgGap } : {}) }
   }
   return ex
 }
@@ -120,11 +120,12 @@ export function restoreRegular(ex) {
     delete e.sgCircuit
     const was = e.preType
     delete e.preType
-    if (!was || typeof was !== 'object') { if (typeSg.has(e.sg)) { delete e.sg; delete e.sgName; delete e.sgRest } continue }
+    if (!was || typeof was !== 'object') { if (typeSg.has(e.sg)) { delete e.sg; delete e.sgName; delete e.sgRest; delete e.sgGap } continue }
     if (Number(was.sets) > 0) e.sets = was.sets
     if (was.sg) e.sg = was.sg; else delete e.sg
     if (was.sgName) e.sgName = was.sgName; else delete e.sgName
     if (was.sgRest) e.sgRest = was.sgRest; else delete e.sgRest
+    if (was.sgGap) e.sgGap = was.sgGap; else delete e.sgGap
   }
   return ex
 }

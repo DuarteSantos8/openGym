@@ -15,7 +15,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../lib/format.js', async orig => ({ ...(await orig()), todayISO: () => '2026-11-04' }))
+vi.mock('../lib/format.ts', async orig => ({ ...(await orig()), todayISO: () => '2026-11-04' }))
 const { DeloadCard } = await import('./DeloadCard.jsx')
 
 let host, root

@@ -14,7 +14,7 @@
 // languages — and the state is synced: a derived language stored in it would be pushed by one
 // device, pulled by the other, re-derived there and pushed back, round after round. `lang` is
 // only written when someone picks one in Settings, which also clears the mark.
-import { LANGS } from './i18n-core.js'
+import { LANGS } from './i18n-core.ts'
 
 const KEYS = Object.keys(LANGS)
 
@@ -25,7 +25,8 @@ export function matchLocale(tag) {
   if (!want) return null
   const exact = KEYS.find(k => k.toLowerCase() === want)
   if (exact) return exact
-  const base = want.split('-')[0]
+  // Older systems still send Hebrew under its retired code 'iw'.
+  const base = want.split('-')[0].replace(/^iw$/, 'he')
   // Traditional Chinese arrives as zh-Hant(-TW), zh-HK or zh-MO, never as the pack's own 'zh-TW';
   // the bare base would read it as Simplified.
   if (base === 'zh' && KEYS.includes('zh-TW') && /^zh-(hant|hk|mo)(-|$)/.test(want)) return 'zh-TW'
