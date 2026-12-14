@@ -77,6 +77,45 @@ describe('History grows as it is scrolled', () => {
     expect(rows(host)).toBe(3 * PAGE)
   })
 
+  it('finds retained custom names and shown aliases, then filters by exercise ID', async () => {
+    const { useUI } = await import('../store/useUI.js')
+    const { bindUI } = await import('../components/ui.jsx')
+    bindUI(useUI)
+    const { registerExerciseAliases } = await import('../lib/exercise-aliases.js')
+    install(3)
+    const S = useStore.getState().S
+    S.workouts[0].entries = [{ id: 'deleted-history-a', n: 'Presse A', sets: [] }]
+    S.workouts[1].entries = [{ id: 'deleted-history-b', n: 'Élévation B', sets: [] }]
+    S.workouts[2].entries = [{ id: '0025', sets: [] }]
+    registerExerciseAliases({ '0025': ['Viking'] }, { '0025': 'Viking' })
+    const host = mount(History)
+    const button = (scope, text) => [...scope.querySelectorAll('button')].find(el => el.textContent.trim() === text)
+    const openExercise = () => act(() => host.querySelector('button[aria-label^="Exercise:"]').click())
+    openExercise()
+    const sheetHost = document.createElement('div')
+    const sheetRoot = createRoot(sheetHost)
+    roots.push(sheetRoot)
+    const showSheet = () => act(() => sheetRoot.render(useUI.getState().sheets.at(-1).render(() => {})))
+    const search = value => act(() => {
+      const input = sheetHost.querySelector('input')
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    showSheet()
+    search('elevation')
+    expect(button(sheetHost, 'Élévation B')).toBeDefined()
+    expect(button(sheetHost, 'Presse A')).toBeUndefined()
+    search('viking')
+    expect(button(sheetHost, 'Viking')).toBeDefined()
+    search('presse')
+    act(() => button(sheetHost, 'Presse A').click())
+    expect(button(host, 'Presse A')).toBeDefined()
+    expect(rows(host)).toBe(1)
+    expect(host.querySelector('.list .item .tt').textContent).toBe('Push 0')
+    act(() => button(host, 'Clear filters').click())
+    expect(rows(host)).toBe(3)
+  })
+
   it('a short history is whole, with nothing observed', async () => {
     install(12)
     const host = mount(History)
