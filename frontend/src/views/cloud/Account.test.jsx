@@ -789,6 +789,41 @@ describe('Account', () => {
       }
     })
 
+    it('signed out with a 13 to 15 guest profile loaded, this device\'s answer gates the form, not the profile\'s', async () => {
+      const original = useStore.getState()
+      useStore.setState({ S: { ...original.S, ageBand: 'young' }, user: null, ageDevice: 'adult' })
+      try {
+        const c = fakeClient()
+        await mount(c)
+        expect(mode()).toBe('signin')
+        expect($('input[name="email"]')).not.toBeNull()
+        expect(useStore.getState().S.ageBand).toBe('young')
+        await type('email', 'a@example.com'); await type('password', 'right-password')
+        await submit()
+        expect($('[data-young]')).toBeNull()
+        expect($('[data-continue]')).not.toBeNull()
+        expect(useStore.getState().S.ageBand).toBe('young')
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
+    it('signed out with a 13 to 15 guest profile and no device answer, the question is asked for this device', async () => {
+      const original = useStore.getState()
+      useStore.setState({ S: { ...original.S, ageBand: 'young' }, user: null, ageDevice: null })
+      try {
+        await mount(fakeClient())
+        expect(container.textContent).toContain('How old are you?')
+        await answer('18 or older')
+        expect(useStore.getState().ageDevice).toBe('adult')
+        expect(useStore.getState().S.ageBand).toBe('young')
+        expect(mode()).toBe('signin')
+        expect($('input[name="email"]')).not.toBeNull()
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
     it('13 to 15 with a hosted session from before: only manage, export, sign out and delete', async () => {
       useStore.setState({ ageDevice: 'young' })
       const c = fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })

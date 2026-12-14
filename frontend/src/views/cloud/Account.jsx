@@ -19,7 +19,7 @@ import { serverLink } from '../../lib/cloud/server-link.js'
 import { setCloudAccount } from '../../lib/account-badge.js'
 import Icon from '../../components/Icon.jsx'
 import { useStore } from '../../store/useStore.js'
-import { useAgeBand } from '../../lib/use-age-band.js'
+import { ageBandOf } from '../../lib/use-age-band.js'
 import { APP_NAME } from '../../lib/brand.js'
 import { canHaveAccount, canPay } from '../../lib/age-policy.js'
 import { AgeQuestion, AgePage } from '../../components/AgeQuestion.jsx'
@@ -108,8 +108,12 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const [saved, setSaved] = useState(false)          // the last Save went through, and nothing was typed since
   const edits = useRef(0)           // how many times the name was typed in: a save that lands after more typing leaves the field alone
   const typedName = useRef(false)   // the name field has been edited: a late profile load must not replace it
-  // The age band (lib/age-policy.js): accounts from 16, paid plans from 18.
-  const ageBand = useAgeBand()
+  // The age band that gates this screen (lib/age-policy.js): the app-server account's while
+  // signed in to it, this device's answer otherwise. Signed out, whoever's guest profile is
+  // loaded may not be the person at the screen (a shared device), so that profile's band never
+  // gates hosted account access: an adult answering "18 or older" reaches the sign-in, and the
+  // guest profile keeps its own limits. The app itself still goes by the younger of the two.
+  const gateBand = useStore(s => (s.user ? ageBandOf(s) : s.ageDevice))
 
   useEffect(() => client?.auth.onChange(setSession), [client])
   // A new step is a new page to someone who cannot see it change: move focus to its title.
@@ -250,7 +254,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // 13 to 15 with a hosted session (an account from before the rule, lib/age-policy.js): only the
   // way out is offered. Managing or cancelling the plan, the export, signing out and deleting the
   // account. Not the app, not a sign-in for another app, not a new password.
-  const youngSession = !!session && !canHaveAccount(ageBand)
+  const youngSession = !!session && !canHaveAccount(gateBand)
   if (session && request && !youngSession) return frame(t('Allow {0} to sign you in?', request.client?.name || t('Account')), t('Signed in as {0}', session.user.email), <div className="iv-acct-actions">
     <Button variant="primary" disabled={busy} type="button" data-allow="" onClick={() => answer(true)}>{t('Allow')}</Button>
     <Button variant="ghost" disabled={busy} type="button" data-deny="" onClick={() => answer(false)}>{t('Cancel')}</Button>
@@ -332,7 +336,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
     </form>}
     {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
-      userId={session.user.id} returnState={params.get('billing')} canPay={canPay(ageBand)} />}
+      userId={session.user.id} returnState={params.get('billing')} canPay={canPay(gateBand)} />}
     <div className="iv-acct-list">
       {!youngSession && <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>}
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {
@@ -383,12 +387,12 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const leave = () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/home', { replace: true }) }
   // Ask before the hosted sign-in form. The app-server profile owns the answer if signed in;
   // otherwise this is the first-screen device answer and must not overwrite a guest profile.
-  if (!ageBand) return <AgePage><AgeQuestion onAnswer={band => {
+  if (!gateBand) return <AgePage><AgeQuestion onAnswer={band => {
     const st = useStore.getState()
     st.setAgeBand(band, { device: !st.user, profile: !!st.user })
   }} onBack={leave} /></AgePage>
-  // 13 to 15 on this device: no account to make or sign in to. The way back stays.
-  if (!canHaveAccount(ageBand)) return frame(t('Accounts start at 16'), t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME),
+  // 13 to 15 by the band above: no account to make or sign in to. The way back stays.
+  if (!canHaveAccount(gateBand)) return frame(t('Accounts start at 16'), t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME),
     <div className="iv-acct-links"><button type="button" className="btn ghost sm" data-back="" onClick={leave}>{t('Back')}</button></div>)
   const signup = mode === 'signup'
   return frame(signup ? t('Create account') : t('Sign in'), t('One account for your plan and purchases. Your training stays where it is.'), <>

@@ -12,6 +12,7 @@ import { useUI } from './store/useUI.js'
 vi.mock('./lib/sound.js', () => ({
   setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(),
   beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(),
+  playOnSilentSupported: vi.fn(() => false), vibrateSupported: vi.fn(() => false), appleTouchDevice: vi.fn(() => false),
 }))
 vi.mock('./lib/api.js', async importOriginal => ({
   ...await importOriginal(), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(),
@@ -82,6 +83,10 @@ it('a restricted account can reach only the account-exit settings, not other set
     expect(host.querySelector('[data-age="young-account"]'), path).not.toBeNull()
   }
   await open('/settings/account')
+  // Settings is its own chunk (App.jsx lazyView): on a cold import the loading placeholder is
+  // still up when open() returns, so wait for the page itself, as App.swipe-preview.test.jsx does.
+  await vi.waitFor(() => expect(host.querySelector('.sp-title')).not.toBeNull(), { timeout: 8000 })
+  await act(async () => {})
   expect(host.querySelector('[data-age="young-account"]')).toBeNull()
   expect(host.textContent).toContain('Export backup')
   expect(host.textContent).toContain('Sign out everywhere')
