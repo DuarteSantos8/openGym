@@ -12,8 +12,9 @@ export type WeightUnit = 'kg' | 'lb'
 
 /** Prep or the real thing (lib/workout-model.js phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
-/** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). */
-export type SetShape = 'straight' | 'dropset' | 'restpause'
+/** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). 'total' is a conditioning
+ *  movement's session total: every rep of that movement in the session, not one set (#1855). */
+export type SetShape = 'straight' | 'dropset' | 'restpause' | 'total'
 /** How an exercise is measured: weight × reps, a timed hold, cardio, or a carry over metres. */
 export type SetMode = 'reps' | 'time' | 'cardio' | 'distance'
 

@@ -1,6 +1,6 @@
 // What an entry counts as: its completed work rows for a metric (reps, time, cardio, distance),
 // which metric is the entry's own, and its best load and reps.
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
+import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isTotalSet, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
 import { isAssisted, betterWeight } from '../exercises.ts'
 import type { Entry, SetRow, Workout } from '../../types/model.ts'
 
@@ -70,10 +70,13 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
     : []
   const repsRows = metricRowsForEntry(entry, 'reps')
   // Reps rows are the authoritative load metric for a mixed entry. Otherwise use every
-  // completed work row (timed holds can carry an added load too).
-  const completedRows = repsRows.length
-    ? repsRows
-    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
+  // completed work row (timed holds can carry an added load too). A conditioning total's load
+  // is the load of the movement, not of a set, so it is never this entry's best set (#1855), and
+  // it must not shadow a weighted hold either: drop it before choosing which rows to read.
+  const realRepsRows = repsRows.filter(set => !isTotalSet(set))
+  const completedRows = realRepsRows.length
+    ? realRepsRows
+    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set) && !isTotalSet(set))
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
   const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
@@ -103,10 +106,13 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
   const parentMode = modeForSet({}, target)
   const hasNonRepsWorkRow = workRows.some(set => modeForSet(set, target) !== 'reps')
   const hasWarmupRow = Array.isArray(entry.sets) && entry.sets.some(isWarmupRow)
+  // A conditioning total's load is not a working weight, so a topW derived from one (an older
+  // build wrote it that way) must not become the entry's best either (#1855).
+  const hasTotalRow = workRows.some(isTotalSet)
   const topWeight = Number(entry.topW)
   // topW predates phase-tagged warm-ups. It remains a fallback for legacy all-work records,
   // but cannot override resolved work rows once any warm-up marker exists.
-  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && Number.isFinite(topWeight)
+  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && !hasTotalRow && Number.isFinite(topWeight)
     && (best <= 0 || (assisted ? topWeight > 0 && topWeight < best : topWeight > best))) best = topWeight
   return best
 }

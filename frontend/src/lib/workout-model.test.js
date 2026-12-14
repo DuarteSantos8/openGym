@@ -2,7 +2,7 @@ import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from '
 import { describe, it, expect } from 'vitest'
 import {
   phaseForSet, isWarmupRow, modeForSet, modeForEntry,
-  setType, isDropSet, isRestPauseSet, dropsOf, clustersOf, extraVolumeOf,
+  setType, isDropSet, isRestPauseSet, isTotalSet, dropsOf, clustersOf, extraVolumeOf,
   addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt,
   nextDropWeight, nextBurstReps, splitBurstReps,
   isSideSet, makeSideSet, syncSideAggregate, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL, markWarmupEdited,
@@ -43,6 +43,13 @@ describe('setType / isDropSet / isRestPauseSet', () => {
     expect(isDropSet({ type: 'dropset' })).toBe(true)
     expect(setType({ type: 'restpause' })).toBe('restpause')
     expect(isRestPauseSet({ type: 'restpause' })).toBe(true)
+  })
+
+  it('recognises a conditioning total, and an older build still reads it as a straight row (#1855)', () => {
+    expect(setType({ type: 'total' })).toBe('total')
+    expect(isTotalSet({ type: 'total' })).toBe(true)
+    expect(isTotalSet({ type: 'dropset' })).toBe(false)
+    expect(isDropSet({ type: 'total' })).toBe(false)
   })
 
   it('is a separate axis from warm-up — a row is not both at once by construction, but phase never leaks into type', () => {
@@ -108,6 +115,14 @@ describe('addDrop / addCluster', () => {
     const next = addCluster(set, { r: 4, restSec: 15 })
     expect(next.type).toBe('restpause')
     expect(next.clusters).toEqual([{ r: 4, restSec: 15 }])
+  })
+
+  it('leaves a conditioning total alone (#1855)', () => {
+    const row = { w: 40, r: 125, done: true, type: 'total' }
+    expect(addDrop(row, { w: 30, r: 125 })).toEqual(row)
+    expect(addCluster(row, { r: 10, restSec: 15 })).toEqual(row)
+    expect(isDropSet(addDrop(row, { w: 30, r: 125 }))).toBe(false)
+    expect(isRestPauseSet(addCluster(row, { r: 10, restSec: 15 }))).toBe(false)
   })
 })
 
@@ -271,6 +286,16 @@ describe('syncSideAggregate', () => {
     expect(s).toEqual({ w: 20, r: 10, done: true })
     expect(isSideSet(s)).toBe(false)
   })
+
+  it('keeps a conditioning total on the row when a side is ticked or edited (#1855)', () => {
+    const row = { ...makeSideSet({ w: 20, r: 250 }), type: 'total' }
+    const ticked = syncSideAggregate({ ...row, sides: { L: { ...row.sides.L, done: true }, R: { ...row.sides.R, done: true } } })
+    expect(isTotalSet(ticked)).toBe(true)
+    expect(isTotalSet(setSideField(ticked, 'L', 'w', 22))).toBe(true)
+    // Unmarking is still possible: with no marker left the sides decide the type again.
+    const { type: _total, ...unmarked } = ticked
+    expect(isTotalSet(syncSideAggregate(unmarked))).toBe(false)
+  })
 })
 
 describe('setSideField', () => {
@@ -340,6 +365,12 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
     expect(s.sides.L.drops).toEqual([])
     expect(s.sides.R.drops).toEqual([])
     expect(s.type).toBeUndefined()                     // no side is a drop-set anymore
+  })
+
+  it('leaves a per-side conditioning total alone (#1855)', () => {
+    const total = { w: 30, r: 225, done: true, type: 'total', sides: { L: { w: 20, r: 125, done: true, type: 'total' }, R: { w: 30, r: 100, done: true, type: 'total' } } }
+    expect(addSideDrop(total, 20)).toEqual(total)
+    expect(addSideCluster(total, 15)).toEqual(total)
   })
 })
 

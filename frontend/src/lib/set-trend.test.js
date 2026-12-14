@@ -52,6 +52,10 @@ describe('setTrendsFor', () => {
     const out = setTrendsFor(entry, { sets: [set(77.5, 8)] })
     expect(out.map(trendGlyph)).toEqual(['', '↑', '', '', ''])
   })
+  test('a conditioning total has no trend and takes no set number (#1855)', () => {
+    const e = { ...entry, sets: [set(80, 8), { w: 40, r: 125, done: true, type: 'total' }, set(80, 7)] }
+    expect(setTrendsFor(e, last).map(trendGlyph)).toEqual(['↑', '', '='])
+  })
   test('a hold against rep sets compares nothing', () => {
     expect(setTrendsFor({ ...entry, target: { mode: 'time' } }, last).every(x => x == null)).toBe(true)
   })
