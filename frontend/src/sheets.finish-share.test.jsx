@@ -24,6 +24,9 @@ const settle = () => act(async () => {})
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
+  // Out of season whatever today is: in December the summary would start loading the theme's
+  // decorations, which these tests neither look at nor wait for.
+  localStorage.setItem('og_season_clock', '2026-06-15')
   useUI.setState({ sheets: [], timer: null, work: null })
   const st = clone(DEF)
   st.routines = [{ id: 'r1', name: 'Push A', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] }]
