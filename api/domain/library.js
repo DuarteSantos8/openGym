@@ -1,7 +1,8 @@
-/* The exercise catalogue the Coach reasons over, in the five fields it needs.
+/* The exercise catalogue the server reasons over (plan validation, the plan generator, the names
+ * in calendar and webhook events, the Coach), in the five fields it needs.
  *
  * `library-data.js` is generated from the frontend dataset and committed (see
- * scripts/build-coach-assets.mjs) — the same arrangement the translated instruction packs use.
+ * scripts/build-domain-assets.mjs) — the same arrangement the translated instruction packs use.
  * It is an ES module rather than JSON on purpose: bare node needs createRequire for JSON, Vite
  * needs an import attribute, and this file has to load under both without either knowing.
  */
@@ -9,7 +10,7 @@ import { EXERCISES, TIER_STARTS, ACCESSORIES as ACCESSORY_LIST } from './library
 
 export const LIBRARY = EXERCISES;
 export const LIB_BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
-// The catalogue's order in tiers (scripts/build-coach-assets.mjs): the classic exercises, then
+// The catalogue's order in tiers (scripts/build-domain-assets.mjs): the classic exercises, then
 // the newer lifts, then stretches, mobility, yoga and the like. 0 / 1 / 2.
 const TIER_OF = new Map(LIBRARY.map((e, i) => [e.id, i < (TIER_STARTS?.[0] ?? Infinity) ? 0 : i < (TIER_STARTS?.[1] ?? Infinity) ? 1 : 2]));
 
@@ -59,7 +60,7 @@ export function equipmentAllows(equipment, id, accessories = null) {
    A copy of frontend lib/equipment.js profileEquipment's migration for profiles saved before an
    accessory existed (ACC_V): all of them before version 1, the adjustable bench with a bench
    before 3, the dip bars with a bar or gym kit before 4. frontend/src/lib/
-   coach-accessories-parity.test.js holds the two together: change them together. */
+   accessories-parity.test.js holds the two together: change them together. */
 export const ACCESSORIES = ACCESSORY_LIST;
 const ACC_V = 4;
 const DIP_KIT = ['pull-up bar', 'barbell', 'cable', 'leverage machine', 'smith machine'];

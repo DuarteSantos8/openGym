@@ -146,7 +146,7 @@ export const DEBRIEF_SCHEMA = {
 //
 // The items of an action are exercises for a routine or a one-off workout, and food for a meal.
 // One array holds both, so it declares both sets of fields and asks for none of them: the
-// validator (core/validate.js) reads the fields the action's type says, and it is the only
+// validator (core/validate-output.js) reads the fields the action's type says, and it is the only
 // judge of what may be applied. The `day` of an action is a weekday number for a schedule and
 // a date for a meal, so it is declared as a string and read as either.
 const ITEM = { type: 'object', properties: {

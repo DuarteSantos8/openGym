@@ -14,7 +14,7 @@
 //   frontend/src/exercise-names/<lang>.js     translated names, loaded with the language
 //   frontend/src/exercise-desc/<lang>.js      descriptions, loaded when one is shown
 //   frontend/src/content/exercise-levels.js   level and movement pattern (seed-level.mjs)
-// and then api/coach/core/library-data.js through build-coach-assets.mjs.
+// and then api/domain/library-data.js and plan-pool-data.js through build-domain-assets.mjs.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -136,6 +136,6 @@ if (check) {
   if (stale.length) { console.error('Out of date, run node scripts/catalogue/build.mjs:\n  ' + stale.join('\n  ')); process.exit(1) }
   console.log(`catalogue: ${rows.length} exercises, generated files up to date`)
 } else {
-  execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-coach-assets.mjs')], { stdio: 'inherit' })
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-domain-assets.mjs')], { stdio: 'inherit' })
   console.log(`catalogue: ${rows.length} exercises, ${stale.length} file(s) rewritten`)
 }

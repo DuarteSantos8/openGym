@@ -1,6 +1,6 @@
 /* The week streak, the one walk: the app (frontend/src/lib/streak.js, lib/streak-rule.js) and the
  * server (trainers/projections.js, the trainer's member list) both count with this file, so a
- * trainer never sees a number the member's own phone does not. It lives in coach/core because
+ * trainer never sees a number the member's own phone does not. It lives in api/domain because
  * that is the folder every build already shares with the frontend. Pure, no node or DOM imports.
  *
  * The rules (lib/streak.js has the long version): a trained week adds one, every 4th trained week

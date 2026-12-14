@@ -14,7 +14,8 @@ import assert from 'node:assert/strict';
 import { tempData } from './helpers.mjs';
 
 tempData();
-const { validatePlan, validateReview, CHANGE_TYPES } = await import('../coach/core/validate.js');
+const { validatePlan } = await import('../domain/validate.js');
+const { validateReview, CHANGE_TYPES } = await import('../coach/core/validate-output.js');
 
 const PLAN = {
   routines: [{
@@ -476,7 +477,7 @@ test('a load step has an upper bound', () => {
 });
 
 /* ---------- debriefs ---------- */
-const { validateDebrief } = await import('../coach/core/validate.js');
+const { validateDebrief } = await import('../coach/core/validate-output.js');
 
 test('a debrief keeps summary, a clamped whole-number score and the three short lists', () => {
   const r = validateDebrief({
@@ -840,6 +841,6 @@ test('stages: switching a slot to stages is refused when it would restart at 5 Ã
 });
 test('stages: the validator copy of the schemes matches the app', async () => {
   const { STAGE_SCHEMES: app } = await import('../../frontend/src/lib/progression.js');
-  const { STAGE_SCHEMES: coach } = await import('../coach/core/validate.js');
+  const { STAGE_SCHEMES: coach } = await import('../domain/validate.js');
   assert.deepEqual(coach, app);
 });

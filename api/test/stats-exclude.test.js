@@ -3,11 +3,13 @@
    a session and of the debrief card. The sessions themselves (the log the coach reads to judge
    progression) keep every set, as the app's History does; so do the stall picture and the
    muscle coverage, which read training as it happened, like progression and recovery.
-   isStatsExcluded is a hand copy (core/context.js): the parity test pins it to the app's. */
+   isStatsExcluded is a hand copy (api/domain/stats-exclude.js, which core/context.js re-exports):
+   the parity test pins it to the app's. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData, sampleState, D } from './helpers.mjs';
 import { isStatsExcluded as appIsStatsExcluded } from '../../frontend/src/lib/stats-exclude.js';
+import { isStatsExcluded } from '../domain/stats-exclude.js';
 
 tempData();
 const payload = await import('../coach/core/payload.js');
@@ -35,7 +37,7 @@ test('isStatsExcluded is the app\'s rule (parity)', () => {
     [{ exStatsOff: { '0001': { off: true } } }, null], [{ exStatsOff: { '0001': [] } }, '0001'],
     [null, '0001'], [undefined, '0001'], [{ exStatsOff: { undefined: { off: true } } }, undefined],
   ];
-  for (const [S, id] of cases) assert.equal(context.isStatsExcluded(S, id), appIsStatsExcluded(S, id), JSON.stringify([S, id]));
+  for (const [S, id] of cases) assert.equal(isStatsExcluded(S, id), appIsStatsExcluded(S, id), JSON.stringify([S, id]));
 });
 
 test('the strength records the Coach is shown skip it', () => {

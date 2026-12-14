@@ -8,9 +8,9 @@ tempData();
 const payloadLib = await import('../coach/core/payload.js');
 const { runPipeline } = await import('../coach/core/pipeline.js');
 const { buildPromptParts } = await import('../coach/core/prompt.js');
-const { validateAsk } = await import('../coach/core/validate.js');
+const { validateAsk } = await import('../coach/core/validate-output.js');
 const { SCHEMAS } = await import('../coach/core/schemas.js');
-const { LIB_BY_ID } = await import('../coach/core/library.js');
+const { LIB_BY_ID } = await import('../domain/library.js');
 
 const set = (w, r, done = true) => ({ w, r, done });
 const S = {

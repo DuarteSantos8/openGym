@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draftForCoach, placeDays } from '../coach/core/coach-draft.js';
-import { sessionMinutes } from '../coach/core/session-minutes.js';
-import { validatePlan } from '../coach/core/validate.js';
-import { benchAllows, benchKind, isDumbbellLift } from '../coach/core/library.js';
+import { sessionMinutes } from '../domain/session-minutes.js';
+import { validatePlan } from '../domain/validate.js';
+import { benchAllows, benchKind, isDumbbellLift } from '../domain/library.js';
 
 const base = { goal: 'muscle', experience: 'regular', daysPerWeek: 3, preferredDays: [], sessionMin: 60, equipment: ['barbell', 'dumbbell', 'cable', 'leverage machine'], limitations: '', likes: '', dislikes: '', notes: '' };
 const ids = d => d.plan.routines.flatMap(r => r.ex.map(e => e.id));

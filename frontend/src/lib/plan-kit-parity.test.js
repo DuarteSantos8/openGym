@@ -1,9 +1,9 @@
-// The plan generator (api/coach/core/plan-kit.js) tests equipment on the generated pool's fields,
+// The plan generator (api/domain/plan-kit.js) tests equipment on the generated pool's fields,
 // because the api cannot import this app. These tests hold it to eqAvailable, which it copies.
 import { describe, it, expect } from 'vitest'
-import { POOL } from '../../../api/coach/core/plan-pool-data.js'
-import { kitFits, BUCKET_KIT } from '../../../api/coach/core/plan-kit.js'
-import { STARTER_PLANS } from '../../../api/coach/core/starter-plans.js'
+import { POOL } from '../../../api/domain/plan-pool-data.js'
+import { kitFits, BUCKET_KIT } from '../../../api/domain/plan-kit.js'
+import { STARTER_PLANS } from '../../../api/domain/starter-plans.js'
 import { eqAvailable, ALL_EQUIPMENT } from './equipment.js'
 import { EXIDX } from './exercises.js'
 import { KIND_IDS } from './machine-kinds.js'

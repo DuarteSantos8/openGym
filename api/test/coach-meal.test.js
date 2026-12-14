@@ -16,7 +16,7 @@ import { MEAL_UNITS as CARD_UNITS, MEAL_NUTRIENTS as CARD_NUTRIENTS, mealEntries
 import { tempData } from './helpers.mjs';
 
 tempData();
-const { validateMeal, validateAsk, MEALS, MEAL_UNITS, MEAL_NUTRIENTS, MEAL_ITEMS_MAX } = await import('../coach/core/validate.js');
+const { validateMeal, validateAsk, MEALS, MEAL_UNITS, MEAL_NUTRIENTS, MEAL_ITEMS_MAX } = await import('../coach/core/validate-output.js');
 const { sortActions, ACTION_TYPES } = await import('../coach/core/ask-actions.js');
 const { askSchema, ASK_SCHEMA } = await import('../coach/core/schemas.js');
 const { strictSchema } = await import('../coach/core/adapters/openai.js');

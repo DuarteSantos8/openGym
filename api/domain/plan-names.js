@@ -1,6 +1,6 @@
 /* The generated plan (plan-generator.js) in the Coach's create.md shape, so the MCP server can
  * offer it as a draft and the Coach can be handed it to explain or adjust. It passes validatePlan
- * like any Coach answer (api/test/plan-coach.test.js). Design §5.10. */
+ * like any Coach answer (api/test/plan-names.test.js). Design §5.10. */
 
 // Also the routine names and glyphs of a generated plan in "Find my plan" (frontend/src/lib/planner.js).
 export const NAMES = {

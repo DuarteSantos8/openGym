@@ -4,7 +4,7 @@ import { EXIDX } from './exercises.js'
 import linearStrength from '../../../routines/opengym/linear-strength.json'
 import twiceAWeek from '../../../routines/opengym/twice-a-week.json'
 import homeFullBody from '../../../routines/opengym/ganzkoerper-zuhause.json'
-import { STARTER_PLANS } from '../../../api/coach/core/starter-plans.js'
+import { STARTER_PLANS } from '../../../api/domain/starter-plans.js'
 import { planFor, everyAnswer } from './planner.js'
 
 const localePacks = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })

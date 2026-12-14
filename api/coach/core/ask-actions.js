@@ -19,9 +19,10 @@
  *
  * One kind per answer: new routines win, then plan edits, then the rest, so the screen is always
  * one coherent thing to say yes or no to. */
-import { libraryHas, needsNoEquipment, LIB_BY_ID, equipmentAllows, isDumbbellLift, machineAllows } from './library.js';
-import { validatePlan, validateReview, validateMeal } from './validate.js';
-import { asksForBodyweightOnly, asksForNoAddedWeight } from './routine-library.js';
+import { libraryHas, needsNoEquipment, LIB_BY_ID, equipmentAllows, isDumbbellLift, machineAllows } from '../../domain/library.js';
+import { validatePlan } from '../../domain/validate.js';
+import { validateReview, validateMeal } from './validate-output.js';
+import { asksForBodyweightOnly, asksForNoAddedWeight } from '../../domain/routine-library.js';
 
 export const ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import', 'meal'];
 export const MAX_ACTIONS = 8;
@@ -212,7 +213,7 @@ export function sortActions(data, payload, answer, ctx = {}) {
         break;
       case 'meal': {
         // The one action that writes to the diary, so the diary's own rules judge it
-        // (core/validate.js validateMeal): the diary shared or not, the day, the meal and
+        // (core/validate-output.js validateMeal): the diary shared or not, the day, the meal and
         // every item. A meal that does not pass is not written and not shown.
         const v = validateMeal(a, ctx);
         if (v.ok) out.push({ type: 'meal', ...v.meal });

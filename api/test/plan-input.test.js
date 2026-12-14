@@ -2,8 +2,8 @@
    app's Find my plan and the Coach's draft (docs/superpowers/specs/2026-12-08-plan-generator-coach-design.md §6). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { targetOf, targetsOf, buildInput } from '../coach/core/plan-input.js';
-import { TARGET_MUSCLES } from '../coach/core/plan-pool-data.js';
+import { targetOf, targetsOf, buildInput } from '../domain/plan-input.js';
+import { TARGET_MUSCLES } from '../domain/plan-pool-data.js';
 
 test('targetOf reads ranges the Settings way', () => {
   assert.deepEqual(targetOf({ muscleTargets: { deltoids: [5, 9] } }, 'side-delts'), [5, 9]);

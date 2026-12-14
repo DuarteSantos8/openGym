@@ -26,8 +26,8 @@ import { countsAsHardSet } from './effort.js'
 import { statsS } from './stats-exclude.js'
 
 // The default ranges and the Settings way of reading a saved one live in
-// api/coach/core/plan-input.js, so the plan generator and the Coach's draft read them the same way.
-import { DEFAULT_TARGETS, TARGET_MAX, personalTargetOf, targetOf } from '../../../api/coach/core/plan-input.js'
+// api/domain/plan-input.js, so the plan generator and the Coach's draft read them the same way.
+import { DEFAULT_TARGETS, TARGET_MAX, personalTargetOf, targetOf } from '../../../api/domain/plan-input.js'
 export { DEFAULT_TARGETS, TARGET_MAX, personalTargetOf, targetOf }
 export const TARGET_MUSCLES = Object.keys(DEFAULT_TARGETS)
 

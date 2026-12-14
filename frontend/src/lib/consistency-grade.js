@@ -12,7 +12,7 @@
 import { weekKey, weekStartOf, todayISO } from './format.js'
 import { workoutDay } from './history.js'
 import { queueOf } from './queue.js'
-import { EXCUSE_TAGS } from '../../../api/coach/core/streak.js'
+import { EXCUSE_TAGS } from '../../../api/domain/streak.js'
 
 export const GRADE_WINDOWS = [4, 13, 26, 52]
 const GRADES = [[0.9, 'A'], [0.75, 'B'], [0.6, 'C'], [0.4, 'D']]

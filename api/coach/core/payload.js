@@ -10,14 +10,14 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
-import { glyphStr } from './glyphs.js';
-import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, needsNoEquipment, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines, gymAccessories } from './library.js';
+import { glyphStr } from '../../domain/glyphs.js';
+import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, needsNoEquipment, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines, gymAccessories } from '../../domain/library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, nutritionOf, rotationOf, isStatsExcluded } from './context.js';
 import { shareOf } from './categories.js';
-import { asksForBodyweight, asksForBodyweightOnly, cleanHits } from './routine-library.js';
+import { asksForBodyweight, asksForBodyweightOnly, cleanHits } from '../../domain/routine-library.js';
 import { draftForCoach } from './coach-draft.js';
-import { programmeWeek } from './programme-week.js';
-import { STAGE_SCHEMES } from './validate.js';
+import { programmeWeek } from '../../domain/programme-week.js';
+import { STAGE_SCHEMES } from '../../domain/validate.js';
 
 export const CONTRACT = 1;
 // Bounds from FR-22. A review reads a training block, not a training career: more history
@@ -343,7 +343,7 @@ function programmeWeekOut(w) {
 export function programmesOut(S, now) {
   const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
   const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
-  // Where the running one stands, the week the app shows (core/programme-week.js, a copy of the
+  // Where the running one stands, the week the app shows (api/domain/programme-week.js, a copy of the
   // app's programmeStatus): on the payload's own date, the one meta.today carries (the device's
   // local date when the request sent one, see deviceDate).
   const st = run ? programmeWeek(S, iso(new Date(Number.isFinite(now) ? now : Date.now()))) : null;
@@ -424,7 +424,7 @@ export function canonicalPlan(S) {
 // carried one, so the Coach is told the week the app shows).
 export function cleanPlan(S, now) {
   // Names are typed by the person, so they are cut like the profile's text. The icon is held to
-  // what the validator lets a plan carry (an icon key or a legacy emoji, core/glyphs.js): it is
+  // what the validator lets a plan carry (an icon key or a legacy emoji, api/domain/glyphs.js): it is
   // the client's state, and free text in it would ride into every prompt.
   const routines = list(S.routines).filter(r => r && typeof r === 'object').map(r => ({
     id: ident(r.id), name: r.name == null ? r.name : text(String(r.name), NAME_MAX),
@@ -829,7 +829,7 @@ export function build(S, opts = {}) {
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
     // The switch itself, not only the data it opens: a meal action is allowed when the diary
     // is shared, even on a day the diary holds nothing yet. The validator and the prompt
-    // (core/validate.js validateMeal, core/prompt.js) read this one flag. The diary is also the
+    // (core/validate-output.js validateMeal, core/prompt.js) read this one flag. The diary is also the
     // Nutrition module's, which is opt-in (frontend lib/modules.js isOn: off unless switched
     // on), and the app's meal card writes nothing while it is off (components/CoachActions.jsx):
     // a meal the app would refuse is not offered.
@@ -857,7 +857,7 @@ export function build(S, opts = {}) {
     const keep = trainedIds(S, workouts);
     const strict = asksForBodyweightOnly(p.question);
     p.library = librarySlice(S, eq, { keep, max: ASK_LIBRARY, focus: focusTexts(p.coachProfile, opts.note), equipmentFree: strict });
-    // Routines from the library (core/routine-library.js) the app found for this question.
+    // Routines from the library (api/domain/routine-library.js) the app found for this question.
     const hits = cleanHits(opts.routines).filter(h => !strict || (!h.equipment.length && h.sessions.every(s => s.ex.every(needsNoEquipment))));
     if (hits.length) p.routineLibrary = hits;
   } else if (opts.kind === 'adapt') {

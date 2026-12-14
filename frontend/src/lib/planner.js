@@ -2,7 +2,7 @@
 // answers always give the same plan, on any device, in any build.
 //
 // What it does, in order:
-//   1. picks one of the starter plans (api/coach/core/starter-plans.js) from the equipment, the
+//   1. picks one of the starter plans (api/domain/starter-plans.js) from the equipment, the
 //      days and the experience;
 //   2. spreads that plan's sessions over as many weekdays as asked for, never two hard days more
 //      in a row than the count forces, and never more days than a first month should have;
@@ -20,15 +20,15 @@
 // least 2 days a week (WHO guidelines on physical activity and sedentary behaviour, 2020).
 // Ticking a limitation only ever makes the plan gentler. It diagnoses nothing, is never stored,
 // and two of the answers add a line asking the person to check with a professional first.
-import { STARTER_PLANS } from '../../../api/coach/core/starter-plans.js'
-import { WEEKDAYS, sessionMinutes, writtenRestFor } from '../../../api/coach/core/session-minutes.js'
-import { targetsFor, generatePlan } from '../../../api/coach/core/plan-generator.js'
-import { NAMES, EMOJI } from '../../../api/coach/core/plan-coach.js'
-import { TARGET_MUSCLES, POOL } from '../../../api/coach/core/plan-pool-data.js'
+import { STARTER_PLANS } from '../../../api/domain/starter-plans.js'
+import { WEEKDAYS, sessionMinutes, writtenRestFor } from '../../../api/domain/session-minutes.js'
+import { targetsFor, generatePlan } from '../../../api/domain/plan-generator.js'
+import { NAMES, EMOJI } from '../../../api/domain/plan-names.js'
+import { TARGET_MUSCLES, POOL } from '../../../api/domain/plan-pool-data.js'
 import { ALL_EQUIPMENT, activeProfile, profileEquipment } from './equipment.js'
 import { profileMachines } from './machine-kinds.js'
 import { ownsNoDumbbells } from './dumbbells.js'
-import { levelFor, MAX_DAYS, planIdFor, doseFor, buildInput, targetsOf } from '../../../api/coach/core/plan-input.js'
+import { levelFor, MAX_DAYS, planIdFor, doseFor, buildInput, targetsOf } from '../../../api/domain/plan-input.js'
 import { musclesOf } from './muscles.js'
 import { EXIDX } from './exercises.js'
 
@@ -59,7 +59,7 @@ export function cleanAnswers(a) {
 }
 
 /** The experience level (lib/experience.js) an answer stands for. The quiz never says Experienced.
- * levelFor, MAX_DAYS, planIdFor and doseFor live in api/coach/core/plan-input.js, shared with the Coach. */
+ * levelFor, MAX_DAYS, planIdFor and doseFor live in api/domain/plan-input.js, shared with the Coach. */
 export { levelFor }
 // What the estimate assumes between sets when the plan is left as written (session-minutes.js).
 export { writtenRestFor }
@@ -72,7 +72,7 @@ const dosed = (line, dose) => {
   return [line[0], dose.sets, dose.reps]
 }
 
-// Moved to api/coach/core/session-minutes.js so the plan generator can use it; still exported here.
+// Moved to api/domain/session-minutes.js so the plan generator can use it; still exported here.
 export { sessionMinutes }
 
 const MIN_EXERCISES = 3
@@ -127,7 +127,7 @@ export function starterPlanFor(answers) {
   }
 }
 
-// --- The plan generator (api/coach/core/plan-generator.js, roadmap O7) ---
+// --- The plan generator (api/domain/plan-generator.js, roadmap O7) ---
 // Design: docs/superpowers/specs/2026-12-08-plan-generator-design.md.
 
 /**

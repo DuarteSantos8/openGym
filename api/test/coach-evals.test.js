@@ -14,7 +14,7 @@ const jobs = await import('../coach/jobs.js');
 const { coachRoutes } = await import('../coach/routes.js');
 const { forcePrivilegeVerdict } = await import('../coach/adapters/spawn.js');
 const { sortActions, ACTION_TYPES } = await import('../coach/core/ask-actions.js');
-const { validateAsk, CHANGE_TYPES } = await import('../coach/core/validate.js');
+const { validateAsk, CHANGE_TYPES } = await import('../coach/core/validate-output.js');
 
 forcePrivilegeVerdict({ ok: true, dropped: false, why: 'pinned by the test suite' });
 
@@ -107,7 +107,7 @@ test('a review whose change type does not exist is refused, and nothing is pendi
   writeState(DIR, uid, sampleState());
   const before = fs.readFileSync(stateFile(uid), 'utf8');
   // A well-formed change-set whose one change carries a type that is not on the closed list
-  // (core/validate.js CHANGE_TYPES): nothing about it is wrong but the type.
+  // (core/validate-output.js CHANGE_TYPES): nothing about it is wrong but the type.
   process.env.FIXTURE_MODE = 'unknown-change';
   try {
     jobs.enqueue(uid, { kind: 'review' });

@@ -1,8 +1,8 @@
-// The Coach (api/coach/core/library.js gymAccessories) reads a profile's accessories with its own
+// The Coach (api/domain/library.js gymAccessories) reads a profile's accessories with its own
 // copy of profileEquipment's migration, because the api cannot import this app. These tests hold
 // the copy to the original, and the generated library index to accessoriesOf.
 import { describe, it, expect } from 'vitest'
-import { gymAccessories, LIB_BY_ID, ACCESSORIES as API_ACCESSORIES } from '../../../api/coach/core/library.js'
+import { gymAccessories, LIB_BY_ID, ACCESSORIES as API_ACCESSORIES } from '../../../api/domain/library.js'
 import { profileEquipment, accessoriesOf, ACCESSORIES, ACC_V } from './equipment.js'
 import { EXDB } from './exercises-data.js'
 

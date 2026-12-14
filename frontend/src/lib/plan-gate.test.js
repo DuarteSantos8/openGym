@@ -4,9 +4,9 @@
 // bucket the generator would serve and by how much it closes the gap.
 import { describe, it, expect } from 'vitest'
 import { everyAnswer, starterPlanFor, GUIDED_POOL, inputFor, servedBy, shortfallOf, todayLines } from './planner.js'
-import { generatePlan } from '../../../api/coach/core/plan-generator.js'
-import { toCoachPlan } from '../../../api/coach/core/plan-coach.js'
-import { validatePlan } from '../../../api/coach/core/validate.js'
+import { generatePlan } from '../../../api/domain/plan-generator.js'
+import { toCoachPlan } from '../../../api/domain/plan-names.js'
+import { validatePlan } from '../../../api/domain/validate.js'
 import { EXIDX } from './exercises.js'
 
 const answers = everyAnswer().flatMap(a => [a, { ...a, limits: ['knees'] }]).filter(a => inputFor(a))

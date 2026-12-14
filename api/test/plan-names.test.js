@@ -1,11 +1,11 @@
-/* The generated plan in the Coach's create.md shape (api/coach/core/plan-coach.js), which the MCP
+/* The generated plan in the Coach's create.md shape (api/domain/plan-names.js), which the MCP
  * draft and the Coach's create job will use. It must pass the same validator a Coach answer does. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generatePlan } from '../coach/core/plan-generator.js';
-import { toCoachPlan } from '../coach/core/plan-coach.js';
-import { validatePlan } from '../coach/core/validate.js';
-import { POOL } from '../coach/core/plan-pool-data.js';
+import { generatePlan } from '../domain/plan-generator.js';
+import { toCoachPlan } from '../domain/plan-names.js';
+import { validatePlan } from '../domain/validate.js';
+import { POOL } from '../domain/plan-pool-data.js';
 
 const EVERYTHING = [...new Set(POOL.map(e => e.eq)), 'bench', 'adjustable bench', 'pull-up bar'].sort();
 const input = over => ({

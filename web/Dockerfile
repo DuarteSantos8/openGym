@@ -8,15 +8,18 @@
 # specific native binaries, which is what breaks `vite build` with unrelated-looking
 # module-resolution errors.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
-# The frontend sits at /app/frontend, not /app: the Coach's runtime-neutral core lives in
-# api/coach/core and is imported from frontend/src as ../../../api/coach/core/*, so the two
-# have to keep the same relative position they have in the repository. Copying frontend/ alone
-# is exactly what made the v1.2.15 web image fail to build.
+# The frontend sits at /app/frontend, not /app: the runtime-neutral domain code (the streak walk,
+# the starter plans, the plan generator and validator, the exercise library) lives in api/domain
+# and the Coach's core in api/coach/core, and both are imported from frontend/src as
+# ../../../api/domain/* and ../../../api/coach/core/*, so they have to keep the same relative
+# position they have in the repository. Copying frontend/ alone is exactly what made the v1.2.15
+# web image fail to build.
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it (a dependency's native download once timed out on the shared runners).
 RUN npm ci --ignore-scripts
+COPY api/domain/ /app/api/domain/
 COPY api/coach/core/ /app/api/coach/core/
 COPY routines/learn/ /app/routines/learn/
 COPY frontend/ ./

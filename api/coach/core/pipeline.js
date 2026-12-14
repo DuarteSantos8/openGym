@@ -10,13 +10,14 @@
  * config it needs, and whatever the adapter's `invoke` wants passed through (`jobDir`, `env`,
  * a `fetch`), and gets back a plain object.
  */
-import { asksForBodyweightOnly, asksForNoAddedWeight } from './routine-library.js';
+import { asksForBodyweightOnly, asksForNoAddedWeight } from '../../domain/routine-library.js';
 import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
 import { schemaFor } from './schemas.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
-import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
+import { validatePlan } from '../../domain/validate.js';
+import { validateReview, validateDebrief, validateAsk, validateAdapt } from './validate-output.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
 
 /**

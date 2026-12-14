@@ -41,7 +41,7 @@ reviews:
     - "!frontend/src/instr/**"
     - "!frontend/src/exercise-names/**"
     - "!frontend/src/exercise-desc/**"
-    - "!api/coach/core/library-data.js"
+    - "!api/domain/library-data.js"
     - "!catalogue/media/**"
 
   path_instructions:

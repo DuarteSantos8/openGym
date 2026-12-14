@@ -35,7 +35,7 @@ need node_modules/js-yaml
 # --- api ---------------------------------------------------------------
 step "api tests"
 (cd api && npm test)
-step "coach core loads in plain node"
+step "domain code and coach core load in plain node"
 node api/scripts/check-core-loadable.mjs
 
 # --- mcp ---------------------------------------------------------------
@@ -76,6 +76,8 @@ step "community library blocks every catalogue file (licence, by checksum)"
 node scripts/catalogue/media-hashes.mjs --check
 step "catalogue tests (photo matcher, demo tables, web media staging)"
 node --test scripts/catalogue/everkinetic-pictures.test.mjs scripts/catalogue/exercise-demos.test.mjs scripts/catalogue/stage-media.test.mjs
+step "generated domain assets current"
+node scripts/build-domain-assets.mjs --check
 step "generated coach assets current"
 node scripts/build-coach-assets.mjs --check
 step "generated api docs current"

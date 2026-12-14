@@ -324,7 +324,7 @@ describe('in the sync', () => {
   })
 })
 
-// The Coach writes and revises a programme's weeks (lib/coach.js, api/coach/core/validate.js);
+// The Coach writes and revises a programme's weeks (lib/coach.js, api/coach/core/validate-output.js);
 // how its weeks move on stays the lifter's choice, like starting it.
 describe('a programme the Coach revises', () => {
   it('keeps moving on by sessions, and a running one stays where it was', () => {

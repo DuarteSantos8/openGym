@@ -2,9 +2,9 @@
  * the sessions it asks for, what is still owed this week.
  *
  * THE CANONICAL ENGINE (B10). The app (frontend/src/lib/programmes.js programmeStatus) and the
- * Coach (api/coach/core/programme-week.js) both call this file, so the rule has one
- * implementation, not two that can drift. It lives in coach/core because that is the folder every
- * build already shares with the frontend (see core/streak.js). Pure: no node or DOM imports.
+ * Coach (api/domain/programme-week.js) both call this file, so the rule has one
+ * implementation, not two that can drift. It lives in api/domain because that is the folder every
+ * build already shares with the frontend (see streak.js). Pure: no node or DOM imports.
  *
  * Three ways a programme's weeks move on:
  *   'calendar'      the calendar week (every programme before R7)

@@ -377,7 +377,7 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 | `api/coach/prompts/common.md` | one plan-reading bullet |
 | `api/coach/prompts/review.md` | `week` change-op clause |
 
-`api/coach/jobs.js:315` (calls the fixed helpers), `api/coach/core/validate.js` (validates
+`api/coach/jobs.js:315` (calls the fixed helpers), `api/domain/validate.js` (validates
 the model's scalar proposed `week`; an array `beforeValue` for a combined day is
 display-only), the `api/coach/routes.js` handlers, and `cadence.js` (reads `cadence.weekly`)
 all need **no change**.

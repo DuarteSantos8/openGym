@@ -1,10 +1,10 @@
 // The api cannot import the app, so the Coach payload reads a running programme's week through a
-// hand copy of programmeStatus (api/coach/core/programme-week.js). Both are run here over the
+// hand copy of programmeStatus (api/domain/programme-week.js). Both are run here over the
 // same profiles and days, by the calendar and by sessions (R7), so the week the Coach is told is
 // the week the app shows.
 import { describe, it, expect } from 'vitest'
 import { programmeStatus, saveProgramme, startProgramme, pauseProgramme, resumeProgramme, repeatWeek, setProgrammeAdvance } from './programmes.js'
-import { programmeWeek } from '../../../api/coach/core/programme-week.js'
+import { programmeWeek } from '../../../api/domain/programme-week.js'
 
 const ms = (d, hh = 12) => new Date(d + 'T' + String(hh).padStart(2, '0') + ':00:00').getTime()
 const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }

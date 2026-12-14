@@ -1,6 +1,6 @@
 /* How long a session takes, and which weekdays a week of sessions falls on. Shared by "Find my
  * plan" (frontend/src/lib/planner.js) and the plan generator (plan-generator.js); it lives here
- * because the app may import api/coach/core/ and the api may not import the app. */
+ * because the app may import api/domain/ and the api may not import the app. */
 
 // Weekdays as DAYN indexes (1 Monday … 6 Saturday), with a rest day wherever the count allows.
 export const WEEKDAYS = Object.freeze({ 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6] });

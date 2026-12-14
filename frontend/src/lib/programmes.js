@@ -40,7 +40,7 @@
 // capped at its own slots, and the workout that ends a week is never reused for the next one.
 // Programmes on `advance: 'sessions'` keep counting any N sessions, exactly as they always have.
 //
-// THE WEEK MATHS IS ONE ENGINE. api/coach/core/programme-progress.js holds it; the app and the Coach
+// THE WEEK MATHS IS ONE ENGINE. api/domain/programme-progress.js holds it; the app and the Coach
 // both read that file, so the week the Coach is told is the week the app shows and there is no
 // second implementation to drift.
 //
@@ -70,7 +70,7 @@
 // RPE come to (rpeWeight) is shown beside it as a suggestion. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
 import { isoOf, todayISO, uid, weekKey, MONDAY, SUNDAY } from './format.js'
-import { programmeProgress, sessionsPerWeekOf, advanceOf as advanceModeOf, isSessionsAdvance } from '../../../api/coach/core/programme-progress.js'
+import { programmeProgress, sessionsPerWeekOf, advanceOf as advanceModeOf, isSessionsAdvance } from '../../../api/domain/programme-progress.js'
 import { queueOf } from './queue.js'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.js'
 import { best1RM, rpePct } from './onerm.js'
@@ -166,7 +166,7 @@ export const programmeById = (S, id) => normalizeProgramme(isMap(S?.programmes) 
 /**
  * How a programme's weeks move on: 'sessions' or 'sessions_each' when it says so, else the
  * calendar (every programme before R7). The reading itself lives with the engine the Coach runs
- * too (api/coach/core/programme-progress.js), so the two can never disagree (B10).
+ * too (api/domain/programme-progress.js), so the two can never disagree (B10).
  */
 export const advanceOf = advanceModeOf
 

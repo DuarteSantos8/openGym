@@ -9,8 +9,8 @@ import { tempData, sampleState } from './helpers.mjs';
 
 tempData();
 const payload = await import('../coach/core/payload.js');
-const { validatePlan } = await import('../coach/core/validate.js');
-const { gymAccessories, equipmentAllows, LIBRARY, LIB_BY_ID, swapSlice, ACCESSORIES } = await import('../coach/core/library.js');
+const { validatePlan } = await import('../domain/validate.js');
+const { gymAccessories, equipmentAllows, LIBRARY, LIB_BY_ID, swapSlice, ACCESSORIES } = await import('../domain/library.js');
 const { handleFor } = await import('../coach/handle.js');
 
 const SKIN_THE_CAT = '3304';

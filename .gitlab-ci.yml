@@ -245,15 +245,19 @@ test:api:
         --test-reporter=junit --test-reporter-destination=junit.xml
         test/*.test.js
     - cd ..
-    # The api's copy of the exercise catalogue and the prompt module are generated and committed.
-    # A dataset or prompt change that forgets to regenerate them would otherwise only surface as
-    # "the Coach can't find that exercise" — or a prompt edit that never reached the model.
+    # Generated domain assets are current: the api's copy of the exercise catalogue and the plan
+    # generator's pool are generated and committed. A dataset change that forgets to regenerate
+    # them would otherwise only surface as "that exercise is not in the library" on the server.
+    - node scripts/build-domain-assets.mjs --check
+    # The Coach's prompt module, generated from api/coach/prompts/*.md: a prompt edit that is not
+    # regenerated never reaches the model.
     - node scripts/build-coach-assets.mjs --check
     # website/api.html is generated from api/openapi.yaml and committed. Same reason: a spec
     # change that forgets to regenerate it publishes a reference for the previous version.
     - npm ci
     - node scripts/build-api-docs.mjs --check
-    # api/coach/core is imported by the server under bare node AND by the phone under Vite.
+    # api/domain and api/coach/core are imported by the server under bare node AND by the phone
+    # under Vite.
     # vitest forgives what node does not (?raw, import.meta.glob); this runs outside vitest.
     - node api/scripts/check-core-loadable.mjs
   coverage: '/all files\s*\|\s*(\d+\.?\d*)/'
@@ -461,10 +465,10 @@ build:api-check:
       when: manual
       allow_failure: true
 
-# The web image is built from the repository root, and the frontend imports the Coach core from
-# api/coach/core — a path the Dockerfile has to copy by hand. Nothing in test:frontend or the
-# Pages build goes through that Dockerfile, so an MR could pass everything and still ship an
-# image that does not build (v1.2.15 did). Built here, never pushed.
+# The web image is built from the repository root, and the frontend imports the domain code from
+# api/domain and the Coach core from api/coach/core — paths the Dockerfile has to copy by hand.
+# Nothing in test:frontend or the Pages build goes through that Dockerfile, so an MR could pass
+# everything and still ship an image that does not build (v1.2.15 did). Built here, never pushed.
 build:web-check:
   extends: .docker
   stage: build
@@ -491,6 +495,7 @@ build:web-check:
         paths:
           - "frontend/**/*"
           - "web/**/*"
+          - "api/domain/**/*"
           - "api/coach/core/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -643,6 +648,7 @@ pages:
       changes:
         paths:
           - "frontend/**/*"
+          - "api/domain/**/*"
           - "api/coach/core/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

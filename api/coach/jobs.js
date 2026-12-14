@@ -259,7 +259,7 @@ export function enqueue(uid, opts) {
     // The phone's health summary (sleep, heart rate, steps), only sent when the person shares
     // health with the Coach. In memory like `today`; the payload builder bounds it (cleanVitals).
     vitals: (opts.kind === 'ask' || opts.kind === 'review') && opts.vitals && typeof opts.vitals === 'object' ? opts.vitals : null,
-    // Library routines the app found for a question (core/routine-library.js cleanHits bounds them).
+    // Library routines the app found for a question (api/domain/routine-library.js cleanHits bounds them).
     routines: opts.kind === 'ask' && Array.isArray(opts.routines) ? opts.routines.slice(0, 8) : null,
     // An adapt job's exercise and reason, and the session it belongs to (so the phone can tell a
     // proposal for this workout from one for a workout that has ended).

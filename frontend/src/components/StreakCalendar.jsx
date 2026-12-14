@@ -21,7 +21,7 @@ export const weekMarkLabel = s => ({ on: t('Counted'), frozen: t('Frozen'), excu
 export function MarkGlyph ({ s, tag = null }) {
   if (s === 'on') return <StreakFlame />
   if (s === 'frozen') return <span className="wk-frz"><FreezeGlyph /></span>
-  // A sick, travel or injured week (api/coach/core/streak.js): the day note's own icon.
+  // A sick, travel or injured week (api/domain/streak.js): the day note's own icon.
   if (s === 'excused') return <span className="wk-exc" aria-hidden="true"><Icon name={tag === 'travel' ? 'globe' : tag === 'injured' ? 'warning' : 'cloud'} /></span>
   return <span className={'wk-ring' + (s === 'open' ? ' open' : '')} aria-hidden="true" />
 }

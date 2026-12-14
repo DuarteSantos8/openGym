@@ -20,7 +20,9 @@ media are licensed separately (NOTICE.md).
 ```
 frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
-            coach/ is the optional AI coach; parts of coach/core/ are imported by the app too.
+            domain/ is runtime-neutral domain code (streak walk, starter plans, plan generator and
+            validator, exercise library) that the app and the MCP server import too.
+            coach/ is the optional AI coach; the app still imports parts of coach/core/.
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
@@ -54,6 +56,7 @@ cd mcp && npm test
 # Checks CI runs besides the suites (run `npm ci` in the repo root once, for js-yaml)
 cd frontend && node scripts/check-locales.mjs && node scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
+node scripts/build-domain-assets.mjs --check
 node scripts/build-coach-assets.mjs --check
 node scripts/build-api-docs.mjs --check
 
@@ -138,22 +141,23 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
-`api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
+`api/domain/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
 `api/queue.js` (mirrored test cases only, nothing compares the code), `lib/equipment.js` eqAvailable
-and `api/coach/core/plan-kit.js` kitFits (parity test `lib/plan-kit-parity.test.js`), `lib/equipment.js`
-profileEquipment's accessory migration and `api/coach/core/library.js` gymAccessories (parity test
-`lib/coach-accessories-parity.test.js`), `lib/equipment.js` accessoriesOf and `scripts/routines/lib.mjs`
+and `api/domain/plan-kit.js` kitFits (parity test `lib/plan-kit-parity.test.js`), `lib/equipment.js`
+profileEquipment's accessory migration and `api/domain/library.js` gymAccessories (parity test
+`lib/accessories-parity.test.js`), `lib/equipment.js` accessoriesOf and `scripts/routines/lib.mjs`
 kitOf's accessories (the routines submit service ships that file alone; parity test in
 `scripts/routines/routines.test.mjs`), `lib/workout-model.js` isMissedAttempt and
 `api/coach/core/payload.js` isMissedSet (parity test `api/test/payload-parity.test.js`), `lib/workout-model.js` blockOf and
-`isRecoveryBlockEntry` and their copies in `api/coach/core/payload.js` (parity test `api/test/routine-blocks.test.js`), `lib/progression.js` POLICIES and sumTargetOf and their copies in
-`api/coach/core/validate.js` and `payload.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
-STAGE_SCHEMES and its copy in `api/coach/core/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
-programmeStatus (the running week, by the calendar or by sessions) and `api/coach/core/programme-week.js` programmeWeek
+`isRecoveryBlockEntry` and their copies in `api/coach/core/payload.js` (parity test `api/test/routine-blocks.test.js`), `lib/progression.js` POLICIES and its copies in
+`api/domain/validate.js` and `api/coach/core/payload.js`, and sumTargetOf and its copy in `payload.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
+STAGE_SCHEMES and its copy in `api/domain/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
+programmeStatus (the running week, by the calendar or by sessions) and `api/domain/programme-week.js` programmeWeek
 (parity test `lib/programme-week-parity.test.js`), `lib/stats-exclude.js` isStatsExcluded and its copy in
-`api/coach/core/context.js` (parity test `api/test/stats-exclude.test.js`). The other way round, the
-app imports parts of `api/coach/core/` directly (the streak walk, the starter plans, the plan
-validator).
+`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`; `api/coach/core/context.js`
+re-exports it). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
+the app imports `api/domain/` directly (the streak walk, the starter plans, the plan generator, the
+plan validator, the exercise library), and so does the MCP server (`draft_plan`).
 
 ### MCP server (`mcp/src`)
 

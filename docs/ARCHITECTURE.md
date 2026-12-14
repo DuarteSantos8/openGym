@@ -100,7 +100,7 @@ imported. When you change one side, change the other in the same pull request:
 | Frontend | Server | Held together by |
 |---|---|---|
 | `lib/sync-merge.js` | `api/sync-stamps.js` | `lib/sync-stamps-parity.test.js` runs both on the same cases |
-| `lib/glyphs.js` | `api/coach/core/glyphs.js` | `lib/coach-parity.test.js` |
+| `lib/glyphs.js` | `api/domain/glyphs.js` | `lib/glyphs-parity.test.js` |
 | `lib/nudge.js` | `api/nudge.js` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
 | `lib/queue.js` | `api/queue.js` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
@@ -114,9 +114,10 @@ out), and the top-level fields of the same names stay the active gym's copy, whi
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
 change; its header says how and why.
 
-Some code goes the other way: the app imports parts of `api/coach/core/` directly (the streak walk,
-the starter plans, the plan validator), so both sides run the same rules. That is why the web image
-copies `api/coach/core/` into its build stage.
+Some code goes the other way: the app imports `api/domain/` directly (the streak walk, the starter
+plans, the plan generator and validator, the exercise library), so both sides run the same rules.
+That is why the web image copies `api/domain/` into its build stage (and, while the Coach exists,
+`api/coach/core/`).
 
 ## Server
 

@@ -97,7 +97,7 @@ if (MODE === 'ask-injection' && kind === 'ask') {
   });
 }
 
-// A review whose change carries a type that is not on the closed list (core/validate.js
+// A review whose change carries a type that is not on the closed list (core/validate-output.js
 // CHANGE_TYPES). The answer is a well-formed change-set in every other way, so only the type
 // can refuse it.
 if (MODE === 'unknown-change' && kind === 'review') {

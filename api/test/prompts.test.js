@@ -45,7 +45,7 @@ test('buildPrompt picks the task by kind and refine, and only adds the repair bl
 });
 
 test('the stages rule (GZCLP, N14) is described where the other policies are, with what the validator takes', async () => {
-  const { STAGE_SCHEMES } = await import('../coach/core/validate.js');
+  const { STAGE_SCHEMES } = await import('../domain/validate.js');
   const line = PROMPTS.common.split('\n').find(l => l.startsWith('- Progression policies:'));
   assert.ok(line, 'common.md lists the progression policies');
   // Described, not only named: the Coach may pick a rule it can explain.
@@ -62,9 +62,9 @@ test('the stages rule (GZCLP, N14) is described where the other policies are, wi
 });
 
 test('the ladder and distance rules are described where the other policies are, with what the validator takes', () => {
-  // POLICIES is not exported, so the accepted set is read from the validator's own source: a
+  // The accepted set is read from the plan validator's own source (api/domain/validate.js): a
   // policy added there without a description in the prompt fails here.
-  const src = fs.readFileSync(path.join(dir, '..', 'core', 'validate.js'), 'utf8');
+  const src = fs.readFileSync(path.join(dir, '..', '..', 'domain', 'validate.js'), 'utf8');
   const list = src.match(/const POLICIES = \[([^\]]+)\]/)?.[1] || '';
   const policies = list.match(/'([^']+)'/g)?.map(s => s.slice(1, -1)) || [];
   assert.ok(policies.includes('ladder') && policies.includes('distance'), 'the validator still accepts both: ' + policies.join(', '));

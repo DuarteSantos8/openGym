@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { POLICIES } from './progression.js'
 
-// The API cannot import the frontend, so the Coach's validator and payload keep their own copy
-// of the rule ids. A rule added here and not there is stripped from every Coach plan (N9).
+// The API cannot import the frontend, so the plan validator (api/domain/validate.js) and the
+// Coach's payload keep their own copy of the rule ids. A rule added here and not there is stripped from every Coach plan (N9).
 const copyIn = rel => {
   const src = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
   const m = src.match(/const POLICIES = \[([^\]]*)\]/)
@@ -12,8 +12,8 @@ const copyIn = rel => {
 }
 
 describe('the progression rule ids exist once, copied by hand', () => {
-  it('the Coach validator lists the same rules as the app', () => {
-    expect(copyIn('../../../api/coach/core/validate.js')).toEqual(POLICIES)
+  it('the plan validator lists the same rules as the app', () => {
+    expect(copyIn('../../../api/domain/validate.js')).toEqual(POLICIES)
   })
   it('the Coach payload lists the same rules as the app', () => {
     expect(copyIn('../../../api/coach/core/payload.js')).toEqual(POLICIES)

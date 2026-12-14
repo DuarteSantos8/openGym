@@ -69,7 +69,8 @@ jobs:
               - 'frontend/playwright.config.*'
               - 'frontend/vite.config.js'
               - 'frontend/package*.json'
-              # The phone build and the Coach import the api's shared core.
+              # The phone build imports the api's domain code and the Coach's core.
+              - 'api/domain/**'
               - 'api/coach/core/**'
               - 'api/coach/prompts/**'
               - 'api/sync-stamps.js'
@@ -78,6 +79,7 @@ jobs:
               - 'api/test/fixtures/**'
               - 'catalogue/**'
               - 'scripts/build-coach-*.mjs'
+              - 'scripts/build-domain-assets.mjs'
               - 'web/Dockerfile'
             api:
               - '.github/workflows/test.yml'
@@ -105,9 +107,10 @@ jobs:
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'
               - 'scripts/build-coach-*.mjs'
+              - 'scripts/build-domain-assets.mjs'
               - 'catalogue/**'
               - 'scripts/catalogue/entries.mjs'
-              # The plan generator's pool (build-coach-assets.mjs) reads the form guides and levels.
+              # The plan generator's pool (build-domain-assets.mjs) reads the form guides and levels.
               - 'frontend/src/content/exercise-guides.js'
               - 'frontend/src/content/exercise-levels.js'
               - 'frontend/src/lib/**'
@@ -132,7 +135,7 @@ jobs:
               - 'mcp/**'
               - 'frontend/src/lib/**'
               # draft_plan runs the plan generator (and planner.js imports it).
-              - 'api/coach/core/**'
+              - 'api/domain/**'
               # The HTTP and log_workout end-to-end tests drive the real api/server.js.
               - 'api/*.js'
             images:
@@ -140,6 +143,7 @@ jobs:
               - 'api/Dockerfile'
               - 'api/package*.json'
               - 'api/*.js'
+              - 'api/domain/**'
               - 'api/coach/**'
               - 'web/**'
               - 'frontend/package*.json'
@@ -184,8 +188,8 @@ jobs:
               - 'website/routines/**'
               - 'website/index.html'
               - 'catalogue/exercises/**'
-              - 'api/coach/core/starter-plans.js'
-              - 'api/coach/core/routine-library.js'
+              - 'api/domain/starter-plans.js'
+              - 'api/domain/routine-library.js'
 
   frontend:
     needs: changes
@@ -381,15 +385,19 @@ jobs:
           --test-reporter=lcov --test-reporter-destination=lcov.info
           --test-reporter=junit --test-reporter-destination=junit.xml
           test/*.test.js
-      # The api's copy of the exercise catalogue is generated and committed. A dataset change
-      # that forgets to regenerate it would surface as "the Coach can't find that exercise".
+      # The api's copy of the exercise catalogue and the plan generator's pool are generated and
+      # committed. A dataset change that forgets to regenerate them would surface as "that exercise
+      # is not in the library" on the server.
+      - name: Generated domain assets are current
+        run: node scripts/build-domain-assets.mjs --check
+      # The Coach's prompt texts (api/coach/core/prompts.js), generated from api/coach/prompts/*.md.
       - name: Generated Coach assets are current
         run: node scripts/build-coach-assets.mjs --check
       # website/api.html is generated from api/openapi.yaml and committed. Same reason.
       - run: npm ci --no-audit --no-fund
       - name: Generated API docs are current
         run: node scripts/build-api-docs.mjs --check
-      - name: Coach core loads in plain node
+      - name: Domain code and Coach core load in plain node
         run: node api/scripts/check-core-loadable.mjs
       # docs/acceptance/ironvane-capabilities.json is generated from the route, module, openapi,
       # MCP and Coach registries and committed; this fails when it is stale or names a route,

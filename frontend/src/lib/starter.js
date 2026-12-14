@@ -10,12 +10,12 @@ import { uid } from './format.js'
 import { EXIDX } from './exercises.js'
 import { accessoriesOf, eqAvailable, ALL_EQUIPMENT } from './equipment.js'
 // Not from planner.js: that brings the plan generator and its pool into the first load.
-import { sessionMinutes, writtenRestFor } from '../../../api/coach/core/session-minutes.js'
+import { sessionMinutes, writtenRestFor } from '../../../api/domain/session-minutes.js'
 import { defaultConfig } from './history.js'
-import { STARTER_PLANS, AWAY_PLANS } from '../../../api/coach/core/starter-plans.js'
+import { STARTER_PLANS, AWAY_PLANS } from '../../../api/domain/starter-plans.js'
 export { AWAY_PLANS }
 
-// The plans themselves live with the Coach's core (api/coach/core/starter-plans.js), which reads
+// The plans themselves live with the Coach's core (api/domain/starter-plans.js), which reads
 // them for its routines library; this module builds them into routines.
 const PLANS = STARTER_PLANS
 const PPL = PLANS.ppl.routines

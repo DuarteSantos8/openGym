@@ -8,8 +8,8 @@ import { tempData } from './helpers.mjs';
 
 tempData();
 const payload = await import('../coach/core/payload.js');
-const { programmeWeek } = await import('../coach/core/programme-week.js');
-const { validateReview } = await import('../coach/core/validate.js');
+const { programmeWeek } = await import('../domain/programme-week.js');
+const { validateReview } = await import('../coach/core/validate-output.js');
 
 const NOW = Date.parse('2026-10-29T12:00:00Z');   // a Thursday
 const routines = [{ id: 'push', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 80 }] }, { id: 'legs', name: 'Legs', ex: [{ id: '0043', sets: 3, reps: 5, weight: 100 }] }];

@@ -493,7 +493,7 @@ function useInRotation(s, ids, name) {
 
 /* ============================ applying a change-set ============================ */
 
-// The stage schemes the Coach validator kept (api/coach/core/validate.js stageFields): copied as
+// The stage schemes the Coach validator kept (api/domain/validate.js stageFields): copied as
 // plain sets and reps, the shape progression.js stagesOf reads.
 const coachStages = list => list.map(s => ({ sets: s.sets, reps: s.reps }))
 

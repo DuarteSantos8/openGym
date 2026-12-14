@@ -111,16 +111,16 @@ build.
 | See the next four sessions a rule would give (N10) | `lib/rule-preview.js` | Built (reps-based work only) |
 | RPE ceiling: a raise is held when the last top set was too hard (O1) | `lib/progression.js` (`rpeCap`), `lib/session-start.js` | Built, off by default (D3) |
 | A weight beside a programme's RPE target ("aim for RPE 8, about 95 kg") (N1) | `lib/onerm.js` (`rpePct`), `lib/programmes.js` (`rpeWeight`) | Built |
-| Programmes: weeks with %1RM or RPE per week, deloads, repeat with a bump; move on by calendar (default) or by sessions done; "Repeat this week" (R7) | `lib/programmes.js`, `views/Programmes.jsx`, `api/coach/core/programme-week.js` (copy, parity test) | Built |
+| Programmes: weeks with %1RM or RPE per week, deloads, repeat with a bump; move on by calendar (default) or by sessions done; "Repeat this week" (R7) | `lib/programmes.js`, `views/Programmes.jsx`, `api/domain/programme-week.js` (copy, parity test) | Built |
 | Planned deload every N weeks | `lib/deload-cycle.js`, `components/DeloadCard.jsx` | Built |
 | Weekly sets per muscle against ranges; optionally hard sets only (O5) | `lib/muscle-targets.js` (`hardSetsOnly`), `lib/weekly-sets.js`, `components/WeeklySets.jsx`, `components/RoutineWeeklySets.jsx` | Built (hard sets off by default, D3) |
 | Routine variants A to D (N21) | `lib/routine-variants.js`, `views/RoutineEdit.jsx`, `components/StartSheets.jsx` | Built (plan files, links and the printout carry variant A only) |
 | Choose which session edits go back into the routine (N8); "3 × 5+" notation for a last set to failure (N7) | `lib/routines.js` (`routineChangesFromEntry`), `lib/history.js` (`setsRepsText`) | Built |
-| Four starter plans and four "away" plans (eight entries in `STARTER_PLANS`); "Find my plan" from goal, days, minutes, equipment and experience (rule-based generator, O7) | `api/coach/core/starter-plans.js` (`STARTER_PLANS`: ppl, upper-lower, full-body, 5x5, home-bw, dumbbells, bands, hotel; `AWAY_PLANS`), `api/coach/core/plan-generator.js`, `lib/planner.js`, `views/Onboarding.jsx` (`/start`) | Built |
+| Four starter plans and four "away" plans (eight entries in `STARTER_PLANS`); "Find my plan" from goal, days, minutes, equipment and experience (rule-based generator, O7) | `api/domain/starter-plans.js` (`STARTER_PLANS`: ppl, upper-lower, full-body, 5x5, home-bw, dumbbells, bands, hotel; `AWAY_PLANS`), `api/domain/plan-generator.js`, `lib/planner.js`, `views/Onboarding.jsx` (`/start`) | Built |
 | "Compose for me": fill an interval or circuit block from a pool (O14) | `components/IntervalComposer.jsx`, `lib/interval-pool.js` | Built |
 | Combine routines in one session; save a logged workout as a routine | `lib/session-merge.js`, `components/RoutineFromWorkout.jsx` | Built |
 | Share a plan as a file, link or QR, with custom exercises carried along (N20); print it as a PDF with pictures | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx`, `components/PrintPlanSheet.jsx` | Built |
-| Routine library the Coach can suggest and import; the public routines site | `api/coach/core/routine-library.js`, `lib/routine-library.js`, `routines/`, `scripts/routines/`, `docs/ROUTINES_LIBRARY.md` | Built |
+| Routine library the Coach can suggest and import; the public routines site | `api/domain/routine-library.js`, `lib/routine-library.js`, `routines/`, `scripts/routines/`, `docs/ROUTINES_LIBRARY.md` | Built |
 | Community library on one's own server (shared exercises, photos, sounds, with moderation) | `api/library/`, `views/Community.jsx`, `views/AdminCommunity.jsx` | Off by default (`LIBRARY`) |
 
 ### 2.4 Exercises and catalogue
@@ -238,7 +238,7 @@ until the server's owner connects a provider.
 | Local inference: find a model server on the home network and use it with no key | `api/coach/core/local-discovery.js` (ports 11434, 1234, 8080), [ADR 0007](next/adr/0007-ep14-local-inference.md) | Built; one real-model run on 2026-11-15 (qwen2.5:7b, weak reasoning, `docs/next/devices.md`) |
 | What it reads: an allowlist by category (plan, training, body weight, profile, preferences; records, measurements and health switchable; an opt-in cohort of medians), at most 12 weeks or 60 sessions, never the name, user id, credentials or other profiles | `api/coach/core/payload.js`, `api/coach/core/categories.js`, `api/coach/core/context.js`, `components/CoachSees.jsx` | Built |
 | Consent before anything leaves, per provider and host; daily caps per profile and instance | `lib/coach-consent.js`, `components/CoachConsentSheet.jsx`, `api/consent.js`, `api/budgets.js` | Built |
-| Answers checked against schemas and a plan validator the app shares | `api/coach/core/schemas.js`, `api/coach/core/validate.js` | Built |
+| Answers checked against schemas and a plan validator the app shares | `api/coach/core/schemas.js`, `api/coach/core/validate-output.js`, `api/domain/validate.js` | Built |
 | Turn it off everywhere | `COACH_DISABLED` | Built |
 
 ### 2.13 MCP server

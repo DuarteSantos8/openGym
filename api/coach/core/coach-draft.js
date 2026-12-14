@@ -3,12 +3,12 @@
  * where it falls short of what they asked. The Coach starts from it (create.md, "The draft").
  * Design: docs/superpowers/specs/2026-12-08-plan-generator-coach-design.md §4.
  */
-import { buildInput, targetsOf, MAX_DAYS } from './plan-input.js';
-import { generatePlan } from './plan-generator.js';
-import { toCoachPlan } from './plan-coach.js';
-import { POOL } from './plan-pool-data.js';
-import { DEFAULT_REST, sessionMinutes } from './session-minutes.js';
-import { ACCESSORIES, gymAccessories, gymMachines, ownsNoDumbbells, benchKind, equipmentAllows, machineAllows } from './library.js';
+import { buildInput, targetsOf, MAX_DAYS } from '../../domain/plan-input.js';
+import { generatePlan } from '../../domain/plan-generator.js';
+import { toCoachPlan } from '../../domain/plan-names.js';
+import { POOL } from '../../domain/plan-pool-data.js';
+import { DEFAULT_REST, sessionMinutes } from '../../domain/session-minutes.js';
+import { ACCESSORIES, gymAccessories, gymMachines, ownsNoDumbbells, benchKind, equipmentAllows, machineAllows } from '../../domain/library.js';
 
 const GOALS = new Set(['strength', 'muscle', 'general', 'fatloss']);
 const EXPERIENCE = { new: 'never', returning: 'some', regular: 'regular' };

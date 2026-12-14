@@ -1,7 +1,7 @@
 /* Equipment for the plan generator.
  *
  * kitFits is frontend/src/lib/equipment.js eqAvailable, read off a plan-pool entry's fields
- * (eq, known, acc, mk; api/coach/core/plan-pool-data.js) instead of the catalogue row, because
+ * (eq, known, acc, mk; api/domain/plan-pool-data.js) instead of the catalogue row, because
  * the api cannot import the app. frontend/src/lib/plan-kit-parity.test.js runs both over every
  * pool entry: change them together.
  */

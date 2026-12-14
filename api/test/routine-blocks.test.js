@@ -8,7 +8,7 @@ import { blockOf as frontendBlockOf, isRecoveryBlockEntry as frontendIsRecovery 
 
 tempData();
 const payload = await import('../coach/core/payload.js');
-const { validatePlan } = await import('../coach/core/validate.js');
+const { validatePlan } = await import('../domain/validate.js');
 const { handleFor } = await import('../coach/handle.js');
 
 test('the plan the Coach sees keeps a slot’s block, and only the two it knows', () => {

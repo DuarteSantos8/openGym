@@ -1,10 +1,10 @@
-/* The rule-based plan generator (api/coach/core/plan-generator.js), design in
+/* The rule-based plan generator (api/domain/plan-generator.js), design in
  * docs/superpowers/specs/2026-12-08-plan-generator-design.md. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generatePlan, preferredLines, SPLITS } from '../coach/core/plan-generator.js';
-import { POOL } from '../coach/core/plan-pool-data.js';
-import { sessionMinutes } from '../coach/core/session-minutes.js';
+import { generatePlan, preferredLines, SPLITS } from '../domain/plan-generator.js';
+import { POOL } from '../domain/plan-pool-data.js';
+import { sessionMinutes } from '../domain/session-minutes.js';
 
 const EVERYTHING = [...new Set(POOL.map(e => e.eq)), 'bench', 'adjustable bench', 'pull-up bar', 'dip bars'].sort();
 const LEVEL = Object.fromEntries(POOL.map(e => [e.id, e.level]));
@@ -112,8 +112,8 @@ test('distinct days: full-a and full-c press differently when the pool allows', 
 });
 
 // --- step 2: frequency, fill, single sets, extra (§5.4, §9) ---
-import { coverageOf } from '../coach/core/plan-generator.js';
-import { TARGETS, TARGET_MUSCLES } from '../coach/core/plan-pool-data.js';
+import { coverageOf } from '../domain/plan-generator.js';
+import { TARGETS, TARGET_MUSCLES } from '../domain/plan-pool-data.js';
 
 const trained = (plan, m) => plan.coverage[m].days;
 const withFloor = plan => TARGET_MUSCLES.filter(m => plan.coverage[m].low > 0);

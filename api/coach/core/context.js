@@ -13,16 +13,17 @@
  *
  * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
  */
-import { LIB_BY_ID } from './library.js';
+import { LIB_BY_ID } from '../../domain/library.js';
+import { isStatsExcluded } from '../../domain/stats-exclude.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
 const list = v => (Array.isArray(v) ? v : []);
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
-/** An exercise the lifter left out of statistics and records (R10): frontend/src/lib/stats-exclude.js
- *  isStatsExcluded, copied because the API image cannot import the frontend. Change both together
- *  (parity test api/test/stats-exclude.test.js). No map, or no entry, leaves everything counted. */
-export const isStatsExcluded = (S, exId) => { const m = S?.exStatsOff; return exId != null && isMap(m) && isMap(m[exId]) && m[exId].off === true; };
+// An exercise the lifter left out of statistics and records (R10): the hand copy of the app's rule
+// lives in api/domain/stats-exclude.js (parity test api/test/stats-exclude.test.js). Re-exported
+// for payload.js, which reads it from here.
+export { isStatsExcluded };
 const fin = v => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v));
 // Mirror of the frontend's isWarmupRow, as payload.js isWarmupSet.
 const isWarm = s => {
