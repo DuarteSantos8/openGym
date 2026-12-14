@@ -381,10 +381,12 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // no longer behind them in the history. The router numbers this session's entries; at the first
   // one there is nothing of the app's to go back to (a link, a bookmark), so go to the app.
   const leave = () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/home', { replace: true }) }
-  // No age answered on this device yet (a direct link here, say): asked before any way to sign in
-  // or sign up. The answer goes to this device only, like the first screen's; 13 to 15 then gets
-  // the screen below, never the form.
-  if (!ageBand) return <AgePage><AgeQuestion onAnswer={band => useStore.getState().setAgeBand(band, { profile: false })} onBack={leave} /></AgePage>
+  // Ask before the hosted sign-in form. The app-server profile owns the answer if signed in;
+  // otherwise this is the first-screen device answer and must not overwrite a guest profile.
+  if (!ageBand) return <AgePage><AgeQuestion onAnswer={band => {
+    const st = useStore.getState()
+    st.setAgeBand(band, { device: !st.user, profile: !!st.user })
+  }} onBack={leave} /></AgePage>
   // 13 to 15 on this device: no account to make or sign in to. The way back stays.
   if (!canHaveAccount(ageBand)) return frame(t('Accounts start at 16'), t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME),
     <div className="iv-acct-links"><button type="button" className="btn ghost sm" data-back="" onClick={leave}>{t('Back')}</button></div>)

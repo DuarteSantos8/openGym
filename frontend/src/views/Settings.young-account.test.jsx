@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
+import { pageVisible } from './settings-pages.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -67,7 +68,18 @@ describe('Settings → Account for a signed-in 13 to 15 account (lib/age-policy.
     const page = mount(<Settings page="account" />)
     const rows = titles(page)
     for (const want of ['Export backup', 'Sign out', 'Sign out everywhere', 'Delete my account']) expect(rows).toContain(want)
-    for (const gone of ['Sync now', 'gym.example.com', 'All synced', 'Add another device', 'Passkeys', 'Password', 'Account ID', 'Trainer & gym', 'Community']) expect(rows).not.toContain(gone)
+    for (const gone of ['Sync now', 'gym.example.com', 'All synced', 'Add another device', 'Passkeys', 'Password', 'Account ID', 'Trainer & gym', 'Community', 'Choose a photo', 'Pick an icon', 'Badges on your profile']) expect(rows).not.toContain(gone)
+  })
+
+  it('the settings registry exposes only Account for restricted signed-in profiles', () => {
+    const ctx = { user: mocks.user, young: true, demo: false, apiTokens: true, trainers: true, mod: () => true }
+    expect(pageVisible('account', ctx)).toBe(true)
+    for (const page of ['integrations', 'api-tokens', 'trainer', 'data', 'reminders', 'modules', 'workout']) {
+      expect(pageVisible(page, ctx), page).toBe(false)
+    }
+    expect(pageVisible('api-tokens', { ...ctx, young: false })).toBe(true)
+    expect(pageVisible('integrations', { ...ctx, young: false })).toBe(true)
+    expect(pageVisible('integrations', { ...ctx, user: null })).toBe(true)
   })
 
   it('a 16 or 17 account keeps the rest of its account rows', () => {

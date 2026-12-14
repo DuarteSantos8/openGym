@@ -757,6 +757,38 @@ describe('Account', () => {
       expect($('input[name="email"]')).not.toBeNull()
     })
 
+    it.each([
+      ['16 or 17', 'teen', true],
+      ['13 to 15', 'young', false],
+      ['18 or older', 'adult', true],
+    ])('an existing app-server profile with no band answers %s on the account page', async (label, band, allowed) => {
+      const original = useStore.getState()
+      // Use the real profile update and age policy, but do not enqueue network sync in this UI test.
+      useStore.setState({
+        S: { ...original.S, ageBand: null },
+        user: { id: 'legacy-profile', name: 'Legacy' },
+        ageDevice: 'adult',
+        update: mut => original.update(mut, false),
+      })
+      try {
+        await mount(fakeClient())
+        expect(container.textContent).toContain('How old are you?')
+        await answer(label)
+        expect(useStore.getState().S.ageBand).toBe(band)
+        expect(useStore.getState().ageDevice).toBe('adult')
+        expect(container.textContent).not.toContain('How old are you?')
+        if (allowed) {
+          expect(mode()).toBe('signin')
+          expect($('input[name="email"]')).not.toBeNull()
+        } else {
+          expect(container.textContent).toContain('Accounts start at 16')
+          expect($('input[name="email"]')).toBeNull()
+        }
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
     it('13 to 15 with a hosted session from before: only manage, export, sign out and delete', async () => {
       useStore.setState({ ageDevice: 'young' })
       const c = fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })

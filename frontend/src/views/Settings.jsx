@@ -126,7 +126,9 @@ export function SettingsRoute({ appHelp = false }) {
   const modules = useStore(s => s.S.modules), checkIn = useStore(s => s.S.checkIn)
   const trainers = useStore(s => !!s.config?.trainers?.on)
   const apiTokens = useStore(s => !!s.config?.api_tokens)
-  const ctx = { user: useStore(s => s.user), offline: false, demo: DEMO, trainers, apiTokens, mod: id => isOn({ modules, checkIn }, id) }
+  const young = !canHaveAccount(useAgeBand())
+  const ctx = { user: useStore(s => s.user), offline: false, demo: DEMO, trainers, apiTokens, young, mod: id => isOn({ modules, checkIn }, id) }
+  if (!DEMO && ctx.user && young && (appHelp || page !== 'account')) return <Navigate to="/settings/account" replace />
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   return <Settings appHelp={appHelp} key={page || 'root'} page={page || null} find={loc.state?.find || null} via={loc.state?.via || null} entryKey={loc.key} />
 }
@@ -165,14 +167,14 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
   // This profile's passkeys and the code for another device (#95). A change to them is read back
   // here and by the password row, whose "Remove" depends on there being a passkey.
   // On a paired phone only the code for another device uses it (#551).
-  const passkeys = usePasskeys(!!user && !DEMO && (page === 'account'))
+  // A restricted legacy account has no passkey-management actions to load.
+  const ageBand = useAgeBand()
+  const young = !canHaveAccount(ageBand)
+  const passkeys = usePasskeys(!!user && !DEMO && !young && (page === 'account'))
   const [credsV, setCredsV] = useState(0)
   const credsChanged = () => { passkeys.load(); setCredsV(v => v + 1) }
   const { update, importConflict, importBackup, setUnit, resetEverything: resetAll, setUser, pullState, pushState, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
-  // The age band (lib/age-policy.js): 13 to 15 has no account, so none is offered here.
-  const ageBand = useAgeBand()
-  const young = !canHaveAccount(ageBand)
   // Settings → Account → Age range: answered again. A younger band while signed in goes to Home,
   // where the app says what that means for the account; an older one only lifts the limits.
   // Signed in, the answer is the account's alone. A guest answering here answers deliberately for
@@ -1171,7 +1173,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
 
     account: () => <>
       {/* The profile picture (lib/avatar.js): every mode but the demo, kept like any other photo. */}
-      {!DEMO && <AvatarSection name={user?.name || null} signedIn={!!user} />}
+      {!DEMO && !(user && young) && <AvatarSection name={user?.name || null} signedIn={!!user} />}
       {/* The server: which one, which account, how that stands, "Sync now". A paired phone's
           Admin and Disconnect sit in the same block; a browser's account rows follow in their own. */}
       {/* Not for a 13 to 15 account (lib/age-policy.js): it is offered only the way out, below. */}
@@ -1228,6 +1230,11 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
           <Row icon="lock" iconTint="var(--grey)" title={t('Passkeys not supported in this browser.')} />
           <KeptChangesRows />
         </>}
+      </Section>}
+      {/* A restricted account can still reach its existing hosted account for export, billing
+          management, sign-out and deletion. It cannot start a new hosted session here. */}
+      {user && young && isCloud() && cloudWho && <Section>
+        <Row icon="person" iconTint="var(--acc)" title={t('Account')} subtitle={t('Signed in as {0}', whoIs(cloudWho))} accessory="chevron" onClick={() => nav('/account')} />
       </Section>}
       {/* The age range (lib/age-policy.js): only the range is kept, and answering again changes it. */}
       {!DEMO && <Section>

@@ -80,7 +80,7 @@ export function YoungNoAccount({ onContinue }) {
  * Signed in, and the band says 13 to 15: an account from before the rule, or a band changed in
  * Settings. Nothing is deleted. The training is kept by a backup, which imports into this device
  * without an account (Settings → Data & backup); signing out and deleting the account are in
- * Settings → Account, which stays open (App.jsx lets /settings through).
+ * Settings → Account, the only settings route left open by App.jsx.
  */
 export function YoungAccountNotice({ onReask }) {
   const nav = useNavigate()

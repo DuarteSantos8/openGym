@@ -63,6 +63,8 @@ export const onRoot = (page, ctx) => pageVisible(page, ctx)
  * Whether a page exists for this profile. Reminders need a push server (signed in).
  */
 export function pageVisible(page, ctx) {
+  // A legacy 13–15 account may reach only its account-exit settings.
+  if (!ctx.demo && ctx.user && ctx.young) return page === 'account'
   // A page of a module that is off (ctx.mod answers isOn for this profile; absent: all on).
   if (PAGES[page]?.mod && ctx.mod && !ctx.mod(PAGES[page].mod)) return false
   if (page === 'reminders') return !!ctx.user

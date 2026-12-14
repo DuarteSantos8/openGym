@@ -370,8 +370,8 @@ function Shell() {
   // answer never stands in for an account, so an account from before the rule is asked here even
   // where this device answered for someone else. Not in the demo, which has no accounts and only
   // example data. Signed in with a band of 13 to 15 (an account from before the rule, or a band
-  // changed since), the app explains that accounts start at 16 instead, and keeps Settings open
-  // for the backup, the sign-out and the account's deletion. Neither takes the screen from the
+  // changed since), the app explains that accounts start at 16 instead, and keeps only Account
+  // settings open for backup, sign-out and deletion. Neither takes the screen from the
   // workout in progress itself (/workout while S.active): there they wait until it is finished,
   // discarded or left. Every other route stays gated while a workout runs, so a running workout
   // is no way around them.
@@ -379,12 +379,14 @@ function Shell() {
   // An account just made on the first screen: its band is on the way (startAgeCarry), not asked.
   const ageCarry = useStore(s => s.ageCarry)
   const carrying = !!user && ageCarry?.uid === user.id
-  const ageWait = !ready || DEMO || inWorkout
+  const ageWait = !ready || DEMO
   const ageAsk = !!authed && !ageWait && !carrying && (!ageBand || ageAgain)
   // Not while that band is on the way either: a guest copy pushed into the new account may say
   // 13 to 15 until the answer given for the account lands.
-  const youngAccount = !!user && !ageWait && !carrying && ageBand === 'young' && !loc.pathname.startsWith('/settings')
-  const ageGate = ageAsk || youngAccount
+  const youngAccount = !!user && !ageWait && !carrying && ageBand === 'young'
+  // Even on the permitted account-exit screen, the normal app chrome and setup stay gated.
+  // Only the running workout's own screen is exempt.
+  const ageGate = !inWorkout && (ageAsk || youngAccount)
   // Signed in, the answer is the account's alone. A guest answering here answers for the guest
   // profile loaded, deliberately, so it goes to the device and that profile. (Only the first
   // screen's "Not you, or picked the wrong age?" leaves the profile alone, see views/Login.jsx.)
@@ -415,7 +417,7 @@ function Shell() {
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.
   const tour = useTour()
-  const setupDone = authed && ready && !ageGate
+  const setupDone = authed && ready && !ageAsk && !youngAccount
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
@@ -441,9 +443,9 @@ function Shell() {
   // In the Cloud edition the account screen is reachable before this app has a session of its
   // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
-  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : ageAsk
+  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : ageAsk && !(l.pathname === '/workout' && S.active)
     ? <AgePage><AgeQuestion onAnswer={ageAnswer} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
-    : youngAccount && !l.pathname.startsWith('/settings') ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
+    : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
@@ -491,7 +493,7 @@ function Shell() {
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))
-  const showPreview = !!preview && preview !== loc.pathname && authed
+  const showPreview = !!preview && preview !== loc.pathname && authed && !ageAsk && !youngAccount
   const hasToolbar = path => authed && !ageGate && !tour && path !== '/coach' &&
     !(path === '/workout' && S.active) && path !== '/start' && !path.startsWith('/connect/')
 
@@ -519,7 +521,7 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
-      {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
+      {tour && authed && !ageGate && <Suspense fallback={null}><Tour /></Suspense>}
       {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
           over a running workout or the first-launch screens. */}
       {authed && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}

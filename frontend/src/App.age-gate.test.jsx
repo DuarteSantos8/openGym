@@ -62,12 +62,31 @@ it('a 13 to 15 account with a workout running: the workout keeps its screen, any
   await open('/workout')
   expect(host.querySelector('.whdr')).not.toBeNull()
   expect(notice()).toBe(false)
-  for (const path of ['/coach', '/community', '/stats']) {
+  for (const path of ['/coach', '/community', '/stats', '/settings/integrations', '/settings/api-tokens']) {
     await open(path)
     expect(window.location.hash, path).toBe('#' + path)
     expect(notice(), path).toBe(true)
     expect(host.querySelector('.whdr'), path).toBeNull()
   }
+})
+
+it('a restricted account can reach only the account-exit settings, not other settings pages', async () => {
+  useStore.setState({
+    S: profile({ ageBand: 'young' }), user: { id: 'u-young', name: 'Y' },
+    ready: true, boot: vi.fn(), ageDevice: null,
+    config: { api_tokens: true, trainers: { on: true } },
+  })
+  for (const path of ['/settings', '/settings/integrations', '/settings/api-tokens', '/settings/trainer', '/settings/data', '/app-help']) {
+    await open(path)
+    expect(notice(), path).toBe(true)
+    expect(host.querySelector('[data-age="young-account"]'), path).not.toBeNull()
+  }
+  await open('/settings/account')
+  expect(host.querySelector('[data-age="young-account"]')).toBeNull()
+  expect(host.textContent).toContain('Export backup')
+  expect(host.textContent).toContain('Sign out everywhere')
+  expect(host.textContent).toContain('Delete my account')
+  expect(host.textContent).not.toContain('Add another device')
 })
 
 it('an account with no band and a workout left running is asked everywhere but the workout', async () => {
