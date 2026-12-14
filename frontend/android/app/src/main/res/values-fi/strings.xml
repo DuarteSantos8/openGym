@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_countdown_channel_name">Tauon lähtölaskenta</string>
+    <string name="rest_channel_name">Taukoajastin</string>
+    <string name="rest_quiet_channel_name">Taukoajastin ilman värinää</string>
+    <string name="rest_channel_desc">Sarjojen välinen tauko ilmoitusalueella. Lukitusnäytöllä se näkyy vain, jos ilmoitukset on sallittu siellä.</string>
+    <string name="workout_channel_name">Treeni käynnissä</string>
+    <string name="workout_channel_desc">Meneillään oleva treeni: seuraava sarja, tauko ja ”Kirjaa sarja” ilman sovelluksen avaamista.</string>
+</resources>
