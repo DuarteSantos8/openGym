@@ -403,3 +403,54 @@ describe('a short rest between the members of a superset (#1656)', () => {
     expect(restSecFor(entries, [0, 1], 60)).toBe(90)
   })
 })
+
+describe('warm-up rests by load (S.warmupRestTiers)', () => {
+  const ON = { on: true }
+  // Squat: five ramp rows at 25/50/70/85/95 % of 100 kg, then the work sets, resting 180 s.
+  const squat = (target = {}) => ({
+    target: { restSec: 180, ...target },
+    sets: [
+      ...[25, 50, 70, 85, 95].map(wp => ({ phase: 'warmup', warmup: true, wp, w: wp, r: 3, done: false })),
+      { phase: 'work', w: 100, r: 5, done: false },
+      { phase: 'work', w: 100, r: 5, done: false },
+    ],
+  })
+  const rests = (e, work = 180, flat, tiers = ON) => [0, 1, 2, 3, 4].map(i => warmupRestSecFor(e, i, work, flat, tiers))
+
+  it('rests 45, 45, 60, 90 by load, then the full rest into the first work set', () => {
+    expect(rests(squat())).toEqual([45, 45, 60, 90, 180])
+  })
+
+  it('takes the edited times, and never rests longer than the work sets', () => {
+    expect(rests(squat(), 180, undefined, { on: true, light: 30, mid: 75, heavy: 120 })).toEqual([30, 30, 75, 120, 180])
+    expect(rests(squat(), 60)).toEqual([45, 45, 60, 60, 60])
+    expect(rests(squat(), 0)).toEqual([0, 0, 0, 0, 0])
+  })
+
+  it('an exercise with its own warm-up rest, or none, keeps it', () => {
+    expect(rests(squat({ warmupRestSec: 30 }))).toEqual([30, 30, 30, 30, 180])
+    expect(rests(squat({ warmupRestOff: true }))).toEqual([0, 0, 0, 0, 180])
+  })
+
+  it('wins over the flat profile rest while on; off, the flat rest is back', () => {
+    expect(rests(squat(), 180, 75)).toEqual([45, 45, 60, 90, 180])
+    expect(rests(squat(), 180, 75, { on: false, light: 30 })).toEqual([75, 75, 75, 75, 180])
+    expect(rests(squat(), 180, undefined, null)).toEqual([180, 180, 180, 180, 180])
+  })
+
+  it('reads the bare bar as light and measures a row without a percent against the work weight', () => {
+    const e = { target: { restSec: 180 }, sets: [
+      { phase: 'warmup', wb: true, w: 20, r: 10 },
+      { phase: 'warmup', w: 70, r: 3 },
+      { phase: 'warmup', w: 85, r: 1 },
+      { phase: 'work', w: 100, r: 5 },
+    ] }
+    expect([0, 1, 2].map(i => warmupRestSecFor(e, i, 180, undefined, ON))).toEqual([45, 60, 180])
+  })
+
+  it('a row nothing measures falls back to the flat rule', () => {
+    const e = { target: { restSec: 180 }, sets: [{ phase: 'warmup', r: 10 }, { phase: 'warmup', r: 5 }, { phase: 'work', r: 5 }] }
+    expect(warmupRestSecFor(e, 0, 180, 50, ON)).toBe(50)
+    expect(warmupRestSecFor(e, 0, 180, undefined, ON)).toBe(180)
+  })
+})

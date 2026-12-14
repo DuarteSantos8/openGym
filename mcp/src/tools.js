@@ -16,6 +16,8 @@ import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
+import { restSecFor, warmupRestSecFor, warmupTiersOf } from '../../frontend/src/lib/supersetFlow.js'
+import { pyramidRestFor } from '../../frontend/src/lib/pyramid.js'
 import {
   bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
 } from '../../frontend/src/lib/onerm.ts'
@@ -170,9 +172,14 @@ function warmupsOf(S, cfg, mode) {
     const rows = ownRowsOf(cfg)
     if (!rows.length) return { mode: 'none' }
     const work = Number(cfg.weight) || 0
+    // The rest the workout times after each row (lib/supersetFlow.js warmupRestSecFor): by its
+    // load, the exercise's or the profile's time, and the work rest after the last one.
+    const ramp = { target: cfg, sets: [...rows.map(r => ({ phase: 'warmup', ...(r.wb ? { wb: true } : { wp: r.wp }) })), { phase: 'work', w: work || 100 }] }
+    const workRest = restSecFor([ramp], [0], S.restSec)
     return {
       mode: 'own',
-      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      sets: rows.map((r, i) => ({ ...(r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) }),
+        rest_sec_effective: warmupRestSecFor(ramp, i, workRest, S.warmupRestSec, S.warmupRestTiers) })),
       summary: ownRowsLine(rows),
     }
   }
@@ -243,6 +250,18 @@ function ruleFieldsOf(cfg, policy, mode, unit) {
 }
 
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
+// How an exercise rests between its warm-up sets (lib/supersetFlow.js warmupRestSecFor), for
+// get_routine: its own time or none, else the profile's rule (by the warm-up's load, a fixed time,
+// none, or like the work sets). The last warm-up always rests the work rest.
+function warmupRestOf(S, cfg) {
+  if (cfg.warmupRestOff === true) return { rule: 'off', source: 'exercise' }
+  if (Number(cfg.warmupRestSec) > 0) return { rule: 'fixed', sec: Math.round(cfg.warmupRestSec), source: 'exercise' }
+  const tiers = warmupTiersOf(S.warmupRestTiers)
+  if (tiers) return { rule: 'by_load', light_sec: tiers.light, mid_sec: tiers.mid, heavy_sec: tiers.heavy, bands: 'light < 60 % of the work weight (and the bare bar), mid 60–79 %, heavy 80 % and up', capped_at_work_rest: true, source: 'profile' }
+  if (typeof S.warmupRestSec === 'number' && Number.isFinite(S.warmupRestSec)) return S.warmupRestSec > 0 ? { rule: 'fixed', sec: Math.round(S.warmupRestSec), source: 'profile' } : { rule: 'off', source: 'profile' }
+  return { rule: 'work', source: 'profile' }
+}
+
 export const getRoutine = {
   name: 'get_routine',
   description: t('tool_get_routine'),
@@ -304,6 +323,8 @@ export const getRoutine = {
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+          // Between its warm-up sets (rep exercises): see warmupRestOf.
+          warmup_rest: mode === 'reps' ? warmupRestOf(S, cfg) : undefined,
           // Hold each rep (lib/rep-hold.ts): seconds every rep is held, rep exercises only.
           hold_sec: mode === 'reps' && cleanRepHold(cfg.repHold) ? cleanRepHold(cfg.repHold) : undefined,
           warmups: warmupsOf(S, cfg, mode),
@@ -867,8 +888,12 @@ export const previewSession = {
             // This week's target of a running programme, when it speaks to this exercise.
             programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
           },
-          opening_sets: rows.map(s => ({
+          opening_sets: rows.map((s, j) => ({
             phase: isWarmupRow(s) ? 'warmup' : 'work',
+            // A warm-up's rest as the workout will time it (lib/supersetFlow.js warmupRestSecFor):
+            // by its load, the exercise's or the profile's time, and the work rest after the last.
+            ...(isWarmupRow(s) ? { rest_sec_effective: warmupRestSecFor({ target: cfg, sets: rows }, j,
+              restSecFor([{ target: cfg, sets: rows }], [0], S.restSec, { idx: 0, sec: pyramidRestFor(cfg, rows, j) }), S.warmupRestSec, S.warmupRestTiers) } : {}),
             type: s.type || 'straight',
             ...(isFailureSet(s) ? { failure: true } : {}),
             label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit),

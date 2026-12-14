@@ -79,6 +79,7 @@ import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
+import { WARMUP_REST_TIERS, warmupTiersOf } from '../lib/supersetFlow.js'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
 import AppIconRow from '../components/AppIconRow.jsx'
@@ -557,21 +558,42 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
   // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.js warmupRestSecFor).
   const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
-  const setWarm = v => update(s => { if (v === null) delete s.warmupRestSec; else s.warmupRestSec = v })
+  // Or by the warm-up's load (S.warmupRestTiers): the times stay when another choice turns it off.
+  const tiers = warmupTiersOf(S.warmupRestTiers)
+  const setTiersOn = on => update(s => {
+    if (on) s.warmupRestTiers = { ...WARMUP_REST_TIERS, ...(s.warmupRestTiers && typeof s.warmupRestTiers === 'object' ? s.warmupRestTiers : {}), on: true }
+    else if (s.warmupRestTiers && typeof s.warmupRestTiers === 'object') s.warmupRestTiers = { ...s.warmupRestTiers, on: false }
+  })
+  const setWarm = v => update(s => {
+    if (v === null) delete s.warmupRestSec; else s.warmupRestSec = v
+    if (s.warmupRestTiers && typeof s.warmupRestTiers === 'object') s.warmupRestTiers = { ...s.warmupRestTiers, on: false }
+  })
   const warmupRestRow = <Row icon="timer" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
     subtitle={t('The last warm-up still gets the full rest before your first work set.')}
-    value={warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
+    value={tiers ? t('By warm-up weight') : warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
     onClick={() => menuSheet({
       title: t('Rest between warm-ups'),
       items: [
-        { icon: 'timer', label: t('Like the work sets'), on: warmAll === null, onClick: () => setWarm(null) },
-        { icon: 'pause', label: t('No timer'), on: warmAll === 0, onClick: () => setWarm(0) },
-        { icon: 'clock', label: t('Pick a time'), on: warmAll > 0, onClick: () => durationSheet({
+        { icon: 'timer', label: t('Like the work sets'), on: !tiers && warmAll === null, onClick: () => setWarm(null) },
+        { icon: 'pause', label: t('No timer'), on: !tiers && warmAll === 0, onClick: () => setWarm(0) },
+        { icon: 'clock', label: t('Pick a time'), on: !tiers && warmAll > 0, onClick: () => durationSheet({
           title: t('Rest between warm-ups'), value: warmAll > 0 ? warmAll : 30, max: REST_MAX, off: t('No timer'),
           onDone: v => setWarm(v > 0 ? v : 0),
         }) },
+        { icon: 'gauge', label: t('By warm-up weight'), sub: t('Lighter warm-ups rest less, never longer than the work sets.'), on: !!tiers, onClick: () => setTiersOn(true) },
       ],
     })} />
+  // The three times, shown while the warm-ups rest by load.
+  const tierRow = (key, title) => <Row key={key} icon="timer" iconTint="var(--yellow)" title={title} value={fmtRest(tiers[key])} accessory="chevron"
+    onClick={() => durationSheet({
+      title, value: tiers[key], max: REST_MAX, off: t('No timer'),
+      onDone: v => update(s => { s.warmupRestTiers = { ...WARMUP_REST_TIERS, ...s.warmupRestTiers, [key]: v, on: true } }),
+    })} />
+  const warmupTierRows = tiers ? [
+    tierRow('light', t('Light warm-ups (under 60%)')),
+    tierRow('mid', t('Medium warm-ups (60–79%)')),
+    tierRow('heavy', t('Heavy warm-ups (80% and up)')),
+  ] : null
 
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
   // the work sets, 0 no timer (lib/supersetFlow.js transitionRestFor).
@@ -629,6 +651,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       <Section title={t('Rest')} footer={t('Each exercise can have its own rest too. Set it in the exercise settings of a routine.')}>
         {restRow}
         {warmupRestRow}
+        {warmupTierRows}
         {nextRestRow}
         {restPauseRow}
       </Section>

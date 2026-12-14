@@ -116,7 +116,7 @@ const restAfterRow = (S, entries, idx, i) => {
   const rows = e.sets
   const rest = restSecFor(entries, [idx], S.restSec, { idx, sec: pyramidRestFor(e.target, rows, i) })
   const own = ownSetRest(rows[i])
-  return own ?? warmupRestSecFor(e, i, rest, S.warmupRestSec)
+  return own ?? warmupRestSecFor(e, i, rest, S.warmupRestSec, S.warmupRestTiers)
 }
 
 /**

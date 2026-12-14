@@ -2680,6 +2680,11 @@ export default {
   'Pick a time': 'เลือกเวลา',
   'Rest between sides': 'พักระหว่างสองข้าง',
   'Rest between warm-ups': 'พักระหว่างเซ็ตวอร์มอัพ',
+  "By warm-up weight": "ตามน้ำหนักวอร์มอัพ",
+  "Lighter warm-ups rest less, never longer than the work sets.": "เซ็ตวอร์มอัพที่เบากว่าพักสั้นกว่า แต่ไม่นานกว่าเซ็ตหลัก",
+  "Light warm-ups (under 60%)": "วอร์มอัพเบา (ต่ำกว่า 60%)",
+  "Medium warm-ups (60–79%)": "วอร์มอัพปานกลาง (60–79%)",
+  "Heavy warm-ups (80% and up)": "วอร์มอัพหนัก (80% ขึ้นไป)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'เซ็ตวอร์มอัพเบา จึงพักน้อยลงหรือไม่พักเลยก็ได้ เซ็ตสุดท้ายยังได้พักเต็มก่อนเซ็ตหลักแรก',
   // --- progress photos for any day (#557) ---
   'Add photos': 'เพิ่มรูป',

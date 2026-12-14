@@ -110,3 +110,32 @@ describe('Settings: your bars', () => {
     expect(row('Your bars').textContent).not.toContain('35')
   })
 })
+
+// Warm-up rests by load: 45 / 60 / 90 s by default, each editable, never longer than the work rest.
+describe('Settings: warm-up rest by warm-up weight', () => {
+  it('turns on with the default times and shows one row per band', () => {
+    mount('workout')
+    act(() => row('Rest between warm-ups').click())
+    pick('By warm-up weight')
+    expect(mocks.S.warmupRestTiers).toEqual({ light: 45, mid: 60, heavy: 90, on: true })
+    mount('workout')
+    expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('By warm-up weight')
+    expect(row('Light warm-ups (under 60%)').querySelector('.lrow-v').textContent).toBe('45s')
+    expect(row('Medium warm-ups (60–79%)')).toBeTruthy()
+    expect(row('Heavy warm-ups (80% and up)')).toBeTruthy()
+  })
+  it('an edited time sticks, and another choice turns the bands off but keeps their times', () => {
+    mocks.S.warmupRestTiers = { light: 45, mid: 60, heavy: 90, on: true }
+    mount('workout')
+    act(() => row('Heavy warm-ups (80% and up)').click())
+    act(() => mocks.wheel.onDone(120))
+    expect(mocks.S.warmupRestTiers.heavy).toBe(120)
+    mount('workout')
+    act(() => row('Rest between warm-ups').click())
+    pick('Like the work sets')
+    expect(mocks.S.warmupRestTiers).toEqual({ light: 45, mid: 60, heavy: 120, on: false })
+    mount('workout')
+    expect(row('Light warm-ups (under 60%)')).toBeUndefined()
+    expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
+  })
+})

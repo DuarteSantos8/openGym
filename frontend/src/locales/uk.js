@@ -2666,6 +2666,11 @@ export default {
   'Pick a time': 'Вибрати час',
   'Rest between sides': 'Відпочинок між боками',
   'Rest between warm-ups': 'Відпочинок між розминковими підходами',
+  "By warm-up weight": "За вагою розминки",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Чим легший розминковий підхід, тим коротший відпочинок, але не довший, ніж у робочих підходах.",
+  "Light warm-ups (under 60%)": "Легка розминка (до 60%)",
+  "Medium warm-ups (60–79%)": "Середня розминка (60–79%)",
+  "Heavy warm-ups (80% and up)": "Важка розминка (від 80%)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Розминка легка, тож відпочивати можна менше або зовсім ні. Після останньої розминки все одно буде повний відпочинок перед першим робочим підходом.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Додати фото',

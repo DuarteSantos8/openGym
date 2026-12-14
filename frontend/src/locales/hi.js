@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': 'समय चुनें',
   'Rest between sides': 'दोनों तरफ़ के बीच आराम',
   'Rest between warm-ups': 'वॉर्म-अप के बीच आराम',
+  "By warm-up weight": "वॉर्म-अप वज़न के अनुसार",
+  "Lighter warm-ups rest less, never longer than the work sets.": "हल्के वॉर्म-अप में कम आराम, कभी भी वर्क सेट से ज़्यादा नहीं।",
+  "Light warm-ups (under 60%)": "हल्के वॉर्म-अप (60% से कम)",
+  "Medium warm-ups (60–79%)": "मध्यम वॉर्म-अप (60–79%)",
+  "Heavy warm-ups (80% and up)": "भारी वॉर्म-अप (80% और ज़्यादा)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'वॉर्म-अप हल्के होते हैं, इसलिए आराम कम या बिल्कुल नहीं भी चलेगा। आख़िरी वॉर्म-अप को पहले वर्क सेट से पहले पूरा आराम मिलता है।',
   // --- progress photos for any day (#557) ---
   'Add photos': 'फ़ोटो जोड़ें',

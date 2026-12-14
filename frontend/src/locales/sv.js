@@ -2697,6 +2697,11 @@ export default {
   'Pick a time': 'Välj en tid',
   'Rest between sides': 'Vila mellan sidorna',
   'Rest between warm-ups': 'Vila mellan uppvärmningsset',
+  "By warm-up weight": "Efter uppvärmningsvikt",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Lättare uppvärmningsset vilar kortare, aldrig längre än arbetsseten.",
+  "Light warm-ups (under 60%)": "Lätta uppvärmningsset (under 60 %)",
+  "Medium warm-ups (60–79%)": "Medeltunga uppvärmningsset (60–79 %)",
+  "Heavy warm-ups (80% and up)": "Tunga uppvärmningsset (80 % och mer)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Uppvärmningsset är lätta, så de klarar sig med mindre vila, eller ingen alls. Det sista får ändå full vila före ditt första arbetsset.',
 
   // --- progress photos for any day (#557) ---

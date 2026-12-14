@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': '시간 고르기',
   'Rest between sides': '좌우 사이 휴식',
   'Rest between warm-ups': '워밍업 세트 사이 휴식',
+  "By warm-up weight": "워밍업 무게에 따라",
+  "Lighter warm-ups rest less, never longer than the work sets.": "가벼운 워밍업일수록 짧게 쉬며, 본 세트보다 길게 쉬지 않아요.",
+  "Light warm-ups (under 60%)": "가벼운 워밍업 (60% 미만)",
+  "Medium warm-ups (60–79%)": "중간 워밍업 (60–79%)",
+  "Heavy warm-ups (80% and up)": "무거운 워밍업 (80% 이상)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': '워밍업은 가벼우니 짧게 쉬거나 안 쉬어도 돼요. 마지막 워밍업 뒤에는 첫 본 세트 전에 원래 휴식을 다 줘요.',
   // --- progress photos for any day (#557) ---
   'Add photos': '사진 추가',

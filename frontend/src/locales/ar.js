@@ -2724,6 +2724,11 @@ export default {
   'Pick a time': 'اختر مدة',
   'Rest between sides': 'الاستراحة بين الجانبين',
   'Rest between warm-ups': 'الاستراحة بين مجموعات الإحماء',
+  "By warm-up weight": "حسب وزن الإحماء",
+  "Lighter warm-ups rest less, never longer than the work sets.": "تستريح مجموعات الإحماء الأخف أقل، ولا تتجاوز أبدًا استراحة مجموعات العمل.",
+  "Light warm-ups (under 60%)": "إحماء خفيف (أقل من 60%)",
+  "Medium warm-ups (60–79%)": "إحماء متوسط (60–79%)",
+  "Heavy warm-ups (80% and up)": "إحماء ثقيل (80% فأكثر)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'مجموعات الإحماء خفيفة، فيمكن أن تكون استراحتها أقصر أو بلا استراحة. آخرها يحصل على الاستراحة الكاملة قبل أول مجموعة عمل.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'إضافة صور',

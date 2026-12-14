@@ -2673,6 +2673,11 @@ export default {
   'Pick a time': 'Scegli un tempo',
   'Rest between sides': 'Recupero tra i lati',
   'Rest between warm-ups': 'Recupero tra i riscaldamenti',
+  "By warm-up weight": "In base al carico del riscaldamento",
+  "Lighter warm-ups rest less, never longer than the work sets.": "I riscaldamenti più leggeri recuperano meno, mai più delle serie allenanti.",
+  "Light warm-ups (under 60%)": "Riscaldamenti leggeri (sotto il 60%)",
+  "Medium warm-ups (60–79%)": "Riscaldamenti medi (60–79%)",
+  "Heavy warm-ups (80% and up)": "Riscaldamenti pesanti (80% e oltre)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Il riscaldamento è leggero, quindi può recuperare meno o per niente. L’ultimo ha comunque il recupero pieno prima della prima serie allenante.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Aggiungi foto',

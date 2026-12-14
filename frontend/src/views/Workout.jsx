@@ -715,7 +715,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const all = S.active?.entries || []
     const unit = supersetUnits(all).find(u => u.includes(entryIdx)) || [entryIdx]
     const work = restSecFor(all, unit, S.restSec, { idx: entryIdx, sec: pyramidRestFor(entry.target, entry.sets, i) })
-    return warmupRestSecFor(entry, i, work, S.warmupRestSec)
+    return warmupRestSecFor(entry, i, work, S.warmupRestSec, S.warmupRestTiers)
   }
   const openSetRest = i => {
     const start = setSpanAt(entry.sets, i)[0]
@@ -2476,7 +2476,7 @@ function ActiveWorkout() {
       // profile's); the last ramp set, into the first work set, still gets the working rest.
       // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.
       const ownRest = ownSetRest(fresh.entries[idx].sets[setSpanAt(fresh.entries[idx].sets, i)[0]])
-      let restAfter = ownRest ?? warmupRestSecFor(fresh.entries[idx], i, restSec, useStore.getState().S.warmupRestSec)
+      let restAfter = ownRest ?? warmupRestSecFor(fresh.entries[idx], i, restSec, useStore.getState().S.warmupRestSec, useStore.getState().S.warmupRestTiers)
       // The exercise is done and another follows: the rest into it may be a transition of its
       // own (D#487), the exercise's or the profile's. A set given its own rest still keeps that.
       if (ownRest == null && freshUnitDone && nextUnit) {

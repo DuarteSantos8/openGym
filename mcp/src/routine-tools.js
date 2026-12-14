@@ -131,6 +131,7 @@ const exerciseSchema = z.looseObject({
   increment: z.number().positive().optional().describe('This exercise\'s own progression step: the weight added each time it moves up, in `unit` (e.g. 2.5), or seconds for a hold. Omit for the default step.'),
   warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
+  warmup_rest_sec: z.union([z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec), z.literal('default')]).optional().describe('Rest between this exercise\'s warm-up sets, seconds, for every one of them; 0 is no timer, "default" follows the profile (a fixed time, or by the warm-up\'s load). The last warm-up always rests the work rest. Omitted, update_routine keeps what the slot had.'),
   hold_sec: z.number().int().min(0).max(REP_HOLD_MAX).optional().describe(`Hold each rep: seconds every rep stops in the position before going back to rest (1 to ${REP_HOLD_MAX}), as rehab plans write "3 × 10, hold 5 s". Rep exercises only. 0 takes it away; omitted, update_routine keeps what the slot has.`),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })

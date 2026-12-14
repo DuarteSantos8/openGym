@@ -2669,6 +2669,11 @@ export default {
   'Pick a time': 'Escolher um tempo',
   'Rest between sides': 'Descanso entre lados',
   'Rest between warm-ups': 'Descanso entre aquecimentos',
+  "By warm-up weight": "Pela carga do aquecimento",
+  "Lighter warm-ups rest less, never longer than the work sets.": "Os aquecimentos mais leves descansam menos, nunca mais do que as séries de trabalho.",
+  "Light warm-ups (under 60%)": "Aquecimentos leves (abaixo de 60%)",
+  "Medium warm-ups (60–79%)": "Aquecimentos médios (60–79%)",
+  "Heavy warm-ups (80% and up)": "Aquecimentos pesados (80% ou mais)",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'O aquecimento é leve, por isso pode descansar menos ou nada. O último continua a ter o descanso completo antes da tua primeira série de trabalho.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Adicionar fotos',
