@@ -77,6 +77,9 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.reload()
     for (const route of ['workout', 'settings']) {
       await openRoute(page, '/' + route)
+      // Settings is a lazy view: wait for its rows, not the loading placeholder, so the text
+      // doubled below lands on the real page (WebKit has no requestIdleCallback preload).
+      if (route === 'settings') await expect(page.locator('.sp-root-row').first()).toBeVisible()
       const sel = route === 'workout'
         ? '.wk-acts button span, .progline > span:not(.vh)'
         : '#tabbar button:not(.start) > span:last-child, #tabbar .tab-resume'

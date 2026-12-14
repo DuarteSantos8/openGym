@@ -14,7 +14,7 @@
 // uploader's to give). Matching is exact on words: a wrong picture is worse than none.
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CAT = path.join(ROOT, 'catalogue/exercises')
@@ -227,4 +227,4 @@ async function main() {
   console.log(`pictures: ${ids.length * POSES.length} for ${ids.length} catalogue exercises (${missing} matched without drawings)`)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main()

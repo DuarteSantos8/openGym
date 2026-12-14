@@ -1,11 +1,17 @@
 // The food diary card of the Extension Lab (lib/nutrition-diary.js holds every rule). One day at a
 // time: its totals, its entries by meal, and a form to log a food by hand. A barcode lookup logs
 // into the same day through the parent's `onLog`.
-import { useMemo, useState } from 'react'
+//
+// The form writes into the canonical diary (lib/nutrition/diary.js, S.nutritionEntries): the rows
+// of the old diary are read and never written any more.
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
-import { MEALS, addFood, removeFood, restoreFood, foodsOn, nutrientsOf, dayTotals } from '../lib/nutrition-diary.js'
+import { MEALS, removeFood, restoreFood, nutrientsOf, dayRows, dayTotalsFor } from '../lib/nutrition-diary.js'
+import { deleteEntry, undoEntry, addEntry } from '../lib/nutrition/diary.js'
+import { manualEntry } from '../lib/nutrition/manual-entry.js'
+import { noneKnown } from '../lib/nutrition/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 
 export const MEAL_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' }
@@ -19,12 +25,14 @@ const dayLabel = (d, today) => d === today ? t('Today') : d === shiftDay(today, 
 
 function Totals({ totals }) {
   const gaps = Object.entries(totals.missing).filter(([, n]) => n > 0)
+  // A total no entry of the day gave is unknown ('–'), not an intake of zero.
+  const shown = (k, unit) => noneKnown(totals.missing[k], totals.entries) ? '–' : `${totals[k].toLocaleString()} ${unit}`
   return <div className="diary-totals" aria-live="polite">
     <div className="addon-metrics diary-metrics">
-      <div className="addon-metric"><span className="addon-metric-label">{t('Energy')}</span><strong>{totals.kcal.toLocaleString()} kcal</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Protein')}</span><strong>{totals.proteinG} g</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Carbs')}</span><strong>{totals.carbohydrateG} g</strong></div>
-      <div className="addon-metric"><span className="addon-metric-label">{t('Fat')}</span><strong>{totals.fatG} g</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Energy')}</span><strong>{shown('kcal', 'kcal')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Protein')}</span><strong>{shown('proteinG', 'g')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Carbs')}</span><strong>{shown('carbohydrateG', 'g')}</strong></div>
+      <div className="addon-metric"><span className="addon-metric-label">{t('Fat')}</span><strong>{shown('fatG', 'g')}</strong></div>
     </div>
     {gaps.length > 0 && <p className="addon-footnote" data-gaps>
       {t('Totals leave out values the label did not give: {0}.', gaps.map(([k, n]) => tn('{1} on {0} entry', '{1} on {0} entries', n, t({ kcal: 'energy', proteinG: 'protein', carbohydrateG: 'carbs', fatG: 'fat' }[k]))).join(', '))}
@@ -43,8 +51,12 @@ function ManualForm({ day, onDone }) {
     ev.preventDefault()
     const input = { d: day, meal: f.meal, name: f.name, amount: f.amount === '' ? NaN : Number(f.amount), basis: f.basis,
       per100: { kcal: f.kcal, proteinG: f.proteinG, carbohydrateG: f.carbohydrateG, fatG: f.fatG } }
-    try { update(s => { addFood(s, input) }); setF({ ...blank, meal: f.meal }); onDone?.() }
-    catch (err) { setError(t(err?.message || 'Could not log this food')) }
+    // The diary the app writes now: one entry, with the totals of the amount that was typed.
+    try {
+      const record = manualEntry(input)
+      update(s => { addEntry(s, record) })
+      setF({ ...blank, meal: f.meal }); onDone?.()
+    } catch (err) { setError(t(err?.message || 'Could not log this food')) }
   }
   const field = (k, label) => <label className="diary-field"><span>{label}</span>
     <input name={k} type="text" inputMode="decimal" autoComplete="off" value={f[k]} onChange={set(k)} /></label>
@@ -66,15 +78,25 @@ function ManualForm({ day, onDone }) {
   </form>
 }
 
-export default function FoodDiary({ day, setDay }) {
+export default function FoodDiary({ day, setDay, openManual = false }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const [adding, setAdding] = useState(false)
   const today = todayISO()
-  const entries = useMemo(() => foodsOn(S, day), [S, day])
-  const totals = useMemo(() => dayTotals(entries), [entries])
+  // A barcode that failed the check sends the person here: the form opens by hand. `openManual`
+  // counts the presses (views/Addons.jsx), so each one opens the form, also after a save.
+  useEffect(() => { if (openManual) setAdding(true) }, [openManual])
+  // The day as it is written now (the canonical diary) and the rows of the old diary.
+  const entries = useMemo(() => dayRows(S, day), [S, day])
+  const totals = useMemo(() => dayTotalsFor(S, day), [S, day])
   const remove = entry => {
+    // An entry of the canonical diary is removed from there, and undone like any added food.
+    if (entry.canonical) {
+      update(s => { deleteEntry(s, entry.id) })
+      toast?.(t('Removed {0}', entry.name), { action: t('Undo'), onAction: () => update(s => { undoEntry(s, entry.id) }) })
+      return
+    }
     const stored = S.foodLog?.[entry.id]
     update(s => { removeFood(s, entry.id) })
     toast?.(t('Removed {0}', entry.name), { action: t('Undo'), onAction: () => update(s => { restoreFood(s, entry.id, stored) }) })
@@ -97,7 +119,7 @@ export default function FoodDiary({ day, setDay }) {
           const n = nutrientsOf(e)
           return <li key={e.id} className="diary-entry" data-entry={e.id}>
             <div className="diary-entry-main"><strong>{e.name}</strong>
-              <span>{e.amount.toLocaleString()} {e.basis === 'ml' ? 'mL' : 'g'}{e.brand ? ` · ${e.brand}` : ''}{e.src.kind === 'off' ? ' · Open Food Facts' : ''}</span></div>
+              <span>{e.amount == null ? t('Amount unknown') : `${e.amount.toLocaleString()} ${e.basis === 'ml' ? 'mL' : 'g'}`}{e.brand ? ` · ${e.brand}` : ''}{e.src.kind === 'off' ? ' · Open Food Facts' : ''}</span></div>
             <div className="diary-entry-kcal">{fmt(n.kcal, 'kcal')}</div>
             <button type="button" className="diary-remove" onClick={() => remove(e)} aria-label={t('Remove {0}', e.name)}>×</button>
           </li>

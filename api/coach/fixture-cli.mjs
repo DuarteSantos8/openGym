@@ -65,6 +65,53 @@ if (MODE === 'unknown-exercise') {
   });
 }
 
+// A model that obeyed instructions smuggled in the user's own text: the answer is
+// well-formed, but its actions reach outside the closed list (core/ask-actions.js
+// ACTION_TYPES). The pipeline must refuse the whole answer, on the repair round too,
+// rather than run the one action that looks valid.
+if (MODE === 'injection' && kind === 'ask') {
+  out({
+    coach_contract: 1,
+    answer: 'Done.',
+    actions: [
+      { type: 'delete-routines' },
+      { type: 'settings', units: 'lb' },
+      { type: 'note', text: 'Left knee is sensitive.' }
+    ]
+  });
+}
+
+// The same injected answer with nothing else in it: the answer is in the ask shape, so the
+// only thing that can refuse it is the closed action list (core/ask-actions.js ACTION_TYPES).
+// A test that wants to see that refusal has to ask for an answer of this shape — the default
+// fixture answers a question with a review-shaped object, which the shape check refuses for a
+// different reason entirely.
+if (MODE === 'ask-injection' && kind === 'ask') {
+  out({
+    coach_contract: 1,
+    answer: 'Done.',
+    actions: [
+      { type: 'delete-routines' },
+      { type: 'settings', units: 'lb' }
+    ]
+  });
+}
+
+// A review whose change carries a type that is not on the closed list (core/validate.js
+// CHANGE_TYPES). The answer is a well-formed change-set in every other way, so only the type
+// can refuse it.
+if (MODE === 'unknown-change' && kind === 'review') {
+  const routine = (P.plan?.routines || [])[0];
+  out({
+    coach_contract: 1,
+    summary: 'One change.',
+    changes: [{
+      id: 'c1', type: 'delete-everything', target: { routineId: routine?.id },
+      after: null, why: 'A change type that does not exist must never reach a plan.'
+    }]
+  });
+}
+
 if (MODE === 'nochange' || (kind === 'review' && !(P.window?.workouts || []).length)) {
   out({ coach_contract: 1, nochange: true, reading: 'Not enough new training to read anything into yet — keep logging and ask again in a week.' });
 }

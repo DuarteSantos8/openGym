@@ -14,6 +14,14 @@
 //
 // Nothing here estimates. A value the label does not give stays null, and a day's total says how
 // many entries it is missing instead of counting them as zero.
+//
+// This is the old diary. The diary the app writes now is the canonical one (lib/nutrition/diary.js,
+// S.nutritionEntries): the food diary card shows both, and a day's total counts what is in both.
+// The rows here are read, edited and removed where they are, and no component writes a new one:
+// the source-text test in nutrition-diary.test.js keeps it that way.
+
+import { diaryDays, mealOf } from './nutrition/diary.js'
+import { normalizeEntry } from './nutrition/entry.js'
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 export const NUTRIENTS = ['kcal', 'proteinG', 'carbohydrateG', 'fatG']
@@ -114,6 +122,11 @@ export function foodDays(S) {
 
 /** What one entry gave, scaled from per-100 to its amount. kcal whole, grams to a tenth. */
 export function nutrientsOf(entry) {
+  // An entry of the canonical diary knows its own totals already: they are not scaled again.
+  if (entry?.canonical) {
+    const known = k => entry[k] == null ? null : (k === 'energyKcal' ? Math.round(entry[k]) : round1(entry[k]))
+    return { kcal: known('energyKcal'), proteinG: known('proteinG'), carbohydrateG: known('carbohydrateG'), fatG: known('fatG') }
+  }
   const out = {}
   for (const k of NUTRIENTS) {
     const v = num(entry?.per100?.[k])
@@ -135,6 +148,42 @@ export function dayTotals(entries) {
   }
   for (const k of NUTRIENTS) sum[k] = k === 'kcal' ? Math.round(sum[k]) : round1(sum[k])
   return { ...sum, entries: list.length, missing }
+}
+
+// The canonical diary's entries of a day, as the food diary shows a food: its name, its amount,
+// its source. A copy: the saved entry itself is never changed by it.
+const canonicalRows = (S, d) => (diaryDays(S)[d] || [])
+  .filter(e => normalizeEntry(e).supported)
+  .map(e => ({
+    ...e, canonical: true, name: e.label, meal: mealOf(e),
+    ...(e.sourceSnapshot?.brand ? { brand: e.sourceSnapshot.brand } : {}),
+    // An entry nobody weighed (a serving the Coach does not know the weight of) has no amount:
+    // it is unknown, never zero grams.
+    amount: e.amountG ?? e.amountMl ?? null, basis: e.amountMl != null ? 'ml' : 'g',
+    src: { kind: e.source === 'open-food-facts' ? 'off' : 'manual' },
+  }))
+  .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+
+/**
+ * The rows of one day: the canonical diary's entries first, then the rows of the old diary.
+ *
+ * Nothing is hidden. A day that has both keeps both, and the old rows stay where they were.
+ */
+export function dayRows(S, d) {
+  return [...canonicalRows(S, d), ...foodsOn(S, d)]
+}
+
+/**
+ * The day's totals for the food diary card: every visible supported canonical entry of the day,
+ * plus every visible row of the old diary.
+ *
+ * A day kept in both diaries is counted in both. The rows of the old diary are food the person
+ * ate, and nothing links them to an entry of the new one, so none of them is left out: a day
+ * that gets one new snack on top of what it already had is worth more than the snack. An entry
+ * this app cannot read is left out of both, exactly as the list leaves it out.
+ */
+export function dayTotalsFor(S, d) {
+  return dayTotals(dayRows(S, d))
 }
 
 /** A diary entry from an /api/addons/food answer. Sugar is not kept: the diary tracks the four. */

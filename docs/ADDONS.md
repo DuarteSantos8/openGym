@@ -10,7 +10,7 @@ The **Extension Lab** is reached through Settings → Integrations → Extension
 | Feature | Actual behavior | Privacy / readiness |
 | --- | --- | --- |
 | Training-volume charts | Existing workout data, grouped by workout date and displayed using ECharts | Local read-only analytics; no fabricated workouts, charts load only when opened |
-| Food diary | Log foods per day and meal, by hand or from a barcode lookup; day totals of energy, protein, carbs and fat; previous days; remove with Undo | Stored in the profile (`S.foodLog`) and synced like workouts; nothing is sent to a third party. Values the label does not give stay empty and the totals say so |
+| Food diary | Log foods per day and meal, by hand or from a barcode lookup; day totals of energy, protein, carbs and fat; previous days; remove with Undo | Stored in the profile (new entries in `S.nutritionEntries`; the older `S.foodLog` is still read) and synced like workouts; nothing is sent to a third party. Values the label does not give stay empty and the totals say so |
 | Food product lookup | User enters a GTIN barcode; the authenticated server retrieves fields from the official Open Food Facts API (v3.6 `nutrition.aggregated_set`, legacy `nutriments` as fallback) | **Off by default**; sends the barcode only when explicitly submitted; no workout/user history transmitted. Label values only: values Open Food Facts estimated itself are left out |
 | GPX, TCX, FIT activity import | Browser reads a selected local file with openGym's own readers (`fit-health.js`, `track-files.js`; sports-lib until N23) and previews sport, distance and duration; **Add to history** saves the first activity as a cardio activity (`S.activities`, ADR 0001/0002). A file holding several activities says only the first is added | The file itself never leaves the device; only the saved summary (sport, day, start, minutes, km, title, and a FIT or TCX file's laps when it has two to 50) is stored in the profile and syncs like any activity. Re-importing the same file is recognised and does not undo a removal |
 | Transition animations | Motion is loaded with the optional lab; reduced-motion preference respected | No app-wide navigation changes |
@@ -44,6 +44,12 @@ The activity preview currently supports files <=15 MiB and displays a summary on
 
 ### Food diary: how it is stored and synced
 
+New diary entries are canonical entries in `S.nutritionEntries` (`frontend/src/lib/nutrition/diary.js`),
+one of the optional collections of `frontend/src/lib/sync-merge.js` and `api/sync-stamps.js`
+(`OPTIONAL_COLLECTIONS`, kept equal by a parity test). The legacy `S.foodLog` is read for display and
+totals and takes no new rows; its existing rows can still be removed and restored. The next two
+paragraphs describe that legacy map.
+
 `S.foodLog` is a map of entries keyed by id: `{ d, meal, name, brand?, amount, basis, per100, src, _ts }`.
 `amount` is in `basis` (`g` or `ml`); `per100` holds `kcal`, `proteinG`, `carbohydrateG`, `fatG` per
 100 of that basis, each a number or `null`. `src` is `{ kind: 'off', code }` or `{ kind: 'manual' }`.
@@ -54,9 +60,10 @@ logging different foods keep both, of an entry both edited the later edit wins, 
 stamped empty entry (`{ _ts }`) so the other device's copy cannot bring it back. "Reset everything"
 clears it. The rules live in `frontend/src/lib/nutrition-diary.js` with its tests beside it.
 
-Known limit: removed entries stay as small tombstones, like removed day photos. Years of daily logging
-will grow the profile document (roughly 250 bytes an entry); pruning old tombstones needs its own
-sync-safe design before it is added.
+Known limit: a removed entry stays in the profile, like a removed day photo: a legacy row as a small
+tombstone, a canonical entry hidden behind a deletion stamp in `S.deleted.nutritionEntries`. Years of
+daily logging will grow the profile document (a legacy row was roughly 250 bytes); pruning old
+tombstones needs its own sync-safe design before it is added.
 
 ### Status checklist (updated 2026-11-13)
 

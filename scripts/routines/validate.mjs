@@ -5,7 +5,7 @@
 //
 // One line per problem, "<file>: <what is wrong>", the same checks the submit service runs.
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { loadCatalogue, loadAll } from './lib.mjs'
 import { STARTER_PLANS } from '../../api/coach/core/starter-plans.js'
 
@@ -19,7 +19,7 @@ export function validateRepo(root = ROOT) {
   return { cat, routines: library.routines, learn: learn.routines, problems: [...library.problems, ...learn.problems] }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { routines, learn, problems } = validateRepo()
   for (const p of problems) console.error(p)
   if (problems.length) {

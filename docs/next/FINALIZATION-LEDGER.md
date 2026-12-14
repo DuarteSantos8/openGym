@@ -154,3 +154,37 @@ Run after the deploy, against the release URL:
 - **Data**: the reconciliation changes only write through the app's own save path. A wrongly written
   workout is removed from History (workout options → Delete workout), or the whole state is restored
   from Settings → backup import.
+
+## Functional freeze, 2026-12-13
+
+Appended 2026-12-13. Nothing above this heading was changed. Full record:
+[IRONVANE-FUNCTIONAL-FREEZE.md](IRONVANE-FUNCTIONAL-FREEZE.md); per-capability status:
+[IRONVANE-FUNCTIONAL-MATRIX.md](../acceptance/IRONVANE-FUNCTIONAL-MATRIX.md); frontend contract:
+[IRONVANE-FRONTEND-HANDOFF.md](IRONVANE-FRONTEND-HANDOFF.md).
+
+| Item | Value |
+|---|---|
+| Base | `origin/main` at `1eb066493` (merge of PR #278, merged by the owner) |
+| Branch | `finalization/ironvane-functional-freeze`; nothing merged to `main`, nothing deployed |
+| Goal | Every advertised, enabled option is real or truthfully gated, so the UI can be redesigned without touching persistence |
+| Merged on the branch | `22654b036`, `a9598dd9b`, `3f3d8ca99` (nutrition waves 1 to 3); `3c49c9ef8`, `90612463e` (Coach); `b464c66ef` (ops); `b71e3d0b5` (capability manifest); `9718c33bd` (frontend handoff); `84556e9d2` (Coach review fixes); `74ab93c83` (nutrition review fixes). Also on the branch: `045389011` (manifest statuses regenerated) and `bce69c17b` (CI runs the manifest check and the main-guard tests) |
+| Canonical food diary | `S.nutritionEntries` is the only write target; legacy `S.foodLog` takes no new rows, existing rows can still be removed and restored |
+| Reverted | Server-side stale Coach resolve (`2849a316f`, reverted by `a650f7e17`); stale protection stays client-side (`markStale` in `frontend/src/lib/coach.js`) |
+| Render | `render.yaml` has `autoDeployTrigger: off` for `ironvane-api` and `ironvane-mcp` (enforced by `api/test/render-blueprint.test.js`) |
+| Not touched | PR #275 (open, changes requested) and PR #263 (open) |
+| Independent review | Architect review of `1eb066493..90612463e` found 11 issues. All 11 are fixed and merged: Coach fixes in `84556e9d2`, nutrition fixes in `74ab93c83`, manifest regenerated in `045389011`, CI steps in `bce69c17b`. The review was independent of the writers; the fixes were reviewed by the orchestrator and verified by tests, not re-reviewed by a second independent reviewer. Two residual notes (the `/nutrition` screen shows the canonical diary only; a malformed legacy row is skipped by the Coach) are in section 6 of the freeze record. |
+| Baseline (`1eb066493`, Windows, Node 24.23) | api 1,598 tests, 1,583 pass, 15 Windows-only failures; mcp 210 pass; frontend 1,000 files, 11,548 pass; build OK; JS 924.4 of 950 kB gzip, CSS 60.2 of 62 kB; Safari 15.5 syntax 8 pass; locales 25 packs in sync; `check-source-strings --strict` fails on 2 pre-existing cloud strings |
+| After `90612463e` | Writer-reported, not independently re-run: api 1,629 tests, 1,614 pass, same 15 failures; frontend 1,010 files, 11,637 pass; JS 925.8 kB |
+| Final integrated verification (`74ab93c83`, Windows 11, Node v24.23.0; CI uses Node 26) | api 1,636 tests, 1,621 pass, 15 Windows-only failures (pass on Linux CI); mcp 210 of 210; frontend 1,011 files, 11,655 of 11,655; build ok, Safari 15.5 syntax 8 of 8; JS 925.9 of 950 kB gzip, CSS 60.2 of 62 kB; locales 25 packs x 6,251 keys in sync; e2e chromium 141 of 141, cloud-chromium 16 of 16, iphone-webkit 138 pass, 2 skipped, 1 fail (`workout-control-labels.e2e.mjs:52`, analysis in section 7.3 of the freeze record). Run earlier, at `045389011`: e2e firefox (opt-in) 136 pass, 4 fail; pixel-chromium 140 pass, 1 skipped. Full table in section 7.3 of the freeze record. |
+| Manifest at `90612463e` | 77 capabilities: 41 `VERIFIED_LOCAL`, 21 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 4 `BLOCKED_EXTERNAL`, 1 `DISABLED_BY_POLICY`, 1 `NOT_APPLICABLE`. Superseded by the next row. |
+| Manifest after the integrated run (`045389011`) | 77 capabilities: 60 `VERIFIED_LOCAL`, 2 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 4 `BLOCKED_EXTERNAL`, 1 `DISABLED_BY_POLICY`, 1 `NOT_APPLICABLE`. `build-capabilities --check` runs in CI since `bce69c17b`. |
+| Hosted inventory | Read-only on 2026-12-13 (list, get and status calls only; no writes; no variables or secrets read); findings in section 8a of the freeze record. Open: the Railway staging project was unreadable, the staging Worker origins are unverified, and 2 Supabase migrations dated 2026-12-13 are not applied live. |
+| Verdicts (final) | FRONTEND_CONTRACT_READY: YES (the one WebKit e2e failure was a pre-existing test race on main too, fixed in the test, 48 of 48 repeats pass; sections 7.3 and 10 of the freeze record). HOSTED_FUNCTIONAL_READY: NO. PRODUCTION_RELEASE_READY: NO. The provisional verdicts drafted before the review fixes merged were: FRONTEND_CONTRACT_READY likely yes once the review fixes merge and the full suite passes, HOSTED_FUNCTIONAL_READY no, PRODUCTION_RELEASE_READY no. |
+
+Owner gates still open are listed in section 9 of the freeze record. They include the release
+gates in [RELEASE_BLOCKERS.md](../acceptance/RELEASE_BLOCKERS.md#takeover-release-gate-2026-12-12),
+the Phase B items in [OWNER-DECISION-PACKET.md](OWNER-DECISION-PACKET.md), the ADR 0011 price,
+D5, D12, D17 and D19, and a live AI provider test. The read-only hosted inventory ran on
+2026-12-13 (section 8a of the freeze record); it read state only and exercised no hosted flow.
+The row "Cleanup and owner decisions" above records B14a on `main` and B14c and B15 closed; the
+freeze record asks the owner to confirm those closures.

@@ -1502,11 +1502,6 @@ export const useStore = create((set, get) => {
     ready: false,
     // The connection as the screens show it — see statusOf above for every field.
     sync: sync0,
-    /* Instance capabilities from GET /api/config. `config.coach` is present only when the owner
-       has both enabled the Coach and connected a provider — every Coach entry point in the app
-       hangs off it via coachAvailable(), so an unconfigured instance renders exactly what it
-       always did, and a configured one is the only place any of it appears. */
-    config: null,
     // The tour's practice workout (see `sandbox` above). `mut` prepares the stand-in copy; what
     // the screens then change in it lasts until leaveTourSandbox, and not a moment longer.
     tourSandbox: false,
@@ -1806,7 +1801,10 @@ export const useStore = create((set, get) => {
 
     // Public config from /api/config (invite_only, allow_guest). null until the first successful
     // fetch — the login screen and boot both read it, so it is fetched once and cached here
-    // rather than by each screen that happens to need it.
+    // rather than by each screen that happens to need it. `config.coach` is present only when the
+    // owner has both enabled the Coach and connected a provider — every Coach entry point in the
+    // app hangs off it via coachAvailable(), so an unconfigured instance renders exactly what it
+    // always did, and a configured one is the only place any of it appears.
     config: null,
     async loadConfig(opts) {
       if (get().config) return get().config

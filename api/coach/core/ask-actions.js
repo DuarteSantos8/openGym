@@ -15,14 +15,15 @@
  *   exercise  a custom exercise (name, bp, mode)
  *   show      an exercise card from the catalogue (exId)
  *   import    a routine from the library the payload listed (libraryId)
+ *   meal      a meal for the food diary (day, meal, items) — only when they shared it
  *
  * One kind per answer: new routines win, then plan edits, then the rest, so the screen is always
  * one coherent thing to say yes or no to. */
 import { libraryHas, needsNoEquipment, LIB_BY_ID, equipmentAllows, isDumbbellLift, machineAllows } from './library.js';
-import { validatePlan, validateReview } from './validate.js';
+import { validatePlan, validateReview, validateMeal } from './validate.js';
 import { asksForBodyweightOnly, asksForNoAddedWeight } from './routine-library.js';
 
-export const ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import'];
+export const ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import', 'meal'];
 export const MAX_ACTIONS = 8;
 export const MAX_ROUTINE_ACTIONS = 4;
 export const MAX_ITEMS = 14;
@@ -33,6 +34,15 @@ const isStr = v => typeof v === 'string' && v.trim().length > 0;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const cut = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+// A weekday the model wrote: a number, or the digits of one. The ask schema says `day` is a
+// string (a meal's day is a date, and one key has to hold both), so a schema-constrained
+// decoder writes "2" where an unconstrained one writes 2. Both mean Tuesday. Only 0 to 6 is a
+// weekday: anything else is refused here, so the message names the range it accepts.
+const weekdayOf = v => {
+  const n = typeof v === 'number' && Number.isInteger(v) ? v
+    : typeof v === 'string' && /^\d$/.test(v.trim()) ? Number(v.trim()) : null;
+  return n != null && n >= 0 && n <= 6 ? n : null;
+};
 // "0024" sent back as 24 or "24", as validate.js asLibraryId reads it.
 const libId = v => {
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0) v = String(v);
@@ -80,7 +90,15 @@ function itemsOf(a, where, ctx, errors) {
 export function sortActions(data, payload, answer, ctx = {}) {
   const raw = Array.isArray(data.actions) ? data.actions : [];
   if (!raw.length) return { ok: true, kind: 'ask', actions: [] };
-  ctx = { ...ctx, bodyweightOnly: asksForBodyweightOnly(payload.question), noAddedWeight: asksForNoAddedWeight(payload.question) };
+  // The food diary is the one thing the Coach may only write to when the person shared it
+  // (core/categories.js): the payload says so, and the meal action is checked against it.
+  ctx = {
+    ...ctx,
+    bodyweightOnly: asksForBodyweightOnly(payload.question),
+    noAddedWeight: asksForNoAddedWeight(payload.question),
+    nutrition: ctx.nutrition === true || payload?.nutritionConsent === true,
+    today: ctx.today || payload?.meta?.today || null
+  };
   const errors = [];
   const acts = [];
   raw.slice(0, MAX_ACTIONS).forEach((a, i) => {
@@ -110,9 +128,10 @@ export function sortActions(data, payload, answer, ctx = {}) {
     const week = {};
     acts.filter(a => a.type === 'schedule').forEach(a => {
       const rid = isStr(a.name) ? byName.get(cut(a.name, 40).toLowerCase()) : null;
-      if (!isInt(a.day, 0, 6)) errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`);
+      const day = weekdayOf(a.day);
+      if (day == null) errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`);
       else if (!rid) errors.push(`actions[${a._i}] schedules ${JSON.stringify(a.name)}, which is not the name of a routine action in this answer`);
-      else week[a.day] = rid;
+      else week[day] = rid;
     });
     if (errors.length) return { ok: false, errors };
     const v = validatePlan({ name: routines.length === 1 ? routines[0].name : cut(data.planName || 'Coach routines', 40), summary: answer, week, routines }, ctx);
@@ -135,10 +154,11 @@ export function sortActions(data, payload, answer, ctx = {}) {
         if (isInt(a.sec, 5, 3600)) changes.push({ id: 'a' + a._i + 't', type: 'sec', target, after: a.sec, why });
         if (!isInt(a.sets, 1, 10) && !isInt(a.reps, 1, 100) && !isInt(a.sec, 5, 3600)) errors.push(`actions[${a._i}] (target) needs sets, reps or sec`);
       } else {
-        if (!isInt(a.day, 0, 6)) { errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`); return; }
+        const day = weekdayOf(a.day);
+        if (day == null) { errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`); return; }
         const rest = a.routineId === 'rest' || a.routineId == null;
         if (!rest && (!routineIds.has(a.routineId) || !canUseRoutine(a.routineId))) { errors.push(`actions[${a._i}].routineId "${a.routineId}" is not one of their routines (or "rest")`); return; }
-        changes.push({ id: 'a' + a._i, type: 'week', target: { weekday: a.day }, after: rest ? 'rest' : a.routineId, why });
+        changes.push({ id: 'a' + a._i, type: 'week', target: { weekday: day }, after: rest ? 'rest' : a.routineId, why });
       }
     });
     if (errors.length) return { ok: false, errors };
@@ -152,6 +172,9 @@ export function sortActions(data, payload, answer, ctx = {}) {
   /* ---- the cards ---- */
   const libraryIds = new Set((payload.routineLibrary || []).map(e => e.id));
   const out = [];
+  // A meal the diary cannot take is dropped, and the answer around it still stands: the
+  // refusal is about the action, not about what the Coach said.
+  const dropped = [];
   acts.forEach(a => {
     const where = `actions[${a._i}]`;
     switch (a.type) {
@@ -185,8 +208,17 @@ export function sortActions(data, payload, answer, ctx = {}) {
         if (!libraryIds.has(a.libraryId)) errors.push(`${where}.libraryId ${JSON.stringify(a.libraryId)} is not one of the routineLibrary entries in the payload`);
         else out.push({ type: 'import', libraryId: a.libraryId, title: (payload.routineLibrary.find(e => e.id === a.libraryId) || {}).title || '' });
         break;
+      case 'meal': {
+        // The one action that writes to the diary, so the diary's own rules judge it
+        // (core/validate.js validateMeal): the diary shared or not, the day, the meal and
+        // every item. A meal that does not pass is not written and not shown.
+        const v = validateMeal(a, ctx);
+        if (v.ok) out.push({ type: 'meal', ...v.meal });
+        else dropped.push(`${where}: ${v.error}`);
+        break;
+      }
     }
   });
   if (errors.length) return { ok: false, errors };
-  return { ok: true, kind: 'ask', actions: out.slice(0, 6) };
+  return { ok: true, kind: 'ask', actions: out.slice(0, 6), ...(dropped.length ? { dropped } : {}) };
 }

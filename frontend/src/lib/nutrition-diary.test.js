@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import {
   MEALS, foodEntryProblem, addFood, removeFood, restoreFood, readFood, foodsOn, nutrientsOf,
-  dayTotals, fromLookup, foodDays, fromNutriTrace, nutriTraceProblem,
+  dayTotals, dayRows, dayTotalsFor, fromLookup, foodDays, fromNutriTrace, nutriTraceProblem,
 } from './nutrition-diary.js'
 import { mergeStates, resetIdsOf, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
+import { createEntry } from './nutrition/entry.js'
 
 const state = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], ...over })
 const oats = { d: '2026-11-13', meal: 'breakfast', name: 'Rolled oats', amount: 60, basis: 'g',
   per100: { kcal: 372, proteinG: 13.5, carbohydrateG: 58.7, fatG: 7 } }
 let n = 0
 const ids = () => 'f' + (++n)
+const entry = (patch = {}) => createEntry({ label: 'Oats', day: '2026-11-13', meal: 'breakfast', amount: 60, unit: 'g', energyKcal: 200, proteinG: 8, ...patch }, { now: new Date('2026-11-13T09:00:00Z'), timeZone: 'UTC' })
 
 describe('an entry is checked before it is written', () => {
   it('accepts a complete entry and one with unknown nutrients', () => {
@@ -57,6 +61,74 @@ describe('the diary reads honestly', () => {
     expect(foodsOn(S, '2026-11-13').map(f => f.name)).toEqual(['Milk', 'Rolled oats', 'Rice'])
     expect(MEALS).toEqual(['breakfast', 'lunch', 'dinner', 'snack'])
     expect(foodDays(S)).toEqual(['2026-11-13', '2026-11-12'])
+  })
+})
+
+describe('the food diary card shows both diaries of a day', () => {
+  it('shows the canonical entries of the day beside the legacy rows of the old diary', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry()]
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows.map(r => r.name)).toEqual(['Oats', 'Legacy oats'])
+    expect(rows[0]).toMatchObject({ canonical: true, amount: 60, basis: 'g', meal: 'breakfast' })
+    expect(rows[1].canonical).toBeUndefined()
+    expect(nutrientsOf(rows[0])).toEqual({ kcal: 200, proteinG: 8, carbohydrateG: null, fatG: null })
+  })
+  it('counts a day kept in both diaries: the legacy rows and the canonical entries together', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry()]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    // The legacy row is food the person ate: 60 g of 372 kcal per 100 g is 223 kcal.
+    expect(totals.kcal).toBe(423)
+    expect(totals.proteinG).toBe(16.1)
+    expect(totals.carbohydrateG).toBe(35.2)
+    expect(totals.fatG).toBe(4.2)
+    expect(totals.entries).toBe(2)
+    expect(totals.missing).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 })
+  })
+  it('a legacy breakfast and a canonical snack on one day add up together', () => {
+    // The same fixture the Coach's nutrition context is checked with (api/test/coach-nutrition-context.test.js).
+    const S = state()
+    addFood(S, { d: '2026-11-13', meal: 'breakfast', name: 'Legacy oats', amount: 100, basis: 'g',
+      per100: { kcal: 150, proteinG: 5, carbohydrateG: 20, fatG: 2 } }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry({ meal: 'snack', energyKcal: 200, proteinG: 6, carbohydrateG: 20, fatG: 2 })]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    expect(totals.kcal).toBe(350)
+    expect(totals.proteinG).toBe(11)
+    expect(totals.carbohydrateG).toBe(40)
+    expect(totals.fatG).toBe(4)
+    expect(totals.entries).toBe(2)
+  })
+  it('leaves an entry the app cannot read out of the totals', () => {
+    const S = state()
+    addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
+    S.nutritionEntries = [entry(), { ...entry(), schemaVersion: 2 }]
+    const totals = dayTotalsFor(S, '2026-11-13')
+    expect(totals.kcal).toBe(423)
+    expect(totals.entries).toBe(2)
+  })
+  it('counts the legacy rows of a day that has no canonical entries, as it always did', () => {
+    const S = state()
+    addFood(S, { ...oats }, { now: 3, id: ids() })
+    expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals(foodsOn(S, '2026-11-13')))
+    expect(dayRows(S, '2026-11-13').map(r => r.name)).toEqual(['Rolled oats'])
+  })
+  it('leaves a day without any food empty', () => {
+    const S = state()
+    expect(dayRows(S, '2026-11-13')).toEqual([])
+    expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals([]))
+  })
+  it('a canonical entry without an amount says the amount is unknown, not zero grams', () => {
+    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    const S = state()
+    S.nutritionEntries = [entry({ amount: undefined })]
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows[0].canonical).toBe(true)
+    expect(rows[0].amount).toBe(null)
+    // The totals do not need an amount: the entry knows its own numbers.
+    expect(dayTotalsFor(S, '2026-11-13').kcal).toBe(200)
   })
 })
 
@@ -181,5 +253,28 @@ describe('a NutriTrace food the diary must not take', () => {
     expect(n.proteinG).toBe(16.5)
     expect(n.carbohydrateG).toBe(6)
     expect(n.fatG).toBe(0.3)
+  })
+})
+
+describe('the old diary takes no new rows', () => {
+  it('no component writes a legacy foodLog row any more', () => {
+    // The diary the app writes now is the canonical one (S.nutritionEntries). The rows of the
+    // old diary are read, edited and removed where they are, and no new one is written.
+    const src = resolve(process.cwd(), 'src')
+    const files = []
+    const walk = dir => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name)
+        if (statSync(p).isDirectory()) { if (name !== 'locales') walk(p) }
+        else if (/\.(js|jsx)$/.test(name)) files.push(p)
+      }
+    }
+    walk(src)
+    // The old diary's own writer may live here; nothing else may call it.
+    const offenders = files
+      .filter(f => !/\.test\.(js|jsx)$/.test(f) && !f.endsWith(join('lib', 'nutrition-diary.js')))
+      .filter(f => /\baddFood\s*\(/.test(readFileSync(f, 'utf8')))
+      .map(f => relative(src, f))
+    expect(offenders).toEqual([])
   })
 })

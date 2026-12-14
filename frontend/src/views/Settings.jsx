@@ -377,10 +377,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
     data: () => '',
     integrations: () => '',
     about: () => 'v' + __APP_VERSION__,
-    watch: () => '',
-    wear: () => '',
-    garmin: () => '',
-    zepp: () => '',
   }
 
   const open = id => {
@@ -577,9 +573,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
               onChange={v => update(s => { s.keepAwake = v })} />
           </Row>}
-        {/* Android (#821): openGym alone stays upright or sideways, the phone's auto-rotate untouched.
-            This device's choice, never synced. */}
-        
         {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
             workout media entirely (library, detail sheet and picker thumbs are unaffected).
             Legacy/unknown values read as 'full'. */}
@@ -717,10 +710,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             subtitle={canVibrate ? null : iPhone ? t('Not on iPhone') : t('Not supported in this browser.')}>
             <Switch checked={canVibrate && S.vibrate !== false} disabled={!canVibrate} onChange={v => update(s => { s.vibrate = v })} />
           </Row>
-          {/* Android app only (#375), and only shown there, so it needs no "Android app only" hint: silent mode mutes the ordinary buzz and the notification's,
-              so the end of a rest or a hold can buzz as an alarm instead. Opt-in, like the iOS row
-              above: an alarm-class buzz is the most insistent thing an app can do on some phones. */}
-          
           <Row icon="sun" iconTint="var(--yellow)" title={t('Flash the screen')}>
             <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
           </Row>
@@ -744,9 +733,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
 
     reminders: () => <>
       <NotificationsCard S={S} update={update} toast={toast} />
-      
-       {/* Settings → Reminders → Sounds (components/ReminderSounds.jsx): the Android app only. */}
-      
     </>,
 
     plan: () => <>
@@ -975,8 +961,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
         </Row>}
         {/* Motion and text size (lib/display-prefs.js): this device only, like the app icon. */}
         <DisplayRows />
-        {/* The home-screen icon: the phone's own, not synced; in the phone app only. */}
-        
         {/* How the muscle map is drawn. The exercise drawings follow it until they are set below. */}
         <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
           <Segmented
@@ -1009,8 +993,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
         {/* NFC stickers (components/Nfc.jsx): only where the phone or the browser can write one. */}
         {nfcOK && on('checkin') && <Row icon="nfc" iconTint="var(--blue)" title={t('Set up an NFC sticker')}
           subtitle={t('Tap it at the gym to start your workout or show your code.')} accessory="chevron" onClick={nfcStickerSheet} />}
-        {/* Siri & Shortcuts / Assistant (components/VoiceShortcuts.jsx): the phone app only. */}
-        
         {/* The Home summary is optional; hiding it leaves weight logging, history and Stats intact. */}
         {on('body') && <Row icon="scale" iconTint="var(--green)" title={t('Body weight')}
           subtitle={t('Show the body weight card on Home.')}>
@@ -1090,8 +1072,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
           subtitle={t('{0} of 24 doors open', adventOf(S).opened.length)} accessory="chevron"
           onClick={() => openSeasonal('christmas', 'advent')} />
       </Section>}
-      {/* While a theme with its own icon shows, a way to it in Look & Home (it is there all year). */}
-      
     </>,
 
     data: () => <>
@@ -1103,14 +1083,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
         <Row icon="share" iconTint="var(--green)" title={t('Export as spreadsheet (CSV)')} subtitle={t('Workouts, body weight and measurements')} accessory="chevron" onClick={csvExportSheet} tour="data-csv" />
         {/* A daily copy in a WebDAV folder of your own (#582), the same sheet as Integrations'. */}
         {!DEMO && <WebDavRow />}
-        {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.js, written out because the Settings tests mock
-            that module wholesale; mobile.autobackup.test.js pins the two together. */}
-        
-        {/* Android only: the system folder picker (#161). iOS shows Documents in Files already. */}
-        
       </Section>
-      {/* Apple Health / Health Connect moved to Integrations (1.4.4); the way there stays here. */}
-      
       <Section title={t('Bring data in')}>
         <Row icon="download" iconTint="var(--teal)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} tour="data-import" />
         <Row icon="download" iconTint="var(--teal)" title={t('Import from another app')}

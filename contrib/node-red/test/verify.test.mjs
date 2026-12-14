@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { signature, newSecret } from '../../../api/integrations/crypto.js'
 import { envelope, testData } from '../../../api/integrations/events.js'
 
@@ -145,7 +146,7 @@ test('what goes back never carries the secret, the expected signature or the rea
 
 test('sign-example.mjs prints requests the verifier judges as their comments say, and never the secret', async () => {
   const { execFileSync } = await import('node:child_process')
-  const out = execFileSync(process.execPath, [new URL('../sign-example.mjs', import.meta.url).pathname], { env: { ...process.env, OPENGYM_WEBHOOK_SECRET: SECRET }, encoding: 'utf8' })
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../sign-example.mjs', import.meta.url))], { env: { ...process.env, OPENGYM_WEBHOOK_SECRET: SECRET }, encoding: 'utf8' })
   assert.ok(!out.includes(SECRET))
   const reqs = [...out.matchAll(/-H 'X-OpenGym-Signature: ([^']+)' --data-binary '([^']+)'/g)].map(m => ({ rawBody: Buffer.from(m[2]), headers: { 'x-opengym-signature': m[1] } }))
   assert.equal(reqs.length, 3)
