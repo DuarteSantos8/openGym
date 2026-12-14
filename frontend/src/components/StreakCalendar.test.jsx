@@ -86,11 +86,14 @@ describe('missed and moved planned days', () => {
   const mon = plus(thisWeek, -14)
   const planState = () => ({ ...seeded(), routines: [{ id: 'r1', name: 'Push', ex: [] }], week: { 1: ['r1'], 3: ['r1'] },
     dayPlan: { [plus(mon, 3)]: 'r1' },
-    workouts: [...seeded().workouts, { id: 'p1', d: mon, start: 1, end: 2, name: 'Push', routineId: 'r1', entries: [] }, { id: 'p2', d: plus(mon, 3), start: 3, end: 4, name: 'Push', routineId: 'r1', entries: [] }] })
+    workouts: [...seeded().workouts, { id: 'p1', d: mon, start: 1, end: 2, name: 'Push', routineId: 'r1', entries: [] }, { id: 'p2', d: plus(mon, 3), start: 3, end: 4, name: 'Push', routineId: 'r1', entries: [] },
+      // a plain trained day in Thursday's month whatever the date: Fri, or Tue when Fri is the 1st
+      { id: 'p3', d: plus(mon, 4), start: 5, end: 6, name: 'Pull', entries: [] }] })
 
   it('a planned day gone by is a hollow dot, and says the week still counts', () => {
     useStore.setState({ S: planState() })
-    calendarSheet(mon)
+    // The grid is one month: open the one the day is in (Mon and Wed can straddle a month end).
+    calendarSheet(plus(mon, 2))
     const el = renderTop()
     const wed = [...el.querySelectorAll('.cal-d')].find(b => b.querySelector('span')?.textContent === String(Number(plus(mon, 2).slice(8))))
     expect(wed.classList.contains('missed')).toBe(true)
@@ -108,7 +111,7 @@ describe('missed and moved planned days', () => {
 
   it('a moved day that was trained keeps an orange hint, the others plain', () => {
     useStore.setState({ S: planState() })
-    calendarSheet(mon)
+    calendarSheet(plus(mon, 3))
     const el = renderTop()
     const thu = [...el.querySelectorAll('.cal-d.has')].find(b => b.querySelector('span')?.textContent === String(Number(plus(mon, 3).slice(8))))
     expect(thu.querySelector('i').className).toBe('done moved')

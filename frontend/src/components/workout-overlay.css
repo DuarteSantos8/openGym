@@ -1,15 +1,15 @@
 /* Downstream workout UI, using the existing light/dark theme tokens. */
 .chips.wchips .wchip {
   box-sizing: border-box;
-  flex: 0 0 92px;
-  width: 92px;
+  flex: 0 0 74px;
+  width: 74px;
   height: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
   gap: 5px;
-  padding: 5px 8px;
+  padding: 5px 6px;
   border-radius: 9px;
   background: var(--surface-2);
   color: var(--label);

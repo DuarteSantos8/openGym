@@ -3568,10 +3568,15 @@ describe('the reference line: last time or best set', () => {
     expect(line().getAttribute('title')).toContain('yesterday')
   })
 
-  it('shows the best reference in the exercise pill above the sets and restores ordinal references when tapped', async () => {
-    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })
+  it('shows the best set in the exercise pill and still holds each set against last time', async () => {
+    const three = [...history, { d: '2026-08-27', start: Date.parse('2026-08-27T18:00:00'), routineIds: ['A'],
+      entries: [{ id: 'plain-bench', rid: 'A', target: { reps: 9, weight: 71 }, sets: [[71, 9], [71, 9], [71, 10], [65, 12]].map(([w, r]) => ({ w, r, done: true })) }] }]
+    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: three, logRef: 'best' })
     expect(container.querySelectorAll('.tag.wk-best-set')).toHaveLength(1)
-    expect(container.querySelector('.wk-set-meta .refline')).toBeNull()
+    expect([...container.querySelectorAll('.wk-set-meta .refline')].map(b => b.textContent)).toEqual(['71×9', '71×9', '71×10'])
+    expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time: 65×12')
+    await unmount()
+    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })
     expect(container.querySelector('.wk-best-set, .sethead')).toBe(line())
     expect(line().textContent).toBe('Best: 80×5')
     expect(container.textContent).not.toContain('Best: 80 kg')
