@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tools from './Tools.jsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { estimate1RM } from '../lib/onerm.js'
+import { estimate1RM, estimate1RMRange } from '../lib/onerm.ts'
 import { dots } from '../lib/calculators.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -49,6 +49,15 @@ describe('Tools page', () => {
     mount({ heightCm: 180 })
     const body = container.querySelector('[aria-labelledby="tools-body"]')
     expect(body.querySelector('.tile').textContent).toContain('27.8')
+  })
+  it('shows the spread of the formulas beside the best estimate, the estimate itself unchanged', () => {
+    mount()
+    const pct = container.querySelector('[aria-labelledby="tools-pct"]')
+    const range = estimate1RMRange(100, 5)
+    expect(range.mid).toBe(116.7)
+    expect(range.low).toBeLessThan(range.mid)
+    expect(range.high).toBeGreaterThan(range.mid)
+    expect(pct.textContent).toContain(`The formulas say ${range.low}–${range.high} kg.`)
   })
   it('works out a pace', () => {
     mount()

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wear OS 4 and later (API 31+): the system draws an icon without a background in a 48 dp box
+         and then enlarges it (NO_BACKGROUND_SCALE; measured on the 454 px emulator, API 34: a full
+         48 dp icon came out 60 dp). 38 dp here is 48 dp on screen. -->
+    <dimen name="splash_icon_size">38dp</dimen>
+</resources>

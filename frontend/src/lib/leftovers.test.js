@@ -27,6 +27,21 @@ describe('leftovers', () => {
     const marked = base(); marked.workouts[0].entries = []
     expect(leftoversOf(marked, TODAY)).toBeNull()                 // ticked off as done, nothing logged
   })
+  it('does not offer an exercise that was swapped for another one in its slot', () => {
+    const S = base(); S.workouts[0].entries.push({ id: '0099', rid: 'legs', swapFrom: ['0032'], sets: [{ done: true, w: 40, r: 10 }] })
+    expect(leftoversOf(S, TODAY).ex).toEqual([{ rid: 'legs', id: '0585' }, { rid: 'core', id: '0001' }])
+  })
+  it('counts every exercise in a chain of swaps as replaced', () => {
+    const S = base(); S.workouts[0].entries.push({ id: '0099', rid: 'legs', swapFrom: ['0032', '0585'], sets: [{ done: true, w: 40, r: 10 }] })
+    expect(leftoversOf(S, TODAY).ex).toEqual([{ rid: 'core', id: '0001' }])
+  })
+  it('still offers an exercise that was removed, and one whose replacement was dropped unlogged', () => {
+    // Removed: nothing in the saved entries mentions it. A replacement with no logged set is not saved,
+    // so its swapFrom goes with it. Either way the original is left over.
+    expect(leftoversOf(base(), TODAY).ex).toContainEqual({ rid: 'legs', id: '0032' })
+    const S = base(); S.workouts[0].entries.push({ id: '0099', rid: 'legs', sets: [{ done: true, w: 40, r: 10 }] })
+    expect(leftoversOf(S, TODAY).ex).toContainEqual({ rid: 'legs', id: '0032' })
+  })
   it('reads the newest workout only: a later session supersedes the early finish', () => {
     const S = base(); S.workouts.push({ id: 'w2', d: '2026-11-06', start: 5, routineIds: [], entries: [] })
     expect(leftoversOf(S, TODAY)).toBeNull()

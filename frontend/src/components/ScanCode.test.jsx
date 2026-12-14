@@ -59,7 +59,7 @@ describe('a scanned code goes to its handler', () => {
     await handleScannedText('https://opengym.ch/routines/bar-and-floor/#copy')
     expect(fetch).toHaveBeenCalledWith('https://opengym.ch/routines/plans/bar-and-floor.opengym-plan.json', expect.objectContaining({ method: 'GET' }))
     expect(m.imports).toHaveLength(1)
-    expect(m.imports[0]).toMatchObject({ name: 'Bar and floor', routineCount: 1, from: 'Ana' })
+    expect(m.imports[0]).toMatchObject({ name: 'Bar and floor', routineCount: 1, from: 'Ana', community: true })
   })
 
   it('the web and F-Droid way: the browser camera sheet, then the same routing', async () => {

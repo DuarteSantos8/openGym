@@ -33,6 +33,7 @@ vi.mock('../lib/api.js', () => ({
     if (path.startsWith('/api/shared?')) return Promise.resolve({ items: mocks.items, next: null })
     if (path.endsWith('/import')) return Promise.resolve({ type: 'sound', payload: mocks.items[0].payload, media: [], origin: { kind: 'library', id: mocks.items[0].id, by: 'Anna', at: 1 } })
     if (path === '/api/shared') return Promise.resolve({ id: 's_new', status: 'live' })
+    if (/^\/api\/shared\/[^/?]+$/.test(path)) return Promise.resolve({ item: mocks.items.find(x => '/api/shared/' + x.id === path) })
     return Promise.resolve({})
   }),
 }))
@@ -86,6 +87,17 @@ describe('Community', () => {
     expect(mocks.calls.some(c => c[1] === `/api/shared/${sound.id}/import`)).toBe(true)
     expect(mocks.S.sounds.find(s => s.origin?.id === sound.id).origin.by).toBe('Anna')
     expect(mocks.toasts.at(-1)).toMatch(/Got it/)
+  })
+  // Discord 12-11: a routine or an exercise someone else shared says whose it is.
+  it('someone else’s exercise says it is community-made, a sound does not', async () => {
+    const ex = { ...sound, id: 's_bbbbbbbbbbbbbbbb', type: 'exercise', title: 'Door row', payload: { ex: { n: 'Door row', bp: 'back' } } }
+    const note = 'Made by someone in the community, not by a coach. Train within your limits.'
+    mocks.items = [ex, sound]
+    await mount()
+    await act(() => host.querySelectorAll('.com-main')[0].click())
+    expect((await sheet()).querySelector('.com-made')?.textContent).toBe(note)
+    await act(() => host.querySelectorAll('.com-main')[1].click())
+    expect((await sheet()).querySelector('.com-made')).toBeNull()
   })
   it('a copy you already hold says so instead of Get', async () => {
     mocks.S.sounds.push({ id: 'x', name: 'Big gong', m: sound.payload.m, origin: { kind: 'library', id: sound.id, by: 'Anna', at: 1 } })

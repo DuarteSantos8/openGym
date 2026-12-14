@@ -6,8 +6,8 @@ import { buildDemoState } from './demoSeed.js'
 import {
   effortSummary, effortWeeks, effortHistogram, hasEffort, displayScale, avgRir,
   rirOf, isHardSet, MIN_RATED, HARD_RIR
-} from './effort.js'
-import { effortOf, modeOf } from './history.js'
+} from './effort.ts'
+import { effortOf, modeOf } from './history.ts'
 
 const S = buildDemoState()
 const eachSet = fn => S.workouts.forEach(w => w.entries.forEach(e => e.sets.forEach(s => fn(s, w, e))))

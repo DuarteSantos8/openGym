@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { mergeStates } from './lib/sync-merge.js'
+import { mergeStates } from './lib/sync-merge.ts'
 import { bwSheet, weighInsSheet } from './sheets.jsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))

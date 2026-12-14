@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { strengthExerciseRows, strengthExerciseRowsForMuscle, primaryMuscleOf } from './strength-exercises.js'
-import { registerCustom } from './exercises.js'
+import { registerCustom } from './exercises.ts'
 
 const DAY = 86400000
 const NOW = Date.UTC(2026, 7, 8, 12) // 2026-08-08 12:00 UTC
@@ -78,6 +78,12 @@ describe('strengthExerciseRows', () => {
     expect(rows[0].est).toBe(102) // 85x6, not 80x8, not the 40x8 warm-up
     expect(rows[0].estDate).toBe('2026-08-05')
     expect(rows[0].primary).toBe('chest')
+  })
+
+  it('carries the spread of the formulas around the estimate, for the muted range beside it', () => {
+    const rows = strengthExerciseRows(unitState([workout(3, [bench])]), NOW)
+    expect(rows[0].spread.low).toBeLessThan(102)
+    expect(rows[0].spread.high).toBeGreaterThan(102)
   })
 
   it('resolves real exercise names from the catalogue even when entries lack a name snapshot', () => {

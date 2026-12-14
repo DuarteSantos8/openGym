@@ -2,7 +2,7 @@
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
 import { api, appBase, remoteAuth } from './api.js'
 import { t } from './i18n.js'
-import { fmtDate } from './format.js'
+import { fmtDate } from './format.ts'
 import { categoryLabel } from './sharing-api.js'
 
 export const TOKEN_CATEGORIES = [

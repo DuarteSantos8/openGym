@@ -23,7 +23,7 @@ vi.mock('@capacitor/core', () => {
 })
 
 import FIXTURE from './fixtures/anim-safety-state.json' with { type: 'json' }
-import { EXIDX, exOr, isCustomEx, registerCustom, gifSrc, imgSrc, figureOf, canonicalExId } from './exercises.js'
+import { EXIDX, exOr, isCustomEx, registerCustom, gifSrc, imgSrc, figureOf, canonicalExId } from './exercises.ts'
 import { PACK_QUALITIES, packId, clipSources, packDrawingId } from './anim-quality.js'
 import * as packs from './anim-packs.js'
 

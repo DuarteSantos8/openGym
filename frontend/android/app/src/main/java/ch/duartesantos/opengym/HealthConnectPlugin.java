@@ -1,6 +1,8 @@
 package ch.duartesantos.opengym;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import androidx.activity.result.ActivityResult;
@@ -41,6 +43,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -72,6 +75,7 @@ import org.json.JSONException;
  * Usage from JS (lib/health-sync.js):
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
+ *                                   // + available: the read names this build declares (v1.4.7; the Play build has fewer)
  *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
  *   await HC.write({ sessions: [...], weights: [...] });
  *   await HC.remove({ sessions: [ids], weights: [ids] });
@@ -144,6 +148,31 @@ public class HealthConnectPlugin extends Plugin {
         return Build.VERSION.SDK_INT >= 34 ? "unsupported" : "missing";
     }
 
+    // The permissions this package declares in its merged manifest (v1.4.7): the Play build has
+    // fewer health ones (src/play/AndroidManifest.xml). Read once; they do not change while it runs.
+    private Set<String> declared;
+    private synchronized Set<String> declared() {
+        if (declared != null) return declared;
+        Set<String> out = new HashSet<>();
+        try {
+            PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), PackageManager.GET_PERMISSIONS);
+            if (info.requestedPermissions != null) out.addAll(Arrays.asList(info.requestedPermissions));
+        } catch (Exception e) {
+            // Not knowing: nothing is filtered out below, as before v1.4.7.
+            return null;
+        }
+        declared = out;
+        return out;
+    }
+
+    // The read names (HealthRead.readPermission) this build may ask for, for the page to show only those.
+    private JSArray available() {
+        Set<String> d = declared();
+        JSArray a = new JSArray();
+        for (String n : d == null ? Arrays.asList(HealthRead.READ_NAMES) : HealthRead.declaredReads(d)) a.put(n);
+        return a;
+    }
+
     private HealthConnectClient client() {
         return HealthConnectClient.Companion.getOrCreate(getContext(), PROVIDER);
     }
@@ -172,6 +201,7 @@ public class HealthConnectPlugin extends Plugin {
             JSObject r = new JSObject();
             r.put("status", status);
             r.put("granted", false);
+            r.put("available", available());
             call.resolve(r);
             return;
         }
@@ -183,7 +213,9 @@ public class HealthConnectPlugin extends Plugin {
                 r.put("granted", got.containsAll(permissions()));
                 r.put("calories", got.contains(WRITE_CALORIES));
                 r.put("read", readState(got));
-                r.put("history", historyAvailable());
+                Set<String> d = declared();
+                r.put("history", (d == null || d.contains(READ_HISTORY)) && historyAvailable());
+                r.put("available", available());
                 call.resolve(r);
             } catch (Throwable e) {
                 call.reject(String.valueOf(e.getMessage()), "failed");
@@ -205,6 +237,25 @@ public class HealthConnectPlugin extends Plugin {
             return;
         }
         if (!historyAvailable()) asked.remove(READ_HISTORY);
+        // Never ask for a permission this build does not declare (the Play build, v1.4.7).
+        Set<String> d = declared();
+        if (d != null) asked = HealthRead.onlyDeclared(asked, d);
+        if (asked.isEmpty()) {
+            // Nothing left to ask: answer with what stands, as the dialog's callback would.
+            worker.execute(() -> {
+                try {
+                    Set<String> now = granted();
+                    JSObject r = new JSObject();
+                    r.put("granted", now.containsAll(permissions()));
+                    r.put("calories", now.contains(WRITE_CALORIES));
+                    r.put("read", readState(now));
+                    call.resolve(r);
+                } catch (Throwable e) {
+                    call.reject(String.valueOf(e.getMessage()), "failed");
+                }
+            });
+            return;
+        }
         ActivityResultContract<Set<String>, Set<String>> contract = PermissionController.createRequestPermissionResultContract(PROVIDER);
         Intent intent = contract.createIntent(getContext(), asked);
         startActivityForResult(call, intent, "permissionsResult");

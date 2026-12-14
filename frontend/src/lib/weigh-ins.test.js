@@ -1,10 +1,10 @@
 // #859: several weigh-ins a day, each with its time; one value per day for everything that reads it.
 import { describe, expect, it } from 'vitest'
-import {
+import { weighInSource,
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
 } from './weigh-ins.js'
-import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
+import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.ts'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
 import { bodyCSV, csvCounts } from './export-csv.js'
 import { convertStateUnit } from './units.js'
@@ -322,5 +322,15 @@ describe('CSV', () => {
     const lines = bodyCSV(s).trim().split(/\r?\n/)
     expect(lines.slice(1)).toEqual(['2026-10-27,82,', '2026-10-28 07:10,80.2,90', '2026-10-28 21:30,81.4,'])
     expect(csvCounts(s).weighIns).toBe(3)
+  })
+})
+
+describe('weighInSource (#1647)', () => {
+  it('names each source with the phrases activities use; no mark is a typed weigh-in', () => {
+    expect(weighInSource('ah')).toEqual({ icon: 'heart', line: 'From Apple Health' })
+    expect(weighInSource('hc')).toEqual({ icon: 'heart', line: 'From Health Connect' })
+    expect(weighInSource('import')).toEqual({ icon: 'download', line: 'From an import' })
+    expect(weighInSource(undefined)).toEqual({ icon: 'pencil', line: 'Manual' })
+    expect(weighInSource('health')).toEqual({ icon: 'heart', line: null })
   })
 })

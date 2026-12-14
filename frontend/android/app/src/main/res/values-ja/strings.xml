@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_countdown_channel_name">休憩カウントダウン</string>
+    <string name="rest_channel_name">休憩タイマー</string>
+    <string name="rest_quiet_channel_name">休憩タイマー（バイブなし）</string>
+    <string name="rest_channel_desc">セット間の休憩時間を通知領域に表示します。ロック画面への表示は、ロック画面での通知が許可されている場合のみ行われます。</string>
+    <string name="workout_channel_name">トレーニング中</string>
+    <string name="workout_channel_desc">実施中のトレーニング（次のセット、休憩時間、セット記録）をアプリを開かずに操作できます。</string>
+</resources>
