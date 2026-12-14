@@ -319,16 +319,24 @@ export function validatePlan(data, ctx = {}) {
   // The week may only point at routines this bundle actually defines.
   const known = new Set(routines.map(r => r.id));
   const week = {};
-  Object.entries(data.week || {}).forEach(([d, rid]) => {
+  Object.entries(data.week || {}).forEach(([d, val]) => {
     const day = +d;
     if (!isInt(day, 0, 6)) { errors.push(`week key "${d}" is not a weekday number 0-6`); return; }
-    // The create schema asks for all seven weekdays, because a schema cannot say "exactly
-    // daysPerWeek of these keys" — the model marks the rest with "rest" (or leaves it empty).
-    // That is not a routine id and not a scheduled day: skip it before the lookup, so a plan with
-    // three training days is still three days here.
-    if (rid === 'rest' || rid === '') return;
-    if (!known.has(rid)) { errors.push(`week[${d}] points at "${rid}", which is not one of the routines in this plan`); return; }
-    week[day] = rid;
+    // A day holds one routine id or, for a combined day, a list of them in training order (as the
+    // app's own week does, frontend lib/plan-share.js mergePlan). The same routine twice on one
+    // day is one session.
+    const ids = [];
+    for (const rid of [].concat(val)) {
+      // The create schema asks for all seven weekdays, because a schema cannot say "exactly
+      // daysPerWeek of these keys" — the model marks the rest with "rest" (or leaves it empty).
+      // That is not a routine id and not a scheduled day: skip it before the lookup, so a plan with
+      // three training days is still three days here.
+      if (rid === 'rest' || rid === '') continue;
+      if (!known.has(rid)) { errors.push(`week[${d}] points at "${rid}", which is not one of the routines in this plan`); return; }
+      if (!ids.includes(rid)) ids.push(rid);
+    }
+    // One routine stays a plain id, the shape every plan before combined days was written in.
+    if (ids.length) week[day] = ids.length === 1 ? ids[0] : ids;
   });
 
   // FR-20: never start someone above what they have actually lifted.
