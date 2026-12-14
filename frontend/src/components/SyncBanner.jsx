@@ -5,6 +5,8 @@ import { DEMO } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
 import { connectionView, actionLabel, syncNowWithToast, signInAgain, useOnline } from './ServerSync.jsx'
 import { useCloudAccount } from '../lib/account-badge.js'
+import { useAgeBand } from '../lib/use-age-band.js'
+import { canHaveAccount } from '../lib/age-policy.js'
 import Icon from './Icon.jsx'
 
 // How long a change may sit unsent while the server is reachable before it is worth a word: the
@@ -42,7 +44,11 @@ function useConnection() {
   }, [status])
 
   const account = useCloudAccount()      // Cloud edition: the line follows who is signed in
-  const view = connectionView(sync, { online, account })
+  const shown = connectionView(sync, { online, account })
+  // 13 to 15 (lib/age-policy.js): accounts start at 16, so the guest line offers no sign-in.
+  const band = useAgeBand()
+  const view = shown && !canHaveAccount(band) && (shown.action === 'signin' || shown.action === 'account')
+    ? { ...shown, action: null, label: null } : shown
   // Signed out on the web, the sign-in screen is the whole app: it hears only that the server
   // ended the session, and that the changes are still here.
   const show = !DEMO && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     config: state.config, S: {},
     setUser: () => {}, adoptProfile: () => {}, setGuest: state.setGuest, loadConfig: async () => state.config,
     pushState: () => {}, pullState: () => {},
+    ageDevice: 'adult', setAgeBand: () => {}, setAgeCreate: () => {},   // the age question answered on this device (lib/age-policy.js)
   })
   return state
 })
@@ -74,6 +75,8 @@ describe('Login in the Cloud edition', () => {
     // session's history, which is how the account's Back knows it can return here (#71's review).
     const hashBefore = window.location.hash
     act(() => { button(page, 'Sign in or create account').click() })
+    // A new account is asked its age first (lib/age-policy.js).
+    act(() => { button(page, '18 or older').click() })
     expect(where).toBe('/account')
     expect(window.location.hash).toBe(hashBefore)
     act(() => { button(page, 'Continue without account').click() })

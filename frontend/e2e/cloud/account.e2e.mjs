@@ -2,7 +2,7 @@
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
+import { test as base, expect, workout, enterAsGuest, seedOnNextLoad, answerAge } from '../fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
 
@@ -304,6 +304,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
 
   const second = await browser.newContext({ baseURL })
   try {
+    await answerAge(second)   // the other device answered the age question as well
     const other = await second.newPage()
     const external = []
     await second.route(/^https?:/, route => {

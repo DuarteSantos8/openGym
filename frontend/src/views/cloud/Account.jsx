@@ -19,6 +19,10 @@ import { serverLink } from '../../lib/cloud/server-link.js'
 import { setCloudAccount } from '../../lib/account-badge.js'
 import Icon from '../../components/Icon.jsx'
 import { useStore } from '../../store/useStore.js'
+import { useAgeBand } from '../../lib/use-age-band.js'
+import { APP_NAME } from '../../lib/brand.js'
+import { canHaveAccount, canPay } from '../../lib/age-policy.js'
+import { AgeQuestion, AgePage } from '../../components/AgeQuestion.jsx'
 import './account.css'
 
 export const MIN_PASSWORD = 8
@@ -104,6 +108,8 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const [saved, setSaved] = useState(false)          // the last Save went through, and nothing was typed since
   const edits = useRef(0)           // how many times the name was typed in: a save that lands after more typing leaves the field alone
   const typedName = useRef(false)   // the name field has been edited: a late profile load must not replace it
+  // The age band (lib/age-policy.js): accounts from 16, paid plans from 18.
+  const ageBand = useAgeBand()
 
   useEffect(() => client?.auth.onChange(setSession), [client])
   // A new step is a new page to someone who cannot see it change: move focus to its title.
@@ -241,12 +247,16 @@ export default function Account({ client = cloud(), go = url => { location.assig
     const { redirectTo } = await client.auth.consent(authorizationId, ok).catch(e => { throw e?.code === 'validation_failed' ? { code: 'approval_gone' } : e })
     if (redirectTo) go(redirectTo)
   })
-  if (session && request) return frame(t('Allow {0} to sign you in?', request.client?.name || t('Account')), t('Signed in as {0}', session.user.email), <div className="iv-acct-actions">
+  // 13 to 15 with a hosted session (an account from before the rule, lib/age-policy.js): only the
+  // way out is offered. Managing or cancelling the plan, the export, signing out and deleting the
+  // account. Not the app, not a sign-in for another app, not a new password.
+  const youngSession = !!session && !canHaveAccount(ageBand)
+  if (session && request && !youngSession) return frame(t('Allow {0} to sign you in?', request.client?.name || t('Account')), t('Signed in as {0}', session.user.email), <div className="iv-acct-actions">
     <Button variant="primary" disabled={busy} type="button" data-allow="" onClick={() => answer(true)}>{t('Allow')}</Button>
     <Button variant="ghost" disabled={busy} type="button" data-deny="" onClick={() => answer(false)}>{t('Cancel')}</Button>
   </div>)
 
-  if (session && mode === 'newpass') return frame(t('New password'), null, <form className="iv-acct-form" onSubmit={e => { e.preventDefault(); run(async () => { await client.auth.updatePassword(password); setPassword(''); setMode('signin') }) }}>
+  if (session && mode === 'newpass' && !youngSession) return frame(t('New password'), null, <form className="iv-acct-form" onSubmit={e => { e.preventDefault(); run(async () => { await client.auth.updatePassword(password); setPassword(''); setMode('signin') }) }}>
     {passwordField('new-password', true, true)}
     <div className="iv-acct-actions"><Button variant="primary" type="submit" disabled={busy || password.length < MIN_PASSWORD}>{t('Save')}</Button></div>
   </form>)
@@ -294,11 +304,12 @@ export default function Account({ client = cloud(), go = url => { location.assig
   }
   if (session) return frame(savedName || session.user.email, null, <>
     <p className="iv-acct-who">{t('Signed in as {0}', session.user.email)}</p>
+    {youngSession && <p className="iv-acct-hint" data-young="">{t('Accounts start at 16')} {t('Nothing in your account has been deleted.')}</p>}
     {!lasting && <p className="iv-acct-hint" data-not-kept="">{t('This browser is not keeping you signed in (private browsing, or its storage is full). What you log here may not be kept either.')}</p>}
-    <div className="iv-acct-actions">
+    {!youngSession && <div className="iv-acct-actions">
       <Button variant="primary" disabled={busy || leaving} aria-busy={leaving || undefined} type="button" data-continue="" onClick={onward}>{t('Continue')}</Button>
-    </div>
-    <form className="iv-acct-form iv-acct-block" onSubmit={e => { e.preventDefault(); if (!ready || !dirty) return; run(async () => {
+    </div>}
+    {!youngSession && <form className="iv-acct-form iv-acct-block" onSubmit={e => { e.preventDefault(); if (!ready || !dirty) return; run(async () => {
       const me = session.user, typed = edits.current
       const p = await client.profiles.update({ display_name: name })
       // Signed out, or someone else signed in, while this was under way: it is not theirs to hear.
@@ -319,11 +330,11 @@ export default function Account({ client = cloud(), go = url => { location.assig
         </span></label>
       {/* Always in the page, so that a screen reader hears it fill in. */}
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
-    </form>
+    </form>}
     {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
-      userId={session.user.id} returnState={params.get('billing')} />}
+      userId={session.user.id} returnState={params.get('billing')} canPay={canPay(ageBand)} />}
     <div className="iv-acct-list">
-      <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>
+      {!youngSession && <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>}
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {
         const { status, data } = await client.fn('export-account')
         if (status !== 200) throw { code: data?.error }
@@ -370,6 +381,13 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // no longer behind them in the history. The router numbers this session's entries; at the first
   // one there is nothing of the app's to go back to (a link, a bookmark), so go to the app.
   const leave = () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/home', { replace: true }) }
+  // No age answered on this device yet (a direct link here, say): asked before any way to sign in
+  // or sign up. The answer goes to this device only, like the first screen's; 13 to 15 then gets
+  // the screen below, never the form.
+  if (!ageBand) return <AgePage><AgeQuestion onAnswer={band => useStore.getState().setAgeBand(band, { profile: false })} onBack={leave} /></AgePage>
+  // 13 to 15 on this device: no account to make or sign in to. The way back stays.
+  if (!canHaveAccount(ageBand)) return frame(t('Accounts start at 16'), t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME),
+    <div className="iv-acct-links"><button type="button" className="btn ghost sm" data-back="" onClick={leave}>{t('Back')}</button></div>)
   const signup = mode === 'signup'
   return frame(signup ? t('Create account') : t('Sign in'), t('One account for your plan and purchases. Your training stays where it is.'), <>
     <form className="iv-acct-form" onSubmit={e => { e.preventDefault(); run(async () => {

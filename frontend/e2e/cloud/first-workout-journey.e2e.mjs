@@ -1,7 +1,7 @@
 // Cloud-project variant of the first-workout journey (Phase C1):
 // sign in with synthetic user -> log & save workout -> open NEW browser context ->
 // sign in again & assert synced workout values -> sign out & confirm no data is visible.
-import { expect } from '../fixtures.mjs'
+import { expect, answerAge } from '../fixtures.mjs'
 import { test as base, mediaSafeOptions, stubCatalogueMedia } from '../media-safe-fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject } from './pretend-project.mjs'
@@ -108,6 +108,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     })
     // The last matching context route runs first, ahead of the localhost allowlist.
     assertMediaSafe = await stubCatalogueMedia(secondContext)
+    await answerAge(secondContext)   // the other device answered the age question as well
     const secondPage = await secondContext.newPage()
     secondPage.on('pageerror', e => pageErrors.push(e.message))
     await enterCloud(secondPage)

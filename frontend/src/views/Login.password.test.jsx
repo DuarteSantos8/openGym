@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     config: state.config, S: {},
     setUser: vi.fn(), adoptProfile: vi.fn(), setGuest: vi.fn(), loadConfig: vi.fn(async () => state.config),
     pushState: vi.fn(), pullState: vi.fn(),
+    ageDevice: 'adult', setAgeBand: vi.fn(), setAgeCreate: vi.fn(), startAgeCarry: vi.fn(), finishAgeCarry: vi.fn(),   // the age question answered on this device (lib/age-policy.js)
   })
   return state
 })
@@ -89,6 +90,8 @@ describe('Login with password sign-in', () => {
     expect(buttons(page)).toEqual(['Sign in with password', 'Create new profile', 'Lost access?'])
     // Creating a profile here can only mean a password: no passkey/password choice to make.
     act(() => button(page, 'Create new profile').click())
+    // A new account is asked its age first (lib/age-policy.js).
+    act(() => button(page, '18 or older').click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(sheet.querySelector('.seg')).toBeNull()
     expect(sheet.querySelector('input[placeholder="Repeat the password"]')).toBeTruthy()
@@ -99,6 +102,8 @@ describe('Login with password sign-in', () => {
     mocks.config = { password_login: true, invite_only: true }
     const page = mount(<Login />)
     act(() => button(page, 'Create new profile').click())
+    // A new account is asked its age first (lib/age-policy.js).
+    act(() => button(page, '18 or older').click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(buttons(sheet)).toContain('Create passkey')
     act(() => button(sheet, 'Password').click())

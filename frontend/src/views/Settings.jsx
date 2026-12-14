@@ -100,6 +100,10 @@ import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
 import { APP_NAME, SOURCE_URL, UPSTREAM_URL } from '../lib/brand.js'
 import { lookOf } from '../lib/look.js'
+import { exportBackupJson } from '../lib/backup-export.js'
+import { useAgeBand } from '../lib/use-age-band.js'
+import { canHaveAccount } from '../lib/age-policy.js'
+import { ageQuestionSheet, bandLabel } from '../components/AgeQuestion.jsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -166,6 +170,18 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
   const credsChanged = () => { passkeys.load(); setCredsV(v => v + 1) }
   const { update, importConflict, importBackup, setUnit, resetEverything: resetAll, setUser, pullState, pushState, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
+  // The age band (lib/age-policy.js): 13 to 15 has no account, so none is offered here.
+  const ageBand = useAgeBand()
+  const young = !canHaveAccount(ageBand)
+  // Settings → Account → Age range: answered again. A younger band while signed in goes to Home,
+  // where the app says what that means for the account; an older one only lifts the limits.
+  // Signed in, the answer is the account's alone. A guest answering here answers deliberately for
+  // the guest profile loaded, so it goes to the device and that profile, any band, 18 or older too.
+  // (Only the first screen's "Not you?" path is device-only, views/Login.jsx.)
+  const changeAge = () => ageQuestionSheet(band => {
+    useStore.getState().setAgeBand(band, { device: !user })
+    if (user && !canHaveAccount(band)) nav('/home')
+  })
   const fileRef = useRef(null)
   const importRef = useRef(null)
   const body = useRef(null)
@@ -251,13 +267,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
 
   // Reads the store at the moment of the tap: the sheet that asks before a sign-out offers it too,
   // and the copy it exports is the one that has not reached the server.
-  const doExport = async () => {
-    const json = JSON.stringify(useStore.getState().S, null, 2)
-    const name = 'opengym-backup-' + todayISO() + '.json'
-    const blob = new Blob([json], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-    toast(t('Backup exported'))
-  }
+  const doExport = async () => { exportBackupJson() }
   // "Export with photos & videos": the same JSON plus every file the state refers to, in a zip
   // (lib/backup-media.js). Signed in, a file this device never downloaded is fetched for it; one
   // nobody has is left out and counted. The sign-out sheet offers it while media are waiting.
@@ -340,7 +350,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
   const nfcOK = useNfcSupported()
   const canVibrate = vibrateSupported()
   const ctx = {
-    user, offline: false, demo: DEMO, wakeOK, hasMedia, pwOn, webauthn: webauthnOK(),
+    user, offline: false, demo: DEMO, wakeOK, hasMedia, pwOn, webauthn: webauthnOK(), young,
     sound: !!S.sound, playOnSilent: playOnSilentSupported(), canVibrate, vibrate: S.vibrate !== false,
     recordHints: recordHintsOn(S),
     profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
@@ -779,7 +789,10 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
         <Row tour="settings-learn" icon="lightbulb" iconTint="var(--yellow)" title={t('Learn')} subtitle={t('The basics, explained plainly. Works offline.')} accessory="chevron" onClick={() => nav('/learn')} />
       </Section>
       {/* Cloud edition only (lib/edition.js): the hosted account. Nothing in a default build. */}
-      {isCloud() && <Section>
+      {/* 13 to 15 with no hosted session: no account to reach. With one (an account from before
+          the rule), the row stays: that is where the plan is managed or cancelled and the account
+          deleted; the account screen offers nothing else to a 13 to 15 year old. */}
+      {isCloud() && (!young || cloudWho) && <Section>
         <Row icon="person" iconTint="var(--acc)" title={t('Account')} subtitle={cloudWho ? t('Signed in as {0}', whoIs(cloudWho)) : undefined} accessory="chevron" onClick={() => nav('/account')} />
       </Section>}
     </>,
@@ -1161,7 +1174,8 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
       {!DEMO && <AvatarSection name={user?.name || null} signedIn={!!user} />}
       {/* The server: which one, which account, how that stands, "Sync now". A paired phone's
           Admin and Disconnect sit in the same block; a browser's account rows follow in their own. */}
-      {user && !DEMO && <ServerSyncSection>
+      {/* Not for a 13 to 15 account (lib/age-policy.js): it is offered only the way out, below. */}
+      {user && !DEMO && !young && <ServerSyncSection>
         
       </ServerSyncSection>}
 
@@ -1175,6 +1189,16 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
           <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host openGym')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
             onClick={() => window.open(REPO, '_blank', 'noopener')} />
+        </> : young && !user ? <>
+          {/* 13 to 15 (lib/age-policy.js): no account to make or sign in to. */}
+          <Row icon="lock" iconTint="var(--grey)" title={t('Accounts start at 16')} subtitle={t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME)} />
+          <KeptChangesRows />
+        </> : user && young ? <>
+          {/* A 13 to 15 account (lib/age-policy.js): only the way out. A backup first, then sign out
+              here or everywhere; deleting the account is below. Nothing that links a device. */}
+          <Row icon="share" iconTint="var(--acc)" title={t('Export backup')} accessory="chevron" onClick={doExport} />
+          <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={signOutHere} />
+          <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
         </> : user ? <>
           {community && <Row icon="globe" iconTint="var(--blue)" title={t('Community')} subtitle={t('What people on this server shared')} accessory="chevron" onClick={() => nav('/community')} />}
           {user.admin && <Row icon="crown" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
@@ -1204,6 +1228,10 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
           <Row icon="lock" iconTint="var(--grey)" title={t('Passkeys not supported in this browser.')} />
           <KeptChangesRows />
         </>}
+      </Section>}
+      {/* The age range (lib/age-policy.js): only the range is kept, and answering again changes it. */}
+      {!DEMO && <Section>
+        <Row icon="person" iconTint="var(--blue)" title={t('Age range')} subtitle={bandLabel(ageBand)} accessory="chevron" onClick={changeAge} />
       </Section>}
       {/* Signed in or paired: the account can be deleted from here (App Store rule 5.1.1(v)). A
           phone in local-only mode has no account; "Reset everything" in Data & backup wipes it. */}

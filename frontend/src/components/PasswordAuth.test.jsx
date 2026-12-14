@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: {}, config: { password_login: true },
     setUser: state.setUser, adoptProfile: state.adoptProfile, pushState: state.pushState, pullState: state.pullState,
+    startAgeCarry: () => {}, finishAgeCarry: () => {},   // the age answered for a new account (lib/age-policy.js)
   })
   return state
 })

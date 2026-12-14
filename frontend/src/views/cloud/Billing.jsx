@@ -31,7 +31,9 @@ export function stripeBillingUrl(value, origin) {
   return url.href
 }
 
-export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK }) {
+// `canPay` (lib/age-policy.js): paid plans start at 18. Under 18 nothing here starts a payment;
+// a subscription that exists already can still be managed and cancelled.
+export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK, canPay = true }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -144,7 +146,8 @@ export default function Billing({ client, userId, returnState, verifier = import
         {['past_due', 'unpaid', 'incomplete'].includes(subscription.status) &&
           <p>{t('Update your payment method in Stripe to recover your subscription.')}</p>}
       </>}
-      {!hasCurrent && !view.pro && !view.pending && (view.plans.length ? <ul className="iv-billing-plans">
+      {!canPay && !hasCurrent && !view.pro && <p data-age-pay="">{t('Paid plans start at 18.')}</p>}
+      {canPay && !hasCurrent && !view.pro && !view.pending && (view.plans.length ? <ul className="iv-billing-plans">
         {view.plans.map(plan => <li key={plan.id}>
           <Button type="button" variant="tinted" disabled={busy} onClick={() => openStripe('create-checkout-session', 'https://checkout.stripe.com', {
             priceId: plan.id, returnToBilling: true, replaceCanceledCheckout: returnState === 'cancelled',
@@ -154,12 +157,12 @@ export default function Billing({ client, userId, returnState, verifier = import
         </li>)}
       </ul> : <p>{t(view.pricingUnavailable ? 'Pricing is temporarily unavailable.' : 'Pro plans are currently unavailable.')}</p>)}
       {view.hasCustomer && <div className="iv-acct-actions">
-        {view.subscriptions.filter(s => ['past_due', 'unpaid', 'incomplete'].includes(s.status)).length === 1 &&
+        {canPay && view.subscriptions.filter(s => ['past_due', 'unpaid', 'incomplete'].includes(s.status)).length === 1 &&
           <Button type="button" variant="primary" disabled={busy} onClick={() => openStripe('create-portal-session', 'https://invoice.stripe.com', { returnToBilling: true, action: 'pay_open_invoice' })}>
             {t('Pay outstanding invoice')}
           </Button>}
         <Button type="button" disabled={busy} onClick={() => portal()}>{t('Manage or cancel in Stripe')}</Button>
-        {['past_due', 'unpaid', 'incomplete'].includes(subscription?.status) &&
+        {canPay && ['past_due', 'unpaid', 'incomplete'].includes(subscription?.status) &&
           <Button type="button" disabled={busy} onClick={() => portal('payment_method_update')}>{t('Update payment method')}</Button>}
         {view.subscriptions.filter(s => ['active', 'trialing', 'past_due'].includes(s.status) && !s.cancel_at_period_end).length === 1 &&
           <Button type="button" disabled={busy} onClick={() => portal('subscription_cancel')}>{t('Cancel subscription in Stripe')}</Button>}
