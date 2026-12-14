@@ -10,6 +10,7 @@
 // are the licensed 180 px ones, and only those a page shows (NOTICE.md).
 import fs from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { validateRepo, ROOT } from './validate.mjs'
 import { factsOf, indexEntry, planFile, dayLink, loadNames, imageInfo, liteJSON, LANGS } from './lib.mjs'
 import { listPage, routinePage, submitPage, relatedTo, esc } from './render.mjs'
@@ -128,7 +129,7 @@ ${routines.map(r => `  <url><loc>${esc(ctx.url(r.slug + '/'))}</loc><lastmod>${r
 }
 const SOURCE_ORDER = { community: 0, opengym: 1, starter: 2 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const r = build(parseArgs(process.argv.slice(2)))
     console.log(`routines: ${r.routines.length} pages, ${r.entries.length} in index.json, ${r.media} stills → ${r.out}`)

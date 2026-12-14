@@ -1,10 +1,15 @@
 // The Extension Lab's NutriTrace card: connect the profile's own NutriTrace (an address and an API
 // token with read:foods, sealed on the server), then search its food library and log a food into
 // the diary's day. Talks only to openGym's /api/integrations routes; the server calls NutriTrace.
+//
+// A food logged here goes into the canonical diary (lib/nutrition/diary.js, S.nutritionEntries),
+// with the provider's own id and the food's id in that library, so the same food imported again
+// is recognised and does not become a second row.
 import { useCallback, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { api } from '../lib/api.js'
-import { MEALS, addFood, fromNutriTrace, nutriTraceProblem } from '../lib/nutrition-diary.js'
+import { MEALS, nutriTraceProblem } from '../lib/nutrition-diary.js'
+import { NUTRITRACE_SOURCE, addProviderEntry, nutriTraceEntry, providerEntryLogged } from '../lib/nutrition/provider-entry.js'
 import { MEAL_LABEL } from './FoodDiary.jsx'
 import { t } from '../lib/i18n.js'
 
@@ -40,29 +45,48 @@ function ConnectForm({ onConnected }) {
 
 function Result({ food, day, meal }) {
   const update = useStore(s => s.update)
+  // The diary itself says whether this food is already there: the row is true after a reload,
+  // and a food logged in another meal is offered again.
+  const added = useStore(s => providerEntryLogged(s.S, { source: NUTRITRACE_SOURCE, externalId: String(food.id), day, meal }))
   const [amount, setAmount] = useState(food.portion > 0 ? String(food.portion) : '100')
-  const [state, setState] = useState({ done: false, error: '' })
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState('')
   const problem = nutriTraceProblem(food)
+  const unit = unitLabel(food.basis)
+  // The first press only asks. Nothing is written before the second one says yes.
+  const ask = () => { setError(''); setConfirming(true) }
+  const cancel = () => { setConfirming(false); setError('') }
   const add = () => {
     try {
-      update(s => { addFood(s, fromNutriTrace(food, { d: day, meal, amount: amount === '' ? NaN : Number(amount) })) })
-      setState({ done: true, error: '' })
-    } catch (err) { setState({ done: false, error: t(err?.message || 'Could not log this food') }) }
+      const record = nutriTraceEntry(food, { day, meal, amount: amount === '' ? Number.NaN : Number(amount) })
+      if (!record) throw new Error('Could not log this food')
+      update(s => { addProviderEntry(s, record) })
+      setConfirming(false); setError('')
+    } catch (err) {
+      setConfirming(false)
+      setError(err?.message === 'duplicate' ? t('Already in your diary.') : t(err?.message || 'Could not log this food'))
+    }
   }
   const kcal = food.perPortion?.kcal
   return <li className="nt-result" data-nt-food={food.id}>
     <div className="diary-entry-main"><strong>{food.name}</strong>
-      <span>{[food.brand, food.portion != null && food.unit ? `${food.portion} ${food.unit}` : '', kcal != null ? `${kcal} kcal` : ''].filter(Boolean).join(' · ')}</span></div>
-    {state.done ? <span className="nt-added" role="status">{t('Added')}</span>
-      : !problem ? <div className="nt-add">
-        <input className="nt-amount" type="text" inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setState({ done: false, error: '' }) }} aria-label={t('Amount of {0} in {1}', food.name, unitLabel(food.basis))} />
-        <span className="nt-unit">{unitLabel(food.basis)}</span>
-        <button type="button" className="diary-primary" onClick={add} data-nt-add>{t('Add')}</button>
-      </div>
+      <span>{[food.brand, food.portion != null && food.unit ? `${food.portion} ${food.unit}` : '', kcal != null ? `${kcal} kcal` : ''].filter(Boolean).join(' · ')}</span>
+      {confirming && <span>{t('Log {0} {1} of {2}?', amount, unit, food.name)}</span>}</div>
+    {added ? <span className="nt-added" role="status">{t('Added')}</span>
+      : !problem ? confirming
+        ? <div className="nt-tools">
+            <button type="button" className="btn primary" onClick={add} data-nt-confirm>{t('Add to diary')}</button>
+            <button type="button" className="btn ghost dim" onClick={cancel} data-nt-cancel>{t('Cancel')}</button>
+          </div>
+        : <div className="nt-add">
+            <input className="nt-amount" type="text" inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setError(''); setConfirming(false) }} aria-label={t('Amount of {0} in {1}', food.name, unit)} />
+            <span className="nt-unit">{unit}</span>
+            <button type="button" className="diary-primary" onClick={ask} data-nt-add>{t('Add')}</button>
+          </div>
       : problem === 'implausible'
         ? <span className="addon-footnote nt-cannot">{t('Its values per 100 are ones no food can have. Check this food in NutriTrace.')}</span>
         : <span className="addon-footnote nt-cannot">{t('Measured in {0}: only g or mL can go into the diary.', food.unit || t('servings'))}</span>}
-    {state.error && <p className="addon-error" role="alert">{state.error}</p>}
+    {error && <p className="addon-error" role="alert">{error}</p>}
   </li>
 }
 

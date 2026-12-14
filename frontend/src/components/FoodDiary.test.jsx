@@ -52,8 +52,12 @@ describe('food diary', () => {
     type($('input[name=kcal]'), '372')
     type($('input[name=proteinG]'), '13.5')
     await click($('[data-log-manual]'))
-    const [entry] = Object.values(mocks.S.foodLog)
-    expect(entry).toMatchObject({ d: '2026-11-13', meal: 'breakfast', name: 'Rolled oats', amount: 60, basis: 'g', src: { kind: 'manual' } })
+    // The diary the app writes now: one entry, with the totals of the amount that was typed.
+    const [entry] = mocks.S.nutritionEntries
+    expect(entry).toMatchObject({ day: '2026-11-13', meal: 'breakfast', label: 'Rolled oats', amountG: 60, source: 'manual' })
+    expect(entry.energyKcal).toBe(223.2)
+    expect(entry.proteinG).toBe(8.1)
+    expect(mocks.S.foodLog).toBeUndefined()
     expect(host.querySelector('.diary-meal h3').textContent).toBe('Breakfast')
     expect(host.textContent).toContain('223 kcal')
     expect(host.textContent).toContain('8.1 g')
@@ -69,6 +73,7 @@ describe('food diary', () => {
     await click($('[data-log-manual]'))
     expect($('[role=alert]').textContent).toMatch(/Protein per 100 must be between 0 and 100/)
     expect(mocks.S.foodLog).toBeUndefined()
+    expect(mocks.S.nutritionEntries).toBeUndefined()
   })
 
   it('removes with an Undo that brings the entry back', async () => {
@@ -80,6 +85,28 @@ describe('food diary', () => {
     expect(mocks.toasts[0]).toMatchObject({ msg: 'Removed Apple', action: 'Undo' })
     await act(async () => mocks.toasts[0].onAction())
     expect(host.textContent).toContain('Apple')
+  })
+
+  it('shows an unknown amount as unknown, not as zero grams', async () => {
+    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    mocks.S = { workouts: [], unit: 'kg', nutritionEntries: [{
+      id: '11111111-1111-4111-8111-111111111111', schemaVersion: 1, createdAt: '2026-11-13T09:00:00Z',
+      createdBy: 'manual', source: 'coach', day: '2026-11-13', timeZone: 'UTC', meal: 'lunch',
+      label: 'Salad bowl', energyKcal: 120 }] }
+    await mount()
+    expect(host.textContent).toContain('Salad bowl')
+    expect(host.textContent).toContain('Amount unknown')
+  })
+
+  it('a nutrient no entry of the day knows is unknown, not a zero intake', async () => {
+    const { createEntry } = await import('../lib/nutrition/entry.js')
+    mocks.S.nutritionEntries = [createEntry({ label: 'Tea', day: '2026-11-13', meal: 'breakfast', amount: 250, unit: 'mL', proteinG: 1 })]
+    await mount()
+    const metrics = $('.diary-metrics').textContent
+    expect(metrics).not.toContain('0 kcal')
+    expect(metrics).toContain('Energy–')
+    expect(metrics).toContain('1 g')
+    expect($('[data-gaps]').textContent).toContain('energy')
   })
 
   it('pages to yesterday and shows only that day', async () => {

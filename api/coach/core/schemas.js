@@ -143,7 +143,18 @@ export const DEBRIEF_SCHEMA = {
 
 // A question in the chat: a plain-text answer, and optionally actions the person confirms in the
 // app (core/ask-actions.js). Flat items, scalar fields, so strict-schema gateways can write them.
-const ITEM = { type: 'object', properties: { id: STR, sets: { type: 'integer' }, reps: { type: 'integer' }, sec: { type: 'integer' }, weight: { type: 'number' } }, required: ['id'] };
+//
+// The items of an action are exercises for a routine or a one-off workout, and food for a meal.
+// One array holds both, so it declares both sets of fields and asks for none of them: the
+// validator (core/validate.js) reads the fields the action's type says, and it is the only
+// judge of what may be applied. The `day` of an action is a weekday number for a schedule and
+// a date for a meal, so it is declared as a string and read as either.
+const ITEM = { type: 'object', properties: {
+  id: STR, sets: { type: 'integer' }, reps: { type: 'integer' }, sec: { type: 'integer' }, weight: { type: 'number' },
+  label: STR, amount: { type: 'number' }, unit: STR,
+  energyKcal: { type: 'number' }, proteinG: { type: 'number' }, carbohydrateG: { type: 'number' }, fatG: { type: 'number' }
+} };
+const ASK_ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import'];
 export const ASK_SCHEMA = {
   type: 'object',
   properties: {
@@ -155,9 +166,10 @@ export const ASK_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          type: { type: 'string', enum: ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import'] },
+          type: { type: 'string', enum: ASK_ACTION_TYPES },
           name: STR, routineId: STR, exId: STR, to: STR, libraryId: STR, text: STR, why: STR, bp: STR, mode: STR,
-          day: { type: 'integer' }, sets: { type: 'integer' }, reps: { type: 'integer' }, sec: { type: 'integer' },
+          day: STR, sets: { type: 'integer' }, reps: { type: 'integer' }, sec: { type: 'integer' },
+          meal: STR, note: STR,
           items: { type: 'array', maxItems: 14, items: ITEM }
         },
         required: ['type']
@@ -166,6 +178,35 @@ export const ASK_SCHEMA = {
   },
   required: ['coach_contract', 'answer']
 };
+
+/**
+ * The shape an answer to a question is decoded under.
+ *
+ * The food diary is the one thing the Coach may only write to when the person shared it
+ * (core/categories.js), so the meal action is not in the shape until then: a decoder that
+ * enforces the schema cannot write a meal for someone who did not share the diary, and the
+ * prompt does not mention the action either (core/prompt.js).
+ */
+export function askSchema(withMeal = false) {
+  if (!withMeal) return ASK_SCHEMA;
+  const actions = ASK_SCHEMA.properties.actions;
+  return {
+    ...ASK_SCHEMA,
+    properties: {
+      ...ASK_SCHEMA.properties,
+      actions: {
+        ...actions,
+        items: {
+          ...actions.items,
+          properties: {
+            ...actions.items.properties,
+            type: { type: 'string', enum: [...ASK_ACTION_TYPES, 'meal'] }
+          }
+        }
+      }
+    }
+  };
+}
 
 // A change to the workout running now (the `adapt` job). Every field flat and scalar, so a
 // provider that closes every object for a strict schema (#804) can still write all of them.
@@ -221,5 +262,9 @@ const COMBINED_REFINE_SCHEMA = {
 export function schemaFor(task, payload) {
   const week = payload && payload.refine && payload.refine.previous && payload.refine.previous.week;
   if (task === 'refine' && week && typeof week === 'object' && Object.values(week).some(Array.isArray)) return COMBINED_REFINE_SCHEMA;
+/** The shape one task's answer is decoded under: the ask shape knows the meal action only when
+ *  the person shared their food diary (askSchema above). */
+export function schemaFor(task, payload) {
+  if (task === 'ask') return askSchema(payload?.nutritionConsent === true);
   return SCHEMAS[task] || null;
 }

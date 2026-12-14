@@ -2,6 +2,8 @@
 // The server sets the User-Agent that browsers cannot set themselves.
 // `nutrition` is where API v3.6 keeps the numbers (aggregated_set); `nutriments` is the legacy
 // flat map, still read for records and mirrors that only have it.
+import { validateBarcode } from '../food-lookup.js'
+
 const FIELDS = 'code,product_name,brands,quantity,serving_size,nutrition_grades,nutriments,nutrition,allergens_tags'
 const API = 'https://world.openfoodfacts.org/api/v3.6/product'
 const DEFAULT_AGENT = 'openGym-SorenFork/0.1 (https://github.com/sorensadrgit-art/openGym)'
@@ -10,6 +12,10 @@ export function barcodeProblem(value) {
   const code = String(value ?? '').trim()
   if (!/^\d+$/.test(code)) return 'Barcode must contain digits only'
   if (code.length < 8 || code.length > 14) return 'Barcode must contain 8 to 14 digits'
+  // The app's own rule (frontend lib/nutrition/food-source.js validateBarcode, the same as
+  // ../food-lookup.js): a GTIN length and a right check digit. The app never sends anything
+  // else; a request made without it is refused here, not forwarded to Open Food Facts.
+  if (!validateBarcode(code)) return 'Enter a valid barcode.'
   return null
 }
 

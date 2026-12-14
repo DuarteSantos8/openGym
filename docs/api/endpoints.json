@@ -4038,11 +4038,9 @@
       ],
       "auth_throttled": false,
       "oidc_only_refusable": false,
-      "web_client_callers": [
-        "frontend/src/lib/nudge-check.js (native NudgeCheck plugin, Android/iOS)"
-      ],
-      "other_clients": "native NudgeCheck plugin (frontend/android, frontend/ios)",
-      "notes": "Used by the native NudgeCheck plugin (Android/iOS), not the web bundle.",
+      "web_client_callers": [],
+      "other_clients": null,
+      "notes": "No web caller. The native NudgeCheck plugin that used it was removed with the native shells.",
       "status_codes_missing_from_openapi": []
     },
     {

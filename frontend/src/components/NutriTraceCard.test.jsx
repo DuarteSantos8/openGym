@@ -30,6 +30,7 @@ vi.mock('../lib/api.js', () => ({
   }),
 }))
 import NutriTraceCard from './NutriTraceCard.jsx'
+import { createEntry } from '../lib/nutrition/entry.js'
 
 const conn = { id: 'c1', provider: 'nutritrace', label: 'nt.example.com', status: 'connected', info: { host: 'nt.example.com' } }
 const skyr = { id: '7', name: 'Skyr', brand: 'Arla', portion: 150, unit: 'g', basis: '100g',
@@ -73,7 +74,7 @@ describe('NutriTrace card', () => {
     expect($('[role=alert]').textContent).toContain('starts with nt_pat_')
   })
 
-  it('searches, logs grams of a weighable food into the day, and explains one it cannot weigh', async () => {
+  it('searches, asks before it writes, and logs grams of a weighable food into the day', async () => {
     mocks.routes['GET /api/integrations'] = { connections: [conn] }
     mocks.routes['GET /api/integrations/nutritrace/foods'] = { foods: [skyr, rice], total: 2 }
     await mount()
@@ -84,9 +85,28 @@ describe('NutriTrace card', () => {
     expect($('[data-nt-food="9"]').textContent).toContain('only g or mL can go into the diary')
     expect($('[data-nt-food="9"] [data-nt-add]')).toBe(null)
     await click($('[data-nt-food="7"] [data-nt-add]'))
-    const [entry] = Object.values(mocks.S.foodLog)
-    expect(entry).toMatchObject({ d: '2026-11-13', meal: 'snack', name: 'Skyr', amount: 150, basis: 'g', src: { kind: 'nutritrace', id: '7' } })
+    // Nothing is written before the confirmation.
+    expect(mocks.S.nutritionEntries).toBeUndefined()
+    expect($('[data-nt-food="7"]').textContent).toContain('Log 150 g of Skyr?')
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
+    // The diary the app writes now, with where the food came from.
+    const [entry] = mocks.S.nutritionEntries
+    expect(entry).toMatchObject({ day: '2026-11-13', meal: 'snack', amountG: 150, label: 'Skyr (Arla)',
+      source: 'nutritrace', externalId: '7', createdBy: 'provider-import' })
+    expect(entry.energyKcal).toBe(94.5)
+    expect(mocks.S.foodLog).toBeUndefined()
     expect($('[data-nt-food="7"]').textContent).toContain('Added')
+  })
+
+  it('the confirmation can be taken back, and then nothing was written', async () => {
+    mocks.routes['GET /api/integrations'] = { connections: [conn] }
+    mocks.routes['GET /api/integrations/nutritrace/foods'] = { foods: [skyr], total: 1 }
+    await mount()
+    await click($('[data-nt-search]'))
+    await click($('[data-nt-food="7"] [data-nt-add]'))
+    await click($('[data-nt-food="7"] [data-nt-cancel]'))
+    expect(mocks.S.nutritionEntries).toBeUndefined()
+    expect($('[data-nt-food="7"] [data-nt-add]')).not.toBe(null)
   })
 
   it('a refused token shows its reason and reloads the connection state', async () => {
@@ -127,6 +147,7 @@ describe('NutriTrace card: what it will not log, and where it logs', () => {
       expect($(`[data-nt-food="${id}"]`).textContent).toContain('values per 100 are ones no food can have')
     }
     expect(mocks.S.foodLog).toBeUndefined()
+    expect(mocks.S.nutritionEntries).toBeUndefined()
   })
 
   it('logs to the day it was given and the meal picked, not today or the default', async () => {
@@ -141,7 +162,8 @@ describe('NutriTrace card: what it will not log, and where it logs', () => {
     await click($('[data-nt-search]'))
     type($('[data-nt-food="7"] input'), '75')
     await click($('[data-nt-food="7"] [data-nt-add]'))
-    expect(Object.values(mocks.S.foodLog)[0]).toMatchObject({ d: '2026-11-10', meal: 'lunch', amount: 75, basis: 'g' })
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
+    expect(mocks.S.nutritionEntries[0]).toMatchObject({ day: '2026-11-10', meal: 'lunch', amountG: 75 })
   })
 })
 
@@ -154,6 +176,7 @@ describe('logging the same food again', () => {
     await mount()
     await click($('[data-nt-search]'))
     await click($('[data-nt-food="7"] [data-nt-add]'))
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
     expect($('[data-nt-food="7"]').textContent).toContain('Added')
     await act(async () => {
       const sel = $('select[name=nt-meal]')
@@ -162,6 +185,35 @@ describe('logging the same food again', () => {
     })
     expect($('[data-nt-food="7"] [data-nt-add]')).not.toBe(null)
     await click($('[data-nt-food="7"] [data-nt-add]'))
-    expect(Object.values(mocks.S.foodLog).map(e => e.meal).sort()).toEqual(['dinner', 'snack'])
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
+    expect(mocks.S.nutritionEntries.map(e => e.meal).sort()).toEqual(['dinner', 'snack'])
+  })
+
+  it('the same food in the same meal is one row: the diary says it is there', async () => {
+    mocks.routes['GET /api/integrations'] = { connections: [conn] }
+    mocks.routes['GET /api/integrations/nutritrace/foods'] = { foods: [skyr], total: 1 }
+    await mount()
+    await click($('[data-nt-search]'))
+    await click($('[data-nt-food="7"] [data-nt-add]'))
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
+    expect(mocks.S.nutritionEntries).toHaveLength(1)
+    // There is no Add button any more: a repeated import cannot duplicate the row.
+    expect($('[data-nt-food="7"] [data-nt-add]')).toBe(null)
+    expect($('[data-nt-food="7"]').textContent).toContain('Added')
+  })
+
+  it('a food that arrived from another device while it was confirmed is not written twice', async () => {
+    mocks.routes['GET /api/integrations'] = { connections: [conn] }
+    mocks.routes['GET /api/integrations/nutritrace/foods'] = { foods: [skyr], total: 1 }
+    await mount()
+    await click($('[data-nt-search]'))
+    await click($('[data-nt-food="7"] [data-nt-add]'))
+    // Another device logged the same food in the same meal of the same day.
+    const elsewhere = createEntry({ label: 'Skyr (Arla)', day: '2026-11-13', meal: 'snack', amount: 150, unit: 'g', energyKcal: 94.5 },
+      { source: 'nutritrace', externalId: '7' })
+    mocks.S = { ...mocks.S, nutritionEntries: [elsewhere] }
+    await click($('[data-nt-food="7"] [data-nt-confirm]'))
+    expect($('[role=alert]').textContent).toContain('Already in your diary')
+    expect(mocks.S.nutritionEntries).toHaveLength(1)
   })
 })

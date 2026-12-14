@@ -146,6 +146,14 @@ Replaying a payload must not infer a newer clock for an unstamped unchanged fiel
 row's `_ts`; otherwise a third device's genuine edit could be lost (F4 replay cases, called
 F3 in the independent review's final labels).
 
+A row a store change (`stampChange`) adds that the copy never held keeps the `_f` clocks it
+arrives with, each capped at the change's time; a field without one takes the change's time.
+This is how a row whose id is derived from what it is stays one creation on every device: a
+Coach meal card (`lib/coach-meal.js`) writes its entries with a shared clock older than any
+edit, so the same card confirmed later on a device that had not seen the first confirm cannot
+undo an edit made in between. `stampRestore`, `stampReplace` and the server's unstamped PUT
+still stamp a new row's fields at their own time.
+
 For an **unstamped PUT without baseRev**, the optional layer now stamps explicit record
 changes after `keepUnknown`, just as for an unstamped write over its read revision. Omitted
 collections and unknown fields are preserved, positive deletion history stays positive,

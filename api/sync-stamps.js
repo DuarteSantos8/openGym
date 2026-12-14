@@ -196,8 +196,16 @@ export function mergeOptionalCollections(a, b, out, { prefer } = {}) {
   return out
 }
 
-/** Store edits and unstamped API edits use stampEntry; physical removal becomes a tombstone. */
-export function stampOptionalCollections(prev, next, now) {
+/**
+ * Store edits and unstamped API edits use stampEntry; physical removal becomes a tombstone.
+ *
+ * With `ownClocks` (the store's own changes, stampChange), a row this copy never held keeps the
+ * field clocks it was made with, none later than `now`: a row whose id is drawn from what it is
+ * (lib/coach-meal.js, the same Coach card confirmed on two devices) is made again by a device
+ * that has not seen it yet, and stamped `now` there, its first values undid every edit made to
+ * it in between. A field without a clock of its own takes `now`, as before.
+ */
+export function stampOptionalCollections(prev, next, now, { ownClocks = false } = {}) {
   for (const key of OPTIONAL_COLLECTIONS) {
     if (!Object.hasOwn(prev || {}, key) && !Object.hasOwn(next, key)) continue
     const before = new Map(optionalRows(prev?.[key]).map(x => [x.id, x]))
@@ -209,7 +217,8 @@ export function stampOptionalCollections(prev, next, now) {
       if (!old || optionalJSON(data(old)) !== optionalJSON(data(x))) {
         stampEntry(old ? optionalRecord(old) : null, x, now)
         // Initial values also need individual clocks: later edits must not re-date them.
-        if (!old) x._f = Object.fromEntries(Object.keys(x).filter(k => !ENTRY_META.has(k) && optionalKey(k)).map(k => [k, now]))
+        const own = ownClocks && isMap(raw._f) ? raw._f : null
+        if (!old) x._f = Object.fromEntries(Object.keys(x).filter(k => !ENTRY_META.has(k) && optionalKey(k)).map(k => [k, Math.min(optionalTime(own?.[k]) || now, now)]))
       } else {
         // An identical old/partial-stamp payload is not a new edit. Keep known field clocks
         // instead of letting optionalRecord infer them again from the incoming entry time.

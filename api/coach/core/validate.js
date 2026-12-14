@@ -879,6 +879,99 @@ function fail(errors) { return { ok: false, errors }; }
 
 export const MAX_ANSWER_CHARS = 2000;
 
+/* ---------- the meal action: a meal the Coach proposes for the food diary ----------
+ *
+ * The one action that writes to the diary, so it is checked here rather than in
+ * core/ask-actions.js: what matters is not that the answer is well-shaped but that the meal
+ * can be filed at all. The food diary is the app's canonical one (frontend/src/lib/nutrition/
+ * entry.js), and this list is hand-copied from it — the api cannot import the frontend — with
+ * api/test/coach-meal.test.js pinning the two together.
+ *
+ * The numbers the model sends are its estimates, and the card says so: a nutrient it does not
+ * know stays unknown (absent, never a zero), because the app's own rule is that a value nobody
+ * gave is unknown rather than zero. */
+
+/** The meals the app files an entry under (frontend/src/lib/nutrition/entry.js MEALS). */
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
+/** The units a food can be measured in. The app files grams and millilitres; a serving is one
+ *  the diary keeps as a count (frontend/src/lib/nutrition/entry.js servingAmount). */
+export const MEAL_UNITS = ['g', 'ml', 'serving'];
+/** The nutrients a meal item may carry (frontend/src/lib/nutrition/entry.js NUTRIENTS). */
+export const MEAL_NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG'];
+export const MEAL_ITEMS_MAX = 8;
+export const MEAL_LABEL_MAX = 80;
+export const MEAL_NOTE_MAX = 300;
+/** How far from the day the question was asked a meal may be filed: the days before it. */
+export const MEAL_DAY_SPAN = 7;
+// The app's own bounds (frontend/src/lib/nutrition/entry.js number()): a saved number is 0 to
+// 1e6, and the label at most 200 characters. The meal's label is held to 80, which the app
+// also accepts.
+const MEAL_NUMBER_MAX = 1000000;
+// A number the app would take: a number, or the digits of one (the app takes both).
+const mealNumber = v => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim()) { const n = Number(v); return Number.isFinite(n) ? n : null; }
+  return null;
+};
+const realDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d + 'T00:00:00Z'))
+  && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+/** Whole days between two ISO days, whichever is later. */
+const daysApart = (a, b) => Math.round(Math.abs(Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000);
+
+/**
+ * The meal action: one meal for the food diary, as the Coach proposes it.
+ *
+ * `ctx` carries what the request knows: `nutrition` (the person shared their food diary with
+ * the Coach — without it no meal may be proposed at all) and `today` (the day the question was
+ * asked: a meal is food that was eaten, so it is filed for today or a day in the past week,
+ * never for a day still to come).
+ *
+ * Returns { ok:true, meal:{ day, meal, items, note? } } | { ok:false, error }.
+ */
+export function validateMeal(action, ctx = {}) {
+  if (!ctx.nutrition) return { ok: false, error: 'the food diary is not shared with the Coach, so a meal cannot be proposed' };
+  const day = typeof action?.day === 'string' ? action.day.trim() : '';
+  if (!realDay(day)) return { ok: false, error: 'a meal needs a day as YYYY-MM-DD' };
+  if (ctx.today && realDay(ctx.today)) {
+    // A meal is food that was eaten, not a plan for a meal still to come: the day may never
+    // be later than the day the question was asked. ISO days compare as words, so no clock
+    // and no time zone is involved.
+    if (day > ctx.today) {
+      return { ok: false, error: 'a meal is food that was eaten: the day must be today or an earlier day, never a day still to come' };
+    }
+    if (daysApart(day, ctx.today) > MEAL_DAY_SPAN) {
+      return { ok: false, error: `a meal must be filed within the ${MEAL_DAY_SPAN} days before the day the question was asked` };
+    }
+  }
+  if (!MEALS.includes(action.meal)) return { ok: false, error: `a meal is one of: ${MEALS.join(', ')}` };
+  const items = Array.isArray(action.items) ? action.items : [];
+  if (!items.length) return { ok: false, error: 'a meal needs at least one item' };
+  if (items.length > MEAL_ITEMS_MAX) return { ok: false, error: `a meal holds at most ${MEAL_ITEMS_MAX} items` };
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i] || {};
+    const where = `items[${i}]`;
+    const label = typeof it.label === 'string' ? it.label.trim() : '';
+    if (!label || label.length > MEAL_LABEL_MAX) return { ok: false, error: `${where}.label must be 1 to ${MEAL_LABEL_MAX} characters` };
+    const amount = mealNumber(it.amount);
+    if (amount == null || !(amount > 0) || amount > MEAL_NUMBER_MAX) {
+      return { ok: false, error: `${where}.amount must be a number above 0` };
+    }
+    if (!MEAL_UNITS.includes(it.unit)) return { ok: false, error: `${where}.unit must be one of: ${MEAL_UNITS.join(', ')}` };
+    const clean = { label, amount, unit: it.unit };
+    for (const k of MEAL_NUTRIENTS) {
+      if (it[k] == null || it[k] === '') continue;   // unknown stays unknown, never a zero
+      const v = mealNumber(it[k]);
+      if (v == null || v < 0 || v > MEAL_NUMBER_MAX) return { ok: false, error: `${where}.${k} must be a number from 0 to ${MEAL_NUMBER_MAX}` };
+      clean[k] = v;
+    }
+    out.push(clean);
+  }
+  const note = typeof action.note === 'string' ? action.note.trim() : '';
+  if (note.length > MEAL_NOTE_MAX) return { ok: false, error: `note must be at most ${MEAL_NOTE_MAX} characters` };
+  return { ok: true, meal: { day, meal: action.meal, items: out, ...(note ? { note } : {}) } };
+}
+
 /**
  * Validate an answer to a question in the chat: one non-empty string, and nothing to apply — an
  * answer that tries to carry plan changes is refused, the way a debrief's is.
