@@ -18708,6 +18708,7 @@
   },
   "0001": {
     "name": "abdominal 3/4",
+    "description": "Abdominal de recorrido corto: el torso se eleva hasta unos 45 grados para mantener la tensión en el abdomen.",
     "instructions": [
       "Túmbate sobre tu espalda con las rodillas flexionadas y los pies apoyados en el suelo.",
       "Coloca las manos detrás de la cabeza con los codos apuntando hacia afuera.",
@@ -18718,6 +18719,7 @@
   },
   "0002": {
     "name": "flexión lateral a 45°",
+    "description": "Una flexión lateral de pie que trabaja los oblicuos inclinando el torso hacia un lado y volviendo a subir.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros y los brazos extendidos hacia abajo a los lados.",
       "Manteniendo la espalda recta y el core activado, flexiona lentamente el torso hacia un lado, bajando la mano hacia la rodilla.",
@@ -18728,6 +18730,7 @@
   },
   "0003": {
     "name": "bicicleta en el aire",
+    "description": "Abdominal en bicicleta: acerca un codo a la rodilla contraria mientras estiras la otra pierna. Trabaja los abdominales y los oblicuos.",
     "instructions": [
       "Túmbate sobre tu espalda con las manos colocadas detrás de la cabeza.",
       "Levanta las piernas del suelo y flexiona las rodillas formando un ángulo de 90 grados.",
@@ -18741,6 +18744,7 @@
   },
   "0006": {
     "name": "toque alterno de talones",
+    "description": "Túmbate boca arriba y flexiona el tronco hacia los lados para tocar cada talón con la mano del mismo lado, de forma alterna. Trabaja los oblicuos y los abdominales.",
     "instructions": [
       "Túmbate sobre tu espalda con las rodillas flexionadas y los pies apoyados en el suelo.",
       "Extiende los brazos hacia los lados, paralelos al suelo.",
@@ -18754,6 +18758,7 @@
   },
   "0009": {
     "name": "fondos para pecho asistidos (de rodillas)",
+    "description": "Fondos de pecho en una máquina con apoyo para las rodillas. La asistencia reduce el peso corporal que tienes que levantar.",
     "instructions": [
       "Ajusta la máquina a la altura deseada y asegura las rodillas sobre la almohadilla.",
       "Agarra las agarraderas con las palmas hacia abajo y los brazos completamente extendidos.",
@@ -18764,6 +18769,7 @@
   },
   "0010": {
     "name": "elevación de rodillas colgado asistida con lanzamiento",
+    "description": "Elevación de rodillas en suspensión con asistencia. Las piernas bajan de forma controlada. Trabaja los abdominales y los flexores de la cadera.",
     "instructions": [
       "Cuélgate de una barra de dominadas con los brazos completamente extendidos y las palmas mirando hacia afuera.",
       "Activa el core y levanta las rodillas hacia el pecho, manteniendo las piernas juntas.",
@@ -18773,6 +18779,7 @@
   },
   "0011": {
     "name": "elevación de rodillas colgado asistida",
+    "description": "Elevación de rodillas colgado con ayuda de máquina o banda. Desarrolla la fuerza de la zona baja del abdomen y de los flexores de la cadera.",
     "instructions": [
       "Cuélgate de una barra de dominadas con los brazos completamente extendidos y las palmas mirando hacia afuera.",
       "Activa el core y levanta las rodillas hacia el pecho, flexionando las caderas y las rodillas.",
@@ -18783,6 +18790,7 @@
   },
   "0012": {
     "name": "elevación de piernas acostado asistida con lanzamiento lateral",
+    "description": "Elevación de piernas tumbado, bajándolas hacia un lado y hacia el otro de forma alterna. Trabaja los oblicuos además de la parte baja del abdomen.",
     "instructions": [
       "Túmbate sobre tu espalda con las piernas extendidas y los brazos a los lados.",
       "Coloca las manos debajo de los glúteos como apoyo.",
@@ -18795,6 +18803,7 @@
   },
   "0013": {
     "name": "elevación de piernas acostado asistida con lanzamiento",
+    "description": "Elevación de piernas tumbado: sube las piernas estiradas y bájalas con control. Trabaja la parte baja del abdomen.",
     "instructions": [
       "Túmbate sobre tu espalda con las piernas extendidas y los brazos a los lados.",
       "Coloca las manos debajo de los glúteos como apoyo.",
@@ -18808,6 +18817,7 @@
   },
   "0014": {
     "name": "giro ruso asistido",
+    "description": "Giro ruso sentado con balón medicinal, de lado a lado, que entrena oblicuos y abdominales con el torso inclinado hacia atrás.",
     "instructions": [
       "Siéntate en el suelo con las rodillas flexionadas y los pies apoyados en el suelo.",
       "Sostén el balón medicinal con ambas manos frente al pecho.",
@@ -18819,6 +18829,7 @@
   },
   "0015": {
     "name": "dominadas asistidas con agarre cerrado paralelo",
+    "description": "Dominada asistida por máquina en barras paralelas con agarre neutro cerrado. Desarrolla dorsales y bíceps con menos peso corporal.",
     "instructions": [
       "Ajusta la máquina al peso y la altura deseados.",
       "Coloca las manos en las barras paralelas con un agarre cerrado, con las palmas mirándose entre sí.",
@@ -18831,6 +18842,7 @@
   },
   "0016": {
     "name": "femoral acostado asistido",
+    "description": "Tumbado boca abajo, flexiona las rodillas para acercar los talones a los glúteos. Trabaja los isquiotibiales con asistencia.",
     "instructions": [
       "Túmbate boca abajo sobre una esterilla o un banco con las piernas completamente extendidas.",
       "Pide a un compañero o usa una banda elástica para sujetar tus tobillos.",
@@ -18841,6 +18853,7 @@
   },
   "0017": {
     "name": "dominadas asistidas",
+    "description": "Dominada en máquina asistida que quita parte de tu peso, para progresar hasta las dominadas completas.",
     "instructions": [
       "Ajusta la máquina a los valores de peso y altura deseados.",
       "Agarra las agarraderas con un agarre prono, un poco más separadas que el ancho de los hombros.",
@@ -18853,6 +18866,7 @@
   },
   "0018": {
     "name": "extensión de tríceps de pie asistida (con toalla)",
+    "description": "Extensión de tríceps de pie sujetando una toalla por detrás de la cabeza. Una forma suave de trabajar los tríceps.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros y sostén una toalla con ambas manos detrás de la cabeza.",
       "Mantén los codos cerca de las orejas y la parte superior de los brazos quieta.",
@@ -18863,6 +18877,7 @@
   },
   "0019": {
     "name": "fondos de tríceps asistidos (de rodillas)",
+    "description": "Fondos de tríceps en una máquina con apoyo para las rodillas. La asistencia reduce la carga para trabajar la fuerza de empuje de los tríceps.",
     "instructions": [
       "Ajusta la máquina al peso y la altura deseados.",
       "Arrodíllate sobre la almohadilla frente a la máquina, con las manos sujetando las agarraderas.",
@@ -18873,6 +18888,7 @@
   },
   "0020": {
     "name": "tabla de equilibrio",
+    "description": "Mantén el equilibrio de pie sobre una tabla inestable. Trabaja la estabilidad y activa los músculos de las piernas y los tobillos.",
     "instructions": [
       "Coloca la tabla de equilibrio sobre una superficie plana.",
       "Sube a la tabla de equilibrio con un pie, asegurándote de que esté centrado.",
@@ -18886,6 +18902,7 @@
   },
   "0022": {
     "name": "pullover y press con barra",
+    "description": "Tumbado en un banco, baja la barra en arco por detrás de la cabeza y vuelve a empujarla hacia arriba. Trabaja los dorsales, el pecho y los tríceps.",
     "instructions": [
       "Túmbate boca arriba en un banco con la cabeza en un extremo y los pies en el suelo.",
       "Sujeta una barra con un agarre pronado (palmas mirando hacia afuera) y extiende los brazos rectos por encima del pecho.",
@@ -18896,6 +18913,7 @@
   },
   "0023": {
     "name": "curl de bíceps alternado con barra",
+    "description": "Curl de pie en el que los brazos levantan la barra de forma alterna, manteniendo la tensión en los bíceps.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros y sujeta una barra en cada mano, con las palmas mirando hacia delante.",
       "Mantén los brazos superiores fijos y exhala mientras levantas el peso contrayendo los bíceps.",
@@ -18907,6 +18925,7 @@
   },
   "0024": {
     "name": "sentadilla frontal en banco con barra",
+    "description": "Variante de sentadilla frontal con la barra sobre la parte alta del pecho, con el foco en los cuádriceps y el torso erguido.",
     "instructions": [
       "Empieza de pie con los pies separados a la altura de los hombros y la barra apoyada en la parte superior del pecho, justo debajo de la clavícula.",
       "Sujeta la barra con un agarre pronado, manteniendo los codos elevados y los brazos superiores paralelos al suelo.",
@@ -18917,6 +18936,7 @@
   },
   "0025": {
     "name": "press de banca con barra",
+    "description": "El clásico press de banca plano. Baja la barra al pecho y empújala hacia arriba para desarrollar pecho, hombros y tríceps.",
     "instructions": [
       "Túmbate sobre un banco con los pies apoyados en el suelo y la espalda presionada contra el banco.",
       "Agarra la barra con un agarre pronado un poco más ancho que la separación de los hombros.",
@@ -18929,6 +18949,7 @@
   },
   "0026": {
     "name": "sentadilla en banco con barra",
+    "description": "Sentadilla con barra y un banco detrás como referencia de profundidad. Trabaja cuádriceps y glúteos.",
     "instructions": [
       "Coloca una barra en un soporte de sentadillas a la altura del pecho.",
       "Ponte de pie de espaldas al soporte, con los pies separados a la altura de los hombros.",
@@ -18942,6 +18963,7 @@
   },
   "0027": {
     "name": "remo inclinado con barra",
+    "description": "Inclina el torso desde la cadera y lleva la barra hacia la parte baja del pecho. Trabaja los dorsales y la parte alta de la espalda.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros y las rodillas ligeramente flexionadas.",
       "Inclínate hacia delante desde las caderas manteniendo la espalda recta y el pecho elevado.",
@@ -18953,6 +18975,7 @@
   },
   "0028": {
     "name": "cargada y press con barra",
+    "description": "Lleva la barra del suelo a los hombros en un solo movimiento y después empújala por encima de la cabeza. Trabaja la potencia de todo el cuerpo.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros y la barra en el suelo frente a ti.",
       "Flexiona las rodillas y las caderas para bajar y agarrar la barra con un agarre pronado, con las manos un poco más separadas que el ancho de los hombros.",
@@ -18965,6 +18988,7 @@
   },
   "0029": {
     "name": "sentadilla frontal con agarre de cargada y barra",
+    "description": "Sentadilla frontal con la barra apoyada en los hombros en agarre de cargada. Trabaja cuádriceps y glúteos con el torso erguido.",
     "instructions": [
       "Empieza de pie con los pies separados a la altura de los hombros y la barra apoyada en la parte superior del pecho, con los codos apuntando hacia delante.",
       "Baja el cuerpo flexionando las rodillas y empujando las caderas hacia atrás, como si te sentaras en una silla.",
@@ -18976,6 +19000,7 @@
   },
   "0030": {
     "name": "press de banca con agarre cerrado y barra",
+    "description": "Press de banca con un agarre más cerrado que desplaza más trabajo a los tríceps sin dejar de trabajar el pecho.",
     "instructions": [
       "Túmbate sobre un banco con los pies apoyados en el suelo y la espalda presionada contra el banco.",
       "Agarra la barra con un agarre cerrado, un poco más estrecho que el ancho de los hombros.",
