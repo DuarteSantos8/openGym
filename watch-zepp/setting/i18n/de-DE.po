@@ -7,6 +7,9 @@ msgstr "Kopplungscode"
 msgid "how"
 msgstr "Öffne in openGym Einstellungen, Zepp-OS-Uhr, Uhr koppeln, und tippe Adresse und Code hier ein."
 
+msgid "cf_how"
+msgstr "Nur nötig, wenn dein Server hinter Cloudflare Access steht: der Service-Token, den dieses Handy bei jeder Anfrage mitschickt."
+
 msgid "pair"
 msgstr "Koppeln"
 

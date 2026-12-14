@@ -4,7 +4,7 @@
 // logged, so the switch can be flipped back without touching history.
 import { describe, expect, it } from 'vitest'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
-import { workoutVolume, sessionVolume, lifetimeVolume } from './history.js'
+import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
 import { exerciseHistory } from './exercise-history.js'
 
 const PULLUP = '0652', DIP = '0251', PUSHUP = '0662', KNEE_PUSHUP = '1182', INCLINE = '0493', DECLINE = '0279'

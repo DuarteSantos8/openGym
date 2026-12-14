@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LANGS, DATE_LOCALES, DERIVED_LOCALES } from './i18n-core.js'
+import { LANGS, DATE_LOCALES, DERIVED_LOCALES } from './i18n-core.ts'
 import { matchLocale } from './default-lang.js'
 import sv from '../locales/sv.js'
 

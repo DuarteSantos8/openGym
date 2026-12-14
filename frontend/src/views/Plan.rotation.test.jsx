@@ -35,7 +35,7 @@ vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.jsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
-import { todayISO, isoOf, fmtDate } from '../lib/format.js'
+import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 
 const routines = [
   { id: 'a', name: 'A', emoji: null, ex: [{ id: '0025' }] },
@@ -155,6 +155,18 @@ describe('Plan — the loop', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved, week: { 3: ['b'], 5: ['a'] } })
     expect(headings()).not.toContain('Also on fixed days')
     expect(host.querySelectorAll('.plan-day').length).toBe(0)
+  })
+
+  it('the routine list names no weekday for a routine in the loop, and keeps it for one beside it (#1913)', () => {
+    const subs = () => [...host.querySelectorAll('.plan-routine .ss')].map(e => e.textContent)
+    const week = { 1: ['a', 'c'], 3: ['b'] }
+    localStorage.setItem('gym_plan_view', 'routines')
+    mount({ queue: live({ rotationId: 'r1' }), rotation: saved, week })
+    expect(subs().map(x => x.includes('·'))).toEqual([false, false, true])
+    remount()
+    mount({ rotation: saved, week })
+    remount()
+    expect(subs().map(x => x.includes('·'))).toEqual([true, true, true])
   })
 
   it('a session done this round reads Done and moves Up next along', () => {

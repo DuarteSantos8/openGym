@@ -46,6 +46,7 @@ export const HTTP_PROVIDERS = Object.freeze({
     label: 'MiniMax API', runtime: 'HTTPS', http: true,
     apiKeyEnv: 'MINIMAX_API_KEY', oauthEnv: null,
     defaultBase: 'https://api.minimax.io/v1',
+    regionalBases: ['https://api.minimaxi.com/v1'],
     defaultModel: 'MiniMax-M3.1-Flash',
     keyPlaceholder: 'sk-…',
     keyUrl: 'https://platform.minimax.io/user-center/basic-information/interface-key'

@@ -3,13 +3,13 @@
 # machine, separately from the phone packages (build-release.sh), which it never touches:
 #   openGym-Wear-<version>.aab   for Google Play: uploaded to the same app, Wear OS form factor
 #   openGym-WearOS-watch-only-<version>.apk   for a watch next to the sideloaded phone APK (adb install)
-# The APK's name says watch only (#1359): it has the phone app's applicationId and a higher
-# versionCode, so installed on a phone by mistake it replaced the phone app, and the phone APK was
-# then refused as a downgrade. On a phone it now only shows a "this is the watch app" screen.
+# The APK's name says watch only (#1359): it has the phone app's applicationId. Until 1.4.6 it also
+# had a higher versionCode, so installed on a phone by mistake it replaced the phone app. Since
+# 1.4.7 its versionCode is lower than the phone's, so a phone refuses it (#1687).
 # Same applicationId and the same key as the phone app: the Wearable Data Layer only links a
 # watch app to a phone app with both, and Play wants it in the phone app's listing. The watch has
 # no exercise media at all (text and numbers only), so nothing here is licensed material.
-# Version: the phone's versionName, and the phone's versionCode + 10000 (wear/build.gradle).
+# Version: the phone's versionName, and the phone's versionCode - 10000 (wear/build.gradle).
 #
 # Usage: scripts/android/build-wear.sh <keystore> <password-file> <alias-file> [out-dir]
 set -euo pipefail

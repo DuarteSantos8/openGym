@@ -2,11 +2,11 @@
 // 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min". The same next set the spoken cues and the
 // watches name (lib/spoken-cues.js nextSetAfter), in the unit the exercise is shown in.
 import { nextSetAfter } from './spoken-cues.js'
-import { isWarmupRow, isSideSet } from './workout-model.js'
-import { modeOf } from './history.js'
-import { fmtNum, exerciseNameText } from './format.js'
-import { t, tn } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
+import { modeOf } from './history.ts'
+import { fmtNum, exerciseNameText } from './format.ts'
+import { t, tn } from './i18n-core.ts'
+import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */

@@ -137,3 +137,35 @@ describe('the tab a screen without its own lights', () => {
     expect(lit()).toEqual(['Stats'])
   })
 })
+
+// Start after today's session (Discord, 12-2026): the tap began the same routine again. With the
+// day's plan done it asks what to train instead, like a long press.
+describe('Start once today’s plan is done', () => {
+  const plan = done => act(() => {
+    useStore.getState().update(s => {
+      const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: 'bench', sets: 3, reps: 8 }] }]
+      s.dayPlan = { [iso]: 'r1' }
+      s.workouts = done ? [{ id: 'w1', d: iso, routineIds: ['r1'], routineId: 'r1', entries: [] }] : []
+    }, false)
+  })
+  const start = () => tabs()[2]
+
+  it('starts today’s routine while it is still to do', () => {
+    const onStart = vi.fn(), onPick = vi.fn()
+    plan(false)
+    act(() => { root.render(<TabBar onStart={onStart} onPick={onPick} />) })
+    act(() => start().click())
+    expect(onStart).toHaveBeenCalledWith(['r1'])
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it('opens the picker instead of the same routine once it is logged today', () => {
+    const onStart = vi.fn(), onPick = vi.fn()
+    plan(true)
+    act(() => { root.render(<TabBar onStart={onStart} onPick={onPick} />) })
+    act(() => start().click())
+    expect(onStart).not.toHaveBeenCalled()
+    expect(onPick).toHaveBeenCalledTimes(1)
+  })
+})

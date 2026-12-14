@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch icon (drawable/splash_icon.xml) on Wear OS 3 (API 30): core-splashscreen draws the
+         drawable as it is, so the round launcher icon takes the whole 48 dp. -->
+    <dimen name="splash_icon_size">48dp</dimen>
+</resources>

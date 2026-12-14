@@ -2,8 +2,8 @@
 // "as many reps as you can". A set may carry its own planned weight (pyramidWeight); the
 // exercise is never progressed.
 // Imports nothing from history.js, which imports this module.
-import { t } from './i18n-core.js'
-import { isWarmupRow } from './workout-model.js'
+import { t } from './i18n-core.ts'
+import { isWarmupRow } from './workout-model.ts'
 
 export const PYRAMID_MAX = 'max'
 export const MAX_PYRAMID_SETS = 10

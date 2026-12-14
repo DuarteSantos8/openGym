@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
-import { isWarmupRow, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, syncSideAggregate } from './workout-model.ts'
 
 const BENCH = '0025'
 const routineWith = cfg => ({ id: 'A', name: 'A', ex: [cfg] })

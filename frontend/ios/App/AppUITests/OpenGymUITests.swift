@@ -32,6 +32,16 @@ final class OpenGymUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    private func loadStarterPlanIfNeeded() {
+        guard app.buttons["Load starter plan"].waitForExistence(timeout: 5) else { return }
+        // Both Plan views offer the same chooser, without Home's seasonal cards.
+        tap(app.buttons["Plan"], "Plan tab")
+        XCTAssertTrue(app.buttons["Plan options"].waitForExistence(timeout: 15), "Plan did not show up")
+        tap(app.buttons["Load starter plan"], "Load starter plan")
+        tap(button(startingWith: "Full Body"), "the Full Body plan")
+        tap(app.buttons["Home"], "Home tab")
+    }
+
     /**
      * Full Body A from the start picker (components/StartSheets.jsx, #930) that Home's "Choose a
      * different workout" opens: a row for each routine, today's on top, each a button whose label
@@ -157,10 +167,7 @@ final class OpenGymUITests: XCTestCase {
         // and a workout running. Pick up from there instead of looking for the empty home again.
         let finish = app.buttons["Finish"]
         let resume = app.buttons["Resume"]
-        if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-            tap(app.buttons["Load starter plan"], "Load starter plan")
-            tap(button(startingWith: "Full Body"), "the Full Body plan")
-        }
+        loadStarterPlanIfNeeded()
         if !finish.exists && resume.exists { resume.tap() }
         if !finish.waitForExistence(timeout: 5) {
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
@@ -230,10 +237,7 @@ final class OpenGymUITests: XCTestCase {
         if !finish.waitForExistence(timeout: 5) {
             // Nothing running (test2 failed early or ran alone): start one the way test2 does.
             XCTAssertTrue(home.waitForExistence(timeout: 30), "home did not show")
-            if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-                tap(app.buttons["Load starter plan"], "Load starter plan")
-                tap(button(startingWith: "Full Body"), "the Full Body plan")
-            }
+            loadStarterPlanIfNeeded()
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
             startFullBodyA()
             tap(app.switches["Set 1 done"], "Set 1 done")

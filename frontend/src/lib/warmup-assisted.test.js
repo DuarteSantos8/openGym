@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildSets, insertWarmupRow } from './history.js'
-import { applyPrescription } from './progression.js'
-import { isAssisted } from './exercises.js'
+import { buildSets, insertWarmupRow } from './history.ts'
+import { applyPrescription } from './progression.ts'
+import { isAssisted } from './exercises.ts'
 
 // On an assistance machine the weight is the help the stack gives: less is harder. A warm-up
 // must therefore carry MORE help than the work set, ramping down toward it, the mirror of the

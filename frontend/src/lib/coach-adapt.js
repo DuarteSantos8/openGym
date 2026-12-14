@@ -14,15 +14,15 @@
 // the time the answer is read the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.js'
-import { supersetUnits, modeOf, barFloor, liveReramp } from './history.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
+import { supersetUnits, modeOf, barFloor, liveReramp, defaultConfig, setsFromRows, isBw } from './history.ts'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
-import { dropGrid } from './plates.js'
+import { dropGrid } from './plates.ts'
 import { snapDown } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
-import { isAssisted, EXIDX } from './exercises.js'
+import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
 import { joinSessionNoProg } from './session-noprog.js'
 
 export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest']
@@ -79,11 +79,66 @@ function newEntry(s, id, cfg, slot) {
   })
 }
 
+function swapConfig(s, entry, c, open) {
+  const oldCfg = { ...(entry.target || {}), id: entry.id }
+  // Movement-specific shape and setup belong to the exercise being left behind, not the slot.
+  const {
+    side: _side, bodyweight: _bw, assisted: _assisted, dbLoad: _dbLoad,
+    mode: _mode, sec: _sec, min: _min, speed: _speed, incline: _incline, level: _level, m: _m,
+    pyramid: _pyr, pyramidRest: _pyrRest, pyramidWeight: _pyrW,
+    intensifier: _int, warmup: _wu, warmupRows: _wuRows,
+    bands: _bands, lastToFailure: _fail, subs: _subs, subCfg: _subCfg,
+    rowReps: _rowReps, dup: _dup, backoff: _backoff, backoffStep: _backoffStep,
+    // Engine v2 port: the sets to failure, a training max and its stamps, % back-off.
+    failureSets: _failSets, tm: _tm, tmU: _tmU, tmInc: _tmInc, wk: _wk, ph: _ph,
+    backoffPct: _backoffPct, backoffReps: _backoffReps, rowWeights: _rowWeights,
+    ...base
+  } = plannedConfigOf(entry)
+  const oldMode = modeOf(oldCfg)
+  const newMode = c.reps ? 'reps' : (isCardio(c.to) ? 'cardio' : isHold(c.to) ? 'time' : isDistanceEx(c.to) ? 'distance' : 'reps')
+  if (oldMode !== newMode) delete base.inc
+  if (oldMode !== 'reps' && newMode === 'reps') {
+    delete base.reps
+    delete base.repsMin
+    delete base.repsMax
+  }
+  if (newMode !== 'reps') {
+    delete base.reps
+    delete base.repsMin
+    delete base.repsMax
+    delete base.setsMax
+    delete base.warmupSets
+  }
+  if (c.reps) {
+    if (base.repsMin > c.reps) delete base.repsMin
+    if (base.repsMax < c.reps) delete base.repsMax
+  }
+  if (newMode === 'cardio' || isBw(oldCfg) !== isBodyweightEq(c.to) || isAssisted(oldCfg) !== isAssisted(c.to)) {
+    delete base.weight
+    if (isBw(oldCfg) !== isBodyweightEq(c.to)) delete base.repsMax
+  }
+  const modeDefaults = newMode === 'reps'
+    ? {
+        mode: 'reps',
+        ...(base.weight == null ? { weight: 0 } : {}),
+        ...(!(base.reps > 0) && !c.reps ? { reps: defaultConfig(c.to, 'reps', s).reps } : {}),
+      }
+    : defaultConfig(c.to, newMode, s)
+  return {
+    ...base,
+    ...modeDefaults,
+    id: c.to,
+    sets: Math.max(1, open),
+    ...(c.reps ? { reps: c.reps } : {}),
+    ...(newMode !== 'cardio' && Number.isFinite(c.weight) && c.weight >= 0 ? { weight: c.weight } : {}),
+  }
+}
+
 const HANDLERS = {
   swap(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
-    const open = openWorkIdx(entry).length
-    const cfg = { ...plannedConfigOf(entry), id: c.to, sets: Math.max(1, open), ...(c.reps ? { reps: c.reps } : {}), ...(c.weight > 0 ? { weight: c.weight } : {}) }
+    const open = setsFromRows({ ...(entry.target || {}), id: entry.id }, openWorkIdx(entry).length)
+    const cfg = swapConfig(s, entry, c, open)
     // A slot swapped means the sets you wanted to do of one exercise go to another; the routine
     // slot it stands in for stays the same (swapActiveExercise keeps `rid` and the superset).
     const replacement = newEntry(s, c.to, cfg, entry)

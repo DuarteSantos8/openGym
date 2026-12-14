@@ -3,13 +3,14 @@
 // `warmup`, `warmupRows` and the older `warmupSets` count.
 import { t } from '../lib/i18n.js'
 import { SelectRow, Stepper, Button } from './ui.jsx'
-import { fmtNum } from '../lib/format.js'
-import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
-import { dropGrid } from '../lib/plates.js'
+import { fmtNum } from '../lib/format.ts'
+import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.ts'
+import { dropGrid } from '../lib/plates.ts'
 import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoRungs, rampOf, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
-import { isWarmupRow } from '../lib/workout-model.js'
-import { isAssisted } from '../lib/exercises.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
+import { isAssisted } from '../lib/exercises.ts'
 import { isoRun } from '../lib/bidi.js'
+import { pyramidWeightAt } from '../lib/pyramid.js'
 
 const LB_KG = 0.45359237
 
@@ -44,7 +45,9 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   const followsAuto = setting === 'all' || (setting === 'compounds' && isCompoundEx(ex.id))
   const defaultLabel = followsAuto ? t('Default (auto)') : t('Default (none)')
   // The work weight the preview is built on: the slot's own, else the confirmed working weight.
-  const work = Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
+  // A pyramid with weights per set opens at its first set's.
+  const firstSet = pyramidWeightAt(c, 0)
+  const work = firstSet > 0 ? firstSet : Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
   const unit = st.unit === 'lb' ? 'lb' : 'kg'
   const kg = unit === 'lb' ? work * LB_KG : work
   // A block of your own starts from your ramp in Settings (#1423), else from what Auto would do,

@@ -267,7 +267,6 @@ export function describeRequest(pending, id, now = Date.now()) {
 export function approve(pending, codes, id, { scopes, days }, makeToken, now = Date.now()) {
   const r = pending.get(id);
   if (!r || now - r.at > REQUEST_TTL_MS) return { ok: false, status: 400, error: 'this sign-in has expired; start it again from the assistant' };
-  pending.delete(id);
   const connector = { assistant: r.assistant, client: r.clientId, name: r.clientName };
   const token = makeToken(`${r.clientName} (connector)`, scopes, days, connector);
   let refreshToken = null, expiresIn = token.expiresIn;
@@ -278,6 +277,7 @@ export function approve(pending, codes, id, { scopes, days }, makeToken, now = D
     token.row.aexp = Math.min(now + ACCESS_TTL_MS, token.row.exp || Infinity);
     expiresIn = Math.round((token.row.aexp - now) / 1000);
   }
+  pending.delete(id);
   for (const [k, v] of codes) if (now - v.at > CODE_TTL_MS) codes.delete(k);
   const code = rnd(32);
   codes.set(code, { token: token.value, refresh: refreshToken, scope: scopeString(token.scopes), expiresIn, clientId: r.clientId, redirect: r.redirect, challenge: r.challenge, at: now });

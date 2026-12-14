@@ -8,7 +8,7 @@
 // Signed in to a server only (the web app, or a phone paired with one). Without a paired Zepp
 // watch it asks the server once at start and when the app comes back, and sends nothing.
 import { api } from './api.js'
-import { startLinkSync } from './watch-sync.js'
+import { startLinkSync } from './watch-sync.ts'
 
 // How often the page looks for the watch's events while it is open. The phone's page sleeps in a
 // pocket anyway; what waits on the server is picked up when it wakes (watch-sync.js onVisible).

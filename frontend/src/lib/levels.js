@@ -13,8 +13,8 @@
 //   S.profileBadges = ['streak-12', 'month-2026-10', …]
 // One whole setting (lib/sync-merge.js: the last pick wins whole). A pinned badge that is no
 // longer earned (the workouts behind it deleted) is simply not shown.
-import { weekKey, weekStartOf } from './format.js'
-import { STREAK_BADGES } from './streak.js'
+import { weekKey, weekStartOf } from './format.ts'
+import { STREAK_BADGES } from './streak.ts'
 import { cleanChallenges, isGold } from './challenges.js'
 import { isOn } from './modules.js'
 
