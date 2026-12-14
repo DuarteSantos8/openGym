@@ -344,7 +344,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // is held to at least one rep, so a corrupt zero cannot make a zero-rep set a hit. The coach
   // payload (api/coach/core/payload.js) mirrors this read.
   const pyr = mode === 'reps' && entry && entry.target && isPyramid(target) ? normalizePyramid(target.pyramid) : []
-  const pyrGoals = pyr.length ? pyr.map(v => (v === PYRAMID_MAX ? 0 : v)) : null
+  const pyrGoals = pyr.length ? pyr.map(v => (v === PYRAMID_MAX ? 0 : Number(v) || 0)) : null
   const setGoals = rowGoals || (pyrGoals && pyrGoals.length ? pyrGoals : null)
   const plannedRows = setGoals ? setGoals.length : (target.sets || logged.length)
   const planned = mode === 'time' && isPerSide(target) ? plannedRows * 2 : plannedRows
