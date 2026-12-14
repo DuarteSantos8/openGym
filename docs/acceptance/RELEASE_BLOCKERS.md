@@ -21,6 +21,12 @@ acceptance, physical devices, assistive technology, native-language review and o
 approval remain required. The production Supabase integration can act on a merge to `main`,
 so publication as a draft PR is not permission to merge or promote.
 
+For [draft PR #286](https://github.com/sorensadrgit-art/openGym/pull/286), GitHub rejected both
+Tests and Windows web acceptance dispatches with HTTP 422: `Actions has been disabled for this
+repository.` Repository Actions execution must be restored under the owner's approved settings
+before exact-candidate CI can run. The active workflow definitions alone do not prove that the
+repository is allowed to execute them; no Actions run was created by either dispatch.
+
 ## Takeover release gate, 2026-12-12
 
 Production promotion remains gated. Read-only public checks returned 200 from the production homepage, API health and MCP health. The public Worker hostname returned the same status. The separate staging Worker served its app shell, with `preview-api-not-configured` and `preview-mcp-not-configured` on its two health endpoints. An exact-revision hosted candidate could not be exercised.

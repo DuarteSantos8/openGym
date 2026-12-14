@@ -103,7 +103,7 @@ Final candidate receipt: frontend tree `58b89798edc49974097d51c824ea6e133ecefe94
 | Browser accessibility and responsive layout | Chromium, iPhone WebKit, Firefox; 35 cases per engine | 105/105 distinct cases passed; the complete Coach case passed again in all three engines after the final compatibility fix |
 | Cold import/share journeys | Hevy information sheet to import, CSV preview/confirm/reload, delayed and failed Share loading | 12/12 passed across the three engines |
 | Nutrition, offline and Cloud fixtures | Changed food flow, service-worker reloads and local synthetic Cloud Account | 18/18 offline/dead-server cases, 3/3 food cases, and all 42 Cloud Account cases passed across the three engines after the documented harness correction |
-| GitHub candidate checks | Exact PR head and workflow checkout revisions | Pending exact-head GitHub results; use the draft PR checks. Local passes do not establish a CI pass |
+| GitHub candidate checks | Exact PR head and workflow checkout revisions | BLOCKED: GitHub rejected both Tests and Windows web acceptance dispatches with HTTP 422, `Actions has been disabled for this repository.` No Actions run was created; local passes do not establish a CI pass |
 
 ### Final Coach compatibility verification
 
@@ -174,7 +174,11 @@ deployment was attempted to work around that restriction. Read
 
 Still required before promotion:
 
-1. Green required GitHub checks on the actual candidate and review of the selected merge result.
+1. Restore repository Actions execution under the owner's approved settings, then obtain green
+   required GitHub checks on the actual candidate and review the selected merge result. The
+   workflow definitions report active, but repository-level execution is disabled. Both
+   `test.yml` and `windows-web-acceptance.yml` rejected dispatch; their definitions and
+   permissions were not changed to work around the restriction.
 2. Verified staging service revisions, isolated identity and synthetic/empty volume provenance;
    then hosted account lifecycle, two-account sync, MCP scope/provider checks and backup restore.
 3. Physical iPhone/Android/desktop journeys, VoiceOver/TalkBack, native-language/content review

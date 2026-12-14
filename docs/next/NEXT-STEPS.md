@@ -25,6 +25,11 @@ The branch is a draft-review candidate. Exact-head CI, isolated hosted acceptanc
 devices and owner release sign-off remain separate gates; see the remediation record and
 [release blockers](../acceptance/RELEASE_BLOCKERS.md). Only the owner merges.
 
+Draft review: [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). Repository-level
+GitHub Actions is disabled: both Tests and Windows web acceptance dispatches returned HTTP 422
+(`Actions has been disabled for this repository.`). The workflow definitions themselves are
+active. No Actions run was created, so the required `tests-ok` check is not established.
+
 ### 2026-12-13: IronVane functional freeze
 
 Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of
