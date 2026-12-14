@@ -60,6 +60,7 @@ const mocks = vi.hoisted(() => {
     timer: state.timer,
     work: state.work,
     startRest: state.startRest,
+    retargetRest: (forIdx, forSet) => { state.timer = { ...state.timer, forIdx, forSet } },
     stopRest: state.stopRest,
     stopWork: state.stopWork,
     shiftRestOwner: vi.fn(),
@@ -4053,6 +4054,19 @@ describe('the Lock Screen\'s Done (Live Activity)', () => {
     expect(mocks.addRest).toHaveBeenCalledTimes(1)
     expect(mocks.addRest.mock.calls[0][0]).toBeLessThanOrEqual(-29)
     mocks.startRest.mockReset()
+  })
+
+  it('does not subtract delivery lag from a round rest kept for the next partner', async () => {
+    const pair = ['a', 'b'].map(id => exercise(id, [true, false, false], { sg: 'pair' }))
+    for (const e of pair) e.target.sgGap = 15
+    await mount(pair)
+    const endsAt = Date.now() + 80000
+    mocks.timer = { forIdx: 1, forSet: 0, left: 80, total: 90, endsAt }
+    const at = Date.now() - 10000
+    await act(async () => { mocks.live.setDone(0, 1, { at }) })
+    expect(mocks.S.active.entries[0].sets[1].at).toBe(at)
+    expect(mocks.timer).toMatchObject({ forIdx: 0, forSet: 1, endsAt })
+    expect(mocks.addRest).not.toHaveBeenCalled()
   })
 
   it('Log set on a per-side row ticks its open sides, so the row and the notification agree (QA66)', async () => {

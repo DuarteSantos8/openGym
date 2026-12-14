@@ -1341,7 +1341,14 @@ function ActiveWorkout() {
   useEffect(() => { if (paused) useUI.getState().pauseAuto() }, [paused])
   // A past workout has no rest to time — the sets were done days ago. The work timer for
   // timed sets stays, since counting a hold is how its duration gets entered.
-  const startRest = (A.backfill || editing) ? () => {} : liveRest
+  // A delayed tap or hold only backdates a rest it started. Retargeting an existing
+  // rest also replaces the timer object, but its deadline already accounts for elapsed time.
+  const restStarts = useRef(0)
+  const startRest = (sec, idx, opts) => {
+    if (A.backfill || editing) return
+    if (sec > 0) restStarts.current++
+    liveRest(sec, idx, opts)
+  }
   const units = supersetUnits(A.entries)
   // A key per unit that survives a move (the list's reorder measures rows by it): its exercises'
   // ids, and a count when the same ones come twice.
@@ -2309,7 +2316,7 @@ function ActiveWorkout() {
       return
     }
     mutEntry(idx, en => { en.sets[i].sec = elapsed; delete en.sets[i].planSec })
-    const restBefore = useUI.getState().timer
+    const startsBefore = restStarts.current
     if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i, undefined, { quiet: chimed, onFocusProgress })
     // Holds that run themselves (lib/auto-holds.js). A hold that ran out while the phone was locked
     // is heard of late: its set is logged at the time it ended and its rest started then, so the
@@ -2317,7 +2324,7 @@ function ActiveWorkout() {
     const late = endedAt && Date.now() - endedAt > 1000 ? endedAt : null
     if (late) mutEntry(idx, en => { if (en.sets[i]?.done) en.sets[i].at = late })
     const rest = useUI.getState().timer
-    if (rest && rest !== restBefore && !rest.ready && !rest.paused) { if (late) useUI.getState().backdateRest?.(late); return }
+    if (rest && restStarts.current !== startsBefore && !rest.ready && !rest.paused) { if (late) useUI.getState().backdateRest?.(late); return }
     useUI.getState().autoAfterHold?.(late || Date.now())
   }
   // What the chain needs from this screen (store/useUI.js bindAuto): the next hold that starts by
@@ -2702,7 +2709,7 @@ function ActiveWorkout() {
     setDone: (idx, i, { at }) => {
       const A = useStore.getState().S.active
       if (!A || A.editingWorkoutId || A.entries?.[idx]?.sets?.[i]?.done) return
-      const restBefore = useUI.getState().timer
+      const startsBefore = restStarts.current
       // Log set on a hold that is running: the hold ends there, with what was held up to the tap.
       const wk = useUI.getState().work
       if (wk?.owner && wk.owner.idx === idx && wk.owner.i === i && useUI.getState().finishWorkEarly) { useUI.getState().finishWorkEarly(at || Date.now()); return }
@@ -2713,7 +2720,7 @@ function ActiveWorkout() {
       // down since: heard of late, it is shortened by that much, or over already.
       const rest = useUI.getState().timer
       const late = Math.floor((Date.now() - at) / 1000)
-      if (late > 1 && rest && rest !== restBefore && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
+      if (late > 1 && rest && restStarts.current !== startsBefore && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
     },
     // Next exercise and Skip rest: what this screen's own Next and the rest bar's Skip do.
     next: idx => update(s => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),
