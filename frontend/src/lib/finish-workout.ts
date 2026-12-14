@@ -2,7 +2,7 @@
 // exercise the exact shape the UI writes without mounting React or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
-import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
+import { hasCompletedWork, isSideSet, isWarmupRow, isTotalSet } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -120,7 +120,8 @@ export function sessionPrs(H: State, entries: Entry[] | null | undefined, { form
   const prs: string[] = []
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
-    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((w): w is number => w! > 0)
+    // A conditioning total is not a set, so its load cannot be the session's top set (#1855).
+    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s) && !isTotalSet(s)).map(s => s.w).filter((w): w is number => w! > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
     const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)

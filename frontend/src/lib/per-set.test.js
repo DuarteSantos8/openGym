@@ -37,6 +37,13 @@ describe('perSetSessions', () => {
     expect(perSetSessions(ws, LIFT)[0].sets.map(s => [s.n, s.y])).toEqual([[1, 60], [2, 60]])
   })
 
+  it('a conditioning total takes no set number and does not shift the sets after it (#1855)', () => {
+    const ws = [workout(1, '2026-09-01', entry([done(60, 8), done(40, 125, { type: 'total' }), done(55, 6)]))]
+    expect(perSetSessions(ws, LIFT)[0].sets.map(s => [s.n, s.y])).toEqual([[1, 60], [2, 55]])
+    // The sessions are otherwise unchanged: a session with only a total has nothing to plot.
+    expect(perSetSessions([workout(2, '2026-09-02', entry([done(40, 125, { type: 'total' })]))], LIFT)).toEqual([])
+  })
+
   it('the same exercise twice in one workout keeps counting across both entries', () => {
     const ws = [workout(1, '2026-09-01', entry([done(60, 8), done(60, 8)]), entry([done(40, 12)], '0001'), entry([done(50, 10)]))]
     expect(perSetSessions(ws, LIFT)[0].sets.map(s => [s.n, s.y])).toEqual([[1, 60], [2, 60], [3, 50]])

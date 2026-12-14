@@ -97,6 +97,14 @@ describe('exerciseHistory', () => {
     expect(h.prId).toBe('w1')
   })
 
+  it('does not plot a conditioning total as the best rep count (#1855)', () => {
+    const S = { workouts: [session(0, [work(0, 8)]), session(1, [{ w: 40, r: 125, done: true, type: 'total' }, work(0, 10)])] }
+    const h = exerciseHistory(S, 'bench')
+    expect(h.metric).toBe('reps')
+    expect(h.points.map(p => p.y)).toEqual([8, 10])
+    expect(h.best).toBe(10)
+  })
+
   it('plots the longest hold for timed work and the minutes for cardio', () => {
     const hold = i => ({ id: 'h' + i, d: iso(i), start: T0 + i * DAY, entries: [{ id: 'plank', target: { mode: 'time' }, sets: [{ sec: 40 + i * 10, done: true }, { sec: 30, done: true }] }] })
     const run = i => ({ id: 'r' + i, d: iso(i), start: T0 + i * DAY, entries: [{ id: 'run', target: { mode: 'cardio' }, sets: [{ min: 20, speed: 10, done: true }, { min: 5, speed: 12, done: true }] }] })

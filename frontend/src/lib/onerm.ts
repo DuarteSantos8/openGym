@@ -1,5 +1,5 @@
 import { isAssisted } from './exercises.ts'
-import { isSideSet, clustersOf } from './workout-model.ts'
+import { isSideSet, isTotalSet, clustersOf } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
 import type { Entry, SetRow, State } from '../types/model.ts'
@@ -199,6 +199,9 @@ export function bestSetOf(entry: Entry | null | undefined, formula: string = DEF
   if (entry?.target?.assisted === true || isAssisted(entry) || isAssisted(entry?.id)) return null
   let best: BestSet | null = null
   metricRowsForEntry(entry, 'reps').forEach((s: SetRow) => {
+    // A conditioning total is every rep of the movement in the session, not one set: no split is
+    // recorded, so there is no set to estimate a 1RM from (issue #1855).
+    if (isTotalSet(s)) return
     const sets = isSideSet(s)
       ? [s.sides.L, s.sides.R].filter(side => side?.done === true)
       : [s]

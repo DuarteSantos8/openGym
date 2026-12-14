@@ -4,7 +4,7 @@
 import { barWeightFor } from '../bar.ts'
 import { setBandsOf, bandsOf, usesBands, withSetBands, nextBandsUp } from '../bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from '../incline.js'
-import { modeForSet, isWarmupRow, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
+import { modeForSet, isWarmupRow, isTotalSet, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
 import { modeOf, isPerSide } from './modes.ts'
@@ -179,6 +179,11 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
       ? (cfg.weight! > 0 ? cfg.weight : (lastRegular && lastRegular.r! > 0 ? lastRegular.w : cfg.weight))
       : usable ? usable.w : (conf && conf.w! > 0 ? conf.w : cfg.weight)
     const row: SetRow = { w, r: planReps || !usable ? cfg.reps : usable.r, done: false }
+    // A conditioning total is the session's reps for the movement, not one set: repeating the
+    // session copies it back as a total, never as a straight set holding whole-session reps.
+    // Only when those reps come from the recorded total: a plan that owns its reps opens a
+    // straight planned set at the plan's number, whatever the last session did.
+    if (!planReps && isTotalSet(usable)) row.type = 'total'
     // Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
     // in that same set last time, so the number to beat is already there.
     if (isPyramid(cfg)) {
@@ -201,7 +206,10 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
     // each seeded with half the total reps at the same weight. When "last time" was itself a
     // per-side set, carry its two sides over so an asymmetry you logged persists — both sides'
     // weights always, their reps only when the plan does not own them.
-    if (isPerSide(cfg)) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
+    // A flat total stays flat (a total has no split to divide), but a per-side total recorded
+    // its sides, so repeating it carries them over: same per-side volume, still a total.
+    const keepSides = !isTotalSet(row) || isSideSet(usable)
+    if (isPerSide(cfg) && keepSides) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
     else sets.push(row)
   }
   return sets
@@ -253,7 +261,7 @@ export function applyFailurePlan(sets: SetRow[], cfg: ExerciseCfg | null | undef
   }
   const marked = new Set(groups.filter((_, n) => failureSetSelected(cfg, n, groups.length)).flat())
   if (!marked.size) return sets
-  return sets.map((s, i) => (marked.has(i) && !s.done ? { ...s, failure: true } : s))
+  return sets.map((s, i) => (marked.has(i) && !s.done && !isTotalSet(s) ? { ...s, failure: true } : s))
 }
 
 function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: DropGrid): SetRow[] {
@@ -267,7 +275,7 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     const restSec = Math.max(5, Math.round(cfg!.intensifier!.restSec!) || 20)
     const cut = (row: SetRow): SetRow => ({ ...row, type: 'restpause', cluster: true, clusters: splitClusterReps(row.r, size).map(r => ({ r, restSec })) })
     return sets.map(s => {
-      if (isWarmupRow(s) || modeForSet(s) === 'time') return s
+      if (isWarmupRow(s) || isTotalSet(s) || modeForSet(s) === 'time') return s
       if (isSideSet(s)) return syncSideAggregate({ ...s, type: 'restpause', cluster: true, sides: { L: cut(s.sides.L), R: cut(s.sides.R) } })
       return cut(s)
     })
@@ -289,7 +297,7 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     sets.forEach((s, i) => { if (!isWarmupRow(s)) lastWork = i })
     const onlyLast = dropsOnLast(cfg!.intensifier)
     return sets.map((s, i) => {
-      if (isWarmupRow(s) || (onlyLast && i !== lastWork)) return s
+      if (isWarmupRow(s) || isTotalSet(s) || (onlyLast && i !== lastWork)) return s
       // A unilateral set drops per side (issue #60): stamp each side, then resync the aggregate.
       if (isSideSet(s)) return syncSideAggregate({ ...s, sides: { L: withDrops(s.sides.L), R: withDrops(s.sides.R) } })
       return withDrops(s)

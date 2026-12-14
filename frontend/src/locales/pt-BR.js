@@ -4574,6 +4574,8 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  "{0} reps total · split not recorded": "{0} repetições no total · divisão não registrada",
+  "Total, not a set": "Total, não uma série",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
