@@ -1125,6 +1125,21 @@ describe('progression guidance', () => {
       .toContain('Linear progression · Every rep last time. 2.5 kg more.')
   })
 
+  it.each([
+    ['es', 'Progresión lineal · La última vez, todas las repeticiones. 1,25 kg más.'],
+    ['en', 'Linear progression · Every rep last time. 1.25 kg more.'],
+  ])('localizes fractional progression numbers without rounding in %s', async (lang, expected) => {
+    const { _setLangState } = await import('../lib/i18n-core.ts')
+    const dictionary = lang === 'es' ? (await import('../locales/es.js')).default : null
+    _setLangState(lang, dictionary, null, null)
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 1.25, 'kg'] }
+    try {
+      await mount([exercise('plain-bench', [false], { plan })])
+      expect(container.querySelector('.progline')?.textContent).toContain(expected)
+      expect(mocks.S.active.entries[0].plan).toMatchObject({ weight: 62.5, why: ['Every rep last time. {0} {1} more.', 1.25, 'kg'] })
+    } finally { _setLangState('en', null, null, null) }
+  })
+
   it('does not say the rule twice when its reason names it (QA 1.4.7)', async () => {
     await mount([exercise('plain-bench', [false, false, false], {
       plan: { policy: 'wendler', kind: 'hold', weight: 65, why: ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg'] },
