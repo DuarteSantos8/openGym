@@ -1,7 +1,7 @@
 // #887: a cardio set logged by its distance, the speed worked out from it, in km or miles.
 import { describe, expect, it } from 'vitest'
 import { distUnitOf, byDistance, withCardioBy, toDist, fromDist, distanceKmOf, settleSpeed, fmtDist, fmtPace } from './distance.js'
-import { setLabel } from './history.js'
+import { setLabel } from './history.ts'
 
 describe('cardio distance (#887)', () => {
   it('follows the speed unit: miles with mph, km otherwise', () => {

@@ -206,6 +206,17 @@ test('values are type-checked per change type', () => {
   assert.equal(review([change({ type: 'inc', after: -5 })]).ok, false);
 });
 
+test('the training-max rules are an exercise\'s own, never a routine\'s (5/3/1, accumulation)', () => {
+  for (const p of ['wendler', 'accumulation']) {
+    assert.equal(review([change({ type: 'exercise-prog', after: p })]).ok, true, p);
+    assert.equal(review([change({ type: 'routine-prog', target: { routineId: 'r1' }, after: p })]).ok, false, p);
+    const ok = validatePlan({ routines: [{ name: 'A', ex: [{ id: '0009', sets: 3, reps: 5, prog: p }] }] });
+    assert.equal(ok.ok, true, p);
+    assert.equal(ok.bundle.routines[0].ex[0].prog, p);
+    assert.equal(validatePlan({ routines: [{ name: 'A', prog: p, ex: [{ id: '0009', sets: 3, reps: 5 }] }] }).ok, false, p);
+  }
+});
+
 test('cardio on a non-cardio exercise keeps its mode, minutes and pace (#640)', () => {
   // 0001 is a reps exercise in the catalogue: without the mode written out, every reader falls
   // back to reps and the 15 minutes at 10 km/h are gone.
@@ -812,4 +823,21 @@ test('a plan note is held to a cue or two', () => {
   const r = validatePlan({ routines: [{ name: 'A', ex: [{ id: '0001', sets: 3, reps: 10, note: 'Keep it slow. '.repeat(60) }] }] });
   assert.equal(r.ok, true);
   assert.ok(r.bundle.routines[0].ex[0].note.length <= 301);
+});
+
+test('removing or swapping an exercise cannot be paired with another change to it in the same routine', () => {
+  const rem = change({ id: 'c1', type: 'remove-exercise', target: { routineId: 'r1', exId: '0001' } });
+  const edit = change({ id: 'c2', type: 'sets', target: { routineId: 'r1', exId: '0001' }, after: 4 });
+  const swap = change({ id: 'c1', type: 'swap-exercise', target: { routineId: 'r1', exId: '0001' }, after: { id: '0009' } });
+  const ssPartner = change({ id: 'c3', type: 'superset', target: { routineId: 'r1', exId: '0007' }, after: { link: true, with: '0001' } });
+  const ssAnchor = change({ id: 'c4', type: 'superset', target: { routineId: 'r1', exId: '0001' }, after: { link: true, with: '0007' } });
+
+  for (const pair of [[rem, edit], [edit, rem], [swap, edit], [rem, ssPartner], [swap, ssPartner], [rem, ssAnchor], [rem, { ...swap, id: 'c5' }]]) {
+    const r = review(pair);
+    assert.equal(r.ok, false, JSON.stringify(pair.map(c => c.type)));
+  }
+
+  // Same exercise id in a different routine is unrelated and stays valid.
+  const otherRoutine = review([rem, change({ id: 'c6', type: 'sets', target: { routineId: 'r3', exId: '0001' }, after: 4 })]);
+  assert.equal(otherRoutine.ok, true, (otherRoutine.errors || []).join(' | '));
 });

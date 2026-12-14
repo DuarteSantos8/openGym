@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
-import { todayISO, isoOf, fmtDate } from '../lib/format.js'
+import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 import Home from './Home.jsx'
 import { setLang } from '../lib/i18n.js'
 
@@ -56,6 +56,8 @@ const chips = () => [...host.querySelectorAll('.queue .chip')]
 const chipTexts = () => chips().map(c => c.textContent)
 const status = () => host.querySelector('.queue .queue-status')?.textContent
 const todayTitle = () => host.querySelector('.today-row .ttl')?.textContent
+// The label over it carries "rescheduled", out of the title's two-line clamp (QA 1.4.7 #9).
+const todayLabel = () => host.querySelector('.today-row .lbl2')?.textContent
 const card = () => [...host.querySelectorAll('.card .card-head-sub')].map(e => e.textContent).find(x => x.includes('this week'))
 
 describe('Home — coach week progress row', () => {
@@ -265,7 +267,8 @@ describe('Home — a session pinned to a day', () => {
     expect(chips()[2].className).toBe('chip on')
     expect(status()).toBe('Next: US W1 D3, today')
     // Home reads any per-date override on today as a reschedule — a pin is one.
-    expect(todayTitle()).toBe('US W1 D3 · rescheduled')
+    expect(todayTitle()).toBe('US W1 D3')
+    expect(todayLabel()).toBe('Today · rescheduled')
   })
 
   it('every session pinned ahead: no chip is lit, the line names the soonest with its day, today rests', () => {
@@ -277,6 +280,7 @@ describe('Home — a session pinned to a day', () => {
     expect(chips().every(c => !c.disabled)).toBe(true)
     expect(status()).toBe('Next: US W1 D1 · ' + fmtDate(d1, true))
     expect(todayTitle()).toBe('Rest day')
+    expect(todayLabel()).toBe('Today')
     // Soonest by date, not first in slot order.
     act(() => setS({ dayPlan: { [daysFromToday(3)]: 'd1', [daysFromToday(1)]: 'd2', [daysFromToday(2)]: 'd3' } }))
     expect(status()).toBe('Next: US W1 D2 · ' + fmtDate(daysFromToday(1), true))
@@ -289,7 +293,8 @@ describe('Home — a session pinned to a day', () => {
     mount()
     expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
     expect(status()).toBe('Next: US W1 D1, today')
-    expect(todayTitle()).toBe('US W1 D1 · rescheduled')
+    expect(todayTitle()).toBe('US W1 D1')
+    expect(todayLabel()).toBe('Today · rescheduled')
   })
 
   it('with today\'s plan trained, the line names the next day the calendar plans', () => {

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
 import { parseCSV, parseWorkoutCSV } from './import-csv.js'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 
 // Tempo (#572) has to survive every way a profile leaves the app and comes back: the CSV, a
 // shared plan, and a sync between two devices.

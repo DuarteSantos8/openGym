@@ -82,6 +82,21 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         return window.safeAreaInsets.top >= 59
     }
 
+    private let queueLock = NSLock()
+    private var tail: Task<Void, Never>?
+
+    /// Serializes ActivityKit update and end operations in FIFO order so an end cannot be overtaken by an in-flight update.
+    private func enqueue(_ work: @escaping () async -> Void) {
+        queueLock.lock()
+        let prev = tail
+        let next = Task {
+            await prev?.value
+            await work()
+        }
+        tail = next
+        queueLock.unlock()
+    }
+
     @objc func update(_ call: CAPPluginCall) {
         guard #available(iOS 17.0, *) else { call.resolve(["shown": false]); return }
         let decoder = JSONDecoder()
@@ -95,11 +110,11 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         // The live widget's stills (LIVE_VERSION 3): copied small into the App Group, where the
         // widget extension draws them from. The 180 px still the app ships, never an animation.
         let stills = ([state.cur] + state.ahead.map { Optional($0) } + (state.unitStarts ?? []).map { Optional($0) }).compactMap { $0?.img }
-        if !stills.isEmpty { LiveStills.prepare(stills) }
         // The ids of the taps the page had drained when it built this state (lib/live-activity.js
         // send). Nil from Settings' "Try it" and from a page before this: then nothing is checked.
         let seen = (call.getArray("seen") as? [String]).map { Set($0) }
-        Task {
+        enqueue {
+            if !stills.isEmpty { LiveStills.prepare(stills) }
             let content = ActivityContent(state: state, staleDate: nil)
             let all = Activity<WorkoutActivityAttributes>.activities
             // Another workout's activity (a session that ended while the app was gone) goes first.
@@ -144,7 +159,7 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func end(_ call: CAPPluginCall) {
         guard #available(iOS 17.0, *) else { call.resolve(); return }
-        Task {
+        enqueue {
             for activity in Activity<WorkoutActivityAttributes>.activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }

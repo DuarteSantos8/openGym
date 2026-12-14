@@ -147,12 +147,9 @@ function instanceUsedToday() {
 
 /** What the client polls. Expiry is enforced lazily here rather than on a timer. */
 export function status(uid) {
-  const rec = readUser(uid);
+  let rec = readUser(uid);
   if (rec.pending && rec.pending.expiresAt && rec.pending.expiresAt < Date.now()) {
-    archive(uid, rec, 'expired');
-    // Same shape as every other answer: the poll that happens to be the one which expires a
-    // proposal must not be the one where the client's cap readout goes undefined.
-    return { job: null, pending: null, cap: capState(uid) };
+    rec = archive(uid, rec, 'expired');
   }
   return {
     job: rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null,
@@ -171,7 +168,7 @@ function archive(uid, rec, outcome) {
   const history = [...(rec.history || []), {
     id: rec.pending?.id, kind: rec.pending?.kind, outcome, at: Date.now()
   }].slice(-HISTORY_MAX);
-  patchUser(uid, { pending: null, history });
+  return patchUser(uid, { pending: null, history });
 }
 
 /* ---------- the queue ---------- */

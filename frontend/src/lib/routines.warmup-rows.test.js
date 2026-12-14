@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { routineChangesFromEntry, updateRoutineFromEntry, ownWarmupsChange } from './routines.js'
+import { routineChangesFromEntry, updateRoutineFromEntry, ownWarmupsChange } from './routines.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 
 const BENCH = '0025'

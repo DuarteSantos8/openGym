@@ -267,6 +267,37 @@ describe('on the iPhone', () => {
     expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([])
     expect((await hs.healthStatus()).platform).toBe('android')
   })
+  it('leaves weigh-ins unwritten when bodyMass permission is missing and syncs them once granted', async () => {
+    h.writeAnswer = { skipped: [], failed: [], weightsDenied: true }
+    const S = state([workout('w1', 17)], [{ d: '2026-09-17', w: 80, t: at(17, 7) }])
+    const res = await hs.enableHealth(S)
+    expect(res.ok).toBe(true)
+    expect(Object.keys(file().written)).toEqual(['opengym-w-w1'])
+    expect(file().refused).toBeUndefined()
+
+    h.calls = []; h.writeAnswer = { skipped: [], failed: [], weightsDenied: false }
+    await hs.syncHealth(S)
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions).toEqual([])
+    expect(writes()[0].weights.map(w => w.id)).toEqual(['opengym-bw-2026-09-17'])
+    expect(Object.keys(file().written).sort()).toEqual(['opengym-bw-2026-09-17', 'opengym-w-w1'])
+  })
+  it('keeps the previous weight fingerprint when an edited weigh-in runs while bodyMass is denied', async () => {
+    const bw1 = { d: '2026-09-17', w: 80, t: at(17, 7) }
+    await hs.enableHealth(state([], [bw1]))
+    const oldHash = file().written['opengym-bw-2026-09-17'].h
+
+    h.calls = []; h.writeAnswer = { skipped: [], failed: [], weightsDenied: true }
+    const bw2 = { d: '2026-09-17', w: 81, t: at(17, 7) }
+    await hs.syncHealth(state([], [bw2]))
+    expect(file().written['opengym-bw-2026-09-17'].h).toBe(oldHash)
+
+    h.calls = []; h.writeAnswer = { skipped: [], failed: [], weightsDenied: false }
+    await hs.syncHealth(state([], [bw2]))
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].weights.map(w => w.id)).toEqual(['opengym-bw-2026-09-17'])
+    expect(file().written['opengym-bw-2026-09-17'].h).not.toBe(oldHash)
+  })
 })
 
 // #724: workouts carry their estimated active energy once the hub allows it. Someone who turned

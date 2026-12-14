@@ -5,11 +5,11 @@
 // asks for it. A toast says what happened, so a switch is never silent.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { MOBILE } from './mobile.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 import { loadGymConfig, gymPermissions, currentPosition, equipAt } from './gym-reminder.js'
-import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.js'
+import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.ts'
 
 /**
  * Makes gym `id` active because the phone is there. A running session with a set done already is
