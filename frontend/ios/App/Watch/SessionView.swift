@@ -215,6 +215,8 @@ struct AllDonePanel: View {
 struct OverviewPage: View {
     @EnvironmentObject var store: SessionStore
     @State private var confirmDiscard = false
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -236,16 +238,16 @@ struct OverviewPage: View {
                         }
                     }
                     .scenePadding(.horizontal)
-                    ForEach(Overview.rows(w, current: store.entryIndex), id: \.index) { row in
-                        if row.supersetStart {
-                            Label { Text("Superset") } icon: { Image(systemName: "link") }
-                                .font(.system(.caption2, design: .rounded).weight(.bold))
-                                .foregroundStyle(Theme.purple)
-                                .padding(.top, 6)
-                                .padding(.leading, 4)
+                    let sections = Overview.sections(w, current: store.entryIndex)
+                    let firstSuperset = sections.first(where: { $0.isSuperset })?.id
+                    ForEach(sections, id: \.id) { section in
+                        if section.isSuperset {
+                            supersetBand(section)
+                                .id(section.id == firstSuperset ? "overview-superset" : "overview-section-\(section.id)")
+                        } else if let row = section.rows.first {
+                            OverviewRowView(row: row)
+                                .padding(.bottom, 2)
                         }
-                        OverviewRowView(row: row)
-                            .padding(.bottom, row.inSuperset && !isLastOfGroup(w, row.index) ? 0 : 2)
                     }
                     SyncLine()
                         .padding(.top, 6)
@@ -273,7 +275,11 @@ struct OverviewPage: View {
             }
         }
         // CI screenshots: "-OpenGymWatchScroll end" shows the bottom of the Overview (Finish, note, Discard).
-        .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("overview-end", anchor: .bottom) } }
+        .onAppear {
+            let scroll = SessionStore.argument("-OpenGymWatchScroll")
+            if scroll == "end" { proxy.scrollTo("overview-end", anchor: .bottom) }
+            if scroll == "superset" { proxy.scrollTo("overview-superset", anchor: .center) }
+        }
         }
         .confirmationDialog(Text("Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { store.discard() }
@@ -281,8 +287,33 @@ struct OverviewPage: View {
         }
     }
 
-    private func isLastOfGroup(_ w: ActiveWorkout, _ i: Int) -> Bool {
-        i + 1 >= w.entries.count || w.entries[i + 1].group != w.entries[i].group
+    @ViewBuilder private func supersetBand(_ section: OverviewSection) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(Theme.purple.opacity(dimmed ? 0.6 : 0.85))
+                .frame(height: 1.5)
+            VStack(alignment: .leading, spacing: 4) {
+                Label {
+                    Text("Superset") + Text(verbatim: " · \(section.rows.count)")
+                } icon: {
+                    Image(systemName: "link")
+                }
+                .font(.system(.caption2, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.purple)
+                .padding(.horizontal, 4)
+                ForEach(section.rows, id: \.index) { row in
+                    OverviewRowView(row: row)
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 6)
+            Rectangle()
+                .fill(Theme.purple.opacity(dimmed ? 0.6 : 0.85))
+                .frame(height: 1.5)
+        }
+        .background(dimmed ? Color.clear : Theme.purple.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .padding(.vertical, 6)
     }
 }
 
@@ -379,7 +410,7 @@ struct OverviewRowView: View {
         // Not while a hold runs: its seconds belong to the exercise on the set page.
         .disabled(store.holdEndsAt != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: row.name))
+        .accessibilityLabel(row.inSuperset ? Text("Superset") + Text(verbatim: ", \(row.name)") : Text(verbatim: row.name))
         .accessibilityValue(Text("\(row.done) of \(row.total) sets"))
         .accessibilityAddTraits(row.current ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
     }
