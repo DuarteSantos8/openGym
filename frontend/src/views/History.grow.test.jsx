@@ -37,6 +37,12 @@ function mount(History) {
 }
 const rows = host => host.querySelectorAll('.list .item').length
 
+// The first import of the store and the view loads their whole module graph, which takes seconds on
+// a busy machine. It happens here, outside any hook's time limit, so each test's fresh copy after
+// vi.resetModules() is quick.
+await import('../store/useStore.js')
+await import('./History.jsx')
+
 describe('History grows as it is scrolled', () => {
   let History, PAGE
   beforeEach(async () => {
