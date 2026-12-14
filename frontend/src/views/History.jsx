@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t, tn, exerciseNameFor, exerciseNameSearchText, dateLocale, useLang } from '../lib/i18n.js'
 import { exOr, normalizeStr } from '../lib/exercises.ts'
+import { exerciseAliases } from '../lib/exercise-aliases.js'
 import { fmtDate, todayISO } from '../lib/format.ts'
 import { useUI } from '../store/useUI.js'
 import DateField from '../components/DateField.jsx'
@@ -38,6 +39,25 @@ export function filterHistoryRows(rows, { exId, from, to }) {
   })
 }
 
+// Saved workouts can outlive a deleted custom exercise. Prefer its latest saved name
+// when it no longer has a catalogue row, without changing the stored workout.
+export function historyExerciseOptions(rows) {
+  const entries = new Map()
+  for (const { w } of rows) {
+    for (const entry of Array.isArray(w?.entries) ? w.entries : []) {
+      const value = entry?.id
+      if (typeof value !== 'string' || !value || entries.get(value)) continue
+      entries.set(value, typeof entry.n === 'string' ? entry.n.trim() : '')
+    }
+  }
+  return [...entries].map(([value, savedName]) => {
+    const ex = exOr(value)
+    const label = ex.missing && savedName ? savedName : exerciseNameFor(ex)
+    const words = normalizeStr([label, exerciseNameSearchText(ex), ...exerciseAliases(ex)].join(' '))
+    return { value, label, words }
+  }).sort((a, b) => a.label.localeCompare(b.label, dateLocale()))
+}
+
 function HistoryDates({ filter, apply, close }) {
   const [from, setFrom] = useState(filter.from || '')
   const [to, setTo] = useState(filter.to || '')
@@ -63,24 +83,19 @@ let grownTo = HISTORY_PAGE
 export default function History() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  useLang()
+  const langVersion = useLang()
   const all = useMemo(() => historyRows(S), [S])
   const [filter, setFilter] = useState({})
   const { exId, from, to } = filter
   const active = !!(exId || from || to)
-  const exerciseIds = useMemo(() => [...new Set((S.workouts || []).flatMap(w =>
-    (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id).filter(id => typeof id === 'string' && id)))], [S.workouts])
   const rows = useMemo(() => filterHistoryRows(all, filter), [all, filter])
   const workoutsShown = active ? rows.filter(r => r.w).length : S.workouts.length
-  const exerciseLabel = exId ? exerciseNameFor(exOr(exId)) : t('Any exercise')
+  const options = useMemo(() => historyExerciseOptions(all), [all, langVersion, S.exAliases, S.exShownName])
+  const exerciseLabel = exId ? options.find(o => o.value === exId)?.label ?? exerciseNameFor(exOr(exId)) : t('Any exercise')
   const year = todayISO().slice(0, 4)
   const dateLabel = date => fmtDate(date, false, date.slice(0, 4) !== year)
   const datesLabel = from && to ? t('{0} to {1}', dateLabel(from), dateLabel(to)) : from ? t('Since {0}', dateLabel(from)) : to ? t('Until {0}', dateLabel(to)) : t('Any day')
   const pickExercise = () => {
-    const options = exerciseIds.map(value => {
-      const ex = exOr(value)
-      return { value, label: exerciseNameFor(ex), words: normalizeStr(exerciseNameSearchText(ex)) }
-    }).sort((a, b) => a.label.localeCompare(b.label, dateLocale()))
     openSelectSheet({ title: t('Exercise'), value: exId || '',
       options: [{ value: '', label: t('Any exercise'), words: '' }, ...options],
       onChange: exId => setFilter({ ...filter, exId }),
@@ -109,7 +124,7 @@ export default function History() {
       {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>
     {all.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {all.length > 0 && <div className="chips" style={{ flexWrap: 'wrap', marginBottom: 12 }}>
-      {exerciseIds.length > 0 && <Button size="sm" trailingIcon="chevronDown" aria-haspopup="dialog" aria-label={t('Exercise') + ': ' + exerciseLabel} variant={exId ? 'tinted' : 'plain'} style={{ maxWidth: '100%', whiteSpace: 'normal' }} onClick={pickExercise}>{exerciseLabel}</Button>}
+      {options.length > 0 && <Button size="sm" trailingIcon="chevronDown" aria-haspopup="dialog" aria-label={t('Exercise') + ': ' + exerciseLabel} variant={exId ? 'tinted' : 'plain'} style={{ maxWidth: '100%', whiteSpace: 'normal' }} onClick={pickExercise}>{exerciseLabel}</Button>}
       <Button size="sm" trailingIcon="chevronDown" aria-haspopup="dialog" aria-label={t('Dates') + ': ' + datesLabel} variant={from || to ? 'tinted' : 'plain'} onClick={pickDates}>{datesLabel}</Button>
       {active && <Button size="sm" variant="ghost" onClick={() => setFilter({})}>{t('Clear filters')}</Button>}
     </div>}
