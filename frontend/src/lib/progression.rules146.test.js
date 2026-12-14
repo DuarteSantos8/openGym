@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription, POLICIES_FOR, POLICY_NAME, POLICY_DESC, DELOAD_AFTER, dupReps, dupDayIndex, recentEstimatedMax, densityRestOf, DENSITY_STEP, policyFor } from './progression.js'
+import { nextPrescription, POLICIES_FOR, POLICY_NAME, POLICY_DESC, DELOAD_AFTER, dupReps, dupDayIndex, recentEstimatedMax, densityRestOf, DENSITY_STEP, policyFor } from './progression.ts'
 import { buildSessionEntries } from './session-start.js'
-import { isWarmupRow } from './workout-model.js'
-import { EXDB, isAssisted } from './exercises.js'
+import { isWarmupRow } from './workout-model.ts'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // The three rules added in 1.4.5: steady double progression, undulating days and shorter rests.
 // Every one is derived from the log like the others, and every one is run here the way the app

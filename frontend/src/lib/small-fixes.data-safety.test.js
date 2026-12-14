@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { DEF, restoredStateFor } from '../store/useStore.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { exportBackupZip, readBackupFile } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'

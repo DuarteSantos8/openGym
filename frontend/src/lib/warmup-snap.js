@@ -1,7 +1,7 @@
 // Where one warm-up rung lands on the bar. Kept apart from lib/warmup-ramp.js because history.js
 // needs it too (rerampWarmups re-aims a generated block when the work weight moves) and
 // warmup-ramp.js already imports history.js.
-import { ownedFloor } from './dumbbells.js'
+import { ownedFloor } from './dumbbells.ts'
 
 const EPS = 1e-9
 const tidy = x => Math.round(x * 1000) / 1000

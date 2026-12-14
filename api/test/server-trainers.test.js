@@ -239,3 +239,14 @@ test('ADMIN_DATA_VIEW on: the old drill-down, and every look is logged for the a
   // Not an admin: still 403.
   assert.equal((await call('u_tim', 'GET', '/api/admin/user?id=u_lea')).status, 403);
 });
+
+test('under BASE_PATH: trainer invite links and sharing export carry the prefix', async t => {
+  const { call } = await start(t, { ORIGIN: 'https://gym.example.com', BASE_PATH: '/gym' });
+  await call('u_admin', 'POST', '/api/admin/user/trainer', { id: 'u_marco', free: true });
+  const made = await call('u_marco', 'POST', '/api/trainer/codes', {});
+  assert.equal(made.status, 200);
+  assert.ok(made.body.link.startsWith('https://gym.example.com/gym/#/settings/trainer?code=TR-'));
+  const ex = await call('u_lea', 'GET', '/api/sharing/export');
+  assert.equal(ex.status, 200);
+  assert.equal(ex.body.server, 'https://gym.example.com/gym');
+});

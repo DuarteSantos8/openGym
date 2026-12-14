@@ -113,7 +113,7 @@ and numbers only):
 
 ```bash
 adb shell am start -n ch.duartesantos.opengym.test/ch.duartesantos.opengym.wear.MainActivity --es demo rest
-# start, rest, overview, metrics, media, fix, hold, summary (also summary-steel, -back, -records, -end), weighin, checkin, countdown, go, idle; --es ambient 1 for Always On
+# start, start-away, rest, done (an exercise with nothing left), last-set (the last set rated before Finish), overview, overview-note, metrics, muscles, media, fix, hold, summary (also summary-steel, -back, -records, -end), weighin, checkin, countdown, go, idle, left; --es ambient 1 for Always On
 ```
 
 ## Installing
@@ -220,10 +220,17 @@ phone image that has one. Neither receiver exists in a release build.
 
 ### Versions
 
-The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode + 10000**
-(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Google Play keeps
-one versionCode space per app for every form factor, so the phone (30 for 1.4.4) and the watch
-(10030) never collide, and each release's watch build is newer than the last one's.
+The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode - 10000**
+(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Since 1.4.7 the
+phone counts from 20000 (20059 for 1.4.7, watch 10059). Google Play keeps one versionCode space per
+app for every form factor, so the two never collide, and each release's watch build is newer than
+the last one's.
+
+Up to 1.4.6 it was the other way round (phone 57, watch 10057): the watch APK installed on a phone
+replaced the phone app, and the phone APK was then refused as a downgrade (#1359, #1687). With the
+phone always above the watch, a phone now refuses the watch APK, and anyone who got the watch app
+on their phone before gets the phone app back by installing the normal phone APK, data kept.
+Never lower the phone's code below 20000 again.
 
 ## Google Play
 
@@ -238,4 +245,28 @@ The watch app goes into the phone app's listing (same package), as its own bundl
 4. Data safety: unchanged in kind (heart rate stays on the device and goes only to the user's own
    phone app), but add "Health info: heart rate" as collected, not shared, if the review asks.
 5. Send it for review. Wear OS apps get their own quality review (round layout, no cut-off text,
-   works with the phone app).
+   works with the phone app). What the review of 1.4.5 (10046) rejected on 2026-12-05, and what
+   keeps it from coming back:
+   - **Scroll indicator** on every scrolling screen: lists are `OgList` (`ui/OgList.kt`, a
+     `ScreenScaffold` around the `TransformingLazyColumn`), never a bare `TransformingLazyColumn`;
+     the summary medal draws its own indicator at the right edge.
+   - **Branded launch** (rejected again 2026-12-11, Wear 10058): the **launcher icon itself**, 48 dp,
+     on black while it starts (`Theme.OpenGymWear.Starting` on `Theme.SplashScreen`,
+     `drawable/splash_icon.xml`, `installSplashScreen()` before `super.onCreate()`). Not the bare
+     foreground layer: `Theme.SplashScreen` ignores `windowSplashScreenIconBackgroundColor`, so 1.4.6.1
+     showed the green barbell alone, which the review did not count as the app icon. The icon size is
+     per Wear OS version (`values/dimens.xml` 48 dp for API 30, `values-v31/dimens.xml` 38 dp because
+     API 31+ draws it 1.25× larger); check a change with a cold start on the emulator
+     (`adb shell am force-stop`, then `am start` under `screenrecord`) and measure the circle.
+   - **Round screens** (rejected again 2026-12-11: "Discard workout" corners cut, "All synced" under
+     the clock): every list row is fitted to the circle where it stands (`RoundFit` in `OgList.kt`,
+     scaled until its corners are inside, at any screen and font size), fades out before it reaches
+     the clock and as it comes in over the page dots, and a list's last row rests 25 % of the screen
+     above the bottom. Fixed screens use `Modifier.insideCircle()` for their low rows (‹ Done ›, Stop,
+     the rest's buttons) and `clockTop()` for their first line; the questions (discard, skip a set)
+     are lists, so they scroll where they do not fit.
+     Check every screen on a round emulator at the normal and the largest font size, 454 px and
+     384 px (`adb shell wm size 384x384`, `settings put system font_scale 1.3`), with the demo
+     screens above; the masked contact sheets make the corners easy to see.
+   - **Listing**: the full description must name the **tile** and the **complication** (the
+     "ON YOUR WATCH (WEAR OS)" block of the Play listing, every language).

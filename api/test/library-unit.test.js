@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { cleanPayload, cleanText, cleanUrl, refsOf, LibraryError } from '../library/clean.js';
 import { jpegClean, pngClean, webpClean, gifClean, wavInfo, mp4Clean } from '../library/metadata.js';
 import { createLibraryStore, loadCatalogueHashes, newItemId, ITEM_ID_RE } from '../library/store.js';
@@ -73,6 +74,12 @@ test('metadata: Exif, XMP, text chunks, GIF comments, WAV tags and MP4 boxes are
   assert.ok(Math.abs(wavInfo(M.wav(22050)).sec - 1) < 0.01);
   const tagged = Buffer.concat([M.wav(100), Buffer.from('LIST\x04\0\0\0INFO', 'latin1')]);
   assert.equal(wavInfo(tagged).ok, false);
+  const short22 = Buffer.concat([Buffer.from('RIFF', 'latin1'), Buffer.from([14, 0, 0, 0]), Buffer.from('WAVEfmt ', 'latin1'), Buffer.from([16, 0, 0, 0, 1, 0])]);
+  assert.equal(short22.length, 22);
+  assert.deepEqual(wavInfo(short22), { ok: false });
+  assert.deepEqual(wavInfo(Buffer.concat([short22, Buffer.alloc(9)])), { ok: false });
+  const shortFmt = Buffer.concat([Buffer.from('RIFF\x24\0\0\0WAVEfmt \x08\0\0\0\x01\0\x01\0\0\0\0\0data\0\0\0\0', 'latin1')]);
+  assert.deepEqual(wavInfo(shortFmt), { ok: false });
   // MP4: a clean one, and one with a udta box under moov.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lib-mp4-'));
   const check = bytes => { const f = path.join(dir, 'x.mp4'); fs.writeFileSync(f, bytes); const fd = fs.openSync(f, 'r'); try { return mp4Clean(fd, bytes.length); } finally { fs.closeSync(fd); } };
@@ -101,13 +108,23 @@ test('store: ids, catalogue hashes blocked, blocklist kept, files and GC', () =>
   now += 15 * 86400000;
   assert.equal(s.sweep({ graceDays: 14 }).removed, 1);
   assert.equal(s.file(h('a')), null);
+  const src2 = path.join(dir, 'src2.wav');
+  const src3 = path.join(dir, 'src3.wav');
+  fs.writeFileSync(src2, M.wav(20));
+  fs.writeFileSync(src3, M.wav(30));
+  s.put(h('b'), src2, 'wav');
+  s.put(h('c'), src3, 'wav');
+  s.add({ id: 's_live1', owner: 'u1', status: 'live', media: [h('b'), h('c')], updatedAt: now });
+  s.add({ id: 's_live2', owner: 'u1', status: 'live', media: [h('c')], updatedAt: now });
+  assert.equal(s.bytesOf('u1'), s.file(h('b')).size + s.file(h('c')).size);
+  assert.equal(s.bytesOf('u1', 's_live1'), s.file(h('c')).size, 'excluding s_live1 drops only files unique to it');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('the real catalogue list blocks every built-in media file (by hash, nothing decoded)', () => {
   const set = loadCatalogueHashes();
   assert.ok(set.size > 10000, `only ${set.size} catalogue hashes: run node scripts/catalogue/media-hashes.mjs`);
-  const media = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'catalogue', 'media');
+  const media = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'catalogue', 'media');
   // A handful of files, read as bytes for the checksum only.
   const sample = [];
   for (const sub of ['still', 'clip']) {

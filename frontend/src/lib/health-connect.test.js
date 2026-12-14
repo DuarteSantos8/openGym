@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { bodyKgFor } from './active-energy.js'
 import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, weightRecord, writtenIds } from './health-connect.js'
 
@@ -294,7 +294,7 @@ describe('imported workouts and the health hub (#881)', async () => {
 // A set tick changes S.active only; every finished workout stays the same object (store/useStore.js
 // draftOf), so its record is kept and rebuilt only once something it is made from changes.
 describe('the record of a finished workout is kept between saves', async () => {
-  const { _setLangState } = await import('./i18n-core.js')
+  const { _setLangState } = await import('./i18n-core.ts')
   const opts = { nameOf, speedUnit: 'km', kcal: true, segments: true }
   const S = { unit: 'kg', workouts: [workout([strength])], bodyweight: [{ d: '2026-09-17', w: 80, t: at(7) }] }
   const first = () => healthRecords(S, opts).sessions[0]
@@ -319,7 +319,7 @@ describe('the record of a finished workout is kept between saves', async () => {
     expect(first()).toEqual(was)
   })
   it('a switch to two weight decimals builds it again', async () => {
-    const { setWeightDecimals } = await import('./format.js')
+    const { setWeightDecimals } = await import('./format.ts')
     const S2 = { ...S, workouts: [workout([{ ...strength, sets: [{ w: 60.25, r: 8, done: true }] }])] }
     expect(healthRecords(S2, opts).sessions[0].notes).toContain('60.3')
     try {

@@ -5,17 +5,21 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
-import { setLabel } from '../lib/history.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
+import { setLabel, setsFromRows } from '../lib/history.ts'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
+import { Thumb } from './Media.jsx'
+import { activitySheet } from './ActivitySheet.jsx'
+import { recoverySheet } from './RecoverySheet.jsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
@@ -56,7 +60,9 @@ function askLeftovers(left, ids) {
 // Which workout to start, straight from the Start button (a long press, or every tap with
 // Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
-// none), and a freestyle session last. One tap starts it, or opens its preview.
+// none), and a freestyle session last. One tap starts it, or opens its preview. Under it, a run
+// or a sauna for today (#1545): the day sheet's two rows, here too because a rotation shows no
+// week strip on Home to open that sheet from.
 function StartPicker({ close }) {
   const st = useStore(s => s.S)
   const today = todayISO()
@@ -98,6 +104,12 @@ function StartPicker({ close }) {
     <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startFlow([]) }} />
     </div>
+    <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
+      <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"
+        onClick={() => { close(); activitySheet({ day: today }) }} />
+      <Row icon="sparkles" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
+        onClick={() => { close(); recoverySheet({ day: today }) }} />
+    </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
@@ -113,8 +125,20 @@ function setsLine(entry, speedUnit) {
   const warm = sets.length - work.length
   const labels = work.map(s => setLabel(entry.id, s, entry.target, speedUnit))
   const same = labels.length > 0 && labels.every(l => l === labels[0])
-  const body = !labels.length ? '' : same ? `${tn('{0} set', '{0} sets', labels.length)} · ${labels[0]}` : labels.join(', ')
+  // A per-side hold is a left and a right row per set (buildSets): 3 × 0:45 per side is 3 sets,
+  // not 6 (QA 1.4.7), and says it is per side, as the finish summary does.
+  const perSide = work.some(s => s.side === 'L' || s.side === 'R')
+  const n = perSide ? setsFromRows({ ...entry.target, id: entry.id }, labels.length) : labels.length
+  const body = !labels.length ? '' : same ? `${tn('{0} set', '{0} sets', n)} · ${labels[0]}${perSide ? ' · ' + t('per side') : ''}` : labels.join(', ')
   return [body, warm ? t('warm-ups: {0}', String(warm)) : ''].filter(Boolean).join(' · ')
+}
+
+// The superset an exercise is done in, by its name or "Superset", as the workout card says it; ''
+// for one done on its own. A group is neighbours sharing a tag (lib/circuit.js).
+function supersetOf(entries, i) {
+  const sg = entries[i]?.sg
+  if (sg == null || sg === '' || (entries[i - 1]?.sg !== sg && entries[i + 1]?.sg !== sg)) return ''
+  return entries[i].target?.sgName || t('Superset')
 }
 
 function Preview({ ids, close }) {
@@ -122,7 +146,8 @@ function Preview({ ids, close }) {
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
-  const start = () => { close(); startFlow(built.routineIds) }
+  // A workout may have begun while the preview was open (the watch, another start): never replace it.
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
@@ -136,10 +161,13 @@ function Preview({ ids, close }) {
       ? <ol className="list preview-list" style={{ margin: '12px 0 16px' }} aria-label={t('In this workout')}>
         {built.entries.map((e, i) => {
           const ex = exOr(e.id)
+          // Its picture, as the library and the routine editor show it (#1856): a still, or the
+          // plain tile for an exercise without one. Decoration beside the name, nothing to tap.
           return <li key={e.id + ':' + i} className="lrow">
+            <Thumb ex={ex} />
             <span className="lrow-m">
               <span className={'lrow-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
-              <span className="lrow-s">{setsLine(e, speedUnit) || t('Pick sets as you go')}</span>
+              <span className="lrow-s">{[supersetOf(built.entries, i), setsLine(e, speedUnit) || t('Pick sets as you go')].filter(Boolean).join(' · ')}</span>
             </span>
           </li>
         })}

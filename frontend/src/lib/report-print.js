@@ -3,11 +3,11 @@
 // The numbers come from lib/report.js; the page shell, the page-break rules and the printing from
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
-import { EXIDX } from './exercises.js'
-import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.js'
-import { isWarmupRow, hasCompletedWork } from './workout-model.js'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.js'
-import { t, tn, dateLocale } from './i18n-core.js'
+import { EXIDX } from './exercises.ts'
+import { setLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
+import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
+import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
+import { t, tn, dateLocale } from './i18n-core.ts'
 import { speedUnitOf } from './speed.js'
 import { printedName } from './plan-share.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
@@ -292,7 +292,7 @@ function setsHTML(e, speedUnit, unit) {
   return rows.length ? `<div class="sets">${rows.join('')}</div>` : ''
 }
 
-function entryVolume(e, S) { return workoutVolume({ entries: [e] }, { warmups: countsWarmups(S) }) }
+function entryVolume(e, S) { return workoutVolume({ entries: [e] }, { warmups: countsWarmups(S), bands: bandCountOf(S) }) }
 
 /**
  * One finished workout on paper: what it was, when, how long and how heavy, then every exercise

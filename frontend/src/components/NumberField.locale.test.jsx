@@ -7,8 +7,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NumberField, Stepper, numWidthCh } from './ui.jsx'
 import { setLang } from '../lib/i18n.js'
-import { _setLangState } from '../lib/i18n-core.js'
-import { fmtNum, fmtWeight } from '../lib/format.js'
+import { _setLangState } from '../lib/i18n-core.ts'
+import { fmtNum, fmtWeight } from '../lib/format.ts'
 import { convertExact, EXACT_VIEW } from '../lib/units.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

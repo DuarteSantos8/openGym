@@ -5,7 +5,7 @@ import {
   DOORS, LAYOUT, OPEN_DEG, inAdvent, adventOpenable, cleanAdvent, adventOf, doorState, openDoor, markDone, nextDoor, mergeAdvent,
   countReps, repsDone, adventLit, treeOf, trainedOn, dragAngle, projectAngle, releaseOpens, springStep, springSettled,
 } from './advent.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 
 const local = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min)
 const dec5 = local(2026, 12, 5, 9)

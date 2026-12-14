@@ -60,9 +60,12 @@ enum Metrics {
 
     /// One exercise's mean effort today.
     struct ExerciseEffort: Equatable {
+        var entry: Int
         var id: String
         var name: String
         var value: Double
+
+        var rowId: String { "\(entry)#\(id)" }
     }
 
     /// Sets done today per muscle, as the phone's live map counts them: each working set done adds the
@@ -86,7 +89,7 @@ enum Metrics {
         guard let w = s.workout, let efforts = s.efforts else { return [] }
         return w.entries.enumerated().compactMap { ei, e in
             let v = e.sets.indices.compactMap { efforts[SessionCore.placeKey(w, entry: ei, set: $0)] }
-            return v.isEmpty ? nil : ExerciseEffort(id: e.id, name: e.name, value: v.reduce(0, +) / Double(v.count))
+            return v.isEmpty ? nil : ExerciseEffort(entry: ei, id: e.id, name: e.name, value: v.reduce(0, +) / Double(v.count))
         }
     }
 }

@@ -6,7 +6,7 @@
 // settings never disagree about a number, and a plan shared between a km/h and an mph profile
 // needs no conversion. The weight unit works the other way round (lib/units.js walks every
 // stored weight), because a load has to land on plates in the unit you load; a speed does not.
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 
 // Exact: the international mile is 1609.344 m.
 export const KMH_PER_MPH = 1.609344

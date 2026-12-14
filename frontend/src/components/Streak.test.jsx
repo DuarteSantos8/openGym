@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { StreakFlame, Freezes, StreakCard, StreakParty, Medal } from './Streak.jsx'
 import { setNativeBuzzer } from '../lib/sound.js'
-import { streakInfo } from '../lib/streak.js'
+import { streakInfo } from '../lib/streak.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, host, matches = false

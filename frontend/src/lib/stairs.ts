@@ -14,8 +14,8 @@
 // Stats): a stepmill goes nowhere.
 import { kindOfName } from './cardio-kind.js'
 import { speedUnitOf } from './speed.js'
-import { fmtNum } from './format.js'
-import { t, tn } from './i18n-core.js'
+import { fmtNum } from './format.ts'
+import { t, tn } from './i18n-core.ts'
 import type { SetRow, State } from '../types/model.ts'
 
 /** What these helpers read off an exercise: its English name and its equipment. */

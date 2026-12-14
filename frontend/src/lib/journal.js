@@ -14,12 +14,12 @@
 //     A note pinned at one gym (an equipment profile, lib/gym-inventory.js): "seat 4, pad 2" is only
 //     true at the gym with that machine. With an exercise it shows on that exercise in the workout,
 //     without one ('*') at the top of the workout, both only while that gym is the active one.
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { setNoteOf } from './set-notes.js'
 import { dayNoteOf, DAY_NOTE_LABEL } from './day-notes.js'
 import { recoverySessionsOf, RECOVERY_LABEL } from './recovery-sessions.js'
 import { workoutMediaOf } from './media-refs.js'
-import { gymsOf, activeGym } from './gym-inventory.js'
+import { gymsOf, activeGym } from './gym-inventory.ts'
 
 // In the order the filter offers them. Labels are English source strings.
 export const NOTE_KINDS = ['workout', 'exercise', 'set', 'standing', 'tip', 'gym', 'body', 'day', 'recovery']

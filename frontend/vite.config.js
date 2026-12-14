@@ -67,11 +67,15 @@ let lazy = []
 const swStamp = {
   name: 'opengym-sw-stamp',
   apply: 'build',
+  // Vite's css-post plugin (enforce: 'post') drops empty CSS-only JS facade chunks such as
+  // `import('leaflet/dist/leaflet.css')` during generateBundle, so read the bundle after it.
+  enforce: 'post',
   configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
   generateBundle(_, bundle) { lazy = lazyAssets(bundle) },
   closeBundle() {
     const html = join(outDir, 'index.html'), sw = join(outDir, 'sw.js')
     if (!existsSync(html) || !existsSync(sw)) return
+    lazy = lazy.filter(u => existsSync(join(outDir, u)))
     const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
     writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }))
   }

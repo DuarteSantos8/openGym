@@ -7,6 +7,9 @@ msgstr "Código de emparelhamento"
 msgid "how"
 msgstr "No openGym, abre Definições, Relógio Zepp OS, Emparelhar um relógio, e escreve aqui o endereço e o código."
 
+msgid "cf_how"
+msgstr "Só se o teu servidor estiver atrás do Cloudflare Access: o token de serviço que este telemóvel envia em cada pedido."
+
 msgid "pair"
 msgstr "Emparelhar"
 

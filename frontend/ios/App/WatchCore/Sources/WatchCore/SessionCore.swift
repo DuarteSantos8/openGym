@@ -392,6 +392,21 @@ enum SessionCore {
         return snap.discarded?.contains(wid) ?? false
     }
 
+    /// How the watch's Apple Health workout session rolls over across one snapshot: ending a prior
+    /// workout that left (saved unless the phone discarded it), and starting a newly picked-up one.
+    struct HealthRollover: Equatable {
+        enum End: Equatable { case save, discard }
+        var end: End?
+        var start: Bool
+    }
+
+    static func healthRollover(from before: ActiveWorkout?, to next: ActiveWorkout?, in snap: Snapshot) -> HealthRollover {
+        let switched = before != nil && (next == nil || next?.id != before?.id)
+        let end: HealthRollover.End? = switched ? (discarded(before?.id, in: snap) ? .discard : .save) : nil
+        let start = next != nil && (before == nil || next?.id != before?.id)
+        return HealthRollover(end: end, start: start)
+    }
+
     /// A set the phone ticked, which the watch did not: its heart rate is the watch's to work out
     /// (the phone has no sensor), from the watch session's readings up to `at`.
     struct PhoneTick: Equatable {

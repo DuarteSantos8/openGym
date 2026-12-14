@@ -56,6 +56,10 @@ public final class RestAlert {
     private static boolean lastVibrate = true;
     private static boolean lastAlarmBuzz = false;
     private static String lastChannel = CHANNEL_ID;
+    // Whether the last* fields above hold the page's settings in this process. A process that was
+    // started by a notification button or the countdown (the page asleep or gone) has only the
+    // defaults, which ring the chime even with Sound off (#1709): loadLast reads them from disk.
+    private static boolean haveLast = false;
     private static String labPause = "Pause";
     private static String labResume = "Resume";
     private static String labMinus = "\u2212 15s";
@@ -143,6 +147,7 @@ public final class RestAlert {
         lastAlarmBuzz = alarmBuzz;
         lastChannel = channelId;
         lastCues = cues == null ? "" : cues;
+        haveLast = true;
         remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
         if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
         else stopCountdown(ctx);
@@ -175,6 +180,24 @@ public final class RestAlert {
             o.put("ink", lastInk);
             ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).edit().putString("last", o.toString()).apply();
         } catch (Exception ignored) { /* the defaults then */ }
+    }
+
+    /** The settings remember() kept, into the last* fields, when this process never got them. */
+    private static void loadLast(Context ctx) {
+        if (haveLast) return;
+        try {
+            String s = ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).getString("last", null);
+            if (s == null) return;
+            JSONObject o = new JSONObject(s);
+            String title = o.optString("title", "");
+            if (!title.isEmpty()) lastAlertTitle = title;
+            lastSound = o.optBoolean("sound", lastSound);
+            lastTone = o.optString("tone", lastTone);
+            lastVibrate = o.optBoolean("vibrate", lastVibrate);
+            lastAlarmBuzz = o.optBoolean("alarmBuzz", lastAlarmBuzz);
+            lastChannel = o.optString("channelId", lastChannel);
+            haveLast = true;
+        } catch (Exception ignored) { /* the defaults stay */ }
     }
 
     /**
@@ -300,6 +323,7 @@ public final class RestAlert {
      * and the alarm is only the fallback for a countdown that was not running.
      */
     static void fireFromCountdown(Context ctx, long at) {
+        loadLast(ctx);
         cancelAlarmOnly(ctx, NOTIFICATION_ID);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", NOTIFICATION_ID);
@@ -585,6 +609,7 @@ public final class RestAlert {
             cancelAlarmOnly(ctx, NOTIFICATION_ID);
             return;
         }
+        loadLast(ctx);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", NOTIFICATION_ID);
         intent.putExtra("title", lastAlertTitle);

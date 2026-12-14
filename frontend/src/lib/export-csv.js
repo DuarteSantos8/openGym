@@ -13,12 +13,13 @@
 
 import { readingsOf } from './weigh-ins.js'
 import { tempoOf } from './tempo.js'
-import { EXIDX } from './exercises.js'
-import { capWords } from './format.js'
+import { repHoldOf } from './rep-hold.ts'
+import { EXIDX } from './exercises.ts'
+import { capWords } from './format.ts'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
-import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.js'
+import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
 import { bandsCell, bandsOf } from './bands.js'
-import { workoutDay } from './history.js'
+import { workoutDay } from './history.ts'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
@@ -27,7 +28,7 @@ import { isStairsSet } from './stairs.ts'
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
-  'seconds', 'incline', 'resistance_level', 'steps_per_minute', 'floors', 'steps', 'climb_m', 'note', 'set_note', 'tempo', 'bands', 'set_color',
+  'seconds', 'incline', 'resistance_level', 'steps_per_minute', 'floors', 'steps', 'climb_m', 'note', 'set_note', 'tempo', 'bands', 'set_color', 'rep_hold_sec',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -103,15 +104,16 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0, noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
+      // The entry's note rides on its first row only: the importer keeps one note per entry.
       // A set's own note (lib/set-notes.js) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
+      // Hold each rep (lib/rep-hold.ts): the seconds every rep of a rep set was held; blank without.
       let tagNow = ''
       // A stair climber's steps per minute and climb (lib/stairs.ts) follow the resistance level;
       // every other row leaves them blank. The height in metres, the way it is stored.
-      const push = (cells, setNote = '', tempo = '', bands = '', stairs = ['', '', '', '']) => { rows.push([...head, ...exCells, ...cells, ...stairs, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
+      const push = (cells, setNote = '', tempo = '', bands = '', hold = '', stairs = ['', '', '', '']) => { rows.push([...head, ...exCells, ...cells, ...stairs, noteLeft, setNote, tempo, bands, tagNow, hold]); noteLeft = '' }
       const count = v => (Number(v) > 0 ? n(v) : '')
       // A stair set is cardio by its steps per minute or climb alone, minutes cleared or not.
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0 || isStairsSet(s))
@@ -122,7 +124,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
         let setNote = setNoteOf(s)
         tagNow = setTagCell(s)
         if (cardio(s)) {
-          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote, '', '',
+          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote, '', '', '',
             isStairsSet(s) ? [count(s.spm), count(s.floors), count(s.steps), count(s.climbM)] : undefined)
           continue
         }
@@ -135,13 +137,13 @@ export function workoutRows(S, { from = null, to = null } = {}) {
             setNote = ''
             return
           }
-          push([no, type, side, n(x.w || 0), unit, x.sec > 0 && !(x.r > 0) ? '' : n(x.r || 0), ...effort(x), '', x.sec > 0 && !(x.r > 0) ? n(x.sec) : '', '', ''], setNote, x.sec > 0 && !(x.r > 0) ? '' : tempoOf(e.target, s) || '', bandsCell(x.bands ? x : s, bandsOf(S)))
+          push([no, type, side, n(x.w || 0), unit, x.sec > 0 && !(x.r > 0) ? '' : n(x.r || 0), ...effort(x), '', x.sec > 0 && !(x.r > 0) ? n(x.sec) : '', '', ''], setNote, x.sec > 0 && !(x.r > 0) ? '' : tempoOf(e.target, s) || '', bandsCell(x.bands ? x : s, bandsOf(S)), x.sec > 0 && !(x.r > 0) || isWarmupRow(s) ? '' : repHoldOf(e.target, s) || '')
           setNote = ''
           // A drop-set's drops follow as rows of their own under the same set number.
           for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
         }
         if (isSideSet(s)) { one(s.sides.L, 'L'); one(s.sides.R, 'R') }
-        else one(s, '')
+        else one(s, s.side === 'L' || s.side === 'R' ? s.side : '')
       }
     }
   }

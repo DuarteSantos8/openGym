@@ -3,7 +3,7 @@
 // "bar only" on a 20 kg bar. The first line names the bar; a weight under it says so.
 import { describe, expect, it } from 'vitest'
 import { plateText } from './plate-text.js'
-import { inventoryFor, rowLoad, sameLoad } from './plates.js'
+import { inventoryFor, rowLoad, sameLoad } from './plates.ts'
 
 const inv = inventoryFor({ unit: 'kg' })
 

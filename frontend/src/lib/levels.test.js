@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { levelFor, levelStart, pointsOf, levelOf, earnedBadges, pinnedIds, pinnedBadges, togglePin, POINTS, PIN_MAX } from './levels.js'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 
 const weekly = n => Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(2026, 0, 5 + 7 * i, 12)); return { d: d.toISOString().slice(0, 10) } })
 

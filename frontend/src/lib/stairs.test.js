@@ -6,8 +6,8 @@ import {
   stairsFits, clampCount, climbByOf, withClimbBy, nextClimbBy, climbCol, climbLogged, climbUnitOf,
   toClimb, fromClimb, isStairsSet, stairsRows, stairsFrom, stairsParts, climbHeading,
 } from './stairs.ts'
-import { EXIDX } from './exercises.js'
-import { setLabel, buildSets, insertWarmupRow, exLine, defaultConfig } from './history.js'
+import { EXIDX } from './exercises.ts'
+import { setLabel, buildSets, insertWarmupRow, exLine, defaultConfig } from './history.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { workoutRows, workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'

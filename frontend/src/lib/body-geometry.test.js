@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import RAW from './body-paths.js'
 import GEO, { BODY_SPLIT, regionLevel } from './body-geometry.js'
-import { MUSCLES } from './muscles.js'
+import { MUSCLES } from './muscles.ts'
 
 // The vertical extent of an SVG path, read off its coordinates (enough to tell a lat from a
 // rhomboid: the lats are the paths that reach down to the waist).
