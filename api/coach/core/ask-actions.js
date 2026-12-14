@@ -133,8 +133,7 @@ export function sortActions(data, payload, answer, ctx = {}) {
       const day = weekdayOf(a.day);
       if (day == null) errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`);
       else if (!rid) errors.push(`actions[${a._i}] schedules ${JSON.stringify(a.name)}, which is not the name of a routine action in this answer`);
-      else week[a.day] = (week[a.day] || []).concat(rid);
-      else week[day] = rid;
+      else week[day] = (week[day] || []).concat(rid);
     });
     if (errors.length) return { ok: false, errors };
     const v = validatePlan({ name: routines.length === 1 ? routines[0].name : cut(data.planName || 'Coach routines', 40), summary: answer, week, routines }, ctx);

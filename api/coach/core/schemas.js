@@ -258,13 +258,12 @@ const COMBINED_REFINE_SCHEMA = {
   }
 };
 
-/** The schema for one job's task: SCHEMAS[task], except a revision of a plan with a combined day. */
-export function schemaFor(task, payload) {
-  const week = payload && payload.refine && payload.refine.previous && payload.refine.previous.week;
-  if (task === 'refine' && week && typeof week === 'object' && Object.values(week).some(Array.isArray)) return COMBINED_REFINE_SCHEMA;
-/** The shape one task's answer is decoded under: the ask shape knows the meal action only when
- *  the person shared their food diary (askSchema above). */
+/** The shape one task's answer is decoded under: SCHEMAS[task], except that the ask shape knows
+ *  the meal action only when the person shared their food diary (askSchema above), and a revision
+ *  of a plan with a combined day gets COMBINED_REFINE_SCHEMA. */
 export function schemaFor(task, payload) {
   if (task === 'ask') return askSchema(payload?.nutritionConsent === true);
+  const week = payload && payload.refine && payload.refine.previous && payload.refine.previous.week;
+  if (task === 'refine' && week && typeof week === 'object' && Object.values(week).some(Array.isArray)) return COMBINED_REFINE_SCHEMA;
   return SCHEMAS[task] || null;
 }
