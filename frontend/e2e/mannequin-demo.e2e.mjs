@@ -39,8 +39,11 @@ async function withoutWebGL(page) {
   })
 }
 
+const catalogueMedia = /\/(exercise-(?:media|photos|demos)|img|gif)\//
+const blockCatalogueMedia = route => route.fulfill({ status: 204 })
+
 async function enterAsGuestInDarkMode(page) {
-  await page.route(/\/(exercise-(?:media|photos|demos)|img|gif)\//, route => route.fulfill({ status: 204 }))
+  await page.route(catalogueMedia, blockCatalogueMedia)
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ offered: true })))
   await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
@@ -209,6 +212,10 @@ test('new movement examples open and play from the service worker after an offli
   await page.evaluate(() => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready))
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await context.setOffline(true)
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false)
+  // Firefox's interception rejects offline navigations before the worker gets them, even
+  // for an unrelated media route. Disable that stub only after the network is offline.
+  await page.unroute(catalogueMedia, blockCatalogueMedia)
   try {
     const response = await page.reload()
     expect(response.fromServiceWorker()).toBe(true)
@@ -239,6 +246,7 @@ test('new movement examples open and play from the service worker after an offli
     await expect(page.locator('.mm-demo [data-mm-still="squat"]')).toBeVisible()
     await expect(page.locator('.mm-demo-text')).toContainText(KEY_WORDS)
   } finally {
+    await page.route(catalogueMedia, blockCatalogueMedia)
     await context.setOffline(false)
   }
 })

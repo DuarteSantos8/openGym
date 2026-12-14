@@ -18,6 +18,7 @@ import { dumbbellsOf, ownsNoDumbbells, namedStacksOf } from '../lib/dumbbells.js
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
 import { effortOf } from '../lib/history.js'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.jsx'
+import ExerciseNameSettings from '../components/ExerciseNameSettings.jsx'
 import { figureOf } from '../lib/exercises.js'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.js'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
@@ -794,19 +795,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't translated into this language yet, so they stay in English."),
           }))}
         />
-        {ctx.nameLang && <>
-          <Row icon="globe" iconTint="var(--purple)" title={t('English exercise names')}
-            subtitle={t('Show the English name in parentheses next to the translated one.')}>
-            <Switch checked={S.enParens?.[baseLang(lang)] ?? true}
-              disabled={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v } })} />
-          </Row>
-          <Row icon="globe" iconTint="var(--purple)" title={t('English names only')}
-            subtitle={t('Replace the translated names with the original English ones.')}>
-            <Switch checked={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v } })} />
-          </Row>
-        </>}
+        {ctx.nameLang && <ExerciseNameSettings S={S} lang={lang} update={update} />}
       </Section>
       <Section footer={t('Switching the unit offers to convert every stored weight.')}>
         <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>

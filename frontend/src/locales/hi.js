@@ -6286,4 +6286,9 @@ export default {
   "Sugars (g)": "शर्करा (ग्राम)",
   "Sodium (mg)": "सोडियम (मिलीग्राम)",
   "Optional totals": "वैकल्पिक कुल",
+  "Turn off English names only to change this setting.": "यह सेटिंग बदलने के लिए केवल अंग्रेज़ी नाम बंद करें।",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "मौजूदा रूटीन पहले रहेंगे। केवल नए रूटीन दिखाए गए क्रम में जोड़े जाएँगे।",
+  "Your planner’s queue stays unchanged.": "आपके योजनाकार की कतार अपरिवर्तित रहेगी।",
+  "Finish checkout or wait for it to expire before deleting your account.": "अपना खाता हटाने से पहले भुगतान पूरा करें या उसकी समय-सीमा समाप्त होने की प्रतीक्षा करें।",
+  "Pro": "Pro",
 }

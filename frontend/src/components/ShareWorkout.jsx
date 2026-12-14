@@ -28,6 +28,7 @@ import {
 import { CustomThumb } from './CustomMedia.jsx'
 import { Button, Segmented, Slider } from './ui.jsx'
 import Icon from './Icon.jsx'
+import './ShareWorkout.css'
 
 const toast = m => useUI.getState().toast(m)
 
@@ -131,7 +132,7 @@ export function workoutPhotos(w) {
   return workoutMediaOf(w).map(m => (m.kind === 'image' ? { key: m.hash, file: m, ref: m } : m.poster ? { key: m.poster.hash, file: m.poster, ref: m } : null)).filter(Boolean)
 }
 
-export default function ShareWorkout({ w, close }) {
+export default function ShareWorkout({ w, close, showTitle = true }) {
   const st = useStore(s => s.S)
   const update = useStore(s => s.update)
   const [pref, setPref] = useState(readSharePref)
@@ -294,7 +295,7 @@ export default function ShareWorkout({ w, close }) {
   const clearBg = !sticker && pref.template !== 'photo' && pref.bg === 'clear'
   const aspect = sticker ? null : `${SHARE_FORMATS[pref.format].width} / ${SHARE_FORMATS[pref.format].height}`
   return <div className="sharew">
-    <h3>{t('Share workout')}</h3>
+    {showTitle && <h3>{t('Share workout')}</h3>}
     <div className={'sharew-stage' + (sticker ? ' is-sticker' : '') + (clearBg ? ' is-clear' : '') + (canMove ? ' can-move' : '')}>
       <canvas ref={canvasRef} className="sharew-canvas" width={1080} height={1920} style={aspect ? { aspectRatio: aspect } : undefined}
         role="img" aria-label={t('Preview of the image to share')}

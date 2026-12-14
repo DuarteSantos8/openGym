@@ -84,8 +84,7 @@ describe('importing our own body CSV', () => {
   it('counts the measurement check-ins it brings, even without a single weigh-in', async () => {
     install({ unit: 'kg', bodyweight: [] })
     const file = new File(['date,weight_kg,waist_cm,Visceral fat\n2026-10-01,,84,9\n2026-10-02,,83.5,8\n'], 'body.csv', { type: 'text/csv' })
-    importFromApp(file)
-    for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+    await importFromApp(file)
     const host = topSheet()
     const tiles = [...host.querySelectorAll('.tile')].map(t => t.textContent)
     expect(tiles).toContain('Body measurements2')

@@ -6251,4 +6251,9 @@ export default {
   "Sugars (g)": "Gula (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Total opsional",
+  "Turn off English names only to change this setting.": "Nonaktifkan Hanya nama bahasa Inggris untuk mengubah pengaturan ini.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Rutinitas yang ada tetap di depan. Hanya rutinitas baru yang ditambahkan, sesuai urutan yang ditampilkan.",
+  "Your planner’s queue stays unchanged.": "Antrean perencana Anda tetap sama.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Selesaikan pembayaran atau tunggu hingga kedaluwarsa sebelum menghapus akun Anda.",
+  "Pro": "Pro",
 };

@@ -6252,4 +6252,9 @@ export default {
   "Sugars (g)": "قند (گرم)",
   "Sodium (mg)": "سدیم (میلی‌گرم)",
   "Optional totals": "مجموع‌های اختیاری",
+  "Turn off English names only to change this setting.": "برای تغییر این تنظیم، «فقط نام‌های انگلیسی» را خاموش کنید.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "برنامه‌های تمرینی موجود ابتدا باقی می‌مانند. فقط برنامه‌های جدید، به ترتیب نمایش‌داده‌شده، افزوده می‌شوند.",
+  "Your planner’s queue stays unchanged.": "صف برنامه‌ریز شما بدون تغییر می‌ماند.",
+  "Finish checkout or wait for it to expire before deleting your account.": "پیش از حذف حساب، پرداخت را کامل کنید یا منتظر پایان مهلت آن بمانید.",
+  "Pro": "Pro",
 }

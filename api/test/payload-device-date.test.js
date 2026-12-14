@@ -58,7 +58,9 @@ test('this month\'s challenges and the food diary\'s days follow the device\'s d
     ...S,
     coach: { consent: { agreedAt: 1 }, share: { nutrition: true } },
     challenges: { '2026-11': { picked: [{ id: 'sessions', n: 12 }] }, '2026-10': { picked: [{ id: 'volume', n: 5000, u: 'kg' }] } },
-    foodLog: { f1: { d: '2026-11-01', amount: 100, per100: { kcal: 200, proteinG: 10, carbohydrateG: 20, fatG: 5 } } }
+    // A valid saved legacy row, as the diary writer/read path requires before counting it.
+    foodLog: { f1: { d: '2026-11-01', name: 'QA oats', meal: 'snack', basis: 'g', amount: 100,
+      per100: { kcal: 200, proteinG: 10, carbohydrateG: 20, fatG: 5 } } }
   };
   const now = Date.parse('2026-10-31T23:30:00Z');
   const local = build({ now, date: '2026-11-01' }, state);

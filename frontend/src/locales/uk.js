@@ -6283,4 +6283,9 @@ export default {
   "Sugars (g)": "Цукор (г)",
   "Sodium (mg)": "Натрій (мг)",
   "Optional totals": "Необов'язкові підсумки",
+  "Turn off English names only to change this setting.": "Щоб змінити це налаштування, вимкніть Лише англійські назви.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Наявні комплекси залишаються першими. Додаються лише нові, у вказаному порядку.",
+  "Your planner’s queue stays unchanged.": "Черга вашого планувальника залишається без змін.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Завершіть оплату або дочекайтеся закінчення її строку, перш ніж видаляти обліковий запис.",
+  "Pro": "Pro",
 }

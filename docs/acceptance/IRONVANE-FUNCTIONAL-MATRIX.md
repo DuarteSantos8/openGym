@@ -6,7 +6,8 @@ test files that are its evidence, and the gate or owner action that keeps it fro
 [ironvane-capabilities.json](ironvane-capabilities.json). This file is a readable view of it.
 Where they disagree, the JSON wins and this file must be regenerated.
 
-**Snapshot.** The tables below were generated on 2026-12-13 from the current manifest,
+**Snapshot.** The tables below reflect the manifest on 2026-12-14 (the original grouping was
+generated on 2026-12-13; nutrition evidence was updated for the audit remediation),
 `docs/acceptance/ironvane-capabilities.json`, after the integrated verification run. They list 77
 capabilities: 60 `VERIFIED_LOCAL`, 2 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 4 `BLOCKED_EXTERNAL`,
 1 `DISABLED_BY_POLICY` and 1 `NOT_APPLICABLE`.
@@ -127,7 +128,7 @@ Generated from 77 capabilities.
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
 |---|---|---|---|---|
 | nutrition | `nutrition.import`, `nutrition.lookup`, `nutrition.sister`, `nutrition.targets` | VERIFIED_LOCAL | `frontend/src/lib/nutrition/ont-import.test.js`<br>`frontend/src/lib/nutrition/food-source.test.js`<br>`frontend/src/components/nutrition/FoodLookup.test.jsx`<br>`frontend/src/views/Addons.test.jsx`<br>`api/test/food-lookup.test.js`<br>`api/test/server-addon-food.test.js`<br>`frontend/src/components/NutriTraceCard.test.jsx`<br>`frontend/src/lib/nutrition/provider-entry.test.js`<br>`api/test/nutritrace.test.js`<br>`frontend/src/lib/nutrition/targets.test.js` | `nutrition.sister`: Not checked end to end against a real openNutrition or NutriTrace server. |
-| nutrition | `nutrition.diary`, `nutrition.hydration` | PARTIAL | `frontend/src/lib/nutrition/diary.test.js`<br>`frontend/src/lib/nutrition/entry.test.js`<br>`frontend/src/views/Nutrition.test.jsx`<br>`frontend/src/views/Nutrition.meal-totals.test.jsx`<br>`frontend/src/lib/nutrition-diary.test.js`<br>`frontend/src/components/FoodDiary.test.jsx`<br>`frontend/src/components/nutrition/EntrySheet.reused.test.jsx`<br>`frontend/src/lib/nutrition/hydration.test.js`<br>`frontend/src/store/useStore.hydration.test.jsx` | `nutrition.diary`: Gate empty; see manifest `notes`.<br>`nutrition.hydration`: Gate empty; see manifest `notes`. |
+| nutrition | `nutrition.diary`, `nutrition.hydration` | PARTIAL | `frontend/src/lib/nutrition/diary.test.js`<br>`frontend/src/lib/nutrition/entry.test.js`<br>`frontend/src/views/Nutrition.test.jsx`<br>`frontend/src/views/Nutrition.meal-totals.test.jsx`<br>`frontend/src/lib/nutrition-diary.test.js`<br>`frontend/src/components/FoodDiary.test.jsx`<br>`frontend/src/components/nutrition/EntrySheet.reused.test.jsx`<br>`frontend/src/lib/nutrition/read-model.test.js`<br>`frontend/src/views/Nutrition.legacy.test.jsx`<br>`api/test/coach-nutrition-context.test.js`<br>`frontend/src/lib/nutrition/hydration.test.js`<br>`frontend/src/store/useStore.hydration.test.jsx` | `nutrition.diary`: Gate empty; see manifest `notes`.<br>`nutrition.hydration`: Gate empty; see manifest `notes`. |
 
 ### planning (6)
 

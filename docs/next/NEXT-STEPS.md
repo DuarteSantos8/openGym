@@ -1,8 +1,31 @@
-# openGym Next: next development steps (as of 2026-12-09)
+# openGym Next: next development steps (as of 2026-12-14)
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-13: IronVane functional freeze (newest; read first)
+### 2026-12-14: IronVane audit remediation (newest; read first)
+
+Owner-authorized implementation on `fix/ironvane-audit-remediation-20261214`, based on
+`main` at `a5c7c86c858c70d55ff9933b65b0028cbe4e2a71` (PR #280). The
+[remediation record](IRONVANE-AUDIT-REMEDIATION.md) documents the implementation, exact
+validation evidence and remaining release gates. The [frontend handoff](IRONVANE-FRONTEND-HANDOFF.md)
+now describes the combined nutrition read model and the extracted components.
+
+- Shared canonical/legacy nutrition totals across Home, Nutrition, Add-ons and Coach, with
+  unknown values and collection-specific Delete/Undo preserved.
+- Coach proposals show weekday names, counts and ordered routine names before import.
+- Deferred import/share components create first-load headroom under the unchanged budgets;
+  account/navigation guards and a sheet-local error boundary protect the delayed paths.
+- The disabled exercise-name setting explains its dependency, semantic motion tokens preserve
+  reduced motion, and all 25 locale packs include the new copy.
+- Browser coverage includes Settings, nutrition, Coach, workout and sign-in/profile flows.
+  Firefox offline checks remove request interception after going offline so the real service
+  worker handles the reload; no product offline behavior or test membership was removed.
+
+The branch is a draft-review candidate. Exact-head CI, isolated hosted acceptance, physical
+devices and owner release sign-off remain separate gates; see the remediation record and
+[release blockers](../acceptance/RELEASE_BLOCKERS.md). Only the owner merges.
+
+### 2026-12-13: IronVane functional freeze
 
 Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of
 PR #278). Goal: every advertised, enabled option is real or truthfully gated, so a frontend team

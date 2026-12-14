@@ -4740,5 +4740,10 @@ export const PT_BR_OVERRIDES = {
   "Leave unknown values blank. Changing the amount scales these totals.": "Deixe em branco os valores desconhecidos. Mudar a quantidade recalcula estes totais.",
   "Log {0} {1} of {2}?": "Registrar {0} {1} de {2}?",
   "Already in your diary.": "Já está no seu diário.",
+  "Turn off English names only to change this setting.": "Desative Apenas nomes em inglês para alterar esta configuração.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "As rotinas existentes continuam primeiro. Apenas novas rotinas são adicionadas, na ordem mostrada.",
+  "Your planner’s queue stays unchanged.": "A fila do seu planejador permanece inalterada.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Conclua o pagamento ou espere que ele expire antes de excluir sua conta.",
+  "Pro": "Pro",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

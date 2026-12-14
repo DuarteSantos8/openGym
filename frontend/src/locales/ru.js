@@ -6290,4 +6290,9 @@ export default {
   "Sugars (g)": "Сахара (г)",
   "Sodium (mg)": "Натрий (мг)",
   "Optional totals": "Необязательные итоги",
+  "Turn off English names only to change this setting.": "Чтобы изменить эту настройку, отключите Только английские названия.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Существующие комплексы остаются первыми. Добавляются только новые, в указанном порядке.",
+  "Your planner’s queue stays unchanged.": "Очередь вашего планировщика остаётся без изменений.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Завершите оплату или дождитесь истечения её срока, прежде чем удалять аккаунт.",
+  "Pro": "Pro",
 }

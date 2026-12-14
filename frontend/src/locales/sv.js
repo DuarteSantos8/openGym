@@ -6333,4 +6333,9 @@ export default {
   "Sugars (g)": "Socker (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Valfria summor",
+  "Turn off English names only to change this setting.": "Stäng av Endast engelska namn för att ändra denna inställning.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Befintliga rutiner ligger kvar först. Bara nya rutiner läggs till, i den ordning som visas.",
+  "Your planner’s queue stays unchanged.": "Din planerares kö förblir oförändrad.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Slutför betalningen eller vänta tills den löper ut innan du raderar ditt konto.",
+  "Pro": "Pro",
 }

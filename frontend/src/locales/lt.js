@@ -6277,4 +6277,9 @@ export default {
   "Sugars (g)": "Cukrų (g)",
   "Sodium (mg)": "Natris (mg)",
   "Optional totals": "Nebūtinosios sumos",
+  "Turn off English names only to change this setting.": "Norėdami pakeisti šį nustatymą, išjunkite Tik angliški pavadinimai.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Esamos programos lieka pirmos. Pridedamos tik naujos programos rodoma tvarka.",
+  "Your planner’s queue stays unchanged.": "Jūsų planuoklio eilė lieka nepakitusi.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Prieš ištrindami paskyrą užbaikite mokėjimą arba palaukite, kol baigsis jo galiojimas.",
+  "Pro": "Pro",
 }

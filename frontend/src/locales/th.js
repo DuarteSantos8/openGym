@@ -6297,4 +6297,9 @@ export default {
   "Sugars (g)": "น้ำตาล (กรัม)",
   "Sodium (mg)": "โซเดียม (มก.)",
   "Optional totals": "ยอดรวมเสริม",
+  "Turn off English names only to change this setting.": "ปิดตัวเลือกชื่อภาษาอังกฤษเท่านั้นเพื่อเปลี่ยนการตั้งค่านี้",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "กิจวัตรเดิมยังคงอยู่ก่อน ระบบจะเพิ่มเฉพาะกิจวัตรใหม่ตามลำดับที่แสดง",
+  "Your planner’s queue stays unchanged.": "คิวของตัววางแผนของคุณยังคงเดิม",
+  "Finish checkout or wait for it to expire before deleting your account.": "ชำระเงินให้เสร็จหรือรอให้ขั้นตอนชำระเงินหมดอายุก่อนลบบัญชีของคุณ",
+  "Pro": "Pro",
 }

@@ -6252,4 +6252,9 @@ export default {
   "Sugars (g)": "Cukry (g)",
   "Sodium (mg)": "Sodík (mg)",
   "Optional totals": "Volitelné součty",
+  "Turn off English names only to change this setting.": "Chcete-li toto nastavení změnit, vypněte možnost Pouze anglické názvy.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Stávající sestavy zůstávají první. Přidají se pouze nové sestavy v uvedeném pořadí.",
+  "Your planner’s queue stays unchanged.": "Fronta vašeho plánovače zůstane beze změny.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Před smazáním účtu dokončete objednávku nebo počkejte, až vyprší její platnost.",
+  "Pro": "Pro",
 }

@@ -6289,4 +6289,9 @@ export default {
   "Sugars (g)": "Cukrok (g)",
   "Sodium (mg)": "Nátrium (mg)",
   "Optional totals": "Opcionális összegek",
+  "Turn off English names only to change this setting.": "A beállítás módosításához kapcsold ki a Csak angol nevek lehetőséget.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "A meglévő edzéstervek maradnak elöl. Csak az újak kerülnek hozzáadásra, a megjelenített sorrendben.",
+  "Your planner’s queue stays unchanged.": "A terveződ várólistája változatlan marad.",
+  "Finish checkout or wait for it to expire before deleting your account.": "A fiók törlése előtt fejezd be a fizetést, vagy várd meg, amíg lejár.",
+  "Pro": "Pro",
 }

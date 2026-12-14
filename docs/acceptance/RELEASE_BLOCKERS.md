@@ -1,5 +1,26 @@
 # Release blockers for backend and functional web acceptance
 
+## Audit remediation checkpoint, 2026-12-14
+
+The [audit remediation record](../next/IRONVANE-AUDIT-REMEDIATION.md) is the current code and
+validation receipt. The 2026-12-12 observation below that staging health routes were
+unconfigured is historical: read-only checks on 2026-12-14 returned HTTP 200 from staging
+`/api/health` (`ok: true`, `writable: true`) and `/mcp/health` (`ok: true`, version `0.4.0`).
+The OAuth and protected-resource discovery documents returned 200 and consistently named
+the staging origin.
+
+Health and discovery do not prove that the candidate revision is deployed or that storage and
+identity are isolated. The provider read of the dedicated staging Railway project was blocked
+by missing viewer access. Active API/MCP SHAs, volume provenance and staging identity must be
+verified before signing in or writing hosted fixtures. Follow
+[HOSTED-RELEASE-OPERATIONS.md](../next/HOSTED-RELEASE-OPERATIONS.md); in particular, use the
+explicit preview environment, whose configured origins belong to the dedicated staging project.
+
+The remediation deploys nothing. Candidate GitHub checks, hosted lifecycle/sync/MCP/real-provider
+acceptance, physical devices, assistive technology, native-language review and owner release
+approval remain required. The production Supabase integration can act on a merge to `main`,
+so publication as a draft PR is not permission to merge or promote.
+
 ## Takeover release gate, 2026-12-12
 
 Production promotion remains gated. Read-only public checks returned 200 from the production homepage, API health and MCP health. The public Worker hostname returned the same status. The separate staging Worker served its app shell, with `preview-api-not-configured` and `preview-mcp-not-configured` on its two health endpoints. An exact-revision hosted candidate could not be exercised.

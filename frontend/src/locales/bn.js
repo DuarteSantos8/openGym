@@ -6365,4 +6365,9 @@ export default {
   "Sugars (g)": "চিনি (গ্রাম)",
   "Sodium (mg)": "সোডিয়াম (মিলিগ্রাম)",
   "Optional totals": "ঐচ্ছিক মোট",
+  "Turn off English names only to change this setting.": "এই সেটিং পরিবর্তন করতে «শুধু ইংরেজি নাম» বন্ধ করুন।",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "বিদ্যমান রুটিনগুলো আগে থাকবে। দেখানো ক্রমে শুধু নতুন রুটিন যোগ হবে।",
+  "Your planner’s queue stays unchanged.": "আপনার পরিকল্পনাকারীর সারি অপরিবর্তিত থাকবে।",
+  "Finish checkout or wait for it to expire before deleting your account.": "আপনার অ্যাকাউন্ট মুছে ফেলার আগে চেকআউট সম্পন্ন করুন অথবা এর মেয়াদ শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
+  "Pro": "Pro",
 }

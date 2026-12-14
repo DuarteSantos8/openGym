@@ -6,7 +6,9 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
     // Never retrieve exercise media, even if another app surface tries to show it.
-    await context.route(/\/(?:exercise-media|exercise-photos|exercise-demos|img|gif)\//, route => route.abort())
+    const media = /\/(?:exercise-media|exercise-photos|exercise-demos|img|gif)\//
+    const blockMedia = route => route.abort()
+    await context.route(media, blockMedia)
     // Keep the delayed onboarding offer out of this separate keyboard journey.
     await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
     await enterAsGuest(page)
@@ -40,14 +42,15 @@ for (const width of [390, 1440]) {
     // Install the production worker on loopback (the app normally registers on HTTPS).
     await page.evaluate(() => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready))
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
-    const seed = async workouts => {
+    const seed = async (workouts, offline = false) => {
       await seedOnNextLoad(page, workouts => {
         const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
         Object.assign(state, { workouts, theme: 'dark', gifSize: 'off', lang: 'en', langAuto: false,
           ladders: [{ id: 'stale', name: 'Missing exercises', steps: ['removed_a', 'removed_b'] }] })
         localStorage.setItem('gym_state_v1', JSON.stringify(state))
       }, workouts)
-      await page.reload()
+      const response = await page.reload()
+      if (offline) expect(response.fromServiceWorker()).toBe(true)
       await expect(entry).toBeVisible()
     }
     const incomplete = workout(2, '0725', 1)
@@ -58,8 +61,13 @@ for (const width of [390, 1440]) {
     await expect(dialog.getByRole('heading', { name: 'Missing exercises' })).toHaveCount(0)
     await page.keyboard.press('Escape')
     await context.setOffline(true)
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false)
+    // Firefox's request interception rejects an offline navigation before its service worker
+    // can answer, even when this media-only route does not match it. The context is already
+    // offline, so removing this route cannot retrieve media from the network.
+    await context.unroute(media, blockMedia)
     const middle = workout(4, '0662', 1)
-    await seed([workout(3, '0659', 1), middle, workout(5, '0662', 1), incomplete]) // newer lower step first
+    await seed([workout(3, '0659', 1), middle, workout(5, '0662', 1), incomplete], true) // newer lower step first
     for (let visit = 0; visit < 2; visit++) {
       await open()
       await expect(rungs.getByText('Reached', { exact: true })).toHaveCount(4)

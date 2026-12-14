@@ -5,11 +5,23 @@
   "lazyOnly": [
     {
       "what": "exercise guides (content/exercise-guides.js)",
+      "source": "src/content/exercise-guides.js",
       "marker": "Heels lifting off the floor."
     },
     {
       "what": "Learn glossary and guides (content/learn.js)",
+      "source": "src/content/learn.js",
       "marker": "A group of reps done without stopping"
+    },
+    {
+      "what": "Coach routines-library validation (api/coach/core/routine-library.js)",
+      "source": "../api/coach/core/routine-library.js",
+      "marker": "not an openGym routines index"
+    },
+    {
+      "what": "foreign workout import parsing (lib/import-apps.js)",
+      "source": "src/lib/import-apps.js",
+      "marker": "is warmup set"
     }
   ],
   "absent": [

@@ -6341,4 +6341,9 @@ export default {
   "Sugars (g)": "السكر (غ)",
   "Sodium (mg)": "الصوديوم (ملغ)",
   "Optional totals": "الإجماليات الاختيارية",
+  "Turn off English names only to change this setting.": "أوقف «الأسماء الإنجليزية فقط» لتغيير هذا الإعداد.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "تبقى الروتينات الحالية أولاً. تُضاف الروتينات الجديدة فقط، بالترتيب المعروض.",
+  "Your planner’s queue stays unchanged.": "تبقى قائمة انتظار المخطِّط دون تغيير.",
+  "Finish checkout or wait for it to expire before deleting your account.": "أكمل الدفع أو انتظر انتهاء صلاحيته قبل حذف حسابك.",
+  "Pro": "Pro",
 }

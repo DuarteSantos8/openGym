@@ -6279,4 +6279,9 @@ export default {
   "Sugars (g)": "糖 (g)",
   "Sodium (mg)": "鈉 (毫克)",
   "Optional totals": "可選合計",
+  "Turn off English names only to change this setting.": "關閉「僅顯示英文名稱」即可變更此設定。",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "現有訓練計畫仍排在前面。只會依顯示順序加入新的訓練計畫。",
+  "Your planner’s queue stays unchanged.": "你的規劃器佇列保持不變。",
+  "Finish checkout or wait for it to expire before deleting your account.": "刪除帳號前，請先完成結帳或等待結帳流程到期。",
+  "Pro": "Pro",
 }

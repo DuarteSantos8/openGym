@@ -9,7 +9,14 @@ export const nav = (to, opts) => (opts ? _nav(to, opts) : _nav(to))
 // page underneath while the finger moves (lib/edge-swipe-back.js).
 const pathAt = new Map()
 const idxNow = () => { try { return Number(globalThis.history?.state?.idx) || 0 } catch { return 0 } }
-export const notePath = (path, key) => { pathAt.set(idxNow(), { path, key: key || null }) }
+let lastPath = null, version = 0
+// A page visit changes this generation; closing a sheet's same-page history entry does not.
+// Deferred sheet actions use it to notice a departure even after the person returns.
+export const routeVersion = () => version
+export const notePath = (path, key) => {
+  if (path !== lastPath) { lastPath = path; version++ }
+  pathAt.set(idxNow(), { path, key: key || null })
+}
 export const pathBefore = () => (idxNow() > 0 ? pathAt.get(idxNow() - 1)?.path || null : null)
 /** The router key of the entry before this one, when it showed `path`: the page underneath an
  *  edge swipe back is that entry's page, and a view keyed on its entry (Settings' search) reads it. */

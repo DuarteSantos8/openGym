@@ -89,7 +89,7 @@ test('the food diary adds, edits and deletes an entry, with undo, and keeps it a
   await click(page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }))
   await expect(page.locator('.nutrition-entry .ss')).toContainText('200 g')
   // Delete and undo.
-  await click(page.getByRole('button', { name: 'Delete', exact: true }))
+  await click(page.getByRole('button', { name: 'Delete: QA oats', exact: true }))
   await expect(page.locator('.nutrition-header[role="status"]')).toContainText('Food deleted')
   await click(page.getByRole('button', { name: 'Undo', exact: true }))
   await expect(page.locator('.nutrition-entry strong')).toHaveText('QA oats')

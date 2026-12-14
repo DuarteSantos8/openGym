@@ -6286,4 +6286,9 @@ export default {
   "Sugars (g)": "Şekerler (g)",
   "Sodium (mg)": "Sodyum (mg)",
   "Optional totals": "İsteğe bağlı toplamlar",
+  "Turn off English names only to change this setting.": "Bu ayarı değiştirmek için Yalnızca İngilizce adlar seçeneğini kapatın.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Mevcut rutinler başta kalır. Yalnızca yeni rutinler, gösterilen sırayla eklenir.",
+  "Your planner’s queue stays unchanged.": "Planlayıcınızın kuyruğu değişmez.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Hesabınızı silmeden önce ödemeyi tamamlayın veya süresinin dolmasını bekleyin.",
+  "Pro": "Pro",
 }

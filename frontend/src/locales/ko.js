@@ -6286,4 +6286,9 @@ export default {
   "Sugars (g)": "설탕 (g)",
   "Sodium (mg)": "나트륨 (mg)",
   "Optional totals": "선택 합계",
+  "Turn off English names only to change this setting.": "이 설정을 변경하려면 영어 이름만 표시를 끄세요.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "기존 루틴이 먼저 유지됩니다. 새 루틴만 표시된 순서대로 추가됩니다.",
+  "Your planner’s queue stays unchanged.": "플래너의 대기열은 변경되지 않습니다.",
+  "Finish checkout or wait for it to expire before deleting your account.": "계정을 삭제하기 전에 결제를 완료하거나 결제 기한이 만료될 때까지 기다리세요.",
+  "Pro": "Pro",
 }

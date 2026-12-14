@@ -6306,4 +6306,9 @@ export default {
   "Sugars (g)": "Zucker (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Optionale Summen",
+  "Turn off English names only to change this setting.": "Deaktiviere Nur englische Namen, um diese Einstellung zu ändern.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Vorhandene Routinen bleiben zuerst. Nur neue Routinen werden in der angezeigten Reihenfolge hinzugefügt.",
+  "Your planner’s queue stays unchanged.": "Die Warteschlange deines Planers bleibt unverändert.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Schließe den Bezahlvorgang ab oder warte, bis er abläuft, bevor du dein Konto löschst.",
+  "Pro": "Pro",
 }

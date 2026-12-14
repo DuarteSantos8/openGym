@@ -6252,4 +6252,9 @@ export default {
   "Sugars (g)": "Đường (g)",
   "Sodium (mg)": "Natri (mg)",
   "Optional totals": "Tổng số tùy chọn",
+  "Turn off English names only to change this setting.": "Tắt Chỉ tên tiếng Anh để thay đổi cài đặt này.",
+  "Existing routines stay first. Only new routines are added, in the order shown.": "Các lịch tập hiện có vẫn ở trước. Chỉ thêm các lịch tập mới theo thứ tự hiển thị.",
+  "Your planner’s queue stays unchanged.": "Hàng đợi của trình lập kế hoạch vẫn giữ nguyên.",
+  "Finish checkout or wait for it to expire before deleting your account.": "Hoàn tất thanh toán hoặc đợi phiên thanh toán hết hạn trước khi xóa tài khoản.",
+  "Pro": "Pro",
 };
