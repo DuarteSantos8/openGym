@@ -389,3 +389,38 @@ test('an offer to stay privately lapses once the trainer may no longer train fre
   assert.equal((await call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.id === offer.id).status, 'lapsed');
   assert.equal((await call('u_lea', 'GET', '/api/sharing')).body.grants?.some?.(g => !g.gym && g.status === 'active') ?? false, false);
 });
+
+test('under BASE_PATH: gym join code link carries the prefix', async t => {
+  const { call } = await start(t, { ORIGIN: 'https://gym.example.com', BASE_PATH: '/gym' });
+  const gym = (await call('u_admin', 'POST', '/api/admin/gyms/new', { name: 'FitBox' })).body.gym;
+  await call('u_admin', 'POST', '/api/admin/gyms/staff', { gymId: gym.id, userId: 'u_lena', role: 'lead' });
+  const gc = await call('u_lena', 'POST', '/api/gym/code', { gymId: gym.id });
+  assert.equal(gc.status, 200);
+  assert.ok(gc.body.link.startsWith('https://gym.example.com/gym/#/settings/trainer?code=GY-'));
+});
+
+test('trainer and gym list views record bodyweight access in the sharing log', async t => {
+  const h = await start(t);
+  const { call } = h;
+  const gym = (await call('u_admin', 'POST', '/api/admin/gyms/new', { name: 'FitBox' })).body.gym;
+  await call('u_admin', 'POST', '/api/admin/gyms/staff', { gymId: gym.id, userId: 'u_marco', role: 'trainer' });
+  await call('u_admin', 'POST', '/api/admin/gyms/staff', { gymId: gym.id, userId: 'u_lena', role: 'lead' });
+  const { code } = (await call('u_marco', 'POST', '/api/trainer/codes', { gymId: gym.id })).body;
+  const pv = (await call('u_lea', 'POST', '/api/sharing/code', { code })).body;
+  const conn = (await call('u_lea', 'POST', '/api/sharing/connect', {
+    code,
+    scopes: { metrics: 'off', workouts: 'off', plans: 'off', bodyweight: 'view' },
+    leadScopes: { metrics: 'off', workouts: 'off', plans: 'off', bodyweight: 'view' },
+    consent: pv.consent,
+  })).body;
+  await call('u_marco', 'POST', '/api/trainer/requests/answer', { id: conn.id, accept: true });
+
+  const list = (await call('u_marco', 'GET', `/api/trainer/members?today=${today}`)).body;
+  assert.equal(list.members[0].summary.weight.last, 68.4);
+  const g = (await call('u_lena', 'GET', `/api/gym?id=${gym.id}`)).body;
+  assert.equal(g.members[0].summary.weight.last, 68.4);
+
+  const lg = (await call('u_lea', 'GET', '/api/sharing/log')).body.log;
+  assert.ok(lg.some(e => e.ev === 'access' && e.cat === 'bodyweight' && e.actor.kind === 'trainer' && e.actor.name === 'Marco'));
+  assert.ok(lg.some(e => e.ev === 'access' && e.cat === 'bodyweight' && e.actor.kind === 'lead' && e.actor.name === 'Lena'));
+});

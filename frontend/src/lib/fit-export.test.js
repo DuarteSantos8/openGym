@@ -6,7 +6,7 @@ import {
   fitCrc, fitTime, FIT_EPOCH_OFFSET, encodeFit, workoutFitMessages, workoutFit, fitFileName,
   fitCategory, cardioSport, CATEGORY, SPORT, SUB_SPORT, MSG,
 } from './fit-export.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 /* ---------------------------------------------------------------- decoder -- */
 

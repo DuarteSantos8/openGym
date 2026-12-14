@@ -10,7 +10,7 @@
 // A deload routine's workouts are the exception: the routine stamps `noProg` on every exercise
 // it starts (session-start.js), but its switch promises they still show in the statistics, and
 // a deload week is training done. An entry whose routine is still a deload routine is counted.
-import { entryExcluded, entryRoutineId, workoutVolume } from './history.js'
+import { entryExcluded, entryRoutineId, workoutVolume } from './history.ts'
 
 const byS = new WeakMap()
 

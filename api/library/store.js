@@ -129,11 +129,11 @@ export function createLibraryStore({ dir, now = Date.now, catalogue = loadCatalo
       return true;
     },
     /** Bytes of the files a person's items name (removed ones excepted), each file once. */
-    bytesOf(owner) {
+    bytesOf(owner, exceptId = null) {
       const seen = new Set();
       let n = 0;
       for (const it of doc.items) {
-        if (it.owner !== owner || it.status === 'removed' || it.status === 'withdrawn') continue;
+        if (it.owner !== owner || it.id === exceptId || it.status === 'removed' || it.status === 'withdrawn') continue;
         for (const h of it.media || []) if (!seen.has(h)) { seen.add(h); n += files.get(h)?.size || 0; }
       }
       return n;

@@ -27,6 +27,11 @@ export const PAYLOAD_VERSION = 1;
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : null);
+// An IANA zone this runtime knows, or null: it comes from the device and goes into Intl.
+export const zoneOf = v => {
+  if (typeof v !== 'string' || !v || v.length > 64) return null;
+  try { return new Intl.DateTimeFormat('en-US', { timeZone: v }).resolvedOptions().timeZone; } catch { return null; }
+};
 const dayMs = d => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? Date.parse(d.slice(0, 10) + 'T12:00:00Z') : NaN);
 
 /** When a workout happened, as best the document says: its end, its start, or its day. */
@@ -120,6 +125,7 @@ export function workoutPayload(w, doc) {
     startedAt: start ? new Date(start).toISOString() : null,
     endedAt: end ? new Date(end).toISOString() : null,
     durationMin: start && end && end > start ? Math.round((end - start) / 60000) : null,
+    ...(zoneOf(w.tz) ? { timeZone: zoneOf(w.tz) } : {}),
     unit: doc?.unit === 'lb' ? 'lb' : 'kg',
     bodyweight: num(w.bw),
     totals: { exercises: exercises.length, sets, reps, volume: Math.round(volume * 10) / 10 },

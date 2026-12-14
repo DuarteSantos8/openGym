@@ -16,7 +16,7 @@
 // trimmed to what the new rule keeps. A profile without the field (everyone before 1.4.5, and an
 // older app version that does not know it) counts every week with `generous`, as it always did.
 // It syncs as one setting (lib/sync-merge.js: the last change wins whole) and travels in backups.
-import { weekKey, todayISO, weekStartOf } from './format.js'
+import { weekKey, todayISO, weekStartOf } from './format.ts'
 import { streakRuleOf, LEGACY_RULE, HISTORY_MAX, RULE_IDS, EXCUSE_DEFAULT as EXCUSE_DEFAULT_ } from '../../../api/coach/core/streak.js'
 
 // The reading side lives in api/coach/core/streak.js, shared with the server's streak.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fatigueEventsOf, fatigueHalfLifeOf, fatigueOf, FATIGUE_STATES } from './recovery.js'
+import { fatigueEventsOf, fatigueHalfLifeOf, fatigueOf, FATIGUE_STATES } from './recovery.ts'
 import { fatigueStateOf } from './recovery-view.js'
 import {
   READY_FACTOR, KEEP, FEEL_BANDS, defaultReadyHours, feelEntryHours, isInformative, modelValueAt,

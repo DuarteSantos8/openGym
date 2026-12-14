@@ -18,8 +18,8 @@
 //   }
 //
 // "Use the default" is the stamped `reset-<slug>` entry: entries older than it are ignored.
-import { MUSCLES } from './muscles.js'
-import { fatigueHalfLifeOf, FATIGUE_STATES } from './recovery.js'
+import { MUSCLES } from './muscles.ts'
+import { fatigueHalfLifeOf, FATIGUE_STATES } from './recovery.ts'
 import { FATIGUE_READY_BELOW, fatigueStateOf } from './recovery-view.js'
 
 const HOUR = 3600000

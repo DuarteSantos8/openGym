@@ -3,7 +3,7 @@
 // (api/trainers/ops.js) merging on a member's device like any second device's change, `_by` and all.
 import { describe, expect, it } from 'vitest'
 import { sortMembers, flagText, changeText, changeLines, assignOutcome, assignResult, showsDashboard, trainerRoles, trainerError, initials, attentionOf } from './trainer-api.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { applyOps, cleanOps } from '../../../api/trainers/ops.js'
 
 const m = (id, name, summary = {}, extra = {}) => ({ grantId: 'g' + id, member: { id, name }, summary: { flags: [], ...summary }, ...extra })
@@ -23,6 +23,12 @@ describe('sortMembers', () => {
     expect(sortMembers(list, 'last').map(x => x.member.id)).toEqual(['c', 'a', 'b', 'd'])
     expect(sortMembers(list, 'streak').map(x => x.member.id)).toEqual(['c', 'a', 'b', 'd'])
     expect(sortMembers(list, 'name', 'le').map(x => x.member.id)).toEqual(['c'])
+  })
+  it('breaks ties by name instead of throwing (#1611)', () => {
+    const fresh = [m('c', 'Cleo'), m('a', 'Anna'), m('b', 'Ben')]
+    for (const sort of ['attention', 'last', 'streak', 'name']) {
+      expect(sortMembers(fresh, sort).map(x => x.member.name)).toEqual(['Anna', 'Ben', 'Cleo'])
+    }
   })
   it('filters', () => {
     expect(sortMembers(list, 'name', '', 'pr').map(x => x.member.id)).toEqual(['c'])

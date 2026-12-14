@@ -9,6 +9,7 @@ vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => h.plat
 vi.mock('@capacitor/core', () => ({ registerPlugin: name => h.registered?.(name) }))
 
 const L = await import('./live-activity.js')
+const { pauseWorkout, resumeWorkout } = await import('./workout-pause.js')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
@@ -91,6 +92,26 @@ describe('buildLiveActivity', () => {
   it('is null without a running workout, and for a saved one being edited', () => {
     expect(L.buildLiveActivity(S(null))).toBeNull()
     expect(L.buildLiveActivity(S({ ...A, editingWorkoutId: 'w0' }))).toBeNull()
+  })
+  it('carries the current start and pausedAt in state so resuming updates the Lock Screen clock (#1915)', () => {
+    const W = structuredClone(A)
+    const initial = L.buildLiveActivity(S(W))
+    expect(initial.state.start).toBe(1000)
+    expect(initial.state.paused).toBeUndefined()
+    expect(initial.state.pausedAt).toBeUndefined()
+
+    pauseWorkout(W, 61_000)
+    const paused = L.buildLiveActivity(S(W))
+    expect(paused.state.start).toBe(1000)
+    expect(paused.state.paused).toBe(true)
+    expect(paused.state.pausedAt).toBe(61_000)
+
+    resumeWorkout(W, 361_000)
+    const resumed = L.buildLiveActivity(S(W))
+    expect(resumed.attributes.start).toBe(301_000)
+    expect(resumed.state.start).toBe(301_000)
+    expect(resumed.state.paused).toBeUndefined()
+    expect(resumed.state.pausedAt).toBeUndefined()
   })
 })
 

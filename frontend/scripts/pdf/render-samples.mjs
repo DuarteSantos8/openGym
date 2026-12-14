@@ -38,8 +38,8 @@ const server = await createServer({
   define: { __APP_VERSION__: JSON.stringify('dev') },
 })
 const load = p => server.ssrLoadModule(p)
-const core = await load('/src/lib/i18n-core.js')
-const { registerCustom } = await load('/src/lib/exercises.js')
+const core = await load('/src/lib/i18n-core.ts')
+const { registerCustom } = await load('/src/lib/exercises.ts')
 const { buildDemoState } = await load('/src/lib/demoSeed.js')
 const plan = await load('/src/lib/plan-share.js')
 const printPictures = await load('/src/lib/print-pictures.js')

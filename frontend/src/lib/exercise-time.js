@@ -7,8 +7,8 @@
 // began. A pause longer than the forgotten-session gap is a break, not the next exercise's; a tick
 // before the start or long past the end (the log caught up later, a workout logged into the past)
 // is left out. A workout with no tick times (imported, or logged before they were kept) has none.
-import { FORGOTTEN_GAP_MS } from './finish-workout.js'
-import { hasCompletedWork, isSideSet } from './workout-model.js'
+import { FORGOTTEN_GAP_MS } from './finish-workout.ts'
+import { hasCompletedWork, isSideSet } from './workout-model.ts'
 
 // A ticked row's own length, as sessionEnd reads it.
 function rowLengthMs(set) {

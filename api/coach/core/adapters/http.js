@@ -84,7 +84,7 @@ function candidateUrls(spec, base, path) {
 
 /** `send(url)` with the fallback above. When the other form fails as well, the first answer is
  *  the one returned, so Ollama's "model not found" 404 still reaches the person unchanged. */
-async function reach(spec, base, path, send) {
+async function reach(spec, base, path, send, signal) {
   const urls = candidateUrls(spec, base, path);
   const first = await send(urls[0]);
   // Open WebUI's frontend answers an unknown path with 405 rather than 404 (#1035).
@@ -93,8 +93,8 @@ async function reach(spec, base, path, send) {
   // Only a second 404 says the other spelling is wrong too. A 429 or a 5xx from it is that
   // endpoint answering, and the caller's retries have to see it (#520): handing back the first
   // 404 ended the call as "not found" instead.
-  if (WRONG_PATH.has(second.status)) { try { await second.text(); } catch { /* drained or gone */ } return first; }
-  if (!second.ok) { try { await first.text(); } catch { /* drained or gone */ } return second; }
+  if (WRONG_PATH.has(second.status)) { try { await raceAbort(second.text(), signal); } catch { /* drained or gone */ } return first; }
+  if (!second.ok) { try { await raceAbort(first.text(), signal); } catch { /* drained or gone */ } return second; }
   if (urls[1] === endpointUrl(base, path)) versionlessBases.delete(base);
   else versionlessBases.add(base);
   return second;
@@ -147,6 +147,9 @@ export function rememberCompatProfile(id, cfg, model, steps) {
 // complaint usually also says "response_format".
 function namedRungs(msg) {
   if (/additionalProperties|must be explicitly set/i.test(msg)) return ['strict', 'json_object', 'plain'];
+  // A provider behind OpenRouter (openrouter/auto) caps how many optional fields a strict schema
+  // may have: "too many optional parameters (26), limit 24". The schema itself is the problem.
+  if (/optional param(?:eter)?s?\b|too many (?:optional )?param/i.test(msg)) return ['json_object', 'plain'];
   if (/max_(?:completion_)?tokens/i.test(msg)) return ['tokens'];
   if (/temperature/i.test(msg)) return ['temperature'];
   // MiniMax refuses a union type in the schema with "invalid params, Mismatch type string with
@@ -156,16 +159,37 @@ function namedRungs(msg) {
 }
 const applySteps = (spec, base, steps) => steps.reduce((b, s) => spec.compat[s](b), base);
 
-/** A fetch, bounded by AbortController. Never throws for HTTP status; throws for transport. */
-async function call(fetchImpl, url, init, timeoutMs, signal) {
+const abortErr = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
+
+function raceAbort(p, signal) {
+  if (!signal) return p;
+  if (signal.aborted) {
+    Promise.resolve(p).catch(() => {});
+    return Promise.reject(abortErr());
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortErr());
+    signal.addEventListener('abort', onAbort, { once: true });
+    Promise.resolve(p).then(
+      v => { signal.removeEventListener('abort', onAbort); resolve(v); },
+      e => { signal.removeEventListener('abort', onAbort); reject(e); }
+    );
+  });
+}
+
+/** Run `fn(reqSignal)` with timeout and caller abort active until the whole response body finishes. */
+async function bounded(timeoutMs, signal, fn) {
+  // An abort that already landed (during a retry pause, say) must not let a fresh request leave.
+  if (signal?.aborted) throw abortErr();
   const ctl = new AbortController();
   const onOuter = () => ctl.abort();
   if (signal) signal.addEventListener('abort', onOuter, { once: true });
-  // An abort that already landed (during a retry pause, say) must not let a fresh request leave.
-  if (signal && signal.aborted) ctl.abort();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    return await fetchImpl(url, { ...init, signal: ctl.signal });
+    return await fn(ctl.signal);
+  } catch (e) {
+    if (ctl.signal.aborted && e?.name !== 'AbortError') throw abortErr();
+    throw e;
   } finally {
     clearTimeout(timer);
     if (signal) signal.removeEventListener('abort', onOuter);
@@ -185,8 +209,12 @@ export function embeddedErrorStatus(res, data) {
   return Number.isInteger(code) && code >= 400 && code < 600 ? code : 502;
 }
 
-async function readJson(res) {
-  const text = await res.text();
+async function readJson(res, signal) {
+  if (signal?.aborted) {
+    try { res.body?.cancel?.().catch(() => {}); } catch { /* already locked or closed */ }
+    throw abortErr();
+  }
+  const text = await raceAbort(res.text(), signal);
   try { return { data: JSON.parse(text), text }; } catch { return { data: null, text }; }
 }
 
@@ -231,26 +259,39 @@ export function sseEvents(text) {
 /* The body as text, read chunk by chunk where the runtime offers a reader (node, browsers) so the
  * caller can tell "nothing came" from "it stopped halfway". The phones' native fetch has only
  * text(); there the bytes still flow and keep the connection alive, they just arrive at once. */
-async function bodyText(res, progress) {
+async function bodyText(res, progress, signal) {
   const reader = res.body && typeof res.body.getReader === 'function' ? res.body.getReader() : null;
-  if (!reader) { const t = await res.text(); progress.chars = t.length; return t; }
+  if (!reader) {
+    if (signal?.aborted) throw abortErr();
+    const t = await raceAbort(res.text(), signal);
+    progress.chars = t.length;
+    return t;
+  }
   const dec = new TextDecoder();
   let text = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    text += dec.decode(value, { stream: true });
-    progress.chars = text.length;
-    progress.partial = text;
+  let doneReading = false;
+  try {
+    for (;;) {
+      if (signal?.aborted) throw abortErr();
+      const { done, value } = await raceAbort(reader.read(), signal);
+      if (done) { doneReading = true; break; }
+      text += dec.decode(value, { stream: true });
+      progress.chars = text.length;
+      progress.partial = text;
+    }
+    return text + dec.decode();
+  } finally {
+    if (!doneReading) {
+      try { reader.cancel?.().catch(() => {}); } catch { /* already closed */ }
+    }
   }
-  return text + dec.decode();
 }
 
 /* A streamed answer, folded by the spec into the shape of its one-shot answer. A server that
  * ignored `stream` answers plain JSON, read as before. An error event after the 200 comes back
  * as { error }, which embeddedErrorStatus treats like any embedded error. */
-async function readStreamed(res, spec, progress) {
-  const text = await bodyText(res, progress);
+async function readStreamed(res, spec, progress, signal) {
+  const text = await bodyText(res, progress, signal);
   if (!looksLikeSse(text)) {
     try { return { data: JSON.parse(text), text }; } catch { return { data: null, text }; }
   }
@@ -320,13 +361,20 @@ export function httpAdapter(spec) {
       if (!base) return { ok: false, error: 'no endpoint configured', models: [] };
       const key = keyOf(env);
       if (!key && !meta.keyOptional) return { ok: false, error: 'no API key configured', models: [] };
-      let res;
+      let res, data, text;
       try {
-        res = await reach(spec, base, spec.modelsPath, url => call(fetchImpl, url, { method: 'GET', headers: { ...extraHeadersFor(id, cfg), ...spec.headers(key) } }, timeoutMs, signal));
+        ({ res, data, text } = await bounded(timeoutMs, signal, async reqSignal => {
+          const r = await reach(spec, base, spec.modelsPath, url => fetchImpl(url, {
+            method: 'GET',
+            headers: { ...extraHeadersFor(id, cfg), ...spec.headers(key) },
+            signal: reqSignal
+          }), reqSignal);
+          const body = await readJson(r, reqSignal);
+          return { res: r, ...body };
+        }));
       } catch (e) {
         return { ok: false, error: e.name === 'AbortError' ? 'timed out' : `could not reach ${hostOf(base)}: ${trim(e.message, 120)}`, models: [] };
       }
-      const { data, text } = await readJson(res);
       if (!res.ok) return { ok: false, error: `${res.status} ${shownError(spec, data)}`, models: [] };
       let models;
       try { models = spec.readModels(data); } catch { models = null; }
@@ -391,32 +439,36 @@ export function httpAdapter(spec) {
       };
       for (;;) {
         sent.add(JSON.stringify(body));
-        let res;
+        let res, read;
         const sentAt = Date.now();
         const streaming = useStream;
+        const progress = { chars: 0, partial: '' };
+        let gotHeaders = false;
         try {
-          res = await reach(spec, base, streaming && spec.stream.path ? spec.stream.path(chosen) : spec.path(chosen), url => call(fetchImpl, url, {
-            method: 'POST',
-            headers: { ...extraHeadersFor(id, cfg), 'content-type': 'application/json', ...(streaming ? { accept: 'text/event-stream' } : {}), ...spec.headers(key) },
-            body: JSON.stringify(body)
-          }, timeoutMs, signal));
+          ({ res, read } = await bounded(timeoutMs, signal, async reqSignal => {
+            const r = await reach(spec, base, streaming && spec.stream.path ? spec.stream.path(chosen) : spec.path(chosen), url => fetchImpl(url, {
+              method: 'POST',
+              headers: { ...extraHeadersFor(id, cfg), 'content-type': 'application/json', ...(streaming ? { accept: 'text/event-stream' } : {}), ...spec.headers(key) },
+              body: JSON.stringify(body),
+              signal: reqSignal
+            }), reqSignal);
+            gotHeaders = true;
+            const bodyRead = await (streaming && r.ok ? readStreamed(r, spec, progress, reqSignal) : readJson(r, reqSignal));
+            return { res: r, read: bodyRead };
+          }));
         } catch (e) {
           if (e.name === 'AbortError') return { code: -1, text: '', stderr: 'timed out', timedOut: true };
-          const waited = Math.round((Date.now() - sentAt) / 1000);
-          if (Date.now() - sentAt >= WAITED_MS) return { code: 1, text: '', stderr: `the connection to ${hostOf(base)} dropped while waiting for the answer (after ${waited} s): ${trim(e.message, 200)}` };
-          const why = `${e.message || ''} ${e.cause && (e.cause.code || e.cause.message) || ''}`;
-          if (DROPPED.test(why) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
-            await sleep(opts.retryDelayMs != null ? opts.retryDelayMs : RETRY_DELAYS_MS[transientRetries], signal);
-            transientRetries++;
-            continue;
+          if (!gotHeaders) {
+            const waited = Math.round((Date.now() - sentAt) / 1000);
+            if (Date.now() - sentAt >= WAITED_MS) return { code: 1, text: '', stderr: `the connection to ${hostOf(base)} dropped while waiting for the answer (after ${waited} s): ${trim(e.message, 200)}` };
+            const why = `${e.message || ''} ${e.cause && (e.cause.code || e.cause.message) || ''}`;
+            if (DROPPED.test(why) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
+              await sleep(opts.retryDelayMs != null ? opts.retryDelayMs : RETRY_DELAYS_MS[transientRetries], signal);
+              transientRetries++;
+              continue;
+            }
+            return { code: 1, text: '', stderr: `could not reach ${hostOf(base)}: ${trim(e.message, 200)}` };
           }
-          return { code: 1, text: '', stderr: `could not reach ${hostOf(base)}: ${trim(e.message, 200)}` };
-        }
-        let read;
-        const progress = { chars: 0, partial: '' };
-        try { read = await (streaming && res.ok ? readStreamed(res, spec, progress) : readJson(res)); }
-        catch (e) {
-          if (e.name === 'AbortError') return { code: -1, text: '', stderr: 'timed out', timedOut: true };
           const got = streaming ? answerCharsOf(spec, progress.partial) : 0;
           if (got > 0) return { code: 1, text: '', stderr: `the connection to ${hostOf(base)} dropped after ${got} characters of the answer: ${trim(e.message, 200)}` };
           return { code: 1, text: '', stderr: `the connection to ${hostOf(base)} dropped mid-answer: ${trim(e.message, 200)}` };
@@ -460,6 +512,7 @@ export function httpAdapter(spec) {
           if (isModelGone(status, msg) && !triedOtherModel && !(signal && signal.aborted)) {
             triedOtherModel = true;
             const next = await usableModel(chosen, { cfg, env, fetchImpl, signal });
+            if (signal && signal.aborted) return { code: -1, text: '', stderr: 'timed out', timedOut: true };
             if (next) {
               substitutes.set(substituteKey(id, base, asked), next);
               chosen = next;
