@@ -604,6 +604,12 @@ public final class RestAlert {
         } catch (Exception ignored) { /* nothing else to fall back on here */ }
     }
 
+    static void retargetHeld(Context ctx, String title, String cues) {
+        loadLast(ctx);
+        lastAlertTitle = title;
+        lastCues = cues;
+    }
+
     static void updateAlarm(Context ctx, long at) {
         if (at <= System.currentTimeMillis()) {
             cancelAlarmOnly(ctx, NOTIFICATION_ID);

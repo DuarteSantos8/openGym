@@ -239,6 +239,8 @@ public class RestAlertPlugin extends Plugin {
         Context app = ctx.getApplicationContext();
         RestAlert.cancelAlarmOnly(app, (int) number(call, "id", RestAlert.NOTIFICATION_ID));
         Intent i = new Intent(app, RestTimerService.class);
+        String title = call.getString("title");
+        if (title != null) RestAlert.retargetHeld(app, title, cuesOf(call));
         i.setAction(RestAlert.ACTION_HOLD);
         i.putExtra("leftMs", number(call, "leftMs", 0));
         i.putExtra("totalMs", number(call, "totalMs", 0));

@@ -2547,8 +2547,12 @@ function ActiveWorkout() {
           // An automatic gap must not resume a paused rest or shorten a running one.
           // Compare the deadline, since the displayed seconds can lag behind after sleep.
           const timer = useUI.getState().timer
-          const keepRest = timer && !timer.ready && (timer.paused || timer.endsAt >= Date.now() + gap * 1000)
+          const keepRest = timer && !timer.ready && timer.kind !== 'switch' && (timer.paused || timer.endsAt >= Date.now() + gap * 1000)
           if (ownRest != null || !keepRest) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
+          else if (!A.backfill && step.nextIdx != null) {
+            useUI.getState().retargetRest(idx, i)
+            cues.movedOn(idx)
+          }
         } else if (step.nextIdx != null) cues.movedOn(idx)
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
