@@ -30,13 +30,19 @@ public class NudgeCheckPlugin extends Plugin {
         try {
             JSObject headers = call.getObject("headers", new JSObject());
             JSArray entries = call.getArray("entries", new JSArray());
-            JSONObject config = new JSONObject().put("server", server).put("headers", headers).put("entries", entries);
-            if (!NudgeCheck.save(getContext(), config)) {
-                call.reject("could not keep the check");
-                return;
+            JSONObject config = new JSONObject().put("server", server).put("headers", headers).put("entries", entries)
+                    .put("pairingId", call.getString("pairingId", ""));
+            synchronized (NudgeCheck.class) {
+                boolean current = PairingFilePlugin.runIfCurrent(getContext(), config, () -> {
+                    if (!NudgeCheck.save(getContext(), config)) {
+                        call.reject("could not keep the check");
+                        return;
+                    }
+                    NudgeCheck.schedule(getContext(), config);
+                    call.resolve();
+                });
+                if (!current) call.reject("pairing changed");
             }
-            NudgeCheck.schedule(getContext(), config);
-            call.resolve();
         } catch (Exception e) {
             call.reject("could not keep the check", e);
         }

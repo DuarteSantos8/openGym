@@ -106,6 +106,87 @@ and with nothing else: a pairing with any other address goes without them. Disco
 the server removes them. Both are kept in the phone's secure storage (Android Keystore / iOS
 Keychain), never in synced data or backups.
 
+### A server that requires a client certificate (Android)
+
+Android can present an installed client certificate to a reverse proxy that requires mutual TLS
+(mTLS). You still sign in to openGym and pair the phone as usual. The certificate gets the app
+through the proxy, and the pairing token gives it access to your openGym profile.
+
+1. Get a client certificate and its private key from your server administrator as a password-protected
+   `.p12` or `.pfx` file. In Android **Settings**, search for **Install a certificate**, choose
+   **VPN & app user certificate**, and open the file. The menu name and path vary by device. If the
+   server uses a private CA, install the trusted server CA separately under **CA certificate**.
+2. In openGym, open **Connect to my server**, enter the HTTPS address including any non-default
+   port, then tap **Client certificate (mTLS)** and **Select client certificate**. Pick the credential
+   in Android's dialog, tap **Done**, and connect with your pairing code. If you skip selection,
+   openGym opens the picker if the server requests a certificate and the health check cannot
+   confirm a working connection. It waits for your choice before sending the pairing code.
+3. Use **Settings → Account → Server & sync → Client certificate (mTLS)** to check, change or clear your
+   selection. Tap **Sync now** to retry. Clearing the selection leaves the credential installed
+   in Android. Disconnecting revokes openGym's authorization and removes the phone's copy of the
+   paired profile, then opens a fresh local profile. If Android cannot remove a saved selection
+   during disconnect, openGym blocks its use and retries removal before certificate use or pairing.
+   Synced workouts stay on the server. Unsent changes
+   saved by **Disconnect anyway** are kept aside until you reconnect to the same account and server.
+
+**Select client certificate** and **Change client certificate** check the server over HTTPS
+before opening Android's picker. The picker uses the key types and issuers the server currently
+accepts, including after a CA rotation. If the check cannot get those requirements, you can retry
+or tap **Choose without server filters**. Choose a certificate your server administrator accepts.
+A canceled or unsuccessful replacement keeps your existing selection. If your server changes
+its accepted certificates, use **Change client certificate** before pairing again. Changing
+the selection applies to your current connection even if the new pairing code fails.
+While checking a different address, openGym preserves the paired server's WebView connections.
+For a different server that requires a client certificate, use a pairing code to connect.
+A cached decision for that address may mean you need to use the fallback picker.
+
+The app remembers Android's credential alias for the exact HTTPS hostname and port. The default
+HTTPS port and an explicit `:443` are equivalent. A different hostname or port needs its own
+selection. Android keeps the private key in its credential store. If the picker is empty, check
+that you installed a client certificate with its private key in the same Android profile as
+openGym. If the proxy rejects it, check expiration, the client CA and the server's own TLS
+certificate. Replace the selection and retry. openGym clears WebView's client-certificate
+preferences after a change. If an older WebView still uses the previous connection, force stop
+openGym in Android Settings and reopen it to restart the network stack.
+
+The WebView needs direct network access to the proxy, including on private networks, and the proxy
+must let CORS preflights through to openGym. Protected API requests stay in the WebView. If a
+WebView's local-network policy blocks the address, the native HTTP fallback cannot supply the
+certificate. Android pairing and paired API requests refuse redirects. If the proxy asks for a
+certificate but serves a public health response, choose a client certificate or tap **Continue**
+to try pairing without one. The proxy can still require a certificate for redemption.
+The same choice applies before signing in with an identity provider. After the browser
+returns, Android can check the route again before redeeming the one-time code. A configured
+client certificate keeps redemption in the WebView.
+On a native HTTP route, a health check can follow same-origin 307 or 308 redirects to find the
+server's mount path before sending the one-time redemption request.
+If an existing Android pairing still points to a redirect, pair again using the final server
+address. Export a backup first if you have unsynced edits. Choose the ZIP to include media.
+Changes kept for the old address stay separate. To recover them, open **Server & sync**,
+tap **Changes kept for** the old account and choose **Save as a backup file**. This JSON
+file excludes media. Verify the destination account before using **Data & backup → Import
+backup**. Choose **Merge them in** if offered to keep newer workouts. A replacement
+overwrites the current profile.
+
+To switch to a different account at the same address with a client certificate, disconnect
+first, then select the certificate for the new account. Otherwise the server may consume
+your code before openGym can identify the account and decline the switch.
+
+Android media uploads report completion after transfer. The app budgets transfer time by file
+size at 10 KiB/s, up to three hours, plus one minute for response headers. Proxy and server
+timeouts can apply sooner.
+Android's background missed-day and gym reminder checks reuse the paired server's selected
+certificate and refuse redirects.
+They use the phone's local data if the certificate is unavailable or the server cannot be reached.
+The system browser manages its own certificate selection for OIDC and pairing-code creation.
+If the proxy blocks browser-based sign-in on your phone, configure an accepted client certificate
+in the browser. You can also get a code under **Settings → Account → Pair the mobile app** from a signed-in
+browser that can already reach the instance. Use a code from the new instance when switching
+to a different certificate-protected address while still paired.
+
+See [Phone app and CORS](SELF_HOSTING.md#phone-app-and-cors) for proxy setup and the
+[Android mTLS test procedure](dev/ANDROID_MTLS.md) for a disposable Nginx lab.
+
 ### Connection states
 
 Settings → Account → **Server & sync** shows the server, the account, how things stand, when the phone
@@ -118,7 +199,7 @@ status bar says so on every screen, and stays until the condition is gone:
 | *Offline. Your changes are saved on this device…* | No answer at all: no network, the server is down, or it did not answer within 20 s (60 s for an upload). | Nothing, it syncs by itself once the server is reachable. **Try again** checks at once. |
 | *Your server answered with an error (HTTP 502)…* | The server (or the proxy in front of it) answered with an error. The code is the one the server sent. | Check the server and its proxy logs; **Try again** once it is back. A 413 means the proxy's upload limit is too small (`client_max_body_size`). |
 | *Your server's address answered with something other than openGym (HTTP 200)…* | Something else answered in the server's place, typically a proxy's sign-in page or a catch-all that serves the web app for `/api/*`. | Let `/api/*` through to the openGym API unchanged, including the `Authorization` header. |
-| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a token older than `SESSION_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open Settings → "Pair the mobile app" and enter the new code. The address is already filled in. |
+| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a token older than `SESSION_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open **Settings → Account → Pair the mobile app** and enter the new code. The address is already filled in. |
 | *This phone is no longer paired with your server…* | A phone that an earlier version of the app unpaired by itself after its token was refused. The address is gone. | **Pair again**, typing the address. |
 | *On this phone only, not connected to a server* | Local mode, chosen at first launch or after Disconnect. Said quietly. | Nothing, or **Connect** to pair with a server. |
 

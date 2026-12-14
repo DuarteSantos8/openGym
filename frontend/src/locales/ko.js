@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "오늘 계획 바꾸기",
+  // Android client certificates
+  "No live client certificate requirements were received.": "서버의 현재 클라이언트 인증서 요구 사항을 받지 못했습니다.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "인증서를 선택하지 않았습니다. Android에 이 서버에서 허용하는 인증서가 있는지 확인하세요.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "서버의 클라이언트 인증서 요구 사항을 확인할 수 없습니다. HTTPS 주소를 확인한 후 다시 시도하세요.",
+  "Choose without server filters": "서버 필터 없이 선택",
+  "Client certificate (mTLS)": "클라이언트 인증서(mTLS)",
+  "Client certificate selected": "클라이언트 인증서가 선택됨",
+  "No client certificate selected": "선택된 클라이언트 인증서 없음",
+  "Select client certificate": "클라이언트 인증서 선택",
+  "Change client certificate": "클라이언트 인증서 변경",
+  "Clear client certificate": "클라이언트 인증서 선택 해제",
+  "Enter an HTTPS server address first.": "먼저 HTTPS 서버 주소를 입력하세요.",
+  "Check the server address, TLS trust and client certificate, then try again.": "서버 주소, TLS 신뢰 설정, 클라이언트 인증서를 확인한 후 다시 시도하세요.",
+  "Install a valid client certificate in Android settings, then try again.": "Android 설정에서 유효한 클라이언트 인증서를 설치한 후 다시 시도하세요.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 같은 트레이닝 맥스 프로그램: 탑 세트, 백오프 세트, 실패 지점까지 가는 세트까지 알아서 계산해요.",

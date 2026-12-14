@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "تغییر برنامهٔ امروز",
+  // Android client certificates
+  "No live client certificate requirements were received.": "الزامات فعلی گواهی کارخواه از سرور دریافت نشد.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "گواهی‌ای انتخاب نشد. بررسی کنید Android گواهی مورد قبول این سرور را داشته باشد.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "خواندن الزامات گواهی کارخواه این سرور ممکن نبود. نشانی HTTPS را بررسی کنید و دوباره تلاش کنید.",
+  "Choose without server filters": "انتخاب بدون فیلترهای سرور",
+  "Client certificate (mTLS)": "گواهی کارخواه (mTLS)",
+  "Client certificate selected": "گواهی کارخواه انتخاب شده است",
+  "No client certificate selected": "هیچ گواهی کارخواهی انتخاب نشده است",
+  "Select client certificate": "انتخاب گواهی کارخواه",
+  "Change client certificate": "تغییر گواهی کارخواه",
+  "Clear client certificate": "لغو انتخاب گواهی کارخواه",
+  "Enter an HTTPS server address first.": "ابتدا نشانی یک سرور HTTPS را وارد کنید.",
+  "Check the server address, TLS trust and client certificate, then try again.": "نشانی سرور، اعتبار اتصال TLS و گواهی کارخواه را بررسی کنید و دوباره تلاش کنید.",
+  "Install a valid client certificate in Android settings, then try again.": "یک گواهی کارخواه معتبر در تنظیمات Android نصب کنید و دوباره تلاش کنید.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",

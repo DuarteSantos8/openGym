@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "غيّر خطة اليوم",
+  // Android client certificates
+  "No live client certificate requirements were received.": "لم تصل متطلبات شهادة العميل مباشرةً من الخادم.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "لم تُحدَّد شهادة. تأكّد من أن Android يحتوي على شهادة يقبلها هذا الخادم.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "تعذّرت قراءة متطلبات شهادة العميل لهذا الخادم. تحقّق من عنوان HTTPS ثم حاول مجددًا.",
+  "Choose without server filters": "الاختيار دون تصفية حسب الخادم",
+  "Client certificate (mTLS)": "شهادة العميل (mTLS)",
+  "Client certificate selected": "تم اختيار شهادة عميل",
+  "No client certificate selected": "لم تُختر شهادة عميل",
+  "Select client certificate": "اختيار شهادة عميل",
+  "Change client certificate": "تغيير شهادة العميل",
+  "Clear client certificate": "إزالة اختيار شهادة العميل",
+  "Enter an HTTPS server address first.": "أدخل عنوان خادم HTTPS أولاً.",
+  "Check the server address, TLS trust and client certificate, then try again.": "تحقق من عنوان الخادم ومن موثوقية اتصال TLS وشهادة العميل، ثم حاول مجددًا.",
+  "Install a valid client certificate in Android settings, then try again.": "ثبّت شهادة عميل صالحة في إعدادات Android، ثم حاول مجددًا.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "الجديد في {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برامج مبنية على الحد الأقصى التدريبي مثل 5/3/1: مجموعة قمة ومجموعات تنازلية ومجموعات حتى الفشل، وكلها محسوبة لك.",

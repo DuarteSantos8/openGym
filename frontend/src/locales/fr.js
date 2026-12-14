@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Fait par quelqu’un de la communauté, pas par un coach. Entraîne-toi dans tes limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Modifier le programme du jour",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Les exigences actuelles du serveur pour le certificat client n’ont pas été reçues.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Aucun certificat n’a été choisi. Vérifie qu’Android dispose d’un certificat accepté par ce serveur.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Impossible de lire les exigences du serveur pour le certificat client. Vérifie l’adresse HTTPS et réessaie.",
+  "Choose without server filters": "Choisir sans les filtres du serveur",
+  "Client certificate (mTLS)": "Certificat client (mTLS)",
+  "Client certificate selected": "Certificat client sélectionné",
+  "No client certificate selected": "Aucun certificat client sélectionné",
+  "Select client certificate": "Sélectionner un certificat client",
+  "Change client certificate": "Changer de certificat client",
+  "Clear client certificate": "Effacer la sélection du certificat client",
+  "Enter an HTTPS server address first.": "Saisis d’abord une adresse de serveur HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Vérifie l’adresse du serveur, la confiance TLS et le certificat client, puis réessaie.",
+  "Install a valid client certificate in Android settings, then try again.": "Installe un certificat client valide dans les paramètres Android, puis réessaie.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nouveau dans la {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Des programmes sur training max comme le 5/3/1 : série principale, séries dégressives et séries à l’échec, tout est calculé pour toi.",

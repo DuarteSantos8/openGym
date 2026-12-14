@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "เปลี่ยนแผนวันนี้",
+  // Android client certificates
+  "No live client certificate requirements were received.": "ไม่ได้รับข้อกำหนดปัจจุบันของเซิร์ฟเวอร์สำหรับใบรับรองไคลเอนต์",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "ไม่ได้เลือกใบรับรอง ตรวจสอบว่า Android มีใบรับรองที่เซิร์ฟเวอร์นี้ยอมรับ",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "อ่านข้อกำหนดของเซิร์ฟเวอร์สำหรับใบรับรองไคลเอนต์ไม่ได้ ตรวจสอบที่อยู่ HTTPS แล้วลองอีกครั้ง",
+  "Choose without server filters": "เลือกโดยไม่ใช้ตัวกรองของเซิร์ฟเวอร์",
+  "Client certificate (mTLS)": "ใบรับรองไคลเอนต์ (mTLS)",
+  "Client certificate selected": "เลือกใบรับรองไคลเอนต์แล้ว",
+  "No client certificate selected": "ยังไม่ได้เลือกใบรับรองไคลเอนต์",
+  "Select client certificate": "เลือกใบรับรองไคลเอนต์",
+  "Change client certificate": "เปลี่ยนใบรับรองไคลเอนต์",
+  "Clear client certificate": "ล้างการเลือกใบรับรองไคลเอนต์",
+  "Enter an HTTPS server address first.": "กรอกที่อยู่เซิร์ฟเวอร์ HTTPS ก่อน",
+  "Check the server address, TLS trust and client certificate, then try again.": "ตรวจสอบที่อยู่เซิร์ฟเวอร์ การตั้งค่าความเชื่อถือ TLS และใบรับรองไคลเอนต์ แล้วลองอีกครั้ง",
+  "Install a valid client certificate in Android settings, then try again.": "ติดตั้งใบรับรองไคลเอนต์ที่ถูกต้องในการตั้งค่า Android แล้วลองอีกครั้ง",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "มีอะไรใหม่ใน {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "โปรแกรมแบบ training max อย่าง 5/3/1: ท็อปเซ็ต เซ็ตลดน้ำหนัก และเซ็ตจนหมดแรง คำนวณให้ครบ",

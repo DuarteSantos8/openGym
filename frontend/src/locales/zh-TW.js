@@ -3,6 +3,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "更改今天的計畫",
+  // Android client certificates
+  "No live client certificate requirements were received.": "未收到伺服器目前的用戶端憑證要求。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "未選取憑證。請確認 Android 上有此伺服器接受的憑證。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "無法讀取伺服器的用戶端憑證要求。請檢查 HTTPS 位址，再試一次。",
+  "Choose without server filters": "不使用伺服器篩選條件",
+  "Client certificate (mTLS)": "用戶端憑證（mTLS）",
+  "Client certificate selected": "已選取用戶端憑證",
+  "No client certificate selected": "尚未選取用戶端憑證",
+  "Select client certificate": "選取用戶端憑證",
+  "Change client certificate": "變更用戶端憑證",
+  "Clear client certificate": "清除用戶端憑證選擇",
+  "Enter an HTTPS server address first.": "請先輸入 HTTPS 伺服器位址。",
+  "Check the server address, TLS trust and client certificate, then try again.": "請檢查伺服器位址、TLS 信任設定與用戶端憑證，再試一次。",
+  "Install a valid client certificate in Android settings, then try again.": "請在 Android 設定中安裝有效的用戶端憑證，再試一次。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等以訓練最大重量為基礎的課表：頂組、遞減組和力竭組，全都幫你算好。",

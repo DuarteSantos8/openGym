@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Bugünün planını değiştir",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Sunucunun güncel istemci sertifikası gereksinimleri alınamadı.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Sertifika seçilmedi. Android’de bu sunucunun kabul ettiği bir sertifika olduğunu kontrol et.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Sunucunun istemci sertifikası gereksinimleri okunamadı. HTTPS adresini kontrol edip yeniden dene.",
+  "Choose without server filters": "Sunucu filtreleri olmadan seç",
+  "Client certificate (mTLS)": "İstemci sertifikası (mTLS)",
+  "Client certificate selected": "İstemci sertifikası seçildi",
+  "No client certificate selected": "İstemci sertifikası seçilmedi",
+  "Select client certificate": "İstemci sertifikası seç",
+  "Change client certificate": "İstemci sertifikasını değiştir",
+  "Clear client certificate": "İstemci sertifikası seçimini temizle",
+  "Enter an HTTPS server address first.": "Önce bir HTTPS sunucu adresi gir.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Sunucu adresini, TLS güven ayarlarını ve istemci sertifikasını kontrol edip yeniden dene.",
+  "Install a valid client certificate in Android settings, then try again.": "Android ayarlarından geçerli bir istemci sertifikası yükleyip yeniden dene.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} sürümünde yeni",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 gibi antrenman maksimumlu programlar: üst set, azalan setler ve tükenişe kadar setler, hepsi senin için hesaplanır.",

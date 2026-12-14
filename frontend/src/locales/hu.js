@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Mai terv módosítása",
+  // Android client certificates
+  "No live client certificate requirements were received.": "A kiszolgálótól nem érkeztek meg az ügyféltanúsítvány aktuális követelményei.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Nem választottál tanúsítványt. Ellenőrizd, hogy az Androidon van-e a kiszolgáló által elfogadott tanúsítvány.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Nem sikerült beolvasni a kiszolgáló ügyféltanúsítványra vonatkozó követelményeit. Ellenőrizd a HTTPS-címet, majd próbáld újra.",
+  "Choose without server filters": "Választás a kiszolgáló szűrői nélkül",
+  "Client certificate (mTLS)": "Ügyféltanúsítvány (mTLS)",
+  "Client certificate selected": "Ügyféltanúsítvány kiválasztva",
+  "No client certificate selected": "Nincs kiválasztva ügyféltanúsítvány",
+  "Select client certificate": "Ügyféltanúsítvány kiválasztása",
+  "Change client certificate": "Ügyféltanúsítvány cseréje",
+  "Clear client certificate": "Az ügyféltanúsítvány kiválasztásának törlése",
+  "Enter an HTTPS server address first.": "Először adj meg egy HTTPS-kiszolgálói címet.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Ellenőrizd a kiszolgáló címét, a TLS-kapcsolat megbízhatóságát és az ügyféltanúsítványt, majd próbáld újra.",
+  "Install a valid client certificate in Android settings, then try again.": "Telepíts érvényes ügyféltanúsítványt az Android beállításaiban, majd próbáld újra.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Újdonságok: {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Edzésmaximum alapú programok, mint az 5/3/1: csúcssorozat, csökkenő sorozatok és sorozatok izombukásig, mindent kiszámol helyetted az app.",

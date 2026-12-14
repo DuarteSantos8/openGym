@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Von jemandem aus der Community gemacht, nicht von einem Coach. Trainier im Rahmen deiner Grenzen.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Heutigen Plan ändern",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Die aktuellen Anforderungen des Servers an das Client-Zertifikat konnten nicht abgerufen werden.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Es wurde kein Zertifikat ausgewählt. Prüfe, ob in Android ein Zertifikat installiert ist, das dieser Server akzeptiert.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Die Anforderungen des Servers an das Client-Zertifikat konnten nicht gelesen werden. Prüfe die HTTPS-Adresse und versuch es erneut.",
+  "Choose without server filters": "Ohne Serverfilter auswählen",
+  "Client certificate (mTLS)": "Client-Zertifikat (mTLS)",
+  "Client certificate selected": "Client-Zertifikat ausgewählt",
+  "No client certificate selected": "Kein Client-Zertifikat ausgewählt",
+  "Select client certificate": "Client-Zertifikat auswählen",
+  "Change client certificate": "Client-Zertifikat ändern",
+  "Clear client certificate": "Auswahl des Client-Zertifikats aufheben",
+  "Enter an HTTPS server address first.": "Gib zuerst eine HTTPS-Serveradresse ein.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Prüfe die Serveradresse, die Vertrauenswürdigkeit der TLS-Verbindung und das Client-Zertifikat. Versuch es dann erneut.",
+  "Install a valid client certificate in Android settings, then try again.": "Installiere in den Android-Einstellungen ein gültiges Client-Zertifikat und versuch es erneut.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Neu in {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Trainingsmax-Pläne wie 5/3/1: Topsatz, Back-off-Sätze und Sätze bis zum Versagen, alles für dich ausgerechnet.",

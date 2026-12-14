@@ -80,7 +80,7 @@ export function localOnlyRefCount(S) {
 /** lib/media-sync.js, once started: { settle() } — one more forced run, bounded in time. */
 export function registerMediaRunner(r) { runner = r }
 
-/** Waits for the upload in flight, then makes one more forced attempt (up to 60 s), and leaves
+/** Waits for the upload in flight and one more forced attempt (up to 60 s total), and leaves
  *  the pending set read from an opened store. Resolves, never rejects: what did not go stays
  *  owed. Without a running sync (the tests, a build that never started it) only the reading. */
 export async function settleMedia(S) {

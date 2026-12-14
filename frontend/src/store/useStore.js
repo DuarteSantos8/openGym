@@ -23,7 +23,8 @@ import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
-import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, normalizeServerUrl, renewToken } from '../lib/remote.js'
+import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, renewToken } from '../lib/remote.js'
+import { restoreClientCertificateServer } from '../lib/client-certificate.ts'
 import { takeOidcReturn } from '../lib/oidc.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
@@ -2117,7 +2118,7 @@ export const useStore = create((set, get) => {
        even that cannot be written, nothing is wiped ({ owed, count, stashed: false }).
        Otherwise { owed: false } or { owed: true, count, stashed: true }, signed out. A workout
        running here is kept aside either way (stashActive), and the rest and hold timers stop. */
-    async signOut({ force = false } = {}) {
+    async signOut({ force = false, disconnect = false } = {}) {
       await settle()
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
@@ -2129,7 +2130,10 @@ export const useStore = create((set, get) => {
       let out = null
       await dropPush()   // while the session can still tell the server which row is this browser's
       try { out = await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { if (!MOBILE) logoutOwed(true) }
-      await clearLocalSession()
+      // A refused local-mode write leaves the phone paired. Keep its profile until
+      // that write succeeds, then wipe it while Android revokes the certificate.
+      if (disconnect) await forgetRemote({ clearSession: clearLocalSession })
+      else await clearLocalSession()
       // OIDC_LOGOUT: the provider's session ends too, in this browser (the phone has none of it).
       if (!MOBILE && typeof out?.provider_logout === 'string' && /^https?:\/\//.test(out.provider_logout)) window.location.assign(out.provider_logout)
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
@@ -2145,22 +2149,23 @@ export const useStore = create((set, get) => {
     // Redeems the pairing code shown in the browser (Settings → "Pair the mobile app") and
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
-    async connectToServer(url, code, ask) {
-      const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
-      await get().afterConnect(user, url, ask)
+    async connectToServer(url, code, ask, options) {
+      const session = await connect(url, code, options)   // throws on a bad URL/expired code — caller shows it
+      await get().afterConnect(session, ask)
     },
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
-    async connectWithProvider(url, label, ask) {
-      const user = await connectWithProvider(url, label)
-      await get().afterConnect(user, url, ask)
+    async connectWithProvider(url, label, ask, options) {
+      const session = await connectWithProvider(url, label, undefined, options)
+      await get().afterConnect(session, ask)
     },
-    async afterConnect(user, url, ask) {
+    async afterConnect({ user, base, token, pairingId }, ask) {
+      setRemoteAuth(base, token, pairingId)
       // The account first, the address after: a copy another account still owed is kept aside
       // for it under the server it belongs to, not the one being paired.
       get().setUser(user, { adopt: true })
       if (keeping) { await keeping; keeping = null }
-      setPairedBase(normalizeServerUrl(url))
+      setPairedBase(base)
       setSync({ server: pairedBase })
       await get().refreshConfig()   // what this server offers (the Coach, guest mode) — see boot()
       await get().adoptProfile(ask)
@@ -2173,9 +2178,8 @@ export const useStore = create((set, get) => {
     // the server has not seen, unless `force` keeps them aside first. Same result as signOut;
     // the phone stays paired when that comes back owed and not stashed.
     async disconnectServer(opts) {
-      const r = await get().signOut(opts)
+      const r = await get().signOut({ ...opts, disconnect: true })
       if (r.owed && !r.stashed) return r
-      await forgetRemote()
       setPairedBase(null)
       setSync({ server: null })
       get().setGuest(true)
@@ -2218,7 +2222,7 @@ export const useStore = create((set, get) => {
       if (all[key]) { delete all[key]; await writeStashes(all) }
       await clearLocalSession()
       if (MOBILE) {
-        await forgetRemote()
+        await forgetRemote({ deleted: true })
         setPairedBase(null)
         setSync({ server: null })
         get().setGuest(true)
@@ -2244,11 +2248,13 @@ export const useStore = create((set, get) => {
       // case it behaves exactly like the signed-in web flow below, straight from here.
       if (MOBILE) {
         const remote = await loadRemote()
+        const remoteBase = remote?.mode === 'remote' ? remote.base : ''
+        await restoreClientCertificateServer(remoteBase, remote?.certificateRevocationPending, remote)
         // Before the first request: a server behind Cloudflare Access answers nothing without it.
-        await loadCfAccess({ pairedBase: remote?.mode === 'remote' ? remote.base : '' })
+        await loadCfAccess({ pairedBase: remoteBase })
         set({ coachLocal: coachDeviceSettings(await loadCoachDevice()) })
         if (remote?.mode === 'remote') {
-          setRemoteAuth(remote.base, remote.token)
+          setRemoteAuth(remote.base, remote.token, remote.pairingId)
           setPairedBase(remote.base || null)
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)

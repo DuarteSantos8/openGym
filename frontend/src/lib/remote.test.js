@@ -22,7 +22,7 @@ describe('normalizeServerUrl', () => {
   })
 
   it('rejects empty or unusable input', () => {
-    for (const v of ['', '   ', null, undefined, 'not a url at all!!']) {
+    for (const v of ['', '   ', null, undefined, 'not a url at all!!', 'ftp://host', 'https://name@host', 'https://host@other.example']) {
       expect(normalizeServerUrl(v)).toBe(null)
     }
   })

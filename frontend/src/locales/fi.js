@@ -1,5 +1,19 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Palvelimen nykyisiä asiakasvarmennevaatimuksia ei saatu.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Varmennetta ei valittu. Tarkista, että Androidissa on tämän palvelimen hyväksymä varmenne.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Palvelimen asiakasvarmennevaatimuksia ei voitu lukea. Tarkista HTTPS-osoite ja yritä uudelleen.",
+  "Choose without server filters": "Valitse ilman palvelimen suodattimia",
+  "Client certificate (mTLS)": "Asiakasvarmenne (mTLS)",
+  "Client certificate selected": "Asiakasvarmenne valittu",
+  "No client certificate selected": "Asiakasvarmennetta ei ole valittu",
+  "Select client certificate": "Valitse asiakasvarmenne",
+  "Change client certificate": "Vaihda asiakasvarmenne",
+  "Clear client certificate": "Tyhjennä asiakasvarmenteen valinta",
+  "Enter an HTTPS server address first.": "Anna ensin palvelimen HTTPS-osoite.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Tarkista palvelimen osoite, TLS-varmenteen luotettavuus ja asiakasvarmenne ja yritä uudelleen.",
+  "Install a valid client certificate in Android settings, then try again.": "Asenna kelvollinen asiakasvarmenne Androidin asetuksissa ja yritä uudelleen.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

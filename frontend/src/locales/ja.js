@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "今日の予定を変更",
+  // Android client certificates
+  "No live client certificate requirements were received.": "サーバーから現在のクライアント証明書の要件を取得できませんでした。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "証明書は選択されませんでした。このサーバーが受け付ける証明書が Android にあるか確認してください。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "サーバーのクライアント証明書の要件を取得できませんでした。HTTPS アドレスを確認して、もう一度お試しください。",
+  "Choose without server filters": "サーバーの条件で絞り込まずに選択",
+  "Client certificate (mTLS)": "クライアント証明書（mTLS）",
+  "Client certificate selected": "クライアント証明書を選択済み",
+  "No client certificate selected": "クライアント証明書が選択されていません",
+  "Select client certificate": "クライアント証明書を選択",
+  "Change client certificate": "クライアント証明書を変更",
+  "Clear client certificate": "クライアント証明書の選択を解除",
+  "Enter an HTTPS server address first.": "先に HTTPS サーバーのアドレスを入力してください。",
+  "Check the server address, TLS trust and client certificate, then try again.": "サーバーのアドレス、TLS の信頼設定、クライアント証明書を確認してから、もう一度お試しください。",
+  "Install a valid client certificate in Android settings, then try again.": "Android の設定で有効なクライアント証明書をインストールしてから、もう一度お試しください。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 などトレーニングマックスのプログラム。トップセット、バックオフセット、限界までのセットを自動で計算します。",

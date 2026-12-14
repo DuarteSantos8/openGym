@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Keisti šiandienos planą",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Nepavyko gauti dabartinių serverio reikalavimų kliento sertifikatui.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Sertifikatas nepasirinktas. Patikrink, ar „Android“ turi šio serverio priimamą sertifikatą.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Nepavyko gauti serverio reikalavimų kliento sertifikatui. Patikrink HTTPS adresą ir bandyk dar kartą.",
+  "Choose without server filters": "Pasirinkti be serverio filtrų",
+  "Client certificate (mTLS)": "Kliento sertifikatas (mTLS)",
+  "Client certificate selected": "Kliento sertifikatas pasirinktas",
+  "No client certificate selected": "Kliento sertifikatas nepasirinktas",
+  "Select client certificate": "Pasirinkti kliento sertifikatą",
+  "Change client certificate": "Keisti kliento sertifikatą",
+  "Clear client certificate": "Atšaukti kliento sertifikato pasirinkimą",
+  "Enter an HTTPS server address first.": "Pirmiausia įvesk HTTPS serverio adresą.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Patikrink serverio adresą, TLS patikimumą ir kliento sertifikatą, tada bandyk dar kartą.",
+  "Install a valid client certificate in Android settings, then try again.": "Įdiek galiojantį kliento sertifikatą „Android“ nustatymuose ir bandyk dar kartą.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programos pagal treniruočių maksimumą, kaip 5/3/1: pagrindinė serija, atstatymo serijos ir serijos iki nesėkmės, viskas apskaičiuota už tave.",

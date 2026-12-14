@@ -37,7 +37,7 @@ describe('a media sync bound to its account', () => {
     await put(hex('a')); await put(hex('b'))
     await make(appStore({ S: twoFiles() })).syncMedia()
     expect(api.mock.calls[0][1].headers).toEqual({ 'X-OpenGym-Account': 'A' })
-    expect(apiUpload.mock.calls.map(c => c[3])).toEqual([{ headers: { 'X-OpenGym-Account': 'A' } }, { headers: { 'X-OpenGym-Account': 'A' } }])
+    expect(apiUpload.mock.calls.map(c => c[3].headers)).toEqual([{ 'X-OpenGym-Account': 'A' }, { 'X-OpenGym-Account': 'A' }])
   })
 
   it('sends nothing once another account signed in while it asked what is missing', async () => {
@@ -83,6 +83,44 @@ describe('a media sync bound to its account', () => {
 })
 
 describe('signing out', () => {
+  it('includes an active upload in the sign-out deadline and leaves the file pending without restarting it', async () => {
+    await put(hex('a'))
+    const sync = make(appStore({ S: twoFiles() }))
+    const started = deferred()
+    apiUpload.mockImplementationOnce((path, blob, mime, { signal }) => new Promise((resolve, reject) => {
+      started.resolve(signal)
+      signal?.addEventListener('abort', () => reject(new Error('cancelled')))
+    }))
+    const active = sync.syncMedia()
+    const signal = await started.p
+    sync.syncMedia({ force: true })   // a second trigger is waiting behind this upload
+    vi.useFakeTimers()
+    try {
+      const leaving = sync.settle()
+      await vi.advanceTimersByTimeAsync(60000)
+      expect(signal?.aborted).toBe(true)
+      await Promise.all([leaving, active])
+      expect(apiUpload).toHaveBeenCalledOnce()
+      expect([...media.pendingNow()]).toEqual([hex('a')])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('does not start a queued sync after sign-out timed out waiting for the lock', async () => {
+    const lock = deferred()
+    const locks = { request: (name, run) => lock.p.then(run) }
+    const sync = make(appStore({ S: twoFiles() }), { locks })
+    const queued = sync.syncMedia()
+    vi.useFakeTimers()
+    try {
+      const leaving = sync.settle()
+      await vi.advanceTimersByTimeAsync(60000)
+      await leaving
+      lock.resolve()
+      await queued
+      expect(api).not.toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+
   it('a download that answers after the sign-out settled is not kept', async () => {
     const file = jpeg()
     const h = await sha256Hex(file)

@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treina dentro dos teus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Mudar o plano de hoje",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Não foram recebidos os requisitos atuais do servidor para o certificado de cliente.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Não foi escolhido um certificado. Verifica se o Android tem um certificado que este servidor aceita.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Não foi possível ler os requisitos do servidor para o certificado de cliente. Verifica o endereço HTTPS e tenta novamente.",
+  "Choose without server filters": "Escolher sem os filtros do servidor",
+  "Client certificate (mTLS)": "Certificado de cliente (mTLS)",
+  "Client certificate selected": "Certificado de cliente selecionado",
+  "No client certificate selected": "Nenhum certificado de cliente selecionado",
+  "Select client certificate": "Selecionar certificado de cliente",
+  "Change client certificate": "Alterar certificado de cliente",
+  "Clear client certificate": "Limpar seleção do certificado de cliente",
+  "Enter an HTTPS server address first.": "Introduz primeiro um endereço de servidor HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Verifica o endereço do servidor, a confiança da ligação TLS e o certificado de cliente. Depois tenta novamente.",
+  "Install a valid client certificate in Android settings, then try again.": "Instala um certificado de cliente válido nas definições do Android e tenta novamente.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novidades da {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Planos com training max como o 5/3/1: série principal, séries descendentes e séries até à falha, tudo calculado por si.",

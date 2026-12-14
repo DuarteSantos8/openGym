@@ -13,9 +13,10 @@ import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
-import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
+import { ClientCertificateSheet, ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
 import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
+import { clientCertificateAvailable, clientCertificateConnectionError } from '../lib/client-certificate.ts'
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)
@@ -83,11 +84,15 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
         banner: sync.pending ? t('Offline. Your changes are saved on this device and sync when you’re back online.') : t('Offline. Showing the last copy synced with the server.'),
       }
     case 'error':
+      if (err.code === 'client-certificate') {
+        const message = clientCertificateConnectionError().message
+        return { tone: 'bad', icon: 'lock', action: 'retry', line: message, banner: message }
+      }
       // Cloudflare Access in front of the server said no (#1529): its token, not the server.
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
       return err.code === 'bad-response'
         ? { tone: 'bad', icon: 'warning', action: 'retry', line: t('Not an openGym answer (HTTP {0})', err.status), banner: t('Your server’s address answered with something other than openGym (HTTP {0}). Your changes are kept here.', err.status) }
-        : { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
+        : { tone: 'bad', icon: 'warning', action: mobile && err.code === 'mount-redirect' ? 'pair' : 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
     case 'auth':
       if (!mobile) return { tone: 'bad', icon: 'lock', action: 'signin', line: t('The server refuses this browser'), banner: t('Your server no longer accepts this browser. Your changes are kept here.') }
       // A phone an earlier version unpaired kept no address and no token: nothing refuses it,
@@ -123,10 +128,13 @@ export async function syncNowWithToast() {
 // the address it had where it still has one. The same account merges what the phone kept.
 export function pairAgain() {
   const server = useStore.getState().sync?.server || ''
-  ui().openSheet(close => <ConnectSheet close={close} initialUrl={server} again />)
+  openConnection({ initialUrl: server, again: true })
 }
 export function connectServer() {
-  ui().openSheet(close => <ConnectSheet close={close} />)
+  openConnection({})
+}
+function openConnection(props) {
+  const sheet = ui().openSheet(close => <ConnectSheet {...props} close={close} lock={value => sheet.lock(value)} />)
 }
 
 // A browser whose session ended, or a guest: the passkey sign-in, and the same account merges
@@ -185,9 +193,8 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const view = connectionView(sync)
-  // Refused because it is paired or signed in to a server that no longer takes it: trying
-  // again cannot work, and pairing or signing in again brings the changes to the server.
-  const refused = sync?.status === 'auth'
+  // An expired session or a changed server address needs a fresh connection.
+  const refused = view?.action === 'pair' || view?.action === 'signin'
   const finish = r => { close(); done(r) }
   const retry = async () => {
     setBusy(true)
@@ -195,7 +202,8 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
     // Past the refusals too, as the Settings row does: a proxy's limit or the server's caps may
     // have been fixed since, and a file refused for good would otherwise hold this sheet open on
     // every try.
-    await syncMedia({ force: true, retryRejected: true })
+    // The leave attempt waits for this run within its media settlement deadline.
+    void syncMedia({ force: true, retryRejected: true })
     const r = await attempt(kind)
     setBusy(false)
     if (!r) return
@@ -247,6 +255,7 @@ const TINT = { ok: 'var(--green)', wait: 'var(--orange)', off: 'var(--grey)', ba
 export function ServerSyncSection({ children }) {
   const user = useStore(s => s.user)
   const sync = useStore(s => s.sync)
+  const starting = useStore(s => MOBILE && s.ready === false)
   useStore(s => s.S)   // the count of waiting changes follows every edit
   useStore(s => s.config)   // whether "Sign in" may offer a password
   const unsynced = useStore(s => s.unsyncedChanges)
@@ -265,7 +274,7 @@ export function ServerSyncSection({ children }) {
     owed.owed && (owed.count > 0 ? t('Not on your server yet: {0}', changeCount(owed.count)) : owed.count == null ? t('Some changes on this device have not reached your server.') : null),
   ].filter(Boolean).join(' · ')
   const now = async () => {
-    if (busy) return
+    if (busy || starting) return
     setBusy(true)
     try { await syncNowWithToast() } finally { setBusy(false) }
   }
@@ -275,10 +284,13 @@ export function ServerSyncSection({ children }) {
     <Row icon="globe" iconTint="var(--blue)" title={sync.server ? hostOf(sync.server) : t('Server address unknown')}
       subtitle={t('Signed in as {0}', user.name)} />
     <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={sub} className="sync-status" />
-    <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
+    <Row icon="reset" iconTint="var(--acc)" title={busy || starting ? t('Syncing…') : t('Sync now')} onClick={starting ? undefined : now} />
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
-    {sync.status === 'auth' && (MOBILE
+    {clientCertificateAvailable() && sync.server?.startsWith('https://') &&
+      <Row icon="key" title={t('Client certificate (mTLS)')} accessory="chevron"
+        onClick={() => ui().openSheet(close => <ClientCertificateSheet close={close} server={sync.server} />, { locked: true })} />}
+    {(view.action === 'pair' || view.action === 'signin') && (MOBILE
       ? <Row icon="qr" iconTint="var(--indigo)" title={t('Pair again')} subtitle={t('Your changes are kept here, and merged into your account once it is paired again.')} accessory="chevron" onClick={pairAgain} />
       : canSignIn() && <Row icon={pwOn() ? 'person' : 'fingerprint'} iconTint="var(--blue)" title={pwOn() ? t('Sign in') : t('Sign in with passkey')} subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')} accessory="chevron" onClick={signInAgain} />)}
     {/* another account's, kept when this one signed in over a copy that still owed them */}

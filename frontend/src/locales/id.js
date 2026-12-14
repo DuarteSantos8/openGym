@@ -4,6 +4,20 @@ export default {
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---
   "Change today’s plan": "Ubah rencana hari ini",
+  // Android client certificates
+  "No live client certificate requirements were received.": "Persyaratan sertifikat klien terbaru dari server tidak diterima.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Tidak ada sertifikat yang dipilih. Pastikan Android memiliki sertifikat yang diterima server ini.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Persyaratan sertifikat klien dari server tidak dapat dibaca. Periksa alamat HTTPS, lalu coba lagi.",
+  "Choose without server filters": "Pilih tanpa filter server",
+  "Client certificate (mTLS)": "Sertifikat klien (mTLS)",
+  "Client certificate selected": "Sertifikat klien dipilih",
+  "No client certificate selected": "Belum ada sertifikat klien yang dipilih",
+  "Select client certificate": "Pilih sertifikat klien",
+  "Change client certificate": "Ganti sertifikat klien",
+  "Clear client certificate": "Hapus pilihan sertifikat klien",
+  "Enter an HTTPS server address first.": "Masukkan alamat server HTTPS terlebih dahulu.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Periksa alamat server, kepercayaan TLS, dan sertifikat klien, lalu coba lagi.",
+  "Install a valid client certificate in Android settings, then try again.": "Instal sertifikat klien yang valid di setelan Android, lalu coba lagi.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
   "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Program berbasis training max seperti 5/3/1: set puncak, back-off set, dan set sampai gagal, semua sudah dihitung untukmu.",
