@@ -1,4 +1,5 @@
 import { POLICY_NAME } from './progression.ts'
+import { dateLocale, t } from './i18n-core.ts'
 
 /**
  * Presentation-only view of a progression result. The engine remains the source of truth for
@@ -19,4 +20,12 @@ export function progressionGuidance(plan) {
   const policyLabel = POLICY_NAME[plan.policy]
   if (!policyLabel) return null
   return { policyLabel, why: plan.why, ...(NAMES_RULE[plan.policy]?.test(String(plan.why[0])) ? { named: true } : {}) }
+}
+
+// These arguments mix weights, time, counts and labels. Localize the fractional
+// values without applying the weight display precision to a training prescription.
+export function progressionReasonText([key, ...args]) {
+  return t(key, ...args.map(value => Number.isFinite(value) && !Number.isInteger(value)
+    ? value.toLocaleString(dateLocale(), { useGrouping: false, maximumFractionDigits: 20 })
+    : value))
 }
