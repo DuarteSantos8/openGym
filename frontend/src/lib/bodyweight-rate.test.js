@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { weightRate, rateCorridor, rateStatus } from './bodyweight.js'
 import { convertStateUnit } from './units.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 
 // #759: the weekly rate of change over the last three weeks, and a corridor to hold it against.
 const NOW = new Date('2026-10-21T09:00:00').getTime()

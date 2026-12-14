@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { RTL_LANGS } from './i18n-core.js'
+import { RTL_LANGS } from './i18n-core.ts'
 
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]

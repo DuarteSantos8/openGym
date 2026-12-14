@@ -161,6 +161,49 @@ describe('the superset card after a rating', () => {
     expect(seen).toEqual([partnerFirstRow()])
   })
 
+  it('a short rest between members (#1656) times A to B, the round rest stays after B, a re-tick replays nothing', async () => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) Object.assign(e.target, { sgGap: 15, sgRest: 90 })
+    await mount(entries, 0)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(15, 0, { forSet: 0, rest: 'work' })
+    // Unticked and ticked again: no second gap.
+    mocks.startRest.mockClear()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    await press(partnerFirstRow().querySelector('[role="checkbox"]'))
+    expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
+  })
+
+  it('a set\'s own "No timer" means no gap (#1656)', async () => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) e.target.sgGap = 15
+    entries[0].sets[0].restSec = 0
+    await mount(entries, 0)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.S.active.cur).toBe(1)
+  })
+
+  it('without a gap a tick inside the round starts no rest, as before (#1656)', async () => {
+    await mount(superset(), 0)
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.startRest).not.toHaveBeenCalled()
+  })
+
+  it('the heading says the gap instead of back-to-back (#1656)', async () => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) Object.assign(e.target, { sgGap: 15, sgRest: 90, sgName: 'Arms' })
+    await mount(entries, 0)
+    expect(container.textContent).toContain('Arms · 15s between exercises · 1:30 rest after each round')
+  })
+
   it('a plain tick scrolls at once, as it did', async () => {
     await mount(superset(), 0)
     const seen = watchScrolls()

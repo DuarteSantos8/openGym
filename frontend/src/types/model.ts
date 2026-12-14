@@ -44,6 +44,23 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A per-side (unilateral) row's two limbs (lib/workout-model.ts isSideSet). */
+  sides?: { L?: SetRow | null; R?: SetRow | null } | null
+  /** Cardio: minutes, and the speed in km/h (lib/speed.js). */
+  min?: number | null
+  speed?: number | null
+  /** Cardio logged by its distance (lib/distance.js): kilometres. */
+  km?: number | null
+  /** A timed per-side hold is one plain row per limb, tagged 'L' or 'R' (lib/history/build-sets.ts). */
+  side?: string
+  /** A planned rest-pause row whose `r` includes its activation set in front of the bursts (#1252). */
+  act?: boolean
+  /** A pyramid's Max set: as many reps as you can (lib/pyramid.js). */
+  max?: boolean
+  /** A warm-up you set yourself, which a re-ramp leaves alone (workout-model.ts markWarmupEdited). */
+  edited?: boolean
+  /** 'manual' once the load was changed by hand, so a weight cascade leaves it (lib/history/row-edit.ts). */
+  weightOrigin?: string
   [key: string]: unknown
 }
 
@@ -52,6 +69,18 @@ export interface Entry {
   id: string
   sets: SetRow[]
   note?: string
+  /** The plan and exercise settings the entry was started with (assisted, dbLoad, …). */
+  target?: Record<string, unknown> | null
+  /** What the routine asked for when the session was built (lib/progression.ts plannedOf). */
+  planned?: Record<string, unknown> | null
+  /** The routine this entry was planned by in a combined session (lib/history/lookups.ts entryRoutineId). */
+  rid?: string | null
+  /** Left out of progression: frozen from its routine's excludeFromProgression (lib/history/lookups.ts entryExcluded). */
+  noProg?: boolean
+  /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
+  notePin?: unknown
+  /** A superset's id, shared by adjacent entries (lib/history/supersets.ts). */
+  sg?: string | number | null
   [key: string]: unknown
 }
 
@@ -70,9 +99,15 @@ export interface Workout {
   /** Before routineIds (one routine per session). */
   routineId?: string | null
   note?: string
+  /** The device's IANA time zone when it was finished. */
+  tz?: string
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
+  /** The exercise ids this session set a weight record on (lib/workout-date.ts rebuildPrHistory). */
+  prs?: string[]
+  /** A whole session left out of progression (a legacy deload or rehab day, lib/history/lookups.ts entryExcluded). */
+  excludeFromProgression?: boolean
   [key: string]: unknown
 }
 
@@ -96,6 +131,10 @@ export interface Routine {
   ex: RoutineSlot[]
   /** Plan's folder for it (a block, a goal, or Archive). */
   folder?: string | null
+  /** The routine's default progression rule (lib/progression.ts policyFor). */
+  prog?: string
+  /** A note for the whole routine, shown at the top of its workouts (lib/routine-note.ts). */
+  note?: string
   [key: string]: unknown
 }
 
@@ -109,15 +148,64 @@ export interface State {
   weekStart?: number
   workouts: Workout[]
   routines: Routine[]
-  /** Weekday plan: which routines each weekday holds. */
-  week?: Partial<Record<Weekday | `${Weekday}`, string[]>>
+  /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
+   *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
+  week?: Partial<Record<`${Weekday}`, string[]>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
+  /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
+  dayPlanIds?: Record<ISODate, string[]>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** The one-rep-max formula picked in Settings (lib/onerm.ts formulaOf); unknown reads as Epley. */
+  oneRmFormula?: string
+  /** The progression rule for a reps exercise whose routine names none (lib/progression.ts profileRule). */
+  progDefault?: string
+  /** The default rest between sets, in seconds. */
+  restSec?: number | null
+  /** Your bar weight per exercise id; 0 is "no bar" (lib/bar.ts barWeightFor). */
+  barWeights?: Record<string, number>
+  /** Your weight per bar type, kept per unit (lib/bar.ts ownBarDefault). */
+  barDefaults?: Partial<Record<WeightUnit, Record<string, number>>>
+  /** The floating coach week (lib/queue.ts queueOf): its sessions in order, from when it applies. */
+  queue?: { ids: string[]; since?: Millis; startsOn?: ISODate; label?: string; strict?: boolean; rotationId?: string; [key: string]: unknown } | null
+  /** The in-app rotation's saved loop (lib/rotation.js). */
+  rotation?: { sequence?: string[]; [key: string]: unknown } | null
+  /** The plates you own per unit: { [size]: pairs, _ts } (lib/plates.ts inventoryFor). */
+  plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
+  /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
+  loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
+  /** What a dumbbell exercise's weight means by default, stamped: { mode, _ts } (lib/dumbbells.ts dbLoadOf). */
+  dbLoad?: Record<string, { mode?: string | null; _ts?: number } | string | null>
+  /** The dumbbells you own per unit, and the "none at all" switch (lib/dumbbells.ts dumbbellsOf). */
+  dumbbells?: Partial<Record<WeightUnit, { weights?: unknown; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
+  /** A machine's own weight stack per exercise, in the unit it was typed in (lib/dumbbells.ts stackOf). */
+  stackWeights?: Record<string, { unit?: string; weights?: unknown; _ts?: number }>
+  /** Exercises merged into another (lib/exercise-merge.js): by id, where each went. */
+  exMerged?: Record<string, { into?: string; [key: string]: unknown } | null>
+  /** The streak celebration already shown (lib/streak.ts streakCelebration). */
+  streakSeen?: { badge?: number; wk?: ISODate | null } | null
+  /** The confirmed working weight per exercise id, the fallback with no session to read (lib/history/build-sets.ts). */
+  exWeights?: Record<string, { w?: number | null; [key: string]: unknown } | undefined>
+  /** Weigh-ins, oldest first (lib/history/volume.ts lastBW). */
+  bodyweight?: { d?: ISODate; w?: number | null; [key: string]: unknown }[]
+  /** "Last time means": 'any' reads the last session in any workout (lib/history/lookups.ts lastAcrossRoutines). */
+  lastFrom?: string
+  /** What a newly added exercise starts with (lib/history/new-exercise.ts newExDefaultsOf). */
+  newExDefaults?: { sets?: unknown; reps?: unknown; sec?: unknown; [key: string]: unknown } | null
+  /** The standing note per exercise id (exNoteFor). */
+  exNotes?: Record<string, string | undefined>
+  /** The effort scale logged: 'rir', 'rpe' or 'none' (lib/history/effort.ts effortOf). */
+  effort?: string
+  /** Before `effort`: the RIR column on or off. */
+  showRir?: boolean
+  /** Rate warm-ups too (#1374); on unless false. */
+  warmupEffort?: boolean
+  /** Count warm-ups in volume (#719). */
+  volumeWarmups?: boolean
   [key: string]: unknown
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked, mergedInto, mergedAway, applyExerciseMerges } from './exercise-merge.js'
-import { mergeStates, stampChange } from './sync-merge.js'
-import { allExercises, EXIDX, registerCustom } from './exercises.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
+import { allExercises, EXIDX, registerCustom } from './exercises.ts'
 
 const BENCH = '0025'   // barbell bench press (catalogue)
 const SQUAT = '0043'   // barbell squat (catalogue)
@@ -68,6 +68,15 @@ describe('merging an exercise into another (#656)', () => {
     expect(S.customEx).toEqual([])
     expect(S.exMerged[CUSTOM]).toEqual({ into: BENCH, _ts: 1000 })
     expect(mergedInto(S, CUSTOM)).toBe(BENCH)
+  })
+
+  test('a key lift on Stats moves with it, and its Undo puts it back', () => {
+    const S = state()
+    S.keyLifts = [CUSTOM, BENCH, SQUAT]
+    const { undo } = mergeExercise(S, CUSTOM, BENCH, { now: 1000 })
+    expect(S.keyLifts).toEqual([BENCH, SQUAT])
+    undoMerge(S, undo, { now: 2000 })
+    expect(S.keyLifts).toEqual([CUSTOM, BENCH, SQUAT])
   })
 
   test('the better kept weight wins, and a target keeps its own settings', () => {

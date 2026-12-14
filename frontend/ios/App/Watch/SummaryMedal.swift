@@ -442,14 +442,20 @@ private struct MedalStage: View, Animatable {
             .opacity(opacity)
             .position(x: w / 2, y: cy)
             // The record bars, the sync line and Done, risen into the space the medal left.
-            rest
-                .frame(width: w - 20)
-                .fixedSize(horizontal: false, vertical: true)
-                .background(GeometryReader { g in Color.clear.preference(key: RestHeightKey.self, value: g.size.height) })
-                .offset(x: 10, y: restY)
-                .opacity(p)
-                .allowsHitTesting(p > 0.9)
-                .accessibilityHidden(p < 0.5)
+            // Kept in an overlay on a fixed screen-sized frame so a tall PR list never stretches
+            // the ZStack past `h` and shifts the medal off the top when `.frame` centers it.
+            Color.clear
+                .frame(width: w, height: h)
+                .overlay(alignment: .topLeading) {
+                    rest
+                        .frame(width: w - 20)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(GeometryReader { g in Color.clear.preference(key: RestHeightKey.self, value: g.size.height) })
+                        .offset(x: 10, y: restY)
+                        .opacity(p)
+                        .allowsHitTesting(p > 0.9)
+                        .accessibilityHidden(p < 0.5)
+                }
             // Scrolled: nothing runs under the status row and the clock (the top 28 pt), then a soft edge.
             LinearGradient(stops: [.init(color: .black, location: 0.67), .init(color: .black.opacity(0), location: 1)],
                            startPoint: .top, endPoint: .bottom)
@@ -459,7 +465,7 @@ private struct MedalStage: View, Animatable {
             statusRow.opacity(status)
             if !dimmed { stopMarks.opacity(marks).position(x: w - 6, y: h / 2) }
         }
-        .frame(width: w, height: h)
+        .frame(width: w, height: h, alignment: .topLeading)
     }
 
     /* ---------- one face ---------- */

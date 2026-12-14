@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteHeard, checkLinks, linkSnapshot, onLinkChange, _resetDeviceLink } from './device-link-live.js'
-import { drainWatchEvents, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { drainWatchEvents, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { readWatchSeen } from './watch-settings.js'
 
 const T = 1_000_000_000

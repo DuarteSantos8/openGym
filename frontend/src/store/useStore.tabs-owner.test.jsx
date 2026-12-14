@@ -9,9 +9,9 @@
    storage events are replayed in the order the writes happened, as the browser delivers them. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ api: null, toasts: [] }))
+const h = vi.hoisted(() => ({ api: null, toasts: [], stopRest: 0, stopWork: 0, stopCountIn: 0 }))
 vi.mock('../lib/api.js', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
-vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: m => h.toasts.push(m), stopRest: () => {}, abandonWork: () => {} }) } }))
+vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: m => h.toasts.push(m), stopRest: () => { h.stopRest++ }, stopWork: () => { h.stopWork++ }, abandonWork: () => {}, stopCountIn: () => { h.stopCountIn++ } }) } }))
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
@@ -288,6 +288,41 @@ describe('a guest tab while the other tab signs in or creates a profile', () => 
     await act(A, () => A.getState().adoptProfile(async () => true))
     expect(B.getState().S.restSec).toBe(75)
     expect(localStorage.getItem('gym_state_owner')).toBe(OWNER)
+  })
+})
+
+describe('stopping timers on cross-tab sign-out and account switch', () => {
+  it('stops rest, hold, and count-in timers in a tab whose owner signs out in another tab', async () => {
+    DEF = (await import('./useStore.js')).DEF
+    const srv = server({ ...account(), _rev: 1 })
+    localStorage.setItem('gym_owner', OWNER)
+    savedCopy(srv.doc, 1)
+    const A = await openTab({ id: OWNER, name: 'Xavi' })
+    const B = await openTab({ id: OWNER, name: 'Xavi' })
+    h.stopRest = 0; h.stopWork = 0; h.stopCountIn = 0
+
+    await act(A, () => A.getState().signOut())
+    await new Promise(r => setTimeout(r, 0))
+    expect(B.getState().user).toBeNull()
+    expect(h.stopRest).toBeGreaterThanOrEqual(1)
+    expect(h.stopWork).toBeGreaterThanOrEqual(1)
+    expect(h.stopCountIn).toBeGreaterThanOrEqual(1)
+  })
+
+  it('stops rest, hold, and count-in timers when switching to a different account in the same tab', async () => {
+    DEF = (await import('./useStore.js')).DEF
+    server({ ...account(), _rev: 1 })
+    localStorage.setItem('gym_owner', OWNER)
+    localStorage.setItem('gym_state_v1', JSON.stringify({ ...account(), active: { id: 'run', start: 1, entries: [] } }))
+    const A = await openTab({ id: OWNER, name: 'Xavi' })
+    h.stopRest = 0; h.stopWork = 0; h.stopCountIn = 0
+
+    await act(A, () => A.getState().setUser({ id: 'Y-' + OWNER, name: 'Yan' }, { adopt: { alwaysAsk: true } }))
+    await new Promise(r => setTimeout(r, 0))
+    expect(A.getState().S.active).toBeNull()
+    expect(h.stopRest).toBeGreaterThanOrEqual(1)
+    expect(h.stopWork).toBeGreaterThanOrEqual(1)
+    expect(h.stopCountIn).toBeGreaterThanOrEqual(1)
   })
 })
 

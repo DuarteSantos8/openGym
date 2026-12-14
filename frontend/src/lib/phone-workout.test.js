@@ -11,7 +11,7 @@ vi.mock('./health-sync.js', () => ({
 }))
 
 import { phoneSessionPlan, setSessionDeadline, liveHrPatches, noteRest, isLiveWorkout, startPhoneWorkout, liveHeartRate, _setPhonePluginForTest, FRESH_START_MS, WATCH_GRACE_MS } from './phone-workout.js'
-import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.js'
+import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.ts'
 import { writeWatchStatus } from './watch-settings.js'
 
 const now = 1_800_000_000_000

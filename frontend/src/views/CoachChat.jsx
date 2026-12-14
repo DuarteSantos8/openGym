@@ -17,9 +17,9 @@ import { useNavigate } from 'react-router-dom'
 import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.js'
-import { exLine } from '../lib/history.js'
+import { t, tn, exerciseAsTypedClass } from '../lib/i18n.js'
+import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.ts'
+import { exLine } from '../lib/history.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
@@ -38,9 +38,10 @@ import { ActionCards, Sources } from '../components/CoachActions.jsx'
 import { CoachSeesSection } from '../components/CoachSees.jsx'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 import { confirmSheet } from '../sheets.jsx'
-import { EXIDX, isCustomEx } from '../lib/exercises.js'
-// The Coach names exercises in English, title-cased by its CSS: your own keep the casing you typed.
-const typed = id => (isCustomEx(EXIDX[id]) ? ' nocap' : '')
+import { EXIDX } from '../lib/exercises.ts'
+// Names are title-cased by the CSS, as in the exercise list: a pack with its own casing
+// (CASED_NAME_LANGS) and your own exercises keep theirs.
+const typed = id => (EXIDX[id] && exerciseAsTypedClass(EXIDX[id]) ? ' nocap' : '')
 import { activeProfile } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
 import Icon from '../components/Icon.jsx'
@@ -104,16 +105,18 @@ export default function CoachChat() {
       // A proposal already applied or discarded was settled on another device (#779): its reply is
       // in that device's thread, which syncs here. "Nothing I would change" would be wrong.
       const settled = last?.outcome === 'applied' || last?.outcome === 'dismissed' || last?.outcome === 'ready'
-      if (!pending && !settled) {
-        const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
-        appendChat(s, cls
-          // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
-          // failure it sorts by cause says which cause, even in a build that has no translated
-          // line for that class yet.
-          ? { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) }
-          : { role: 'coach', kind: 'nochange', text: last?.reading
+      const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
+      if (cls) {
+        // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
+        // failure it sorts by cause says which cause, even in a build that has no translated
+        // line for that class yet.
+        appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
+      } else if (!pending && !settled) {
+        appendChat(s, {
+          role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading
-            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.') })
+            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.')
+        })
       }
     })
   }, [job, pending, loading, last?.id])

@@ -205,3 +205,39 @@ test('phone out of reach shows while the routines are paged', async () => {
   assert.ok(texts().some(x => /reach/i.test(x || '')), 'phone out of reach is said')
   p.onDestroy()
 })
+
+test('per-side set advances from Left to Right when Left is logged on the phone', async () => {
+  fresh()
+  const p = await load('page/index.js')
+  const makeSnap = leftDone => ({
+    v: 1, unit: 'kg', restSec: 90,
+    active: {
+      id: 'w-side', name: 'Legs', unit: 'kg', cur: 0, restSec: 60, rest: null,
+      entries: [{ id: 'lu', name: 'Lunge', mode: 'reps', perSide: true, sets: [{ w: 20, r: 8, done: false, warmup: false, sides: { L: { w: 20, r: 8, done: leftDone }, R: { w: 20, r: 8, done: false } } }] }],
+    },
+    ready: null,
+    settings: { lang: 'en', restHaptics: true, show: { hr: true, last: true, next: true } },
+  })
+  const sent = []
+  let leftDone = false
+  Z().request = async ({ params }) => {
+    sent.push(...params.events)
+    return { accepted: params.events.map(e => e.id), json: JSON.stringify(makeSnap(leftDone)) }
+  }
+  p.onInit(); p.build(); await settle()
+  buttonOf('Continue workout').props.click_func()
+  assert.equal(p.state.screen, 'set')
+  assert.equal(p.state.draft.side, 'L')
+  assert.ok(texts().some(x => /Left/.test(x || '')))
+
+  leftDone = true
+  await p.syncNow()
+  assert.equal(p.state.draft.side, 'R')
+  assert.ok(texts().some(x => /Right/.test(x || '')))
+
+  buttonOf('Done').props.click_func()
+  await settle()
+  const ev = sent.find(e => e.type === 'setDone')
+  assert.equal(ev.side, 'R')
+  p.onDestroy()
+})

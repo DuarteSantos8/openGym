@@ -1,7 +1,7 @@
 /* Settings → Modules (lib/modules.js) syncs per module: two devices that each switch a different
    module keep both, and the server stamps a writer that does not stamp per module too. */
 import { describe, expect, it } from 'vitest'
-import { mergeStates, stampEdits } from './sync-merge.js'
+import { mergeStates, stampEdits } from './sync-merge.ts'
 import { stampPut } from '../../../api/sync-stamps.js'
 import { isOn } from './modules.js'
 

@@ -1,6 +1,6 @@
 // Which recap is due on a day (lib/recap.js): kept apart from the numbers so a light module
 // (lib/page-layout.js) can ask without pulling in the report.
-import { isoOf, todayISO, weekStartOf } from './format.js'
+import { isoOf, todayISO, weekStartOf } from './format.ts'
 import type { ISODate, State } from '../types/model.ts'
 
 export interface RecapPeriod {
