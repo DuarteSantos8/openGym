@@ -43,10 +43,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  column-gap: 6px;
-  padding-block: 0 3px;
-  font-size: var(--fs-caption2);
-  line-height: 1.25;
+  column-gap: 10px;
+  padding-block: 4px 8px;
+  font-size: var(--fs-footnote);
+  line-height: 1.4;
   color: var(--label-2);
   font-variant-numeric: tabular-nums;
 }
@@ -60,7 +60,7 @@
   min-width: 0;
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 5px;
   margin: 0;
   padding: 1px 0;
   border: 0;
@@ -80,9 +80,11 @@
   font-size: 1em;
   margin: 0;
 }
-.wk-set-meta .refline.best svg, .wk-set-meta .wk-tenrm-info.extrapolated svg { color: var(--gold-ink); }
+.wk-best-set { max-width: 100%; text-align: start; cursor: pointer; }
+.wk-best-set svg { flex: none; }
+.wk-best-set svg, .wk-set-meta .wk-tenrm-info.extrapolated svg { color: var(--gold-ink); }
 .wk-ref-values { min-width: 0; overflow-wrap: anywhere; }
-.wk-set-meta .refline:focus-visible, .wk-extra-ref .refline:focus-visible,
+.wk-best-set:focus-visible, .wk-set-meta .refline:focus-visible, .wk-extra-ref .refline:focus-visible,
 .wk-set-meta .wk-tenrm-info:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .wk-extra-ref { grid-template-columns: minmax(0, 1fr); }
 .wk-reorder { margin-top: 6px; }

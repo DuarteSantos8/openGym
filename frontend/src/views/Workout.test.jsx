@@ -1414,6 +1414,7 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
   async function mountEffort(rirs, scale = 'rir') {
     mocks.S = workout([effExercise(rirs)])
     mocks.S.effort = scale
+    mocks.S.defaultRir = false
     installDom()
     await act(async () => { root.render(React.createElement(Workout)) })
   }
@@ -3322,7 +3323,7 @@ describe('per-side effort completion', () => {
         { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
       ],
     })], 0, { effort: scale })
-    const cells = container.querySelectorAll('.side-rows .effcell.is-empty')
+    const cells = container.querySelectorAll('.side-rows .effcell.is-empty, .side-rows .effcell-stp .val')
     await act(async () => { cells[0].dispatchEvent(new dom.Event('click', { bubbles: true })) })
     const leftPick = mocks.effortPickerSheet.mock.calls.at(-1)[2]
     await act(async () => { leftPick(scale === 'rir' ? 2 : 8) })
@@ -3413,7 +3414,7 @@ describe('set-row column header', () => {
     ]))
     expect(names.some(n => /^button\|Set 1: Weight \(kg\): Increase$/.test(n))).toBe(true)
     // What is on screen did not change: the empty effort cell still reads "RIR".
-    expect([...card.querySelectorAll('.effcell.is-empty')].map(b => b.textContent)).toEqual(['RIR', 'RIR', 'RIR'])
+    expect([...card.querySelectorAll('.effcell.is-empty, .effcell-stp.is-proposed .val')].map(b => b.textContent)).toEqual(['RIR', '0', '0'])
   })
   it('names the swipe actions after their set, and drops and bursts after theirs', async () => {
     await mount([exercise('plain-bench', [false, false], {
@@ -3530,7 +3531,7 @@ describe('set-row column header', () => {
 describe('the reference line: last time or best set', () => {
   const session = (d, rid, w, r) => ({ d, start: Date.parse(d + 'T18:00:00'), routineIds: [rid], entries: [{ id: 'plain-bench', rid, target: { reps: r, weight: w }, sets: [{ w, r, done: true }] }] })
   const history = [session('2026-08-10', 'B', 80, 5), session('2026-08-24', 'A', 60, 10), session('2026-08-26', 'A', 55, 8)]
-  const line = () => container.querySelector('.refline')
+  const line = () => container.querySelector('.refline, .wk-best-set')
 
   it('reads last time in this routine by default, and the best set once switched', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
@@ -3539,7 +3540,7 @@ describe('the reference line: last time or best set', () => {
     expect(mocks.S.logRef).toBe('best')
     await rerender()
     // the heaviest set of the exercise from any routine, not just this one
-    expect(line().textContent).toMatch(/^80×5$/)
+    expect(line().textContent).toBe('Best: 80×5')
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.logRef).toBe('last')
   })
@@ -3567,10 +3568,13 @@ describe('the reference line: last time or best set', () => {
     expect(line().getAttribute('title')).toContain('yesterday')
   })
 
-  it('shows the best reference once, and switching to last time restores ordinal references', async () => {
+  it('shows the best reference in the exercise pill above the sets and restores ordinal references when tapped', async () => {
     await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })
-    expect(container.querySelectorAll('.refline.best')).toHaveLength(1)
-    expect(line().textContent).toBe('80×5')
+    expect(container.querySelectorAll('.tag.wk-best-set')).toHaveLength(1)
+    expect(container.querySelector('.wk-set-meta .refline')).toBeNull()
+    expect(container.querySelector('.wk-best-set, .sethead')).toBe(line())
+    expect(line().textContent).toBe('Best: 80×5')
+    expect(container.textContent).not.toContain('Best: 80 kg')
     await click(line())
     await rerender()
     expect(mocks.S.logRef).toBe('last')
@@ -3605,8 +3609,7 @@ describe('the reference line: last time or best set', () => {
     expect(line().textContent).toMatch(/^60×10$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
-    expect(line().textContent).toMatch(/^80×5$/)
-    expect(container.textContent).toContain('Best: 80 kg')
+    expect(line().textContent).toBe('Best: 80×5')
   })
 
   // Arabic: a set right after the label took the label's direction and read 8×60, while the
@@ -4044,6 +4047,7 @@ describe('RIR default and estimated 10RM', () => {
     const estimate = row.w * (30 + row.r) / 40
     expect(container.textContent).toContain('≈ 10RM ' + estimate)
     expect(row.rir).toBeUndefined()
+    expect(container.querySelector('.effcell-stp.is-proposed .val').textContent).toBe('0')
     await toggleSet(0)
     expect(mocks.S.active.entries[0].sets[0].rir).toBe(0)
     await act(async () => { root.render(React.createElement(Workout)) })
@@ -4106,13 +4110,11 @@ describe('set-adaptive progression in a running workout', () => {
     ])
   })
 
-  it('keeps unrated adaptive sets blank even with the automatic zero enabled', async () => {
+  it('uses the visible RIR default when an adaptive set is checked', async () => {
     await mount([row()], 0, { effort: 'rir', defaultRir: true })
     await toggleSet(0)
     await rerender()
-    expect(sets()[0].rir).toBeUndefined()
-    expect(advice()).toBeNull()
-    await rate(1, 0)
+    expect(sets()[0].rir).toBe(0)
     expect(advice().getAttribute('aria-label')).toMatch(/RIR 0.*84 kg.*10/)
   })
 })

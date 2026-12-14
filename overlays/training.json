@@ -2167,6 +2167,14 @@
       "after": "203873ed917bd7e636aeb4aa"
     },
     {
+      "scope": "import_statement:'../lib/default-rir.js'",
+      "parent": "import_specifier",
+      "old": [
+        "e8b27fe356e6937e0049aa43"
+      ],
+      "text": "proposedRir"
+    },
+    {
       "scope": null,
       "parent": "program",
       "old": [],
@@ -2303,7 +2311,7 @@
         "664ad7b1990429824e2ce076",
         "b680ba64543671bc85307288"
       ],
-      "text": "\n  const refGroups = referenceGroups(entry.sets, ref ? (refBest ? [ref.set] : ref.sets) : [], refBest)\n  const refBadge = (rows, extra = false) => {\n    if (!rows.length && !(refBest && last && !ref)) return null\n    const values = rows.map(s => setLabel(entry.id, s, ref?.target, speedUnitOf(S)))\n    const label = extra ? t('More sets last time') : refLabel\n    const accessible = ref ? refLabel + ' (' + refAgo + ', ' + fmtDate(ref.d, true, true) + '): ' + values.join(', ') : t('Best set: nothing logged this way yet')\n    return <button type=\"button\" className={'refline' + (refBest ? ' best' : '')}\n      title={accessible + '. ' + refAction} aria-label={accessible + '. ' + refAction}\n      onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>\n      <Icon name={refBest ? 'trophy' : 'history'} />\n      {ref ? <>{extra && <span>{label}: </span>}<span className=\"wk-ref-values\">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className=\"wk-ref-value\" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className=\"wk-ref-values\">{accessible}</span>}\n    </button>\n  }\n  ",
+      "text": "\n  const refGroups = referenceGroups(entry.sets, ref?.sets)\n  const refBadge = (rows, extra = false) => {\n    if (!rows.length && !(refBest && last && !ref)) return null\n    const values = rows.map(s => setLabel(entry.id, s, ref?.target, speedUnitOf(S)))\n    const label = extra ? t('More sets last time') : t('Best:')\n    const accessible = ref ? refLabel + ' (' + refAgo + ', ' + fmtDate(ref.d, true, true) + '): ' + values.join(', ') : t('Best set: nothing logged this way yet')\n    return <button type=\"button\" className={refBest ? 'tag nocap wk-best-set' : 'refline'}\n      title={accessible + '. ' + refAction} aria-label={accessible + '. ' + refAction}\n      onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>\n      <Icon name={refBest ? 'trophy' : 'history'} />\n      {ref ? <>{(refBest || extra) && <span>{extra ? label + ':' : label}{' '}</span>}<span className=\"wk-ref-values\">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className=\"wk-ref-value\" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className=\"wk-ref-values\">{accessible}</span>}\n    </button>\n  }\n  ",
       "leading": true,
       "trailing": true
     },
@@ -2327,6 +2335,112 @@
     },
     {
       "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n    const proposed = !editing && col.eff === 'rir' ? proposedRir(S, entry, s) : null\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "e4d189dbd2a5d69fa26a67ca"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "variable_declarator",
+      "old": [
+        "34d2a7d3d519cb56920e499c"
+      ],
+      "text": "s[col.f] ?? proposed"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "a6ad5984f5aa8d503a2808d1"
+      ],
+      "text": "const color = proposed != null ? null : effortColor(rir)",
+      "before": "77b4fe37413f2021777bd3c8",
+      "after": "44c239121e707ac0b2a4f3f4"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "arrow_function",
+      "old": [
+        "01addc734edbe9ccfa00e59d"
+      ],
+      "text": " { if (proposed != null && dir < 0) return; onField(i, col.f, stepEffort(col.eff, v, dir)) }",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "jsx_element",
+      "old": [
+        "a5f0f5a4df1c0460b55373ed"
+      ],
+      "text": "<div className={'stp effcell-stp' + (proposed != null ? ' is-proposed' : '') + (wc.steppers ? '' : ' plain')}\n        style={color ? { color, borderColor: color, background: `color-mix(in srgb, ${color} 20%, var(--surface-2))` } : undefined}>",
+      "after": "1868bbb8307754a16e1ce3b4"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n    const proposed = !editing && col.eff === 'rir' ? proposedRir(S, entry, s, sd) : null\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "9565bc10ca84f3ebb8a8747e"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "variable_declarator",
+      "old": [
+        "a4b23154ee0e84e78946b91c"
+      ],
+      "text": "sd[col.f] ?? proposed"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "a6ad5984f5aa8d503a2808d1"
+      ],
+      "text": "const color = proposed != null ? null : effortColor(rir)",
+      "before": "77b4fe37413f2021777bd3c8",
+      "after": "48c226ffa75b33a3fc32e52e"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "arrow_function",
+      "old": [
+        "c76951783b0ea59cedb2f3bd"
+      ],
+      "text": " { if (proposed != null && dir < 0) return; setSide(i, side, col.f, stepEffort(col.eff, v, dir)) }",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "jsx_element",
+      "old": [
+        "a5f0f5a4df1c0460b55373ed"
+      ],
+      "text": "<div className={'stp effcell-stp' + (proposed != null ? ' is-proposed' : '') + (wc.steppers ? '' : ' plain')}\n        style={color ? { color, borderColor: color, background: `color-mix(in srgb, ${color} 20%, var(--surface-2))` } : undefined}>",
+      "after": "f462fd0fbbb63bfddaa3a32e"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "binary_expression",
+      "old": [
+        "ea6de2c309dfc88ac9b553ca",
+        "a269d5567c67c966928f55d9",
+        "96ac5e68ed708e73299bacdc"
+      ],
+      "text": "(refBest && refBadge(ref ? [ref.set] : [])) || (best > 0 && <span className=\"tag nocap\">{t('Best:')} {fmtWeight(best, S.unit)}</span>)",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
       "parent": "jsx_element",
       "old": [
         "db4d735bec9b47194a111a4b",
@@ -2342,7 +2456,7 @@
       "old": [
         "ec7ce451570418bc7a597252"
       ],
-      "text": "\n      {entry.sets.map((s, i) => {\n        const warm = isWarmupRow(s)\n        const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])\n        const isFirstWarmup = warm && !warmBefore\n        // Numbering restarts per phase: with two warm-ups the first work set reads 1, not 3.\n        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length\n        // A timed per-side hold is an L row and an R row that delete and copy as one set, so they\n        // also swipe as one: the L row's turn draws both, the R row's draws neither.\n        const [spanStart, spanCount] = setSpanAt(entry.sets, i)\n        const pairHead = spanCount === 2 && spanStart === i\n        const pairTail = spanCount === 2 && spanStart !== i\n        return <div key={i}>\n          {isFirstWarmup && <div className=\"setph\">{t('Warm-up')}</div>}\n          {!warm && warmBefore && <div className=\"setsep\" />}\n          {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}\n          {/* With the record to beat at this set's weight or heavier, from before this session. */}\n          {!warm && s.max && <div className=\"setph\">{t('Max: as many reps as you can')}{(() => {\n            const rec = maxRecordAt(recordHistory(H).workouts, entry.id, s.w)\n            if (!rec) return null\n            return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))\n          })()}</div>}\n          {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (\n            // Unilateral set: the number sits beside a two-row L/R stack, each side logged and\n            // ticked on its own (issue #60). Warm-ups split the same way as the work sets they\n            // ramp toward, so a warm-up side set shows L/R too (#388).\n            <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>\n              <button type=\"button\" className=\"n\" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>\n              <div className=\"side-rows\">\n                {sideRow(s, i, 'L', col1, col2, col3)}\n                {sideExtras(s, i, 'L')}\n                {sideRow(s, i, 'R', col1, col2, col3)}\n                {sideExtras(s, i, 'R')}\n              </div>\n            </div>\n          ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}\n          {/* Cardio's \"how hard it felt\", on the row instead of only in the set menu (Q5). Its own\n              line under the inputs, so a narrow phone keeps all three columns. */}\n          {!pairTail && cardio && effortOn && !isWarmupRow(s) && <div className=\"cardio-eff-line\">\n            <CardioEffortChip value={s.rpe ?? null} onOpen={() => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true })} />\n          </div>}\n          {swipeHint && swipeHint.i === i && swipeOn && <div className=\"swhint\">\n            <button type=\"button\" onClick={() => setUI({ swipeHint: null })}>\n              <Icon name=\"swap\" /><span>{t('Psst: swipe a set. Left deletes, right copies.')}</span><Icon name=\"xmark\" />\n            </button>\n          </div>}\n          {loadLine(String(i))}\n          {adaptive?.index === i && (s.w !== adaptive.weight || s.r !== adaptive.reps) && (() => {\n            const label = t('After RIR {0}: {1} × {2}', fmtNum(adaptive.rir), fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))\n            return <button type=\"button\" className=\"setnote-line\" title={label} aria-label={inSet(s, i, t('Apply suggestion · {0}', label))}\n              onClick={() => mutSet(i, row => row.done ? row : {\n                ...row, w: adaptive.weight, r: adaptive.reps,\n                ...(row.w !== adaptive.weight ? { weightOrigin: WEIGHT_ORIGIN_MANUAL } : {}),\n              })}>\n              <Icon name=\"lightbulb\" /><span>{t('Apply {0} × {1}', fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))}</span>\n            </button>\n          })()}\n          {/* The bands this set is done with (lib/bands.js, Reddit): \"15 × Red + Yellow\". */}\n          {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}\n          {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={t('Bands for set {0}', setNumOf(s, i))}\n            onToggle={id => mutSet(i, row => toggleSetBand(row, id))} />}\n          {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}\n          {!pairTail && recordLine(i)}\n          {!pairTail && (() => {\n            const eligible = mode === 'reps' && !warm && !isAssisted(entry.id) && !isBw({ ...entry.target, id: entry.id })\n            const candidate = eligible && !isSideSet(s)\n              ? estimateSet(s.done ? s : { ...s, done: true }, e10Model) : null\n            const comparison = !dense && !warm && (!refBest || i === refGroups.byIndex.keys().next().value)\n              ? refBadge(refGroups.byIndex.get(i) || []) : null\n            if (!candidate && !comparison) return null\n            const extrapolated = candidate?.range_quality === 'high_rep_extrapolation'\n            return <div className={'wk-set-meta' + (col3 ? ' eff3' : '') + (timed && !editing ? ' timed' : '') + (isSideSet(s) ? ' per-side' : '')}>\n              {comparison}\n              {candidate && <button type=\"button\" className={'wk-tenrm-info' + (extrapolated ? ' extrapolated' : '')} aria-haspopup=\"dialog\"\n                aria-label={'≈ 10RM ' + fmtNum(candidate.value) + ' ' + S.unit + (extrapolated ? ' · ' + t('Extrapolated') : '') + '. ' + t('How was this 10RM estimated?')}\n                title={extrapolated ? t('Extrapolated') : t('How was this 10RM estimated?')}\n                onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>\n                <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}</span>\n                <Icon name={extrapolated ? 'warning' : 'info'} />\n              </button>}\n            </div>\n          })()}\n          {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}\n          {!pairTail && setNoteOf(s) && <button type=\"button\" className=\"setnote-line\" aria-label={t('Edit note') + ': ' + setNoteOf(s)}\n            onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>\n            <Icon name=\"note\" /><span>{setNoteOf(s)}</span>\n          </button>}\n          {/* The set's own form video: a badge, and the player right under the row on a tap. */}\n          {!pairTail && setVideoOf(s) && <>\n            {videosOn && <SetVideoBadge m={setVideoOf(s)} open={videoAt === i} onToggle={() => setVideoAt(videoAt === i ? null : i)} />}\n            {videosOn && videoAt === i && <ActiveSetVideo m={setVideoOf(s)} at={{ entry: entryIdx, set: i }} label={setTitle(s, i)} refilmTitle={t('Film {0}', setTitle(s, i))} />}\n          </>}\n          {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.\n              A planned exercise arrives with these already filled in (applyIntensifierPlan);\n              every value here is just as editable as the main row's own weight/reps. */}\n          {!warm && mode === 'reps' && <>\n            {dropsOf(s).map((d, di) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'d' + di}>\n                <span className=\"subn\">{t('Drop {0}', di + 1)}</span>\n                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}\n                {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)))}\n                <button className=\"iconbtn\" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name=\"xmark\" /></button>\n              </div>\n            )).flatMap((el, di) => [el, <Fragment key={'dl' + di}>{loadLine(i + ':d' + di)}</Fragment>])}\n            {clustersOf(s).map((c, ci) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'c' + ci}>\n                <span className=\"subn\">{isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1)}</span>\n                {miniStepper(c.r, 1, false, v => setClusterField(i, ci, v), false, x => subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), nameIn(col2?.hd, x)))}\n                <span className=\"dim small\">{c.restSec}s</span>\n                <button className=\"iconbtn\" aria-label={subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), t('Remove'))} onClick={() => removeCluster(i, ci)}><Icon name=\"xmark\" /></button>\n              </div>\n            ))}\n            {wc.setShortcuts && <div className=\"setextra\">\n              {!isRestPauseSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, t('+ Drop'))} onClick={() => addDropRow(i)}><Icon name=\"arrowDown\" />{t('+ Drop')}</button>}\n              {!isDropSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, isClusterSet(s) ? t('+ Mini-set') : t('+ Burst'))} onClick={() => addBurstRow(i)}><Icon name=\"bolt\" />{isClusterSet(s) ? t('+ Mini-set') : t('+ Burst')}</button>}\n            </div>}\n          </>}\n        </div>\n      })}\n      {!dense && refGroups.extra.length > 0 && <div className=\"wk-extra-ref\">{refBadge(refGroups.extra, true)}</div>}\n      ",
+      "text": "\n      {entry.sets.map((s, i) => {\n        const warm = isWarmupRow(s)\n        const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])\n        const isFirstWarmup = warm && !warmBefore\n        // Numbering restarts per phase: with two warm-ups the first work set reads 1, not 3.\n        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length\n        // A timed per-side hold is an L row and an R row that delete and copy as one set, so they\n        // also swipe as one: the L row's turn draws both, the R row's draws neither.\n        const [spanStart, spanCount] = setSpanAt(entry.sets, i)\n        const pairHead = spanCount === 2 && spanStart === i\n        const pairTail = spanCount === 2 && spanStart !== i\n        return <div key={i}>\n          {isFirstWarmup && <div className=\"setph\">{t('Warm-up')}</div>}\n          {!warm && warmBefore && <div className=\"setsep\" />}\n          {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}\n          {/* With the record to beat at this set's weight or heavier, from before this session. */}\n          {!warm && s.max && <div className=\"setph\">{t('Max: as many reps as you can')}{(() => {\n            const rec = maxRecordAt(recordHistory(H).workouts, entry.id, s.w)\n            if (!rec) return null\n            return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))\n          })()}</div>}\n          {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (\n            // Unilateral set: the number sits beside a two-row L/R stack, each side logged and\n            // ticked on its own (issue #60). Warm-ups split the same way as the work sets they\n            // ramp toward, so a warm-up side set shows L/R too (#388).\n            <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>\n              <button type=\"button\" className=\"n\" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>\n              <div className=\"side-rows\">\n                {sideRow(s, i, 'L', col1, col2, col3)}\n                {sideExtras(s, i, 'L')}\n                {sideRow(s, i, 'R', col1, col2, col3)}\n                {sideExtras(s, i, 'R')}\n              </div>\n            </div>\n          ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}\n          {/* Cardio's \"how hard it felt\", on the row instead of only in the set menu (Q5). Its own\n              line under the inputs, so a narrow phone keeps all three columns. */}\n          {!pairTail && cardio && effortOn && !isWarmupRow(s) && <div className=\"cardio-eff-line\">\n            <CardioEffortChip value={s.rpe ?? null} onOpen={() => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true })} />\n          </div>}\n          {swipeHint && swipeHint.i === i && swipeOn && <div className=\"swhint\">\n            <button type=\"button\" onClick={() => setUI({ swipeHint: null })}>\n              <Icon name=\"swap\" /><span>{t('Psst: swipe a set. Left deletes, right copies.')}</span><Icon name=\"xmark\" />\n            </button>\n          </div>}\n          {loadLine(String(i))}\n          {adaptive?.index === i && (s.w !== adaptive.weight || s.r !== adaptive.reps) && (() => {\n            const label = t('After RIR {0}: {1} × {2}', fmtNum(adaptive.rir), fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))\n            return <button type=\"button\" className=\"setnote-line\" title={label} aria-label={inSet(s, i, t('Apply suggestion · {0}', label))}\n              onClick={() => mutSet(i, row => row.done ? row : {\n                ...row, w: adaptive.weight, r: adaptive.reps,\n                ...(row.w !== adaptive.weight ? { weightOrigin: WEIGHT_ORIGIN_MANUAL } : {}),\n              })}>\n              <Icon name=\"lightbulb\" /><span>{t('Apply {0} × {1}', fmtWeight(adaptive.weight, S.unit), fmtNum(adaptive.reps))}</span>\n            </button>\n          })()}\n          {/* The bands this set is done with (lib/bands.js, Reddit): \"15 × Red + Yellow\". */}\n          {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}\n          {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={t('Bands for set {0}', setNumOf(s, i))}\n            onToggle={id => mutSet(i, row => toggleSetBand(row, id))} />}\n          {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}\n          {!pairTail && recordLine(i)}\n          {!pairTail && (() => {\n            const eligible = mode === 'reps' && !warm && !isAssisted(entry.id) && !isBw({ ...entry.target, id: entry.id })\n            const candidate = eligible && !isSideSet(s)\n              ? estimateSet(s.done ? s : { ...s, done: true }, e10Model) : null\n            const comparison = !dense && !warm && !refBest\n              ? refBadge(refGroups.byIndex.get(i) || []) : null\n            if (!candidate && !comparison) return null\n            const extrapolated = candidate?.range_quality === 'high_rep_extrapolation'\n            return <div className={'wk-set-meta' + (col3 ? ' eff3' : '') + (timed && !editing ? ' timed' : '') + (isSideSet(s) ? ' per-side' : '')}>\n              {comparison}\n              {candidate && <button type=\"button\" className={'wk-tenrm-info' + (extrapolated ? ' extrapolated' : '')} aria-haspopup=\"dialog\"\n                aria-label={'≈ 10RM ' + fmtNum(candidate.value) + ' ' + S.unit + (extrapolated ? ' · ' + t('Extrapolated') : '') + '. ' + t('How was this 10RM estimated?')}\n                title={extrapolated ? t('Extrapolated') : t('How was this 10RM estimated?')}\n                onClick={() => e10rmInfoSheet(candidate, e10Model, S.unit)}>\n                <span>≈ 10RM {fmtNum(candidate.value)} {S.unit}</span>\n                <Icon name={extrapolated ? 'warning' : 'info'} />\n              </button>}\n            </div>\n          })()}\n          {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}\n          {!pairTail && setNoteOf(s) && <button type=\"button\" className=\"setnote-line\" aria-label={t('Edit note') + ': ' + setNoteOf(s)}\n            onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>\n            <Icon name=\"note\" /><span>{setNoteOf(s)}</span>\n          </button>}\n          {/* The set's own form video: a badge, and the player right under the row on a tap. */}\n          {!pairTail && setVideoOf(s) && <>\n            {videosOn && <SetVideoBadge m={setVideoOf(s)} open={videoAt === i} onToggle={() => setVideoAt(videoAt === i ? null : i)} />}\n            {videosOn && videoAt === i && <ActiveSetVideo m={setVideoOf(s)} at={{ entry: entryIdx, set: i }} label={setTitle(s, i)} refilmTitle={t('Film {0}', setTitle(s, i))} />}\n          </>}\n          {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.\n              A planned exercise arrives with these already filled in (applyIntensifierPlan);\n              every value here is just as editable as the main row's own weight/reps. */}\n          {!warm && mode === 'reps' && <>\n            {dropsOf(s).map((d, di) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'d' + di}>\n                <span className=\"subn\">{t('Drop {0}', di + 1)}</span>\n                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}\n                {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)))}\n                <button className=\"iconbtn\" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name=\"xmark\" /></button>\n              </div>\n            )).flatMap((el, di) => [el, <Fragment key={'dl' + di}>{loadLine(i + ':d' + di)}</Fragment>])}\n            {clustersOf(s).map((c, ci) => (\n              <div className={'subrow' + (s.done ? ' done' : '')} key={'c' + ci}>\n                <span className=\"subn\">{isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1)}</span>\n                {miniStepper(c.r, 1, false, v => setClusterField(i, ci, v), false, x => subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), nameIn(col2?.hd, x)))}\n                <span className=\"dim small\">{c.restSec}s</span>\n                <button className=\"iconbtn\" aria-label={subSay(s, i, isClusterSet(s) ? t('Mini-set {0}', ci + 1) : t('Burst {0}', ci + 1), t('Remove'))} onClick={() => removeCluster(i, ci)}><Icon name=\"xmark\" /></button>\n              </div>\n            ))}\n            {wc.setShortcuts && <div className=\"setextra\">\n              {!isRestPauseSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, t('+ Drop'))} onClick={() => addDropRow(i)}><Icon name=\"arrowDown\" />{t('+ Drop')}</button>}\n              {!isDropSet(s) && <button className=\"chip add\" aria-label={inSet(s, i, isClusterSet(s) ? t('+ Mini-set') : t('+ Burst'))} onClick={() => addBurstRow(i)}><Icon name=\"bolt\" />{isClusterSet(s) ? t('+ Mini-set') : t('+ Burst')}</button>}\n            </div>}\n          </>}\n        </div>\n      })}\n      {!dense && refGroups.extra.length > 0 && <div className=\"wk-extra-ref\">{refBadge(refGroups.extra, true)}</div>}\n      ",
       "leading": true,
       "trailing": true
     },
@@ -2366,13 +2480,43 @@
     },
     {
       "scope": "function_declaration:ActiveWorkout",
-      "parent": "else_clause",
+      "parent": "object_pattern",
+      "old": [],
+      "text": ", confirmVisibleRir = false ",
+      "leading": true,
+      "trailing": true,
+      "before": "740d1a23f3cd93f79e1816d2",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n      if (!editing && confirmVisibleRir) {\n        const row = e.sets[i]\n        const rating = proposedRir(s, e, row, side ? row.sides[side] : row)\n        if (rating != null) {\n          if (side) e.sets[i] = setSideField(row, side, 'rir', rating)\n          else row.rir = rating\n        }\n      }\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "694e96f407bd243cdfea13ae",
+      "after": "d6756f3f9e135ae45a6429cd"
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "statement_block",
       "old": [
-        "894d623ebc6db59ed9979481"
+        "dffa2dd56c31bd335d0c020c"
       ],
-      "text": " if (!usesAdaptiveProgression(e) || usesBands(s, e.id, e.target)) e.sets[i] = withDefaultRir(s, e, row)",
+      "text": "\n      ",
       "leading": true,
       "trailing": true
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n    opts = { ...opts, confirmVisibleRir: true }\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "10b55d51d8f7d680f482ad1f"
     },
     {
       "scope": "function_declaration:ActiveWorkout",
@@ -2483,6 +2627,16 @@
       "trailing": true
     },
     {
+      "scope": "expression_statement:'effort cell (colour-coded RIR/RPE quick picker)'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n    mocks.S.defaultRir = false\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "4c2976ffb31afb743f9a007f",
+      "after": "4d4bb6bb1a58c2132f9e49a5"
+    },
+    {
       "scope": "expression_statement:'active workout whole-unit move controls'",
       "parent": "statement_block",
       "old": [
@@ -2584,6 +2738,33 @@
       "text": "['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move earlier', 'Move later']"
     },
     {
+      "scope": "expression_statement:'per-side effort completion'",
+      "parent": "string",
+      "old": [
+        "775443f71ecb90caa2280be1"
+      ],
+      "text": ".side-rows .effcell.is-empty, .side-rows .effcell-stp .val"
+    },
+    {
+      "scope": "expression_statement:'set-row column header'",
+      "parent": "call_expression",
+      "old": [
+        "da3d1fd43233010a7d7a2a9d",
+        "fe58e9ab2e6fb16b6b4ba503"
+      ],
+      "text": "expect([...card.querySelectorAll('.effcell.is-empty, .effcell-stp.is-proposed .val')].map(b => b.textContent)).toEqual(['RIR', '0', '0'])",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "string",
+      "old": [
+        "1d68a3384f058a0534fd1351"
+      ],
+      "text": ".refline, .wk-best-set"
+    },
+    {
       "scope": "expression_statement:'the reference line: last time or best set'",
       "parent": "regex",
       "old": [
@@ -2597,7 +2778,7 @@
       "old": [
         "dc43da6b250b2a1e081ffde9"
       ],
-      "text": "expect(line().textContent).toMatch(/^80×5$/)",
+      "text": "expect(line().textContent).toBe('Best: 80×5')",
       "before": "4df52486e05b9b9b966cb5a8",
       "after": "6df3aeb261f21d9e93a18b7c"
     },
@@ -2638,7 +2819,7 @@
       "scope": "expression_statement:'the reference line: last time or best set'",
       "parent": "statement_block",
       "old": [],
-      "text": "\n\n  it('shows the best reference once, and switching to last time restores ordinal references', async () => {\n    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })\n    expect(container.querySelectorAll('.refline.best')).toHaveLength(1)\n    expect(line().textContent).toBe('80×5')\n    await click(line())\n    await rerender()\n    expect(mocks.S.logRef).toBe('last')\n    expect(container.querySelectorAll('.refline')).toHaveLength(1)\n    expect(line().textContent).toBe('55×8')\n  })\n\n  ",
+      "text": "\n\n  it('shows the best reference in the exercise pill above the sets and restores ordinal references when tapped', async () => {\n    await mount([exercise('plain-bench', [false, false, false], { rid: 'A' })], 0, { workouts: history, logRef: 'best' })\n    expect(container.querySelectorAll('.tag.wk-best-set')).toHaveLength(1)\n    expect(container.querySelector('.wk-set-meta .refline')).toBeNull()\n    expect(container.querySelector('.wk-best-set, .sethead')).toBe(line())\n    expect(line().textContent).toBe('Best: 80×5')\n    expect(container.textContent).not.toContain('Best: 80 kg')\n    await click(line())\n    await rerender()\n    expect(mocks.S.logRef).toBe('last')\n    expect(container.querySelectorAll('.refline')).toHaveLength(1)\n    expect(line().textContent).toBe('55×8')\n  })\n\n  ",
       "leading": true,
       "trailing": true,
       "before": "dbca6a5a6015a3ecf38c9fa5",
@@ -2664,11 +2845,12 @@
       "scope": "expression_statement:'the reference line: last time or best set'",
       "parent": "statement_block",
       "old": [
-        "dc43da6b250b2a1e081ffde9"
+        "dc43da6b250b2a1e081ffde9",
+        "ec380131923586f672e5d135"
       ],
-      "text": "expect(line().textContent).toMatch(/^80×5$/)",
-      "before": "8c65373fe14c13870caf802f",
-      "after": "ec380131923586f672e5d135"
+      "text": "\n    expect(line().textContent).toBe('Best: 80×5')\n  ",
+      "leading": true,
+      "trailing": true
     },
     {
       "scope": "expression_statement:'the reference line: last time or best set'",
@@ -2694,7 +2876,7 @@
       "scope": null,
       "parent": "program",
       "old": [],
-      "text": "\n\n\n\ndescribe('RIR default and estimated 10RM', () => {\n  it('logs RIR 0 when ticking new work and shows its estimated 10RM', async () => {\n    await mount([exercise('0025', [false, false], {\n      sets: Array.from({ length: 2 }, () => ({ w: 60, r: 8, done: false })),\n    })], 0, { effort: 'rir', defaultRir: true })\n    const row = mocks.S.active.entries[0].sets[0]\n    const estimate = row.w * (30 + row.r) / 40\n    expect(container.textContent).toContain('≈ 10RM ' + estimate)\n    expect(row.rir).toBeUndefined()\n    await toggleSet(0)\n    expect(mocks.S.active.entries[0].sets[0].rir).toBe(0)\n    await act(async () => { root.render(React.createElement(Workout)) })\n    expect(container.textContent).toContain('≈ 10RM')\n    expect(container.textContent).toContain(String(estimate))\n  })\n  it('keeps high-rep extrapolation compact, accessible and linked to its explanation', async () => {\n    await mount([exercise('0025', [false, false], {\n      sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 18, done: false }],\n    })], 0, { effort: 'rir' })\n    const [normal, extrapolated] = [...container.querySelectorAll('.wk-tenrm-info')]\n    expect(normal.classList.contains('extrapolated')).toBe(false)\n    expect(extrapolated.classList.contains('extrapolated')).toBe(true)\n    expect(extrapolated.textContent).not.toContain('Extrapolated')\n    expect(extrapolated.getAttribute('aria-label')).toContain('Extrapolated')\n    await click(extrapolated)\n    expect(e10rmInfoSheet).toHaveBeenCalledWith(expect.objectContaining({ range_quality: 'high_rep_extrapolation' }), expect.anything(), 'kg')\n  })\n\n  it('allows switching off the default and keeps explicit ratings', async () => {\n    await mount([exercise('plain-bench', [false, false])], 0, { effort: 'rir', defaultRir: false })\n    await toggleSet(0)\n    expect(mocks.S.active.entries[0].sets[0].rir).toBeUndefined()\n  })\n})\n\ndescribe('set-adaptive progression in a running workout', () => {\n  const row = () => exercise('2661', [false, false, false], {\n    target: { mode: 'reps', sets: 3, reps: 10, weight: 91, inc: 7, forecastRir: 1 },\n    planned: { sets: 3, reps: 12, repsMin: 10 },\n    plan: { policy: 'forecast', kind: 'hold', why: ['Same weight, aim for {0} reps this time.', 10] },\n    sets: Array.from({ length: 3 }, () => ({ w: 91, r: 10, done: false })),\n  })\n  const advice = () => container.querySelector('button[aria-label*=\"Apply suggestion\"]')\n  const sets = () => mocks.S.active.entries[0].sets\n  const rate = async (i, value) => {\n    await click(buttonNamed(`Set ${i}: RIR`))\n    await act(async () => { mocks.effortPickerSheet.mock.calls.at(-1)[2](value) })\n    await rerender()\n  }\n\n  it('uses the manually chosen start and adapts only the next set after each rating', async () => {\n    await mount([row()], 0, { effort: 'rir', defaultRir: true })\n    expect(container.querySelector('.planline, .progline')).toBeNull()\n    expect(advice()).toBeNull()\n    await click(buttonNamed('Set 1: Weight (kg): Decrease'))\n    await rate(1, 2)\n    expect(advice().textContent).toMatch(/Apply .*84 kg.*11/)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 2.*84 kg.*11/)\n    await click(advice())\n    expect(sets().map(s => [s.w, s.r, s.done])).toEqual([[84, 10, true], [84, 11, false], [84, 10, false]])\n    await rerender()\n    expect(advice()).toBeNull()\n    await click(buttonNamed('Set 2: Reps: Decrease'))\n    await rate(2, 0)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 0.*77 kg.*10/)\n    await click(advice())\n    expect(sets().map(s => [s.w, s.r, s.rir, s.done])).toEqual([\n      [84, 10, 2, true], [84, 10, 0, true], [77, 10, undefined, false],\n    ])\n  })\n\n  it('keeps unrated adaptive sets blank even with the automatic zero enabled', async () => {\n    await mount([row()], 0, { effort: 'rir', defaultRir: true })\n    await toggleSet(0)\n    await rerender()\n    expect(sets()[0].rir).toBeUndefined()\n    expect(advice()).toBeNull()\n    await rate(1, 0)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 0.*84 kg.*10/)\n  })\n})\n",
+      "text": "\n\n\n\ndescribe('RIR default and estimated 10RM', () => {\n  it('logs RIR 0 when ticking new work and shows its estimated 10RM', async () => {\n    await mount([exercise('0025', [false, false], {\n      sets: Array.from({ length: 2 }, () => ({ w: 60, r: 8, done: false })),\n    })], 0, { effort: 'rir', defaultRir: true })\n    const row = mocks.S.active.entries[0].sets[0]\n    const estimate = row.w * (30 + row.r) / 40\n    expect(container.textContent).toContain('≈ 10RM ' + estimate)\n    expect(row.rir).toBeUndefined()\n    expect(container.querySelector('.effcell-stp.is-proposed .val').textContent).toBe('0')\n    await toggleSet(0)\n    expect(mocks.S.active.entries[0].sets[0].rir).toBe(0)\n    await act(async () => { root.render(React.createElement(Workout)) })\n    expect(container.textContent).toContain('≈ 10RM')\n    expect(container.textContent).toContain(String(estimate))\n  })\n  it('keeps high-rep extrapolation compact, accessible and linked to its explanation', async () => {\n    await mount([exercise('0025', [false, false], {\n      sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 18, done: false }],\n    })], 0, { effort: 'rir' })\n    const [normal, extrapolated] = [...container.querySelectorAll('.wk-tenrm-info')]\n    expect(normal.classList.contains('extrapolated')).toBe(false)\n    expect(extrapolated.classList.contains('extrapolated')).toBe(true)\n    expect(extrapolated.textContent).not.toContain('Extrapolated')\n    expect(extrapolated.getAttribute('aria-label')).toContain('Extrapolated')\n    await click(extrapolated)\n    expect(e10rmInfoSheet).toHaveBeenCalledWith(expect.objectContaining({ range_quality: 'high_rep_extrapolation' }), expect.anything(), 'kg')\n  })\n\n  it('allows switching off the default and keeps explicit ratings', async () => {\n    await mount([exercise('plain-bench', [false, false])], 0, { effort: 'rir', defaultRir: false })\n    await toggleSet(0)\n    expect(mocks.S.active.entries[0].sets[0].rir).toBeUndefined()\n  })\n})\n\ndescribe('set-adaptive progression in a running workout', () => {\n  const row = () => exercise('2661', [false, false, false], {\n    target: { mode: 'reps', sets: 3, reps: 10, weight: 91, inc: 7, forecastRir: 1 },\n    planned: { sets: 3, reps: 12, repsMin: 10 },\n    plan: { policy: 'forecast', kind: 'hold', why: ['Same weight, aim for {0} reps this time.', 10] },\n    sets: Array.from({ length: 3 }, () => ({ w: 91, r: 10, done: false })),\n  })\n  const advice = () => container.querySelector('button[aria-label*=\"Apply suggestion\"]')\n  const sets = () => mocks.S.active.entries[0].sets\n  const rate = async (i, value) => {\n    await click(buttonNamed(`Set ${i}: RIR`))\n    await act(async () => { mocks.effortPickerSheet.mock.calls.at(-1)[2](value) })\n    await rerender()\n  }\n\n  it('uses the manually chosen start and adapts only the next set after each rating', async () => {\n    await mount([row()], 0, { effort: 'rir', defaultRir: true })\n    expect(container.querySelector('.planline, .progline')).toBeNull()\n    expect(advice()).toBeNull()\n    await click(buttonNamed('Set 1: Weight (kg): Decrease'))\n    await rate(1, 2)\n    expect(advice().textContent).toMatch(/Apply .*84 kg.*11/)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 2.*84 kg.*11/)\n    await click(advice())\n    expect(sets().map(s => [s.w, s.r, s.done])).toEqual([[84, 10, true], [84, 11, false], [84, 10, false]])\n    await rerender()\n    expect(advice()).toBeNull()\n    await click(buttonNamed('Set 2: Reps: Decrease'))\n    await rate(2, 0)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 0.*77 kg.*10/)\n    await click(advice())\n    expect(sets().map(s => [s.w, s.r, s.rir, s.done])).toEqual([\n      [84, 10, 2, true], [84, 10, 0, true], [77, 10, undefined, false],\n    ])\n  })\n\n  it('uses the visible RIR default when an adaptive set is checked', async () => {\n    await mount([row()], 0, { effort: 'rir', defaultRir: true })\n    await toggleSet(0)\n    await rerender()\n    expect(sets()[0].rir).toBe(0)\n    expect(advice().getAttribute('aria-label')).toMatch(/RIR 0.*84 kg.*10/)\n  })\n})\n",
       "leading": true,
       "trailing": true,
       "before": "66f528e67d28806b1e29ba19"
@@ -3061,6 +3243,98 @@
       "text": "expect([...container.querySelectorAll('button[title=\"More\"]')].filter(button => button.classList.contains('iconbtn'))).toHaveLength(0)",
       "leading": true,
       "trailing": true
+    }
+  ],
+  "frontend/src/views/Workout.speed.test.jsx": [
+    {
+      "scope": "expression_statement:'the reference line in mph'",
+      "parent": "string",
+      "old": [
+        "1d68a3384f058a0534fd1351"
+      ],
+      "text": ".refline, .wk-best-set"
+    }
+  ],
+  "frontend/src/lib/default-rir.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "76fd47c9c9915cde68d23a81",
+        "d1d8936aa759f6b991782d1b"
+      ],
+      "text": "\n\n// The default is a UI proposal, not a stored rating until the user ticks the row.\nexport function proposedRir(state, entry, row, set = row) {\n  if (state?.defaultRir === false || effortOf(state) !== 'rir' || set?.done ||\n      isWarmupRow(row) || modeForSet(row, entry?.target) !== 'reps' || set.rir != null || set.rpe != null) return null\n  return 0\n}\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/lib/default-rir.test.js": [
+    {
+      "scope": "import_statement:'./default-rir.js'",
+      "parent": "import_specifier",
+      "old": [
+        "e8b27fe356e6937e0049aa43"
+      ],
+      "text": "proposedRir"
+    },
+    {
+      "scope": "lexical_declaration:set",
+      "parent": "pair",
+      "old": [
+        "c3a47322fe740b83a2a53155"
+      ],
+      "text": " false",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "4b926bb54aeff96cb9324db3",
+        "84130ec28197ebf10f9a8a84"
+      ],
+      "text": "\nit('proposes RIR 0 for an open work set without mutating it', () => {\n  expect(proposedRir(profile, entry, set)).toBe(0)\n  expect(set.rir).toBeUndefined()\n})\nit('keeps explicit ratings and leaves disabled, completed and unsuitable sets alone', () => {\n  for (const [state, en, row] of [\n    [{ ...profile, defaultRir: false }, entry, set],\n    [{ effort: 'rpe' }, entry, set],\n    [{ effort: 'none' }, entry, set],\n    [profile, entry, { ...set, rir: 2 }],\n    [profile, entry, { ...set, rpe: 8 }],\n    [profile, entry, { ...set, done: true }],\n    [profile, entry, { ...set, warmup: true }],\n    [profile, { target: { mode: 'time' } }, { done: true, sec: 30 }],\n    [profile, { target: { mode: 'cardio' } }, { done: true, min: 20 }],\n  ]) expect(proposedRir(state, en, row)).toBeNull()\n})\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/views/Workout.sheet-scroll.test.jsx": [
+    {
+      "scope": "expression_statement:'rating a superset set closes a sheet and moves the marker in one tap'",
+      "parent": "string",
+      "old": [
+        "6b0f33b22d3697c0e329cee3"
+      ],
+      "text": ".setrow .effcell.is-empty, .setrow .effcell-stp .val"
+    }
+  ],
+  "frontend/src/views/Workout.superset-scroll.test.jsx": [
+    {
+      "scope": "expression_statement:'the superset card after a rating'",
+      "parent": "statement_block",
+      "old": [
+        "fada30f6a5b2b8e5b13c1337"
+      ],
+      "text": "await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))",
+      "before": "1a015fae3e6f79702f894d6a",
+      "after": "3a453f4ef361821441ec3eae"
+    },
+    {
+      "scope": "expression_statement:'the superset card after a rating'",
+      "parent": "arrow_function",
+      "old": [
+        "7678a5386195421934551083"
+      ],
+      "text": "{\n    await mount(superset(), 0)\n    mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()\n    const seen = watchScrolls()\n    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))\n    const [, , pick] = effortPickerSheet.mock.calls.at(-1)\n    const cancel = vi.fn(); const queued = []\n    mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return cancel })\n    await act(async () => { pick(2) })\n    await rerender()\n    expect(queued).toHaveLength(1)\n    // The queued callback never re-checks the pairing: the effect's cleanup is what stops it.\n    mocks.storeSnapshot().update(s => { delete s.active.entries[0].sg; delete s.active.entries[1].sg }); await rerender()\n    expect(cancel).toHaveBeenCalledTimes(1)\n    expect(seen).toEqual([])\n  }"
+    },
+    {
+      "scope": "expression_statement:'the superset card after a rating'",
+      "parent": "arrow_function",
+      "old": [
+        "cb99cd9fc32ce7e71804ccb9"
+      ],
+      "text": "{\n    await mount([lifted('0025', 'g'), lifted('0025', 'g'), lifted('0001')], 0, {}, () => rowsAt(400))\n    mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()\n    const seen = watchScrolls()\n    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))\n    const [, , pick] = effortPickerSheet.mock.calls.at(-1)\n    mocks.scrollRestorePending.mockImplementation(() => true)\n    const queued = []\n    mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return () => {} })\n    await act(async () => { pick(2) })\n    await rerender()\n    expect(mocks.S.active.cur).toBe(1)\n    expect(queued).toHaveLength(1)\n    await act(async () => { queued[0]() })\n    expect(seen).toEqual([partnerFirstRow()])\n  }"
     }
   ]
 }

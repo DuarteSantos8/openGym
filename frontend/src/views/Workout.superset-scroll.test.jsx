@@ -140,7 +140,7 @@ describe('the superset card after a rating', () => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: kind }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))
     const [pickedKind, , pick] = effortPickerSheet.mock.calls.at(-1)
     expect(pickedKind).toBe(kind)
     // The picker closes in this same commit: Modals.jsx hands the page back later.
@@ -174,7 +174,7 @@ describe('the superset card after a rating', () => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))
     const [, , pick] = effortPickerSheet.mock.calls.at(-1)
     const cancel = vi.fn(); const queued = []
     mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return cancel })
@@ -280,7 +280,7 @@ describe('the superset card after a rating', () => {
     await mount([lifted('0025', 'g'), lifted('0025', 'g'), lifted('0001')], 0, {}, () => rowsAt(400))
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))
     const [, , pick] = effortPickerSheet.mock.calls.at(-1)
     mocks.scrollRestorePending.mockImplementation(() => true)
     const queued = []
