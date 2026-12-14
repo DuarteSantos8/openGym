@@ -12,7 +12,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { mergeStates, stampEdits } from '../lib/sync-merge.js'
+import { mergeStates, stampEdits } from '../lib/sync-merge.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))

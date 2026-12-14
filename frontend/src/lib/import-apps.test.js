@@ -3,7 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { parseImportFile, mergeImportedRoutines, freshRoutines, liftosaurMatchName, liftoscriptDay, LIFTOFF } from './import-apps.js'
 import { mergeImport, matchExercise } from './import-csv.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const was = process.env.TZ
 afterEach(() => { if (was === undefined) delete process.env.TZ; else process.env.TZ = was })

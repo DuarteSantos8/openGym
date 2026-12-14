@@ -2,7 +2,7 @@
 // An exercise in a weight unit of its own (#657) on the Apple Watch and the Lock Screen: sent in
 // that unit with the unit named, and what the watch logs is stored in the profile's.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildSnapshot, patchSetIn, _resetWatchSync } from './watch-sync.js'
+import { buildSnapshot, patchSetIn, _resetWatchSync } from './watch-sync.ts'
 import { buildLiveActivity } from './live-activity.js'
 import { withExUnit } from './ex-unit.js'
 

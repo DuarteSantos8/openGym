@@ -8,7 +8,7 @@ import {
   buildSnapshot, watchRestTimer, restShape, restAtFor, noteRestChange, watchTickRest, applyRestStep, phoneClock, MAX_OFF_MS,
   needsSetIds, ensureSetIds, rowBySid, addWatchSet, removeWatchSet, setStamp, editedDoneRows, patchSetIn, ensureWatchSet,
   applyEvents, bindWatchActions, bindWatchAppActions, startWatchSync, _setWatchPluginForTest, _resetWatchSync,
-} from './watch-sync.js'
+} from './watch-sync.ts'
 
 const T = 1_800_000_000_000
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })

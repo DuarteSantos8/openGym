@@ -79,6 +79,32 @@ final class HealthRead {
         return new Body(kind, t, v, m.getId(), m.getDataOrigin().getPackageName(), m.getClientRecordId());
     }
 
+    /** Every JS name readPermission knows, in a fixed order. */
+    static final String[] READ_NAMES = {
+        "heartRate", "weight", "bodyFat", "leanMass", "boneMass", "bodyWater", "bmr",
+        "sleep", "restingHeartRate", "hrv", "steps", "exercise", "history",
+    };
+
+    /**
+     * The JS read names whose permission this package declares (v1.4.7). The Google Play build
+     * removes some in src/play/AndroidManifest.xml (Play review 2026-12-11); the page hides what is
+     * missing (lib/health-caps.ts), and nothing undeclared is ever asked for.
+     */
+    static java.util.List<String> declaredReads(java.util.Collection<String> requested) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (requested == null) return out;
+        for (String n : READ_NAMES) if (requested.contains(readPermission(n))) out.add(n);
+        return out;
+    }
+
+    /** Of the permissions asked for, the ones this package declares: Health Connect would refuse the rest. */
+    static java.util.Set<String> onlyDeclared(java.util.Set<String> asked, java.util.Collection<String> requested) {
+        java.util.Set<String> out = new java.util.HashSet<>(asked);
+        if (requested != null) out.retainAll(requested);
+        else out.clear();
+        return out;
+    }
+
     /** The JS names of the read permissions, as the manifest declares them. */
     static String readPermission(String name) {
         switch (name) {

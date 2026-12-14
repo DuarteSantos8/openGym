@@ -140,6 +140,39 @@ test('skipped sets are jumped', () => {
   assert.equal(C.setIndex(s, 0), 1)
 })
 
+test('duplicate exercise entries keep done and skipped sets separate', () => {
+  const benchA = { id: '0025', name: 'Bench', sets: [set(60, 8), set(60, 8)] }
+  const row = { id: '0001', name: 'Row', sets: [set(50, 10)] }
+  const benchB = { id: '0025', name: 'Bench', sets: [set(50, 10), set(50, 10)] }
+  const stale = snapOf({ active: workout('w1', benchA, row, benchB) })
+  let s = C.applySnapshot(C.emptyState(), stale)
+  ;[s] = C.tick(s, { ei: 0, si: 0, w: 60, r: 8, at: 1000, id: 'e1' })
+  s = C.applySnapshot(s, stale)
+  assert.equal(s.workout.entries[0].sets[0].done, true)
+  assert.equal(s.workout.entries[2].sets[0].done, false)
+
+  // Per-side pending ticks and skips stay scoped to their own copy too.
+  const lungeA = lunge()
+  const lungeB = lunge()
+  const staleSides = snapOf({ active: workout('w2', lungeA, lungeB) })
+  let ls = C.applySnapshot(C.emptyState(), staleSides)
+  ;[ls] = C.tick(ls, { ei: 0, si: 0, side: 'L', w: 20, r: 8, at: 2000, id: 'l1' })
+  ls = C.applySnapshot(ls, staleSides)
+  assert.equal(ls.workout.entries[0].sets[0].sides.L.done, true)
+  assert.equal(ls.workout.entries[1].sets[0].sides.L.done, false)
+
+  const sk = C.skip(s, 0, 1)
+  assert.equal(C.isSkipped(sk, 0, 1), true)
+  assert.equal(C.isSkipped(sk, 2, 1), false)
+  assert.equal(C.setIndex(sk, 0), null)
+  assert.equal(C.setIndex(sk, 2), 0)
+
+  // Legacy key saved before copy-indexed keys applies only to the first copy.
+  const legacy = { ...C.applySnapshot(C.emptyState(), stale), skipped: ['0025#0'] }
+  assert.equal(C.isSkipped(legacy, 0, 0), true)
+  assert.equal(C.isSkipped(legacy, 2, 0), false)
+})
+
 test('the summary counts work sets, volume and records', () => {
   let s = started({ ...squat(), sets: [set(60, 10, { warmup: true }), set(100, 5), set(100, 5)] })
   ;[s] = C.tick(s, { ei: 0, si: 1, w: 102.5, r: 5, at: 1, id: 'a' })

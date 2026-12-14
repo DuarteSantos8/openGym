@@ -103,6 +103,57 @@ describe('holds that start by themselves', () => {
     expect(doneOf()).toEqual([true, true])
   })
 
+  // #1854: the switch pause belongs to the set you started, so with the setting off the other
+  // side still starts when it ends, right away and once.
+  const sideHold = () => ({ id: '1001', target: { mode: 'time', sets: 2, sec: 10, side: true, restSec: REST }, sets: [
+    { sec: 10, w: 0, done: false, side: 'L' }, { sec: 10, w: 0, done: false, side: 'R' },
+    { sec: 10, w: 0, done: false, side: 'L' }, { sec: 10, w: 0, done: false, side: 'R' },
+  ] })
+  it('with the setting off, the other side starts when the switch pause ends, and the next set waits for Play', () => {
+    renderWorkout([sideHold()], { autoHolds: false })
+    tapStart()
+    wait(10_000)
+    expect(useUI.getState().timer).toMatchObject({ kind: 'switch' })
+    wait(10_000)
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 } })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, true, false, false])
+    wait(REST * 1000 + 15_000)
+    expect(useUI.getState().work).toBeNull()
+    expect(doneOf()).toEqual([true, true, false, false])
+  })
+
+  it('skipping the switch pause starts the other side too', () => {
+    renderWorkout([sideHold()], { autoHolds: false })
+    tapStart()
+    wait(10_000)
+    act(() => useUI.getState().skipRest())
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 } })
+  })
+
+  it('with the setting on, the other side counts in once and is not started twice', () => {
+    renderWorkout([sideHold()])
+    tapStart()
+    wait(20_000)
+    expect(useUI.getState().countIn).toMatchObject({ owner: { i: 1 } })
+    expect(useUI.getState().work).toBeNull()
+    wait(3000)
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 }, auto: true })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, true, false, false])
+  })
+
+  it('after Stop auto the other side waits for its play button again', () => {
+    renderWorkout([sideHold()])
+    tapStart()
+    act(() => useUI.getState().stopAuto())
+    wait(20_000)
+    expect(useUI.getState().work).toBeNull()
+    expect(useUI.getState().countIn).toBeNull()
+    expect(doneOf()).toEqual([true, false, false, false])
+  })
+
   it('moves on to a timed exercise after it, making it the current one, and stops at a reps one', () => {
     const lsit = { id: '1002', target: { mode: 'time', sets: 1, sec: 8, restSec: REST }, sets: [{ sec: 8, w: 0, done: false }] }
     const bench = { id: '0025', target: { mode: 'reps', sets: 1, reps: 8 }, sets: [{ w: 60, r: 8, done: false }] }

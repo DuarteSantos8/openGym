@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readRecovery, recoverySessionsOf, recoveryOn, recoveryDays, withRecovery, recoveryLine, recoveryTotals, recoveryCountsStreak } from './recovery-sessions.js'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 
 describe('recovery sessions', () => {
   it('reads a session back and refuses a broken one', () => {

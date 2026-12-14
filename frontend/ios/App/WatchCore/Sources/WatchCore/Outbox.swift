@@ -137,8 +137,14 @@ enum SyncState: Equatable {
     case waiting(Int)
     case away(Int)
 
-    static func of(waiting n: Int, reachable: Bool) -> SyncState {
-        n <= 0 ? .synced : (reachable ? .waiting(n) : .away(n))
+    /// Every set logged here is on its way for a moment, and WatchConnectivity often reads the
+    /// phone as out of reach until it lands: said only once a set has waited this long (ms), so a
+    /// quick delivery never flashes the pill (and its crossed-out phone) after each set.
+    static let graceMs: Double = 5000
+
+    /// `waitedMs`: how long the oldest set has been on its way (unknown: as long as it takes).
+    static func of(waiting n: Int, reachable: Bool, waitedMs: Double = .infinity) -> SyncState {
+        n <= 0 || waitedMs < graceMs ? .synced : (reachable ? .waiting(n) : .away(n))
     }
 
     var count: Int {

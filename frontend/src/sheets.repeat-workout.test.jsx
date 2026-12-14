@@ -8,8 +8,8 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { workoutDetailSheet } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
-import { EXDB } from './lib/exercises.js'
-import { todayISO } from './lib/format.js'
+import { EXDB } from './lib/exercises.ts'
+import { todayISO } from './lib/format.ts'
 
 const mounted = []
 const [A, B] = EXDB.filter(e => e.bp !== 'cardio').slice(0, 2).map(e => e.id)
@@ -69,6 +69,16 @@ describe('WorkoutDetail — repeat today', () => {
     expect(useStore.getState().S.active).toBeNull()
     expect(useUI.getState().sheets.length).toBe(1)
     expect(navigated).toBeNull()
+  })
+
+  it('skips the weigh-in when the Body module is off', () => {
+    const saved = workout()
+    useStore.setState(s => ({ S: { ...s.S, workouts: [saved], weighIn: true, modules: { body: false } } }))
+    const host = (workoutDetailSheet(saved), renderTop())
+    act(() => { button(host, 'Repeat today').click() })
+    expect(useStore.getState().S.active).toMatchObject({ d: todayISO(), name: 'Push', bw: null })
+    expect(useUI.getState().sheets.length).toBe(0)
+    expect(navigated).toBe('/workout')
   })
 
   it('is disabled while a workout is running', () => {

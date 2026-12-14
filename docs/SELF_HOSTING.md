@@ -465,7 +465,17 @@ overwrites `X-Forwarded-For`. If you put another reverse proxy in front of the w
 visitor may arrive as that proxy — then the per-address limits apply to everyone together: one
 client sending wrong passwords can pause password sign-in for everybody for up to 15 minutes at a
 time (passkeys keep working), and the per-name pause is what protects the passwords. Behind
-Cloudflare, `CF_CONNECTING_IP` (see the activity log above) passes the real visitor on. Running
+Cloudflare, `CF_CONNECTING_IP` (see the activity log above) passes the real visitor on. Behind any
+other proxy on the same host (Tailscale Funnel, Caddy, Traefik), set `REAL_IP_FROM` on the web
+container to the address that proxy connects from, as nginx sees it: through Docker's port
+mapping that is the network's gateway (`docker network inspect <stack>_default`, the `Gateway`
+field, often `172.x.0.1`). nginx then takes the visitor from the last `X-Forwarded-For` entry,
+the one the proxy added; requests from any other address keep their own. That only stops a
+client from forging its address if nothing but the proxy can reach nginx from the listed
+address: Docker's userland proxy (the default) hands IPv6 connections to a published port to
+the container from that same gateway, so publish the web port on the loopback address only
+(`WEB_PORT=127.0.0.1:8080`, which the proxy on the host still reaches) before setting
+`REAL_IP_FROM` to the gateway. Running
 the API without the web container, leave `TRUST_PROXY` off unless whatever is in front overwrites
 (not appends to) `X-Forwarded-For`.
 
@@ -1398,6 +1408,7 @@ browser (see section 2).
 | No Admin dashboard in Settings, so no AI Coach either | Nobody is admin yet. Put your **Settings → Account → Account ID** in `ADMIN_UIDS`, `docker compose up -d`, reload. See [§4](#4-multiple-users). |
 | Under a subpath: the page loads but no profile can be created, or you sign up and are "not signed in" | `BASE_PATH` doesn't match what the proxy does, or `proxy_cookie_path` rewrote the session cookie. See [nginx under /gym](#nginx-under-gym-both-ways). |
 | Want to reset a stuck login | Delete the cookie in your browser; sessions are just signed cookies. |
+| Docker Desktop (Windows, WSL): signed out after every PC restart, fine after `docker compose down && docker compose up -d` | Docker Desktop starts the containers before a bind mount from the Windows drive (`./data` under `C:\`) is ready, so the API finds no `data/secret`, makes a new one, and every session dies with the old one. Use a named volume (`- opengym-data:/data` under `api`, plus `volumes: { opengym-data: {} }` at the bottom). Moving to a named volume starts empty: back up in the app first, then restore. |
 | The app says "Your server no longer accepts this phone" (or "this browser") | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, `data/secret` was lost or replaced when the stack was moved (every session and pairing dies with it), or a proxy with its own login rejects requests that carry `Authorization: Bearer`. Nothing on the device is lost: pair the phone again (browser: Settings → "Pair the mobile app"), or sign in again in the browser, and what the device kept is merged into the account. |
 | The app says the server "answered with something other than openGym (HTTP 200)" | Something other than the API answered `/api/*` with a success page — an auth proxy's sign-in page, or a catch-all route serving `index.html`. Every API answer is JSON; forward `/api/*` to the API unchanged. |
 | The app says "Your server answered with an error (HTTP …)" | The code is what the server or its proxy sent: 502/504 usually means the API container is down or unreachable from `web`, 413 that the proxy's upload limit is too small. Changes stay on the device and go through once the server answers. |

@@ -9,8 +9,8 @@ import {
   SET_VIDEO_MAX, WORKOUT_SET_VIDEOS_MAX, PHONE_VIDEO_SEC
 } from './set-videos.js'
 import { normalizeMediaRef, referencedHashes, keptHashes, referencedFiles, uploadableFiles, stateMediaRefs } from './media-refs.js'
-import { copyRowAt, removeRowAt } from './history.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { copyRowAt, removeRowAt } from './history.ts'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { sanitizeCustomMedia } from './backup-media.js'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend, _setMediaStore } from './media-store.js'

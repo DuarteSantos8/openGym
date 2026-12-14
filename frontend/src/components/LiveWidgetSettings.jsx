@@ -14,7 +14,7 @@ import { recordHintsOn } from '../lib/set-records.js'
 import { glanceOf, glanceView, shortOf, isDefaultGlance, normalizeGlance, KINDS, KIND_DETAILS, KIND_BUTTONS, detailsFor, workButtons } from '../lib/live-glance.js'
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.js'
 import { optionNotes, jumpFor, kindButtonNotes, kindRecordNote, rowPlatform, KIND_SAMPLE } from '../lib/live-notes.js'
-import { EFFORT, effortOf } from '../lib/history.js'
+import { EFFORT, effortOf } from '../lib/history.ts'
 
 // Settings > Workout > Live widget. Three parts, top to bottom: a status card that says whether
 // the widget works on this phone (and a switch to turn it off here), the real Lock Screen, Dynamic

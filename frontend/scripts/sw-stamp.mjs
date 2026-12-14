@@ -19,6 +19,9 @@ export function lazyAssets(bundle) {
   const out = []
   for (const [file, item] of Object.entries(bundle)) {
     if (!/\.(?:js|css)$/.test(file)) continue
+    // A dynamic stylesheet import leaves an empty JS facade chunk in pre-post bundles; skip it
+    // since Vite does not emit a file for it.
+    if (item.type === 'chunk' && typeof item.code === 'string' && !item.code.trim()) continue
     const ids = item.type === 'chunk' ? (item.moduleIds?.length ? item.moduleIds : Object.keys(item.modules || {})) : []
     if (ids.length && ids.every(id => PACK.test(id) && !KEEP.test(id))) continue
     out.push('./' + file)

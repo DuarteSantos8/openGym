@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
-import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.js'
+import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { bestWeightFor } from '../lib/history.js'
-import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
-import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
+import { bestWeightFor } from '../lib/history.ts'
+import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
+import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
 import { MUSCLE_GROUPS, groupTerm, groupOfTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from '../lib/muscle-filter.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -101,14 +101,14 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
           const on = single ? terms.includes(g.muscles[0]) : terms.includes(groupTerm(g.id))
           return <button key={g.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
             aria-expanded={single ? undefined : openGroup === g.id} onClick={() => pickGroup(g)}>
-            {t(g.name)}{!single && <Icon name={openGroup === g.id ? 'chevronUp' : 'chevronDown'} className="mx-chev" />}
+            {capFirst(t(g.name))}{!single && <Icon name={openGroup === g.id ? 'chevronUp' : 'chevronDown'} className="mx-chev" />}
           </button>
         })}
       </div>
       <div className="chips" style={{ marginTop: 8 }}>
         {(MUSCLE_GROUPS.find(g => g.id === openGroup)?.muscles || MUSCLES).map(m => <button key={m} className={'chip' + (terms.includes(m) ? ' on' : '')}
           aria-pressed={terms.includes(m)} onClick={() => pick(m)}>
-          {t(MUSCLE_NAME[m])} <span className="dim">{counts[m]}</span>
+          {capFirst(t(MUSCLE_NAME[m]))} <span className="dim">{counts[m]}</span>
         </button>)}
       </div>
       {terms.length > 1 && <div style={{ marginTop: 10 }}>
@@ -139,11 +139,11 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         {favIds(S).length > 0 && <button className={'chip' + (favOn ? ' on' : '')} onClick={() => { setBp(FAV); setEq([]); setShown(40) }}><Icon name="starFill" className="fav-star" />{t('Favourites')} ({favHere})</button>}
         {/* "Body part: Shoulders" for a screen reader: the muscle groups above have a Shoulders too (P4). */}
         <button className={'chip nocap' + (!bp ? ' on' : '')} aria-label={nameIn(t('Body part'), t('All'))} onClick={() => { setBp(''); setEq([]); setShown(40) }}>{t('All')}</button>
-        {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} aria-label={nameIn(t('Body part'), t(b))} onClick={() => { setBp(b); setShown(40) }}>{t(b)}</button>)}
+        {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} aria-label={nameIn(t('Body part'), t(b))} onClick={() => { setBp(b); setShown(40) }}>{capFirst(t(b))}</button>)}
       </div>
       {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
         <button className={'chip nocap' + (!eqOn.length ? ' on' : '')} aria-pressed={!eqOn.length} onClick={() => { setEq([]); setShown(40) }}>{t('Any equipment')}</button>
-        {eqOpts.map(x => <button key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => { setEq(e => togglePick(e, x)); setShown(40) }}>{t(x)}</button>)}
+        {eqOpts.map(x => <button key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => { setEq(e => togglePick(e, x)); setShown(40) }}>{capFirst(t(x))}</button>)}
       </div>}
       <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         {exercises.slice(0, shown).map(e => {

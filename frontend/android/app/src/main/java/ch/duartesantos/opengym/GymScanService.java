@@ -131,31 +131,21 @@ public class GymScanService extends Service implements LocationListener {
         }
         JSONObject c = GymReminder.config(ctx);
         JSONArray gyms = c == null ? null : c.optJSONArray("gyms");
-        int n = gyms == null ? 0 : Math.min(gyms.length(), GymReminder.MAX_GYMS);
-        double[] dist = new double[n], radius = new double[n];
-        String[] ids = new String[n];
         float[] out = new float[1];
-        for (int i = 0; i < n; i++) {
-            JSONObject g = gyms.optJSONObject(i);
-            if (g == null) {
-                dist[i] = Double.MAX_VALUE;
-                continue;
-            }
-            Location.distanceBetween(loc.getLatitude(), loc.getLongitude(), g.optDouble("lat"), g.optDouble("lng"), out);
-            dist[i] = out[0];
-            radius[i] = Math.max(50, Math.min(500, g.optDouble("radius", 100)));
-            ids[i] = g.optString("id", "");
-        }
-        int in = GymReminderRules.insideOf(dist, radius, loc.hasAccuracy() ? loc.getAccuracy() : 1000);
+        GymReminderRules.Scan scan = GymReminderRules.scanGyms(gyms, GymReminder.MAX_GYMS, (lat, lng) -> {
+            Location.distanceBetween(loc.getLatitude(), loc.getLongitude(), lat, lng, out);
+            return out[0];
+        });
+        int in = GymReminderRules.insideOf(scan.dist, scan.radius, loc.hasAccuracy() ? loc.getAccuracy() : 1000);
         if (in >= 0) {
-            GymReminder.arrive(ctx, ids[in], now);
+            GymReminder.arrive(ctx, scan.ids[in], now);
             finish("inside after " + (System.currentTimeMillis() - startedAt) / 1000 + " s");
-        } else if (n == 0 || GymReminderRules.awayFromAll(dist, radius)) {
+        } else if (scan.dist.length == 0 || GymReminderRules.awayFromAll(scan.dist, scan.radius)) {
             finish("left the area");
-        } else if (progress.stalled(GymReminderRules.nearestEdge(dist, radius), System.currentTimeMillis())) {
+        } else if (progress.stalled(GymReminderRules.nearestEdge(scan.dist, scan.radius), System.currentTimeMillis())) {
             finish("not getting closer");
         } else {
-            boolean cheap = GymReminderRules.far(dist, far);
+            boolean cheap = GymReminderRules.far(scan.dist, far);
             if (cheap != far) {
                 far = cheap;
                 if (!request(far)) finish("no location");

@@ -11,10 +11,10 @@ import { createRoot } from 'react-dom/client'
 const h = vi.hoisted(() => ({ ingest: null }))
 vi.mock('./lib/media-ingest.js', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
 
-import { registerCustom } from './lib/exercises.js'
+import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.jsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from './lib/media-store.js'
 import { customExSheet } from './sheets.jsx'
@@ -96,8 +96,8 @@ describe('custom exercise photo, GIF or video, and link', () => {
     customExSheet(null)
     const form = renderTop()
     act(() => type(form.querySelector('input.input'), 'Sandbag carry'))
-    click(form, '.chip', 'back')
-    click(form, '.chip', 'barbell')
+    click(form, '.chip', 'Back')
+    click(form, '.chip', 'Barbell')
     await pick(form)
     expect(h.ingest).toHaveBeenCalledTimes(1)
     expect(form.querySelector('.cmf-thumb')).toBeTruthy()

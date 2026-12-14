@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { addRoutineToSessionSheet, workoutDetailSheet } from './sheets.jsx'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter(e => e.bp !== 'cardio').slice(0, 4).map(e => e.id)
@@ -65,9 +65,9 @@ describe('Add routine mid-session sheet', () => {
     addRoutineToSessionSheet()
     const host = renderTop()
     expect(rowFor(host, 'Strength').className).toContain('disabled')
-    expect(rowFor(host, 'Strength').textContent).toContain('already added')
+    expect(rowFor(host, 'Strength').textContent).toContain('Already added')
     expect(rowFor(host, 'Empty').className).toContain('disabled')
-    expect(rowFor(host, 'Empty').textContent).toContain('no exercises')
+    expect(rowFor(host, 'Empty').textContent).toContain('No exercises')
   })
 })
 

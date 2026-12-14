@@ -7,6 +7,9 @@ msgstr "Pairing code"
 msgid "how"
 msgstr "In openGym, open Settings, Zepp OS watch, Pair a watch, and type the address and code it shows here."
 
+msgid "cf_how"
+msgstr "Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it."
+
 msgid "pair"
 msgstr "Pair"
 

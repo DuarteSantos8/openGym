@@ -27,4 +27,15 @@ describe('policy-labelled progression guidance', () => {
     expect(progressionGuidance({ policy: 'linear', kind: 'first' })).toBeNull()
     expect(progressionGuidance(null)).toBeNull()
   })
+
+  it('marks a reason that names its rule already, so the label is not said twice (QA 1.4.7)', () => {
+    const start = ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg']
+    expect(progressionGuidance({ policy: 'wendler', kind: 'hold', why: start })).toEqual({ policyLabel: '5/3/1', why: start, named: true })
+    const acc = ['Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.', 8, 100, 'kg']
+    expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: acc })).toMatchObject({ named: true })
+    const int = ['Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).', 4, 80, 'kg', 1, 4]
+    expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: int })).toMatchObject({ named: true })
+    const missed = ['Not every set made it. Same {0} reps at {1} {2} again.', 9, 65, 'kg']
+    expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: missed })).toEqual({ policyLabel: 'Accumulation / intensification', why: missed })
+  })
 })

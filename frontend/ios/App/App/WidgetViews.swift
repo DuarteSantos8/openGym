@@ -1299,7 +1299,7 @@ struct GlanceElapsed: View {
     var small: Bool = false
 
     var body: some View {
-        if let s = attributes.start, s.isFinite, s > 0 {
+        if let s = state.effectiveStart(attributes.start) {
             HStack(spacing: 3) {
                 Image(systemName: state.paused == true ? "pause.fill" : "stopwatch")
                 if state.paused != true {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
 import { getCalendar, setCalendar, stopCalendar, webcalUrl } from '../lib/api-tokens.js'
 import { confirmSheet } from '../sheets.jsx'

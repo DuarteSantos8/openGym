@@ -25,8 +25,8 @@
 // no field and gets TARGET_MUSCLES itself. A removed muscle keeps its saved range.
 //
 // Below the range is "room for more", never a failing grade.
-import { loadOfWorkouts, MUSCLE_NAME, MUSCLES } from './muscles.js'
-import { weekKey, weekStartOf, todayISO } from './format.js'
+import { loadOfWorkouts, MUSCLE_NAME, MUSCLES } from './muscles.ts'
+import { weekKey, weekStartOf, todayISO } from './format.ts'
 
 // The main groups, in body order, with their default [low, high] weekly working sets.
 export const DEFAULT_TARGETS = {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { workoutAt } from './history.js'
-import { muscleBalanceWindow } from './muscles.js'
+import { workoutAt } from './history.ts'
+import { muscleBalanceWindow } from './muscles.ts'
 
 // Several copies of "when did this workout happen" had drifted apart, and the two ways they were
 // wrong are the two things worth pinning: the UTC-midnight parse, and `||` swallowing a start
@@ -70,12 +70,12 @@ describe('nothing re-implements the rule', () => {
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
       const p = path.join(dir, e.name)
       if (e.isDirectory()) return e.name === 'locales' ? [] : walk(p)
-      return /\.(js|jsx)$/.test(e.name) && !/\.test\.(js|jsx)$/.test(e.name) ? [p] : []
+      return /\.(js|jsx|ts|tsx)$/.test(e.name) && !/\.test\.(js|jsx|ts|tsx)$/.test(e.name) ? [p] : []
     })
-    // `w.start || new Date(w.d)` and its spellings. history.js itself is where the rule lives.
+    // `w.start || new Date(w.d)` and its spellings. lib/history/lookups.ts itself is where the rule lives.
     const handRolled = /\bstart\s*(\|\||\?\?)\s*(Number\()?new Date\s*\(/
     const offenders = [...walk(root), ...walk(mcp)]
-      .filter(p => !p.endsWith(path.join('lib', 'history.js')))
+      .filter(p => !p.endsWith(path.join('lib', 'history', 'lookups.ts')))
       .filter(p => handRolled.test(fs.readFileSync(p, 'utf8')))
       .map(p => path.relative(root, p))
     expect(offenders).toEqual([])

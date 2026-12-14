@@ -9,7 +9,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bwSheet, weighInsSheet } from './sheets.jsx'
 import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.js'
-import { todayISO } from './lib/format.js'
+import { todayISO } from './lib/format.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []

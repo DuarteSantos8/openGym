@@ -7,6 +7,9 @@ msgstr "配對碼"
 msgid "how"
 msgstr "在 openGym 裡打開設定、Zepp OS 手錶、配對手錶，把顯示的位址和配對碼填在這裡。"
 
+msgid "cf_how"
+msgstr "僅當你的伺服器位於 Cloudflare Access 之後才需要：這支手機會在每個請求中附帶的服務權杖。"
+
 msgid "pair"
 msgstr "配對"
 

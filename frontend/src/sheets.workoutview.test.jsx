@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { beginWorkout, logPastWorkoutSheet } from './sheets.jsx'
-import { todayISO } from './lib/format.js'
+import { todayISO } from './lib/format.ts'
 import { pickDate } from './components/DateField.test-util.js'
 
 // beginWorkout / beginBackfill snapshot S.workoutView onto s.active so the header ⋮ can

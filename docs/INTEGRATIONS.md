@@ -131,6 +131,7 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
     "startedAt": "2026-10-26T17:30:00.000Z",
     "endedAt": "2026-10-26T18:31:00.000Z",
     "durationMin": 61,
+    "timeZone": "Europe/Zurich",
     "unit": "kg",
     "bodyweight": 80.4,
     "totals": { "exercises": 5, "sets": 17, "reps": 140, "volume": 8420 },
@@ -149,6 +150,7 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
 `left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
+`timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
 exercises with 50 sets each; `note` is cut at 500 characters.
 
@@ -225,6 +227,9 @@ them on: cardio as what it was (a treadmill or outdoor run, a ride, a row, the e
 stairs), with its time and distance, and, if you switch on **Strength workouts too**, strength
 sessions as *Weight Training* with every exercise and set in the description. Upload only:
 nothing is read back from Strava. Idea by @workhardbekind (#478).
+
+An activity starts at the wall clock time of the device that finished the workout. A workout
+from an older app, which does not say its zone, starts at the server's (`TZ`, UTC when unset).
 
 - Settings → Integrations → Strava → **Connect** (in a browser signed in to your server: the
   Strava sign-in comes back to the server's address). The phone apps then upload through the same

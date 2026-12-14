@@ -2,7 +2,7 @@
 // asks the links, remembers when each last answered, and hands the lot to the rules in
 // device-link-status.js. Module state, not the store: none of it belongs in a profile.
 import { deviceRows } from './device-link-status.js'
-import { watchStatus, pingWatch, relayStatus, watchState } from './watch-sync.js'
+import { watchStatus, pingWatch, relayStatus, watchState } from './watch-sync.ts'
 import { readWatchPrefs, readWatchSeen, markWatchSeen } from './watch-settings.js'
 import { liveHeartRate } from './phone-workout.js'
 import { nativePlatform } from './mobile.js'

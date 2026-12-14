@@ -9,7 +9,7 @@
 // A day in the future or before 2000 is never believed, and a file last modified today counts as
 // no date at all: that is the day it was saved or picked, not the day it was taken.
 import { exifDateOfFile, isoDay } from './exif-date.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 
 const MIN = '2000-01-01'
 const believable = (d, today) => !!d && d >= MIN && d <= today
