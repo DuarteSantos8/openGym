@@ -8,8 +8,14 @@ import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../l
 import { rememberLangPick } from '../lib/default-lang.js'
 import { openSelectSheet, Button } from './ui.jsx'
 
-/** Settings → Language's choices: every pack by its own name, and a note where instructions stay English. */
-export const languageOptions = () => Object.entries(LANGS).map(([k, name]) => ({
+// LANGS is in the order the languages were added; the list a person reads is in alphabetical order
+// of each language's own name, the way phone settings show it: Latin script A to Z, then the other
+// scripts. One fixed collator, so the order is the same on every device and in every UI language,
+// and a new language lands in its place without anyone sorting LANGS by hand.
+const byName = new Intl.Collator('en').compare
+
+/** Settings → Language's choices: every pack by its own name, A to Z, and a note where instructions stay English. */
+export const languageOptions = () => Object.entries(LANGS).sort(([, a], [, b]) => byName(a, b)).map(([k, name]) => ({
   value: k, label: name,
   subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't translated into this language yet, so they stay in English."),
 }))
