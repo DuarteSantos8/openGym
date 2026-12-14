@@ -64,6 +64,24 @@ public class ClientCertificateAliasesTest {
     }
 
     @Test
+    public void forgetMustClearDiskEvenWhenTheInitialReadReturnedNoAliases() {
+        Map<String, String> disk = new HashMap<>(Map.of(PAIRED, "phone-a"));
+        AtomicBoolean writable = new AtomicBoolean(false);
+        ClientCertificateAliases aliases = new ClientCertificateAliases(Map.of(), (next, beginPublication) -> {
+            if (!writable.get() || !beginPublication.getAsBoolean()) return false;
+            disk.clear();
+            disk.putAll(next);
+            return true;
+        });
+
+        assertEquals(ClientCertificateAliases.Result.FAILED, aliases.update(Map::clear, aliases.replaceMaintenance(true, false)));
+        assertEquals("phone-a", disk.get(PAIRED));
+        writable.set(true);
+        assertEquals(SAVED, aliases.update(Map::clear, aliases.replaceMaintenance(true, false)));
+        assertTrue(disk.isEmpty());
+    }
+
+    @Test
     public void newAuthorizationCancelsAnOptionalPruneEvenAfterItStartsStaging() {
         Map<String, String> original = Map.of(PAIRED, "phone-a", DRAFT, "phone-b");
         AtomicReference<Map<String, String>> disk = new AtomicReference<>(original);

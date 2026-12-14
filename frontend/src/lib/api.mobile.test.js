@@ -142,6 +142,44 @@ describe('api() on the phone build', () => {
     expect(fetch).toHaveBeenCalledOnce()
   })
 
+  it('tries plain on the next push after a blocked gzip preflight, without replay or leaking the choice to another pairing', async () => {
+    const base = 'https://gym.example.com'
+    mocks.status.mockResolvedValue({ configured: false })
+    const fetch = vi.fn(async () => new Response('{"rev":3}'))
+      .mockRejectedValueOnce(new TypeError('Preflight blocked'))
+    vi.stubGlobal('fetch', fetch)
+    const push = body => api('/api/data', { method: 'PUT', body, gzip: true })
+    setRemoteAuth(base, 'TOKEN', 'first')
+    await expect(push('{"rev":1}')).rejects.toThrow('Preflight blocked')
+    expect(fetch).toHaveBeenCalledOnce()
+    await api('/api/data')
+    await push('{"rev":2}')
+    setRemoteAuth(base, 'OTHER', 'second')
+    await push('{"rev":3}')
+    const puts = fetch.mock.calls.map(([, opts]) => opts).filter(opts => opts.method === 'PUT')
+    expect(puts.map(opts => opts.headers['Content-Encoding'])).toEqual(['gzip', undefined, 'gzip'])
+    expect(puts[1].body).toBe('{"rev":2}')
+    expect(mocks.native).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['/gym/api/me', 'mount-redirect'],
+    ['https://other.example/gym/api/me', undefined],
+    ['/login', undefined],
+    ['/cdn-cgi/access/login', 'cf-access'],
+  ])('identifies a paired server mount redirect without following %s', async (location, code) => {
+    const base = 'https://gym.example.com'
+    setRemoteAuth(base, 'TOKEN')
+    mocks.status.mockResolvedValue({ configured: false })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Redirect refused')))
+    const redirect = new Response(null, { status: 308, headers: { Location: location } })
+    mocks.native.mockResolvedValue(Object.defineProperty(redirect, 'url', { value: base + '/api/me' }))
+    const error = await api('/api/me').catch(e => e)
+    expect(error.status).toBe(308)
+    expect(error.code).toBe(code)
+    expect(mocks.native).toHaveBeenCalledExactlyOnceWith(base + '/api/me', expect.objectContaining({ redirect: 'error' }))
+  })
+
   it('refuses redirects even when a certificate is selected during sync compression', async () => {
     const base = 'https://gym.example.com'
     setRemoteAuth(base, 'TOKEN')
@@ -582,6 +620,30 @@ describe('api() on the phone build', () => {
     }))
     expect(mocks.native).toHaveBeenCalledTimes(probeUrl ? 1 : 0)
     if (probeUrl) expect(mocks.native).toHaveBeenCalledWith(base + '/api/health', expect.objectContaining({ redirect: 'error' }), expect.anything())
+  })
+
+  it.each([
+    [404, false, true, 'native'],
+    [404, true, true, 'webview'],
+    [404, false, false, 'webview'],
+    [496, false, true, 'webview'],
+  ])('rechecks OIDC discovery after HTTP %s (challenge %s, provider still present %s)', async (status, challenged, provider, route) => {
+    const base = 'https://gym.example.com/gym'
+    mocks.status.mockResolvedValue({ configured: false, authorized: true, challenged })
+    const fetch = vi.fn(async () => new Response('{"token":"webview","user":{"id":"a"}}'))
+    vi.stubGlobal('fetch', fetch)
+    mocks.native.mockResolvedValueOnce(nativeResponse(base + '/api/config', '{"oidc":true}'))
+    await serverConfig(base, { isolated: true })
+    mocks.native.mockImplementation(async url => {
+      if (url.endsWith('/api/health')) return nativeResponse(url, '{}', status)
+      if (url.endsWith('/api/config')) return nativeResponse(url, JSON.stringify({ oidc: provider }))
+      return nativeResponse(url, '{"token":"native","user":{"id":"a"}}')
+    })
+    await expect(oidcRedeem(base, 'code', 'verifier')).resolves.toMatchObject({ token: route })
+    const calls = [...mocks.native.mock.calls, ...fetch.mock.calls]
+    expect(calls.filter(([, opts]) => opts.method === 'POST')).toHaveLength(1)
+    if (route === 'native') expect(mocks.native).toHaveBeenNthCalledWith(3, base + '/api/config',
+      expect.objectContaining({ method: 'GET', redirect: 'error' }), expect.objectContaining({ nativeOnly: true }))
   })
 
   it('does not use a previous certificate-free proof after a failed OIDC health check', async () => {

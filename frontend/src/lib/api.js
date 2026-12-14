@@ -179,12 +179,17 @@ async function transport(url, opts, { redemption = '', refresh = false, pairing 
     if (androidRedemption && response.ok) resolved?.(nativeRedemption)
     return response
   }
+  const request = gzip && !pairing?.skipGzip ? await gzipInit(init) : init
   try {
-    const request = gzip ? await gzipInit(init) : init
     if (init.signal?.aborted || !pairingUnchanged()) throw new DOMException('Aborted', 'AbortError')
     return await fetch(url, webViewOnly(policy) || stopRedirects ? { ...request, redirect: 'error' } : request)
   } catch (e) {
     if (!origin || e?.name === 'AbortError' || init.signal?.aborted || !pairingUnchanged()) throw e
+    // A proxy can allow JSON but reject Content-Encoding on the CORS preflight. Fetch
+    // cannot tell us whether the PUT landed. Only change the next push for this pairing.
+    if (android && pairing && gzip && e instanceof TypeError && navigator.onLine !== false) {
+      pairing.skipGzip = request.headers?.['Content-Encoding'] === 'gzip'
+    }
     const current = await certificatePolicy(origin)
     // The WebView can submit a one-time code and then lose the response to CORS.
     if (androidRedemption) throw current.problem ? clientCertificateConnectionError(current.problem) : e
@@ -258,6 +263,16 @@ async function exchange(url, init, send) {
   // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
   // error, or as "not openGym" for its login page. Its own words say what to look at.
   if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
+  // An older pairing may still use the address before a proxy's mount redirect.
+  // Offer to edit it without following the redirect or forwarding the bearer.
+  if (MOBILE && [307, 308].includes(r.status) && (init.method || 'GET') === 'GET') {
+    const target = sameOriginRedirect(r, url, originOf(url))
+    const path = new URL(url).pathname
+    const apiPath = path.match(/\/api\/.*$/)?.[0]
+    if (apiPath && target?.pathname.endsWith(apiPath) && target.pathname !== path && !target.search && !target.hash) {
+      throw failure('HTTP ' + r.status, 'mount-redirect', r.status)
+    }
+  }
   if (!body && !r.ok && [400, 495, 496].includes(r.status) && webViewOnly(await certificatePolicy(url))) {
     throw clientCertificateConnectionError()
   }
@@ -650,7 +665,7 @@ export function probeClientCertificateHealth(serverBase, signal, { useAccess = f
   return fetch(url.href, { redirect: 'error', cache: 'no-store', signal, ...(Object.keys(headers).length ? { headers } : {}) })
 }
 
-async function readCertificateFreeHealth(url, signal, { canonicalize = false } = {}) {
+async function readCertificateFreeHealth(url, signal, { canonicalize = false, providerBase } = {}) {
   const request = {
     method: 'GET', redirect: 'error', signal,
     headers: { Accept: 'application/json', ...accessFor(url.href) },
@@ -661,6 +676,15 @@ async function readCertificateFreeHealth(url, signal, { canonicalize = false } =
     const timeoutMs = redirects ? deadline - Date.now() : PROBE_MS
     if (timeoutMs <= 0) return false
     const response = await nativeFetch(url.href, request, { nativeOnly: true, timeoutMs })
+    // Some proxies expose OIDC discovery but hide health. Recheck the exact discovery
+    // endpoint within the same deadline, without following a redirect or sending a code.
+    if (providerBase && !redirects && response.status === 404 && response.url === url.href) {
+      const config = providerBase + '/api/config'
+      const remaining = deadline - Date.now()
+      if (remaining <= 0 || signal?.aborted) return false
+      const r = await nativeFetch(config, request, { nativeOnly: true, timeoutMs: remaining })
+      return r.ok && r.url === config && (await r.json())?.oidc && !signal?.aborted ? providerBase : false
+    }
     if (response.ok) {
       const suffix = '/api/health'
       if (response.url !== url.href || !url.pathname.endsWith(suffix) || url.search || url.hash ||
@@ -688,6 +712,12 @@ async function nativeRedemptionRoute(base, signal, refresh) {
     // On return from the system browser, recheck an authorized origin because TLS policy
     // could have changed since discovery and the WebView may not have seen a challenge yet.
     if (refresh && status.authorized) {
+      const known = viaNative.get(url.origin)
+      if (!status.challenged && known && !known.optional) {
+        const pairing = remote
+        const checked = await readCertificateFreeHealth(url, signal, { canonicalize: true, providerBase: base })
+        return pairing === remote && viaNative.get(url.origin) === known && checked
+      }
       if (!await confirmPairingWithoutCertificate(base, signal, { refresh: true, canonicalize: true })) return false
     }
     const route = viaNative.get(url.origin)

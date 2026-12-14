@@ -92,7 +92,7 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
       return err.code === 'bad-response'
         ? { tone: 'bad', icon: 'warning', action: 'retry', line: t('Not an openGym answer (HTTP {0})', err.status), banner: t('Your server’s address answered with something other than openGym (HTTP {0}). Your changes are kept here.', err.status) }
-        : { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
+        : { tone: 'bad', icon: 'warning', action: mobile && err.code === 'mount-redirect' ? 'pair' : 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
     case 'auth':
       if (!mobile) return { tone: 'bad', icon: 'lock', action: 'signin', line: t('The server refuses this browser'), banner: t('Your server no longer accepts this browser. Your changes are kept here.') }
       // A phone an earlier version unpaired kept no address and no token: nothing refuses it,
@@ -193,9 +193,8 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const view = connectionView(sync)
-  // Refused because it is paired or signed in to a server that no longer takes it: trying
-  // again cannot work, and pairing or signing in again brings the changes to the server.
-  const refused = sync?.status === 'auth'
+  // An expired session or a changed server address needs a fresh connection.
+  const refused = view?.action === 'pair' || view?.action === 'signin'
   const finish = r => { close(); done(r) }
   const retry = async () => {
     setBusy(true)
@@ -203,7 +202,8 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
     // Past the refusals too, as the Settings row does: a proxy's limit or the server's caps may
     // have been fixed since, and a file refused for good would otherwise hold this sheet open on
     // every try.
-    await syncMedia({ force: true, retryRejected: true })
+    // The leave attempt waits for this run within its media settlement deadline.
+    void syncMedia({ force: true, retryRejected: true })
     const r = await attempt(kind)
     setBusy(false)
     if (!r) return
@@ -290,7 +290,7 @@ export function ServerSyncSection({ children }) {
     {clientCertificateAvailable() && sync.server?.startsWith('https://') &&
       <Row icon="key" title={t('Client certificate (mTLS)')} accessory="chevron"
         onClick={() => ui().openSheet(close => <ClientCertificateSheet close={close} server={sync.server} />, { locked: true })} />}
-    {sync.status === 'auth' && (MOBILE
+    {(view.action === 'pair' || view.action === 'signin') && (MOBILE
       ? <Row icon="qr" iconTint="var(--indigo)" title={t('Pair again')} subtitle={t('Your changes are kept here, and merged into your account once it is paired again.')} accessory="chevron" onClick={pairAgain} />
       : canSignIn() && <Row icon={pwOn() ? 'person' : 'fingerprint'} iconTint="var(--blue)" title={pwOn() ? t('Sign in') : t('Sign in with passkey')} subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')} accessory="chevron" onClick={signInAgain} />)}
     {/* another account's, kept when this one signed in over a copy that still owed them */}

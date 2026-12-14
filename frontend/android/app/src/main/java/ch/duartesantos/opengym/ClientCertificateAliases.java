@@ -19,6 +19,15 @@ final class ClientCertificateAliases {
     static final class Publication {
         private enum State { OPEN, CANCELLED, COMMITTING }
         private final AtomicReference<State> state = new AtomicReference<>(State.OPEN);
+        private final boolean forget;
+
+        Publication() {
+            this(false);
+        }
+
+        private Publication(boolean forget) {
+            this.forget = forget;
+        }
 
         void cancel() {
             state.compareAndSet(State.OPEN, State.CANCELLED);
@@ -37,7 +46,6 @@ final class ClientCertificateAliases {
     private final Store store;
     private volatile Map<String, String> saved;
     private Publication maintenance;
-    private boolean optional;
 
     ClientCertificateAliases(Map<String, ?> existing, Store store) {
         Map<String, String> initial = new HashMap<>();
@@ -54,13 +62,12 @@ final class ClientCertificateAliases {
 
     synchronized Publication replaceMaintenance(boolean forget, boolean prune) {
         if (maintenance != null) maintenance.cancel();
-        optional = !forget && prune;
-        maintenance = forget || optional ? new Publication() : null;
+        maintenance = forget || prune ? new Publication(forget) : null;
         return maintenance;
     }
 
     synchronized void cancelPrune() {
-        if (optional) maintenance.cancel();
+        if (maintenance != null && !maintenance.forget) maintenance.cancel();
     }
 
     boolean update(Consumer<Map<String, String>> edit) {
@@ -72,7 +79,9 @@ final class ClientCertificateAliases {
         if (publication.cancelled()) return Result.CANCELLED;
         Map<String, String> next = new HashMap<>(saved);
         edit.accept(next);
-        if (next.equals(saved)) return publication.begin() ? Result.SAVED : Result.CANCELLED;
+        // An unreadable alias file also yields an empty snapshot. Disconnect must
+        // confirm the empty file on disk before retiring its revocation marker.
+        if (!publication.forget && next.equals(saved)) return publication.begin() ? Result.SAVED : Result.CANCELLED;
         try {
             if (!store.save(next, publication::begin)) return publication.cancelled() ? Result.CANCELLED : Result.FAILED;
         } catch (RuntimeException unavailable) {

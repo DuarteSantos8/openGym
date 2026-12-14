@@ -182,6 +182,14 @@ describe('Server & sync', () => {
     expect(rowByTitle(b, 'Pair again')).toBeTruthy()
   })
 
+  it('offers the saved address for correction when the server moved to a different mount', () => {
+    mocks.sync = sync('error', { pending: true, lastError: { status: 308, code: 'mount-redirect' } })
+    const page = mount(<Settings page="account" />)
+    act(() => rowByTitle(block(page), 'Pair again').click())
+    expect(openSheet().querySelector('.connect').dataset.url).toBe(BASE)
+    expect(mocks.disconnectServer).not.toHaveBeenCalled()
+  })
+
   it('a browser with a server error shows the HTTP code; one that never synced here says so', () => {
     mocks.MOBILE = false
     mocks.sync = sync('error', { pending: true, lastError: { status: 502, code: 'http' } })

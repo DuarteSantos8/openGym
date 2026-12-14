@@ -44,7 +44,6 @@ const REJECTED = new Set(['media-too-large', 'media-type', 'media-invalid', 'med
 const PERSISTED_KEY = 'gym_state_v1'
 
 const hasSetMedia = w => Array.isArray(w?.entries) && w.entries.some(e => Array.isArray(e?.sets) && e.sets.some(s => Array.isArray(s?.media) && s.media.length))
-const sleep = ms => new Promise(r => setTimeout(r, ms))
 const isNetwork = e => !e || e.status == null || e.code === 'timeout' || e.code === 'network'
 
 /**
@@ -91,7 +90,7 @@ export function createMediaSync(deps = {}) {
      before it touches the server or the local store, every request names the account it is meant
      for (the server refuses another with 409), and a sign-out's settle() ends the epoch, which
      calls off whatever it did not wait for. */
-  let epoch = 0
+  let epoch = new AbortController()
   const accountOf = () => store?.getState().user?.id ?? null
   const ticketFor = () => ({ uid: accountOf(), epoch })
   const current = tk => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
@@ -112,8 +111,8 @@ export function createMediaSync(deps = {}) {
     publishMediaStatus({ pending: S ? pendingRefCount(S) : 0, ...extra })
   }
 
-  async function run(opts = {}) {
-    const tk = ticketFor()
+  async function run(tk, opts) {
+    if (tk.epoch !== epoch) return
     try { await runFor(tk, opts) }
     catch (e) {
       if (e?.code !== 'account-changed') throw e
@@ -196,7 +195,7 @@ export function createMediaSync(deps = {}) {
       if (!force && active(upBackoff, h)) { skipped++; continue }
       try {
         still()
-        const res = await d.apiUpload('/api/media/' + h, rec.blob, rec.mime, { headers })
+        const res = await d.apiUpload('/api/media/' + h, rec.blob, rec.mime, { headers, signal: tk.epoch.signal })
         still()
         await d.media.markSynced(h)
         upBackoff.delete(h)
@@ -252,8 +251,9 @@ export function createMediaSync(deps = {}) {
       again = { force: !!(again?.force || opts.force), retryRejected: !!(again?.retryRejected || opts.retryRejected) }
       return running
     }
+    const tk = ticketFor()
     running = (async () => {
-      try { await withLock('opengym-media-sync', () => run(opts)) }
+      try { await withLock('opengym-media-sync', () => run(tk, opts)) }
       catch { /* best effort: the next trigger tries again */ }
       finally {
         running = null
@@ -263,13 +263,23 @@ export function createMediaSync(deps = {}) {
     return running
   }
 
-  /** Before a sign-out decides: the run in flight, then one forced run, at most 60 s. Whatever is
-   *  still going after that is called off (a new epoch), and a download being written to the
-   *  local store is waited for, so nothing of this account lands after the sign-out cleared it. */
+  /** The active and forced runs share one deadline. A local write already in progress must
+   *  still finish so nothing of this account lands after the sign-out cleared it. */
   async function settle() {
-    if (running) await running.catch(() => {})
-    await Promise.race([syncMedia({ force: true }), sleep(SETTLE_BUDGET_MS)])
-    epoch++
+    const leaving = epoch
+    const finish = async () => {
+      if (running) await running
+      if (epoch === leaving) await syncMedia({ force: true })
+    }
+    let timer
+    const deadline = new Promise(resolve => { timer = setTimeout(resolve, SETTLE_BUDGET_MS) })
+    try { await Promise.race([finish(), deadline]) }
+    finally { clearTimeout(timer) }
+    if (epoch === leaving) {
+      epoch = new AbortController()
+      again = null
+      leaving.abort()
+    }
     await Promise.allSettled([...writing])
   }
 
