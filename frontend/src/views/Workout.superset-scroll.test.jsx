@@ -18,7 +18,7 @@ import { menuItemsOf } from '../lib/menu-items.js'
 const mocks = vi.hoisted(() => {
   const state = {
     S: null, timer: null, work: null,
-    startRest: vi.fn(), startWork: vi.fn(), toast: vi.fn(), menuSheet: vi.fn(),
+    retargetRest: vi.fn(), movedOn: vi.fn(), startRest: vi.fn(), startWork: vi.fn(), toast: vi.fn(), menuSheet: vi.fn(),
     stopRest: null, stopWork: null,
     afterScrollRestore: vi.fn(fn => { fn(); return () => {} }),
     scrollRestorePending: vi.fn(() => false),
@@ -32,12 +32,16 @@ const mocks = vi.hoisted(() => {
   })
   state.uiSnapshot = () => ({
     timer: state.timer, work: state.work,
-    startRest: state.startRest, stopRest: state.stopRest, stopWork: state.stopWork,
+    retargetRest: state.retargetRest, startRest: state.startRest, stopRest: state.stopRest, stopWork: state.stopWork,
     shiftRestOwner: vi.fn(), startWork: state.startWork, toast: state.toast,
   })
   return state
 })
 
+vi.mock('../lib/spoken-cues.js', async original => {
+  const mod = await original()
+  return { ...mod, cues: { ...mod.cues, movedOn: mocks.movedOn } }
+})
 vi.mock('../store/useStore.js', () => {
   const useStore = selector => selector(mocks.storeSnapshot())
   useStore.getState = mocks.storeSnapshot
@@ -108,6 +112,7 @@ const rerender = () => act(async () => { root.render(React.createElement(Workout
 
 beforeEach(() => {
   mocks.timer = null; mocks.work = null
+  mocks.retargetRest.mockClear(); mocks.movedOn.mockClear()
   // The default runs a queued scroll at once; a test that defers one must not leak that into the next.
   mocks.afterScrollRestore.mockReset(); mocks.afterScrollRestore.mockImplementation(fn => { fn(); return () => {} })
   mocks.scrollRestorePending.mockReset(); mocks.scrollRestorePending.mockImplementation(() => false)
@@ -178,6 +183,39 @@ describe('the superset card after a rating', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
     await press(partnerFirstRow().querySelector('[role="checkbox"]'))
     expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
+  })
+
+  it.each([
+    ['paused', { paused: true, left: 5 }],
+    ['longer', { left: 90 }],
+  ])('moves to the partner without replacing a %s rest', async (_, timer) => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) e.target.sgGap = 15
+    await mount(entries)
+    mocks.timer = { ...timer, endsAt: Date.now() + timer.left * 1000 }
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.stopRest).not.toHaveBeenCalled()
+    expect(mocks.retargetRest).toHaveBeenCalledWith(0, 0)
+    expect(mocks.movedOn).toHaveBeenCalledExactlyOnceWith(0)
+  })
+
+  it.each([
+    ['a paused switch between sides', { kind: 'switch', paused: true, left: 30 }, undefined, 15],
+    ['shorter', { left: 90 }, undefined, 15],
+    ['ready', { ready: true, left: 0 }, undefined, 15],
+    ['paused with a set override', { paused: true, left: 90 }, 25, 25],
+  ])('starts the requested rest when the previous timer is %s', async (_, timer, own, seconds) => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) e.target.sgGap = 15
+    if (own != null) entries[0].sets[0].restSec = own
+    await mount(entries)
+    mocks.timer = { ...timer, endsAt: Date.now() + 5000 }
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.movedOn).not.toHaveBeenCalled()
+    expect(mocks.retargetRest).not.toHaveBeenCalled()
+    expect(mocks.startRest).toHaveBeenCalledWith(seconds, 0, { forSet: 0, rest: 'work' })
   })
 
   it('a set\'s own "No timer" means no gap (#1656)', async () => {

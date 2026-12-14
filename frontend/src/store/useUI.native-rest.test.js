@@ -52,6 +52,61 @@ afterEach(() => {
 })
 
 describe('the rest the app starts, pauses and ends', () => {
+  it.each([false, true])('updates the partner alert without restarting recovery (paused: %s)', paused => {
+    const entry = (id, n) => ({ id, n, sg: 'g', sets: [{ done: true }, { r: 8 }, { r: 8 }] })
+    const active = { cur: 0, entries: [entry('a', 'First'), entry('b', 'Partner')] }
+    useStore.setState({ S: { ...originalSettings, active } })
+    const ui = useUI.getState()
+    ui.startRest(90, 1, { forSet: 0, rest: 'superset' })
+    expect(armRestAlert.mock.calls.at(-1)[1].title).toContain('First')
+    vi.advanceTimersByTime(10000)
+    if (paused) ui.pauseRest()
+    const before = useUI.getState().timer
+    active.entries[0].sets[1].done = true
+    active.cur = 1
+    ui.retargetRest(0, 1)
+    expect(useUI.getState().timer).toEqual({ ...before, forIdx: 0, forSet: 1 })
+    const partner = expect.objectContaining({ title: expect.stringContaining('Partner') })
+    if (paused) {
+      expect(armRestAlert).toHaveBeenCalledTimes(1)
+      expect(holdRestAlert).toHaveBeenLastCalledWith(80, 90, partner)
+      vi.advanceTimersByTime(30000)
+      ui.resumeRest()
+    }
+    expect(armRestAlert).toHaveBeenLastCalledWith(Date.now() + 80000, partner)
+    vi.advanceTimersByTime(80000)
+    expect(useUI.getState().timer.ready).toBe(true)
+  })
+
+  it('refreshes the held countdown label and removes obsolete automatic hold cues', () => {
+    const ui = useUI.getState()
+    let next = { label: 'Plank', plan: 30 }
+    const unbind = ui.bindAuto({ peek: () => next })
+    try {
+      ui.startRest(90, 1)
+      ui.pauseRest()
+      next = { label: 'Wall sit', plan: 20 }
+      ui.retargetRest(0, 1)
+      expect(useUI.getState().timer.autoNext).toBe('Wall sit')
+      expect(holdRestAlert.mock.calls.at(-1)[2].cues[0].title).toContain('Wall sit')
+      next = null
+      ui.retargetRest(1, 1)
+      expect(useUI.getState().timer.autoNext).toBeUndefined()
+      expect(holdRestAlert.mock.calls.at(-1)[2].cues).toBeUndefined()
+    } finally { unbind() }
+  })
+
+  it('ignores a late alarm failure after rebooking the same deadline for the partner', async () => {
+    useStore.setState({ user: { id: 'u1' } })
+    let finish
+    armRestAlert.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    useUI.getState().startRest(90, 1)
+    useUI.getState().retargetRest(0, 1)
+    finish(false)
+    await Promise.resolve()
+    expect(pushes()).toEqual([])
+  })
+
   it('arms when the rest starts and rearms when time is added, with the whole rest', () => {
     useUI.getState().startRest(90)
     const first = armRestAlert.mock.calls.at(-1)[0]
