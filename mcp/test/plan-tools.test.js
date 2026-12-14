@@ -23,7 +23,7 @@ const homeOnly = { equipFilterOn: true, activeEquipId: 'p1', equipProfiles: [{ i
 afterAll(() => _seedStateForTests(null))
 
 describe('draft_plan', () => {
-  test('drafts the Coach shape, which validatePlan accepts', () => {
+  test('drafts the plan bundle shape, which validatePlan accepts', () => {
     const out = draft({})
     const res = validatePlan(out.plan)
     expect(res.ok, JSON.stringify(res.errors)).toBe(true)

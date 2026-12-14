@@ -1,21 +1,16 @@
 /* The gate between a proposed training plan and someone's plan: validatePlan.
  *
  * A plan bundle arrives from outside the app's own editor: a routine library entry, the MCP
- * server's draft_plan, a generated plan, or (while it exists) the Coach's create answer. Nothing
- * of it is applied that has not resolved against the real exercise library, the person's
- * equipment and the closed lists below. Errors are collected rather than thrown one at a time,
- * so a caller can show (or feed back) every problem at once.
- *
- * The Coach's own answer checks (a review's change list, a chat answer, a meal, a debrief, a
- * mid-workout adapt) are in api/coach/core/validate-output.js, which builds on the helpers this
- * file exports.
+ * server's draft_plan or a generated plan. Nothing of it is applied that has not resolved against
+ * the real exercise library, the person's equipment and the closed lists below. Errors are
+ * collected rather than thrown one at a time, so a caller can show (or feed back) every problem
+ * at once.
  */
 import { libraryHas, needsNoEquipment, equipmentAllows, isDumbbellLift, machineAllows } from './library.js';
 
-// A catalogue exercise the person's equipment does not reach, and that was not in the library
-// slice they were offered (which already pins what they train). The prompt says "their
-// equipment"; a model that names a leverage machine anyway is told so on the repair round
-// instead of the plan arriving with a machine they do not own.
+// A catalogue exercise the person's equipment does not reach, and that was not among the ones
+// offered with the plan (ctx.offered, which already pins what they train). A plan that names a
+// leverage machine anyway is sent back instead of arriving with a machine they do not own.
 // Someone who owns no dumbbells (ctx.noDumbbells) is held to it even with no equipment stated, and
 // so is a gym that lists its machines (ctx.machines, library.js gymMachines), and a profile's
 // accessories (ctx.accessories, library.js gymAccessories): no chin-up without the bar.
@@ -28,7 +23,7 @@ import { glyphStr } from './glyphs.js';
 const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'wave', 'density', 'ladder', 'sum', 'stages', 'time', 'distance'];
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
-// A prescription, not a world record. Anything past this is a model slip or a hostile answer,
+// A prescription, not a world record. Anything past this is a slip or a hostile input,
 // and either way it reaches the plan, the progression engine and a printed line reading "∞ kg".
 const MAX_WEIGHT = 1000;
 const MAX_SPEED = 60;
@@ -79,7 +74,7 @@ const stageSwitchError = (slot, where) => {
   return `${where}: "${slot.id}" is ${slot.sets ?? 3} × ${slot.reps}; the stages rule would restart it at 5 × 3 (T1). Leave its policy, or add it again with prog "stages" and its own stages`;
 };
 // Prose over the limit (a why, a summary, a note): cut at the last sentence (failing that, word) boundary and mark the cut with
-// an ellipsis, so the lifter never reads a coach's text that stops mid-word.
+// an ellipsis, so the lifter never reads a plan's text that stops mid-word.
 const clampText = (v, n) => {
   const s = String(v == null ? '' : v);
   if (s.length <= n) return s;
@@ -91,12 +86,11 @@ const clampText = (v, n) => {
 };
 // Ids and names keep the plain cut: an id must never grow an ellipsis.
 
-/* Catalogue ids are zero-padded strings ("0024"), and a model that met an id as "0024" in the
- * payload routinely re-serializes it as a JSON number (24) or an unpadded string ("24") — to a
- * language model the quotes and the zeros carry no meaning. Both forms used to fail the
- * exact-match checks below, and the single repair round was spent re-sending the same number
- * (temperature 0), so the job failed whatever the model. The numeric forms are read as the
- * padded id they mean; anything else is judged exactly as it arrived. */
+/* Catalogue ids are zero-padded strings ("0024"), and a language model that reads one routinely
+ * writes it back as a JSON number (24) or an unpadded string ("24") — to a model the quotes and
+ * the zeros carry no meaning. Both forms used to fail the exact-match checks below, and sending
+ * the same number again changes nothing. The numeric forms are read as the padded id they mean;
+ * anything else is judged exactly as it arrived. */
 const asLibraryId = v => {
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0) v = String(v);
   return typeof v === 'string' && /^\d{1,5}$/.test(v) ? v.padStart(4, '0') : v;
@@ -105,16 +99,16 @@ const asLibraryId = v => {
 export { ROUTINE_GLYPHS } from './glyphs.js';
 
 /* ---------- the two v1.2.4 flags, enforced rather than merely accepted ----------
-   `prompts/common.md` tells the model that unilateral work is prescribed as the total across
-   both sides and therefore steps in twos, and that a rep ceiling is what turns "+1 rep
-   forever" into "add a set". A prompt that asks is not a guarantee; these are the two rules
-   from it that have a single right answer, so they are checked here and the repair round gets
-   a chance to fix them. Everything else in that file is coaching judgement and stays advisory. */
+   Unilateral work is prescribed as the total across both sides and therefore steps in twos, and
+   a rep ceiling is what turns "+1 rep forever" into "add a set". Asking for them is not a
+   guarantee; these are the two rules with a single right answer, so they are checked here and a
+   plan that breaks one is sent back. Everything else about how a plan is written is judgement
+   and stays advisory. */
 const ODD_PER_SIDE = where =>
   `${where} is a per-side exercise, so reps are the total across both sides and must be an even number`;
-// The longest plan note the Coach may write on an exercise: a cue or two, not an essay.
+// The longest plan note an exercise may carry: a cue or two, not an essay.
 export const NOTE_TIP_MAX = 300;
-export const MAX_COACH_BACKUPS = 3;
+export const MAX_BACKUPS = 3;
 function backupsOf(list, selfId, ctx) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -123,7 +117,7 @@ function backupsOf(list, selfId, ctx) {
     const id = libraryHas(raw) ? raw : asLibraryId(raw);
     if (!libraryHas(id) || id === selfId || out.includes(id) || offEquipment(ctx, id)) continue;
     out.push(id);
-    if (out.length >= MAX_COACH_BACKUPS) break;
+    if (out.length >= MAX_BACKUPS) break;
   }
   return out;
 }
@@ -139,19 +133,12 @@ const INVERTED_RANGE = where =>
  */
 export function validatePlan(data, ctx = {}) {
   const errors = [];
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
-  if (data.nochange) return fail(['a plan was requested but the answer said "no change"']);
-  if (!Array.isArray(data.routines) || !data.routines.length) {
-    // A review-style change list where a plan was asked for (#471): say what the task wants,
-    // so the repair round sends the plan rather than the same list again.
-    errors.push(Array.isArray(data.changes)
-      ? 'this task needs the complete plan (week and every routine with its ex), not a list of changes — start from refine.previous when revising, apply what was asked, and send the whole plan'
-      : 'routines must be a non-empty array');
-  }
+  if (!data || typeof data !== 'object') return fail(['the plan was not an object']);
+  if (!Array.isArray(data.routines) || !data.routines.length) errors.push('routines must be a non-empty array');
 
   // A custom id that shadows a library id is the one case where the screen and the plan
   // disagree: the approval card resolves the id against the catalogue and shows that exercise,
-  // while mergePlan remaps it to the model's invention. Whatever was approved is not applied.
+  // while mergePlan remaps it to the plan's own invention. Whatever was approved is not applied.
   (Array.isArray(data.customEx) ? data.customEx : []).forEach((c, i) => {
     if (c && isStr(c.id) && libraryHas(c.id)) errors.push(`customEx[${i}].id "${c.id}" is already a library exercise id — give your own exercises their own ids`);
   });
@@ -159,7 +146,7 @@ export function validatePlan(data, ctx = {}) {
     .filter(c => c && safeId(c.id) && !libraryHas(c.id) && isStr(c.n))
     .slice(0, 20)
     .map(c => ({ id: clampStr(c.id, 40), n: clampStr(c.n, 60), bp: clampStr(c.bp || 'waist', 30), ...(c.desc ? { desc: clampText(c.desc, 1000) } : {}) }));
-  // Ids the plan may name: invented in this same answer, or already the user's own.
+  // Ids the plan may name: invented in this same plan, or already the user's own.
   const proposedIds = new Set([...customEx.map(c => c.id), ...(ctx.customIds || [])]);
 
   const routines = [];
@@ -172,7 +159,7 @@ export function validatePlan(data, ctx = {}) {
       const where = `routines[${ri}].ex[${ei}]`;
       if (!e || (!isStr(e.id) && !(typeof e.id === 'number' && Number.isInteger(e.id)))) { errors.push(`${where}.id is required`); return; }
       // The padded reading (asLibraryId) is only the fallback: an id that resolves as sent —
-      // a customEx entry defined in this same answer — keeps its identity.
+      // a customEx entry defined in this same plan — keeps its identity.
       const eid = libraryHas(e.id) || proposedIds.has(e.id) ? e.id : asLibraryId(e.id);
       // FR-16: an id that resolves to nothing invalidates the proposal rather than being
       // dropped into a plan that renders blank the first time it is trained.
@@ -214,7 +201,7 @@ export function validatePlan(data, ctx = {}) {
       if (isNum(e.inc) && e.inc > 0 && e.inc <= MAX_INC) clean.inc = e.inc;
       if (isInt(e.repsMin, 1, 100)) clean.repsMin = e.repsMin;
       // The ceiling that makes bodyweight progression terminate (upstream #33): reaching it
-      // adds a set and restarts the reps. Without it the Coach can neither see nor prescribe
+      // adds a set and restarts the reps. Without it a plan can neither show nor prescribe
       // how a push-up is meant to get harder.
       if (isInt(e.repsMax, 1, 100)) clean.repsMax = e.repsMax;
       // Triple progression's set ceiling (frontend/src/lib/progression.js tripleSetsOf).
@@ -282,8 +269,8 @@ export function validatePlan(data, ctx = {}) {
     // day is one session.
     const ids = [];
     for (const rid of [].concat(val)) {
-      // The create schema asks for all seven weekdays, because a schema cannot say "exactly
-      // daysPerWeek of these keys" — the model marks the rest with "rest" (or leaves it empty).
+      // A plan may list all seven weekdays, because a schema cannot say "exactly daysPerWeek of
+      // these keys": the rest are marked "rest" (or left empty).
       // That is not a routine id and not a scheduled day: skip it before the lookup, so a plan with
       // three training days is still three days here.
       if (rid === 'rest' || rid === '') continue;
@@ -300,8 +287,8 @@ export function validatePlan(data, ctx = {}) {
     if (e.weight == null) return;
     const cap = caps.get(e.id);
     // No cap for THIS exercise means they have never lifted it, whether or not they have
-    // lifted anything else. Either way the number is invented, and create.md already tells the
-    // model to omit it: drop it and let the first session set the baseline, like the app does.
+    // lifted anything else. Either way the number is invented: drop it and let the first session
+    // set the baseline, like the app does.
     if (cap == null) delete e.weight;
     else if (e.weight > cap) e.weight = cap;
   }));
@@ -319,7 +306,8 @@ export function validatePlan(data, ctx = {}) {
     ok: true,
     bundle: {
       opengym_plan: 1,
-      name: clampStr(data.name || 'Coach plan', 40),
+      // No name stays empty: the app words it itself ("Import this plan"), in the person's language.
+      name: clampStr(data.name || '', 40),
       summary: clampText(data.summary || '', 4000),
       basedOn: clampText(data.basedOn || '', 1500),
       week, routines, customEx
@@ -328,10 +316,3 @@ export function validatePlan(data, ctx = {}) {
 }
 
 function fail(errors) { return { ok: false, errors }; }
-
-// The helpers the Coach's answer checks share (api/coach/core/validate-output.js).
-export {
-  fail, offEquipment, OFF_EQUIPMENT, POLICIES, MODES, MAX_INC, MAX_WEIGHT, MAX_SPEED, MAX_ROUTINES,
-  MAX_EX_PER_ROUTINE, isStr, isNum, isInt, clampStr, clampText, stageFields, stageSwitchError,
-  asLibraryId, ODD_PER_SIDE, INVERTED_RANGE
-};

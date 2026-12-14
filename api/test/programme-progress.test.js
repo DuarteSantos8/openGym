@@ -1,8 +1,8 @@
 /* B10: a programme whose weeks move on by sessions can ask for EACH scheduled routine
  * (advance: 'sessions_each') instead of any N sessions (advance: 'sessions', R7, unchanged).
  *
- * api/domain/programme-progress.js is the canonical engine: the app's programmeStatus and the
- * Coach's programmeWeek are thin callers of it, so there is one implementation of the rule, not
+ * api/domain/programme-progress.js is the canonical engine: the app's programmeStatus and
+ * programme-week.js's programmeWeek are thin callers of it, so there is one implementation of the rule, not
  * two. frontend/src/lib/programme-week-parity.test.js pins the two callers together. */
 import test from 'node:test';
 import assert from 'node:assert/strict';

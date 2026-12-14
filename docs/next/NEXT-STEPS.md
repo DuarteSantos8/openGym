@@ -2,7 +2,15 @@
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-13: IronVane functional freeze (newest; read first)
+### 2026-12-14: the AI Coach was removed (newest; read first)
+
+The fork removed the AI Coach ([ADR 0018](adr/0018-remove-ai-coach.md)): `api/coach/`, its 22 routes,
+its job runner and prompts, the provider runtimes of the `coach` image target, and the `COACH_*`
+settings. The code that was not AI moved to `api/domain/`. Assistants now connect through the MCP
+server with scoped tokens. Every other mention of the Coach in this file, and in the other dated
+documents in this folder, is the record of what was built and checked while it existed.
+
+### 2026-12-13: IronVane functional freeze
 
 Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of
 PR #278). Goal: every advertised, enabled option is real or truthfully gated, so a frontend team

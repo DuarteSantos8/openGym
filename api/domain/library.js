@@ -1,5 +1,5 @@
 /* The exercise catalogue the server reasons over (plan validation, the plan generator, the names
- * in calendar and webhook events, the Coach), in the five fields it needs.
+ * in calendar and webhook events, the MCP server), in the five fields it needs.
  *
  * `library-data.js` is generated from the frontend dataset and committed (see
  * scripts/build-domain-assets.mjs) — the same arrangement the translated instruction packs use.
@@ -44,8 +44,8 @@ export const libraryName = id => LIB_BY_ID.get(id)?.n || null;
    `accessories` is the kit the equipment value never names (a bench, a pull-up bar, dip bars),
    as gymAccessories reads it off the app's profile: with a list, an exercise that needs one it
    lacks is out, whatever the equipment says (a chin-up is body weight and still needs the bar).
-   Without one (null, no profile filtering) nothing is gated on it: the Coach's own equipment
-   answer has no accessory chips, so it cannot say "no bar". */
+   Without one (null, no profile filtering) nothing is gated on it: a plan's own equipment list
+   has no accessory chips, so it cannot say "no bar". */
 const ALWAYS_AVAILABLE = 'body weight';
 export function equipmentAllows(equipment, id, accessories = null) {
   const e = LIB_BY_ID.get(id);
@@ -97,7 +97,7 @@ export function machineAllows(machines, id) {
 
 /* "I own no dumbbells", the app's switch under Settings → Equipment → Dumbbells (frontend
    lib/dumbbells.js ownsNoDumbbells): kept in the synced dumbbell map under `none`. It holds
-   whatever the Coach's own equipment answer says, the switch being the more direct statement. */
+   whatever a plan's own equipment list says, the switch being the more direct statement. */
 export const ownsNoDumbbells = S => S?.dumbbells?.none?.on === true;
 export const isDumbbellLift = id => (LIB_BY_ID.get(id)?.eq || '').toLowerCase() === 'dumbbell';
 
@@ -258,8 +258,7 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
     .filter(c => c && typeof c === 'object' && typeof c.id === 'string' && c.id)
     .map(c => ({ id: cut(c.id, 64), n: cut(c.n, 80), bp: cut(c.bp, 40), tg: null, eq: 'custom', custom: true }));
   // No equipment stated (or "everything") ⇒ the whole catalogue. Filtering to nothing would
-  // leave the Coach unable to propose anything at all, which is a worse failure than a
-  // slightly larger payload.
+  // leave nothing at all to propose, which is a worse failure than a slightly larger slice.
   const noDumbbells = ownsNoDumbbells(S);
   const machines = gymMachines(S);
   const bench = benchKind(S);

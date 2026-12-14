@@ -22,7 +22,6 @@ frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, 
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
             domain/ is runtime-neutral domain code (streak walk, starter plans, plan generator and
             validator, exercise library) that the app and the MCP server import too.
-            coach/ is the optional AI coach; the app still imports parts of coach/core/.
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
@@ -57,7 +56,6 @@ cd mcp && npm test
 cd frontend && node scripts/check-locales.mjs && node scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
 node scripts/build-domain-assets.mjs --check
-node scripts/build-coach-assets.mjs --check
 node scripts/build-api-docs.mjs --check
 
 # Builds
@@ -88,7 +86,6 @@ Pull requests are gated by `.github/workflows/test.yml`. A release is the Docker
   - `recovery.js` / `recovery-view.js`: the fatigue and muscle-recovery model.
   - `warmup-ramp.js` (+ `warmup-snap.js`): automatic warm-ups by load, a slot's own warm-up rows,
     rounded to the active gym (plates.js dropGrid); history.js rerampWarmups keeps them aimed.
-  - `coach-adapt.js`: applies the Coach's changes to the workout in progress (the `adapt` job).
   - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
   - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
@@ -147,15 +144,12 @@ and `api/domain/plan-kit.js` kitFits (parity test `lib/plan-kit-parity.test.js`)
 profileEquipment's accessory migration and `api/domain/library.js` gymAccessories (parity test
 `lib/accessories-parity.test.js`), `lib/equipment.js` accessoriesOf and `scripts/routines/lib.mjs`
 kitOf's accessories (the routines submit service ships that file alone; parity test in
-`scripts/routines/routines.test.mjs`), `lib/workout-model.js` isMissedAttempt and
-`api/coach/core/payload.js` isMissedSet (parity test `api/test/payload-parity.test.js`), `lib/workout-model.js` blockOf and
-`isRecoveryBlockEntry` and their copies in `api/coach/core/payload.js` (parity test `api/test/routine-blocks.test.js`), `lib/progression.js` POLICIES and its copies in
-`api/domain/validate.js` and `api/coach/core/payload.js`, and sumTargetOf and its copy in `payload.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
+`scripts/routines/routines.test.mjs`), `lib/progression.js` POLICIES and its copy in
+`api/domain/validate.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
 STAGE_SCHEMES and its copy in `api/domain/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
 programmeStatus (the running week, by the calendar or by sessions) and `api/domain/programme-week.js` programmeWeek
 (parity test `lib/programme-week-parity.test.js`), `lib/stats-exclude.js` isStatsExcluded and its copy in
-`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`; `api/coach/core/context.js`
-re-exports it). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
+`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
 the app imports `api/domain/` directly (the streak walk, the starter plans, the plan generator, the
 plan validator, the exercise library), and so does the MCP server (`draft_plan`).
 

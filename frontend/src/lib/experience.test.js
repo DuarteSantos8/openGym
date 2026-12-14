@@ -23,7 +23,7 @@ describe('experience levels', () => {
   })
 
   it('never touches a module that is connected to something or holds data', () => {
-    const untouched = ['watch', 'health', 'body', 'coach', 'integrations', 'community', 'nutrition', 'checkin', 'motivation', 'seasonal', 'bodyfocus']
+    const untouched = ['watch', 'health', 'body', 'integrations', 'community', 'nutrition', 'checkin', 'motivation', 'seasonal', 'bodyfocus']
     for (const level of LEVELS) for (const id of untouched) expect(id in levelModules(level), `${level}/${id}`).toBe(false)
   })
 

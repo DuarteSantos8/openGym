@@ -10,9 +10,8 @@
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 # The frontend sits at /app/frontend, not /app: the runtime-neutral domain code (the streak walk,
 # the starter plans, the plan generator and validator, the exercise library) lives in api/domain
-# and the Coach's core in api/coach/core, and both are imported from frontend/src as
-# ../../../api/domain/* and ../../../api/coach/core/*, so they have to keep the same relative
-# position they have in the repository. Copying frontend/ alone is exactly what made the v1.2.15
+# and is imported from frontend/src as ../../../api/domain/*, so it has to keep the same relative
+# position it has in the repository. Copying frontend/ alone is exactly what made the v1.2.15
 # web image fail to build.
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
@@ -20,7 +19,6 @@ COPY frontend/package.json frontend/package-lock.json* ./
 # break it (a dependency's native download once timed out on the shared runners).
 RUN npm ci --ignore-scripts
 COPY api/domain/ /app/api/domain/
-COPY api/coach/core/ /app/api/coach/core/
 COPY routines/learn/ /app/routines/learn/
 COPY frontend/ ./
 # Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
@@ -129,9 +127,9 @@ ENV MCP_PORT=3100
 # ('wasm-unsafe-eval', not eval: the 3D muscle map and the photo pose reader). The only frame
 # allowed is the privacy-enhanced YouTube player (youtube-nocookie.com) an exercise's video link
 # plays in, and only after a tap (the print frame, lib/print-doc.js, has no address, so frame-src
-# never applies to it). connect-src stays open to any https: and http: address: the Coach on a
-# device talks to the provider the person chose, an Ollama on their LAN included, and the update
-# check asks GitHub. Behind a proxy that injects a script of its own (analytics), set this to a
+# never applies to it). connect-src stays open to any https: and http: address, a LAN one
+# included: it was opened for the provider calls of the Coach, and removing the Coach did not
+# narrow it. Behind a proxy that injects a script of its own (analytics), set this to a
 # policy that allows it, or to "frame-ancestors 'none'" for the old header.
 ENV CONTENT_SECURITY_POLICY="default-src 'self'; script-src 'self' 'sha256-OUK6dHvh5Q1gdM6i79uVScdmnlIShIbs7qM60Q5tsxc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 

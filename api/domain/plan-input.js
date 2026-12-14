@@ -1,8 +1,8 @@
 /* The plan generator's input rules: how answers become days, a dose and a kit, and how a muscle's
  * weekly range is read the way Settings shows it. Moved here from frontend/src/lib/planner.js and
- * muscle-targets.js so the Coach's draft (coach-draft.js) uses the same rules; the app imports
- * them back, so there is one copy. Design: docs/superpowers/specs/2026-12-08-plan-generator-design.md
- * §5.6 and docs/superpowers/specs/2026-12-08-plan-generator-coach-design.md §6.
+ * muscle-targets.js so the MCP server's draft uses the same rules; the app imports them back, so
+ * there is one copy. Design: docs/superpowers/specs/2026-12-08-plan-generator-design.md §5.6 and
+ * docs/superpowers/specs/2026-12-08-plan-generator-coach-design.md §6.
  */
 import { BUCKET_KIT } from './plan-kit.js';
 import { TARGET_MUSCLES } from './plan-pool-data.js';

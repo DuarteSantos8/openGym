@@ -7,7 +7,6 @@ import { api, appBase } from '../lib/api.js'
 import { DEMO } from '../lib/demo.js'
 import { fmtAgo } from '../lib/format.js'
 import { copyText } from '../lib/clipboard.js'
-import { coachAvailable } from '../lib/coach.js'
 import { directory, cardState, PILL, WEBHOOK_EVENTS, webhookUrlProblem, normalizeWebhookUrl } from '../lib/integrations.js'
 import { importFromApp, importFromHevy, confirmSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
@@ -27,7 +26,7 @@ import { getCalendar } from '../lib/api-tokens.js'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
-   the imports and the CSV export open the sheets Data & backup has always opened, the Coach its own setup. Only the
+   the imports and the CSV export open the sheets Data & backup has always opened. Only the
    webhooks are new, and they live on the server (api/integrations). lib/integrations.js decides
    which card shows where; this file only draws them. */
 
@@ -104,7 +103,6 @@ export default function IntegrationsPage() {
   const nav = useNavigate()
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
-  const coachLocal = useStore(s => s.coachLocal)
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
   const offered = config?.integrations?.providers || []
@@ -125,7 +123,6 @@ export default function IntegrationsPage() {
     webdav, tokens, calendar, nutrition, uploads, inbox, inboxUnreadable: (inboxStatus.unreadable || []).length,
     user, demo: DEMO, admin: !!user?.admin, server: server.data, offered,
     mod: id => isOn(S, id),
-    coach: coachAvailable(config, user, { demo: DEMO }), coachMode: coachLocal?.mode === 'server' || coachLocal?.mode === 'byok' ? coachLocal.mode : null,
   }
   const dir = directory(ctx)
 
@@ -161,7 +158,6 @@ export default function IntegrationsPage() {
         if (status === 'server') return infoSheet(card, t('The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.'))
         return calendarSheet(setCalendarState)
       case 'inbox': return activityInboxSheet(setInbox)
-      case 'coach': return nav('/coach')
       case 'opennutrition': return nutritionSheet()
       case 'mcp':
         if (status === 'server') return infoSheet(card, t('The MCP server runs next to your own openGym server and reads your data there.'), MCP_DOCS)

@@ -82,7 +82,7 @@ describe('filming a set', () => {
     expect(cam.getAttribute('accept')).toBe('video/*')
     expect(host.querySelector('input[type="file"]:not([capture])').getAttribute('accept')).toBe('video/*')
     // Said once, here: they stay private.
-    expect(host.textContent).toContain('Only for you. Your videos never go to the Coach, MCP, share cards, Wrapped or PDFs.')
+    expect(host.textContent).toContain('Only for you. Your videos never go to MCP, share cards, Wrapped or PDFs.')
     // A decode can complete after the first few event-loop ticks, especially on a slow device.
     const ingest = h.ingest.getMockImplementation()
     h.ingest.mockImplementationOnce(async (...args) => {

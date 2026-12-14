@@ -1,6 +1,6 @@
 /* /api/sharing (the member), /api/trainer (the trainer) and /api/admin/gyms (the admin): the
  * roles-and-consent foundation of the trainer feature (docs/TRAINERS.md). Handed the session
- * helpers by server.js like coach/routes.js. With TRAINERS off every route answers 404
+ * helpers by server.js like library/routes.js. With TRAINERS off every route answers 404
  * { code: 'trainers-off' }, so an app can tell "off here" from "old server". Every decision about
  * another profile goes through permissions.js; every route spends an account budget (budgets.js). */
 import { OrgError, normalizeCode, OFFER_DAYS } from './org-store.js';

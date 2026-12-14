@@ -25,7 +25,6 @@ const APP = 'frontend/src/App.jsx'
 const MODULES = 'frontend/src/lib/modules.js'
 const OPENAPI = 'api/openapi.yaml'
 const MCP = 'mcp/src/server.js'
-const ASK = 'api/coach/core/ask-actions.js'
 const METHODS = new Set(['get', 'post', 'put', 'delete', 'patch'])
 
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8')
@@ -115,21 +114,11 @@ async function loadMcp () {
   }
 }
 
-async function loadCoachActions () {
-  try {
-    const mod = await import(pathToFileURL(path.join(root, ASK)).href)
-    return [...mod.ACTION_TYPES]
-  } catch {
-    const inner = /ACTION_TYPES\s*=\s*\[([^\]]*)\]/.exec(read(ASK))?.[1] || ''
-    return [...inner.matchAll(/'([^']+)'/g)].map(m => m[1])
-  }
-}
-
 export async function loadRegistries () {
-  const [routes, modules, apiOperations, mcpTools, coachActions] = await Promise.all([
-    loadRoutes(), loadModules(), loadApi(), loadMcp(), loadCoachActions()
+  const [routes, modules, apiOperations, mcpTools] = await Promise.all([
+    loadRoutes(), loadModules(), loadApi(), loadMcp()
   ])
-  return { routes, modules, apiOperations, mcpTools, coachActions }
+  return { routes, modules, apiOperations, mcpTools }
 }
 
 /* ------------------------------------------------------------ validation */
@@ -207,13 +196,12 @@ export async function build () {
   const usedTools = new Set(capabilities.flatMap(e => e.mcpTools))
   const out = {
     schemaVersion: 1,
-    generatedFrom: { files: [SOURCE, APP, MODULES, OPENAPI, MCP, ASK] },
+    generatedFrom: { files: [SOURCE, APP, MODULES, OPENAPI, MCP] },
     registries: {
       routes: registries.routes,
       modules: registries.modules,
       apiOperations: { count: registries.apiOperations.length, list: registries.apiOperations },
-      mcpTools: registries.mcpTools,
-      coachActions: registries.coachActions
+      mcpTools: registries.mcpTools
     },
     capabilities,
     coverage: {
@@ -241,8 +229,7 @@ function diffSummary (current, fresh) {
     ['routes', r => r.registries.routes],
     ['modules', r => r.registries.modules.map(m => m.id)],
     ['apiOperations', r => r.registries.apiOperations.list.map(o => o.op)],
-    ['mcpTools', r => r.registries.mcpTools.map(t => t.name)],
-    ['coachActions', r => r.registries.coachActions]
+    ['mcpTools', r => r.registries.mcpTools.map(t => t.name)]
   ]) {
     const a = new Set(fmt(current)), b = new Set(fmt(fresh))
     const plus = [...b].filter(x => !a.has(x)).sort(byCodeUnit)

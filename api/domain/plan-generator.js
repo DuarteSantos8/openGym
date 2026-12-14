@@ -58,7 +58,7 @@ export function preferredLines(planId) {
 }
 
 const linesOf = items => items.map(i => (i.mode === 'time' ? [i.id, i.sets, i.seconds, 'time'] : [i.id, i.sets, i.reps]));
-// A dose may carry `next`, the rest into the next exercise (the Coach draft: the person's setting).
+// A dose may carry `next`, the rest into the next exercise (the plan draft: the person's setting).
 const minutesOf = (items, dose) => sessionMinutes(linesOf(items), dose.rest, dose.next ?? dose.rest, dose.end ?? dose.rest);
 
 // The pool this input may use (§5.5): the kit, and the level rule.

@@ -1,7 +1,6 @@
 /* The server's copy of the routine glyphs (api/domain/glyphs.js), pinned against the app's
  * (lib/glyphs.js). #311: the plan validator keeps a routine glyph only when it is one a routine
- * can hold (or a legacy emoji), and the Coach's payload sends the plan's icons through the same
- * filter. A glyph the app shows and the server does not know would be reset by every plan. */
+ * can hold (or a legacy emoji). A glyph the app shows and the server does not know would be reset by every plan. */
 import { describe, it, expect } from 'vitest'
 import { GLYPHS, KNOWN_GLYPHS, glyphOf } from './glyphs.js'
 import { ICON_NAMES } from '../components/Icon.jsx'

@@ -1,6 +1,6 @@
 /* Pruning a dead subscription writes db.json. When ./data cannot be written (disk full, read-only
    mount, EIO) that write fails — and almost nobody awaits sendPush(): the rest-timer setTimeout
-   and the Coach proposal hook both call it and walk away, so the throw used to become an unhandled
+   and the reminder ticks both call it and walk away, so the throw used to become an unhandled
    rejection and the process exited (losing every in-memory rest timer and pairing on the way out).
    The awaited caller, POST /api/push/test, turned the same failure into a 500 for a push that had
    in fact gone out.

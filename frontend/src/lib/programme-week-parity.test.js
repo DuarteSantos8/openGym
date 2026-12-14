@@ -1,6 +1,6 @@
-// The api cannot import the app, so the Coach payload reads a running programme's week through a
+// The api cannot import the app, so the server reads a running programme's week through a
 // hand copy of programmeStatus (api/domain/programme-week.js). Both are run here over the
-// same profiles and days, by the calendar and by sessions (R7), so the week the Coach is told is
+// same profiles and days, by the calendar and by sessions (R7), so the week the server reads is
 // the week the app shows.
 import { describe, it, expect } from 'vitest'
 import { programmeStatus, saveProgramme, startProgramme, pauseProgramme, resumeProgramme, repeatWeek, setProgrammeAdvance } from './programmes.js'
@@ -35,7 +35,7 @@ const agree = (S, from = '2026-10-12', n = 70) => {
 const log = ['2026-10-19', '2026-10-20', '2026-10-23', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-20', '2026-12-01']
   .flatMap((d, i) => [W(d, i % 3 === 2 ? ['A', 'B'] : i % 2 ? 'B' : 'A')]).concat([W('2026-10-21', 'C'), W('2026-10-19', 'A', 6)])
 
-describe('the week the Coach is told is the week the app shows', () => {
+describe('the week the server reads is the week the app shows', () => {
   it('by the calendar, Monday and Sunday weeks, paused and resumed', () => {
     for (const weekStart of [1, 0]) {
       const S = profile({ id: 'P', at: 1, days: { 1: ['A'], 4: ['B'] }, weeks: weeks(4) }, { weekStart, workouts: structuredClone(log) })

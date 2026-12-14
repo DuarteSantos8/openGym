@@ -1,10 +1,10 @@
-// Coach → "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
+// Settings → "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
 // already pay for, by adding openGym to that app as a connector (lib/assistants.js says why it is
 // this and not a sign-in to the subscription). One screen: the address to paste, three cards with
 // three steps each, a live "Connected via Claude" once the assistant has used its token, and the
 // connected assistants with a way to cut them off. Where no assistant could reach this openGym
 // (a phone on its own, connectors off, an address only the home network knows) it says so plainly
-// and points at what works on the phone instead.
+// and points at what makes it work: a server of your own.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -78,7 +78,7 @@ export default function Assistants() {
     </div>
     <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
 
-    {!mcp ? <Unavailable user={user} config={config} nav={nav} /> : <>
+    {!mcp ? <Unavailable user={user} config={config} /> : <>
       <Section title={t('Your server address')} footer={reach === 'public'
         ? t('Paste it where the app asks for a connector or MCP server URL.')
         : <span className="as-warn">{reach === 'http'
@@ -140,19 +140,15 @@ export default function Assistants() {
   </div>
 }
 
-// Honest about why nothing here can work yet, and what does work right now instead.
-function Unavailable({ user, config, nav }) {
+// Honest about why nothing here can work yet, and what makes it work.
+function Unavailable({ user, config }) {
   const why = !user
     ? (t('Sign in first: the assistant connects to your profile on this server.'))
     : config == null ? t('Loading…')
       : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
-  const setup = () => nav('/coach')
   return <>
     <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
-    <Section title={t('What works right now')} footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
-      <Row icon="sparkles" iconTint="var(--indigo)" title={t('Sign in with OpenRouter')} subtitle={t('One sign-in for Claude, GPT, Gemini and more')} accessory="chevron" onClick={setup} />
-      <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} subtitle={t('Got Claude Max? Your plan includes monthly API credits for a key.')} accessory="chevron" onClick={setup} />
-      <Row icon="house" iconTint="var(--teal)" title={t('A model on your network')} subtitle={t('Ollama or LM Studio at home, nothing leaves your Wi-Fi')} accessory="chevron" onClick={setup} />
+    <Section title={t('What works right now')}>
       <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own openGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
     </Section>
   </>

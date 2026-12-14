@@ -1,20 +1,20 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-// The browser's small secrets (lib/coach-secrets.js): kept in localStorage under the key the
+// The browser's small secrets (lib/device-secrets.js): kept in localStorage under the key the
 // secure-storage plugin's web implementation used, so values saved before the native shells were
 // removed are still found, survive a reload, and a remove deletes them.
 const LEGACY = 'capacitor-storage_webdav.password'
 
-describe('coach-secrets', () => {
+describe('device-secrets', () => {
   beforeEach(() => { localStorage.clear(); vi.resetModules() })
 
   it('keeps a value across a reload (a fresh module) and forgets it on remove', async () => {
-    let m = await import('./coach-secrets.js')
+    let m = await import('./device-secrets.js')
     await m.secureSet('webdav.password', '  hunter2  ')
     expect(localStorage.getItem(LEGACY)).toBe('"hunter2"')
     vi.resetModules()
-    m = await import('./coach-secrets.js')
+    m = await import('./device-secrets.js')
     expect(await m.secureGet('webdav.password')).toBe('hunter2')
     await m.secureRemove('webdav.password')
     expect(await m.secureGet('webdav.password')).toBeNull()
@@ -23,14 +23,14 @@ describe('coach-secrets', () => {
 
   it('reads a value the plugin saved before, and a remove deletes it', async () => {
     localStorage.setItem('capacitor-storage_gym_sister_nutrition_token.x', JSON.stringify('tok'))
-    const m = await import('./coach-secrets.js')
+    const m = await import('./device-secrets.js')
     expect(await m.secureGet('gym_sister_nutrition_token.x')).toBe('tok')
     await m.secureRemove('gym_sister_nutrition_token.x')
     expect(localStorage.getItem('capacitor-storage_gym_sister_nutrition_token.x')).toBeNull()
   })
 
   it('treats a blank value as a remove', async () => {
-    const m = await import('./coach-secrets.js')
+    const m = await import('./device-secrets.js')
     await m.secureSet('k', 'v')
     await m.secureSet('k', '   ')
     expect(await m.secureGet('k')).toBeNull()
@@ -38,7 +38,7 @@ describe('coach-secrets', () => {
   })
 
   it('keeps the value for the visit when localStorage throws', async () => {
-    const m = await import('./coach-secrets.js')
+    const m = await import('./device-secrets.js')
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
     const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => null)
     try {
@@ -67,7 +67,7 @@ describe('coach-secrets', () => {
 
     it('does not read the old saved value after a failed save', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       await m.secureSet('webdav.password', 'old-pass')
       expect(data.get(LEGACY)).toBe('"old-pass"')
       fail.set = true
@@ -81,7 +81,7 @@ describe('coach-secrets', () => {
 
     it('does not read the old value when neither the save nor the clean-up reaches storage', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       await m.secureSet('webdav.password', 'old-pass')
       fail.set = true; fail.remove = true
       await m.secureSet('webdav.password', 'new-pass')
@@ -93,7 +93,7 @@ describe('coach-secrets', () => {
 
     it('treats a write that does not read back as failed', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       await m.secureSet('webdav.password', 'old-pass')
       fail.cut = true
       await m.secureSet('webdav.password', 'new-pass')
@@ -104,7 +104,7 @@ describe('coach-secrets', () => {
 
     it('treats a write it cannot read back as failed', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       await m.secureSet('webdav.password', 'old-pass')
       fail.get = true
       await m.secureSet('webdav.password', 'new-pass')
@@ -115,7 +115,7 @@ describe('coach-secrets', () => {
 
     it('stays removed when the remove cannot reach storage', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       await m.secureSet('webdav.password', 'old-pass')
       fail.remove = true
       await m.secureRemove('webdav.password')
@@ -127,7 +127,7 @@ describe('coach-secrets', () => {
 
     it('a later successful save replaces the value kept in memory', async () => {
       const { data, fail } = flaky()
-      const m = await import('./coach-secrets.js')
+      const m = await import('./device-secrets.js')
       fail.set = true
       await m.secureSet('webdav.password', 'first')
       fail.set = false

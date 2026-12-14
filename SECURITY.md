@@ -77,9 +77,9 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and a Content-Security-Policy
   (`CONTENT_SECURITY_POLICY`, default in `web/Dockerfile`) that runs scripts from the instance
   only. It deliberately does **not** set HSTS: TLS is the reverse proxy's job, and so is any
-  header an operator changes. `connect-src` is open on purpose (the Coach on a device talks to
-  the provider its owner chose). A concrete attack that a header would have stopped is still
-  worth reporting.
+  header an operator changes. `connect-src` is open (it was opened for the provider calls of the
+  Coach, and removing the Coach did not narrow it). A concrete attack that a header would have
+  stopped is still worth reporting.
 - Instances served over plain `http://` on a LAN IP. Passkeys don't work there, and with
   password sign-in the password and the session cookie (not marked `Secure`) cross that network
   in the clear. That is the documented trade of running without TLS, not a finding.
@@ -154,7 +154,7 @@ Read this before hosting openGym for anyone other than yourself.
   registered runs into a pause after about 20 tries.
   The full address is never logged or audited (masked to `a…@e…`) and is returned only to its
   owner (`GET /api/account/password`) and to admins (`GET /api/admin/users`, `/api/admin/user`);
-  it is not in `/api/me`, Coach payloads, the MCP bridge or plan sharing.
+  it is not in `/api/me`, the MCP bridge or plan sharing.
 - **Sessions are a signed cookie.** It carries `<uid>:<expiry>:<version>` plus an
   HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.js`).
   The key is 32 random bytes generated on first run and written to `./data/secret` with mode
@@ -196,8 +196,8 @@ Read this before hosting openGym for anyone other than yourself.
   declared, and stores JPEG, PNG, WebP, GIF, MP4, MOV and WebM only; SVG, HTML and everything
   else is refused. It never decodes a file, so there is no image or video parser to attack. Each
   file is named by its SHA-256, which the upload has to match, and kept per profile in
-  `./data/uploads/<uid>/` (folders `0700`, files `0600`, out of the Coach runtime's reach). It is
-  served to its owner only (no admin, Coach or plan-sharing route reads one), with a fixed
+  `./data/uploads/<uid>/` (folders `0700`, files `0600`). It is
+  served to its owner only (no admin or plan-sharing route reads one), with a fixed
   `Content-Type`, `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`,
   `Cross-Origin-Resource-Policy: same-origin` and `Cache-Control: private, no-store`. Uploads
   need the same session and origin check as every other write, are capped per file, per profile
@@ -205,7 +205,7 @@ Read this before hosting openGym for anyone other than yourself.
   held in memory, cut off after 60 s without a byte, and refused when the disk runs low
   (`api/media.js`). The server never fetches anything a user supplies here: an exercise's link
   is only ever opened by its owner's own tap, in a new browsing context with
-  `noopener,noreferrer`, and the Coach cannot write one.
+  `noopener,noreferrer`.
 - **There is an activity log.** Sign-ins, sign-outs, failed and refused attempts, and every admin
   action are appended to `./data/audit.log`, one JSON object per line, and shown in the admin
   dashboard. It is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
@@ -215,7 +215,7 @@ Read this before hosting openGym for anyone other than yourself.
   docs/API_TOKENS.md). A token (`ogt_` and 256 random bits) is stored only as a SHA-256 and found
   with a constant-time compare over every stored row. It is never a session: only the
   `/api/token/*` routes accept it, so no admin, trainer, account or sync route answers to it.
-  It reads the categories it holds at `view` (photos, the Coach's chat, linked services and the
+  It reads the categories it holds at `view` (photos, linked services and the
   live workout never), writes only keys of categories it holds at `apply`, over the exact revision
   it read, and ends with revoke, expiry, "sign out everywhere", a new password, a disabled or a
   deleted account. Reads and writes are counted per token; making, revoking, every write and
@@ -228,10 +228,10 @@ Read this before hosting openGym for anyone other than yourself.
 
 - **Nothing in `./data` is encrypted against someone who can read it.** It holds `db.json` (users,
   passkey public keys, push subscriptions, invite codes), one `state-<uid>.json` per user with
-  their complete workout history and body-weight log, `audit.log`, `secret`, and `vapid.json`, and
-  once the Coach is set up `coach.json`. The Coach's provider credential is the one thing stored
-  encrypted there, with a key derived from `secret` in the same folder, so it is no safer from
-  whoever holds the folder. Anyone who can read that folder (you,
+  their complete workout history and body-weight log, `audit.log`, `secret`, and `vapid.json`.
+  The secrets of integrations (webhook URLs and signing secrets, the calendar feed's token) are
+  stored encrypted there, with a key derived from `secret` in the same folder, so they are no
+  safer from whoever holds the folder. Anyone who can read that folder (you,
   whoever holds the backups, whoever gets into the host) can read every user's data, and with
   `secret` can mint a valid session cookie for any account. **If you host openGym for other
   people, they are trusting you exactly as much as they'd trust any server operator.** With the
@@ -316,16 +316,13 @@ Read this before hosting openGym for anyone other than yourself.
   proxy's job. Without it,
   browsers won't do passkeys at all (except on `http://localhost`) and the session cookie is sent
   in the clear.
-- **Rate limiting covers password sign-in and device codes only, apart from the Coach's own daily
-  job cap.** The throttle above applies to
+- **Rate limiting covers password sign-in and device codes only.** The throttle above applies to
   the password routes and to device-code redemption; passkey sign-in and signup, pairing, writes
   and everything else behind a session are not limited, so an instance on the open internet should have a rate limit in front of it. `POST
   /api/register/options` still answers whether an invite code is valid, unthrottled. New invite
   codes are 16 hex characters (64 bits), which makes guessing one impractical even unthrottled;
   codes generated by earlier versions are 8 characters / 32 bits and still work, so revoke and
-  reissue any that are still unused. With the Coach on, its jobs are capped separately
-  (`perProfileDaily`, 10 by default; `instanceDaily`, unlimited by default). The other hard limit
-  in the app is a 5 MB request body (`MAX_BODY`).
+  reissue any that are still unused. A request body is capped at 5 MB (`MAX_BODY`).
 - **The activity log is not an audit archive, and it records less than you might assume.** No IP
   address unless you set `AUDIT_IP` (`net` truncates to a /24 or /48; the default is `off`). When it is on, the
   address comes from `CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP` or, failing all three,

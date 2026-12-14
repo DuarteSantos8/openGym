@@ -14,7 +14,7 @@ const validEntry = () => ({
   title: 'Fixture entry',
   group: 'quality',
   routes: ['/home'],
-  modules: ['coach'],
+  modules: ['body'],
   edition: 'all',
   serverFlags: [],
   api: ['GET /api/health'],

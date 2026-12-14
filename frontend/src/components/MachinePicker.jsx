@@ -24,7 +24,7 @@ function MachinePicker({ gymName, initial, onDone, close }) {
   return <>
     <h3>{gymName ? t('Which machines does {0} have?', gymName) : t('Which machines does your gym have?')}</h3>
     <p className="small dim" style={{ margin: '0 0 12px' }}>
-      {t('Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.')}
+      {t('Tap the ones that are there. The rest stop turning up in the picker, swaps and plans.')}
     </p>
     <div className="picker-search mk-search">
       <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')}

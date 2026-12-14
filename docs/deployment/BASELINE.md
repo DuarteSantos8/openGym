@@ -50,9 +50,10 @@ is broken until that host is restored.
 ## Persistence
 
 The API keeps everything as files under `DATA_DIR` (`db.json`, `state-<uid>.json`,
-`watch-<uid>.json`, `secret`, `vapid.json`, `org.json`, `coach.json`, `audit.log`, `uploads/`,
-`shared/`, `share/`, `integrations/`). `secret` encrypts Coach keys and webhook secrets, so it must
-travel with the data. The documented backup is an archive of the whole directory
+`watch-<uid>.json`, `secret`, `vapid.json`, `org.json`, `audit.log`, `uploads/`,
+`shared/`, `share/`, `integrations/`). `secret` encrypts webhook secrets, so it must
+travel with the data. An install that ran the removed AI Coach may also hold `coach.json` and `coach/`;
+nothing reads them now (`docs/SELF_HOSTING.md` §6). The documented backup is an archive of the whole directory
 (`docs/SELF_HOSTING.md` §6). One writer only: keep one replica.
 
 ## Local verification on `main`

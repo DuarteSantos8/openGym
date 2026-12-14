@@ -2,7 +2,7 @@
  * the sessions it asks for, what is still owed this week.
  *
  * THE CANONICAL ENGINE (B10). The app (frontend/src/lib/programmes.js programmeStatus) and the
- * Coach (api/domain/programme-week.js) both call this file, so the rule has one
+ * server side (api/domain/programme-week.js) both call this file, so the rule has one
  * implementation, not two that can drift. It lives in api/domain because that is the folder every
  * build already shares with the frontend (see streak.js). Pure: no node or DOM imports.
  *

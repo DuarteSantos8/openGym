@@ -18,7 +18,7 @@ const isTimed = line => line[3] === 'time';
  *  `list` is [id, sets, reps] or [id, sets, seconds, 'time'] lines. `next`, the rest into the next
  *  exercise (Settings, S.nextRestSec), takes the place of the last rest of each exercise another
  *  follows; it defaults to `rest`. `end`, the rest after the final set, defaults to `rest` too, as
- *  this estimate always had it; the Coach draft passes 0, since a workout starts no timer there. */
+ *  this estimate always had it; the plan draft passes 0, since a workout starts no timer there. */
 export function sessionMinutes(list, rest = DEFAULT_REST, next = rest, end = rest) {
   let sec = WARMUP_SEC;
   list.forEach((line, i) => {

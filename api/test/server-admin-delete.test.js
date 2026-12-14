@@ -1,7 +1,8 @@
 /* Issue #107: disabling locks an account out but deliberately leaves state-<uid>.json and the
    credential record in place, so "no data remains" was not reachable from the dashboard. Delete
    removes the user, their credentials, their push subscriptions, their training history and any
-   Coach credential — and refuses the two cases nothing in the UI could undo afterwards. Real
+   leftover Coach files an older version wrote (server-account-delete.test.js seeds those) — and
+   refuses the two cases nothing in the UI could undo afterwards. Real
    server.js in a child, same harness as server-admin-state.test.js. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

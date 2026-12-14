@@ -2,8 +2,7 @@
 // Plan → Schedule → This week (v1.3.11): one row per weekday, whatever is on it. #276 had moved
 // "add a second routine" into a small ＋ in a planned day's header; the day's own picker now does
 // all of it (one routine, several for a combined day, or a rest day), so every day is one
-// tappable row that opens it, planned or not. The Coach, once a banner over the week, has its
-// own labelled button under More.
+// tappable row that opens it, planned or not.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +12,7 @@ import { dayAssignSheet, menuSheet } from '../sheets.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, coach: false, nav: null }
+  const state = { S: null, nav: null }
   state.snapshot = () => ({
     S: state.S,
     user: null,
@@ -31,7 +30,6 @@ vi.mock('../store/useStore.js', () => {
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../lib/coach.js', () => ({ coachAvailable: () => mocks.coach }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
   planHasRoutines: s => (s.routines || []).some(r => r.ex.length), exportPlanFile: vi.fn(), printWholePlan: vi.fn(), importPlanFile: vi.fn(),
@@ -41,7 +39,6 @@ let host, root
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.removeItem('gym_plan_view')
-  mocks.coach = false
   mocks.nav = vi.fn()
   mocks.S = {
     unit: 'kg', workouts: [], exWeights: {}, week: { 1: ['r1'] }, dayPlan: {},
@@ -94,20 +91,9 @@ describe('Plan — the menu', () => {
     return menuSheet.mock.calls.at(-1)[0]
   }
 
-  const coachButton = () => [...host.querySelectorAll('.iv-plan-more-actions button')].find(b => b.textContent === 'Coach')
-
-  it('has its own labelled Coach button under More when available, not a menu entry', () => {
-    mocks.coach = true
+  it('has no AI Coach button under More and no Coach entry in the menu', () => {
     mount()
-    expect(host.textContent).not.toContain('Plan design and reviews')
-    expect(openMenu().items.filter(Boolean).map(i => i.label)).not.toContain('Coach')
-    act(() => coachButton().click())
-    expect(mocks.nav).toHaveBeenCalledWith('/coach')
-  })
-
-  it('leaves the Coach out where it is not available', () => {
-    mount()
-    expect(coachButton()).toBeUndefined()
+    expect([...host.querySelectorAll('.iv-plan-more-actions button')].map(b => b.textContent)).toEqual(['Plan options'])
     expect(openMenu().items.filter(Boolean).map(i => i.label)).not.toContain('Coach')
   })
 

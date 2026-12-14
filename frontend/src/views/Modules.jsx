@@ -2,8 +2,8 @@
 //
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
-// Off hides; it never deletes. A module that is connected to something (webhooks, the Coach)
-// says what pauses and asks once before it goes off.
+// Off hides; it never deletes. A module that is connected to something (webhooks) says what
+// pauses and asks once before it goes off.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -19,7 +19,6 @@ import { Section, Row, SelectRow, Switch } from '../components/ui.jsx'
 /* What is connected right now, read once when the page opens. Each answer is a promise that never
    rejects: a check that fails counts as nothing connected, and the switch simply goes off. */
 function useConnections() {
-  const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const [found, setFound] = useState({})
@@ -36,8 +35,7 @@ function useConnections() {
     }
     return () => { gone = true }
   }, [user, config]) // eslint-disable-line react-hooks/exhaustive-deps
-  const cadence = S.coach?.cadence
-  return { ...found, coach: (!!S.coach?.consent?.agreedAt && !!cadence && cadence !== 'off') }
+  return found
 }
 
 /** The sentence per module that is connected, for the modules about to go off. */
@@ -45,7 +43,6 @@ export function connectionNotes(ids, conn) {
   const out = []
   for (const id of ids) {
     if (id === 'integrations' && conn.webhooks) out.push(t('Your webhooks stop sending while Integrations is off. They stay set up.'))
-    if (id === 'coach' && conn.coach) out.push(t('Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.'))
   }
   return out
 }

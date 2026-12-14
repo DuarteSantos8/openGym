@@ -19,7 +19,9 @@ new exercise database (v1.4.0).
 > merge exercises (#656), per-stack cable weights (#671), account recovery (#584), wave
 > progression, AMRAP, mobility and cool-down phases (#57), weekly set coefficients (#771), routine
 > variants, distance progression, exercise goals and favourite lifts. The fork's current state is in
-> [docs/CAPABILITIES.md](docs/CAPABILITIES.md) section 2.
+> [docs/CAPABILITIES.md](docs/CAPABILITIES.md) section 2. The fork also removed the AI Coach
+> ([ADR 0018](docs/next/adr/0018-remove-ai-coach.md)); the release notes below keep what each
+> release shipped, the Coach included.
 
 ---
 
@@ -270,7 +272,7 @@ The biggest release so far. Everything is in [CHANGELOG.md](CHANGELOG.md); the h
 
 **The one compatibility break.** Storage moves from one JSON file per profile to a database (#191):
 tables for workouts, sets, routines, weigh-ins, custom exercises, favourites, credentials, push
-subscriptions and Coach data; an idempotent migration on first start; the old files kept until the
+subscriptions; an idempotent migration on first start; the old files kept until the
 admin removes them. The state file stays the import/export and backup format, and the revision/merge
 contract from v1.3.6 stays the client contract. Which database is decided in the issue: embedded by
 default so `docker compose up` stays one line, a server database as an option (Discord

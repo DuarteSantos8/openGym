@@ -1,7 +1,7 @@
 # Community routines
 
 The plans on [opengym.ch/routines](https://opengym.ch/routines/), one file each. The site, the
-app's routines index (`index.json`, read by the AI Coach) and the "Copy to openGym" links are all
+app's routines index (`index.json`, read by the app) and the "Copy to openGym" links are all
 built from these files, so a routine merged here is live after the next site deploy.
 
 Most routines arrive through the [submit page](https://opengym.ch/routines/submit/): a person

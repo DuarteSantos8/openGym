@@ -43,7 +43,7 @@ describe('leave an exercise out of statistics (R10)', () => {
     const sw = switchIn()
     expect(sw).not.toBeNull()
     expect(sw.closest('.ex-setup')).toBeNull()
-    expect(host.textContent).toContain('Its sets stay in History and still move your weights. Records, rankings and statistics skip them; coaching and trainers still see the work.')
+    expect(host.textContent).toContain('Its sets stay in History and still move your weights. Records, rankings and statistics skip them; trainers still see the work.')
     // Opening Setup does not show a second one.
     act(() => host.querySelector('.ex-setup-h').click())
     expect(host.querySelectorAll('button[role="switch"][aria-label="Leave out of statistics"]')).toHaveLength(1)
@@ -57,7 +57,7 @@ describe('leave an exercise out of statistics (R10)', () => {
     const sw = switchIn()
     expect(sw).not.toBeNull()
     expect(sw.getAttribute('aria-checked')).toBe('false')
-    expect(host.textContent).toContain('Its sets stay in History and still move your weights. Records, rankings and statistics skip them; coaching and trainers still see the work.')
+    expect(host.textContent).toContain('Its sets stay in History and still move your weights. Records, rankings and statistics skip them; trainers still see the work.')
     act(() => sw.click())
     const on = useStore.getState().S.exStatsOff[BENCH]
     expect(on.off).toBe(true)

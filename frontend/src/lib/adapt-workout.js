@@ -1,19 +1,17 @@
-// Applying "Ask the Coach" mid-workout (the `adapt` job, api/coach/core/validate-output.js validateAdapt).
-//
-// The Coach answers with up to six changes to the unfinished part of the session running on this
-// device; the lifter ticks the ones they want and they are applied here, to `S.active`, in one
-// store update, the way the manual controls change a session (swap, add, remove, move, rest).
-// One handler per change type and no default case: a type this file does not know does nothing.
+// Changes to the unfinished part of the session running on this device, applied to `S.active` in
+// one store update, the way the manual controls change a session (swap, add, remove, move, rest).
+// "Go lighter" in the daily check-in (lib/daily-form.js) uses it. One handler per change type and
+// no default case: a type this file does not know does nothing.
 //
 // Two rules hold for every handler:
 //   - A logged set is never touched. Only rows with `done` false change, and an exercise already
 //     under way keeps its logged rows when it is swapped (the replacement goes in beside it).
 //   - The routine behind the session does not change. These are today's numbers.
 //
-// A change names its exercise by the index it had when the question was asked, plus its id. By
-// the time the answer is read the session may have moved on (a set ticked, an exercise added on
-// the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
-// when it cannot: never applied to whatever now sits at that index.
+// A change names its exercise by the index it had when it was made, plus its id. By the time it is
+// applied the session may have moved on (a set ticked, an exercise added on the watch), so each
+// change finds its exercise again first (resolveEntry) and is marked stale when it cannot: never
+// applied to whatever now sits at that index.
 import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.js'
 import { supersetUnits, modeOf, barFloor, liveReramp } from './history.js'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
@@ -187,20 +185,4 @@ export function applyAdapt(s, p, acceptedIds) {
   const at = was ? s.active.entries.indexOf(was) : -1
   s.active.cur = at >= 0 ? at : Math.max(0, Math.min(wasIdx, s.active.entries.length - 1))
   return { applied }
-}
-
-/** The log line an applied (or dismissed) workout proposal leaves in the Coach's history. */
-export function adaptLogEntry(p, acceptedIds, { dismissed = false } = {}) {
-  const accepted = new Set(acceptedIds || [])
-  return {
-    kind: 'adapt', at: Date.now(), proposalId: p.id, summary: String(p.summary || '').slice(0, 600),
-    ...(p.focus ? { focus: { exId: p.focus.exId, reason: p.focus.reason } } : {}),
-    ...(dismissed ? { dismissed: true } : {}),
-    // Each change as it was shown (its numbers too), so the history can show it again.
-    decisions: (p.changes || []).map(c => ({
-      id: c.id, type: c.type, why: String(c.why || '').slice(0, 300), exId: c.exId || null, to: c.to || null,
-      ...Object.fromEntries(['sets', 'before', 'reps', 'sec', 'pct', 'rest', 'place'].filter(k => c[k] != null).map(k => [k, c[k]])),
-      status: accepted.has(c.id) ? 'accepted' : 'rejected',
-    })),
-  }
 }

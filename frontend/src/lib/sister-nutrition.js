@@ -16,14 +16,14 @@
 // openNutrition serves today; the extras show once it sends them.
 //
 // Device-local on purpose, like the WebDAV backup (lib/webdav.js): the token is a secret, so it is
-// held for this visit only (lib/coach-secrets.js) and never in S, a backup or the sync. A second device
+// held for this visit only (lib/device-secrets.js) and never in S, a backup or the sync. A second device
 // links on its own. Off until linked; unlinking forgets the token and the numbers.
 
 import { api } from './api.js'
-import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
+import { secureGet, secureSet, secureRemove } from './device-secrets.js'
 
 export const NUTRITION_KEY = 'gym_sister_nutrition_v1'
-// The token itself: this browser's storage (lib/coach-secrets.js), never in S.
+// The token itself: this browser's storage (lib/device-secrets.js), never in S.
 export const TOKEN_KEY = 'gym_sister_nutrition_token'
 export const SUMMARY_SCHEMA = 'opennutrition.summary.v1'
 // How long a summary is fresh enough not to ask again, and how far back the cache keeps days.

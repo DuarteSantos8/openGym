@@ -6,9 +6,10 @@ Render or writes Railway; none writes Render.
 ## What is migrated
 
 Everything under the API's `DATA_DIR` (`/data`): `db.json` (+ `.bak`), `state-<uid>.json`,
-`watch-<uid>.json`, `secret`, `vapid.json`, `org.json`, `coach.json`, `audit.log`, `uploads/`,
-`shared/`, `share/`, `integrations/`. `secret` must travel with the rest: it decrypts Coach keys and
-webhook secrets. Supabase is not migrated; it stays the same project.
+`watch-<uid>.json`, `secret`, `vapid.json`, `org.json`, `audit.log`, `uploads/`,
+`shared/`, `share/`, `integrations/` (plus `coach.json` and `coach/` on an install that ran the removed
+AI Coach; nothing reads them now). `secret` must travel with the rest: it decrypts webhook secrets.
+Supabase is not migrated; it stays the same project.
 
 ## Why Railway has 0 users and Render 3
 

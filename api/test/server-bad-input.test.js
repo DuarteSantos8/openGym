@@ -94,7 +94,7 @@ test('unsupported methods and unknown routes keep the API’s existing JSON 404'
   const h = await startServer(t, { MCP: 'on', PASSWORD_LOGIN: '1' });
   for (const p of [
     '/api/health', '/api/config', '/api/me', '/api/login/password', '/api/logout', '/api/data',
-    '/api/data/rev', '/api/account/delete', '/api/tokens', '/api/coach/status',
+    '/api/data/rev', '/api/account/delete', '/api/tokens', '/api/push/status',
     '/api/media/' + 'a'.repeat(64), '/api/oauth/token', '/api/oauth/revoke', '/api/unknown'
   ]) {
     assert.deepEqual(await status(h, 'PATCH', p, authed), { status: 404, body: { error: 'not found' } }, p);

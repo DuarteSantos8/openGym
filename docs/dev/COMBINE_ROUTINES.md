@@ -10,6 +10,10 @@ decision tickets ENG-10 (reader inventory), ENG-11 (`noProg` semantics), ENG-12 
 surfaces), ENG-14 (data-model invariants), ENG-15 (plan fingerprint / Coach). This document
 is the assembled hand-off; it describes what to build, not a change already made.
 
+> **Update 2026-12-14.** The AI Coach was removed ([ADR 0018](../next/adr/0018-remove-ai-coach.md)).
+> Section 7, the Coach rows of the change lists and the Coach tests below name files that no longer
+> exist (`api/coach/`, `lib/coach.js`). The rest of this spec is unaffected.
+
 ---
 
 ## 1. Model

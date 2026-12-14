@@ -27,8 +27,6 @@ flowchart LR
   API --> D
 
   MCP["mcp/ (optional)<br/>stdio, reads data, logs via API"] -.reads.-> D
-  AI["AI provider<br/>(optional Coach)"]
-  API -.Coach jobs.-> AI
 ```
 
 ## The repository
@@ -40,7 +38,6 @@ flowchart LR
 | `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.js`, `sync-stamps.js`, `queue.js`, `nudge.js`, `rate-limit.js`, `durable.js`, `password.js`, `passkeys-store.js`, `device-link.js` |
-| `api/coach/` | The optional AI Coach. `core/` has no server state |
 | `api/integrations/` | Settings → Integrations on the server: providers (the webhook first), sealed per-profile connections in `DATA_DIR/integrations/`, a durable outbox with idempotency, backoff and rate limits ([INTEGRATIONS.md](INTEGRATIONS.md)) |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
@@ -116,8 +113,7 @@ change; its header says how and why.
 
 Some code goes the other way: the app imports `api/domain/` directly (the streak walk, the starter
 plans, the plan generator and validator, the exercise library), so both sides run the same rules.
-That is why the web image copies `api/domain/` into its build stage (and, while the Coach exists,
-`api/coach/core/`).
+That is why the web image copies `api/domain/` into its build stage.
 
 ## Server
 

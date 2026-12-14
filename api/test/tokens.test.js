@@ -106,6 +106,7 @@ const doc = () => ({
   bodyweight: [{ d: '2026-11-01', w: 80 }], targetW: 78,
   measurements: [{ d: '2026-11-01', waist: 80 }], dayNotes: { '2026-11-02': { text: 'sick' } },
   customEx: [{ id: 'c1', n: 'Mine' }],
+  // `coach`: a leftover from the removed AI Coach (its conversation). No token may ever read it.
   dayPhotos: { abc: {} }, avatar: { hash: 'x' }, coach: { chat: [] }, active: { started: 1 },
   deleted: { workouts: { w0: 1 } }, edited: { unit: 1 }, _unstamped: {}, integrationsSeen: 1,
 });

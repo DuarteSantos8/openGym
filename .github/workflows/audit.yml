@@ -117,7 +117,7 @@ jobs:
           fi
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: frontend
-      - run: npm ci --omit=optional --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: api
       - name: Frontend suite
         id: fe

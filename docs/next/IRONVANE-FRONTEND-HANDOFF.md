@@ -9,6 +9,14 @@ and what states it must show. It links to the authoritative sources instead of c
 Written 2026-12-13 against branch `finalization/ironvane-functional-freeze`. Where this file and
 the code disagree, the code wins: tell the owner so this file is fixed.
 
+> **Update 2026-12-14.** The AI Coach was removed ([ADR 0018](adr/0018-remove-ai-coach.md)). Every
+> Coach screen, route, state, gate and `coach` capability below describes the app as it was on
+> 2026-12-13 and is retired: the server no longer has `/api/coach/*` or `/api/admin/coach/*`, and
+> `GET /api/config` has no `coach` block. App help, which sat beside the Coach, stays as local
+> matching. Assistants connect through the MCP server with scoped tokens. The capability list in
+> [ironvane-capabilities.json](../acceptance/ironvane-capabilities.json) is current; the rest of
+> this file is left as written.
+
 ---
 
 ## 1. Purpose and non-goals

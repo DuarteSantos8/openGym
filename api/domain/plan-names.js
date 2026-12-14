@@ -1,6 +1,6 @@
-/* The generated plan (plan-generator.js) in the Coach's create.md shape, so the MCP server can
- * offer it as a draft and the Coach can be handed it to explain or adjust. It passes validatePlan
- * like any Coach answer (api/test/plan-names.test.js). Design §5.10. */
+/* The generated plan (plan-generator.js) as a plan bundle, so the MCP server can offer it as a
+ * draft that an assistant can explain or adjust. It passes validatePlan like any plan from
+ * elsewhere (api/test/plan-names.test.js). Design §5.10. */
 
 // Also the routine names and glyphs of a generated plan in "Find my plan" (frontend/src/lib/planner.js).
 export const NAMES = {
@@ -26,7 +26,9 @@ const exWhy = why => {
   return kind === 'pattern' ? `This day's ${PATTERN[what] || what}.` : `Extra weekly sets for the ${what.replace('-', ' ')}.`;
 };
 
-/** `plan` from generatePlan as a create.md plan: { coach_contract, opengym_plan, name, summary, basedOn, week, routines, customEx }. */
+/** `plan` from generatePlan as a plan bundle: { coach_contract, opengym_plan, name, summary, basedOn, week, routines, customEx }.
+ *  `coach_contract` is the bundle's version stamp from when it was the AI Coach's answer shape; it is
+ *  kept so what clients already read from the MCP draft does not change. */
 export function toCoachPlan(plan, { name, summary }) {
   const routines = plan.sessions.map((s, i) => ({
     id: 'r' + (i + 1),

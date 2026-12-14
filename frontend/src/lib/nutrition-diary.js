@@ -157,7 +157,7 @@ const canonicalRows = (S, d) => (diaryDays(S)[d] || [])
   .map(e => ({
     ...e, canonical: true, name: e.label, meal: mealOf(e),
     ...(e.sourceSnapshot?.brand ? { brand: e.sourceSnapshot.brand } : {}),
-    // An entry nobody weighed (a serving the Coach does not know the weight of) has no amount:
+    // An entry nobody weighed (a serving an older app's AI Coach filed, say) has no amount:
     // it is unknown, never zero grams.
     amount: e.amountG ?? e.amountMl ?? null, basis: e.amountMl != null ? 'ml' : 'g',
     src: { kind: e.source === 'open-food-facts' ? 'off' : 'manual' },

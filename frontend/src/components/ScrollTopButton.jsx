@@ -6,7 +6,7 @@ import Icon from './Icon.jsx'
 // The way back up from far down a long page: Exercises, History, any list that runs on. It comes
 // in once the page is SHOW_AT screens down and leaves under HIDE_AT (lib/scroll-top.js); a tap
 // sends it out at once rather than riding the glide up with you. App.jsx leaves it out wherever
-// the tab bar is gone (a workout, the Coach chat), and `off` covers the workout screen besides.
+// the tab bar is gone (a workout), and `off` covers the workout screen besides.
 // While it shows, body.totop-on gives the page enough room at the bottom that the last row's
 // buttons scroll clear of it (index.css).
 export default function ScrollTopButton({ off = false, path }) {

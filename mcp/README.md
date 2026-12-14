@@ -97,7 +97,7 @@ Fifteen read-only tools, and eight that write:
 | `create_programme` | *Writes.* The plan you train by, as a block of 1 to 16 weeks with %1RM / RPE targets and deload weeks; started only when you ask. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
-easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.
+easiest way for an assistant to give wrong advice. `get_routine` reports what the routine *stores*.
 `preview_session` reports what the athlete will actually *see*: a routine holding "squat 3×8 @
 60 kg" opens at 75 kg if the policy progressed or deloaded from that routine's last logged
 session. The routine's own weight is the last fallback the session builder consults, not the

@@ -7,7 +7,7 @@
 // What is kept where:
 //   - the address, the user name and the switches: this device only (localStorage, CONFIG_KEY),
 //     never S, which syncs to every device and rides in every backup
-//   - the password (an app password, please): held for this visit only (lib/coach-secrets.js);
+//   - the password (an app password, please): held for this visit only (lib/device-secrets.js);
 //     a browser has no place that can keep a secret
 //   - whose it is (`owner`, see ownerOf in lib/webdav-run.js): the account or the local profile
 //     that set it up. A device is sometimes shared: when someone else is signed in, nothing goes

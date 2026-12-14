@@ -201,7 +201,7 @@ const ROADS = [
   { name: 'Endurance activities', status: 'Not connected', detail: 'FitTrackee is optional once activity previews prove useful.' },
   { name: 'Camera coaching', status: 'Lab preview', detail: 'The Movement lab above counts squats on this device; other movements and real-device testing come next. Bluetooth sensors come later.' },
   { name: '3D anatomy explorer', status: 'Lab preview', detail: 'The 3D muscle map above uses a simplified Z-Anatomy model (CC BY-SA 4.0) and the same levels as the 2D map.' },
-  { name: 'Automations and AI', status: 'Existing integrations first', detail: 'Use the built-in webhooks and coach before adding Node-RED or LangGraph.' },
+  { name: 'Automations and AI', status: 'Existing integrations first', detail: 'Use the built-in webhooks and MCP server before adding Node-RED or LangGraph.' },
 ]
 
 function Roadmap() {

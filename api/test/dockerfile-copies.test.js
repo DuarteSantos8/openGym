@@ -56,9 +56,9 @@ test('every module server.js reaches is copied into the api image', () => {
 });
 
 test('the checker itself: a COPY list and an import graph are read as written', () => {
-  assert.deepEqual(copiedPaths('FROM x\nCOPY package.json package-lock.json* ./\nCOPY a.js b.js ./\nCOPY coach ./coach\nCOPY --from=build /x /y\n'),
-    ['package.json', 'package-lock.json*', 'a.js', 'b.js', 'coach']);
-  assert.equal(inside('coach/core/x.js', ['coach']), true);
-  assert.equal(inside('coachx/y.js', ['coach']), false);
-  assert.equal(inside('addons/food.js', ['server.js', 'coach']), false);
+  assert.deepEqual(copiedPaths('FROM x\nCOPY package.json package-lock.json* ./\nCOPY a.js b.js ./\nCOPY domain ./domain\nCOPY --from=build /x /y\n'),
+    ['package.json', 'package-lock.json*', 'a.js', 'b.js', 'domain']);
+  assert.equal(inside('domain/core/x.js', ['domain']), true);
+  assert.equal(inside('domainx/y.js', ['domain']), false);
+  assert.equal(inside('addons/food.js', ['server.js', 'domain']), false);
 });

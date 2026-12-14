@@ -5,6 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { APP_NAME } from '../lib/brand.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -102,12 +103,15 @@ describe('Use your subscription', () => {
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
   })
 
-  it('is honest when there is no server: in-app options instead, nothing to copy', async () => {
+  it('is honest when there is no server: a server of your own instead, nothing to copy', async () => {
     mocks.user = null
     await render(<Assistants />)
     expect(host.querySelector('.as-addr')).toBe(null)
     expect(host.textContent).toContain('What works right now')
-    expect(host.textContent).toContain('Got Claude Max?')
+    expect(host.textContent).toContain(`Run your own ${APP_NAME} server`)
+    // The AI Coach and its sign-ins are gone: nothing here leads to them.
+    expect(host.textContent).not.toContain('OpenRouter')
+    expect(host.textContent).not.toContain('Got Claude Max?')
     expect(mocks.calls).toEqual([])
   })
 

@@ -6,9 +6,10 @@ test files that are its evidence, and the gate or owner action that keeps it fro
 [ironvane-capabilities.json](ironvane-capabilities.json). This file is a readable view of it.
 Where they disagree, the JSON wins and this file must be regenerated.
 
-**Snapshot.** The tables below were generated on 2026-12-13 from the current manifest,
-`docs/acceptance/ironvane-capabilities.json`, after the integrated verification run. They list 77
-capabilities: 60 `VERIFIED_LOCAL`, 2 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 4 `BLOCKED_EXTERNAL`,
+**Snapshot.** The tables below were generated on 2026-12-14 from the current manifest,
+`docs/acceptance/ironvane-capabilities.json`, after the AI Coach was removed (ADR 0018). The
+statuses are those of the integrated verification run of 2026-12-13, for the capabilities that
+remain. They list 72 capabilities: 58 `VERIFIED_LOCAL`, 2 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 1 `BLOCKED_EXTERNAL`,
 1 `DISABLED_BY_POLICY` and 1 `NOT_APPLICABLE`.
 
 **How the rows are built.** One row per group and status. "Capability ids" lists every
@@ -29,14 +30,14 @@ how a redesign must show each status.
 
 ## Summary
 
-Generated from 77 capabilities.
+Generated from 72 capabilities.
 
 | Status | Count |
 |---|---|
-| VERIFIED_LOCAL | 60 |
+| VERIFIED_LOCAL | 58 |
 | IMPLEMENTED_UNVERIFIED | 2 |
 | PARTIAL | 9 |
-| BLOCKED_EXTERNAL | 4 |
+| BLOCKED_EXTERNAL | 1 |
 | DISABLED_BY_POLICY | 1 |
 | NOT_APPLICABLE | 1 |
 
@@ -71,13 +72,6 @@ Generated from 77 capabilities.
 |---|---|---|---|---|
 | body | `body.focus`, `body.measurements`, `body.photos`, `body.weight` | VERIFIED_LOCAL | `frontend/src/lib/body-focus.test.js`<br>`frontend/src/lib/measurements.test.js`<br>`frontend/src/lib/day-photos.test.js`<br>`frontend/src/lib/bodyweight.test.js`<br>`frontend/src/lib/weigh-ins.test.js` | None |
 
-### coach (6)
-
-| Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
-|---|---|---|---|---|
-| coach | `coach.consent`, `coach.help`, `coach.meal-draft` | VERIFIED_LOCAL | `frontend/src/lib/coach.test.js`<br>`frontend/src/lib/coach-consent.test.js`<br>`api/test/coach-limits.test.js`<br>`api/test/coach-help.test.js`<br>`frontend/src/lib/app-help.test.js`<br>`api/test/coach-meal.test.js`<br>`frontend/src/lib/coach-meal.test.js`<br>`frontend/src/components/CoachActions.test.jsx` | `coach.meal-draft`: A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only. |
-| coach | `coach.ask`, `coach.plan`, `coach.providers` | BLOCKED_EXTERNAL | `api/test/coach-ask.test.js`<br>`api/test/ask-actions.test.js`<br>`api/test/coach-evals.test.js`<br>`frontend/src/components/CoachActions.test.jsx`<br>`api/test/jobs.test.js`<br>`api/test/coach-draft.test.js`<br>`api/test/review-window.test.js`<br>`api/test/payload.test.js`<br>`api/test/adapters.test.js`<br>`api/test/local-discovery.test.js`<br>`api/test/provider-contract.test.js`<br>`api/test/chatgpt-plan.test.js` | `coach.ask`: Needs a provider account and key wired by the server owner.<br>`coach.plan`: Needs a provider account and key wired by the server owner.<br>`coach.providers`: Needs a provider account and key, or a model server on the home network. |
-
 ### data (2)
 
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
@@ -103,11 +97,11 @@ Generated from 77 capabilities.
 |---|---|---|---|---|
 | integrations | `integrations.assistants`, `integrations.tokens`, `integrations.webhooks` | VERIFIED_LOCAL | `api/test/oauth.test.js`<br>`api/test/server-oauth.test.js`<br>`frontend/src/lib/connect-resume.test.js`<br>`api/test/tokens.test.js`<br>`api/test/server-tokens.test.js`<br>`api/test/calendar.test.js`<br>`api/test/server-calendar.test.js`<br>`api/test/strava.test.js`<br>`api/test/server-strava.test.js`<br>`frontend/src/lib/integrations.test.js` | `integrations.webhooks`: Strava needs the owner client id and secret. |
 
-### learning (3)
+### learning (4)
 
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
 |---|---|---|---|---|
-| learning | `learning.modules`, `learning.onboarding` | VERIFIED_LOCAL | `frontend/src/lib/modules.test.js`<br>`frontend/src/lib/tour.test.js`<br>`frontend/src/lib/experience.test.js`<br>`frontend/src/lib/wins.test.js` | None |
+| learning | `learning.app-help`, `learning.modules`, `learning.onboarding` | VERIFIED_LOCAL | `frontend/src/lib/app-help.test.js`<br>`frontend/src/lib/modules.test.js`<br>`frontend/src/lib/tour.test.js`<br>`frontend/src/lib/experience.test.js`<br>`frontend/src/lib/wins.test.js` | None |
 | learning | `learning.learn` | PARTIAL | `frontend/src/lib/ladders.test.js`<br>`frontend/src/lib/learn-sessions.test.js` | Learn content waits for named review (ADR 0012). |
 
 ### mcp (1)

@@ -1,5 +1,5 @@
 /* /api/integrations: the app's Settings → Integrations page talks to these. Handed the session
- * helpers by server.js, like coach/routes.js, so this module holds no closure over db or SECRET.
+ * helpers by server.js, like trainers/routes.js, so this module holds no closure over db or SECRET.
  * Every route needs a signed-in profile and only ever sees that profile's connections; ids are
  * looked up in the caller's own file, so another profile's id is simply "no such connection".
  * Documented in api/openapi.yaml (tag Integrations). */

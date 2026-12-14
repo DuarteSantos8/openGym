@@ -89,7 +89,7 @@ describe('a gym profile says it with its own ticks', () => {
   })
 })
 
-describe('the Coach reads the same bench', () => {
+describe('the server library (api/domain/library.js) reads the same bench', () => {
   it('from the switch and from the filtering profile', () => {
     expect(benchKind({})).toBe('adjustable')
     expect(benchKind({ bench: 'flat' })).toBe('flat')

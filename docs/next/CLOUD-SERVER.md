@@ -1,7 +1,7 @@
 # The hosted server (Ironvane Cloud)
 
-Status on November 26, 2026. The cloud preview uses the hosted API on Render. Linked sign-in and
-the AI Coach have been verified on that preview. A production-domain cutover and external MCP
+Status on November 26, 2026. The cloud preview uses the hosted API on Render. Linked sign-in
+has been verified on that preview. A production-domain cutover and external MCP
 connector verification are still pending. The observations below identify the build and account
 used for each check. For self-hosting, see `docker-compose.yml` and `docs/SELF_HOSTING.md`.
 
@@ -15,12 +15,10 @@ Merging a change to the shared origin validator can rebuild and restart both exi
 
 ## Why a server at all
 
-Supabase holds the hosted account (ADR 0010). The app's API serves three features:
+Supabase holds the hosted account (ADR 0010). The app's API serves two features:
 
 - **Training tied to the account.** A linked server profile stores training on the API disk.
   A device profile keeps its training on the device.
-- **The AI Coach** (`docs/AI_COACH.md`) uses the server's provider connection to propose workouts
-  and plans. The preview was tested with MiniMax.
 - **MCP for Claude and ChatGPT** (`docs/MCP_REMOTE.md`) lets an authorized connector read and
   change plans. The MCP service has been provisioned. External read and write checks remain open.
 
@@ -39,7 +37,7 @@ pins the service to one instance and gives a short pause on each deploy; that ma
 server is. It is the right size for a beta and early customers, not for thousands of people: at
 that point the data belongs in Postgres, which is a separate piece of work.
 
-If the server is down, training still works: the app is offline-first. Sync, the Coach and MCP
+If the server is down, training still works: the app is offline-first. Sync and MCP
 wait until it is back.
 
 ## Settings
@@ -71,8 +69,6 @@ Left out on purpose:
   review of #76). The admin is named by id in `ADMIN_UIDS` instead.
 - `TRUST_PROXY`. See "Known limit: sign-in throttling" below.
 - `OIDC_EMAIL_LINKING`. A fresh server has no profiles to link to.
-- Any model provider key. The Coach's key is pasted by the admin into the app's admin dashboard
-  and stored encrypted on the disk (`docs/AI_COACH.md`, "Where a credential lives").
 
 The server writes its own session secret and push keys into `/data` on first start, so there is
 no secret to generate or pass around.
@@ -100,9 +96,7 @@ Then, in order:
    admin dashboard appears. Nobody becomes the admin by arriving first.
 7. Check ADR 0013's two open items on the real thing: the `iss` of a real ID token equals the
    discovery `issuer`, and the round trip completes on the web.
-8. Coach: Settings, Account, Admin dashboard, AI Coach, Set up the Coach. Pick a provider, paste
-   an API key, set the daily limit. Set a monthly spend limit at the provider as well.
-   The app side of step 6 is in place: where the server signs people in with the account, the
+8. The app side of step 6 is in place: where the server signs people in with the account, the
    account's Continue goes through that sign-in (`frontend/src/lib/cloud/enter-app.js`), walked
    end to end in the Cloud E2E against a real API with a stand-in provider.
 9. MCP comes after: it is a second small service (`docs/MCP_REMOTE.md`) and `MCP=on` here.
@@ -116,9 +110,7 @@ Then, in order:
   `/api/health` answered `{"ok":true,"users":0,"writable":true}`, `/api/config` listed the
   Ironvane sign-in, and it wrote its own secret into the data directory.
 
-Outside the scope of that local check: the Docker build on Render, the disk's
-permissions for the Coach's unprivileged user, the sign-in round trip, and the Coach with a real
-provider.
+Outside the scope of that local check: the Docker build on Render and the sign-in round trip.
 
 ## Known limit: sign-in throttling
 
@@ -266,6 +258,9 @@ Not needed for the owner's own bring-up, required before anyone else is let in.
 
 ## The Coach
 
+The AI Coach was removed ([ADR 0018](adr/0018-remove-ai-coach.md)). What follows is the record of
+what was checked while it existed.
+
 On November 25, 2026, the hosted test account received a chat reply. Its first full-plan
 attempt failed with the output limit set to 16,000. Retrying the same plan at 32,000 succeeded.
 
@@ -381,4 +376,4 @@ profiles can still train locally. Keep the disk to preserve linked profiles and 
 ## Cost
 
 A Starter instance plus a 1 GB disk, at Render's published prices. Check the pricing page on the
-day: prices change. For the hosted Coach's subscription usage, see [The Coach](#the-coach).
+day: prices change.

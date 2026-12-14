@@ -2,7 +2,7 @@
  * the sessions it asks for, how many of this week's are done and what it still owes.
  *
  * The rule itself is programme-progress.js, the canonical engine the app reads too
- * (frontend/src/lib/programmes.js programmeStatus), so the Coach is told exactly the week the app
+ * (frontend/src/lib/programmes.js programmeStatus), so the server reads exactly the week the app
  * shows and there is no second implementation to drift (B10). This file only finds the running
  * programme and hands it over. frontend/src/lib/programme-week-parity.test.js runs both over the
  * same profiles.

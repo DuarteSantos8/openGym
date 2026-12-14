@@ -1,4 +1,4 @@
-/* The routines library the Coach can search and import from (coach-146).
+/* The routines library that can be searched and imported from (coach-146).
  *
  * Sources plug in as indexes of one small JSON format (docs/ROUTINES_LIBRARY.md): the built-in
  * starter plans today, the opengym.ch community routines when that index exists (read from a
@@ -187,7 +187,7 @@ export function compactEntry(e) {
   };
 }
 
-/** The import as a Coach plan bundle (what validatePlan and applyCreatedPlan take). */
+/** The import as a plan bundle (what validatePlan and applyCreatedPlan take). */
 export function entryToBundle(e) {
   const routines = e.sessions.map((s, i) => ({
     id: 'r' + i, name: s.name, emoji: 'figureStrength',

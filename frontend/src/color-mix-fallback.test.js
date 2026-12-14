@@ -1,5 +1,5 @@
 // Safari before 16.2 has no color-mix(), and the iOS app goes back to iOS 15.5 (A1 report, h097327):
-// there every tint that mixes (Coach header, error bubbles, admin pills, focus badges, the body
+// there every tint that mixes (admin pills, focus badges, status tints, the body
 // map) used to vanish. So every mixing declaration in src CSS needs a plain stand-in that old
 // Safari takes instead: the same property just before it in the same rule, or, for a custom
 // property and for the properties the CSS minifier dedupes (a fill, a color), the same selector
@@ -83,7 +83,7 @@ const TARGETS = { safari: v(15), chrome: v(100), firefox: v(100), edge: v(100) }
 describe('color-mix() has a fallback for Safari before 16.2', () => {
   const files = cssFiles(SRC)
   it('finds the CSS', () => {
-    expect(files.map(f => relative(SRC, f))).toEqual(expect.arrayContaining(['index.css', 'coach.css', 'admin.css', join('views', 'FocusView.css')]))
+    expect(files.map(f => relative(SRC, f))).toEqual(expect.arrayContaining(['index.css', 'assistants.css', 'admin.css', join('views', 'FocusView.css')]))
   })
   for (const file of files) {
     const css = readFileSync(file, 'utf8')

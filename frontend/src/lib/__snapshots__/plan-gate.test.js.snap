@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`plan generator gate > is deterministic, valid for the Coach, and reported per bucket 1`] = `
+exports[`plan generator gate > is deterministic, a valid plan bundle, and reported per bucket 1`] = `
 {
   "bands": {
     "answers": 384,

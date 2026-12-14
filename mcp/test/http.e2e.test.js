@@ -45,6 +45,7 @@ const DOC = name => ({
   week: { 1: ['r1'] },
   workouts: [{ id: 'w-old', d: '2026-10-13', start: 1760371200000, end: 1760374800000, routineIds: ['r1'], routineId: 'r1', name: name + ' day', prs: [], entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }], topW: 100, target: null }] }],
   exWeights: {}, customEx: [], bodyweight: [{ d: '2026-10-13', w: 80, t: 1000 }],
+  // `coach`: a leftover from the removed AI Coach (its conversation). No token may ever read or write it.
   coach: { chat: [{ text: 'private' }] }, _rev: 5, _wid: 'w-seed', _ts: 1000,
 })
 
@@ -320,7 +321,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(await call(client, 'set_weight_goal', { clear: true })).toMatchObject({ saved: true, goal: null, previous_goal: 78 })
       S = stored(A)
       expect(S.targetW).toBeNull()
-      // What the token does not hold is as it was: the plan, the history, the Coach's chat.
+      // What the token does not hold is as it was: the plan, the history, the leftover `coach` chat.
       expect(S.routines).toEqual(before.routines)
       expect(S.workouts).toEqual(before.workouts)
       expect(S.coach.chat[0].text).toBe('private')

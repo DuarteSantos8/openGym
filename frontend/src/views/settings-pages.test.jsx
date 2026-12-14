@@ -13,7 +13,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, user: null, sync: null, config: null, push: false, sheets: [], navs: [], toast: null }
   state.snapshot = () => ({
-    S: state.S, user: state.user, coachLocal: null, sync: state.sync, config: state.config,
+    S: state.S, user: state.user, sync: state.sync, config: state.config,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
     replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), setUnit: vi.fn(),
     resetEverything: vi.fn(), resetDemo: vi.fn(), importBackup: vi.fn(), importConflict: vi.fn(),
@@ -41,7 +41,6 @@ vi.mock('../sheets.jsx', () => ({
 }))
 
 import Settings from './Settings.jsx'
-import { CONSENT_VERSION } from '../lib/coach.js'
 import { FLOWS } from '../lib/tour.js'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
@@ -97,27 +96,24 @@ const guestWeb = {
 }
 
 describe('the root', () => {
-  it('keeps app help local until the signed-in user has completed Coach consent', () => {
+  it('keeps app help local, whatever an older server config or profile still says', () => {
     mocks.user = { id: 'tester' }
     mocks.config = { coach: { enabled: true } }
-    const render = () => act(() => root.render(<Settings appHelp />))
-    render()
+    mocks.S.coach = { consent: { agreedAt: '2026-01-01', version: 2 } }
+    act(() => root.render(<Settings appHelp />))
     const input = host.querySelector('input[type=search]')
     act(() => {
       Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, 'rest timer')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(rowTitled('Rest timer')).toBeTruthy()
-    expect(host.textContent).not.toContain('Ask Coach to pick a result')
-    mocks.S.coach = { consent: { agreedAt: '2026-01-01', version: CONSENT_VERSION } }
-    render()
-    expect(host.textContent).toContain('Ask Coach to pick a result')
+    expect(host.textContent).not.toContain('Coach')
   })
   it('is an account card and one row per page, in the four groups, with value previews', () => {
     mount()
     expect(host.querySelector('.sp-acct .lrow-t').textContent).toBe('Guest')
     expect(host.querySelector('.sp-acct .lrow-s').textContent).toBe('Your data lives on this device. Sign in to sync.')
-    // a guest in a browser has no reminders (no push server) and no Coach page (the server's Coach)
+    // a guest in a browser has no reminders (no push server)
     // #1105: what you change each week, then what you set once, then connections (option C)
     expect(titles()).toEqual(['Guest', 'Workout', 'Timer alerts', 'Plan & schedule', 'Units & language', 'Equipment', 'Look & Home', 'Modules', 'Integrations', 'Use your subscription', 'Data & backup', 'About & updates', 'App help'])
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(['Training', 'Set once', 'Connections'])
@@ -174,30 +170,12 @@ describe('the root', () => {
     expect(mocks.navs).toEqual([['/settings/alerts'], ['/settings/account']])
   })
 
-  it('in a hosted app, an admin gets the Coach row too, straight to the Coach card of the admin dashboard', () => {
+  it('gives an admin no AI Coach row, even on a server whose config still names one', () => {
     mocks.config = { coach: { enabled: true } }
-    mocks.user = { id: 'u1', name: 'Dana' }
-    mount()
-    expect(titles()).not.toContain('AI Coach')
-    mocks.user = { id: 'u1', name: 'Dana', admin: true }
-    mount()
-    expect(rowTitled('AI Coach').textContent).toContain('Admin')
-    // in Connections, just before the assistants' row (no longer bolted onto Look & Home)
-    expect(rowTitled('AI Coach').nextElementSibling).toBe(rowTitled('Use your subscription'))
-    act(() => rowTitled('AI Coach').click())
-    expect(mocks.navs).toEqual([['/admin', { state: { section: 'coach' } }]])
-  })
-
-  it('only while the server offers the Coach, so the row never leads to an admin page without it (#683)', () => {
     mocks.user = { id: 'u1', name: 'Dana', admin: true }
     mount()
     expect(titles()).not.toContain('AI Coach')
-    mocks.config = { coach: null }
-    mount()
-    expect(titles()).not.toContain('AI Coach')
-    mocks.config = { coach: { enabled: true } }
-    mount()
-    expect(titles()).toContain('AI Coach')
+    expect(titles()).toContain('Use your subscription')
   })
 
   it('searches every setting and a hit goes to its page with the row to flash', () => {
@@ -556,9 +534,8 @@ describe('searchSettings', () => {
     expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' } }, tr)).toEqual([])         // no push in this browser
     expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' }, pushOK: true }, tr)).toEqual([])   // the reminder is off
     expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' }, pushOK: true, reminderOn: true }, tr).map(h => h.title)).toEqual(['Nudge me when I skip a planned workout'])
-    // the AI Coach module's own row on Settings → Modules is the one AI Coach hit a web guest gets
-    // (the voice style "Calm coach" is a hit of its own)
-    expect(searchSettings('coach', guestWeb, tr).filter(h => h.page !== 'modules' && h.page !== 'voice')).toEqual([])
+    // no AI Coach anywhere: the voice style "Calm coach" is the one hit a web guest gets
+    expect(searchSettings('coach', guestWeb, tr).filter(h => h.page !== 'voice')).toEqual([])
     expect(searchSettings('   ', guestWeb, tr)).toEqual([])
   })
 

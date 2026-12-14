@@ -59,8 +59,10 @@ export const KEY_CATEGORY = {
   activityLevel: ['bodyweight', 'measurements'],
 };
 // Never in a token's read, whatever it holds: pictures and videos (their own category, not
-// offered), the Coach's conversation, the live workout, linked services, and the server's notes.
-// Your own sounds (`sounds`, v1.4.5) are recordings of yours like the photos.
+// offered), the live workout, linked services, and the server's notes. `coach` is what the AI
+// Coach, since removed, kept in a profile (its conversation): a state an older version wrote may
+// still carry it, and no token may read it. Your own sounds (`sounds`, v1.4.5) are recordings of
+// yours like the photos.
 const NEVER = new Set(['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone']);
 const NEVER_RE = /photo|avatar|video|secret|token|password|integration/i;
 // What the server keeps itself and the token reads along with the document, never writes.

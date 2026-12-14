@@ -138,7 +138,7 @@ test('from an alias, no route in the routes table answers a write without a sess
     OIDC_ISSUER: mock.issuer, OIDC_CLIENT_ID: mock.clientId, OIDC_CLIENT_SECRET: mock.clientSecret
   });
   const modules = [
-    'api/server.js', 'api/oidc/routes.js', 'api/coach/routes.js', 'api/integrations/routes.js',
+    'api/server.js', 'api/oidc/routes.js', 'api/integrations/routes.js',
     'api/library/routes.js', 'api/library/moderation.js', 'api/trainers/routes.js',
     'api/trainers/dashboard-routes.js'
   ];

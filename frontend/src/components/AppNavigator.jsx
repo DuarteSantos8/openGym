@@ -22,7 +22,7 @@ import './AppNavigator.css'
 let librarySearchSequence = 0
 const nextLibrarySearchId = () => `${Date.now()}-${++librarySearchSequence}`
 const fold = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-const blocksNavigation = path => path === '/workout' || /^\/coach(?:\/|$)/.test(path)
+const blocksNavigation = path => path === '/workout'
 const editing = target => !!target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
 const standalone = () => {
   try { return !!(window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true) } catch { return false }

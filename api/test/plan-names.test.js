@@ -1,5 +1,5 @@
-/* The generated plan in the Coach's create.md shape (api/domain/plan-names.js), which the MCP
- * draft and the Coach's create job will use. It must pass the same validator a Coach answer does. */
+/* The generated plan as a plan bundle (api/domain/plan-names.js), which the MCP server's draft_plan
+ * offers. It must pass the same validator any plan from outside the app's own editor does. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generatePlan } from '../domain/plan-generator.js';
@@ -19,23 +19,23 @@ const named = {
 };
 
 for (const [label, inp] of Object.entries(named)) {
-  test(`${label}: the Coach form passes validatePlan`, () => {
+  test(`${label}: the plan bundle passes validatePlan`, () => {
     const plan = generatePlan(inp);
-    const coach = toCoachPlan(plan, { name: 'Generated plan', summary: 'Built from movement patterns.' });
-    assert.equal(coach.coach_contract, 1);
-    assert.equal(coach.opengym_plan, 1);
-    assert.deepEqual(Object.keys(coach.week), ['0', '1', '2', '3', '4', '5', '6']);
-    const res = validatePlan(coach);
+    const bundle = toCoachPlan(plan, { name: 'Generated plan', summary: 'Built from movement patterns.' });
+    assert.equal(bundle.coach_contract, 1);
+    assert.equal(bundle.opengym_plan, 1);
+    assert.deepEqual(Object.keys(bundle.week), ['0', '1', '2', '3', '4', '5', '6']);
+    const res = validatePlan(bundle);
     assert.ok(res.ok, JSON.stringify(res.errors));
-    assert.equal(coach.routines.length, plan.sessions.length);
-    for (const s of plan.sessions) assert.equal(coach.week[String(s.day)], coach.routines[plan.sessions.indexOf(s)].id);
+    assert.equal(bundle.routines.length, plan.sessions.length);
+    for (const s of plan.sessions) assert.equal(bundle.week[String(s.day)], bundle.routines[plan.sessions.indexOf(s)].id);
   });
 }
 
 test('holds become time with seconds, the rest reps', () => {
   const plan = generatePlan(named['home 2x30']);
-  const coach = toCoachPlan(plan, { name: 'Home', summary: 'x' });
-  const items = plan.sessions.flatMap(s => s.items), ex = coach.routines.flatMap(r => r.ex);
+  const bundle = toCoachPlan(plan, { name: 'Home', summary: 'x' });
+  const items = plan.sessions.flatMap(s => s.items), ex = bundle.routines.flatMap(r => r.ex);
   items.forEach((item, i) => {
     if (item.mode === 'time') assert.deepEqual([ex[i].mode, ex[i].sec], ['time', item.seconds]);
     else assert.deepEqual([ex[i].mode, ex[i].reps], ['reps', item.reps]);

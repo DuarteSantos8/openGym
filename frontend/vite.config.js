@@ -120,9 +120,9 @@ export default defineConfig({
   base: './',
   server: {
     // The domain code (the streak walk, starter plans, plan generator and validator, exercise
-    // library) lives in ../api/domain and the Coach's core (payload, prompts, HTTP adapters) in
-    // ../api/coach/core; both are imported by the phone build. vite build and vitest already reach
-    // them; the dev server needs to be told the workspace is wider than frontend/.
+    // library, sync stamps) lives in ../api/domain and ../api; the phone build imports it. vite
+    // build and vitest already reach it; the dev server needs to be told the workspace is wider
+    // than frontend/.
     fs: { allow: ['..'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },

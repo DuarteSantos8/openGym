@@ -16,7 +16,6 @@ import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
-import AskCoach from '../components/AskCoach.jsx'
 import CardHead from '../components/CardHead.jsx'
 import MetricCard from '../components/MetricCard.jsx'
 import QueueRow from '../components/QueueRow.jsx'
@@ -320,8 +319,6 @@ export default function Home() {
         </div>
       </div>
     )}
-
-    <AskCoach level={experienceOf(S)} />
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <RecapHomeCard S={S} />
