@@ -88,9 +88,12 @@ describe('a server only the app itself can reach (#870)', () => {
       expect(native.mock.calls[1][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/pair/redeem', method: 'POST', data: { code: 'ABCD2345' } })
       setRemoteAuth('https://192.168.1.20:8443', 'T')
       await expect(api('/api/data/rev')).resolves.toEqual({ rev: 7 })
-      // The WebView is not tried again for that server.
-      expect(fetch).not.toHaveBeenCalled()
+      // Only a safe read establishes that the WebView needs the native fallback.
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('https://192.168.1.20:8443/api/data/rev', expect.anything())
       expect(native.mock.calls[2][0].headers.Authorization).toBe('Bearer T')
+      await expect(api('/api/data/rev')).resolves.toEqual({ rev: 7 })
+      expect(fetch).toHaveBeenCalledOnce()
+      expect(native.mock.calls[3][0].headers.Authorization).toBe('Bearer T')
     } finally {
       _viaNativeForTests.clear()
       setRemoteAuth('', null)

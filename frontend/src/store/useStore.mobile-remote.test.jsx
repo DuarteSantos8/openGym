@@ -34,6 +34,7 @@ vi.mock('@capacitor/filesystem', () => ({
       h.files.set(directory + '/' + path, data)
       return { uri: 'file://' + path }
     },
+    deleteFile: async ({ path, directory }) => { h.files.delete(directory + '/' + path) },
   },
 }))
 vi.mock('@capacitor/local-notifications', () => ({
@@ -300,6 +301,40 @@ describe('a phone an earlier version already unpaired', () => {
     expect(ids(readFile('opengym-state.json').workouts)).toEqual(['w1', 'w-week'])
     expect(useStore.getState().user).toEqual(USER)
     expect(h.calls).toHaveLength(0)
+  })
+})
+
+describe('when the phone cannot replace the pairing file', () => {
+  it('keeps the session and its profile intact on a failed disconnect', async () => {
+    pairedPhone()
+    serverWith(SERVER_STATE)
+    const store = await freshStore()
+    await store.getState().boot()
+    h.refuse.add('opengym-remote.json')
+    await expect(store.getState().disconnectServer()).rejects.toThrow()
+    expect(store.getState().user).toEqual(USER)
+    expect(store.getState().sync.server).toBe(BASE)
+    expect(ids(store.getState().S.workouts)).toEqual(['w1'])
+    expect(ids(readFile('opengym-state.json').workouts)).toEqual(['w1'])
+    expect((await import('../lib/api.js')).remoteAuth()?.base).toBe(BASE)
+    h.refuse.clear()
+    await expect(store.getState().disconnectServer()).resolves.toEqual({ owed: false })
+    expect(store.getState().sync.server).toBeNull()
+  })
+
+  it('drops the old pairing if the server already deleted the account', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    h.server = (path, ...args) => path === '/api/account/delete' ? json(200, { ok: true }) : srv.handle(path, ...args)
+    const store = await freshStore()
+    await store.getState().boot()
+    h.refuse.add('opengym-remote.json')
+    await store.getState().deleteAccount(USER.name)
+    expect(store.getState().user).toBeNull()
+    expect(store.getState().sync.server).toBeNull()
+    expect(localStorage.getItem('gym_guest')).toBe('1')
+    expect((await import('../lib/api.js')).remoteAuth()).toBeNull()
+    expect(h.files.has('DATA/opengym-remote.json')).toBe(false)
   })
 })
 

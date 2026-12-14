@@ -6,7 +6,7 @@ import { clientCertificateAvailable, probeWithClientCertificate, restoreClientCe
 
 const mocks = vi.hoisted(() => ({
   platform: 'android', native: true, available: true, activate: vi.fn(), status: vi.fn(),
-  load: vi.fn(), save: vi.fn(), retire: vi.fn(), redeem: vi.fn(), auth: vi.fn(), clearAccess: vi.fn(),
+  load: vi.fn(), save: vi.fn(), remove: vi.fn(), retire: vi.fn(), redeem: vi.fn(), auth: vi.fn(), clearAccess: vi.fn(),
   beginSelection: vi.fn(), select: vi.fn(), cancelSelection: vi.fn(),
   http: vi.fn(),
 }))
@@ -23,7 +23,7 @@ vi.mock('@capacitor/core', () => ({
 }))
 vi.mock('./mobile.js', () => ({
   MOBILE: true, loadRemoteFile: mocks.load, saveRemoteFile: mocks.save,
-  retireCertificateRevocation: mocks.retire,
+  retireCertificateRevocation: mocks.retire, removeDeletedPairing: mocks.remove,
 }))
 vi.mock('./api.js', async importOriginal => ({
   ...await importOriginal(), pairRedeem: mocks.redeem, setRemoteAuth: mocks.auth,
@@ -565,6 +565,16 @@ describe('client certificate authorization for pairing', () => {
     await forgetRemote()
     expect(mocks.retire).toHaveBeenCalledExactlyOnceWith(mocks.save.mock.lastCall[0].certificateRevocationId)
     expect(mocks.auth).toHaveBeenCalledWith('', null)
+  })
+
+  it('still revokes a deleted account’s certificate if the disk refuses both operations', async () => {
+    mocks.save.mockResolvedValueOnce(false)
+    mocks.remove.mockRejectedValueOnce(new Error('unavailable'))
+    await forgetRemote({ deleted: true })
+    expect(mocks.remove).toHaveBeenCalledOnce()
+    expect(mocks.activate).toHaveBeenLastCalledWith({ server: '', forget: true })
+    expect(mocks.auth).toHaveBeenCalledWith('', null)
+    expect(mocks.clearAccess).toHaveBeenCalledOnce()
   })
 
   it('keeps mobile onboarding open when the iOS local-mode write fails', async () => {

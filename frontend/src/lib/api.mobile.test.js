@@ -443,6 +443,27 @@ describe('api() on the phone build', () => {
     expect(submit).toHaveBeenCalledExactlyOnceWith(base + path)
   })
 
+  it.each([false, true])('keeps gzip after ordinary HTTPS redemption (isolated discovery: %s)', async isolated => {
+    const base = 'https://gym.example.com'
+    mocks.status.mockResolvedValue({ configured: false, authorized: true })
+    if (isolated) {
+      mocks.native.mockResolvedValueOnce(nativeResponse(base + '/api/config', '{"oidc":true}'))
+      await expect(serverConfig(base, { isolated })).resolves.toEqual({ oidc: true })
+    }
+    mocks.native.mockResolvedValueOnce(nativeResponse(base + '/api/health', '{"ok":true}'))
+      .mockResolvedValueOnce(nativeResponse(base + '/api/pair/redeem', '{"token":"session","user":{"id":"a"}}'))
+      .mockImplementation(async url => nativeResponse(url, '{"ok":true}'))
+    const fetch = vi.fn(async () => new Response('{"ok":true}'))
+    vi.stubGlobal('fetch', fetch)
+    const { token } = await pairRedeem(base, 'ABCD2345')
+    setRemoteAuth(base, token)
+    await api('/api/data', { method: 'PUT', body: '{}', gzip: true })
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(base + '/api/data', expect.objectContaining({
+      method: 'PUT', redirect: 'error', headers: expect.objectContaining({ 'Content-Encoding': 'gzip', Authorization: 'Bearer session' }),
+    }))
+    expect(mocks.native).toHaveBeenCalledTimes(isolated ? 3 : 2)
+  })
+
   it('uses a read-only health response to choose native HTTPS before submitting the pairing code', async () => {
     const base = 'https://gym.example.com/gym'
     const fetch = vi.fn().mockRejectedValue(new TypeError('Response blocked by CORS'))

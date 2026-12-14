@@ -2118,7 +2118,7 @@ export const useStore = create((set, get) => {
        even that cannot be written, nothing is wiped ({ owed, count, stashed: false }).
        Otherwise { owed: false } or { owed: true, count, stashed: true }, signed out. A workout
        running here is kept aside either way (stashActive), and the rest and hold timers stop. */
-    async signOut({ force = false } = {}) {
+    async signOut({ force = false, disconnect = false } = {}) {
       await settle()
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
@@ -2130,7 +2130,10 @@ export const useStore = create((set, get) => {
       let out = null
       await dropPush()   // while the session can still tell the server which row is this browser's
       try { out = await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { if (!MOBILE) logoutOwed(true) }
-      await clearLocalSession()
+      // A refused local-mode write leaves the phone paired. Keep its profile until
+      // that write succeeds, then wipe it while Android revokes the certificate.
+      if (disconnect) await forgetRemote({ clearSession: clearLocalSession })
+      else await clearLocalSession()
       // OIDC_LOGOUT: the provider's session ends too, in this browser (the phone has none of it).
       if (!MOBILE && typeof out?.provider_logout === 'string' && /^https?:\/\//.test(out.provider_logout)) window.location.assign(out.provider_logout)
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
@@ -2175,9 +2178,8 @@ export const useStore = create((set, get) => {
     // the server has not seen, unless `force` keeps them aside first. Same result as signOut;
     // the phone stays paired when that comes back owed and not stashed.
     async disconnectServer(opts) {
-      const r = await get().signOut(opts)
+      const r = await get().signOut({ ...opts, disconnect: true })
       if (r.owed && !r.stashed) return r
-      await forgetRemote()
       setPairedBase(null)
       setSync({ server: null })
       get().setGuest(true)
@@ -2220,7 +2222,7 @@ export const useStore = create((set, get) => {
       if (all[key]) { delete all[key]; await writeStashes(all) }
       await clearLocalSession()
       if (MOBILE) {
-        await forgetRemote()
+        await forgetRemote({ deleted: true })
         setPairedBase(null)
         setSync({ server: null })
         get().setGuest(true)

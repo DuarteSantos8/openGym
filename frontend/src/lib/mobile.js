@@ -169,6 +169,12 @@ export async function retireCertificateRevocation(revocationId) {
   await pairing?.retireCertificateRevocation({ revocationId: revocationId ?? '' })
 }
 
+// A deleted account cannot stay paired. Unlinking can still work on a full disk.
+export async function removeDeletedPairing() {
+  const { Filesystem } = await import('@capacitor/filesystem')
+  await Filesystem.deleteFile({ path: REMOTE_FILE, directory: await remoteDir() })
+}
+
 export async function saveRemoteFile(data) {
   try {
     const pairing = androidPairingFile(await import('@capacitor/core'))

@@ -37,10 +37,14 @@ export async function chooseLocal() {
 }
 
 // The server's Cloudflare Access token goes with it (lib/cf-access.js).
-export async function forgetRemote() {
-  await leaveClientCertificateServer()
-  setRemoteAuth('', null)
-  await clearCfAccess()
+export function forgetRemote({ deleted = false, clearSession } = {}) {
+  return leaveClientCertificateServer({
+    deleted,
+    async onSaved() {
+      setRemoteAuth('', null)
+      await Promise.all([clearSession?.(), clearCfAccess()])
+    },
+  })
 }
 
 // The server renewed the token (GET /api/me hands one out once the old is past half its life):

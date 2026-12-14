@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { MOBILE, retireCertificateRevocation, saveRemoteFile } from './mobile.js'
+import { MOBILE, removeDeletedPairing, retireCertificateRevocation, saveRemoteFile } from './mobile.js'
 import { uid } from './format.ts'
 import { t } from './i18n-core.ts'
 
@@ -210,22 +210,26 @@ export async function restoreClientCertificateServer(base: string, pending = fal
   }).catch(() => { /* The pairing and its local data must still open after a bridge failure. */ })
 }
 
-export function leaveClientCertificateServer() {
+export function leaveClientCertificateServer({ deleted, onSaved }: { deleted?: boolean, onSaved?: () => Promise<void> } = {}) {
   return serialize(async () => {
     const local: LocalPairing = { mode: 'local' }
-    if (!onAndroid() || (!clientCertificateAvailable() && !revocationPending && !paired)) {
-      if (!(await saveRemoteFile(local))) throw new Error(t('Could not save'))
-      return
-    }
     // Keep the live alias until the local decision is saved. The marker also blocks
     // background use of the alias if the bridge cannot revoke it now.
-    const pending = { ...local, certificateRevocationId: globalThis.crypto?.randomUUID?.() || uid() }
-    if (!(await saveRemoteFile({ ...pending, certificateRevocationPending: true }))) {
-      throw clientCertificateConnectionError()
+    const revoke = onAndroid() && (clientCertificateAvailable() || !!revocationPending || !!paired)
+    const record = revoke
+      ? { ...local, certificateRevocationId: globalThis.crypto?.randomUUID?.() || uid(), certificateRevocationPending: true }
+      : local
+    if (!(await saveRemoteFile(record))) {
+      if (!deleted) throw revoke ? clientCertificateConnectionError() : new Error(t('Could not save'))
+      await removeDeletedPairing().catch(() => { /* Still clear the live credentials. */ })
     }
+    if (!revoke) return onSaved?.()
     paired = ''
-    revocationPending = pending
-    await revokeCertificates().catch(() => { /* Keep the saved marker for retry. */ })
+    revocationPending = record
+    await Promise.all([
+      onSaved?.(),
+      revokeCertificates().catch(() => { /* Keep the saved marker for retry. */ }),
+    ])
   })
 }
 

@@ -170,13 +170,13 @@ async function transport(url, opts, { redemption = '', refresh = false, pairing 
     }
     return response
   }
-  if (origin && (androidRedemption ? nativeRedemption : viaNative.has(origin)) && !webViewOnly(policy)) {
+  // A native probe protects the one-time POST from a lost CORS response. Only a
+  // failed WebView read justifies switching ordinary sync away from WebView gzip.
+  const route = viaNative.get(origin)
+  if (origin && (androidRedemption ? nativeRedemption : route && !route.discovery) && !webViewOnly(policy)) {
     if (androidRedemption) url = nativeRedemption + url.slice(redemption.length)
     const response = await sendNative()
-    if (androidRedemption && response.ok) {
-      if (!viaNative.has(origin)) viaNative.set(origin, {})
-      resolved?.(nativeRedemption)
-    }
+    if (androidRedemption && response.ok) resolved?.(nativeRedemption)
     return response
   }
   try {
@@ -208,7 +208,7 @@ async function transport(url, opts, { redemption = '', refresh = false, pairing 
       if (retryError?.code === 'client-certificate') throw retryError
       throw e   // unreachable both ways: the WebView's error explains it
     }
-    if (pairingUnchanged() && !viaNative.has(origin)) viaNative.set(origin, {})
+    if (pairingUnchanged() && viaNative.get(origin) === route) viaNative.set(origin, {})
     return r
   }
 }
@@ -628,7 +628,7 @@ export async function serverConfig(serverBase, { isolated = false } = {}) {
     })
     // A one-time OIDC code could be consumed before CORS hides the WebView response.
     // Remember the exact origin, subject to the certificate policy when sending the code.
-    if (!viaNative.has(endpoint.origin)) viaNative.set(endpoint.origin, {})
+    if (!viaNative.has(endpoint.origin)) viaNative.set(endpoint.origin, { discovery: true })
     return config
   } catch { return null }
 }
