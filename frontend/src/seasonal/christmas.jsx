@@ -142,7 +142,7 @@ const SantaTeam = () => (
       <g className="xm-far" transform={`translate(${x + 8} 6) scale(.9)`}><Deer stride={(i + 1) % 2} /></g>
       <g transform={`translate(${x} 10)`}><Deer stride={i % 2} /></g>
     </g>)}
-    <g className="xm-pair" style={{ animationDelay: '.5s' }} transform="translate(264 8)"><Deer rudolph /></g>
+    <g className="xm-pair" style={{ animationDelay: '.5s' }}><g transform="translate(264 8)"><Deer rudolph /></g></g>
     {/* the sleigh, its sack and Santa */}
     <g className="xm-sleighg">
       <path className="xm-sack" d="M6 26c-2.6-6.8-.6-14 5-17.4 4.6-2.8 10.4-1.6 13.4 2.4l1.6 15Z" />
