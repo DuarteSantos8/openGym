@@ -180,6 +180,34 @@ describe('the superset card after a rating', () => {
     expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
   })
 
+  it.each([
+    ['paused', { paused: true, left: 5 }],
+    ['longer', { left: 90 }],
+  ])('moves to the partner without replacing a %s rest', async (_, timer) => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) e.target.sgGap = 15
+    await mount(entries)
+    mocks.timer = { ...timer, endsAt: Date.now() + timer.left * 1000 }
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.stopRest).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['shorter', { left: 90 }, undefined, 15],
+    ['ready', { ready: true, left: 0 }, undefined, 15],
+    ['paused with a set override', { paused: true, left: 90 }, 25, 25],
+  ])('starts the requested rest when the previous timer is %s', async (_, timer, own, seconds) => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) e.target.sgGap = 15
+    if (own != null) entries[0].sets[0].restSec = own
+    await mount(entries)
+    mocks.timer = { ...timer, endsAt: Date.now() + 5000 }
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.startRest).toHaveBeenCalledWith(seconds, 0, { forSet: 0, rest: 'work' })
+  })
+
   it('a set\'s own "No timer" means no gap (#1656)', async () => {
     const entries = superset()
     for (const e of entries.slice(0, 2)) e.target.sgGap = 15

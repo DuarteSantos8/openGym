@@ -2543,8 +2543,13 @@ function ActiveWorkout() {
         // rest in its menu (#609) keeps it there too; its "No timer" means no gap.
         const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx)
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
-        else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
-        else if (step.nextIdx != null) cues.movedOn(idx)
+        else if (gap > 0 && ownRest !== 0) {
+          // An automatic gap must not resume a paused rest or shorten a running one.
+          // Compare the deadline, since the displayed seconds can lag behind after sleep.
+          const timer = useUI.getState().timer
+          const keepRest = timer && !timer.ready && (timer.paused || timer.endsAt >= Date.now() + gap * 1000)
+          if (ownRest != null || !keepRest) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
+        } else if (step.nextIdx != null) cues.movedOn(idx)
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }
