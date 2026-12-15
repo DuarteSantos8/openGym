@@ -23,7 +23,10 @@ vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) }
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => h.platform },
   registerPlugin: name => (h.plugins.push(name), {
-    status: async () => ({ ...h.status }),
+    status: async () => {
+      if (h.onStatus) await h.onStatus()
+      return { ...h.status }
+    },
     requestPermissions: async arg => {
       h.calls.push(arg ? ['request', arg] : ['request'])
       if (h.requestFail) throw Object.assign(new Error('failed'), { code: h.requestFail })
@@ -41,6 +44,7 @@ vi.mock('@capacitor/core', () => ({
     },
     remove: async arg => {
       h.calls.push(['remove', arg])
+      if (h.onRemove) await h.onRemove(arg)
       if (h.removeFail) throw Object.assign(new Error('refused'), { code: h.removeFail })
       return h.left ? { left: h.left } : undefined
     },
@@ -60,7 +64,7 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs
 beforeEach(async () => {
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
+  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.onRemove = null; h.onStatus = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
   hs = await import('./health-sync.js')
 })
 
@@ -503,6 +507,140 @@ describe('heart rate beside workouts (#1370)', () => {
     h.calls = []
     await hs.disableHealth({ removeWritten: true })
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [], hr: ['opengym-w-w1'] }])
+    expect(file()).toMatchObject({ on: false, written: {} })
+  })
+
+  it('keeps heart-rate exports pending when native write reports hrDenied', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+    const real = [[at(17, 18), 118], [at(17, 18) + 5e3, 142]]
+    const w1 = { ...workout('w1', 17), hr: { avg: 130, max: 142, src: 'watch', n: 60 } }
+    await hs.recordWorkoutHrSamples('w1', real, { src: 'watch', n: 60, now: 1 })
+
+    // WRITE_HEART_RATE revoked between status() and write(): native omits HR and flags hrDenied.
+    h.writeAnswer = { skipped: [], failed: [], hrDenied: true }
+    await hs.syncHealth(state([w1]))
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0].hr).toEqual(real)
+    expect(file().written['opengym-w-w1'].hr).toBeUndefined()
+    expect(file().written['opengym-w-w1'].hrReal).toBeUndefined()
+
+    // While permission remains denied, syncing unchanged w1 does not keep retrying HC.write.
+    h.status.heartRate = false
+    h.calls = []; h.writeAnswer = null
+    await hs.syncHealth(state([w1]))
+    expect(writes()).toEqual([])
+
+    // Once WRITE_HEART_RATE returns, companion HR writes immediately with real samples and sets hrReal.
+    h.status.heartRate = true
+    h.calls = []
+    await hs.syncHealth(state([w1]))
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0].hr).toEqual(real)
+    expect(file().written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+
+    // Editing bounds + receiving fuller samples while hrDenied keeps prior hr/span pending until granted.
+    const wEdited = { ...w1, end: at(17, 18) + 30 * 60e3 }
+    h.writeAnswer = { skipped: [], failed: [], hrDenied: true }
+    h.calls = []
+    await hs.syncHealth(state([wEdited]))
+    expect(file().written['opengym-w-w1']).toMatchObject({
+      k: 'session', hr: true, hrReal: true, span: `${at(17, 18)}-${at(17, 19)}`,
+    })
+    h.writeAnswer = { skipped: [], failed: [], hrDenied: false }
+    h.calls = []
+    await hs.syncHealth(state([wEdited]))
+    expect(writes()).toHaveLength(1)
+    expect(file().written['opengym-w-w1'].span).toBe(`${at(17, 18)}-${at(17, 18) + 30 * 60e3}`)
+  })
+
+  it('reconciles stale -hr companion removal on bounds change and keeps retryable if left', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+    const start = at(17, 18), end60 = at(17, 19), end30 = start + 30 * 60e3
+    const real = [[start, 120], [start + 45 * 60e3, 145]]
+    const w60 = { ...workout('w1', 17), start, end: end60 }
+    await hs.recordWorkoutHrSamples('w1', real, { src: 'watch', n: 120, now: 1 })
+    await hs.syncHealth(state([w60]))
+
+    // Evict w1 samples and revoke heartRate permission, then shorten workout from 60 to 30 min.
+    for (let i = 1; i <= hs.HR_SAMPLES_MAX; i++) {
+      await hs.recordWorkoutHrSamples('e' + i, [[at(18, 18), 120], [at(18, 18) + 5e3, 125]], { src: 'watch', n: 10, now: i + 1 })
+    }
+    h.status.heartRate = false
+    h.left = ['opengym-w-w1']
+    h.calls = []
+    const w30 = { ...workout('w1', 17), start, end: end30 }
+    await hs.syncHealth(state([w30]))
+    expect(writes()).toHaveLength(1)
+    expect(removes()).toEqual([{ sessions: [], weights: [], hr: ['opengym-w-w1'] }])
+    expect(file().written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, span: `${start}-${end60}` })
+
+    // Retry when permission returns only calls remove (no redundant write) and clears pending state.
+    h.left = null
+    h.calls = []
+    await hs.syncHealth(state([w30]))
+    expect(writes()).toEqual([])
+    expect(removes()).toEqual([{ sessions: [], weights: [], hr: ['opengym-w-w1'] }])
+    expect(file().written['opengym-w-w1'].hr).toBeUndefined()
+    expect(file().written['opengym-w-w1'].span).toBeUndefined()
+  })
+
+  it('blocks new syncs from recordWorkoutHrSamples while disableHealth is disconnecting and draining', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+    const w1 = workout('w1', 17)
+    const w2 = workout('w2', 18)
+    await hs.syncHealth(state([w1]))
+
+    // Start disableHealth and hold HC.remove open while a late workoutHr arrives for w2.
+    let releaseRemove
+    const removeGate = new Promise(resolve => { releaseRemove = resolve })
+    let removeCalled = false
+    h.onRemove = async () => { removeCalled = true; await removeGate }
+    h.calls = []
+
+    const S = state([w1, w2])
+    const disableP = hs.disableHealth({ removeWritten: true })
+    await vi.waitFor(() => expect(removeCalled).toBe(true))
+
+    // Late recordWorkoutHrSamples still caches samples locally but must NOT start HC.write.
+    expect(await hs.recordWorkoutHrSamples('w2', [[at(18, 18), 125], [at(18, 18) + 5e3, 130]], { src: 'watch', n: 20, S })).toBe(true)
+    expect(writes()).toEqual([])
+
+    releaseRemove()
+    await disableP
+    expect(writes()).toEqual([])
+    expect(file()).toMatchObject({ on: false, written: {} })
+    expect(file().hrSamples.w2).toBeDefined()
+
+    // Also verifies disableHealth drains an in-flight sync before calling remove, and recovers after failure.
+    h.onRemove = null
+    await hs.enableHealth(state([w1]))
+    let releaseStatus
+    const statusGate = new Promise(resolve => { releaseStatus = resolve })
+    let statusPaused = false
+    h.onStatus = async () => { if (!statusPaused) { statusPaused = true; await statusGate } }
+    const syncP = hs.syncHealth(S)
+    await vi.waitFor(() => expect(statusPaused).toBe(true))
+
+    h.calls = []
+    h.removeFail = 'failed'
+    const disFailP = hs.disableHealth({ removeWritten: true })
+    // Drain waits for syncP before invoking remove.
+    expect(removes()).toEqual([])
+    releaseStatus()
+    await syncP
+    await expect(disFailP).rejects.toThrow('refused')
+    expect(removes()).toHaveLength(1)
+
+    // After failed disableHealth, disconnecting counter is reset so retry succeeds.
+    h.removeFail = null
+    h.calls = []
+    await hs.disableHealth({ removeWritten: true })
     expect(file()).toMatchObject({ on: false, written: {} })
   })
 })

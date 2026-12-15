@@ -837,4 +837,49 @@ class SessionCoreTest {
         assertTrue(exp.samples.last().first > t0 + 900_000L)
         assertEquals(120 to 140, hist.hrOf(0L, t0 + 999_000L))
     }
+
+    @Test fun hrHistoryAverageAndRangeKeepArchiveWeightsAndExtremes() {
+        // Align timestamps cleanly to 5s bucket boundaries (1_700_000_000_000L % 5000 == 0).
+        val t0 = 1_700_000_000_000L
+        val hist = HrHistory(rawCap = 20_000, maxBuckets = 4_000)
+        assertNull(hist.average())
+        assertNull(hist.range())
+        // 20,000 readings at 100 bpm (archived into 4,000 buckets, one 185 bpm peak) + 20,000 raw at 150 bpm.
+        for (i in 0 until 20_000) {
+            hist.add(t0 + i * 1_000L, if (i == 100) 185 else 100)
+        }
+        for (i in 20_000 until 40_000) {
+            hist.add(t0 + i * 1_000L, 150)
+        }
+        // Weighted average is (19999*100 + 185 + 20000*150) / 40000 = 125.002 -> 125
+        // (whereas unweighted Metrics.average(samples()) would be ~142).
+        assertEquals(125, hist.average())
+        assertEquals(100..185, hist.range())
+    }
+
+    @Test fun hrHistoryExcludesStraddlingArchiveBucketsInHrOfAndExport() {
+        // Use a multiple of 5_000 ms so T and T + 4_000 fall in the same 5s archive bucket,
+        // whose avgTime() is T + 2_000.
+        val t = 1_700_000_000_000L
+        val hist = HrHistory(rawCap = 2, maxBuckets = 100)
+        hist.add(t - 10_000L, 110) // bucket completely before T
+        hist.add(t, 100)
+        hist.add(t + 4_000L, 200) // folds with (t, 100) -> avgTime = t + 2_000, maxT = t + 4_000
+        // Push two more raw readings later to evict the first three into archive.
+        hist.add(t + 20_000L, 130)
+        hist.add(t + 25_000L, 135)
+
+        val cutoff = t + 2_500L
+        // Bucket [t, t+4000] straddles `cutoff` (avgTime t+2000 <= cutoff, but maxT t+4000 > cutoff):
+        // neither hrOf nor export may include the 200 bpm reading from that straddling bucket.
+        assertEquals(110 to 110, hist.hrOf(0L, cutoff))
+        val exp = hist.export(cutoff)!!
+        assertEquals(1, exp.count)
+        assertEquals(110, exp.avg)
+        assertEquals(110, exp.max)
+
+        // With `from` straddling [t, t+4000], hrOf(t + 1_000L, t + 25_000L) also excludes the straddling bucket
+        // (minT = t < from) while still including the raw readings in window.
+        assertEquals(133 to 135, hist.hrOf(t + 1_000L, t + 25_000L))
+    }
 }

@@ -357,3 +357,33 @@ describe('editChangesNothing', () => {
     expect(editChangesNothing({ active: null, workouts: [] })).toBe(false)
   })
 })
+
+describe('session heart-rate ownership (#1703)', () => {
+  it('keeps a newer current.hr summary updated while the editor is open and does not mark closing as changed', () => {
+    const state = fixture()
+    state.workouts[0].hr = { avg: 100, max: 130, src: 'hc', n: 2 }
+    editCompletedSession(state, 'workout')
+    expect(state.active.hr).toBeUndefined()
+
+    // A fuller Health Connect read or delayed workoutHr arrives while the editor draft is open.
+    state.workouts[0].hr = { avg: 120, max: 150, src: 'hc', n: 3 }
+    expect(editChangesNothing(state)).toBe(true)
+
+    // Saving edited sets keeps the newer current.hr rather than restoring 100/n2.
+    state.active.entries[0].sets[0].w = 45
+    const saved = saveWorkoutEdit(state)
+    expect(saved.hr).toEqual({ avg: 120, max: 150, src: 'hc', n: 3 })
+  })
+
+  it('ignores stale hr carried by a pre-existing editor draft in favor of current.hr', () => {
+    const state = fixture()
+    state.workouts[0].hr = { avg: 100, max: 130, src: 'hc', n: 2 }
+    editCompletedSession(state, 'workout')
+    state.active.hr = { avg: 100, max: 130, src: 'hc', n: 2 }
+    state.workouts[0].hr = { avg: 120, max: 150, src: 'hc', n: 3 }
+    state.active.entries[0].sets[0].w = 45
+
+    const saved = saveWorkoutEdit(state)
+    expect(saved.hr).toEqual({ avg: 120, max: 150, src: 'hc', n: 3 })
+  })
+})

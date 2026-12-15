@@ -370,7 +370,7 @@ export interface WatchAppActions {
   dailyForm? (v: { form: Record<string, number>; at: number }): void
   healthDeleted? (ids: string[]): void
   stillHere? (at: number): void
-  workoutHr? (v: { wid: string; hr: { avg: number; max: number; src: 'watch'; n: number } | null; samples: [number, number][]; n: number }): void
+  workoutHr? (v: { wid: string; hr: { avg: number; max: number; src: 'watch'; n: number } | null; samples: [number, number][]; n: number }): void | Promise<unknown>
 }
 
 /** The native WatchBridge plugin (or a link with the same calls, lib/watch-relay.js). */
