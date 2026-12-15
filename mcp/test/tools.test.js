@@ -397,6 +397,28 @@ describe('get_week_plan — coach week and pins', () => {
     expect(r.days[0].planned_by).toBe('coach')
   })
 
+  test('a pass of the app\'s own rotation is named as one; a planner\'s week is not', () => {
+    // A pass the app manages (rotation.js: queue.rotationId === rotation.id) refills itself when
+    // it completes; a planner's week does not. The label cannot tell them apart: a pass carries
+    // the rotation's label, often empty.
+    coachWeek({ label: '', rotationId: 'rot-abc' })
+    S.rotation = { id: 'rot-abc', sequence: [rid('Push Day'), rid('Pull Day'), rid('Leg Day')], label: '' }
+    _seedStateForTests(S)
+    const rot = call('get_week_plan').coach_week
+    expect(rot).toMatchObject({ label: '', kind: 'rotation', managed: true })
+    expect(rot.sessions.map(x => x.state)).toEqual(['next', 'later', 'later'])
+    // A planner's queue carries no rotationId...
+    coachWeek()
+    S.rotation = null
+    _seedStateForTests(S)
+    expect(call('get_week_plan').coach_week).toMatchObject({ label: 'W1', kind: 'coach', managed: false })
+    // ...and a rotationId that no longer names the saved rotation is no rotation pass.
+    coachWeek({ rotationId: 'rot-gone' })
+    S.rotation = { id: 'rot-abc', sequence: [rid('Push Day')], label: '' }
+    _seedStateForTests(S)
+    expect(call('get_week_plan').coach_week).toMatchObject({ kind: 'coach', managed: false })
+  })
+
   test('a session pinned to a date sits there, is skipped today, and the pin is fulfilled once done', () => {
     coachWeek()
     S.dayPlan['2026-07-29'] = rid('Leg Day')
@@ -1131,6 +1153,24 @@ describe('preview_session', () => {
     expect(e.planned.summary).toBe('3–5 × 8–12(+) · 50 kg')
   })
 
+  test('a per-side timed hold opens as a left and a right set, and says which is which', () => {
+    // buildSets writes a per-side hold as an L row and an R row, each the whole hold. Without the
+    // side, one set of a 30 s side stretch read as two identical 30 s sets.
+    S.routines = [{ id: 'r-preview', name: 'Preview', emoji: 'barbell', prog: 'off', ex: [
+      { id: '0025', sets: 3, reps: 8, weight: 50, restSec: 90 },
+      { id: '3544', mode: 'time', sets: 1, sec: 30, side: true },
+      { id: '1424', mode: 'time', sets: 1, sec: 35 },
+    ] }]
+    S.week = { [WD]: 'r-preview' }
+    S.dayPlan = {}
+    _seedStateForTests(S)
+    const [bench, hold, plain] = call('preview_session').exercises
+    expect(hold.opening_sets.map(s => [s.phase, s.sec, s.side])).toEqual([['work', 30, 'L'], ['work', 30, 'R']])
+    // Only a row with a side says one.
+    expect(plain.opening_sets.some(s => 'side' in s)).toBe(false)
+    expect(bench.opening_sets.some(s => 'side' in s)).toBe(false)
+  })
+
   test('defaults to the routine scheduled for today', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     const r = call('preview_session')
@@ -1847,5 +1887,176 @@ describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () =>
       expect(p.high).toBeGreaterThanOrEqual(p.est)
       if (p.r === 1) expect([p.low, p.high]).toEqual([p.est, p.est])
     }
+  })
+})
+
+/* ---------- blocks in get_routine and preview_session ---------- */
+
+// The workout screen groups a routine into blocks: consecutive exercises sharing a superset id,
+// done in rounds, under the name the group was given; a group with circuit settings runs in the
+// circuit player. Without blocks a planned session read back as a flat list of exercises.
+describe('get_routine and preview_session group a session into blocks', () => {
+  const WD = new Date(FAKE_TODAY_ISO + 'T12:00:00').getDay()
+  const seed = (ex, { prog = 'off', workouts } = {}) => {
+    S.routines = [{ id: 'r-blocks', name: 'Blocks', emoji: 'barbell', prog, ex }]
+    S.week = { [WD]: 'r-blocks' }
+    S.dayPlan = {}
+    S.exWeights = {}
+    if (workouts) S.workouts = workouts
+    _seedStateForTests(S)
+  }
+  const views = () => [call('get_routine', { routine_id: 'r-blocks' }), call('preview_session')]
+
+  test('each block has the name it was given, and each exercise says which block it is in', () => {
+    const circuit = { mode: 'circuit', rounds: 2, gap: 5 }
+    seed([
+      { id: '1368', sg: 'sg-w', mode: 'time', sets: 2, sec: 35, sgCircuit: circuit, sgName: 'Warm-up', sgRest: 15 },
+      { id: '1460', sg: 'sg-w', mode: 'time', sets: 2, sec: 45, sgCircuit: circuit, sgName: 'Warm-up', sgRest: 15 },
+      { id: '0042', mode: 'reps', sets: 3, reps: 6, weight: 60 },
+      { id: '0289', sg: 'sg-m', mode: 'reps', sets: 3, reps: 10, weight: 25 },
+      { id: '0652', sg: 'sg-m', mode: 'reps', sets: 3, reps: 8 },
+      { id: '1512', sg: 'sg-c', mode: 'time', sets: 2, sec: 35, sgName: 'Cool-down' },
+      { id: '1424', sg: 'sg-c', mode: 'time', sets: 1, sec: 35, sgName: 'Cool-down' },
+    ])
+    for (const view of views()) {
+      expect(view.blocks).toEqual([
+        { position: 1, name: 'Warm-up', view: 'circuit', circuit: 'circuit', superset_group: 'sg-w', rounds: 2, exercise_positions: [1, 2] },
+        { position: 2, name: null, view: 'sets', superset_group: null, rounds: 3, exercise_positions: [3] },
+        { position: 3, name: null, view: 'sets', superset_group: 'sg-m', rounds: 3, exercise_positions: [4, 5] },
+        { position: 4, name: 'Cool-down', view: 'sets', superset_group: 'sg-c', rounds: 2, exercise_positions: [6, 7] },
+      ])
+      expect(view.exercises.map(e => [e.superset_group, e.block_position, e.block_name])).toEqual([
+        ['sg-w', 1, 'Warm-up'], ['sg-w', 1, 'Warm-up'], [null, 2, null], ['sg-m', 3, null], ['sg-m', 3, null], ['sg-c', 4, 'Cool-down'], ['sg-c', 4, 'Cool-down'],
+      ])
+    }
+    // A rest day has no session: no blocks either.
+    S.week = {}
+    _seedStateForTests(S)
+    expect(call('preview_session')).toMatchObject({ rest_day: true, blocks: [], exercises: [] })
+  })
+
+  test('a lone exercise is no group, so a name it still carries is no block name; a one-movement circuit is one', () => {
+    seed([
+      { id: '0042', sg: 'sg-gone', mode: 'reps', sets: 3, reps: 6, sgName: 'Left over' },
+      { id: '0289', sg: 'sg-e', mode: 'reps', sets: 10, reps: 5, sgCircuit: { mode: 'emom', every: 60, count: 10 }, sgName: 'Finisher' },
+    ])
+    for (const view of views()) {
+      expect(view.blocks.map(b => [b.name, b.view, b.superset_group])).toEqual([[null, 'sets', null], ['Finisher', 'circuit', 'sg-e']])
+    }
+  })
+
+  test('a block on the clock says its mode, and the rounds the player runs', () => {
+    // A run/walk level step rewrites only the circuit (level 2 is 7 rounds) and leaves each
+    // member's sets at the 8 of level 1: the player runs 7. An AMRAP runs to its time cap, and an
+    // EMOM of 10 intervals over two exercises is 5 rounds of each.
+    seed([
+      { id: '1368', sg: 'sg-a', mode: 'time', sets: 1, sec: 35, sgCircuit: { mode: 'amrap', cap: 600 } },
+      { id: '1460', sg: 'sg-a', mode: 'time', sets: 1, sec: 45, sgCircuit: { mode: 'amrap', cap: 600 } },
+      { id: '0042', sg: 'sg-b', mode: 'reps', sets: 8, reps: 6, sgCircuit: { mode: 'intervals', work: 20, rest: 10, rounds: 8 } },
+      { id: '0652', sg: 'sg-b', mode: 'reps', sets: 8, reps: 6, sgCircuit: { mode: 'intervals', work: 20, rest: 10, rounds: 8 } },
+      { id: '1512', sg: 'sg-r', mode: 'time', sets: 8, sec: 90, sgCircuit: { mode: 'intervals', program: 'runwalk', level: 2, n: 0 } },
+      { id: '0025', sg: 'sg-e', mode: 'reps', sets: 10, reps: 5, sgCircuit: { mode: 'emom', every: 60, count: 10 } },
+      { id: '0739', sg: 'sg-e', mode: 'reps', sets: 10, reps: 8, sgCircuit: { mode: 'emom', every: 60, count: 10 } },
+      { id: '0289', mode: 'reps', sets: 3, reps: 10 },
+    ])
+    for (const view of views()) {
+      expect(view.blocks.map(b => [b.view, b.circuit ?? null, b.rounds])).toEqual([
+        ['circuit', 'amrap', null],
+        ['circuit', 'intervals', 8],
+        ['circuit', 'intervals', 7],
+        ['circuit', 'emom', 5],
+        ['sets', null, 3],
+      ])
+    }
+  })
+
+  test('preview_session counts the work sets the session opens with, not the routine\'s stored sets', () => {
+    // Triple progression adds a set once every set reached the top of the range, up to setsMax:
+    // the session opens with 4 sets while the routine still stores 3. Warm-up rows are no rounds.
+    const cfg = { id: '0025', sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 50, warmupSets: 2 }
+    seed([cfg], {
+      prog: 'triple',
+      workouts: [{ id: 'w1', d: '2026-07-20', routineId: 'r-blocks', name: 'Blocks', entries: [{ id: '0025', target: { ...cfg }, sets: [12, 12, 12].map(r => ({ w: 50, r, done: true })) }] }],
+    })
+    const [routine, preview] = views()
+    expect(preview.exercises[0].opening_sets.filter(s => s.phase === 'work')).toHaveLength(4)
+    expect(preview.exercises[0].opening_sets.some(s => s.phase === 'warmup')).toBe(true)
+    expect(preview.blocks[0].rounds).toBe(4)
+    expect(routine.blocks[0].rounds).toBe(3)
+  })
+
+  test('a per-side timed hold is one round, though it opens as a left row and a right row', () => {
+    seed([
+      { id: '3544', sg: 'sg-c', mode: 'time', sets: 1, sec: 30, side: true, sgName: 'Cool-down' },
+      { id: '1424', sg: 'sg-c', mode: 'time', sets: 1, sec: 35, sgName: 'Cool-down' },
+    ])
+    const preview = call('preview_session')
+    expect(preview.exercises[0].opening_sets).toHaveLength(2)
+    expect(preview.blocks).toEqual([{ position: 1, name: 'Cool-down', view: 'sets', superset_group: 'sg-c', rounds: 1, exercise_positions: [1, 2] }])
+  })
+})
+
+/* ---------- the notes an exercise card shows, and the session note in list_workouts ---------- */
+
+// get_workout returns what was written in a session (#1585). The card for an exercise about to be
+// done shows three more: the slot's own note from the routine, the standing note and the newest
+// pinned note. A coach naming a weight without them repeats what the athlete already wrote down.
+describe('get_routine and preview_session carry the notes the exercise card shows; list_workouts the session note', () => {
+  const seed = () => {
+    const [a, b] = S.routines[0].ex
+    a.note = '  Set 1 left, set 2 right  '
+    S.workouts.push({
+      id: 'w-noted', d: '2026-07-26', routineId: S.routines[0].id, name: 'Noted', start: 1000, end: 1000 + 30 * 60000, prs: [],
+      note: '  Gym was packed  ',
+      entries: [
+        { id: a.id, target: { mode: 'reps', sets: 1 }, note: 'go a notch narrower', notePin: true, sets: [{ w: 60, r: 5, done: true }] },
+        { id: b.id, target: { mode: 'reps', sets: 1 }, note: '  ', sets: [{ w: 20, r: 10, done: true }] },
+      ],
+    })
+    S.exNotes = { [a.id]: 'seat height 4' }
+    _seedStateForTests(S)
+    return { a: a.id, b: b.id }
+  }
+  const views = () => [call('get_routine', { routine_id: S.routines[0].id }), call('preview_session', { routine_id: S.routines[0].id })]
+  const NOTES = ['note', 'standing_note', 'pinned_note']
+
+  test('the slot note, the standing note and the newest pinned note, each only when there is one', () => {
+    const { a, b } = seed()
+    for (const view of views()) {
+      expect(view.exercises.find(x => x.id === a)).toMatchObject({ note: 'Set 1 left, set 2 right', standing_note: 'seat height 4', pinned_note: { text: 'go a notch narrower', date: '2026-07-26' } })
+      const other = view.exercises.find(x => x.id === b)
+      for (const k of NOTES) expect(k in other).toBe(false)
+    }
+  })
+
+  test('a note that was not pinned stays in that day\'s history and off the card', () => {
+    const { a } = seed()
+    S.workouts.at(-1).entries[0].notePin = false
+    _seedStateForTests(S)
+    for (const view of views()) expect('pinned_note' in view.exercises.find(x => x.id === a)).toBe(false)
+  })
+
+  test('a note that is not text (a document edited outside the app) is no note, not a crash', () => {
+    const { a, b } = seed()
+    S.workouts.at(-1).entries[0].note = 42
+    S.exNotes = { [a]: { bad: true }, [b]: '  seat 4  ' }
+    S.routines[0].ex[0].note = 7
+    _seedStateForTests(S)
+    for (const view of views()) {
+      const e = view.exercises.find(x => x.id === a)
+      for (const k of NOTES) expect(k in e).toBe(false)
+      expect(view.exercises.find(x => x.id === b).standing_note).toBe('seat 4')
+    }
+  })
+
+  test('list_workouts carries the session note and counts the exercises that have one', () => {
+    seed()
+    const rows = call('list_workouts', {}).workouts
+    const row = rows.find(w => w.id === 'w-noted')
+    expect(row.note).toBe('Gym was packed')
+    expect(row.exercise_notes).toBe(1)   // whitespace is no note
+    const plain = rows.find(w => w.id !== 'w-noted')
+    expect('note' in plain).toBe(false)
+    expect('exercise_notes' in plain).toBe(false)
   })
 })
