@@ -99,6 +99,36 @@ test('a malformed check-in is a 400 bad-data naming the key, nothing is saved, a
   assert.equal(refused.n, cases.length + 1);
 });
 
+test('a custom reading of another type than its field, or in no field, is a 400 bad-data naming the field, nothing saved, logged', async t => {
+  const h = await start(t);
+  const { token, id } = await make(h, { measurements: 'apply' });
+  const got = (await h.call('GET', '/api/token/data', { headers: bearer(token) })).body;
+  const before = fs.readFileSync(path.join(h.dataDir, `state-${UID}.json`), 'utf8');
+  const cases = [
+    [{ d: '2026-10-02', other: [{ id: 'muscle', name: 'Muscle mass', value: 40, unit: '%' }] }, /Muscle mass.*weights/],
+    [{ d: '2026-10-02', other: [{ id: 'muscle', name: 'Muscle mass', value: 40, unit: 'cm' }] }, /Muscle mass/],
+    [{ d: '2026-10-02', other: [{ id: 'ghost', name: 'Ghost', value: 4, unit: 'cm' }] }, /ghost/],
+  ];
+  for (const [bad, re] of cases) {
+    const r = await h.call('PUT', '/api/token/data', { headers: bearer(token, 'log_measurement'), body: { state: { ...got.state, measurements: [...got.state.measurements, bad] }, baseRev: got.rev } });
+    assert.equal(r.status, 400, JSON.stringify(bad));
+    assert.equal(r.body.error, 'bad-data');
+    assert.equal(r.body.key, 'measurements');
+    assert.match(r.body.reason, re);
+  }
+  assert.equal(fs.readFileSync(path.join(h.dataDir, `state-${UID}.json`), 'utf8'), before, 'nothing was written');
+  const refused = (await h.call('GET', '/api/tokens/activity?id=' + id, { headers: page() })).body.entries.find(e => e.ev === 'refused');
+  assert.equal(refused.code, 'bad-data');
+  assert.equal(refused.key, 'measurements');
+  assert.equal(refused.n, cases.length);
+  // A new field and its first reading in one write go in together.
+  const customMeasurements = [...got.state.customMeasurements, { id: 'grip', name: 'Grip strength', enabled: true, unit: 'kg' }];
+  const measurements = [...got.state.measurements, { d: '2026-10-02', other: [{ id: 'grip', name: 'Grip strength', value: 52, unit: 'kg' }] }];
+  const r = await h.call('PUT', '/api/token/data', { headers: bearer(token), body: { state: { ...got.state, measurements, customMeasurements }, baseRev: got.rev } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(h.stored().measurements.at(-1).other[0].id, 'grip');
+});
+
 test('a paired session\'s write of the same document is not checked this way, as before', async t => {
   const h = await start(t);
   const S = STATE();

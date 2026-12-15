@@ -3,7 +3,7 @@
  * with measurements:apply reaches, so that a malformed client cannot leave a profile the app has to
  * repair or drop.
  *
- *   validateMeasurements(value, prev)              → { ok: true } or { ok: false, reason }
+ *   validateMeasurements(value, prev, { customMeasurements })   → { ok: true } or { ok: false, reason }
  *   validateCustomMeasurements(value, prev, { measurements })   your own fields
  *   validateMeasurementEnabled(value, prev)        which built-in fields the logging form shows
  *   validateVitals(value, prev, { vitalsLocal })   the health readings, a day each
@@ -18,7 +18,9 @@
  * or changes: a plain object with plain keys (never __proto__, constructor or prototype), a real
  * date `d`, an optional time stamp `t`, an optional note of up to 500 characters, readings that are
  * null or a finite number from 0 to VALUE_MAX (body fat at most 100), and `other`, the custom
- * readings: { id, name, value, unit } with a unit the app knows and each id once.
+ * readings: { id, name, value, unit } with a unit the app knows and each id once. Given your own
+ * fields as the write leaves them (tokens.js always passes them), each custom reading with a value
+ * that a write adds or changes is in one of those fields and of that field's type (below).
  *
  * What was stored already and comes back exactly as it was is not judged again (an older client may
  * have left a string reading or a second row for a day; the app folds those itself), and a list
@@ -103,8 +105,11 @@ function entryProblem(e, at) {
   return null;
 }
 
-/** Whether `value` may be stored as `measurements` over the stored `prev`. */
-export function validateMeasurements(value, prev) {
+/**
+ * Whether `value` may be stored as `measurements` over the stored `prev`. `customMeasurements` is
+ * your own fields as the write leaves them; without that argument only the shape is judged.
+ */
+export function validateMeasurements(value, prev, ctx) {
   if (!Array.isArray(value)) return { ok: false, reason: 'measurements must be a list of check-ins' };
   const before = Array.isArray(prev) ? prev : [];
   if (value.length > Math.max(MEASUREMENTS_MAX, before.length)) return { ok: false, reason: `measurements holds at most ${MEASUREMENTS_MAX} check-ins` };
@@ -114,13 +119,15 @@ export function validateMeasurements(value, prev) {
     try { stored.add(JSON.stringify(e)); } catch { /* not comparable: judged as new */ }
     if (isMap(e) && typeof e.d === 'string') storedPerDay.set(e.d, (storedPerDay.get(e.d) || 0) + 1);
   }
+  const fields = ctx ? fieldsById(ctx.customMeasurements) : null;
+  const storedRows = fields ? rowsByDay(before) : null;
   const perDay = new Map();
   for (let i = 0; i < value.length; i++) {
     const e = value[i];
     let same = false;
     try { same = stored.has(JSON.stringify(e)); } catch { same = false; }
     if (!same) {
-      const why = entryProblem(e, `measurements[${i}]`);
+      const why = entryProblem(e, `measurements[${i}]`) || (fields && readingsProblem(e, `measurements[${i}]`, fields, storedRows));
       if (why) return { ok: false, reason: why };
     }
     if (isMap(e) && typeof e.d === 'string') {
@@ -130,6 +137,61 @@ export function validateMeasurements(value, prev) {
     }
   }
   return { ok: true };
+}
+
+// ---- A custom reading against its field ---------------------------------------------------------
+// The app reads a custom reading in its own unit, else its field's, and a field or reading without
+// a unit as a length in cm (measurements.js normalizeMeasurementEntry, customMeasurementUnits:
+// unitKind(unitOf(o) || unitOf(field)); unitKind(null) is 'length'). A reading of another type than
+// its field's unit is left out of the chart (measurementSeries), and readings of two types leave
+// the unit picker no choice (customMeasurementUnits). An empty row (value null) is not a reading
+// (customMeasurementUnits, measurementEntryHasValues) and is not judged. A reading stored already
+// that comes back on its day with the same value and unit is not judged again, whatever else in its
+// check-in changed (the leniency of the rest of this file, one reading at a time).
+
+// Your own fields by id, the first of an id winning (normalizeMeasurementsState keeps the first).
+function fieldsById(list) {
+  const out = new Map();
+  for (const f of Array.isArray(list) ? list : []) {
+    const id = idOf(f);
+    if (id != null && !out.has(id)) out.set(id, f);
+  }
+  return out;
+}
+
+// The stored custom rows per day, each as its id, unit and value, to tell a reading kept from one
+// written. The value as the app rounds it (measurements.js valid: kg and lb to 0.001, the rest to
+// 0.1, a number kept as text read as one): log_measurement rewrites the day it logs on that way.
+const rowKey = o => {
+  const per = kindOf(unitOf(o)) === 'mass' ? 1000 : 10;
+  const v = typeof o.value === 'string' && o.value.trim() ? Number(o.value) : o.value;
+  return JSON.stringify([String(o.id), o.unit ?? null, typeof v === 'number' ? Math.round(v * per) / per : v ?? null]);
+};
+function rowsByDay(list) {
+  const out = new Map();
+  for (const e of list) {
+    if (!isMap(e) || typeof e.d !== 'string' || !Array.isArray(e.other)) continue;
+    const rows = out.get(e.d) || new Set();
+    for (const o of e.other) if (idOf(o) != null) rows.add(rowKey(o));
+    out.set(e.d, rows);
+  }
+  return out;
+}
+
+// Why a custom reading of check-in `e` (shape checked already) is not one its field takes, or null.
+function readingsProblem(e, at, fields, storedRows) {
+  if (!Array.isArray(e.other)) return null;
+  const kept = storedRows.get(e.d);
+  for (let j = 0; j < e.other.length; j++) {
+    const o = e.other[j], oat = `${at}.other[${j}]`;
+    if (o.value == null || kept?.has(rowKey(o))) continue;
+    const f = fields.get(o.id);
+    if (!f) return `${oat}: the custom field ${show(o.id)} is not one of your fields (customMeasurements); add the field in the same write, or log the reading in a field you have`;
+    const kind = kindOf(unitOf(f));
+    const own = kindOf(unitOf(o) || unitOf(f));
+    if (own !== kind) return `${oat} is in ${o.unit}, but ${show(typeof f.name === 'string' ? f.name.trim() : o.id)} takes ${KIND_WORDS[kind]}: a reading has its field's type, as the app logs it`;
+  }
+  return null;
 }
 
 const CONTROL = /[\u0000-\u0008\u000a-\u001f\u007f]/;   // a line break or another control character
@@ -234,6 +296,9 @@ export function validateCustomMeasurements(value, prev, { measurements } = {}) {
     // A new name has to be free among your fields (views/Measurements.jsx nameTaken); a name kept
     // as it was is not judged again.
     if ((!old || old.name !== f.name) && names.get(nameKey(f)) > 1) return { ok: false, reason: `${at}.name ${show(f.name.trim())} is taken by another of your fields` };
+    // Nor the name of a built-in field, in English and any case (nameTaken: f.label.toLowerCase()
+    // === clean.toLowerCase(), clean trimmed).
+    if ((!old || old.name !== f.name) && BUILTIN_NAMES.has(nameKey(f))) return { ok: false, reason: `${at}.name ${show(f.name.trim())} is the name of a built-in measurement; your own field needs another` };
     // A field's unit, new or changed, has to be the type of the readings logged in it
     // (measurements.js customMeasurementUnits: an empty field takes any unit).
     if (!old || unitOf(old) !== unitOf(f)) {
@@ -266,6 +331,15 @@ export const BUILTIN_MEASUREMENT_KEYS = [
   'bodyFat', 'bpSys', 'bpDia', 'pulse',
 ];
 const BUILTIN = new Set(BUILTIN_MEASUREMENT_KEYS);
+// Their names, MEASUREMENT_FIELDS[].label: the English source strings the form compares a field's
+// name against (views/Measurements.jsx nameTaken), whatever language the app is shown in.
+export const BUILTIN_MEASUREMENT_LABELS = [
+  'Neck', 'Shoulders', 'Chest', 'Waist', 'Hips', 'Abdomen',
+  'Left upper arm', 'Right upper arm', 'Left forearm', 'Right forearm', 'Left wrist', 'Right wrist',
+  'Left thigh', 'Right thigh', 'Left calf', 'Right calf', 'Left ankle', 'Right ankle',
+  'Body fat', 'Systolic', 'Diastolic', 'Resting pulse',
+];
+const BUILTIN_NAMES = new Set(BUILTIN_MEASUREMENT_LABELS.map(l => l.toLowerCase()));
 
 /** Whether `value` may be stored as `measurementEnabled` over the stored `prev`. */
 export function validateMeasurementEnabled(value, prev) {

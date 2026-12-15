@@ -62,6 +62,7 @@ at most 40,000, one per day, each with a real date (`d`), readings that are empt
 number from 0 to 1,000,000 (body fat at most 100), a note of at most 500 characters, and your own
 fields' readings (`other`) as `{ id, name, value, unit }` with a unit the app knows (`cm`, `in`,
 `%`, `kg`, `lb`, `none`) and each field once. Keys like `__proto__` are refused anywhere in it.
+Each such reading with a value has to be in a field you have after the write, and of its unit's type.
 Anything else is a `400` with `{ "error": "bad-data", "key": "measurements", "reason": "…" }`, and
 nothing of that write is saved. A check-in that was stored already and comes back unchanged is not
 checked again. The app's own sync (`PUT /api/data`) is not checked this way.
@@ -72,8 +73,9 @@ naming the key, nothing saved, the refusal in the activity log):
 - Your own fields (`customMeasurements`): a list of at most 200, each `{ id, name, enabled, unit }`
   as the app adds them (and `origin` on a copy from the shared library, as the app gives it). The
   id is 1 to 80 letters, digits, `-` or `_` and in the list once; the name is 1 to 60 characters on
-  one line and not the name of another of your fields (any case); `enabled` is true or false; the
-  unit is one the app knows, or none for a field from before units. Nothing else, no `__proto__`.
+  one line and not the name of another of your fields or the English name of a built-in one (any
+  case); `enabled` is true or false; the unit is one the app knows, or none for a field from before
+  units (its readings are lengths). Nothing else, no `__proto__`.
   As in the app, a field with readings changes its unit only within its type (cm and in, kg and
   lb): a different type needs a new field. A field is deleted together with its readings in the
   same write (as the app deletes it), never leaving them behind.

@@ -285,10 +285,12 @@ export const readCategories = scopes => TOKEN_CATEGORY_IDS.filter(id => allows(s
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // The data keys a token's write is checked against a schema for, beyond its scope:
 // key → check(value, stored, after), `after(k)` being key k as this write leaves the document (the
-// checks across keys: a field of your own and the readings logged in it, vitals and the switch
-// that keeps them on the device). Every key a measurements:apply token can write has one.
+// checks across keys: a field of your own and the readings logged in it, both ways, vitals and the
+// switch that keeps them on the device). `after` reads only what was sent and what is stored, never
+// another check's result, so the order of the keys in a write does not matter. Every key a
+// measurements:apply token can write has one.
 const DATA_CHECKS = {
-  measurements: validateMeasurements,
+  measurements: (v, p, after) => validateMeasurements(v, p, { customMeasurements: after('customMeasurements') }),
   customMeasurements: (v, p, after) => validateCustomMeasurements(v, p, { measurements: after('measurements') }),
   measurementEnabled: validateMeasurementEnabled,
   vitals: (v, p, after) => validateVitals(v, p, { vitalsLocal: after('vitalsLocal') }),

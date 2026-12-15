@@ -13,9 +13,10 @@ import fs from 'node:fs';
 import {
   validateCustomMeasurements, validateMeasurementEnabled, validateVitals,
   validateHeightCm, validateBirthYear, validateSex, validateActivityLevel,
-  CUSTOM_MEASUREMENTS_MAX, VITALS_MAX, BUILTIN_MEASUREMENT_KEYS, CUSTOM_UNITS, ACTIVITY_LEVEL_IDS, VITAL_RANGES,
+  CUSTOM_MEASUREMENTS_MAX, VITALS_MAX, BUILTIN_MEASUREMENT_KEYS, BUILTIN_MEASUREMENT_LABELS, CUSTOM_UNITS, ACTIVITY_LEVEL_IDS, VITAL_RANGES,
 } from '../measurements-schema.js';
-import { MEASUREMENT_KEYS, CUSTOM_MEASUREMENT_UNITS, normalizeMeasurementsState } from '../../frontend/src/lib/measurements.js';
+import { mergeScoped } from '../tokens.js';
+import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, CUSTOM_MEASUREMENT_UNITS, normalizeMeasurementsState } from '../../frontend/src/lib/measurements.js';
 import { RHR_RANGE, HRV_RANGE, STEPS_MAX, SLEEP_MAX_MIN } from '../../frontend/src/lib/vitals.js';
 
 // lib/body-derived.js pulls in the app's i18n (import.meta.glob, Vite only): its level ids are read
@@ -35,6 +36,7 @@ const judge = (fn) => ({
 
 test('the copies of the app\'s lists match the app (built-in keys, units, activity levels, vital ranges)', () => {
   assert.deepEqual(BUILTIN_MEASUREMENT_KEYS, MEASUREMENT_KEYS);
+  assert.deepEqual(BUILTIN_MEASUREMENT_LABELS, MEASUREMENT_FIELDS.map(f => f.label));
   assert.deepEqual(CUSTOM_UNITS, CUSTOM_MEASUREMENT_UNITS);
   assert.deepEqual(ACTIVITY_LEVEL_IDS, ACTIVITY_LEVELS.map(l => l.id));
   assert.deepEqual(VITAL_RANGES, { rhr: RHR_RANGE, hrv: HRV_RANGE, sleepMin: [1, SLEEP_MAX_MIN], steps: [1, STEPS_MAX] });
@@ -77,6 +79,38 @@ test('the list itself: an array of at most CUSTOM_MEASUREMENTS_MAX fields, each 
   C.bad([...DEFS(), { id: 'muscle', name: 'Muscle two', enabled: true, unit: 'kg' }], DEFS(), ctx(), /twice/);
   // Names are unique too, whatever the case (views/Measurements.jsx nameTaken).
   C.bad([...DEFS(), { id: 'm2', name: 'muscle MASS', enabled: true, unit: 'kg' }], DEFS(), ctx(), /name/);
+});
+
+test('a new or changed name may not be a built-in field\'s name, compared as the app does (English, any case, trimmed)', () => {
+  // views/Measurements.jsx nameTaken: MEASUREMENT_FIELDS.some(f => f.label.toLowerCase() === clean.toLowerCase()),
+  // clean being the typed name trimmed. The labels are the English source strings: the form compares
+  // against them whatever the app's language, so the profile's language plays no part.
+  const w = name => [...DEFS(), { id: 'new1', name, enabled: true, unit: 'cm' }];
+  for (const name of ['Waist', 'waist', 'WAIST', '  Waist ', 'Left upper arm', 'left UPPER arm', 'Body fat', 'Systolic', 'Resting pulse', 'Right ankle']) {
+    C.bad(w(name), DEFS(), ctx(), /built-in/);
+  }
+  C.bad(w('Waist'), DEFS(), ctx(), /"Waist"/);
+  // A rename onto a built-in name is refused the same way.
+  const renamed = DEFS(); renamed[1].name = 'Chest';
+  C.bad(renamed, DEFS(), ctx(), /Chest.*built-in/);
+  // Not the same text: other spacing inside, another word, a translation (the app's German form
+  // shows "Taille" for Waist and still lets a field be called that), the blood pressure chart's name.
+  for (const name of ['Left  upper arm', 'Waistline', 'Taille', 'Oberarm links', 'Körperfett', 'Masse grasse', 'Blood pressure', 'Left calf (old)']) {
+    C.ok(w(name), DEFS(), ctx());
+  }
+  // The same through a token's write to a profile set to German: English is refused, German is not.
+  const S = { lang: 'de', customMeasurements: DEFS(), measurements: MEAS() };
+  const write = name => mergeScoped(S, { customMeasurements: w(name) }, { measurements: 'apply' });
+  assert.deepEqual(write('Taille').keys, ['customMeasurements']);
+  assert.throws(() => write('Waist'), e => e.code === 'bad-data' && e.key === 'customMeasurements');
+  // A stored field already called that (an older client, an import) keeps its name: only a new or
+  // changed name is judged. Switching it off or changing its unit leaves it so.
+  const prev = [...DEFS(), { id: 'w1', name: 'Waist', enabled: true, unit: 'cm' }];
+  C.ok(structuredClone(prev), prev, ctx());
+  const off = structuredClone(prev); off[4].enabled = false; off[4].unit = 'in';
+  C.ok(off, prev, ctx());
+  const recased = structuredClone(prev); recased[4].name = 'WAIST';
+  C.bad(recased, prev, ctx(), /built-in/);
 });
 
 test('each added or changed field: a short safe id, a name of 1 to 60 characters, a known unit, a boolean switch, nothing else', () => {
