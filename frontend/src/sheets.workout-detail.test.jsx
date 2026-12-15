@@ -191,6 +191,28 @@ describe('export as .fit', () => {
     click.mockRestore()
   })
 
+  // CodeRabbit, #1355: a kept curve with one reading (two in the same 5 s slot) still goes into the
+  // .fit file. The chart's two-reading floor is for the PDF and the text, not for the file.
+  it('puts a kept curve of one reading into the file', async () => {
+    const { packCurve } = await import('./lib/heart-history.js')
+    const blobs = []
+    vi.stubGlobal('URL', Object.assign(Object.create(URL), { createObjectURL: vi.fn(blob => { blobs.push(blob); return 'blob:fit' }), revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const plain = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }])
+    const T = plain.start + 600e3
+    const kept = { ...plain, id: 'w2', hrc: packCurve([[T, 120], [T + 2000, 122]], plain.start, plain.end) }
+    const sizes = []
+    for (const w of [plain, kept]) {
+      useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+      workoutDetailSheet(w)
+      const option = workoutOption(mountTopSheet(), 'Export as .fit file')
+      await act(async () => { option.click() })
+      sizes.push((await blobs.at(-1).arrayBuffer()).byteLength)
+    }
+    expect(sizes[1]).toBeGreaterThan(sizes[0])
+    click.mockRestore()
+  })
+
   it('says so when the workout cannot be written', async () => {
     workoutDetailSheet({ id: 'x', name: 'Nowhen', entries: [], prs: [] })
     const host = mountTopSheet()

@@ -2,11 +2,11 @@
 // (the same time held, or the same reps at the same load) go on one curve, so a heart that climbs
 // less for the same work reads as fitness rather than as a lighter day. Read from the sets' own
 // `hr` and `restHr` (lib/heart-rate.js), never kept.
-import { modeOf, workoutAt } from './history.js'
-import { isSideSet, isWarmupRow } from './workout-model.js'
+import { modeOf, workoutAt } from './history.ts'
+import { isSideSet, isWarmupRow } from './workout-model.ts'
 import { sanitizeHr } from './heart-rate.js'
 import { avgOf, exerciseSpans, heartStats, tickOf } from './heart-steps.js'
-import { syncKeyOf } from './workout-date.js'
+import { syncKeyOf } from './workout-date.ts'
 
 const BPM_MIN = 25
 const BPM_MAX = 250

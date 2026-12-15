@@ -412,6 +412,8 @@ export function rememberCurve(w, samples, now = Date.now()) {
     // workout (the card and an export at once) may have written the same already. Every write
     // saves and syncs, so one that changes nothing is not made.
     const live = stateRef?.()
+    // Health switched off meanwhile (or another profile, with it off): nothing is kept.
+    if (live && !isOn(live, 'health')) return
     const mine = (live?.workouts || []).find(x => x && syncKeyOf(x) === key)
     if (live && (!mine || !write({ workouts: [JSON.parse(JSON.stringify(mine))] }))) return
     apply(s => { write(s) })

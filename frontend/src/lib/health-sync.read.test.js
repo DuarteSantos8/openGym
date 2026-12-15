@@ -425,4 +425,19 @@ describe('a history view keeping what it read', () => {
     await tick(); await tick()
     expect(applied).toBe(1)
   })
+
+  // CodeRabbit, #1355: a read that started with Health on and ends after it was switched off (or
+  // after a switch to a profile with Health off) keeps nothing, as the Health switch promises.
+  it('keeps nothing once Health is off when the read comes back', async () => {
+    const { packCurve } = await import('./heart-history.js')
+    const all = dense(0, 600, 120)
+    const w = workout('w5', 600, { hr: { avg: 120, max: 120, src: 'hc', n: all.length }, hrc: packCurve(all, s(0), s(600)) })
+    S.workouts.push(w)
+    hs.initHealthSync(getState, apply)
+    hs.rememberCurve(w, all)
+    S = { ...S, modules: { health: false } }
+    await tick(); await tick()
+    expect(applied).toBe(0)
+    expect(S.workouts.find(x => x.id === 'w5').entries[0].sets[0].hr).toBeUndefined()
+  })
 })

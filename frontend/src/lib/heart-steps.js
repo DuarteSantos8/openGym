@@ -6,9 +6,9 @@
 // An exercise's span runs from the tick before its first set (the end of whatever came before it,
 // its rest included) to its own last tick. A superset is one exercise here, its members done in
 // turn. Coming back to an exercise later makes a second span of it.
-import { sessionSections } from './history.js'
-import { t } from './i18n-core.js'
-import { fmtDur } from './format.js'
+import { sessionSections } from './history.ts'
+import { t } from './i18n-core.ts'
+import { fmtDur } from './format.ts'
 
 // The units the detail sheet and the copied text group a workout into (history.js sessionSections):
 // a superset inside one routine is one unit, never two routines' exercises paired across their edge.

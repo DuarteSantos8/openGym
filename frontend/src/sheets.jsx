@@ -4104,9 +4104,10 @@ function WorkoutDetail({ w, close, again }) {
   // A Garmin .fit activity (#447) of the saved record, for Garmin Connect's Import Data.
   const exportFit = async () => {
     const rec = st.workouts.find(x => sameWorkout(x, w)) || w
-    const heart = await heartFor(rec)
+    // Every reading there is: one is enough for the file, where the chart needs two (heartFor).
+    const samples = await workoutSamples(rec, st).catch(() => [])
     let bytes
-    try { bytes = workoutFit(rec, { unit: st.unit, version: __APP_VERSION__, heart: heart?.samples }) }
+    try { bytes = workoutFit(rec, { unit: st.unit, version: __APP_VERSION__, heart: samples.length ? samples : undefined }) }
     catch (e) { toast(t('Could not create the file')); return }
     saveFitFile(new Blob([bytes], { type: 'application/vnd.ant.fit' }), fitFileName(rec))
   }
