@@ -9,13 +9,30 @@ import { pretendProject } from './pretend-project.mjs'
 const test = base.extend(linkedApi)
 test.use(mediaSafeOptions)
 
+// "Sign in or create account" asks the age range every time (views/Login.jsx createGo), whatever
+// this device answered before: answered here as 18 or older, the way to the hosted sign-in.
+const answerFirstScreen = async page => {
+  await expect(page.getByRole('heading', { name: 'How old are you?' })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: '18 or older' }).click()
+}
+// Into the app as Sam. A profile made just now on the app's server has no age range of its own yet:
+// the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
+// more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
+const inApp = async (page, timeout = 20_000) => {
+  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const asked = page.getByRole('heading', { name: 'How old are you?' })
+  await expect(hi.or(asked)).toBeVisible({ timeout })
+  await asked.waitFor({ timeout: 3000 }).catch(() => {})
+  if (await asked.isVisible()) await page.getByRole('button', { name: '18 or older' }).click()
+  await expect(hi).toBeVisible({ timeout })
+}
 const signIn = async page => {
   await page.fill('input[name="email"]', 'sam@example.com')
   await page.fill('input[name="password"]', 'right-password')
   await page.click('[data-submit]')
   await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  await inApp(page)
 }
 
 // Tour is not under test here. Mark it seen before either context boots so its delayed
@@ -32,6 +49,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
 
   // 1. Sign in as synthetic cloud user Sam
   await page.getByRole('button', { name: 'Sign in or create account' }).click()
+  await answerFirstScreen(page)
   await signIn(page)
   const initial = await page.request.get('/api/data')
   expect(initial.ok()).toBe(true)
@@ -115,6 +133,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
 
     expect((await secondPage.request.get('/api/me')).status()).toBe(401)
     await secondPage.getByRole('button', { name: 'Sign in or create account' }).click()
+    await answerFirstScreen(secondPage)
     await signIn(secondPage)
 
     // Verify synced workout in History with real values

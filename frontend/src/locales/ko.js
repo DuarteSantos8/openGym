@@ -6303,6 +6303,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "이 서버는 계정이 필요하고, 계정은 16세부터 만들 수 있어요.",
   "Not you, or picked the wrong age?": "본인이 아니거나 나이를 잘못 골랐나요?",
   "Age range": "나이대",
+  "Tell us your age range to see the plans": "요금제를 보려면 나이대를 알려 주세요",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "운동 기록이 이 기기에만 있어요. 잃어버리지 않도록 백업을 내보내세요.",
   "Add {0} to your Home Screen to keep it safe.": "안전하게 보관하려면 {0}을(를) 홈 화면에 추가하세요.",
 }

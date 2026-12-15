@@ -6243,6 +6243,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Denne server kræver en konto, og konti starter fra 16 år.",
   "Not you, or picked the wrong age?": "Ikke dig, eller valgt forkert alder?",
   "Age range": "Aldersgruppe",
+  "Tell us your age range to see the plans": "Fortæl os din aldersgruppe for at se abonnementerne",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Dine træninger er kun på denne enhed. Eksportér en backup, så du ikke mister dem.",
   "Add {0} to your Home Screen to keep it safe.": "Føj {0} til din hjemmeskærm for at holde den sikker.",
 }

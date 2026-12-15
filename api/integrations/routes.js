@@ -4,7 +4,7 @@
  * looked up in the caller's own file, so another profile's id is simply "no such connection".
  * Documented in api/openapi.yaml (tag Integrations). */
 
-export function integrationRoutes({ json, readBody, readSession, hub, audit = () => {}, origin = 'http://localhost:8080' }) {
+export function integrationRoutes({ json, readBody, readSession, hub, audit = () => {}, origin = 'http://localhost:8080', refuse = () => null }) {
   // OAuth (Strava): the browser goes to the provider and comes back here; both answers are
   // redirects, the second back to Settings → Integrations with how it went in the query.
   // `origin` is the app's own address, BASE_PATH included (server.js WEB_APP): the browser comes
@@ -25,6 +25,9 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
     }
   };
   const idOf = body => (typeof body?.id === 'string' ? body.id.slice(0, 40) : null);
+  // The age policy (server.js youngProfile): 13 to 15 connects nothing new and widens nothing that
+  // exists. Pausing, Strava's strength uploads off, a test, a retry and disconnecting stay open.
+  const narrows = body => Object.keys(body || {}).every(k => k === 'id' || (k === 'paused' && body.paused === true) || (k === 'strength' && body.strength === false));
 
   return {
     'GET /api/integrations': guard(async (req, res, user) => {
@@ -32,6 +35,7 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
     }),
 
     'POST /api/integrations/connect': guard(async (req, res, user) => {
+      const no = refuse(user); if (no) return json(res, 403, no);
       const body = await readBody(req);
       const provider = typeof body.provider === 'string' ? body.provider.slice(0, 40) : '';
       const out = hub.connect(user.id, provider, body);
@@ -41,6 +45,7 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
 
     'POST /api/integrations/update': guard(async (req, res, user) => {
       const body = await readBody(req);
+      const no = narrows(body) ? null : refuse(user); if (no) return json(res, 403, no);
       json(res, 200, hub.update(user.id, idOf(body), body));
     }),
 
@@ -70,6 +75,7 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
       const user = readSession(req);
       const provider = (new URL(req.url, 'http://x').searchParams.get('provider') || '').slice(0, 40);
       if (!user) return back(res, { intg: provider, error: 'signin' });
+      if (refuse(user)) return back(res, { intg: provider, error: 'age' });
       try {
         const to = hub.oauthStart(user.id, provider, callbackUrl);
         res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });

@@ -6306,6 +6306,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Ehhez a szerverhez fiók kell, fiók pedig 16 éves kortól van.",
   "Not you, or picked the wrong age?": "Nem te vagy, vagy rossz kort választottál?",
   "Age range": "Korcsoport",
+  "Tell us your age range to see the plans": "Add meg a korcsoportodat a csomagok megtekintéséhez",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Az edzéseid csak ezen az eszközön vannak. Exportálj biztonsági mentést, hogy ne veszítsd el őket.",
   "Add {0} to your Home Screen to keep it safe.": "Add hozzá a(z) {0} alkalmazást a kezdőképernyőhöz, hogy biztonságban maradjon.",
 }

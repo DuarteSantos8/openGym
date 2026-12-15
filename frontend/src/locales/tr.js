@@ -6303,6 +6303,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Bu sunucu bir hesap gerektiriyor ve hesaplar 16 yaşından itibaren.",
   "Not you, or picked the wrong age?": "Sen değil misin, yoksa yanlış yaş mı seçildi?",
   "Age range": "Yaş aralığı",
+  "Tell us your age range to see the plans": "Planları görmek için yaş aralığını söyle",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Antrenmanların yalnızca bu cihazda. Kaybetmemek için bir yedeği dışa aktar.",
   "Add {0} to your Home Screen to keep it safe.": "Güvende tutmak için {0} uygulamasını Ana Ekrana ekle.",
 }

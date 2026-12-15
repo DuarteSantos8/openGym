@@ -6296,6 +6296,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "此伺服器需要帳號，而帳號 16 歲起才能建立。",
   "Not you, or picked the wrong age?": "不是你，或是選錯了年齡？",
   "Age range": "年齡層",
+  "Tell us your age range to see the plans": "告訴我們你的年齡層即可查看方案",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "你的訓練紀錄只在這台裝置上。匯出備份，以免遺失。",
   "Add {0} to your Home Screen to keep it safe.": "將 {0} 加入主畫面，確保資料安全。",
 }

@@ -1499,7 +1499,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">403</span>
-    <span class="p-desc">No acceptable proof that the owner is here: <code>passkey-required</code> (no password that counts, because none is set or <code>PASSWORD_LOGIN</code> is off, so a passkey has to confirm), <code>passkey</code> (the assertion did not verify, belongs to another profile, or was made for another challenge, one handed out for another ceremony or one already used), <code>current-required</code> or <code>current-wrong</code>.<span class="r-sig"><code>{&quot;error&quot;:&quot;confirm with your passkey first&quot;}</code></span></span>
+    <span class="p-desc">No acceptable proof that the owner is here (see ProofRefused: <code>passkey-required</code>, <code>passkey</code>, <code>current-required</code>, <code>current-wrong</code>), or <code>age</code>: the profile's synced age range is 13 to 15 (see AgeRefused).<span class="r-sig"><code>{&quot;error&quot;:&quot;confirm with your passkey first&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
@@ -1632,7 +1632,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">403</span>
-    <span class="p-desc">No acceptable proof that the owner is here: <code>passkey-required</code> (no password that counts, because none is set or <code>PASSWORD_LOGIN</code> is off, so a passkey has to confirm), <code>passkey</code> (the assertion did not verify, belongs to another profile, or was made for another challenge, one handed out for another ceremony or one already used), <code>current-required</code> or <code>current-wrong</code>.<span class="r-sig"><code>{&quot;error&quot;:&quot;confirm with your passkey first&quot;}</code></span></span>
+    <span class="p-desc">No acceptable proof that the owner is here (see ProofRefused: <code>passkey-required</code>, <code>passkey</code>, <code>current-required</code>, <code>current-wrong</code>), or <code>age</code>: the profile's synced age range is 13 to 15 (see AgeRefused).<span class="r-sig"><code>{&quot;error&quot;:&quot;confirm with your passkey first&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
@@ -3284,6 +3284,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>code</code> <code>off</code>: the server runs without <code>INTEGRATIONS</code> (the default). <code>code</code> <code>missing</code>: no such connection on this profile (another profile's id is the same answer).<span class="r-sig"><code>{&quot;error&quot;:&quot;integrations are off on this server&quot;}</code></span></span>
   </div>
@@ -3341,6 +3345,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
@@ -3497,7 +3505,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s3">302</span>
-    <span class="p-desc">To the service</span>
+    <span class="p-desc">To the service, or back to the app with <code>intg</code> and <code>error</code> (<code>age</code> for a profile whose synced age range is 13 to 15).</span>
   </div>
     </div>
   </div>
@@ -3658,6 +3666,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">409</span>
     <span class="p-desc">Ten tokens already (<code>too-many</code>).</span>
   </div>
@@ -3755,6 +3767,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
@@ -4034,6 +4050,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
@@ -4496,6 +4516,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
+  </div>
     </div>
   </div>
 </details>
@@ -4708,6 +4732,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc">Not found, or <code>trainers-off</code>.</span>
   </div>
@@ -4801,6 +4829,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>age</code>: the profile's own devices synced the age range 13 to 15 (<code>ageBand: young</code> in its state), and nothing new that reaches into or out of the profile is made for it: no API token, assistant connector, calendar or upload address, device link, passkey, integration or trainer connection. What exists can still be listed, paused and ended.<span class="r-sig"><code>{&quot;error&quot;:&quot;this needs someone aged 16 or older&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
@@ -5786,7 +5818,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">403</span>
-    <span class="p-desc">Not allowed at this level, or the connection ended (<code>not-shared</code>).</span>
+    <span class="p-desc">Not allowed at this level, the connection ended (<code>not-shared</code>), or <code>age</code> when accepting an offer to stay connected with a 13 to 15 age range (see AgeRefused).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>

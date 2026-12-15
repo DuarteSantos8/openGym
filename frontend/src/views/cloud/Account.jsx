@@ -114,6 +114,15 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // gates hosted account access: an adult answering "18 or older" reaches the sign-in, and the
   // guest profile keeps its own limits. The app itself still goes by the younger of the two.
   const gateBand = useStore(s => (s.user ? ageBandOf(s) : s.ageDevice))
+  // The question asked over a hosted session that has no answer yet (see `unanswered` below).
+  const [askAge, setAskAge] = useState(false)
+  // An answer here goes where gateBand reads it: the app-server profile while signed in to it,
+  // otherwise this device only, never a guest profile someone else may have left loaded.
+  const answerAge = band => {
+    setAskAge(false)
+    const st = useStore.getState()
+    st.setAgeBand(band, { device: !st.user, profile: !!st.user })
+  }
 
   useEffect(() => client?.auth.onChange(setSession), [client])
   // A new step is a new page to someone who cannot see it change: move focus to its title.
@@ -255,6 +264,13 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // way out is offered. Managing or cancelling the plan, the export, signing out and deleting the
   // account. Not the app, not a sign-in for another app, not a new password.
   const youngSession = !!session && !canHaveAccount(gateBand)
+  // A hosted session and no answer yet: signed in on another device and back here, or restored by
+  // the link in an email on a new one. Nothing with an age limit happens until the question is
+  // answered: not the app, not a sign-in for another app, not a plan. The export, managing or
+  // cancelling a plan, signing out and deleting the account stay on the page meanwhile.
+  const unanswered = !!session && !gateBand
+  if (unanswered && (askAge || request)) return <AgePage><AgeQuestion onAnswer={answerAge}
+    onBack={request ? () => answer(false) : () => setAskAge(false)} /></AgePage>
   if (session && request && !youngSession) return frame(t('Allow {0} to sign you in?', request.client?.name || t('Account')), t('Signed in as {0}', session.user.email), <div className="iv-acct-actions">
     <Button variant="primary" disabled={busy} type="button" data-allow="" onClick={() => answer(true)}>{t('Allow')}</Button>
     <Button variant="ghost" disabled={busy} type="button" data-deny="" onClick={() => answer(false)}>{t('Cancel')}</Button>
@@ -311,7 +327,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
     {youngSession && <p className="iv-acct-hint" data-young="">{t('Accounts start at 16')} {t('Nothing in your account has been deleted.')}</p>}
     {!lasting && <p className="iv-acct-hint" data-not-kept="">{t('This browser is not keeping you signed in (private browsing, or its storage is full). What you log here may not be kept either.')}</p>}
     {!youngSession && <div className="iv-acct-actions">
-      <Button variant="primary" disabled={busy || leaving} aria-busy={leaving || undefined} type="button" data-continue="" onClick={onward}>{t('Continue')}</Button>
+      <Button variant="primary" disabled={busy || leaving} aria-busy={leaving || undefined} type="button" data-continue="" onClick={unanswered ? () => setAskAge(true) : onward}>{t('Continue')}</Button>
     </div>}
     {!youngSession && <form className="iv-acct-form iv-acct-block" onSubmit={e => { e.preventDefault(); if (!ready || !dirty) return; run(async () => {
       const me = session.user, typed = edits.current
@@ -336,8 +352,10 @@ export default function Account({ client = cloud(), go = url => { location.assig
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
     </form>}
     {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
-      userId={session.user.id} returnState={params.get('billing')} canPay={canPay(gateBand)} />}
+      userId={session.user.id} returnState={params.get('billing')} canPay={!!gateBand && canPay(gateBand)}
+      onAskAge={unanswered ? () => setAskAge(true) : undefined} />}
     <div className="iv-acct-list">
+      {unanswered && <button type="button" className="iv-acct-row" disabled={busy} data-age-ask="" onClick={() => setAskAge(true)}><span>{t('Age range')}</span><Icon name="chevronRight" /></button>}
       {!youngSession && <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>}
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {
         const { status, data } = await client.fn('export-account')
@@ -387,10 +405,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const leave = () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/home', { replace: true }) }
   // Ask before the hosted sign-in form. The app-server profile owns the answer if signed in;
   // otherwise this is the first-screen device answer and must not overwrite a guest profile.
-  if (!gateBand) return <AgePage><AgeQuestion onAnswer={band => {
-    const st = useStore.getState()
-    st.setAgeBand(band, { device: !st.user, profile: !!st.user })
-  }} onBack={leave} /></AgePage>
+  if (!gateBand) return <AgePage><AgeQuestion onAnswer={answerAge} onBack={leave} /></AgePage>
   // 13 to 15 by the band above: no account to make or sign in to. The way back stays.
   if (!canHaveAccount(gateBand)) return frame(t('Accounts start at 16'), t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME),
     <div className="iv-acct-links"><button type="button" className="btn ghost sm" data-back="" onClick={leave}>{t('Back')}</button></div>)

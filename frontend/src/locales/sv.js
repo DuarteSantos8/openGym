@@ -6350,6 +6350,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Den här servern kräver ett konto, och konton finns från 16 år.",
   "Not you, or picked the wrong age?": "Inte du, eller valde fel ålder?",
   "Age range": "Åldersgrupp",
+  "Tell us your age range to see the plans": "Berätta din åldersgrupp för att se abonnemangen",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Dina pass finns bara på den här enheten. Exportera en backup så att du inte förlorar dem.",
   "Add {0} to your Home Screen to keep it safe.": "Lägg till {0} på hemskärmen för att hålla den säker.",
 }

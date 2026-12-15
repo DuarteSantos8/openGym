@@ -6314,6 +6314,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "เซิร์ฟเวอร์นี้ต้องใช้บัญชี และบัญชีเริ่มที่อายุ 16 ปี",
   "Not you, or picked the wrong age?": "ไม่ใช่คุณ หรือเลือกอายุผิดใช่ไหม",
   "Age range": "ช่วงอายุ",
+  "Tell us your age range to see the plans": "บอกช่วงอายุของคุณเพื่อดูแพ็กเกจ",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "การออกกำลังกายของคุณอยู่บนอุปกรณ์นี้เท่านั้น ส่งออกข้อมูลสำรองเพื่อไม่ให้สูญหาย",
   "Add {0} to your Home Screen to keep it safe.": "เพิ่ม {0} ลงในหน้าจอโฮมเพื่อให้ปลอดภัย",
 }

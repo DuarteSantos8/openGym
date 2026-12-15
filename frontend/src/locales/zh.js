@@ -6303,6 +6303,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "此服务器需要账户，而账户 16 岁起才能创建。",
   "Not you, or picked the wrong age?": "不是你，或者选错了年龄？",
   "Age range": "年龄段",
+  "Tell us your age range to see the plans": "告诉我们你的年龄段即可查看方案",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "你的训练记录只在这台设备上。导出备份，以免丢失。",
   "Add {0} to your Home Screen to keep it safe.": "将 {0} 添加到主屏幕，以确保安全。",
 }

@@ -6269,6 +6269,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Máy chủ này yêu cầu tài khoản, và tài khoản dành cho người từ 16 tuổi.",
   "Not you, or picked the wrong age?": "Không phải bạn, hoặc đã chọn sai tuổi?",
   "Age range": "Nhóm tuổi",
+  "Tell us your age range to see the plans": "Cho chúng tôi biết nhóm tuổi của bạn để xem các gói",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Các buổi tập của bạn chỉ có trên thiết bị này. Hãy xuất bản sao lưu để không bị mất.",
   "Add {0} to your Home Screen to keep it safe.": "Thêm {0} vào Màn hình chính để giữ an toàn.",
 };

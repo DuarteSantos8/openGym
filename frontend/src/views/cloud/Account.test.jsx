@@ -837,5 +837,64 @@ describe('Account', () => {
       expect(container.textContent).toContain('Delete account')
       expect(buttonTexts()).not.toContain('Continue')
     })
+
+    // Codex review on PR #285: a hosted session with no answer here (signed in elsewhere, or
+    // restored by an email link on a new device) used to skip the question, so canPay(null) let a
+    // plan be bought and Continue went into the app.
+    describe('a hosted session with no age answered on this device', () => {
+      beforeEach(() => { useStore.setState({ ageDevice: null }) })
+      const c0 = () => fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })
+
+      it('the way out stays on the page, and Continue asks first instead of going in', async () => {
+        const c = c0()
+        const go = await mount(c)
+        expect($('[data-export]')).not.toBeNull()
+        expect($('[data-signout]')).not.toBeNull()
+        expect(container.textContent).toContain('Delete account')
+        expect($('[data-age-ask]')).not.toBeNull()
+        await click('[data-continue]')
+        expect(container.textContent).toContain('How old are you?')
+        expect(go).not.toHaveBeenCalled()
+        expect(c.auth.consent).not.toHaveBeenCalled()
+      })
+
+      it('the answer goes to this device, where the gate reads it, and the page comes back', async () => {
+        const c = c0()
+        await mount(c)
+        await click('[data-age-ask]')
+        await answer('16 or 17')
+        expect(useStore.getState().ageDevice).toBe('teen')
+        expect(container.textContent).not.toContain('How old are you?')
+        expect($('[data-age-ask]')).toBeNull()
+        expect($('[data-continue]')).not.toBeNull()
+        expect($('[data-young]')).toBeNull()
+      })
+
+      it('Back from the question returns to the page with the way out', async () => {
+        await mount(c0())
+        await click('[data-age-ask]')
+        await answer('Back')
+        expect($('[data-export]')).not.toBeNull()
+        expect(useStore.getState().ageDevice).toBe(null)
+      })
+
+      it('13 to 15 answered here: only the way out is left', async () => {
+        await mount(c0())
+        await click('[data-continue]')
+        await answer('13 to 15')
+        expect($('[data-young]')).not.toBeNull()
+        expect($('[data-continue]')).toBeNull()
+        expect($('[data-export]')).not.toBeNull()
+      })
+
+      it('a sign-in for another app waits for the answer too', async () => {
+        const c = c0()
+        await mount(c, { url: '/account?authorization_id=az-1' })
+        expect(container.textContent).toContain('How old are you?')
+        expect(c.auth.consent).not.toHaveBeenCalled()
+        await answer('18 or older')
+        expect(mode()).toBe('consent')
+      })
+    })
   })
 })

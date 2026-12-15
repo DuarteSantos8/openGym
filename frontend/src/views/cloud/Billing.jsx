@@ -33,7 +33,7 @@ export function stripeBillingUrl(value, origin) {
 
 // `canPay` (lib/age-policy.js): paid plans start at 18. Under 18 nothing here starts a payment;
 // a subscription that exists already can still be managed and cancelled.
-export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK, canPay = true }) {
+export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK, canPay = true, onAskAge }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -146,7 +146,10 @@ export default function Billing({ client, userId, returnState, verifier = import
         {['past_due', 'unpaid', 'incomplete'].includes(subscription.status) &&
           <p>{t('Update your payment method in Stripe to recover your subscription.')}</p>}
       </>}
-      {!canPay && !hasCurrent && !view.pro && <p data-age-pay="">{t('Paid plans start at 18.')}</p>}
+      {/* `onAskAge`: no age answered yet (cloud/Account.jsx `unanswered`), so the plans wait for it. */}
+      {!canPay && !hasCurrent && !view.pro && (onAskAge
+        ? <p data-age-ask=""><Button type="button" variant="tinted" onClick={onAskAge}>{t('Tell us your age range to see the plans')}</Button></p>
+        : <p data-age-pay="">{t('Paid plans start at 18.')}</p>)}
       {canPay && !hasCurrent && !view.pro && !view.pending && (view.plans.length ? <ul className="iv-billing-plans">
         {view.plans.map(plan => <li key={plan.id}>
           <Button type="button" variant="tinted" disabled={busy} onClick={() => openStripe('create-checkout-session', 'https://checkout.stripe.com', {

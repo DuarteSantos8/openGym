@@ -6358,6 +6358,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "يتطلب هذا الخادم حسابًا، والحسابات متاحة من سن 16.",
   "Not you, or picked the wrong age?": "لست أنت، أو اخترت عمرًا خاطئًا؟",
   "Age range": "الفئة العمرية",
+  "Tell us your age range to see the plans": "أخبرنا بفئتك العمرية لترى الخطط",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "تمارينك موجودة على هذا الجهاز فقط. صدّر نسخة احتياطية حتى لا تفقدها.",
   "Add {0} to your Home Screen to keep it safe.": "أضف {0} إلى الشاشة الرئيسية للحفاظ عليه.",
 }

@@ -6268,6 +6268,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Server ini memerlukan akun, dan akun mulai usia 16.",
   "Not you, or picked the wrong age?": "Bukan kamu, atau salah memilih usia?",
   "Age range": "Rentang usia",
+  "Tell us your age range to see the plans": "Beri tahu rentang usiamu untuk melihat paket",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Latihanmu hanya ada di perangkat ini. Ekspor cadangan agar tidak hilang.",
   "Add {0} to your Home Screen to keep it safe.": "Tambahkan {0} ke Layar Utama agar tetap aman.",
 };

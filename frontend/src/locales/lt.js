@@ -6294,6 +6294,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Šiam serveriui reikia paskyros, o paskyros nuo 16 metų.",
   "Not you, or picked the wrong age?": "Ne jūs, ar pasirinkote neteisingą amžių?",
   "Age range": "Amžiaus grupė",
+  "Tell us your age range to see the plans": "Nurodyk savo amžiaus grupę, kad pamatytum planus",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Jūsų treniruotės yra tik šiame įrenginyje. Eksportuokite atsarginę kopiją, kad jų neprarastumėte.",
   "Add {0} to your Home Screen to keep it safe.": "Pridėkite {0} prie pradžios ekrano, kad ji būtų saugi.",
 }

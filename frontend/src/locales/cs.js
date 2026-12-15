@@ -6269,6 +6269,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Tento server vyžaduje účet a účty jsou od 16 let.",
   "Not you, or picked the wrong age?": "Nejsi to ty, nebo špatně zvolený věk?",
   "Age range": "Věkové rozmezí",
+  "Tell us your age range to see the plans": "Pro zobrazení tarifů nám řekni své věkové rozmezí",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Tvoje tréninky jsou jen na tomto zařízení. Exportuj zálohu, ať o ně nepřijdeš.",
   "Add {0} to your Home Screen to keep it safe.": "Přidej si {0} na plochu, aby zůstal v bezpečí.",
 }

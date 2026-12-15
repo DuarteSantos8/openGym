@@ -6382,6 +6382,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "এই সার্ভারে অ্যাকাউন্ট লাগে, আর অ্যাকাউন্ট 16 বছর থেকে।",
   "Not you, or picked the wrong age?": "আপনি নন, নাকি ভুল বয়স বেছে নিয়েছেন?",
   "Age range": "বয়সের সীমা",
+  "Tell us your age range to see the plans": "প্ল্যানগুলো দেখতে তোমার বয়সের সীমা জানাও",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "আপনার ওয়ার্কআউট শুধু এই ডিভাইসে আছে। যাতে হারিয়ে না যায়, একটি ব্যাকআপ এক্সপোর্ট করুন।",
   "Add {0} to your Home Screen to keep it safe.": "{0} নিরাপদ রাখতে এটি আপনার হোম স্ক্রিনে যোগ করুন।",
 }

@@ -6300,6 +6300,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Цей сервер потребує облікового запису, а облікові записи доступні з 16 років.",
   "Not you, or picked the wrong age?": "Це не ти, або вік обрано неправильно?",
   "Age range": "Вікова група",
+  "Tell us your age range to see the plans": "Вкажи свою вікову групу, щоб побачити тарифи",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Твої тренування є лише на цьому пристрої. Експортуй резервну копію, щоб їх не втратити.",
   "Add {0} to your Home Screen to keep it safe.": "Додай {0} на головний екран, щоб зберегти дані.",
 }

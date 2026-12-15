@@ -6269,6 +6269,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "این سرور به حساب کاربری نیاز دارد و حساب کاربری از 16 سالگی است.",
   "Not you, or picked the wrong age?": "شما نیستید، یا سن را اشتباه انتخاب کردید؟",
   "Age range": "بازهٔ سنی",
+  "Tell us your age range to see the plans": "برای دیدن طرح‌ها، بازهٔ سنی‌ات را بگو",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "تمرین‌های شما فقط در این دستگاه هستند. یک نسخهٔ پشتیبان خروجی بگیرید تا آن‌ها را از دست ندهید.",
   "Add {0} to your Home Screen to keep it safe.": "برای امن ماندن، {0} را به صفحهٔ اصلی اضافه کنید.",
 }

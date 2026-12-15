@@ -6303,6 +6303,7 @@ export default {
   "This server needs an account, and accounts start at 16.": "Ce serveur demande un compte, et les comptes sont ouverts dès 16 ans.",
   "Not you, or picked the wrong age?": "Ce n’est pas toi, ou mauvais âge choisi ?",
   "Age range": "Tranche d’âge",
+  "Tell us your age range to see the plans": "Indique ta tranche d’âge pour voir les formules",
   "Your workouts are only on this device. Export a backup so you don’t lose them.": "Tes séances sont uniquement sur cet appareil. Exporte une sauvegarde pour ne pas les perdre.",
   "Add {0} to your Home Screen to keep it safe.": "Ajoute {0} à ton écran d’accueil pour le garder en sécurité.",
 }
