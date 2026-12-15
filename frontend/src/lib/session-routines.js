@@ -140,7 +140,12 @@ function copiedEntry(entry, source) {
       if (positive(planned.repsMin) != null) cfg.repsMin = planned.repsMin
       else delete cfg.repsMin
     }
-    if (mode === 'time' && positive(planned.sec) != null) cfg.sec = planned.sec
+    if (mode === 'time' && positive(planned.sec) != null) {
+      cfg.sec = planned.sec
+      // A timed range's bottom, kept with its top; a plan with no range has no bottom to keep.
+      if (positive(planned.secMin) != null) cfg.secMin = planned.secMin
+      else delete cfg.secMin
+    }
     if (mode === 'distance' && positive(planned.m) != null) cfg.m = planned.m
   }
   // A rule set on the source routine rather than on the exercise decides how the plan is read:

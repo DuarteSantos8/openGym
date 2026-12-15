@@ -1,5 +1,14 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- timed range, "Add time, then weight" ---
+  "Add time, then weight": "הוספת זמן, ואז משקל",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "מתקדמים לאורך טווח זמן באותו משקל. כשמחזיקים כל סט עד ראש הטווח, המשקל עולה והזמן חוזר לתחתית.",
+  "Seconds from": "שניות מ-",
+  "Seconds up to": "שניות עד",
+  "Every set held {0}s. Same weight, {1}s this time.": "כל הסטים החזיקו {0} שנ׳. אותו משקל, {1} שנ׳ הפעם.",
+  "Held the top of the range in every set. {0} {1} more, back to {2}s.": "ראש הטווח הוחזק בכל סט. עוד {0} {1}, חזרה ל-{2} שנ׳.",
+  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "תקוע כבר {0} אימונים. הורדת עומס ל-{1} {2}, החזקה של {3} שנ׳.",
+  "Came up short last time. Same weight and time again ({0} of {1} to go).": "בפעם הקודמת היה חסר. אותו משקל ואותו זמן שוב ({0} מתוך {1} נותרו).",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
   // --- Home: change today's plan in rotation mode (#1974) ---

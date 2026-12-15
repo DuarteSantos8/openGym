@@ -294,10 +294,10 @@ export function plannedConfigOf(entry) {
   const out = { ...(entry?.target || {}) }
   const planned = entry?.planned
   if (!planned) return out
-  for (const key of ['sets', 'reps', 'repsMin', 'sec']) {
+  for (const key of ['sets', 'reps', 'repsMin', 'sec', 'secMin']) {
     if (planned[key] != null) out[key] = planned[key]
     // A plan with no range has no bottom to keep.
-    else if (key === 'repsMin') delete out.repsMin
+    else if (key === 'repsMin' || key === 'secMin') delete out[key]
   }
   // The training max the plan named, not the one the session ran on (a cycle may have raised it);
   // none when the plan named none and the TM is the session's own stamp. The week, the phase and

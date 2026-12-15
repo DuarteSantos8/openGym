@@ -1,5 +1,14 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- timed range, "Add time, then weight" ---
+  "Add time, then weight": "Afegeix temps, després pes",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "Puja dins d'un interval de temps amb el mateix pes. Aguanta cada sèrie fins al màxim i el pes puja; el temps torna al mínim.",
+  "Seconds from": "Segons des de",
+  "Seconds up to": "Segons fins a",
+  "Every set held {0}s. Same weight, {1}s this time.": "Totes les sèries han aguantat {0} s. Mateix pes, {1} s aquesta vegada.",
+  "Held the top of the range in every set. {0} {1} more, back to {2}s.": "Màxim de l'interval a totes les sèries. {0} {1} més, tornem a {2} s.",
+  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "Estancat durant {0} sessions. Descàrrega a {1} {2}, aguantant {3} s.",
+  "Came up short last time. Same weight and time again ({0} of {1} to go).": "Has quedat curt l'última vegada. Mateix pes i temps de nou ({0} de {1} restants).",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---
