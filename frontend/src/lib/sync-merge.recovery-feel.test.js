@@ -42,4 +42,18 @@ describe('recoveryFeel across two devices', () => {
     const m = mergeStates(after, laptop)
     expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([30])
   })
+
+  it('keeps the later reset cutoff even when the earlier one was stamped later', () => {
+    // The phone cleared chest at 4000. The laptop, behind on its clock but ahead on its stamps,
+    // resets at 3000 with a stamp of 6001: its cutoff must not bring back the answer at 3500.
+    const S = edit(base(), s => { s.recoveryFeel = withEntry(s.recoveryFeel, 'mid', feel('chest', 48, 3500), 3500) }, 3500)
+    const phone = edit(S, s => { s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 4000, 4000) }, 4000)
+    const laptop = edit(S, s => { s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 3000, 6001) }, 6001)
+    for (const [a, b] of [[phone, laptop], [laptop, phone]]) {
+      const m = mergeStates(a, b)
+      expect(m.recoveryFeel['reset-chest']).toMatchObject({ m: 'chest', reset: 4000, _ts: 6001 })
+      expect(entriesOf(m, 'chest')).toEqual([])
+      expect(m.recoveryFeel.mid).toBeTruthy()
+    }
+  })
 })

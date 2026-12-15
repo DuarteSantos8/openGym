@@ -481,6 +481,27 @@ export function mergeStampedMap(newer: unknown, older: unknown, prefer?: unknown
   return out
 }
 
+/**
+ * A muscle's "Use the default" in recoveryFeel (`reset-<slug>`, lib/recovery-personal.js) is a
+ * cutoff: answers before it no longer count. Two devices can each set one, and the edit stamp
+ * (`_ts`) need not follow the cutoff, so of the two the later cutoff is kept, never the later edit:
+ * an earlier cutoff would bring cleared answers back. Its stamp is the later of the two. The
+ * ordinary answers stay merged per key by mergeStampedMap. Mutates and returns `out`.
+ */
+export function keepLatestResets(out: Bag, newer: unknown, older: unknown): Bag {
+  const n = isMap(newer) ? newer : {}
+  const o = isMap(older) ? older : {}
+  const cutoff = (v: unknown): number => (isMap(v) ? Number(v.reset) || 0 : 0)
+  for (const k of Object.keys(o)) {
+    if (!k.startsWith('reset-') || !(k in n)) continue
+    const a = n[k], b = o[k]
+    if (!isMap(a) || !isMap(b) || cutoff(a) === cutoff(b)) continue
+    const ts = Math.max(stampOf(a), stampOf(b))
+    out[k] = { ...(cutoff(a) > cutoff(b) ? a : b), ...(ts ? { _ts: ts } : {}) }
+  }
+  return out
+}
+
 const unitOf = (S: SyncDoc | null | undefined): 'kg' | 'lb' => (S?.unit === 'lb' ? 'lb' : 'kg')
 const unitStamp = (S: SyncDoc | null | undefined): number => Number(S?.unitSet?.at) || 0
 
@@ -971,6 +992,7 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
+  if (isMap(out.recoveryFeel)) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
