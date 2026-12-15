@@ -403,6 +403,15 @@ function repRangeOf(set) {
   return null
 }
 
+// One Hevy routine is one routine here. A list that holds the same Hevy id twice keeps the last
+// copy, where that copy stands, and the order of the others is kept; a routine with no Hevy id is
+// never joined with another. A new array, the list it is given is not edited.
+function lastPerHevyId(routines) {
+  const last = new Map()
+  routines.forEach((r, i) => { if (r.hevyId) last.set(r.hevyId, i) })
+  return routines.filter((r, i) => !r.hevyId || last.get(r.hevyId) === i)
+}
+
 export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx = [], matches } = {}) {
   const R = makeResolver(templates, customEx, matches)
   const out = []
@@ -473,17 +482,21 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
     })
   }
 
-  const used = new Set(out.flatMap(r => r.ex.map(e => e.id)))
+  // The same routine twice in one account is read once, here, so the sheet's count, the warning
+  // (hevyRoutinesHere) and the merge all work from this list, and the exercises below are those of
+  // the copies that stay, not of one that was dropped.
+  const unique = lastPerHevyId(out)
+  const used = new Set(unique.flatMap(r => r.ex.map(e => e.id)))
   return {
     kind: 'routines',
     source: 'Hevy',
-    routines: out,
+    routines: unique,
     customEx: R.customEx(used),
     matched: R.matchedCount(used),
     matchedIds: R.matchedIds(used),
     created: R.createdCount(used),
     unmatchedNames: R.unmatchedNames(used),
-    exerciseCount: out.reduce((n, r) => n + r.ex.length, 0),
+    exerciseCount: unique.reduce((n, r) => n + r.ex.length, 0),
     converted: unit === 'lb',
     names: R.names(used),
   }
@@ -493,9 +506,13 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
 // Hevy routine (it carries its Hevy id). A routine with no Hevy id never matches.
 const importedBefore = (S, r) => (r.hevyId ? (S.routines || []).find(x => x.hevyId === r.hevyId) : null)
 
-/** How many of the parsed routines `mergeHevyRoutines` would replace rather than add. The sheet says so before Import. */
+/**
+ * How many of the parsed routines `mergeHevyRoutines` would replace rather than add. The sheet says
+ * so before Import. A routine listed twice is one (a list that did not come from the parse is read
+ * the way the merge reads it).
+ */
 export function hevyRoutinesHere(S, parsed) {
-  return ((parsed && parsed.routines) || []).filter(r => importedBefore(S || {}, r)).length
+  return lastPerHevyId((parsed && parsed.routines) || []).filter(r => importedBefore(S || {}, r)).length
 }
 
 /**
@@ -513,9 +530,11 @@ export function mergeHevyRoutines(S, parsed) {
     if (!S.customEx.some(x => x.id === c.id)) S.customEx.push(c)
   })
   // A second import must not double every plan: a routine that already carries the same Hevy
-  // id is replaced in place (its exercises re-read from Hevy), everything else is appended.
+  // id is replaced in place (its exercises re-read from Hevy), everything else is appended. The
+  // parse already lists a Hevy id once; a list that came from elsewhere is read the same way, so
+  // one routine is never both added and then replaced, or replaced twice, and counted for it.
   let added = 0, updated = 0
-  for (const r of parsed.routines || []) {
+  for (const r of lastPerHevyId(parsed.routines || [])) {
     const ex = (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id }))
     const existing = importedBefore(S, r)
     if (existing) {

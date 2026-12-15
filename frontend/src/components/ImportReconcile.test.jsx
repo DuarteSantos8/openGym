@@ -294,6 +294,34 @@ describe('the Hevy import, when something from an earlier import is already here
     expect(toastMsg()).toBe('1 routine imported')
   })
 
+  // Hevy can list one routine twice in an account. It is one routine: the sheet, the warning and the
+  // result all read the last copy, once.
+  const AGAIN = { ...ROUTINE, title: 'Pull day (Hevy), edited' }                  // the same id, 'r1'
+
+  it('the same routine twice in the account is one routine on the sheet and one in the result', async () => {
+    account({ routines: [ROUTINE, AGAIN] })
+    const { host } = await preview()
+    expect(tile(host, 'Routines')).toBe('1')
+    expect(lines(host)).toContain('1 routines · 1 exercises, added as new plans')
+    expect(lines(host)).not.toContain(NOTE)
+    press(host, 'Import')
+    expect(S().routines.map(r => r.name)).toEqual(['Pull day (Hevy), edited'])    // the last copy
+    expect(toastMsg()).toBe('1 routine imported')
+  })
+
+  it('with one imported before, the two copies replace it once, and the result counts one', async () => {
+    seed(s => { s.routines = [earlier()] })
+    account({ routines: [ROUTINE, AGAIN] })
+    const { host } = await preview()
+    expect(tile(host, 'Routines')).toBe('1')
+    expect(lines(host)).toContain('1 routines · 1 exercises, added as new plans')
+    expect(lines(host)).toContain(NOTE)
+    press(host, 'Import')
+    expect(S().routines).toHaveLength(1)
+    expect(S().routines[0]).toMatchObject({ id: 'mine-r', hevyId: 'r1', name: 'Pull day (Hevy), edited' })
+    expect(toastMsg()).toBe('1 routine imported')
+  })
+
   it('a routine Hevy gave no id for is always added', () => {
     const parsed = parseHevyRoutines([{ ...ROUTINE, id: undefined }], TEMPLATES, { unit: 'kg' })
     expect(hevyRoutinesHere({ routines: [{ id: 'x', hevyId: null, name: 'x', ex: [] }] }, parsed)).toBe(0)
@@ -304,6 +332,13 @@ describe('the Hevy import, when something from an earlier import is already here
     expect(hevyRoutinesHere({ routines: [earlier()] }, parsed)).toBe(1)
     expect(hevyRoutinesHere({ routines: [] }, parsed)).toBe(0)
     expect(hevyRoutinesHere({}, parsed)).toBe(0)
+  })
+
+  it('counts a routine once however many times the account lists it', () => {
+    const parsed = parseHevyRoutines([ROUTINE, AGAIN, { ...ROUTINE, id: 'r2', title: 'Other' }], TEMPLATES, { unit: 'kg' })
+    expect(parsed.routines.map(r => r.name)).toEqual(['Pull day (Hevy), edited', 'Other'])
+    expect(hevyRoutinesHere({ routines: [earlier()] }, parsed)).toBe(1)
+    expect(hevyRoutinesHere({ routines: [] }, parsed)).toBe(0)
   })
 
   it('workouts and weigh-ins on days that are already here are left alone, and the sheet says how many', async () => {
