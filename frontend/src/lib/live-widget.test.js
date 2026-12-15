@@ -12,6 +12,7 @@ const T = await import('./live-tiles.js')
 const J = await import('./live-adjust.js')
 const LL = await import('./live-layout.js')
 const G = await import('./live-glance.js')
+const H = await import('./history.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
@@ -224,6 +225,16 @@ describe('the buttons, from any surface', () => {
     expect(calls).toEqual([['next', 0], ['addSet', 1]])
     LA.applyLiveEvents([{ id: 'v3', type: 'warm', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }], box.st)
     expect(box.S.active.entries[0].sets.some(x => x.phase === 'warmup' || x.warmup === true)).toBe(true)
+  })
+  it('moves a running rest with its row when the warm-up toggle runs without the workout screen', () => {
+    const box = mk()
+    // The rest is for the 80 kg set (row 0); making row 1 a warm-up puts it above, at row 0.
+    let timer = { forIdx: 0, forSet: 0, endsAt: Date.now() + 60e3, total: 90 }
+    const ui = { getState: () => ({ followPhaseMove: (idx, rows, i) => { if (timer.forIdx === idx) timer = { ...timer, forSet: H.rowAfterPhaseMove(rows, i, timer.forSet) } } }) }
+    LA._setLivePluginForTest(null, box.st, ui)
+    LA.applyLiveEvents([{ id: 'v4', type: 'warm', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 1 }], box.st)
+    expect(box.S.active.entries[0].sets[0].warmup || box.S.active.entries[0].sets[0].phase === 'warmup').toBeTruthy()
+    expect(box.S.active.entries[0].sets[timer.forSet].w).toBe(80)
   })
   it('makes no event for a button that means nothing now', () => {
     const box = mk()

@@ -523,7 +523,13 @@ export function applyLiveEvents (events, getState) {
       // into the stored workout, as the Home Screen widget's numbers go.
       const own = idx >= 0 && (ev.type === 'warm' ? handlers?.warm?.(idx, ev.setIdx)
         : num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value))
-      if (idx >= 0 && !own && st?.update) st.update(s => { if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
+      if (idx >= 0 && !own && st?.update) {
+        // The toggle moves rows here too: a running rest follows its row (useUI followPhaseMove).
+        const rows = A.entries[idx]?.sets
+        let moved = false
+        st.update(s => { if (ev.type === 'warm') moved = applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
+        if (moved) uiRef?.getState?.().followPhaseMove?.(idx, rows, ev.setIdx)
+      }
     } else if (ev.type === 'addSet' && ours) {
       if (!handlers) break
       const idx = entryIndexOf(A, ev)
@@ -577,6 +583,8 @@ const livePlugin = () => pluginP || (pluginP = (async () => {
 })().catch(() => null))
 
 let getStateRef = null
+// The rest bar's store (useUI), for a warm-up toggle applied without the workout screen.
+let uiRef = null
 let draining = null
 // Taps the native side moved the activity on for (it updates the Lock Screen, the island or the
 // notification itself, at once) that the page has not applied yet: until it has, the page's own
@@ -700,6 +708,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   const p = await livePlugin()
   if (!p) return () => {}
   getStateRef = () => useStore.getState()
+  uiRef = useUI
   let supported = false
   // null: the phone did not answer (a bridge hiccup), which is not a "no".
   const ask = async () => { try { return !!(await p.LiveActivity.status())?.supported } catch { return null } }
@@ -884,5 +893,5 @@ export async function askLiveNotifications () {
 }
 
 // Test seams.
-export function _setLivePluginForTest (plugin, getState) { pluginP = Promise.resolve(plugin ? { LiveActivity: plugin } : null); getStateRef = getState || null }
-export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; draining = null; pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }
+export function _setLivePluginForTest (plugin, getState, ui = null) { pluginP = Promise.resolve(plugin ? { LiveActivity: plugin } : null); getStateRef = getState || null; uiRef = ui }
+export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; uiRef = null; draining = null; pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }

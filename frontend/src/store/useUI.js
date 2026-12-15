@@ -14,6 +14,7 @@ import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
+import { rowAfterPhaseMove } from '../lib/history.ts'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
@@ -526,6 +527,15 @@ export const useUI = create((set, get) => ({
     set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
     bookRestEnd(tm.endsAt, tm.total, tm.kind)
     runRest(set, get)
+  },
+  // Set `i` of entry `idx` was made a warm-up or a work set and moved from `rows` (lib/history
+  // rowAfterPhaseMove): the rest that names one of those rows follows it, and a running rest's
+  // booked alert is worded again for the set that is next now. Its end and a pause stay as they were.
+  followPhaseMove(idx, rows, i) {
+    const tm = get().timer
+    if (!tm) return
+    if (tm.forIdx === idx && tm.forSet != null && rows) set({ timer: { ...tm, forSet: rowAfterPhaseMove(rows, i, tm.forSet) } })
+    if (!tm.ready && !tm.paused && tm.endsAt > Date.now()) bookRestEnd(tm.endsAt, tm.total, tm.kind)
   },
   stopRest() {
     stopRestTicking()

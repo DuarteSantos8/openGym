@@ -1190,7 +1190,8 @@ const shiftRowRefs = (idx, from, by) => {
 }
 /** Makes set `i` of active entry `idx` a warm-up or a work set through `apply(S)` (true when it
  *  did). The row moves to the edge of the warm-ups and the rows it passes shift by one, so the
- *  hold and the rest that point at those rows move with them (lib/history rowAfterPhaseMove). */
+ *  hold and the rest that point at those rows move with them (lib/history rowAfterPhaseMove), and
+ *  the rest's booked alert names the set next now (useUI followPhaseMove). */
 export function phaseActiveSet(idx, i, apply) {
   const rows = useStore.getState().S.active?.entries?.[idx]?.sets
   let moved = false
@@ -1200,8 +1201,7 @@ export function phaseActiveSet(idx, i, apply) {
   if (holdAt && holdAt.idx === idx) holdAt = { ...holdAt, i: to(holdAt.i) }
   const wk = useUI.getState().work
   if (wk?.owner && wk.owner.idx === idx) setUI({ work: { ...wk, owner: { ...wk.owner, i: to(wk.owner.i) } } })
-  const rest = useUI.getState().timer
-  if (rest && rest.forIdx === idx && rest.forSet != null) setUI({ timer: { ...rest, forSet: to(rest.forSet) } })
+  useUI.getState().followPhaseMove(idx, rows, i)
   return moved
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
