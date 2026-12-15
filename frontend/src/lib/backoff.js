@@ -113,7 +113,7 @@ function sideOnGrid(w, max, grid) {
     const load = snapDown(x, grid)
     if (load > 0) return Math.min(load, max)
   }
-  return max
+  return snapDown(max, grid) || max
 }
 
 /**

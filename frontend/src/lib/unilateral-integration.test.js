@@ -96,6 +96,9 @@ describe('unilateral sets across session boundaries', () => {
       const grid = dropGrid(S, { id: '0025' })
       expect(grid(10)).toBe(0)
       expect(weights(applyBackoff([uneven(50, 30), uneven(50, 30)], 20, 0, null, grid))).toEqual([[50, 30], [30, 20]])
+      // A heavier side between two loads (20.1): the 20 right under it still counts.
+      const odd = applyBackoff([uneven(50, 30), uneven(50, 30), uneven(50, 30)], 14.95, 0, null, grid)
+      expect(weights(odd)[2]).toEqual([20.1, 20])
     })
 
     it('a weight per row is measured from what was logged, never from the plan\'s first weight', () => {
