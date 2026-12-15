@@ -29,10 +29,10 @@ Workouts and never written by a token.
 
 Every setting is in the Settings category: **See** reads them, **Change directly** changes them.
 A handful ride along with any token that sees anything, because the other categories cannot be
-read the way the app shows them without them: the weight and speed units, the week start, the
-reminder's time zone, the progression defaults, your gym's plates, dumbbells, bars and stacks, and
-which feature add-ons are on (the full list is `DISPLAY` in `api/tokens.js`). They are still only
-changed with Settings at Change directly.
+read the way the app shows them without them: the weight and speed units, the unit for body
+measurements (cm or in), the week start, the reminder's time zone, the progression defaults, your
+gym's plates, dumbbells, bars and stacks, and which feature add-ons are on (the full list is
+`DISPLAY` in `api/tokens.js`). They are still only changed with Settings at Change directly.
 
 A token at Change directly changes only the settings `api/settings-schema.js` lists, and only to
 values that pass its check (a number in its range, one of the allowed choices, a time as `HH:MM`, a

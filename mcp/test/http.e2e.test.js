@@ -360,6 +360,36 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     } finally { await client.close() }
   })
 
+  test('measurements only, on a kg profile that measures in inches: a number without a unit is inches, and reads back so', async () => {
+    const setLengthUnit = async measureUnit => {
+      const S = stored(B)
+      const put = await fetch(apiBase + '/api/data', { method: 'PUT', headers: { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...S, measureUnit }, baseRev: S._rev }) })
+      expect(put.status).toBe(200)
+      expect(stored(B).measureUnit).toBe(measureUnit)
+    }
+    const { token } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      await setLengthUnit('in')
+      expect(stored(B).unit).toBe('kg')
+      const made = await call(client, 'log_measurement', { date: '2026-10-22', values: [{ field: 'waist', value: 32 }] })
+      expect(made).toMatchObject({ saved: true, length_unit: 'in', given: [{ field: 'waist', value: 32, unit: 'in' }] })
+      expect(stored(B).measurements.find(e => e.d === '2026-10-22').waist).toBe(81.3)
+      const read = await call(client, 'get_measurements', { from: '2026-10-22', to: '2026-10-22' })
+      expect(read).toMatchObject({ length_unit: 'in', check_ins: [{ date: '2026-10-22', readings: [{ field: 'waist', value: 32, unit: 'in' }] }] })
+      // Reading it is not being able to change it.
+      const doc = await (await fetch(apiBase + '/api/token/data', { headers: { Authorization: 'Bearer ' + token } })).json()
+      expect(doc.state.measureUnit).toBe('in')
+      expect(doc.state).not.toHaveProperty('restSec')
+      const refused = await fetch(apiBase + '/api/token/data', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...doc.state, measureUnit: 'cm' }, baseRev: doc.rev }) })
+      expect(refused.status).toBe(403)
+      expect(stored(B).measureUnit).toBe('in')
+    } finally {
+      await setLengthUnit(null)
+      await client.close()
+    }
+  })
+
   test('plans at apply: a progression rule and a programme over the plan', async () => {
     const { token } = await makeToken(A, { plans: 'apply' })
     const client = await connect(token)

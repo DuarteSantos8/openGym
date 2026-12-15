@@ -9,8 +9,9 @@ import { buildServer, toolAllowed, TOOL_NEEDS, ALL_TOOLS, INSTRUCTIONS } from '.
 import { logMeasurementTool, getMeasurementsTool } from '../src/measurement-tools.js'
 import { withTool } from '../src/api-client.js'
 import { _resetWriteWindow } from '../src/write-tools.js'
-import { _seedStateForTests } from '../src/state.js'
+import { _seedStateForTests, withProfile } from '../src/state.js'
 import { MEASUREMENT_KEYS } from '../../frontend/src/lib/measurements.js'
+import { scopedState, mergeScoped } from '../../api/tokens.js'
 
 const ENV = { OPENGYM_URL: 'https://example.invalid', OPENGYM_TOKEN: 'ogt_' + 'a'.repeat(43) }
 // 2026-12-06 22:10 UTC: Monday 07:10 in Tokyo.
@@ -272,5 +273,50 @@ describe('get_measurements', () => {
   test('no synced state: says so', () => {
     _seedStateForTests(null)
     expect(getMeasurementsTool.handler({}).error).toMatch(/no synced state/)
+  })
+})
+
+// The document as the api hands it to a token (api/tokens.js scopedState), not the whole profile:
+// a setting the tools need and the token may not read is missing here as it is on a real server.
+describe('through a token that holds only measurements', () => {
+  const full = over => DOC({ theme: 'dark', restSec: 120, ...over })
+  // fakeApi answering as the token routes do: reads filtered, writes merged into the whole document.
+  function scopedApi(doc, scopes) {
+    const s = { doc, rev: doc._rev }
+    const fetchImpl = async (url, opts) => {
+      if (url.endsWith('/api/token/me')) return new Response(JSON.stringify({ user: { id: 'test-uid', name: 'Ana' }, token: { scopes } }))
+      if (opts.method === 'GET') return new Response(JSON.stringify({ state: scopedState(s.doc, scopes), rev: s.rev, wid: s.doc._wid }))
+      s.doc = mergeScoped(s.doc, JSON.parse(opts.body).state, scopes).next
+      s.rev++
+      return new Response(JSON.stringify({ ok: true, rev: s.rev }))
+    }
+    return { fetchImpl, s }
+  }
+  const CASES = [
+    ['kg, lengths in inches', { unit: 'kg', measureUnit: 'in' }, 'in'],
+    ['lb, lengths in centimetres', { unit: 'lb', measureUnit: 'cm' }, 'cm'],
+    ['kg, no length unit chosen', { unit: 'kg', measureUnit: null }, 'cm'],
+    ['lb, no length unit chosen', { unit: 'lb', measureUnit: null }, 'in'],
+    ['kg, a profile older than the setting', { unit: 'kg' }, 'cm'],
+  ]
+
+  test.each(CASES)('log_measurement without a unit: %s', async (_name, over, unit) => {
+    const api = scopedApi(full(over), { measurements: 'apply' })
+    const r = await run(api, { date: '2026-12-01', values: [{ field: 'waist', value: 32 }] })
+    expect(r).toMatchObject({ saved: true, length_unit: unit, given: [{ field: 'waist', value: 32, unit }], check_in: { readings: [{ field: 'waist', value: 32, unit }] } })
+    expect(api.s.doc.measurements.find(e => e.d === '2026-12-01').waist).toBe(unit === 'in' ? 81.3 : 32)
+    // The rest of the profile is as it was, the length unit included.
+    expect(api.s.doc).toMatchObject({ theme: 'dark', restSec: 120, ...over })
+  })
+
+  test.each(CASES)('get_measurements: %s', (_name, over, unit) => {
+    const state = scopedState(full(over), { measurements: 'view' })
+    expect(state).not.toHaveProperty('theme')
+    const r = withProfile({ state, user: { id: 'test-uid', name: 'Ana' } }, () => getMeasurementsTool.handler({ field: 'waist', limit: 1 }))
+    expect(r.length_unit).toBe(unit)
+    expect(r.check_ins).toEqual([{ date: '2026-11-20', readings: [{ field: 'waist', label: 'Waist', value: unit === 'in' ? 31.9 : 81, unit }] }])
+    expect(r.fields.find(f => f.field === 'waist').unit).toBe(unit)
+    // A field of the user's own with no unit follows the same choice.
+    expect(r.fields.find(f => f.field === 'other:knee').unit).toBe(unit)
   })
 })

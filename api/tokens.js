@@ -78,9 +78,11 @@ export const READ_ONLY_DATA = { replaceLineage: ['workouts'], replaceConflicts: 
 // The settings any token that reads anything gets along, without settings:view: what the read tools
 // need to show a weight, a week or a plan the way the app shows it (units, week start, the
 // equipment that rounds a weight, the progression defaults, the add-ons that are on). Found by
-// running every MCP read tool over a full profile and noting each key it read.
+// running every MCP read tool over a full profile and noting each key it read. A key a tool falls
+// back without is a wrong number, not an error: without measureUnit a kg profile that measures in
+// inches had 32 (in) stored as 32 cm.
 export const DISPLAY = new Set([
-  'unit', 'speedUnit', 'weekStart', 'reminder', 'progDefault', 'startFrom', 'lastFrom', 'warmupAuto',
+  'unit', 'measureUnit', 'speedUnit', 'weekStart', 'reminder', 'progDefault', 'startFrom', 'lastFrom', 'warmupAuto',
   'plates', 'dumbbells', 'barWeights', 'barDefaults', 'dbLoad', 'loadKind', 'stackWeights', 'stacks', 'exUnit',
   'exGym', 'bandEx', 'deloadCycle', 'modules', 'exStatsOff', 'bwDaily', 'activityStreak', 'recoveryStreak',
   'streakExcuse', 'streakRule', 'bench', 'equipFilterOn', 'muscleTargets', 'exMerged', 'activityRecovery',
