@@ -3,34 +3,14 @@
     "id": "account.admin",
     "title": "Admin dashboard and activity log",
     "group": "account",
-    "routes": [
-      "/admin"
-    ],
+    "routes": ["/admin"],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "ADMIN_UIDS",
-      "FIRST_USER_ADMIN",
-      "ADMIN_DATA_VIEW"
-    ],
-    "api": [
-      "GET /api/admin/users",
-      "GET /api/admin/user",
-      "POST /api/admin/user/disable",
-      "POST /api/admin/user/delete",
-      "POST /api/admin/user/role",
-      "POST /api/admin/owner",
-      "GET /api/admin/audit",
-      "POST /api/admin/audit/clear",
-      "POST /api/admin/user/password-reset"
-    ],
+    "serverFlags": ["ADMIN_UIDS", "FIRST_USER_ADMIN", "ADMIN_DATA_VIEW"],
+    "api": ["GET /api/admin/users", "GET /api/admin/user", "POST /api/admin/user/disable", "POST /api/admin/user/delete", "POST /api/admin/user/role", "POST /api/admin/owner", "GET /api/admin/audit", "POST /api/admin/audit/clear", "POST /api/admin/user/password-reset"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-admin-state.test.js",
-      "api/test/server-admin-delete.test.js",
-      "api/test/server-first-user-admin.test.js"
-    ],
+    "tests": ["api/test/server-admin-state.test.js", "api/test/server-admin-delete.test.js", "api/test/server-first-user-admin.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets, Coach setup and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included."
@@ -46,9 +26,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "stripe",
-    "tests": [
-      "api/test/cloud-functions.test.js"
-    ],
+    "tests": ["api/test/cloud-functions.test.js"],
     "status": "DISABLED_BY_POLICY",
     "gate": "ADR 0011: functions exist but no paid tier is offered.",
     "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision. The status does not change. The migration 20261213120000_billing_review.sql changes existing data: it shortens Stripe Pro grants for accounts whose Stripe subscription is past_due with no verified paid period. docs/deployment/billing-review-recovery/ holds a preview, an export before and after, and a restore for that change (files 0 to 6 and a README; none runs by itself and none is a migration). It was rehearsed on 2026-12-15 in disposable local PostgreSQL 17.12 databases with made-up data, not on any hosted project, and it does not replace the checksummed backup in docs/next/HOSTED-RELEASE-OPERATIONS.md."
@@ -57,19 +35,14 @@
     "id": "account.cloud",
     "title": "Cloud edition account",
     "group": "account",
-    "routes": [
-      "/account"
-    ],
+    "routes": ["/account"],
     "modules": [],
     "edition": "cloud",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "supabase",
-    "tests": [
-      "api/test/supabase-jwt.test.js",
-      "frontend/e2e/cloud/account.e2e.mjs"
-    ],
+    "tests": ["api/test/supabase-jwt.test.js", "frontend/e2e/cloud/account.e2e.mjs"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Hosted Supabase project and a VITE_EDITION=cloud build.",
     "notes": "CAPABILITIES 2.1. Sign-up, email confirmation, password reset, export and linked deletion. Code lives under frontend/src/lib/cloud and supabase and is never imported statically from the default build."
@@ -82,16 +55,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "POST /api/account/device-link",
-      "POST /api/device-link/options",
-      "POST /api/device-link/verify"
-    ],
+    "api": ["POST /api/account/device-link", "POST /api/device-link/options", "POST /api/device-link/verify"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/device-link.test.js"
-    ],
+    "tests": ["api/test/device-link.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. One-time code or QR from a signed-in device, redeemed on the sign-in screen."
@@ -103,16 +70,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "ALLOW_GUEST"
-    ],
+    "serverFlags": ["ALLOW_GUEST"],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/guest.test.js",
-      "frontend/src/lib/sync-merge.test.js"
-    ],
+    "tests": ["frontend/src/lib/guest.test.js", "frontend/src/lib/sync-merge.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. Guest keeps everything in the browser; workouts, weigh-ins and diary rows move into the account at sign-in. No server round trip of its own."
@@ -124,20 +86,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "INVITE_ONLY"
-    ],
-    "api": [
-      "GET /api/admin/invites",
-      "POST /api/admin/invites/new",
-      "POST /api/admin/invites/revoke"
-    ],
+    "serverFlags": ["INVITE_ONLY"],
+    "api": ["GET /api/admin/invites", "POST /api/admin/invites/new", "POST /api/admin/invites/revoke"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-invites.test.js",
-      "api/test/openapi-routes.test.js"
-    ],
+    "tests": ["api/test/server-invites.test.js", "api/test/openapi-routes.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. An admin lists, makes and revokes invite codes; with INVITE_ONLY on, a new profile needs a live code and the code is burned on use. api/test/server-invites.test.js (8 cases, against the real api server) calls the three admin endpoints and both sign-up routes: only an admin may list, make or revoke; making and revoking need a same-origin JSON request; a new code is random, kept with who made it, listed as unused and kept out of the process log; a code works exactly once at either sign-up route and is then listed as used; a revoked, unknown or missing code is refused; two people racing with one code, one gets in; codes survive a restart; on an open instance no code is asked for and an admin may still make them. Revoke reads a code the way sign-up does (trimmed, any case), so a code pasted with a space around it can be revoked. api/test/openapi-routes.test.js keeps the route table and the OpenAPI spec equal. Verified on 2026-12-15 (Windows, Node 24.23.0 and 26.12.1): both listed test files pass. The Linux api job of GitHub Actions run 49653467260 (commit 87621398f, 2026-12-15, Node 26.13.1, 0 skipped) passed as well: https://github.com/sorensadrgit-art/openGym/actions/runs/49653467260."
@@ -149,24 +102,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "OIDC_ISSUER"
-    ],
-    "api": [
-      "GET /api/oidc/start",
-      "GET /api/oidc/callback",
-      "POST /api/oidc/link",
-      "POST /api/oidc/unlink",
-      "POST /api/oidc/delete-profile",
-      "GET /api/admin/oidc",
-      "POST /api/admin/oidc/check"
-    ],
+    "serverFlags": ["OIDC_ISSUER"],
+    "api": ["GET /api/oidc/start", "GET /api/oidc/callback", "POST /api/oidc/link", "POST /api/oidc/unlink", "POST /api/oidc/delete-profile", "GET /api/admin/oidc", "POST /api/admin/oidc/check"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-oidc.test.js",
-      "api/test/oidc-jwt.test.js"
-    ],
+    "tests": ["api/test/server-oidc.test.js", "api/test/oidc-jwt.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "Owner must configure the provider (issuer, client id and secret).",
     "notes": "CAPABILITIES 2.1. Group to role mapping, link and unlink. OIDC_ONLY, OIDC_LABEL and related vars tune it; OIDC_ISSUER is the on switch. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-oidc.test.js (api server against the mock provider) included."
@@ -179,23 +119,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "POST /api/register/options",
-      "POST /api/register/verify",
-      "POST /api/login/options",
-      "POST /api/login/verify",
-      "GET /api/account/passkeys",
-      "DELETE /api/account/passkeys",
-      "POST /api/account/passkeys/options",
-      "POST /api/account/passkeys/verify",
-      "POST /api/account/passkeys/rename"
-    ],
+    "api": ["POST /api/register/options", "POST /api/register/verify", "POST /api/login/options", "POST /api/login/verify", "GET /api/account/passkeys", "DELETE /api/account/passkeys", "POST /api/account/passkeys/options", "POST /api/account/passkeys/verify", "POST /api/account/passkeys/rename"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-passkeys.test.js",
-      "api/test/passkeys-store.test.js"
-    ],
+    "tests": ["api/test/server-passkeys.test.js", "api/test/passkeys-store.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. Face ID, Touch ID or a security key; several passkeys per profile. RP_ID and ORIGIN configure the deployment but gate nothing. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-passkeys.test.js (api server) included."
@@ -207,25 +134,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "PASSWORD_LOGIN"
-    ],
-    "api": [
-      "POST /api/login/password",
-      "POST /api/register/password",
-      "POST /api/login/password-reset",
-      "GET /api/account/password",
-      "POST /api/account/password",
-      "DELETE /api/account/password",
-      "POST /api/account/email",
-      "DELETE /api/account/email"
-    ],
+    "serverFlags": ["PASSWORD_LOGIN"],
+    "api": ["POST /api/login/password", "POST /api/register/password", "POST /api/login/password-reset", "GET /api/account/password", "POST /api/account/password", "DELETE /api/account/password", "POST /api/account/email", "DELETE /api/account/email"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/password.test.js",
-      "api/test/server-password.test.js"
-    ],
+    "tests": ["api/test/password.test.js", "api/test/server-password.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. Wrong answers pause sign-in through api/rate-limit.js. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, server-password.test.js (api server) included."
@@ -238,14 +151,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "POST /api/admin/user/recovery"
-    ],
+    "api": ["POST /api/admin/user/recovery"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-recovery.test.js"
-    ],
+    "tests": ["api/test/server-recovery.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. By design a server run directly on Windows opens no admin socket (api/admin-socket.js: nothing there is shown to be private to the server's user), so recover.js cannot reach it there: it says so and exits 1, the server says so once at start, and docs/SELF_HOSTING.md describes it. The admin dashboard still makes codes there for anyone but the owner, who has no command on such a server. api/test/server-recovery.test.js has 7 cases; 5 run the same on every platform and 2 (recover.js asking the running server, and the private admin socket) assert the contract of the platform they run on. Verified on 2026-12-15 (Windows, Node 24.23.0 and 26.12.1): all 7 pass, and the 2 platform cases assert the Windows contract (recover.js refuses and says why, no socket directory or socket exists, the start-up line is logged, no code is made). The Linux half of those 2 cases (recover.js asking the running server through the admin socket, a 0700 directory and a 0600 socket, and the message when no server runs) ran in the Linux api job of GitHub Actions run 49653467260 (commit 87621398f, 2026-12-15, Node 26.13.1, 0 skipped), which passed, including \"recover.js asks the running server for the owner's code, by name or by id\": https://github.com/sorensadrgit-art/openGym/actions/runs/49653467260. Nothing under api/ has changed between that commit and this revision."
@@ -257,21 +166,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "SESSION_DAYS"
-    ],
-    "api": [
-      "POST /api/logout",
-      "POST /api/logout/all",
-      "GET /api/me",
-      "POST /api/account/delete"
-    ],
+    "serverFlags": ["SESSION_DAYS"],
+    "api": ["POST /api/logout", "POST /api/logout/all", "GET /api/me", "POST /api/account/delete"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-token-refresh.test.js",
-      "api/test/server-account-delete.test.js"
-    ],
+    "tests": ["api/test/server-token-refresh.test.js", "api/test/server-account-delete.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. Signed session cookie (HMAC with DATA_DIR/secret); paired phones renew past half life on GET /api/me. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): both listed test files pass, the api-server cases included."
@@ -280,58 +179,14 @@
     "id": "account.trainers",
     "title": "Trainers, gyms and member sharing",
     "group": "account",
-    "routes": [
-      "/trainer",
-      "/trainer/m/:id"
-    ],
+    "routes": ["/trainer", "/trainer/m/:id"],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "TRAINERS"
-    ],
-    "api": [
-      "GET /api/trainer",
-      "POST /api/trainer/codes",
-      "POST /api/trainer/codes/revoke",
-      "POST /api/trainer/requests/answer",
-      "POST /api/trainer/disconnect",
-      "GET /api/trainer/members",
-      "GET /api/trainer/member",
-      "GET /api/trainer/member/photo",
-      "POST /api/trainer/ops",
-      "POST /api/trainer/assign",
-      "POST /api/trainer/comment",
-      "POST /api/trainer/leave-gym",
-      "GET /api/gym",
-      "POST /api/gym/code",
-      "POST /api/gym/staff",
-      "GET /api/sharing",
-      "POST /api/sharing/code",
-      "POST /api/sharing/connect",
-      "POST /api/sharing/decline",
-      "POST /api/sharing/update",
-      "POST /api/sharing/disconnect",
-      "POST /api/sharing/leave",
-      "GET /api/sharing/log",
-      "GET /api/sharing/export",
-      "GET /api/sharing/inbox",
-      "POST /api/sharing/inbox/answer",
-      "POST /api/sharing/inbox/seen",
-      "POST /api/sharing/undo",
-      "GET /api/sharing/preview",
-      "GET /api/admin/gyms",
-      "POST /api/admin/gyms/new",
-      "POST /api/admin/gyms/update",
-      "POST /api/admin/gyms/staff",
-      "POST /api/admin/user/trainer"
-    ],
+    "serverFlags": ["TRAINERS"],
+    "api": ["GET /api/trainer", "POST /api/trainer/codes", "POST /api/trainer/codes/revoke", "POST /api/trainer/requests/answer", "POST /api/trainer/disconnect", "GET /api/trainer/members", "GET /api/trainer/member", "GET /api/trainer/member/photo", "POST /api/trainer/ops", "POST /api/trainer/assign", "POST /api/trainer/comment", "POST /api/trainer/leave-gym", "GET /api/gym", "POST /api/gym/code", "POST /api/gym/staff", "GET /api/sharing", "POST /api/sharing/code", "POST /api/sharing/connect", "POST /api/sharing/decline", "POST /api/sharing/update", "POST /api/sharing/disconnect", "POST /api/sharing/leave", "GET /api/sharing/log", "GET /api/sharing/export", "GET /api/sharing/inbox", "POST /api/sharing/inbox/answer", "POST /api/sharing/inbox/seen", "POST /api/sharing/undo", "GET /api/sharing/preview", "GET /api/admin/gyms", "POST /api/admin/gyms/new", "POST /api/admin/gyms/update", "POST /api/admin/gyms/staff", "POST /api/admin/user/trainer"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-trainers.test.js",
-      "api/test/server-trainer-dashboard.test.js",
-      "api/test/trainer-ops.test.js"
-    ],
+    "tests": ["api/test/server-trainers.test.js", "api/test/server-trainer-dashboard.test.js", "api/test/trainer-ops.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.1. A trainer sees and plans for members who agreed, with consent texts versioned in api/consent.js. Sharing codes, gym staff and the member-only sharing log are part of the same feature. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included."
@@ -347,11 +202,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/a11y-contrast-transparency.test.js",
-      "frontend/src/tap-targets.test.js",
-      "frontend/src/lib/focus-trap.test.js"
-    ],
+    "tests": ["frontend/src/a11y-contrast-transparency.test.js", "frontend/src/tap-targets.test.js", "frontend/src/lib/focus-trap.test.js"],
     "status": "PARTIAL",
     "gate": "VoiceOver, TalkBack, 200 percent text and keyboard through the 3D map are manual people tasks.",
     "notes": "CAPABILITIES 2.17. Axe on Home, Plan, Stats, Library and Add-ons with an empty baseline, contrast and tap-target unit tests, focus traps in sheets, reduced motion respected. No runtime data; baselines are repo files."
@@ -367,11 +218,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/import-fit.test.js",
-      "frontend/src/lib/import-apps.test.js",
-      "frontend/src/lib/fit-export.test.js"
-    ],
+    "tests": ["frontend/src/lib/import-fit.test.js", "frontend/src/lib/import-apps.test.js", "frontend/src/lib/fit-export.test.js"],
     "status": "PARTIAL",
     "gate": "Real-file acceptance for Garmin FIT sets and Flex graphs.csv is still owed.",
     "notes": "CAPABILITIES 2.9. Built and unit tested against fixtures made from the published formats; a real export from the other app has not been read yet. FIT export is built."
@@ -387,20 +234,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:gear",
-    "tests": [
-      "frontend/src/lib/gear.test.js",
-      "frontend/src/lib/gear.hours.test.js",
-      "frontend/src/lib/gear-totals.test.js",
-      "frontend/src/lib/gear-totals.once.test.js",
-      "frontend/src/lib/sync-merge.gear-hours.test.js",
-      "frontend/src/lib/export-csv.test.js",
-      "frontend/src/components/Gear.test.jsx",
-      "frontend/src/components/Gear.hours.test.jsx",
-      "frontend/src/store/useStore.gear-backup.test.jsx",
-      "mcp/test/gear.test.js",
-      "mcp/test/list-gear-hours.test.js",
-      "mcp/test/list-gear-once.test.js"
-    ],
+    "tests": ["frontend/src/lib/gear.test.js", "frontend/src/lib/gear.hours.test.js", "frontend/src/lib/gear-totals.test.js", "frontend/src/lib/gear-totals.once.test.js", "frontend/src/lib/sync-merge.gear-hours.test.js", "frontend/src/lib/export-csv.test.js", "frontend/src/components/Gear.test.jsx", "frontend/src/components/Gear.hours.test.jsx", "frontend/src/store/useStore.gear-backup.test.jsx", "mcp/test/gear.test.js", "mcp/test/list-gear-hours.test.js", "mcp/test/list-gear-once.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.9. Shoes, bikes and other kit with distance, time and an expected life per item. The life can be in distance, in hours or both: distance is stored in km (startKm, lifeKm) and time in minutes (startMin, lifeMin), and the gear sheet shows hours (\"Time already on it\", \"Expected life in hours (optional)\"). A session is counted once: a watch activity counts as the workout linked to the same gear only when at least half of its own time lies inside that workout, and then it adds no session and no distance or time the workout already counts (lib/gear-totals.js sameSession). An activity that only brushes a workout, such as a run that starts as a lift ends, is a session of its own with its full distance and time. The period goals keep their own rule, any overlap with a workout (lib/activities.js overlapsWorkout). Distance and time are separate counts and neither is made from the other. Gear is in the workout and activities CSV by name, in the JSON backup (a backup from before the hours life reads as it did) and merges across devices entry by entry. MCP reads it with list_gear, which returns starting_min, time_min and expected_life_min beside the km fields. The tests of the half rule (gear-totals.once.test.js and mcp/test/list-gear-once.test.js) passed on 2026-12-15, Windows, Node 24.23.0; the integrated run on this revision is pending."
@@ -416,10 +250,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:activities",
-    "tests": [
-      "frontend/src/lib/activities.test.js",
-      "frontend/src/lib/activity-laps.test.js"
-    ],
+    "tests": ["frontend/src/lib/activities.test.js", "frontend/src/lib/activity-laps.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.9. Laps from FIT, TCX, Apple Health and Health Connect; a hand-entered activity can carry a distance in km."
@@ -428,25 +259,14 @@
     "id": "activity.imports",
     "title": "Health and activity file imports",
     "group": "activity",
-    "routes": [
-      "/addons"
-    ],
+    "routes": ["/addons"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:activities",
-    "tests": [
-      "frontend/src/lib/fit-decode.test.js",
-      "frontend/src/lib/track-files.test.js",
-      "frontend/src/lib/apple-health.test.js",
-      "frontend/src/lib/health-connect.test.js",
-      "frontend/src/lib/gadgetbridge.test.js",
-      "frontend/src/lib/health-csv.test.js",
-      "frontend/src/components/ImportPreviews.cancel.test.jsx",
-      "frontend/src/components/ImportReconcile.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/fit-decode.test.js", "frontend/src/lib/track-files.test.js", "frontend/src/lib/apple-health.test.js", "frontend/src/lib/health-connect.test.js", "frontend/src/lib/gadgetbridge.test.js", "frontend/src/lib/health-csv.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "PARTIAL",
     "gate": "Real-file acceptance for Health Connect and Gadgetbridge is still owed.",
     "notes": "CAPABILITIES 2.9. FIT, GPX, TCX, Apple Health, Health Connect, Gadgetbridge and CSV are read on the device and never uploaded. The Add-ons screen previews a file before it is added. A health file or an activity file shows what is in it and writes nothing until its own yes; a run already here is not new; a day of vitals whose values differ counts as new and takes the file's values; an Apple Health export with runs and no weigh-in is something to import (ImportPreviews.cancel.test.jsx and ImportReconcile.test.jsx, real sheets on the real stores, 2026-12-15, Windows, Node 24.23.0). They read synthetic files, so the real-file gate stands."
@@ -458,27 +278,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "ACTIVITY_UPLOADS",
-      "API_TOKENS"
-    ],
-    "api": [
-      "GET /api/inbox",
-      "POST /api/inbox/address",
-      "POST /api/inbox/address/revoke",
-      "POST /api/inbox/clear",
-      "GET /api/inbox/files/{id}",
-      "DELETE /api/inbox/files/{id}",
-      "POST /api/inbox/upload",
-      "POST /api/inbox/upload/{token}"
-    ],
+    "serverFlags": ["ACTIVITY_UPLOADS", "API_TOKENS"],
+    "api": ["GET /api/inbox", "POST /api/inbox/address", "POST /api/inbox/address/revoke", "POST /api/inbox/clear", "GET /api/inbox/files/{id}", "DELETE /api/inbox/files/{id}", "POST /api/inbox/upload", "POST /api/inbox/upload/{token}"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/inbox.test.js",
-      "api/test/server-inbox.test.js",
-      "frontend/src/lib/activity-inbox.test.js"
-    ],
+    "tests": ["api/test/inbox.test.js", "api/test/server-inbox.test.js", "frontend/src/lib/activity-inbox.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "Not tried against a real FitoTrack or other posting app.",
     "notes": "CAPABILITIES 2.9 and ADR 0017. FitoTrack or any app POSTs GPX, TCX or FIT with an upload-only inbox token; the server holds files in DATA_DIR/inbox until a device collects them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-inbox.test.js (api server) included."
@@ -504,17 +308,13 @@
     "title": "Daily vitals",
     "group": "activity",
     "routes": [],
-    "modules": [
-      "health"
-    ],
+    "modules": ["health"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:vitals",
-    "tests": [
-      "frontend/src/lib/vitals.test.js"
-    ],
+    "tests": ["frontend/src/lib/vitals.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.9. Resting HR, HRV, sleep, steps, weight and body fat per day, synced or kept on this device only. The health module pauses the sync while off."
@@ -524,17 +324,13 @@
     "title": "Body picker",
     "group": "body",
     "routes": [],
-    "modules": [
-      "bodyfocus"
-    ],
+    "modules": ["bodyfocus"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/lib/body-focus.test.js"
-    ],
+    "tests": ["frontend/src/lib/body-focus.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.6. Tap the drawn body or a photo to see exercises for that area; photos stay in the browser and nothing is stored. Not tried on a real phone with a real photo."
@@ -543,20 +339,14 @@
     "id": "body.measurements",
     "title": "Body measurements and estimates",
     "group": "body",
-    "routes": [
-      "/measurements"
-    ],
-    "modules": [
-      "body"
-    ],
+    "routes": ["/measurements"],
+    "modules": ["body"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:measurements",
-    "tests": [
-      "frontend/src/lib/measurements.test.js"
-    ],
+    "tests": ["frontend/src/lib/measurements.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.6. One check-in per day, custom fields with their own unit, BMR and waist ratios labelled as estimates. Check-in reminders are bundled into one push."
@@ -565,21 +355,14 @@
     "id": "body.photos",
     "title": "Progress photos and compare",
     "group": "body",
-    "routes": [
-      "/progress-photos"
-    ],
-    "modules": [
-      "body"
-    ],
+    "routes": ["/progress-photos"],
+    "modules": ["body"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:dayPhotos",
-    "tests": [
-      "frontend/src/lib/day-photos.test.js",
-      "frontend/src/lib/share-image.test.js"
-    ],
+    "tests": ["frontend/src/lib/day-photos.test.js", "frontend/src/lib/share-image.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.6. Photos filed under the day with a compare slider; files sync as media like any other photo. The compare picture is shared or saved the same way (lib/share-image.js, share-image.test.js, 2026-12-15, Windows, Node 24.23.0): through the browser's share sheet where it can share files, else as a download, and a share that fails downloads it and says so."
@@ -588,21 +371,14 @@
     "id": "body.weight",
     "title": "Weigh-ins, goal, rate and trend",
     "group": "body",
-    "routes": [
-      "/measurements"
-    ],
-    "modules": [
-      "body"
-    ],
+    "routes": ["/measurements"],
+    "modules": ["body"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:bodyweight",
-    "tests": [
-      "frontend/src/lib/bodyweight.test.js",
-      "frontend/src/lib/weigh-ins.test.js"
-    ],
+    "tests": ["frontend/src/lib/bodyweight.test.js", "frontend/src/lib/weigh-ins.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.6. Several readings per day, a goal, the weekly rate, a smoothed trend and a goal date, plus weekday-pattern insights. MCP reads and writes the same series."
@@ -611,29 +387,14 @@
     "id": "coach.ask",
     "title": "Coach chat questions and actions",
     "group": "coach",
-    "routes": [
-      "/coach",
-      "/coach/proposal"
-    ],
-    "modules": [
-      "coach"
-    ],
+    "routes": ["/coach", "/coach/proposal"],
+    "modules": ["coach"],
     "edition": "all",
-    "serverFlags": [
-      "COACH_DISABLED"
-    ],
-    "api": [
-      "POST /api/coach/ask"
-    ],
+    "serverFlags": ["COACH_DISABLED"],
+    "api": ["POST /api/coach/ask"],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": [
-      "api/test/coach-ask.test.js",
-      "api/test/ask-actions.test.js",
-      "api/test/coach-evals.test.js",
-      "frontend/src/components/CoachActions.test.jsx",
-      "frontend/src/components/CoachActions.close.test.jsx"
-    ],
+    "tests": ["api/test/coach-ask.test.js", "api/test/ask-actions.test.js", "api/test/coach-evals.test.js", "frontend/src/components/CoachActions.test.jsx", "frontend/src/components/CoachActions.close.test.jsx"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key wired by the server owner.",
     "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show, import and meal actions (a closed list, ACTION_TYPES in api/coach/core/ask-actions.js); each becomes a preview the person confirms. The meal action is consent-gated: it exists only for a profile that shared the food diary (see coach.meal-draft). New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled). Nothing happens until yes: leaving a preview any other way (Cancel, the sheet closed, the question left unanswered) changes no state, in memory or on the device, and starts nothing, for the workout, start, note and meal cards; a library plan opens the plan preview, and Cancel there leaves the routines and the week as they were (CoachActions.close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0)."
@@ -643,21 +404,13 @@
     "title": "Coach consent, budgets and off switch",
     "group": "coach",
     "routes": [],
-    "modules": [
-      "coach"
-    ],
+    "modules": ["coach"],
     "edition": "all",
-    "serverFlags": [
-      "COACH_DISABLED"
-    ],
+    "serverFlags": ["COACH_DISABLED"],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": [
-      "frontend/src/lib/coach.test.js",
-      "frontend/src/lib/coach-consent.test.js",
-      "api/test/coach-limits.test.js"
-    ],
+    "tests": ["frontend/src/lib/coach.test.js", "frontend/src/lib/coach-consent.test.js", "api/test/coach-limits.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.12. Consent before anything leaves, per provider and host, with daily caps per profile and instance. Provider consent is device-local; COACH_DISABLED turns the Coach off everywhere."
@@ -666,21 +419,14 @@
     "id": "coach.help",
     "title": "App help",
     "group": "coach",
-    "routes": [
-      "/app-help"
-    ],
+    "routes": ["/app-help"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "POST /api/coach/help"
-    ],
+    "api": ["POST /api/coach/help"],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": [
-      "api/test/coach-help.test.js",
-      "frontend/src/lib/app-help.test.js"
-    ],
+    "tests": ["api/test/coach-help.test.js", "frontend/src/lib/app-help.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.12 and ADR 0015. Local matching over settings rows, Learn guides and tour stops always works; Ask Coach to pick a result is an opt-in provider call."
@@ -690,22 +436,13 @@
     "title": "Coach meal draft",
     "group": "coach",
     "routes": [],
-    "modules": [
-      "coach"
-    ],
+    "modules": ["coach"],
     "edition": "all",
-    "serverFlags": [
-      "COACH_DISABLED"
-    ],
+    "serverFlags": ["COACH_DISABLED"],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": [
-      "api/test/coach-meal.test.js",
-      "frontend/src/lib/coach-meal.test.js",
-      "frontend/src/components/CoachActions.test.jsx",
-      "frontend/src/components/CoachActions.close.test.jsx"
-    ],
+    "tests": ["api/test/coach-meal.test.js", "frontend/src/lib/coach-meal.test.js", "frontend/src/components/CoachActions.test.jsx", "frontend/src/components/CoachActions.close.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only.",
     "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The day must be today or up to 7 days back, never a day still to come. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), and nothing is written until the person confirms. At the confirm the app checks again that the nutrition module is on and the diary is still shared with the Coach; if either was turned off in between, nothing is written. The entry ids derive from the card, which is named by the id of the chat message it sits in and its place there, so confirming twice writes the same rows once, and two cards with the same food are two cards. The toast reports what was actually written: 'Added' when rows were written, 'Already in your diary.' when they were all there already, and 'Could not log this food' when nothing could be filed. Model numbers are estimates; real provider not exercised. Verified in the final integrated run at 74ab93c83 (api coach-meal tests and frontend coach-meal/CoachActions tests pass, after the review fixes). Leaving the meal preview any way but yes (Cancel, the sheet closed, the question left unanswered) writes nothing, to memory or to the device (CoachActions.close.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
@@ -714,38 +451,14 @@
     "id": "coach.plan",
     "title": "Coach plans, reviews, debriefs and adapts",
     "group": "coach",
-    "routes": [
-      "/coach/intake"
-    ],
-    "modules": [
-      "coach"
-    ],
+    "routes": ["/coach/intake"],
+    "modules": ["coach"],
     "edition": "all",
-    "serverFlags": [
-      "COACH_DISABLED"
-    ],
-    "api": [
-      "POST /api/coach/plan",
-      "POST /api/coach/review",
-      "POST /api/coach/debrief",
-      "POST /api/coach/adapt",
-      "POST /api/coach/pending/resolve",
-      "GET /api/coach/status",
-      "GET /api/coach/disclosure",
-      "GET /api/coach/cohort",
-      "POST /api/coach/cohort/share",
-      "GET /api/coach/account",
-      "POST /api/coach/forget"
-    ],
+    "serverFlags": ["COACH_DISABLED"],
+    "api": ["POST /api/coach/plan", "POST /api/coach/review", "POST /api/coach/debrief", "POST /api/coach/adapt", "POST /api/coach/pending/resolve", "GET /api/coach/status", "GET /api/coach/disclosure", "GET /api/coach/cohort", "POST /api/coach/cohort/share", "GET /api/coach/account", "POST /api/coach/forget"],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": [
-      "api/test/jobs.test.js",
-      "api/test/coach-draft.test.js",
-      "api/test/review-window.test.js",
-      "api/test/payload.test.js",
-      "frontend/src/views/CoachChat.preview-close.test.jsx"
-    ],
+    "tests": ["api/test/jobs.test.js", "api/test/coach-draft.test.js", "api/test/review-window.test.js", "api/test/payload.test.js", "frontend/src/views/CoachChat.preview-close.test.jsx"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key wired by the server owner.",
     "notes": "CAPABILITIES 2.12. Intake, create, review, debrief and adapt jobs over an allowlisted payload of at most 12 weeks or 60 sessions. Answers are schema-checked and the plan validator is shared with the app. Not checked with real providers in hosted QA. A plan or a review the Coach proposes is a preview in the chat: paging through it, flipping its schedule switch, ticking suggestions and leaving it unanswered change nothing, Discard and Dismiss ask first, and only yes writes anything, which is the decline record (CoachChat.preview-close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0; applying a plan is the control)."
@@ -754,35 +467,14 @@
     "id": "coach.providers",
     "title": "Coach providers and admin wiring",
     "group": "coach",
-    "routes": [
-      "/admin"
-    ],
-    "modules": [
-      "coach"
-    ],
+    "routes": ["/admin"],
+    "modules": ["coach"],
     "edition": "all",
-    "serverFlags": [
-      "COACH_DISABLED"
-    ],
-    "api": [
-      "GET /api/admin/coach",
-      "POST /api/admin/coach/config",
-      "POST /api/admin/coach/test",
-      "POST /api/admin/coach/chatgpt/start",
-      "POST /api/admin/coach/chatgpt/finish",
-      "POST /api/admin/coach/discover",
-      "POST /api/admin/coach/models",
-      "POST /api/admin/coach/connect",
-      "POST /api/admin/coach/disconnect"
-    ],
+    "serverFlags": ["COACH_DISABLED"],
+    "api": ["GET /api/admin/coach", "POST /api/admin/coach/config", "POST /api/admin/coach/test", "POST /api/admin/coach/chatgpt/start", "POST /api/admin/coach/chatgpt/finish", "POST /api/admin/coach/discover", "POST /api/admin/coach/models", "POST /api/admin/coach/connect", "POST /api/admin/coach/disconnect"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/adapters.test.js",
-      "api/test/local-discovery.test.js",
-      "api/test/provider-contract.test.js",
-      "api/test/chatgpt-plan.test.js"
-    ],
+    "tests": ["api/test/adapters.test.js", "api/test/local-discovery.test.js", "api/test/provider-contract.test.js", "api/test/chatgpt-plan.test.js"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key, or a model server on the home network.",
     "notes": "CAPABILITIES 2.12. Anthropic, OpenAI, Gemini, MiniMax, OpenRouter, any OpenAI-compatible endpoint, Agent SDK and Codex in the coach image, and local discovery on the home network. Keys are sealed with a key from DATA_DIR/secret."
@@ -798,12 +490,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/state-json.test.js",
-      "frontend/src/lib/export-csv.test.js",
-      "frontend/src/lib/webdav.test.js",
-      "frontend/src/components/ImportPreviews.cancel.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/state-json.test.js", "frontend/src/lib/export-csv.test.js", "frontend/src/lib/webdav.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.10. One JSON backup with restore, workout and body CSV that openGym reads back, daily backup to an own WebDAV folder from the browser. Server backup is a documented procedure over DATA_DIR. The backup covers the whole profile, not just workouts. A backup is read, then confirmed: Cancel or closing the sheet writes nothing, the question says what replacing deletes, Replace anyway leaves only the backup, Merge keeps this device's workouts, and the photos and videos inside a backup zip are kept on the device only once the import is confirmed (ImportPreviews.cancel.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
@@ -819,13 +506,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/import-csv.test.js",
-      "frontend/src/lib/import-apps.test.js",
-      "frontend/src/lib/import-hevy.test.js",
-      "frontend/src/components/ImportSheets.cancel.test.jsx",
-      "frontend/src/components/ImportReconcile.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/import-csv.test.js", "frontend/src/lib/import-apps.test.js", "frontend/src/lib/import-hevy.test.js", "frontend/src/components/ImportSheets.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.10. Strong, FitNotes, Hevy, GymMane, JEFIT, Fitbod, Liftosaur, Liftoff, Flex and Apple Health weight. Date-only rows carry no made-up time. Everything is previewed before it is written: leaving the preview any way but Import (Cancel, Back, the sheet closed, the screen going away) writes nothing to the app or the device. A day that already has a workout, a weigh-in or a check-in keeps its own and the sheet says how many days the file left out; a routine imported from Hevy before is replaced by Hevy's version, the sheet says so before Import and the result counts it (ImportSheets.cancel.test.jsx and ImportReconcile.test.jsx, real sheets on the real stores, 2026-12-15, Windows, Node 24.23.0)."
@@ -834,20 +515,14 @@
     "id": "exercises.catalogue",
     "title": "Exercise library, search and levels",
     "group": "exercises",
-    "routes": [
-      "/library",
-      "/muscles"
-    ],
+    "routes": ["/library", "/muscles"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/lib/exercises.test.js",
-      "frontend/src/lib/typo-check.test.js"
-    ],
+    "tests": ["frontend/src/lib/exercises.test.js", "frontend/src/lib/typo-check.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.4. 5,632 exercises, typo-tolerant search, body map, equipment filter, 22 catalogue languages, 180 px stills and clips. Level and pattern are a generated mapping, not reviewed record by record. The data ships in the build, generated from catalogue."
@@ -859,22 +534,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "MEDIA_UPLOADS"
-    ],
-    "api": [
-      "GET /api/media/{hash}",
-      "PUT /api/media/{hash}",
-      "POST /api/media/missing",
-      "POST /api/media/sweep"
-    ],
+    "serverFlags": ["MEDIA_UPLOADS"],
+    "api": ["GET /api/media/{hash}", "PUT /api/media/{hash}", "POST /api/media/missing", "POST /api/media/sweep"],
     "mcpTools": [],
     "dataOwner": "state:customEx",
-    "tests": [
-      "frontend/src/lib/media-ingest.test.js",
-      "frontend/src/lib/exif-date.test.js",
-      "api/test/media-refs.test.js"
-    ],
+    "tests": ["frontend/src/lib/media-ingest.test.js", "frontend/src/lib/exif-date.test.js", "api/test/media-refs.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.4. Own photo, GIF or video with the EXIF location stripped on the device, plus merge, aliases and substitutes with custom exercises included."
@@ -883,18 +547,14 @@
     "id": "exercises.guides",
     "title": "Form guides and anatomy",
     "group": "exercises",
-    "routes": [
-      "/library"
-    ],
+    "routes": ["/library"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/lib/exercise-guide.test.js"
-    ],
+    "tests": ["frontend/src/lib/exercise-guide.test.js"],
     "status": "PARTIAL",
     "gate": "All 56 guides are drafts until a named reviewer reads them (ADR 0012).",
     "notes": "CAPABILITIES 2.4. Written cues, mannequin demos, 2D body map and 3D muscle model with SVG fallback, plus Suggest a fix. Content ships in the build."
@@ -910,11 +570,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:lang",
-    "tests": [
-      "frontend/src/lib/i18n-core.test.js",
-      "frontend/src/lib/i18n-plural.test.js",
-      "frontend/src/lib/bidi.test.js"
-    ],
+    "tests": ["frontend/src/lib/i18n-core.test.js", "frontend/src/lib/i18n-plural.test.js", "frontend/src/lib/bidi.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "Native-speaker review of machine-translated strings is a people task.",
     "notes": "CAPABILITIES 2.16. English plus 25 packs kept in sync by check-locales.mjs; pt-BR inherits from pt with a fingerprint check; Arabic and Persian render right-to-left."
@@ -923,37 +579,14 @@
     "id": "integrations.assistants",
     "title": "Assistant connector pages",
     "group": "integrations",
-    "routes": [
-      "/connect/:id",
-      "/assistants"
-    ],
-    "modules": [
-      "integrations"
-    ],
+    "routes": ["/connect/:id", "/assistants"],
+    "modules": ["integrations"],
     "edition": "all",
-    "serverFlags": [
-      "MCP"
-    ],
-    "api": [
-      "GET /.well-known/oauth-authorization-server",
-      "GET /.well-known/openid-configuration",
-      "GET /.well-known/oauth-protected-resource",
-      "GET /.well-known/oauth-protected-resource/mcp",
-      "POST /api/oauth/register",
-      "GET /api/oauth/authorize",
-      "GET /api/oauth/request",
-      "POST /api/oauth/approve",
-      "POST /api/oauth/deny",
-      "POST /api/oauth/token",
-      "POST /api/oauth/revoke"
-    ],
+    "serverFlags": ["MCP"],
+    "api": ["GET /.well-known/oauth-authorization-server", "GET /.well-known/openid-configuration", "GET /.well-known/oauth-protected-resource", "GET /.well-known/oauth-protected-resource/mcp", "POST /api/oauth/register", "GET /api/oauth/authorize", "GET /api/oauth/request", "POST /api/oauth/approve", "POST /api/oauth/deny", "POST /api/oauth/token", "POST /api/oauth/revoke"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/oauth.test.js",
-      "api/test/server-oauth.test.js",
-      "frontend/src/lib/connect-resume.test.js"
-    ],
+    "tests": ["api/test/oauth.test.js", "api/test/server-oauth.test.js", "frontend/src/lib/connect-resume.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.14. Connect an assistant with OAuth consent; resume the consent link after sign-in. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-oauth.test.js (api server) included."
@@ -965,30 +598,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "API_TOKENS"
-    ],
-    "api": [
-      "GET /api/tokens",
-      "POST /api/tokens",
-      "PUT /api/token/data",
-      "GET /api/token/data",
-      "GET /api/token/me",
-      "GET /api/token/data/rev",
-      "POST /api/tokens/revoke",
-      "GET /api/calendar",
-      "POST /api/calendar",
-      "POST /api/calendar/revoke",
-      "GET /api/calendar/{token}.ics"
-    ],
+    "serverFlags": ["API_TOKENS"],
+    "api": ["GET /api/tokens", "POST /api/tokens", "PUT /api/token/data", "GET /api/token/data", "GET /api/token/me", "GET /api/token/data/rev", "POST /api/tokens/revoke", "GET /api/calendar", "POST /api/calendar", "POST /api/calendar/revoke", "GET /api/calendar/{token}.ics"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/tokens.test.js",
-      "api/test/server-tokens.test.js",
-      "api/test/calendar.test.js",
-      "api/test/server-calendar.test.js"
-    ],
+    "tests": ["api/test/tokens.test.js", "api/test/server-tokens.test.js", "api/test/calendar.test.js", "api/test/server-calendar.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included."
@@ -998,33 +612,13 @@
     "title": "Webhooks and Strava",
     "group": "integrations",
     "routes": [],
-    "modules": [
-      "integrations"
-    ],
+    "modules": ["integrations"],
     "edition": "all",
-    "serverFlags": [
-      "INTEGRATIONS",
-      "STRAVA_CLIENT_ID",
-      "STRAVA_CLIENT_SECRET"
-    ],
-    "api": [
-      "GET /api/integrations",
-      "POST /api/integrations/connect",
-      "POST /api/integrations/update",
-      "POST /api/integrations/disconnect",
-      "POST /api/integrations/test",
-      "POST /api/integrations/retry",
-      "GET /api/integrations/oauth/start",
-      "GET /api/integrations/oauth/callback",
-      "GET /api/integrations/log"
-    ],
+    "serverFlags": ["INTEGRATIONS", "STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET"],
+    "api": ["GET /api/integrations", "POST /api/integrations/connect", "POST /api/integrations/update", "POST /api/integrations/disconnect", "POST /api/integrations/test", "POST /api/integrations/retry", "GET /api/integrations/oauth/start", "GET /api/integrations/oauth/callback", "GET /api/integrations/log"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/strava.test.js",
-      "api/test/server-strava.test.js",
-      "frontend/src/lib/integrations.test.js"
-    ],
+    "tests": ["api/test/strava.test.js", "api/test/server-strava.test.js", "frontend/src/lib/integrations.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "Strava needs the owner client id and secret.",
     "notes": "CAPABILITIES 2.14. Signed webhooks to Home Assistant, n8n, ntfy and Node-RED with an outbox and retry, plus Strava upload of finished workouts. INTEGRATIONS=webhook is the on switch. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-strava.test.js (api server) included."
@@ -1033,19 +627,14 @@
     "id": "learning.learn",
     "title": "Learn sessions, ladders and glossary",
     "group": "learning",
-    "routes": [
-      "/learn"
-    ],
+    "routes": ["/learn"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:ladders",
-    "tests": [
-      "frontend/src/lib/ladders.test.js",
-      "frontend/src/lib/learn-sessions.test.js"
-    ],
+    "tests": ["frontend/src/lib/ladders.test.js", "frontend/src/lib/learn-sessions.test.js"],
     "status": "PARTIAL",
     "gate": "Learn content waits for named review (ADR 0012).",
     "notes": "CAPABILITIES 2.18. Playable sessions, skill ladders with own chains in S.ladders, and a glossary on Workout, Plan and Progress."
@@ -1061,9 +650,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:modules",
-    "tests": [
-      "frontend/src/lib/modules.test.js"
-    ],
+    "tests": ["frontend/src/lib/modules.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data."
@@ -1079,11 +666,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/tour.test.js",
-      "frontend/src/lib/experience.test.js",
-      "frontend/src/lib/wins.test.js"
-    ],
+    "tests": ["frontend/src/lib/tour.test.js", "frontend/src/lib/experience.test.js", "frontend/src/lib/wins.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.18. Experience levels, a shorter Settings for beginners, a replayable tour and first wins read back from the log. The tour offer and the wins derive from the workout log."
@@ -1095,43 +678,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "MCP"
-    ],
+    "serverFlags": ["MCP"],
     "api": [],
-    "mcpTools": [
-      "list_routines",
-      "get_routine",
-      "get_week_plan",
-      "preview_session",
-      "get_programme",
-      "draft_plan",
-      "list_workouts",
-      "get_workout",
-      "estimate_1rm",
-      "muscle_balance",
-      "list_gear",
-      "get_recovery",
-      "get_training_summary",
-      "get_bodyweight",
-      "search_exercises",
-      "log_workout",
-      "create_routine",
-      "update_routine",
-      "delete_routine",
-      "log_bodyweight",
-      "set_weight_goal",
-      "set_progression",
-      "create_programme"
-    ],
+    "mcpTools": ["list_routines", "get_routine", "get_week_plan", "preview_session", "get_programme", "draft_plan", "list_workouts", "get_workout", "estimate_1rm", "muscle_balance", "list_gear", "get_recovery", "get_training_summary", "get_bodyweight", "search_exercises", "log_workout", "create_routine", "update_routine", "delete_routine", "log_bodyweight", "set_weight_goal", "set_progression", "create_programme"],
     "dataOwner": "server:db.json",
-    "tests": [
-      "mcp/test/tools.test.js",
-      "mcp/test/write-tools.test.js",
-      "mcp/test/assistant-tools.test.js",
-      "mcp/test/plan-tools.test.js",
-      "mcp/test/http.e2e.test.js"
-    ],
+    "tests": ["mcp/test/tools.test.js", "mcp/test/write-tools.test.js", "mcp/test/assistant-tools.test.js", "mcp/test/plan-tools.test.js", "mcp/test/http.e2e.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included."
@@ -1147,10 +698,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:sounds",
-    "tests": [
-      "frontend/src/lib/feedback.test.js",
-      "frontend/src/lib/sound.test.js"
-    ],
+    "tests": ["frontend/src/lib/feedback.test.js", "frontend/src/lib/sound.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.15. Sounds and vibration for set checks, records and rest end, including sounds of your own fetched to the device."
@@ -1163,24 +711,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "GET /api/push/public-key",
-      "POST /api/push/subscribe",
-      "GET /api/push/status",
-      "POST /api/push/unsubscribe",
-      "POST /api/push/test",
-      "GET /api/nudge-check"
-    ],
+    "api": ["GET /api/push/public-key", "POST /api/push/subscribe", "GET /api/push/status", "POST /api/push/unsubscribe", "POST /api/push/test", "GET /api/nudge-check"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/push-messages.test.js",
-      "api/test/server-push-status.test.js",
-      "api/test/nudge.test.js",
-      "api/test/server-nudge.test.js",
-      "api/test/checkin-reminder.test.js",
-      "api/test/server-reminder.test.js"
-    ],
+    "tests": ["api/test/push-messages.test.js", "api/test/server-push-status.test.js", "api/test/nudge.test.js", "api/test/server-nudge.test.js", "api/test/checkin-reminder.test.js", "api/test/server-reminder.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.15. Rest over, workout and check-in reminders, nudges and trainer notices through web-push with VAPID keys in data/vapid.json. Not checked on real iPhones. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all six listed test files pass, the api-server cases included."
@@ -1189,37 +723,14 @@
     "id": "nutrition.diary",
     "title": "Food diary",
     "group": "nutrition",
-    "routes": [
-      "/nutrition"
-    ],
-    "modules": [
-      "nutrition"
-    ],
+    "routes": ["/nutrition"],
+    "modules": ["nutrition"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": [
-      "frontend/src/lib/nutrition/diary.test.js",
-      "frontend/src/lib/nutrition/entry.test.js",
-      "frontend/src/views/Nutrition.test.jsx",
-      "frontend/src/views/Nutrition.meal-totals.test.jsx",
-      "frontend/src/lib/nutrition-diary.test.js",
-      "frontend/src/components/FoodDiary.test.jsx",
-      "frontend/src/components/nutrition/EntrySheet.reused.test.jsx",
-      "frontend/src/lib/nutrition/read-model.test.js",
-      "frontend/src/views/Nutrition.legacy.test.jsx",
-      "api/test/coach-nutrition-context.test.js",
-      "frontend/src/lib/nutrition/foods.test.js",
-      "frontend/src/lib/nutrition/foods.cache.test.js",
-      "frontend/src/components/nutrition/SavedFoods.test.jsx",
-      "frontend/src/store/useStore.nutrition-foods.test.jsx",
-      "frontend/src/lib/contracts-fixtures.test.js",
-      "frontend/e2e/nutrition-foods.e2e.mjs",
-      "frontend/src/components/nutrition/RecipeSheet.invalid.test.jsx",
-      "frontend/src/components/nutrition/useReturnFocus.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx", "frontend/src/components/nutrition/EntrySheet.reused.test.jsx", "frontend/src/lib/nutrition/read-model.test.js", "frontend/src/views/Nutrition.legacy.test.jsx", "api/test/coach-nutrition-context.test.js", "frontend/src/lib/nutrition/foods.test.js", "frontend/src/lib/nutrition/foods.cache.test.js", "frontend/src/components/nutrition/SavedFoods.test.jsx", "frontend/src/store/useStore.nutrition-foods.test.jsx", "frontend/src/lib/contracts-fixtures.test.js", "frontend/e2e/nutrition-foods.e2e.mjs", "frontend/src/components/nutrition/RecipeSheet.invalid.test.jsx", "frontend/src/components/nutrition/useReturnFocus.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows; existing rows can still be removed and restored with Undo. Since the 2026-12-14 audit remediation, Home, Nutrition, Add-ons and the Coach use one shared canonical/legacy reader. Canonical and valid legacy records count independently, including matching names or IDs; there is no migration or deduplication. Unsupported canonical records remain read-only and contribute unknown nutrient counts without exposing their numeric fields. Missing legacy nutrients remain unknown; malformed legacy records are rejected consistently. Daily, meal and week totals retain three-decimal precision, and legacy-only days count as logged. The new Nutrition legacy Undo checks account ownership and the persisted deletion stamp. Favourites and recipes live in one optional synced collection beside the diary, S.nutritionFoods (kind favorite or recipe; lib/nutrition/foods.js), and show as the Favourites and Recipes cards on /nutrition. A favourite is a portion of a food without a day or meal, saved from a diary row or a lookup result, one record per content, removed with Undo. A recipe holds ingredient snapshots (taken from favourites, past diary foods or typed by hand), never a reference, so it cannot contain itself; it has a number of servings and an optional cooked total in g or mL. Logging up to 100 servings shows a preview and, on confirm, writes an ordinary canonical diary entry with source recipe; nothing logged points back to the recipe, so editing or deleting it never changes a meal already logged. A nutrient an ingredient does not know stays unknown and is never counted as zero, and grams are never converted to millilitres (a recipe that mixes them logs no amount until a cooked total is entered). Saved foods are the person's own library: they never reach the Coach payload (api/test/coach-nutrition-context.test.js). Sync keeps the deletion maps of collections it does not know, so a server one release behind no longer loses a removal (listed under sync.data), and a recipe's servings, ingredients and cooked total settle as one group on both sides. The integrated run on this revision is pending."
@@ -1228,26 +739,14 @@
     "id": "nutrition.hydration",
     "title": "Water tracking",
     "group": "nutrition",
-    "routes": [
-      "/nutrition"
-    ],
-    "modules": [
-      "nutrition"
-    ],
+    "routes": ["/nutrition"],
+    "modules": ["nutrition"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:hydrationEntries",
-    "tests": [
-      "frontend/src/lib/nutrition/hydration.test.js",
-      "frontend/src/lib/nutrition/hydration.unit.test.js",
-      "frontend/src/components/nutrition/HydrationCard.test.jsx",
-      "frontend/src/components/nutrition/HydrationCard.unit.test.jsx",
-      "frontend/src/store/useStore.hydration.test.jsx",
-      "frontend/src/store/useStore.water-unit.test.jsx",
-      "frontend/e2e/nutrition-foods.e2e.mjs"
-    ],
+    "tests": ["frontend/src/lib/nutrition/hydration.test.js", "frontend/src/lib/nutrition/hydration.unit.test.js", "frontend/src/components/nutrition/HydrationCard.test.jsx", "frontend/src/components/nutrition/HydrationCard.unit.test.jsx", "frontend/src/store/useStore.hydration.test.jsx", "frontend/src/store/useStore.water-unit.test.jsx", "frontend/e2e/nutrition-foods.e2e.mjs"],
     "status": "VERIFIED_LOCAL",
     "gate": "The owner phone and desktop check is still owed.",
     "notes": "CAPABILITIES 2.7. Water with an own daily goal. Every amount and the goal (S.hydrationEntries, S.waterGoalMl) are stored in whole mL and shown in mL or US fl oz, chosen with the Water unit select on the Water card (S.waterUnit, a synced display setting; a missing value reads as mL). The unit changes only how an amount is shown and typed: fl oz show one decimal and are rounded once to whole mL when typed, the quick adds are 250 and 500 mL or 8 and 16 fl oz (stored as 237 and 473 mL), and an edit that leaves the shown amount as it was writes nothing. The integrated run on this revision is pending."
@@ -1257,19 +756,13 @@
     "title": "OpenNutriTracker import",
     "group": "nutrition",
     "routes": [],
-    "modules": [
-      "nutrition"
-    ],
+    "modules": ["nutrition"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": [
-      "frontend/src/lib/nutrition/ont-import.test.js",
-      "frontend/src/components/nutrition/OntImport.cancel.test.jsx",
-      "frontend/src/components/ImportReconcile.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/nutrition/ont-import.test.js", "frontend/src/components/nutrition/OntImport.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.7. Reads an OpenNutriTracker export into the canonical diary. The preview says how many entries are ready and writes none until Import; Cancel and the screen going away write nothing; importing an export again updates an entry with the same source id in place, and the result says how many (OntImport.cancel.test.jsx and ImportReconcile.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
@@ -1278,30 +771,14 @@
     "id": "nutrition.lookup",
     "title": "Barcode and name lookup",
     "group": "nutrition",
-    "routes": [
-      "/addons"
-    ],
-    "modules": [
-      "nutrition"
-    ],
+    "routes": ["/addons"],
+    "modules": ["nutrition"],
     "edition": "all",
-    "serverFlags": [
-      "FOOD_LOOKUP",
-      "ADDON_NUTRITION"
-    ],
-    "api": [
-      "GET /api/food-lookup",
-      "GET /api/addons/food"
-    ],
+    "serverFlags": ["FOOD_LOOKUP", "ADDON_NUTRITION"],
+    "api": ["GET /api/food-lookup", "GET /api/addons/food"],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/lib/nutrition/food-source.test.js",
-      "frontend/src/components/nutrition/FoodLookup.test.jsx",
-      "frontend/src/views/Addons.test.jsx",
-      "api/test/food-lookup.test.js",
-      "api/test/server-addon-food.test.js"
-    ],
+    "tests": ["frontend/src/lib/nutrition/food-source.test.js", "frontend/src/components/nutrition/FoodLookup.test.jsx", "frontend/src/views/Addons.test.jsx", "api/test/food-lookup.test.js", "api/test/server-addon-food.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.7. Open Food Facts through the server, in the Nutrition view and on the Add-ons lookup card. One barcode rule (validateBarcode) serves both lookups; an answer is saved as a source snapshot into the canonical diary. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-addon-food.test.js (api server) included."
@@ -1311,23 +788,13 @@
     "title": "Sister-app nutrition link",
     "group": "nutrition",
     "routes": [],
-    "modules": [
-      "nutrition"
-    ],
+    "modules": ["nutrition"],
     "edition": "all",
-    "serverFlags": [
-      "NUTRITION_SOURCE"
-    ],
-    "api": [
-      "GET /api/integrations/nutritrace/foods"
-    ],
+    "serverFlags": ["NUTRITION_SOURCE"],
+    "api": ["GET /api/integrations/nutritrace/foods"],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "frontend/src/components/NutriTraceCard.test.jsx",
-      "frontend/src/lib/nutrition/provider-entry.test.js",
-      "api/test/nutritrace.test.js"
-    ],
+    "tests": ["frontend/src/components/NutriTraceCard.test.jsx", "frontend/src/lib/nutrition/provider-entry.test.js", "api/test/nutritrace.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "Not checked end to end against a real openNutrition or NutriTrace server.",
     "notes": "CAPABILITIES 2.7. Read-only link to openNutrition or NutriTrace. New: a NutriTrace food goes into the canonical diary after a confirmation. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, api/test/nutritrace.test.js (local stub server) included."
@@ -1336,20 +803,14 @@
     "id": "nutrition.targets",
     "title": "Calorie and macro targets",
     "group": "nutrition",
-    "routes": [
-      "/nutrition"
-    ],
-    "modules": [
-      "nutrition"
-    ],
+    "routes": ["/nutrition"],
+    "modules": ["nutrition"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:foodTargetKcal",
-    "tests": [
-      "frontend/src/lib/nutrition/targets.test.js"
-    ],
+    "tests": ["frontend/src/lib/nutrition/targets.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.7. Targets stay empty until set, in S.foodTargetKcal, S.foodTargetProteinG, S.foodTargetCarbsG and S.foodTargetFatG."
@@ -1358,19 +819,14 @@
     "id": "planning.generator",
     "title": "Starter plans and Find my plan",
     "group": "planning",
-    "routes": [
-      "/start"
-    ],
+    "routes": ["/start"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:routines",
-    "tests": [
-      "api/test/plan-generator.test.js",
-      "api/test/routine-library.test.js"
-    ],
+    "tests": ["api/test/plan-generator.test.js", "api/test/routine-library.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. Four starter plans and four away plans, a rule-based generator from goal, days, minutes, equipment and experience, and the routine library the Coach can suggest and import. MCP exposes the same generator as draft_plan."
@@ -1379,37 +835,14 @@
     "id": "planning.library",
     "title": "Community library",
     "group": "planning",
-    "routes": [
-      "/community"
-    ],
-    "modules": [
-      "community"
-    ],
+    "routes": ["/community"],
+    "modules": ["community"],
     "edition": "all",
-    "serverFlags": [
-      "LIBRARY",
-      "SHARING"
-    ],
-    "api": [
-      "GET /api/shared",
-      "POST /api/shared",
-      "GET /api/shared/{id}",
-      "PATCH /api/shared/{id}",
-      "DELETE /api/shared/{id}",
-      "POST /api/shared/{id}/import",
-      "POST /api/shared/{id}/report",
-      "GET /api/shared/media/{hash}",
-      "GET /api/admin/shared",
-      "POST /api/admin/shared/{id}",
-      "POST /api/admin/users/{uid}/sharing"
-    ],
+    "serverFlags": ["LIBRARY", "SHARING"],
+    "api": ["GET /api/shared", "POST /api/shared", "GET /api/shared/{id}", "PATCH /api/shared/{id}", "DELETE /api/shared/{id}", "POST /api/shared/{id}/import", "POST /api/shared/{id}/report", "GET /api/shared/media/{hash}", "GET /api/admin/shared", "POST /api/admin/shared/{id}", "POST /api/admin/users/{uid}/sharing"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/server-library.test.js",
-      "api/test/library-unit.test.js",
-      "api/test/library-focus.test.js"
-    ],
+    "tests": ["api/test/server-library.test.js", "api/test/library-unit.test.js", "api/test/library-focus.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. Shared exercises, photos and sounds on your own server, with moderation and per-type limits. SHARING=off closes it. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, server-library.test.js (api server) included."
@@ -1418,19 +851,14 @@
     "id": "planning.programmes",
     "title": "Programmes and deloads",
     "group": "planning",
-    "routes": [
-      "/plan/programmes",
-      "/plan/prog/:id"
-    ],
+    "routes": ["/plan/programmes", "/plan/prog/:id"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:programmes",
-    "tests": [
-      "frontend/src/lib/programmes.test.js"
-    ],
+    "tests": ["frontend/src/lib/programmes.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. Weeks with %1RM or RPE per week, deloads, repeat with a bump, calendar or session advance, plus a planned deload every N weeks. Read by MCP get_programme."
@@ -1446,10 +874,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:routines",
-    "tests": [
-      "frontend/src/lib/progression.test.js",
-      "frontend/src/lib/rule-preview.test.js"
-    ],
+    "tests": ["frontend/src/lib/progression.test.js", "frontend/src/lib/rule-preview.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. Thirteen rules plus off per routine or per exercise, next-four-session previews, RPE ceiling and RPE target weights. The Coach prompt does not yet describe ladder and distance."
@@ -1458,20 +883,14 @@
     "id": "planning.routines",
     "title": "Weekday routines and routine editing",
     "group": "planning",
-    "routes": [
-      "/plan",
-      "/plan/r/:id"
-    ],
+    "routes": ["/plan", "/plan/r/:id"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:routines",
-    "tests": [
-      "frontend/src/lib/planner.test.js",
-      "frontend/src/lib/rotation.test.js"
-    ],
+    "tests": ["frontend/src/lib/planner.test.js", "frontend/src/lib/rotation.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. A routine per weekday, moved or skipped days, A/B/C rotation, folders, favourites, colours, archive, copy, reorder, variants A to D and planned backups."
@@ -1487,12 +906,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:routines",
-    "tests": [
-      "frontend/src/lib/plan-share.test.js",
-      "frontend/src/lib/routine-link.test.js",
-      "frontend/src/components/ImportPreviews.cancel.test.jsx",
-      "frontend/src/components/ImportReconcile.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/plan-share.test.js", "frontend/src/lib/routine-link.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.3. Share a plan as a file, link or QR with custom exercises carried along, print it with pictures, combine routines in one session, save a logged workout as a routine. Links and printouts carry variant A only. A routine link or a plan file shows what is in it and is added as new routines only on its own yes, each time and never over a routine you have; a plan file replaces the weekly schedule only when its switch is on (ImportPreviews.cancel.test.jsx and ImportReconcile.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
@@ -1508,11 +922,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "external-snapshot",
-    "tests": [
-      "api/test/openapi-routes.test.js",
-      "api/test/endpoint-inventory.test.js",
-      "frontend/scripts/check-bundle-syntax.test.mjs"
-    ],
+    "tests": ["api/test/openapi-routes.test.js", "api/test/endpoint-inventory.test.js", "frontend/scripts/check-bundle-syntax.test.mjs"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.21. Frontend, api and mcp suites, locale packs in sync, route table equals the OpenAPI spec, Safari 15.5 bundle syntax guard. No runtime data; evidence is suite output. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, including all 8 cases of check-bundle-syntax (the bundle-build case ran for real)."
@@ -1522,18 +932,13 @@
     "title": "Daily form and vital targets",
     "group": "recovery",
     "routes": [],
-    "modules": [
-      "health"
-    ],
+    "modules": ["health"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:dayForm",
-    "tests": [
-      "frontend/src/lib/daily-form.test.js",
-      "frontend/src/lib/vital-targets.test.js"
-    ],
+    "tests": ["frontend/src/lib/daily-form.test.js", "frontend/src/lib/vital-targets.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.8. Four optional 1-to-5 answers before a workout with an offer to go lighter on a rough day, plus steps and sleep targets. Off until switched on, and gated on the health module."
@@ -1549,10 +954,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/recovery.test.js",
-      "frontend/src/lib/recovery-view.test.js"
-    ],
+    "tests": ["frontend/src/lib/recovery.test.js", "frontend/src/lib/recovery-view.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.8. Half-life decay, effort-weighted, with a recovery sheet. Derived from the logged sets; MCP reads it with get_recovery."
@@ -1568,13 +970,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/rate-limit.test.js",
-      "api/test/server-cors.test.js",
-      "api/test/server-csrf-bearer.test.js",
-      "api/test/no-secrets.test.js",
-      "api/test/permissions.test.js"
-    ],
+    "tests": ["api/test/rate-limit.test.js", "api/test/server-cors.test.js", "api/test/server-csrf-bearer.test.js", "api/test/no-secrets.test.js", "api/test/permissions.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, allowlisted Coach payloads, EXIF stripping, audit log, no telemetry. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-cors and server-csrf-bearer (api server) included."
@@ -1586,19 +982,11 @@
     "routes": [],
     "modules": [],
     "edition": "all",
-    "serverFlags": [
-      "BASE_PATH"
-    ],
-    "api": [
-      "GET /api/health"
-    ],
+    "serverFlags": ["BASE_PATH"],
+    "api": ["GET /api/health"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "api/test/render-blueprint.test.js",
-      "api/test/k8s-web-port.test.js",
-      "api/test/ci-paths.test.js"
-    ],
+    "tests": ["api/test/render-blueprint.test.js", "api/test/k8s-web-port.test.js", "api/test/ci-paths.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.19. Docker Compose with optional mcp profile, Helm, plain Kubernetes, Nix, Render blueprint, Cloudflare failover Worker and sub-path serving. All data lives in DATA_DIR."
@@ -1607,29 +995,14 @@
     "id": "settings.pages",
     "title": "Settings",
     "group": "settings",
-    "routes": [
-      "/settings",
-      "/settings/:page"
-    ],
+    "routes": ["/settings", "/settings/:page"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:unit",
-    "tests": [
-      "frontend/src/views/settings-pages.test.jsx",
-      "frontend/src/views/settings-pages.modules-kw.test.js",
-      "frontend/src/views/settings-search.subscription.test.js",
-      "frontend/src/views/Settings.web-scope.test.jsx",
-      "frontend/src/views/Settings.beginner-root.test.jsx",
-      "frontend/src/views/Settings.deadrefs.test.js",
-      "frontend/src/views/Settings.themes.test.jsx",
-      "frontend/src/views/Settings.tour.test.jsx",
-      "frontend/src/views/Modules.test.jsx",
-      "frontend/src/lib/app-navigation.test.js",
-      "frontend/src/views/Settings.route.test.jsx"
-    ],
+    "tests": ["frontend/src/views/settings-pages.test.jsx", "frontend/src/views/settings-pages.modules-kw.test.js", "frontend/src/views/settings-search.subscription.test.js", "frontend/src/views/Settings.web-scope.test.jsx", "frontend/src/views/Settings.beginner-root.test.jsx", "frontend/src/views/Settings.deadrefs.test.js", "frontend/src/views/Settings.themes.test.jsx", "frontend/src/views/Settings.tour.test.jsx", "frontend/src/views/Modules.test.jsx", "frontend/src/lib/app-navigation.test.js", "frontend/src/views/Settings.route.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.22. The Settings screen. /settings is the root: an account card, a search over every row, and one row per page in four groups (a beginner's root lists five pages until the full list is asked for). /settings/:page opens one page. Page ids: modules, workout, alerts, reminders, plan, units, equipment, look, integrations, data, about and account, and five sub-pages that open under a parent: advanced (workout), voice (alerts), api-tokens (integrations), trainer (account) and themes (look). The code is frontend/src/views/Settings.jsx (SettingsRoute, the root and the page bodies) and frontend/src/views/settings-pages.js (PAGES, ROOT_GROUPS, the search index and pageVisible); the screen is not behind a module. A page this profile does not have is not offered and its address goes back to /settings: reminders needs a signed-in profile; trainer needs TRAINERS on the server, a signed-in profile and not the demo; api-tokens needs API_TOKENS (on unless switched off), a signed-in profile and not the demo; and a page of a module that is off is gone from the root and the search (api-tokens with integrations, themes with seasonal). Settings are scalar keys of S (unit, measureUnit, speedUnit, lang, theme, accent, modules, sounds, reminder, wc and the rest of DEF), each stamped per setting; dataOwner names the first of them because the field takes one key. The bodies of the Modules, Integrations, API tokens and Trainer & gym pages belong to learning.modules, the integrations rows and account.trainers. pageVisible, the search index and what a browser user sees are unit tested. frontend/src/views/Settings.route.test.jsx (27 cases, through a real router) tests SettingsRoute: an unknown page (nope, Workout, watches, coach) and a page this profile does not have (reminders signed out; trainer without TRAINERS on the server or signed out; api-tokens without API_TOKENS, signed out or with the Integrations module off; themes with the Seasonal themes module off) go to /settings, and the bad address does not stay in history; the pages it does have open under their own address; the back arrow of a page goes up to its parent (advanced to workout, api-tokens to integrations, trainer to account, themes to look) or to the root when nothing is behind it, and back the way you came when something is. An id that Object.prototype also has (constructor, toString, __proto__) goes to /settings like any unknown one. The test ran on 2026-12-15, Windows, Node 24.23.0; the integrated run on this revision is pending."
@@ -1645,11 +1018,7 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:exGoals",
-    "tests": [
-      "frontend/src/lib/ex-goals.test.js",
-      "frontend/src/lib/period-goals.test.js",
-      "frontend/src/lib/fav-lifts.test.js"
-    ],
+    "tests": ["frontend/src/lib/ex-goals.test.js", "frontend/src/lib/period-goals.test.js", "frontend/src/lib/fav-lifts.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.5. Goals per exercise, favourite lifts on Home with best estimates, and goals for a month or a year."
@@ -1659,21 +1028,13 @@
     "title": "Wrapped, challenges, streaks and consistency",
     "group": "stats",
     "routes": [],
-    "modules": [
-      "motivation"
-    ],
+    "modules": ["motivation"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:challenges",
-    "tests": [
-      "frontend/src/lib/wrapped.test.js",
-      "frontend/src/lib/challenges.test.js",
-      "frontend/src/lib/streak.test.js",
-      "frontend/src/lib/consistency-grade.test.js",
-      "frontend/src/lib/share-image.test.js"
-    ],
+    "tests": ["frontend/src/lib/wrapped.test.js", "frontend/src/lib/challenges.test.js", "frontend/src/lib/streak.test.js", "frontend/src/lib/consistency-grade.test.js", "frontend/src/lib/share-image.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.5. The year in Wrapped, month story, challenges, streaks with rest-day freezes, year heatmap, consistency grades and anniversaries. The year in Wrapped and the week and month recap leave the app as a picture through the browser's share sheet where it can share files, else as a download; closing the share sheet is not an error, and a share that fails downloads the picture and says so (lib/share-image.js, share-image.test.js, 2026-12-15, Windows, Node 24.23.0)."
@@ -1682,21 +1043,14 @@
     "id": "stats.overview",
     "title": "Estimates, records, plateaus and lifetime",
     "group": "stats",
-    "routes": [
-      "/stats"
-    ],
+    "routes": ["/stats"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/onerm.test.js",
-      "frontend/src/lib/set-records.test.js",
-      "frontend/src/lib/plateaus.test.js",
-      "frontend/src/lib/time-of-day.test.js"
-    ],
+    "tests": ["frontend/src/lib/onerm.test.js", "frontend/src/lib/set-records.test.js", "frontend/src/lib/plateaus.test.js", "frontend/src/lib/time-of-day.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.5. Estimated 1RM with curve, records and trophies, stalled lifts, effort creep, workouts by time of day, printable report, lifetime totals and volume. The record line is rep work only; date-only imports are left out of time of day."
@@ -1705,23 +1059,14 @@
     "id": "stats.strength",
     "title": "Strength levels, ratios and calculators",
     "group": "stats",
-    "routes": [
-      "/structural-balance",
-      "/tools"
-    ],
-    "modules": [
-      "strength"
-    ],
+    "routes": ["/structural-balance", "/tools"],
+    "modules": ["strength"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/strength-level.test.js",
-      "frontend/src/lib/relative-strength.test.js",
-      "frontend/src/lib/calculators.test.js"
-    ],
+    "tests": ["frontend/src/lib/strength-level.test.js", "frontend/src/lib/relative-strength.test.js", "frontend/src/lib/calculators.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.5. Strength levels against body weight, IPF GL, Wilks 2020, Foster age factors, Structural Balance ratios and calculators. Thresholds are rounded from strengthlevel.com."
@@ -1730,27 +1075,14 @@
     "id": "sync.data",
     "title": "Revision sync, merge and conflicts",
     "group": "sync",
-    "routes": [
-      "/replacements"
-    ],
+    "routes": ["/replacements"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "GET /api/data",
-      "PUT /api/data",
-      "GET /api/data/rev",
-      "POST /api/activity"
-    ],
+    "api": ["GET /api/data", "PUT /api/data", "GET /api/data/rev", "POST /api/activity"],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/sync-merge.test.js",
-      "api/test/sync-stamps.test.js",
-      "api/test/server-data-rev.test.js",
-      "frontend/src/lib/sync-stamps-parity.test.js",
-      "api/test/sync-unknown-deletions.test.js"
-    ],
+    "tests": ["frontend/src/lib/sync-merge.test.js", "api/test/sync-stamps.test.js", "api/test/server-data-rev.test.js", "frontend/src/lib/sync-stamps-parity.test.js", "api/test/sync-unknown-deletions.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. The server and the app both keep the deletion maps of collections they do not know (a plain name, at most 64 such maps, the newest stamp per id), so a server one release behind no longer loses a removal; a recipe's servings, ingredients and cooked total in S.nutritionFoods settle as one group on both sides, and a test holds the client and server rules equal. Live presence rides on POST /api/activity. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): the first three listed test files pass, the api-server cases of sync-stamps and server-data-rev included. The last two are listed since then (api/test/sync-unknown-deletions.test.js is new; sync-stamps-parity.test.js gained the saved-foods and unknown-deletion cases), and the integrated run on this revision is pending."
@@ -1763,15 +1095,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "GET /api/config"
-    ],
+    "api": ["GET /api/config"],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/queue.test.js",
-      "frontend/src/lib/media-sync.test.js"
-    ],
+    "tests": ["frontend/src/lib/queue.test.js", "frontend/src/lib/media-sync.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.11. Service worker app shell and media cache, local state with an outbox queue, and a sync banner. Boot reads GET /api/config once per page load."
@@ -1780,21 +1107,14 @@
     "id": "workout.checkin",
     "title": "Gym check-in and NFC",
     "group": "workout",
-    "routes": [
-      "/checkin"
-    ],
-    "modules": [
-      "checkin"
-    ],
+    "routes": ["/checkin"],
+    "modules": ["checkin"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:gymCards",
-    "tests": [
-      "frontend/src/lib/nfc-tags.test.js",
-      "frontend/src/views/CheckIn.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/nfc-tags.test.js", "frontend/src/views/CheckIn.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Membership codes on Home and NFC stickers that start a workout, show a code or jump to a machine (Web NFC, Chrome on Android). Only the code value is kept, never a photo."
@@ -1803,19 +1123,14 @@
     "id": "workout.circuits",
     "title": "Supersets, circuits and intervals",
     "group": "workout",
-    "routes": [
-      "/workout"
-    ],
+    "routes": ["/workout"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/circuit.test.js",
-      "frontend/src/lib/supersetFlow.test.js"
-    ],
+    "tests": ["frontend/src/lib/circuit.test.js", "frontend/src/lib/supersetFlow.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Supersets, circuits, AMRAP, EMOM and intervals with a full-screen player whose clock survives a reload."
@@ -1824,21 +1139,14 @@
     "id": "workout.history",
     "title": "Past workouts: backfill, edit, repeat, log from text",
     "group": "workout",
-    "routes": [
-      "/history"
-    ],
+    "routes": ["/history"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/backfill.test.js",
-      "frontend/src/lib/session-edit.test.js",
-      "frontend/src/lib/session-repeat.test.js",
-      "frontend/src/lib/log-text.test.js"
-    ],
+    "tests": ["frontend/src/lib/backfill.test.js", "frontend/src/lib/session-edit.test.js", "frontend/src/lib/session-repeat.test.js", "frontend/src/lib/log-text.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Log a past workout, edit, move or undo a finished one, repeat one, or paste one as text (cardio, carries, rest-pause, per side, bands and 3x8 @ 60kg)."
@@ -1847,18 +1155,14 @@
     "id": "workout.journal",
     "title": "Journal of all notes",
     "group": "workout",
-    "routes": [
-      "/journal"
-    ],
+    "routes": ["/journal"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/journal.test.js"
-    ],
+    "tests": ["frontend/src/lib/journal.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2 (set and session notes). One feed of everything ever written down, newest first, narrowed by kind, exercise, dates or words, with saved folders. Most notes live in the logged workouts."
@@ -1868,18 +1172,13 @@
     "title": "Plate math and gym inventories",
     "group": "workout",
     "routes": [],
-    "modules": [
-      "plates"
-    ],
+    "modules": ["plates"],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:equipProfiles",
-    "tests": [
-      "frontend/src/lib/plates.test.js",
-      "frontend/src/lib/gym-inventory.test.js"
-    ],
+    "tests": ["frontend/src/lib/plates.test.js", "frontend/src/lib/gym-inventory.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Plate math for barbell, EZ, trap and Smith, dumbbell, band and machine-stack inventories per gym, named cable stacks shared by exercises, and automatic warm-ups rounded to the plates of the gym in use."
@@ -1888,20 +1187,14 @@
     "id": "workout.pose",
     "title": "Camera rep counting",
     "group": "workout",
-    "routes": [
-      "/addons"
-    ],
+    "routes": ["/addons"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/pose-core.test.js",
-      "frontend/src/components/MovementLab.test.jsx",
-      "frontend/src/components/MovementLab.privacy.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/pose-core.test.js", "frontend/src/components/MovementLab.test.jsx", "frontend/src/components/MovementLab.privacy.test.jsx"],
     "status": "PARTIAL",
     "gate": "A second movement waits for clips; not checked on real phones.",
     "notes": "CAPABILITIES 2.2 and ADR 0006. Squat rep counting on the device, opt-in. One movement only; only the logged sets persist. MovementLab.privacy.test.jsx runs the component, the real session loop and the real rep counter on a fake camera and a fake model, and watches every way out (the network, recorders, a canvas read back, every kind of browser storage): a running or a stopped session, leaving the page, a declined camera, a model that will not load and frames without a body send and keep nothing, and the camera code imports no store, api, network or storage module. It cannot see inside MediaPipe (the build's telemetry plugin and the real-browser smoke test in ADR 0006 cover that), and no real phone has run it (2026-12-15, Windows, Node 24.23.0)."
@@ -1914,16 +1207,10 @@
     "modules": [],
     "edition": "all",
     "serverFlags": [],
-    "api": [
-      "POST /api/push/rest-timer",
-      "POST /api/push/rest-timer/cancel"
-    ],
+    "api": ["POST /api/push/rest-timer", "POST /api/push/rest-timer/cancel"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": [
-      "frontend/src/components/RestTimer.dock.test.jsx",
-      "frontend/src/components/RestTimer.ready.test.jsx"
-    ],
+    "tests": ["frontend/src/components/RestTimer.dock.test.jsx", "frontend/src/components/RestTimer.ready.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Rest timer per exercise or per set, docked, up to 15:00, with own sounds, screen flash and Web Push when the phone is locked. The timer itself is ephemeral UI state; only the push subscription persists."
@@ -1932,21 +1219,14 @@
     "id": "workout.session",
     "title": "Today session, sets and layouts",
     "group": "workout",
-    "routes": [
-      "/home",
-      "/workout"
-    ],
+    "routes": ["/home", "/workout"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/workout-model.test.js",
-      "frontend/src/lib/session-start.test.js",
-      "frontend/src/views/Workout.test.jsx"
-    ],
+    "tests": ["frontend/src/lib/workout-model.test.js", "frontend/src/lib/session-start.test.js", "frontend/src/views/Workout.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Start from the plan with weights pre-filled, card, list or focus layout, guided mode, weight, reps, RIR or RPE, per-side reps, timed holds, distance carries and cardio. Mobility blocks stay out of volume and progression; a 0-rep set is a missed attempt."
@@ -1955,21 +1235,14 @@
     "id": "workout.sets",
     "title": "Set types, shorthand and set detail",
     "group": "workout",
-    "routes": [
-      "/workout"
-    ],
+    "routes": ["/workout"],
     "modules": [],
     "edition": "all",
     "serverFlags": [],
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": [
-      "frontend/src/lib/set-shorthand.test.js",
-      "frontend/src/lib/effort.test.js",
-      "frontend/src/lib/per-set.test.js",
-      "frontend/src/lib/tempo.test.js"
-    ],
+    "tests": ["frontend/src/lib/set-shorthand.test.js", "frontend/src/lib/effort.test.js", "frontend/src/lib/per-set.test.js", "frontend/src/lib/tempo.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
     "notes": "CAPABILITIES 2.2. Drop, rest-pause, cluster, back-off and pyramid sets, typed shorthand, tempo, set notes, set videos, set tags, spoken cues, shortcuts, wake lock, pause and resume. Only the RIR/RPE rating and the form videos are module-gated (effort, videos)."

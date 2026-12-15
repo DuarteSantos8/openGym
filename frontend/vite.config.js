@@ -136,5 +136,7 @@ export default defineConfig({
   // scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./src/test-setup.js'] }
+  // 20 s a test, not the default 5: CI runners differ by half in speed, and tests that take 2 to 4 s
+  // on one timed out on the next. A test that hangs still fails.
+  test: { setupFiles: ['./src/test-setup.js'], testTimeout: 20000 }
 })
