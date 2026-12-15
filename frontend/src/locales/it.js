@@ -3990,6 +3990,11 @@ export default {
   "Not in this build": "Non in questa versione",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Gli orologi Wear OS parlano con il telefono tramite i servizi Google Play, che le app di F-Droid lasciano fuori. L’APK di opengym.ch e l’app di Google Play hanno il collegamento con l’orologio.",
   // Stats redesign
+  "Collapse": "Comprimi",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Media {0} · Max {1} bpm",
+  "Heart rate curve": "Curva del battito",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Una linea sotto la barra di avanzamento mentre il tuo orologio o i tuoi auricolari misurano. Toccala per tutta la sessione.",
   "Muscles": "Muscoli",
   "Chart": "Grafico",
   "Harder": "Più duro",
