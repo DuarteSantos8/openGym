@@ -26,6 +26,25 @@ export const ANSWERS = ['under13', 'young', 'teen', 'adult']
 /** The device's own copy of the band (localStorage). */
 export const DEVICE_KEY = 'gym_age_band'
 
+/**
+ * "Under 13" picked again in Settings → Account → Age range, by someone who had answered before.
+ * Nothing is stored for that answer (see THE RULES), yet the old band must not quietly come back
+ * when the sheet is swiped away: the app keeps showing the stop screen (App.jsx) until another
+ * answer is given. The flag lives in sessionStorage only, never in gym_state_v1 or on the server:
+ * a reload in the same tab keeps the stop screen, a new visit asks nothing more than it would.
+ */
+export const STOP_KEY = 'gym_age_stop'
+
+/** Whether this tab's session is stopped at the under-13 screen. `store`: sessionStorage. */
+export function readStop(store) {
+  try { return store?.getItem(STOP_KEY) === '1' } catch { return false }
+}
+
+/** Sets or clears the under-13 stop for this session. Only ever writes '1' or removes the key. */
+export function writeStop(store, on) {
+  try { on ? store?.setItem(STOP_KEY, '1') : store?.removeItem(STOP_KEY) } catch { /* private mode: in memory only */ }
+}
+
 export const isBand = v => BANDS.includes(v)
 
 /** The band an answer stands for; 'under13' (and anything unknown) is never stored: null. */

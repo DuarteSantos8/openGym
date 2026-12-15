@@ -129,7 +129,7 @@ export default function IntegrationsPage() {
     user, demo: DEMO, admin: !!user?.admin, server: server.data, offered,
     mod: id => isOn(S, id),
     young: !canHaveAccount(ageBand),
-    coach: coachAvailable(config, user, { demo: DEMO }), coachMode: coachLocal?.mode === 'server' || coachLocal?.mode === 'byok' ? coachLocal.mode : null,
+    coach: coachAvailable(config, user, { demo: DEMO, band: ageBand }), coachMode: coachLocal?.mode === 'server' || coachLocal?.mode === 'byok' ? coachLocal.mode : null,
   }
   const dir = directory(ctx)
 

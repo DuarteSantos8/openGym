@@ -4521,6 +4521,7 @@ paths:
                   ok: { type: boolean, const: true }
                   sharing: { type: boolean }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '503': { $ref: '#/components/responses/CoachOff' }
 
   /api/coach/account:
@@ -6300,6 +6301,9 @@ components:
         - `shared` (409): instance mode, and the credential belongs to another profile.
         - `cap` (429): this profile's or the instance's daily limit is spent.
         - `consent` (403): no consent recorded for this profile.
+        - `age` (403): the profile's own devices synced the age range 13 to 15 (`ageBand: young`
+          in its state). The Coach starts at 16, so no job of any kind runs for it, a consent
+          given earlier included. The same words and class as AgeRefused.
         - `unprivileged` (503): the privilege drop cannot be performed, so no job runs.
 
         The message is the one to show; the raw provider detail never reaches the user.
@@ -6309,7 +6313,7 @@ components:
             type: object
             properties:
               error: { type: string }
-              code: { type: string, enum: [off, busy, cap, consent, shared, unprivileged] }
+              code: { type: string, enum: [off, busy, cap, consent, age, shared, unprivileged] }
           example: { error: "the Coach is already thinking about your training", code: busy }
     IntegrationsOff:
       description: >-

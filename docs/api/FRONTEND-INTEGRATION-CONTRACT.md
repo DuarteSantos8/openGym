@@ -915,7 +915,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/oidc`
 
-- Source: `api/oidc/routes.js:330` · Spec: `api/openapi.yaml:4584`
+- Source: `api/oidc/routes.js:330` · Spec: `api/openapi.yaml:4585`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: -
@@ -925,7 +925,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/oidc/check`
 
-- Source: `api/oidc/routes.js:335` · Spec: `api/openapi.yaml:4602`
+- Source: `api/oidc/routes.js:335` · Spec: `api/openapi.yaml:4603`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: {}
@@ -1175,7 +1175,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-authorization-server`
 
-- Source: `api/server.js:2442` · Spec: `api/openapi.yaml:4734`
+- Source: `api/server.js:2442` · Spec: `api/openapi.yaml:4735`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1184,7 +1184,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/openid-configuration`
 
-- Source: `api/server.js:2445` · Spec: `api/openapi.yaml:4746`
+- Source: `api/server.js:2445` · Spec: `api/openapi.yaml:4747`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1193,7 +1193,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-protected-resource`
 
-- Source: `api/server.js:2446` · Spec: `api/openapi.yaml:4756`
+- Source: `api/server.js:2446` · Spec: `api/openapi.yaml:4757`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1202,7 +1202,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-protected-resource/mcp`
 
-- Source: `api/server.js:2447` · Spec: `api/openapi.yaml:4767`
+- Source: `api/server.js:2447` · Spec: `api/openapi.yaml:4768`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1211,7 +1211,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/register`
 
-- Source: `api/server.js:2448` · Spec: `api/openapi.yaml:4774`
+- Source: `api/server.js:2448` · Spec: `api/openapi.yaml:4775`
 - Auth: anon (budget per address) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: RFC 7591 JSON {client_name, redirect_uris (https, or http loopback)}
@@ -1222,7 +1222,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/oauth/authorize`
 
-- Source: `api/server.js:2456` · Spec: `api/openapi.yaml:4785`
+- Source: `api/server.js:2456` · Spec: `api/openapi.yaml:4786`
 - Auth: anon (budget per address) · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: response_type=code, client_id (ogc_ or a CIMD https URL), redirect_uri, code_challenge, code_challenge_method=S256, state, scope?, resource?
@@ -1232,7 +1232,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/oauth/request`
 
-- Source: `api/server.js:2471` · Spec: `api/openapi.yaml:4797`
+- Source: `api/server.js:2471` · Spec: `api/openapi.yaml:4798`
 - Auth: session · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: id
@@ -1243,7 +1243,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/approve`
 
-- Source: `api/server.js:2478` · Spec: `api/openapi.yaml:4806`
+- Source: `api/server.js:2478` · Spec: `api/openapi.yaml:4807`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id, scopes:{...}, days}
@@ -1253,7 +1253,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/deny`
 
-- Source: `api/server.js:2498` · Spec: `api/openapi.yaml:4815`
+- Source: `api/server.js:2498` · Spec: `api/openapi.yaml:4816`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id}
@@ -1263,7 +1263,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/token`
 
-- Source: `api/server.js:2506` · Spec: `api/openapi.yaml:4822`
+- Source: `api/server.js:2506` · Spec: `api/openapi.yaml:4823`
 - Auth: oauth-public-client (PKCE; code or refresh token in body) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id
@@ -1274,7 +1274,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/revoke`
 
-- Source: `api/server.js:2519` · Spec: `api/openapi.yaml:4837`
+- Source: `api/server.js:2519` · Spec: `api/openapi.yaml:4838`
 - Auth: anon · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: token
@@ -1620,7 +1620,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/coach/forget`
 
-- Source: `api/coach/routes.js:199` · Spec: `api/openapi.yaml:4560`
+- Source: `api/coach/routes.js:199` · Spec: `api/openapi.yaml:4561`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1629,7 +1629,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/coach`
 
-- Source: `api/coach/routes.js:208` · Spec: `api/openapi.yaml:4616`
+- Source: `api/coach/routes.js:208` · Spec: `api/openapi.yaml:4617`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 the admin Coach card (provider list, model, caps, runtime check, auth state, recent jobs; never a credential)
@@ -1638,7 +1638,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/config`
 
-- Source: `api/coach/routes.js:281` · Spec: `api/openapi.yaml:4640`
+- Source: `api/coach/routes.js:281` · Spec: `api/openapi.yaml:4641`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {enabled?, provider?, model?, baseUrl?, headers?, community?, web?, routinesUrl?, caps?, maxMessageLen?, maxOutputTokens?}
 - Response: 200 {ok:true}
@@ -1647,7 +1647,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/test`
 
-- Source: `api/coach/routes.js:356` · Spec: `api/openapi.yaml:4697`
+- Source: `api/coach/routes.js:356` · Spec: `api/openapi.yaml:4698`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 jobs.testRun() result
@@ -1656,7 +1656,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/models`
 
-- Source: `api/coach/routes.js:364` · Spec: `api/openapi.yaml:4908`
+- Source: `api/coach/routes.js:364` · Spec: `api/openapi.yaml:4909`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok, models, error?}
@@ -1665,7 +1665,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/discover`
 
-- Source: `api/coach/routes.js:377` · Spec: `api/openapi.yaml:4878`
+- Source: `api/coach/routes.js:377` · Spec: `api/openapi.yaml:4879`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true, found:[...]}
@@ -1674,7 +1674,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/connect`
 
-- Source: `api/coach/routes.js:391` · Spec: `api/openapi.yaml:4934`
+- Source: `api/coach/routes.js:391` · Spec: `api/openapi.yaml:4935`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {provider?, type: cli-token|oauth|apikey, token, account?}
 - Response: 200 {ok:true}
@@ -1683,7 +1683,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/chatgpt/start`
 
-- Source: `api/coach/routes.js:418` · Spec: `api/openapi.yaml:4849`
+- Source: `api/coach/routes.js:418` · Spec: `api/openapi.yaml:4850`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: COACH_CHATGPT_PLAN=on
 - Request: {}
@@ -1693,7 +1693,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/chatgpt/finish`
 
-- Source: `api/coach/routes.js:430` · Spec: `api/openapi.yaml:4864`
+- Source: `api/coach/routes.js:430` · Spec: `api/openapi.yaml:4865`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: COACH_CHATGPT_PLAN=on
 - Request: {callback: the loopback URL the browser ended on}
@@ -1703,7 +1703,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/coach/disconnect`
 
-- Source: `api/coach/routes.js:454` · Spec: `api/openapi.yaml:4980`
+- Source: `api/coach/routes.js:454` · Spec: `api/openapi.yaml:4981`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {provider?}
 - Response: 200 {ok:true}
@@ -1712,7 +1712,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/coach/account`
 
-- Source: `api/coach/routes.js:476` · Spec: `api/openapi.yaml:4527`
+- Source: `api/coach/routes.js:476` · Spec: `api/openapi.yaml:4528`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {mode, provider, providerLabel, account, connected, reason, message}
@@ -1936,7 +1936,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/members`
 
-- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:5475`
+- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:5476`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: today (ISO, within 1.5 days of server), inactive 2..60
@@ -1946,7 +1946,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/member`
 
-- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:5508`
+- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:5509`
 - Auth: session (trainer or gym lead with a grant) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, before?, limit?, today?
@@ -1956,7 +1956,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/member/photo`
 
-- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:5543`
+- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:5544`
 - Auth: session (grant with photos) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, hash
@@ -1966,7 +1966,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/ops`
 
-- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:5582`
+- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:5583`
 - Auth: session (grant with apply/suggest) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, ops:[...], message?}
@@ -1976,7 +1976,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/assign`
 
-- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:5622`
+- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:5623`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberIds:[1..50], routineId, day?: 0..6, message?}
@@ -1986,7 +1986,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/comment`
 
-- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:5663`
+- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:5664`
 - Auth: session (grant with workouts) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, workoutId, text<=1000}
@@ -1996,7 +1996,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/leave-gym`
 
-- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:5703`
+- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:5704`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -2006,7 +2006,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/gym`
 
-- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:5741`
+- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:5742`
 - Auth: session (gym lead) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, today?
@@ -2016,7 +2016,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/gym/code`
 
-- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:5769`
+- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:5770`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, maxUses?, days?}
@@ -2026,7 +2026,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/gym/staff`
 
-- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5809`
+- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5810`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, user (account id), on?:bool}
@@ -2036,7 +2036,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/inbox`
 
-- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5849`
+- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5850`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2046,7 +2046,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/inbox/seen`
 
-- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:5915`
+- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:5916`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {ids?:[...]}
@@ -2056,7 +2056,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/inbox/answer`
 
-- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5874`
+- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5875`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool, consent?, lang?}
@@ -2066,7 +2066,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/undo`
 
-- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:5953`
+- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:5954`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, force?:bool}
@@ -2076,7 +2076,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/preview`
 
-- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:5992`
+- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:5993`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: grant, today?
@@ -2086,7 +2086,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing`
 
-- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:5008`
+- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:5009`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2096,7 +2096,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/code`
 
-- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:5035`
+- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:5036`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -2106,7 +2106,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/connect`
 
-- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:5070`
+- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:5071`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code, consent:{v,hash}, scopes?, leadScopes?, lang?}
@@ -2116,7 +2116,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/decline`
 
-- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:5110`
+- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:5111`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -2126,7 +2126,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/update`
 
-- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:5143`
+- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:5144`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, scopes, consent, lang?}
@@ -2136,7 +2136,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/disconnect`
 
-- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:5181`
+- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:5182`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2146,7 +2146,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/leave`
 
-- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:5215`
+- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:5216`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -2156,7 +2156,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/log`
 
-- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:5249`
+- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:5250`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: before, limit 1..200
@@ -2166,7 +2166,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/export`
 
-- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:5286`
+- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:5287`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2176,7 +2176,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer`
 
-- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:5312`
+- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:5313`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2186,7 +2186,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/codes`
 
-- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:5339`
+- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:5340`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId?, maxUses?, days?}
@@ -2196,7 +2196,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/codes/revoke`
 
-- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:5375`
+- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:5376`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2206,7 +2206,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/requests/answer`
 
-- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:5408`
+- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:5409`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool}
@@ -2216,7 +2216,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/disconnect`
 
-- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:5442`
+- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:5443`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2226,7 +2226,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/gyms`
 
-- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:6019`
+- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:6020`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2236,7 +2236,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/new`
 
-- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:6045`
+- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:6046`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {name, contact?}
@@ -2246,7 +2246,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/update`
 
-- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:6080`
+- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:6081`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, name?, contact?, disabled?}
@@ -2256,7 +2256,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/staff`
 
-- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:6116`
+- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:6117`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, userId, role: lead|trainer, on?:bool}
@@ -2266,7 +2266,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/trainer`
 
-- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:6153`
+- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:6154`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, free:bool}

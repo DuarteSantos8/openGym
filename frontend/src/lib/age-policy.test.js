@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   BANDS, ANSWERS, DEVICE_KEY, isBand, bandFor, canHaveAccount, canPay, isUnder18, effectiveBand,
-  teenDefaults, applyTeenDefaults, limitsFor,
+  teenDefaults, applyTeenDefaults, limitsFor, STOP_KEY, readStop, writeStop,
 } from './age-policy.js'
 import { presetOf, isOn, MODULE_IDS } from './modules.js'
 import { LIMITS } from './planner.js'
@@ -132,5 +132,32 @@ describe('limitsFor', () => {
     expect(limitsFor('teen', LIMITS)).not.toContain('pregnancy')
     expect(limitsFor('adult', LIMITS)).toEqual(LIMITS)
     expect(limitsFor(null, LIMITS)).toEqual(LIMITS)
+  })
+})
+
+describe('the under-13 stop for this session', () => {
+  const memory = () => { const m = new Map(); return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } }
+
+  it('is one session key holding only "1", and nothing at all once cleared', () => {
+    const s = memory()
+    expect(STOP_KEY).toBe('gym_age_stop')
+    expect(readStop(s)).toBe(false)
+    writeStop(s, true)
+    expect([...s.m]).toEqual([['gym_age_stop', '1']])
+    expect(readStop(s)).toBe(true)
+    writeStop(s, false)
+    expect(s.m.size).toBe(0)
+    expect(readStop(s)).toBe(false)
+  })
+
+  it('never names an age or a band, and survives a storage that throws or is missing', () => {
+    const s = memory()
+    writeStop(s, true)
+    expect([...s.m.values()].join()).not.toMatch(/under13|young|teen|adult|\d{2}/)
+    const broken = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('full') }, removeItem: () => { throw new Error('denied') } }
+    expect(readStop(broken)).toBe(false)
+    expect(() => writeStop(broken, true)).not.toThrow()
+    expect(readStop(null)).toBe(false)
+    expect(() => writeStop(undefined, true)).not.toThrow()
   })
 })

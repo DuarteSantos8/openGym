@@ -25,15 +25,17 @@ const USERS = [
 ];
 const AGE = 'this needs someone aged 16 or older';
 
-async function startServer(t, env = {}) {
+async function startServer(t, env = {}, { coach } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-age-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
+  if (coach) fs.writeFileSync(path.join(dataDir, 'coach.json'), JSON.stringify(coach));
   const h = { log: '', dataDir };
   // The band as the profile's devices last synced it: changed between calls, like a sync would.
-  h.band = (uid, band) => {
+  // `extra`: more of the state, such as the Coach consent.
+  h.band = (uid, band, extra = {}) => {
     const file = path.join(dataDir, `state-${uid}.json`);
-    const S = { _rev: 1, unit: 'kg', workouts: [], ...(band ? { ageBand: band } : {}) };
+    const S = { _rev: 1, unit: 'kg', workouts: [], ...extra, ...(band ? { ageBand: band } : {}) };
     fs.writeFileSync(file, JSON.stringify(S));
     const later = new Date(Date.now() + (h.tick = (h.tick || 0) + 2000));
     fs.utimesSync(file, later, later);   // a new mtime, so the state cache reads it again
@@ -122,4 +124,53 @@ test('trainer and gym connections, assistant connectors, device links and passke
   refused(await h.call('u_young', 'POST', '/api/account/passkeys/options', {}), 'another passkey');
   const adult = await h.call('u_adult', 'POST', '/api/account/device-link', {});
   assert.notEqual(adult.body?.code, 'age', '16 or older is asked for its proof, not its age');
+});
+
+test('the Coach: no job of any kind at 13 to 15, the running workout\'s adapt included', async t => {
+  const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture' } });
+  const consent = { coach: { consent: { agreedAt: new Date().toISOString(), version: 1 } } };
+  const today = { name: 'Push', entries: [{ id: '0001', sets: [{ w: 60, r: 8, done: false }] }] };
+  const JOBS = [
+    ['/api/coach/adapt', { entry: 0, reason: 'pain', today }, 'the exercise menu\'s Ask the Coach during a workout'],
+    ['/api/coach/ask', { text: 'What next?' }, 'a question in the chat'],
+    ['/api/coach/review', {}, 'a review'],
+    ['/api/coach/plan', { intake: {} }, 'a plan'],
+    ['/api/coach/debrief', {}, 'a debrief'],
+    ['/api/coach/help', { question: 'Where is the timer?', entries: [{ title: 'Timer', steps: ['Open a workout'] }] }, 'app help']
+  ];
+  h.band('u_young', 'young', consent);
+  for (const [p, body, what] of JOBS) refused(await h.call('u_young', 'POST', p, body), what);
+  // Before consent too: the age is the answer, not a consent screen that would lead back in.
+  h.band('u_young', 'young');
+  refused(await h.call('u_young', 'POST', '/api/coach/adapt', { entry: 0, today }), 'adapt without consent');
+  // Withdrawing stays open: forgetting what the Coach holds is never refused for age.
+  assert.equal((await h.call('u_young', 'POST', '/api/coach/forget', {})).status, 200, 'forget');
+  // 16 or older is not touched: no consent here, so the next door (consent) answers instead.
+  for (const uid of ['u_adult', 'u_young']) {
+    if (uid === 'u_young') h.band('u_young', 'teen');
+    const r = await h.call(uid, 'POST', '/api/coach/adapt', { entry: 0, today });
+    assert.equal(r.status, 403, h.log);
+    assert.equal(r.body?.code, 'consent', `${uid}: 16 or older reaches the consent check, not the age one`);
+  }
+});
+
+test('compare with others: a 13 to 15 profile may stop sharing but never start', async t => {
+  const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture', community: true } });
+  const share = (uid, on) => h.call(uid, 'POST', '/api/coach/cohort/share', { share: on });
+  const sharing = async uid => (await h.call(uid, 'GET', '/api/coach/cohort')).body?.sharing;
+  const before = await share('u_young', true);
+  assert.deepEqual(before.body, { ok: true, sharing: true }, 'with no band synced yet the server cannot tell');
+  h.band('u_young', 'young');
+  assert.equal(await sharing('u_young'), true, 'what it already shares is not cut off by the band arriving');
+  const off = await share('u_young', false);
+  assert.equal(off.status, 200, h.log);
+  assert.deepEqual(off.body, { ok: true, sharing: false }, 'stopping is never refused for age');
+  assert.equal(await sharing('u_young'), false);
+  refused(await share('u_young', true), 'sharing started');
+  assert.equal(await sharing('u_young'), false, 'the refusal changed nothing');
+  const adult = await share('u_adult', true);
+  assert.equal(adult.status, 200, h.log);
+  assert.deepEqual(adult.body, { ok: true, sharing: true }, '16 or older is not touched');
+  h.band('u_young', 'teen');
+  assert.equal((await share('u_young', true)).status, 200, '16 or 17 may');
 });

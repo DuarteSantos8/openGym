@@ -55,7 +55,7 @@ export function navigationDestinations({ S = {}, user = null, config = null } = 
   }
   if (isOn(S, 'nutrition')) add('nutrition', '/nutrition', 'list', 'Nutrition diary', 'Log food, servings and daily totals on this device, including offline.', 'Body and health', 'food meals calories protein hydration water')
   if (isOn(S, 'checkin')) add('checkin', '/checkin', 'qr', 'Check in', 'Gym check-in', 'Training', 'membership barcode qr card')
-  if (isOn(S, 'coach') && coachAvailable(config, member, { demo: DEMO })) add('coach', '/coach', 'sparkles', 'AI Coach', 'Reviews your training and suggests changes. You still say yes or no.', 'Connections', 'assistant plan review')
+  if (isOn(S, 'coach') && coachAvailable(config, member, { demo: DEMO, band: S?.ageBand })) add('coach', '/coach', 'sparkles', 'AI Coach', 'Reviews your training and suggests changes. You still say yes or no.', 'Connections', 'assistant plan review')
   if (isOn(S, 'community') && libraryOn(config, member)) add('community', '/community', 'globe', 'Community', 'Exercises, plans and sounds people on your server shared, and a way to share yours.', 'Connections', 'shared library routines')
   if (isOn(S, 'integrations') && member && config?.mcp) add('assistants', '/assistants', 'chat', 'Use your subscription', 'Integrations', 'Connections', 'claude chatgpt gemini assistant connector mcp')
   if (member && !DEMO && showsDashboard(config)) add('trainer', '/trainer', 'personCircle', 'Trainer dashboard', 'The people you train, and how they are doing', 'Connections', 'members clients gym')

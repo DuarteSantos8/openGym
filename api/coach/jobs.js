@@ -202,13 +202,18 @@ export function clampMessage(text) {
 
 /**
  * Enqueue a job. Throws CoachError with a code the routes layer maps to an HTTP status:
- * `off`, `busy`, `cap`, `consent`.
+ * `off`, `busy`, `age`, `consent`, `cap`.
  */
 function checkAccess(uid) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
   const S = readState(uid);
+  // The age policy (frontend/src/lib/age-policy.js, server.js youngProfile): the Coach starts at
+  // 16. A profile whose devices synced the age range 13 to 15 gets no Coach job of any kind, the
+  // running workout's adapt included. Here, the one door every job route and help go through,
+  // and before consent: a consent given earlier does not reopen it.
+  if (S && typeof S === 'object' && S.ageBand === 'young') throw new CoachError('age', 'this needs someone aged 16 or older');
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
   // is not a gate (FR-08/13).
   if (!S?.coach?.consent?.agreedAt) throw new CoachError('consent', 'the Coach needs your go-ahead first');

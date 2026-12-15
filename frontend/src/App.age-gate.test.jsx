@@ -8,6 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
+import { ageQuestionSheet } from './components/AgeQuestion.jsx'
+import { STOP_KEY } from './lib/age-policy.js'
 
 vi.mock('./lib/sound.js', () => ({
   setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(),
@@ -44,7 +46,7 @@ async function open(path) {
 beforeEach(() => {
   original = useStore.getState()
   window.scrollTo = vi.fn()
-  useUI.setState({ sheets: [], work: null, timer: null })
+  useUI.setState({ sheets: [], work: null, timer: null, ageStop: false })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -55,7 +57,9 @@ afterEach(() => {
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   useStore.setState(original)
+  useUI.setState({ ageStop: false, sheets: [] })
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 it('a 13 to 15 account with a workout running: the workout keeps its screen, anywhere else says accounts start at 16', async () => {
@@ -111,4 +115,53 @@ it('while a new account\'s band is on its way, a 13 to 15 guest copy pushed into
   await act(async () => useStore.getState().finishAgeCarry())
   expect(useStore.getState().S.ageBand).toBe('adult')
   expect(notice()).toBe(false)
+})
+
+it('"Under 13" picked again in Settings stops the app, and no swipe, Escape, Back or reload brings the old band back', async () => {
+  useStore.setState({ S: profile({ ageBand: 'adult', active: true }), user: { id: 'u-adult', name: 'A' }, ready: true, boot: vi.fn(), ageDevice: null })
+  await open('/home')
+  const stopped = () => host.querySelector('[data-age="stop"]') !== null
+  const tabs = () => document.querySelector('#tabbar')
+  expect(stopped()).toBe(false)
+  expect(tabs()).not.toBeNull()
+  // Settings → Account → Age range, as views/Settings.jsx changeAge opens it.
+  const answered = vi.fn(band => useStore.getState().setAgeBand(band, { device: false }))
+  await act(async () => ageQuestionSheet(answered))
+  const under13 = document.querySelector('.sheet [data-answer="under13"], [data-answer="under13"]')
+  expect(under13).not.toBeNull()
+  await act(async () => under13.click())
+  // The sheet is gone, and the stop screen is the app's, not the sheet's.
+  expect(useUI.getState().sheets).toEqual([])
+  expect(stopped()).toBe(true)
+  expect(answered).not.toHaveBeenCalled()
+  // The ways a sheet is dismissed (Modals.jsx): Escape, the browser's Back, a swipe (closeSheet).
+  await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+  await act(async () => { window.dispatchEvent(new PopStateEvent('popstate')) })
+  await act(async () => useUI.getState().closeAll())
+  expect(stopped()).toBe(true)
+  // Every route, the running workout's own screen too, and a reload of each.
+  for (const path of ['/home', '/settings/account', '/coach', '/workout', '/account']) {
+    await open(path)
+    expect(stopped(), path).toBe(true)
+    expect(host.querySelector('.whdr'), path).toBeNull()
+  }
+  expect(tabs()).toBeNull()
+  // Nothing about under 13 is stored: the profile keeps its band (unused meanwhile), the
+  // persisted and synced state never says it, and only this session's flag remembers.
+  expect(useStore.getState().S.ageBand).toBe('adult')
+  expect(useStore.getState().S.active).toBeTruthy()
+  expect(localStorage.getItem('gym_state_v1') || '').not.toContain('under13')
+  expect(sessionStorage.getItem(STOP_KEY)).toBe('1')
+  // Back on the stop screen is the question again, still in place of the app.
+  const back = [...host.querySelectorAll('[data-age="stop"] button')].find(b => b.textContent === 'Back')
+  await act(async () => back.click())
+  expect(asked()).toBe(true)
+  expect(host.querySelector('.age-q [data-answer="teen"]')).not.toBeNull()
+  // Only another answer lifts the stop, and that answer is stored as any other.
+  await act(async () => host.querySelector('.age-q [data-answer="teen"]').click())
+  expect(stopped()).toBe(false)
+  expect(asked()).toBe(false)
+  expect(useUI.getState().ageStop).toBe(false)
+  expect(sessionStorage.getItem(STOP_KEY)).toBeNull()
+  expect(useStore.getState().S.ageBand).toBe('teen')
 })

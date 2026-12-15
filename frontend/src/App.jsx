@@ -187,6 +187,9 @@ function Shell() {
   // The age band (lib/age-policy.js): the account's while signed in, this device's otherwise.
   const ageDevice = useStore(s => s.ageDevice)
   const ageBand = effectiveBand({ state: S.ageBand, device: ageDevice, signedIn: !!user })
+  // "Under 13" picked in Settings → Account → Age range: this session stops at that screen until
+  // another answer is given (lib/age-policy.js STOP_KEY). Nothing about it is stored in the profile.
+  const ageStop = useUI(s => s.ageStop)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
   const lastEditPath = useRef(loc.pathname)
@@ -274,7 +277,7 @@ function Shell() {
   const linkOffered = useRef(false)
   useEffect(() => {
     // Accounts start at 16: on a device that answered 13 to 15 the code is not offered.
-    if (!ready || !linkCode || linkOffered.current || ageBand === 'young') return
+    if (!ready || !linkCode || linkOffered.current || ageBand === 'young' || ageStop) return
     linkOffered.current = true
     openDeviceLinkRedeem()
   }, [ready, linkCode])
@@ -384,13 +387,18 @@ function Shell() {
   // Not while that band is on the way either: a guest copy pushed into the new account may say
   // 13 to 15 until the answer given for the account lands.
   const youngAccount = !!user && !ageWait && !carrying && ageBand === 'young'
+  // Under 13 (see ageStop): every route, the running workout's too, and the Cloud account screen.
+  // The workout is not lost: it stays in S.active for whoever answers next. Only another answer
+  // lifts it, never a swipe or Back, and the old band is not used meanwhile.
+  const ageStopped = !!authed && ageStop
   // Even on the permitted account-exit screen, the normal app chrome and setup stay gated.
   // Only the running workout's own screen is exempt.
-  const ageGate = !inWorkout && (ageAsk || youngAccount)
+  const ageGate = ageStopped || (!inWorkout && (ageAsk || youngAccount))
   // Signed in, the answer is the account's alone. A guest answering here answers for the guest
   // profile loaded, deliberately, so it goes to the device and that profile. (Only the first
   // screen's "Not you, or picked the wrong age?" leaves the profile alone, see views/Login.jsx.)
   const ageAnswer = band => { setAgeAgain(false); useStore.getState().setAgeBand(band, { device: !user }) }
+  const stopAnswer = band => { useUI.getState().setAgeStop(false); ageAnswer(band) }
   // A guest profile with no band takes this device's under-18 answer, and the teen defaults with
   // it the first time. An adult first-screen answer is not copied in by this, so a profile is not
   // written to only to say so (an answer to the question here or in Settings is, see ageAnswer).
@@ -417,7 +425,7 @@ function Shell() {
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.
   const tour = useTour()
-  const setupDone = authed && ready && !ageAsk && !youngAccount
+  const setupDone = authed && ready && !ageAsk && !youngAccount && !ageStopped
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
@@ -443,7 +451,8 @@ function Shell() {
   // In the Cloud edition the account screen is reachable before this app has a session of its
   // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
-  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : ageAsk && !(l.pathname === '/workout' && S.active)
+  const view = l => (ageStopped ? <AgePage><AgeQuestion stopped onAnswer={stopAnswer} /></AgePage>
+    : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : ageAsk && !(l.pathname === '/workout' && S.active)
     ? <AgePage><AgeQuestion onAnswer={ageAnswer} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
     : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
@@ -493,7 +502,7 @@ function Shell() {
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))
-  const showPreview = !!preview && preview !== loc.pathname && authed && !ageAsk && !youngAccount
+  const showPreview = !!preview && preview !== loc.pathname && authed && !ageAsk && !youngAccount && !ageStopped
   const hasToolbar = path => authed && !ageGate && !tour && path !== '/coach' &&
     !(path === '/workout' && S.active) && path !== '/start' && !path.startsWith('/connect/')
 

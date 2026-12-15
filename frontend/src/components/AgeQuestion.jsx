@@ -5,7 +5,10 @@
 //
 // Asked on the sign-in screen before "Create new profile" or "Continue without account" go on
 // (views/Login.jsx), once after sign-in for a profile that has no band yet (App.jsx), and from
-// Settings → Account → Age range.
+// Settings → Account → Age range. There the question sits in a sheet that a swipe, Escape or Back
+// closes, so "Under 13" does not stop inside it: it closes the sheet and sets the session's stop
+// (useUI setAgeStop, lib/age-policy.js STOP_KEY), and App.jsx shows the stop screen over the
+// whole app until another answer is given. Still nothing is stored for under 13.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '../lib/i18n.js'
@@ -40,10 +43,12 @@ function useHeadingFocus(dep) {
 /**
  * The question. `onAnswer(band)` with 'young' | 'teen' | 'adult'; under 13 never reaches it.
  * `onBack`, when given, offers a way back to wherever it was asked from. `level`: the heading's
- * level, h1 on a screen of its own, h3 in a sheet.
+ * level, h1 on a screen of its own, h3 in a sheet. `onUnder13`, when given, takes the under-13
+ * answer instead of the stop screen here (the sheet, see ageQuestionSheet). `stopped`: open on
+ * the stop screen (App.jsx, for a session stopped there).
  */
-export function AgeQuestion({ onAnswer, onBack, level = 1 }) {
-  const [stop, setStop] = useState(false)
+export function AgeQuestion({ onAnswer, onBack, onUnder13, stopped = false, level = 1 }) {
+  const [stop, setStop] = useState(stopped)
   const ref = useHeadingFocus(stop)
   const H = level === 3 ? 'h3' : 'h1'
   if (stop) return <div className="age-q" data-age="stop">
@@ -55,15 +60,17 @@ export function AgeQuestion({ onAnswer, onBack, level = 1 }) {
     <p className="age-q-why">{t('So we can set things up right for you. We only keep the age range.')}</p>
     <div className="age-q-list" role="group" aria-labelledby="age-q-t">
       {ANSWERS.map(a => <Button key={a} variant="tinted" data-answer={a}
-        onClick={() => { if (a === 'under13') setStop(true); else onAnswer(a) }}>{ANSWER_LABEL[a]()}</Button>)}
+        onClick={() => { if (a !== 'under13') onAnswer(a); else if (onUnder13) onUnder13(); else setStop(true) }}>{ANSWER_LABEL[a]()}</Button>)}
     </div>
     {onBack && <Button variant="ghost" className="dim" onClick={onBack}>{t('Back')}</Button>}
   </div>
 }
 
-/** Opens the question in a sheet (Settings → Account → Age range). */
+/** Opens the question in a sheet (Settings → Account → Age range). "Under 13" leaves the sheet for
+    the session's stop screen (App.jsx), which no swipe or Back takes away. */
 export function ageQuestionSheet(onAnswer) {
-  useUI.getState().openSheet(close => <AgeQuestion level={3} onAnswer={band => { close(); onAnswer(band) }} />)
+  useUI.getState().openSheet(close => <AgeQuestion level={3} onAnswer={band => { close(); onAnswer(band) }}
+    onUnder13={() => { useUI.getState().setAgeStop(true); useUI.getState().closeAll() }} />)
 }
 
 /** 13 to 15 on the way to an account: there is none for them, and the app still works here. */
