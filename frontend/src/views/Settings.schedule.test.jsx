@@ -46,7 +46,7 @@ vi.mock('../sheets.jsx', () => ({
 vi.mock('../lib/update.js', () => ({ checkForUpdate: vi.fn(), downloadAndInstall: vi.fn() }))
 
 import { confirmSheet } from '../sheets.jsx'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 
 const routines = [{ id: 'a', name: 'A', emoji: null, ex: [] }, { id: 'b', name: 'B', emoji: null, ex: [] }]
 const baseS = over => ({

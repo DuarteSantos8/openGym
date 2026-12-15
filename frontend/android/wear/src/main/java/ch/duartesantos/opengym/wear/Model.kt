@@ -156,6 +156,8 @@ data class SetRow(
     val sides: Sides? = null,
     /** The set's id (protocol 2, #1162): events name it, pending ticks are kept by it. */
     val sid: String? = null,
+    /** The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839). */
+    val rest: Double? = null,
 ) {
     /** The side up next on a per-side set ("L", then "R"), or null. */
     val sideUp: String? get() = sides?.let { if (!it.L.done) "L" else if (!it.R.done) "R" else null }

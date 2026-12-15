@@ -4,7 +4,7 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtNum, fmtVol, fmtDateRange } from '../lib/format.js'
+import { fmtNum, fmtVol, fmtDateRange } from '../lib/format.ts'
 import { recapDue, recapOf } from '../lib/recap.js'
 import { recapCardImage } from '../lib/recap-card.js'
 import { printReport } from '../lib/report-print.js'

@@ -1,8 +1,8 @@
-import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.js'
-import { completedVolumeOf, isWarmupRow } from './workout-model.js'
-import { bestSetOf } from './onerm.js'
-import { beatsWeight } from './exercises.js'
-import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.js'
+import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
+import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
+import { bestSetOf } from './onerm.ts'
+import { beatsWeight } from './exercises.ts'
+import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
 // last few sessions, derived in a single pass over the log so the sheet can memoise the

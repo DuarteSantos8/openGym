@@ -7,8 +7,8 @@ import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
-import { EXDB } from '../lib/exercises.js'
-import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.js'
+import { EXDB } from '../lib/exercises.ts'
+import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -80,7 +80,7 @@ describe('Library favourites', () => {
     const legs = EXDB.find(e => e.bp !== 'chest')
     mocks.S.favEx = [chest[4].id, legs.id]
     const host = render()
-    const chip = [...host.querySelectorAll('.chips .chip')].find(b => b.textContent === 'chest')
+    const chip = [...host.querySelectorAll('.chips .chip')].find(b => b.textContent === 'Chest')
     act(() => chip.click())
     const shown = names(host)
     expect(shown[0]).toBe(chest[4].n)
@@ -236,10 +236,10 @@ describe('Library filters, several picks', () => {
     const root = createRoot(sh); mounted.push(root)
     act(() => root.render(sheet.render(() => {})))
     const chip = text => [...sh.querySelectorAll('.chip')].find(b => b.textContent.trim() === text)
-    act(() => { chip('dumbbell').click() })
-    act(() => { chip('cable').click() })
-    expect(chip('dumbbell').getAttribute('aria-pressed')).toBe('true')
-    expect(chip('cable').getAttribute('aria-pressed')).toBe('true')
+    act(() => { chip('Dumbbell').click() })
+    act(() => { chip('Cable').click() })
+    expect(chip('Dumbbell').getAttribute('aria-pressed')).toBe('true')
+    expect(chip('Cable').getAttribute('aria-pressed')).toBe('true')
     const clears = () => [...host.querySelectorAll('.lib-filters .chip.on.ichip:not(.lib-fbtn)')].map(b => b.getAttribute('aria-label'))
     expect(clears()).toEqual(['Clear: dumbbell', 'Clear: cable'])
     const eqs = new Set([...host.querySelectorAll('.item .ss')].slice(1).map(x => x.textContent.split(' · ').at(-1)))

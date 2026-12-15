@@ -3,9 +3,9 @@
 // Every scenario trains the routine the way the app does (buildCombinedEntries → buildCompletedWorkout).
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { defaultIncrement } from './progression.js'
-import { isWarmupRow } from './workout-model.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { defaultIncrement } from './progression.ts'
+import { isWarmupRow } from './workout-model.ts'
 
 const BENCH = '0025'   // barbell bench press, loaded
 const STEP = defaultIncrement(BENCH, 'kg')

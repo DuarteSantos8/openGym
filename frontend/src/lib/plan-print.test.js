@@ -2,11 +2,11 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { planPrintHTML, printPlan } from './plan-share.js'
 import { PLACEHOLDER_PICTURE, MEDIA_CREDIT } from './print-pictures.js'
-import { EXIDX, registerCustom } from './exercises.js'
+import { EXIDX, registerCustom } from './exercises.ts'
 import { printDocument } from './print-doc.js'
 
 vi.mock('./print-doc.js', async orig => ({ ...await orig(), printDocument: vi.fn(() => Promise.resolve()) }))
-import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.js'
+import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.ts'
 
 const S = {
   unit: 'kg',
@@ -272,5 +272,39 @@ describe('printPlan', () => {
     expect(printDocument.mock.calls[0][0]).toContain('<div class="ex">')
     await printPlan(S, '', { beforePrint: () => false })
     expect(printDocument).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the routine note on paper (#1742)', () => {
+  it('prints under the routine heading, escaped, in the list and the grid', () => {
+    const withNote = { ...S, routines: S.routines.map(r => (r.id === 'push' ? { ...r, note: 'Strict rests <90 s' } : r)) }
+    const html = planPrintHTML(withNote, 'Ana')
+    expect(html).toContain('<div class="r-note">Strict rests &lt;90 s</div>')
+    expect(planPrintHTML(S, 'Ana')).not.toContain('class="r-note"')
+    const one = planPrintHTML(withNote, 'Ana', { routineId: 'push', pictures: {} })
+    expect(text(one)).toContain('Strict rests')
+  })
+})
+
+// QA 1.4.7 #5: in rotation mode the printout listed the loop's routines on their old weekdays.
+describe('planPrintHTML in rotation mode', () => {
+  const rot = {
+    ...S,
+    week: { 1: ['push'], 3: ['pull'], 5: ['legs'] },
+    routines: [...S.routines, { id: 'legs', name: 'Leg day', ex: [{ id: '0043', sets: 3, mode: 'reps', reps: 5, weight: 100 }] }],
+    rotation: { id: 'rot1', sequence: ['pull', 'rest', 'push'], label: '', at: 0 },
+    queue: { ids: ['pull'], since: 1, startsOn: '2026-12-01', label: '', rotationId: 'rot1' },
+  }
+  it('prints the loop in its order, rest days included, and only the other routines on weekdays', () => {
+    const body = text(planPrintHTML(rot, 'Ana'))
+    expect(body).toContain('Rotation 1 Pull day 2 Rest day 3 Push day')
+    expect(body).toContain('Week schedule Friday Leg day')
+    expect(body).not.toMatch(/Monday Push day/)
+    expect(body).not.toMatch(/Wednesday Pull day/)
+  })
+  it('a fixed week prints as before', () => {
+    const body = text(planPrintHTML({ ...rot, queue: null }, 'Ana'))
+    expect(body).not.toContain('Rotation')
+    expect(body).toMatch(/Monday Push day/)
   })
 })

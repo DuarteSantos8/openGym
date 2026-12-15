@@ -370,3 +370,22 @@ describe('the sample’s record line', () => {
     for (const id of ['hold', 'cardio', 'carry', 'done']) expect(SM.sampleLive(S(), id, { now: NOW }).state.cur?.tv?.pr, id).toBeUndefined()
   })
 })
+
+describe('elapsed clock after a pause (#1915)', () => {
+  const on = { show: { elapsed: true } }
+  it('prefers state.start over the fixed attributes.start across phases, and falls back when absent', () => {
+    for (const id of ['strength', 'rest', 'hold', 'done']) {
+      const live = SM.sampleLive(S(), id, { now: NOW, glance: on })
+      const original = live.attributes.start
+      const moved = original + 300_000
+      const vMoved = G.glanceView(live.attributes, { ...live.state, start: moved }, 'lock', NOW)
+      const shownMoved = id === 'rest' || id === 'hold' ? vMoved.since : vMoved.clock?.start
+      expect(shownMoved, id).toBe(moved)
+
+      const { start: _drop, ...olderState } = live.state
+      const vFallback = G.glanceView(live.attributes, olderState, 'lock', NOW)
+      const shownFallback = id === 'rest' || id === 'hold' ? vFallback.since : vFallback.clock?.start
+      expect(shownFallback, id).toBe(original)
+    }
+  })
+})

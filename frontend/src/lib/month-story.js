@@ -8,17 +8,17 @@
 // (lib/finish-workout.js sessionPrs, kept in `w.prs`); a workout that came in without them (an
 // import) is asked sessionPrs against the history before it, so it is judged by the same rule.
 // Reads the profile, stores nothing, sends nothing.
-import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.js'
-import { isWarmupRow } from './workout-model.js'
-import { isAssisted } from './exercises.js'
-import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.js'
-import { sessionPrs } from './finish-workout.js'
+import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
+import { isWarmupRow } from './workout-model.ts'
+import { isAssisted } from './exercises.ts'
+import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.ts'
+import { sessionPrs } from './finish-workout.ts'
 import { comparisonFor } from './wrapped.js'
 import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js'
-import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.js'
+import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { LB_KG } from './units.js'
-import { t, tn, tnf, dateLocale } from './i18n-core.js'
+import { t, tn, tnf, dateLocale } from './i18n-core.ts'
 import { activityTotals } from './activities.js'
 import { nutritionSummary } from './sister-nutrition.js'
 

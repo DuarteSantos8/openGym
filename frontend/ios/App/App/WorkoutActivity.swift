@@ -95,6 +95,9 @@ struct WorkoutActivityAttributes: ActivityAttributes {
 
     struct ContentState: Codable, Hashable {
         var name: String
+        /// Current workout start in ms since 1970; moves forward after a pause while attributes.start
+        /// stays fixed for the activity's lifetime (#1915). Optional for older payloads and previews.
+        var start: Double?
         /// The set to do now; nil once every set is ticked.
         var cur: SetInfo?
         /// The few sets after it, so Done can move on while the page sleeps.
@@ -125,6 +128,17 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var tl: [String: String]?
         var hs: String?
         var paused: Bool?
+        /// When the workout was paused (ms since 1970), so a Lock Screen Resume can advance `start`
+        /// immediately even when the page is asleep.
+        var pausedAt: Double?
+
+        /// Current workout start (ms since 1970): prefers the state's moved start after a pause,
+        /// falling back to the fixed attributes start for older payloads and previews.
+        func effectiveStart(_ fallback: Double?) -> Double? {
+            if let s = start, s.isFinite, s > 0 { return s }
+            if let s = fallback, s.isFinite, s > 0 { return s }
+            return nil
+        }
 
         /// A tile's text now: the set's own fields, the set's tile texts, then the session's.
         func text(_ k: String) -> String? {
@@ -576,6 +590,7 @@ struct LiveQueueIntent: LiveActivityIntent {
 @available(iOS 17.0, *)
 enum LiveActivityTick {
     static let restRequestId = "opengym.rest"   // RestAlertPlugin.requestId: the page's own replaces it
+    static let restCueIds: [String] = (1...16).map { "\(restRequestId).c\($0)" }
 
     /// A tap for the page to apply, except on Settings' "Try it" preview (attributes `pv`): its
     /// buttons move the preview along right here and never reach the history.
@@ -620,10 +635,17 @@ enum LiveActivityTick {
             let end = now.addingTimeInterval(TimeInterval(cur.restAfter))
             next.restEndsAt = end.timeIntervalSince1970 * 1000
             next.restTotal = Double(cur.restAfter)
-            if activity.attributes.pv != true { bookRestOver(at: end, title: activity.attributes.labels.restOver) }
+            if activity.attributes.pv != true { bookRestOver(at: end, title: activity.attributes.labels.restOver, sameRest: false) }
         } else {
             next.restEndsAt = nil
             next.restTotal = nil
+            if state.resting, activity.attributes.pv != true {
+                let ids = [restRequestId] + restCueIds
+                let center = UNUserNotificationCenter.current()
+                center.removePendingNotificationRequests(withIdentifiers: ids)
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+                NotificationCenter.default.post(name: LiveActivityQueue.restSkipped, object: nil, userInfo: ["clear": true])
+            }
         }
         tap.willUpdate()
         await activity.update(ActivityContent(state: next, staleDate: nil))
@@ -776,7 +798,7 @@ enum LiveActivityTick {
             next.restEndsAt = until
             next.restTotal = (state.restTotal.flatMap { $0.isFinite ? $0 : nil } ?? 0) + more
             // Before the redraw, as in tick.
-            if activity.attributes.pv != true { bookRestOver(at: Date(timeIntervalSince1970: until / 1000), title: activity.attributes.labels.restOver) }
+            if activity.attributes.pv != true { bookRestOver(at: Date(timeIntervalSince1970: until / 1000), title: activity.attributes.labels.restOver, sameRest: true) }
         } else if let left = state.restLeft, left.isFinite {
             next.restLeft = left + more
         }
@@ -819,7 +841,8 @@ enum LiveActivityTick {
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.wid == wid }) else { tap.missing(); return }
         let state = activity.content.state
         let id = UUID().uuidString
-        var ev: [String: Any] = ["id": id, "type": kind, "wid": wid, "at": (now.timeIntervalSince1970 * 1000).rounded()]
+        let nowMs = (now.timeIntervalSince1970 * 1000).rounded()
+        var ev: [String: Any] = ["id": id, "type": kind, "wid": wid, "at": nowMs]
         switch kind {
         case "prev": ev["fromEntryIdx"] = entryIdx
         case "warm": ev["exId"] = exId; ev["entryIdx"] = entryIdx; ev["setIdx"] = setIdx
@@ -832,7 +855,17 @@ enum LiveActivityTick {
         let turn = LiveAnswer.takenCount(wid: wid)
         if kind == "pause" {
             var next = state
-            next.paused = !(state.paused ?? false)
+            let pausing = !(state.paused ?? false)
+            next.paused = pausing
+            if pausing {
+                next.pausedAt = nowMs
+            } else {
+                if let pausedAt = state.pausedAt, pausedAt.isFinite, pausedAt > 0,
+                   let base = state.effectiveStart(activity.attributes.start) {
+                    next.start = base + max(0, nowMs - pausedAt)
+                }
+                next.pausedAt = nil
+            }
             tap.willUpdate()
             await activity.update(ActivityContent(state: next, staleDate: nil))
             tap.didUpdate()
@@ -871,14 +904,19 @@ enum LiveActivityTick {
         return "timeout"
     }
 
-    private static func bookRestOver(at: Date, title: String) {
+    private static func bookRestOver(at: Date, title: String, sameRest: Bool) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.sound = .default
         content.interruptionLevel = .active
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: LiveNumbers.triggerSeconds(at.timeIntervalSinceNow), repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: restRequestId, content: content, trigger: trigger))
-        NotificationCenter.default.post(name: LiveActivityQueue.restBooked, object: nil, userInfo: ["end": at.timeIntervalSince1970 * 1000, "at": Date().timeIntervalSince1970 * 1000])
+        NotificationCenter.default.post(name: LiveActivityQueue.restBooked, object: nil, userInfo: [
+            "end": at.timeIntervalSince1970 * 1000,
+            "at": Date().timeIntervalSince1970 * 1000,
+            "sameRest": sameRest,
+            "title": title,
+        ])
     }
 }
 

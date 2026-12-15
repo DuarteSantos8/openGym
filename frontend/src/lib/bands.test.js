@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, bandsFromCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel } from './bands.js'
+import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, bandsFromCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel, bandColourName, BAND_PALETTE } from './bands.js'
+import { _setLangState } from './i18n-core.ts'
+import de from '../locales/de.js'
 
 // Reddit: "15 reps with red", the bands of each set by colour, light to heavy.
 const LIST = [
@@ -103,5 +105,20 @@ describe('a band by level (TestFlight 11-08)', () => {
     expect(cleanBand({ id: 'b2', name: 'Level 3', color: '#8d8d8d', level: 'level 3' }).level).toBeUndefined()
     expect(bandLabel({ name: 'Red', level: 'Heavy' })).toBe('Red · Heavy')
     expect(bandLabel({ name: 'Level 3' })).toBe('Level 3')
+  })
+})
+
+// QA 1.4.7: the colour swatches were read out as their hex codes.
+describe('bandColourName', () => {
+  it('names every swatch, each one differently, and nothing else', () => {
+    const names = BAND_PALETTE.flat().map(bandColourName)
+    expect(names.every(n => n && !n.startsWith('#'))).toBe(true)
+    expect(new Set(names).size).toBe(names.length)
+    expect([bandColourName('#a8e6b8'), bandColourName('#27AE60'), bandColourName('#145c32'), bandColourName('#333333')]).toEqual(['Light Green', 'Green', 'Dark Green', 'Black'])
+    expect(bandColourName('#7fff00')).toBe('')
+  })
+  it('in the app\'s language', () => {
+    _setLangState('de', de)
+    try { expect(bandColourName('#f5a3a3')).toBe('Rot (hell)') } finally { _setLangState('en', {}) }
   })
 })

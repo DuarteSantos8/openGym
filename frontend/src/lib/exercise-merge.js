@@ -23,11 +23,11 @@
 // when the two copies meet (sync-merge.js mergeStates → applyExerciseMerges), and the MCP bridge
 // reads it the same way (mcp/src/state.js). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
-import { stampWorkout } from './sync-merge.js'
-import { betterWeight, isCustomEx, EXIDX } from './exercises.js'
-import { exerciseMuscleSnapshot } from './muscles.js'
+import { stampWorkout } from './sync-merge.ts'
+import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
+import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const list = v => (Array.isArray(v) ? v : [])
@@ -36,7 +36,7 @@ const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
 const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit']
 // What an Undo puts back whole.
-const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'balanceOverrides', ...MOVE_MAPS]
+const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'keyLifts', 'balanceOverrides', ...MOVE_MAPS]
 
 /** Where `id` went, following merges of merges; `id` itself when it was never merged. */
 export function mergedInto(S, id) {
@@ -205,6 +205,8 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   }
   // The favourite star moves with it.
   if (Array.isArray(S.favEx) && S.favEx.includes(fromId)) S.favEx = [...new Set(S.favEx.map(id => (id === fromId ? toId : id)))]
+  // So does a key lift on Stats (lib/key-lifts.ts).
+  if (Array.isArray(S.keyLifts) && S.keyLifts.includes(fromId)) S.keyLifts = [...new Set(S.keyLifts.map(id => (id === fromId ? toId : id)))]
   // Per-exercise settings: the target keeps its own.
   for (const f of MOVE_MAPS) {
     if (!isMap(S[f]) || !(fromId in S[f])) continue

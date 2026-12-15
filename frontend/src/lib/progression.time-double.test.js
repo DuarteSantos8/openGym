@@ -6,9 +6,9 @@ import { describe, it, expect } from 'vitest'
 import {
   nextPrescription, readSession, stallCount, plannedOf, planChanged, policyFor,
   normalizeSecRange, defaultIncrement, DELOAD_AFTER, POLICIES, POLICIES_FOR, POLICY_NAME, POLICY_DESC
-} from './progression.js'
-import { setsRepsOf } from './history.js'
-import { EXDB, isAssisted } from './exercises.js'
+} from './progression.ts'
+import { setsRepsOf } from './history.ts'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // A plainly loaded timed hold: more weight is harder, no assistance machine.
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id
