@@ -81,8 +81,10 @@ export function dayRoutines(S, iso, today) {
   if (ov === 'rest') return [];
   // A routine of the loop the app runs has no weekday of its own (#1913): only its pins show.
   const loop = loopIds(S);
-  // A floating session is "today's" on every future day; it has no day of its own there.
-  if (iso > today && queueLiveOn(S, iso) && !ov) {
+  // A floating session is today's alone (the frontend's queueNext): a day before or after it has no
+  // session of the queue but a pin. api/queue.js answers for any day from startsOn, as the reminder
+  // asks only about today, so a past day of the pass got the next session too (#2008).
+  if (iso !== today && queueLiveOn(S, iso) && !ov) {
     const wd = new Date(iso + 'T12:00:00').getDay();
     const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
     return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
