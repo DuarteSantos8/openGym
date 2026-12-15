@@ -1867,3 +1867,109 @@ describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () =>
     }
   })
 })
+
+/* ---------- blocks in get_routine and preview_session ---------- */
+
+// The workout screen groups a routine into blocks: consecutive exercises sharing a superset id,
+// done in rounds, under the name the group was given; a group with circuit settings runs in the
+// circuit player. Without blocks a planned session read back as a flat list of exercises.
+describe('get_routine and preview_session group a session into blocks', () => {
+  const WD = new Date(FAKE_TODAY_ISO + 'T12:00:00').getDay()
+  const seed = (ex, { prog = 'off', workouts } = {}) => {
+    S.routines = [{ id: 'r-blocks', name: 'Blocks', emoji: 'barbell', prog, ex }]
+    S.week = { [WD]: 'r-blocks' }
+    S.dayPlan = {}
+    S.exWeights = {}
+    if (workouts) S.workouts = workouts
+    _seedStateForTests(S)
+  }
+  const views = () => [call('get_routine', { routine_id: 'r-blocks' }), call('preview_session')]
+
+  test('each block has the name it was given, and each exercise says which block it is in', () => {
+    const circuit = { mode: 'circuit', rounds: 2, gap: 5 }
+    seed([
+      { id: '1368', sg: 'sg-w', mode: 'time', sets: 2, sec: 35, sgCircuit: circuit, sgName: 'Warm-up', sgRest: 15 },
+      { id: '1460', sg: 'sg-w', mode: 'time', sets: 2, sec: 45, sgCircuit: circuit, sgName: 'Warm-up', sgRest: 15 },
+      { id: '0042', mode: 'reps', sets: 3, reps: 6, weight: 60 },
+      { id: '0289', sg: 'sg-m', mode: 'reps', sets: 3, reps: 10, weight: 25 },
+      { id: '0652', sg: 'sg-m', mode: 'reps', sets: 3, reps: 8 },
+      { id: '1512', sg: 'sg-c', mode: 'time', sets: 2, sec: 35, sgName: 'Cool-down' },
+      { id: '1424', sg: 'sg-c', mode: 'time', sets: 1, sec: 35, sgName: 'Cool-down' },
+    ])
+    for (const view of views()) {
+      expect(view.blocks).toEqual([
+        { position: 1, name: 'Warm-up', view: 'circuit', circuit: 'circuit', superset_group: 'sg-w', rounds: 2, exercise_positions: [1, 2] },
+        { position: 2, name: null, view: 'sets', superset_group: null, rounds: 3, exercise_positions: [3] },
+        { position: 3, name: null, view: 'sets', superset_group: 'sg-m', rounds: 3, exercise_positions: [4, 5] },
+        { position: 4, name: 'Cool-down', view: 'sets', superset_group: 'sg-c', rounds: 2, exercise_positions: [6, 7] },
+      ])
+      expect(view.exercises.map(e => [e.superset_group, e.block_position, e.block_name])).toEqual([
+        ['sg-w', 1, 'Warm-up'], ['sg-w', 1, 'Warm-up'], [null, 2, null], ['sg-m', 3, null], ['sg-m', 3, null], ['sg-c', 4, 'Cool-down'], ['sg-c', 4, 'Cool-down'],
+      ])
+    }
+    // A rest day has no session: no blocks either.
+    S.week = {}
+    _seedStateForTests(S)
+    expect(call('preview_session')).toMatchObject({ rest_day: true, blocks: [], exercises: [] })
+  })
+
+  test('a lone exercise is no group, so a name it still carries is no block name; a one-movement circuit is one', () => {
+    seed([
+      { id: '0042', sg: 'sg-gone', mode: 'reps', sets: 3, reps: 6, sgName: 'Left over' },
+      { id: '0289', sg: 'sg-e', mode: 'reps', sets: 10, reps: 5, sgCircuit: { mode: 'emom', every: 60, count: 10 }, sgName: 'Finisher' },
+    ])
+    for (const view of views()) {
+      expect(view.blocks.map(b => [b.name, b.view, b.superset_group])).toEqual([[null, 'sets', null], ['Finisher', 'circuit', 'sg-e']])
+    }
+  })
+
+  test('a block on the clock says its mode, and the rounds the player runs', () => {
+    // A run/walk level step rewrites only the circuit (level 2 is 7 rounds) and leaves each
+    // member's sets at the 8 of level 1: the player runs 7. An AMRAP runs to its time cap, and an
+    // EMOM of 10 intervals over two exercises is 5 rounds of each.
+    seed([
+      { id: '1368', sg: 'sg-a', mode: 'time', sets: 1, sec: 35, sgCircuit: { mode: 'amrap', cap: 600 } },
+      { id: '1460', sg: 'sg-a', mode: 'time', sets: 1, sec: 45, sgCircuit: { mode: 'amrap', cap: 600 } },
+      { id: '0042', sg: 'sg-b', mode: 'reps', sets: 8, reps: 6, sgCircuit: { mode: 'intervals', work: 20, rest: 10, rounds: 8 } },
+      { id: '0652', sg: 'sg-b', mode: 'reps', sets: 8, reps: 6, sgCircuit: { mode: 'intervals', work: 20, rest: 10, rounds: 8 } },
+      { id: '1512', sg: 'sg-r', mode: 'time', sets: 8, sec: 90, sgCircuit: { mode: 'intervals', program: 'runwalk', level: 2, n: 0 } },
+      { id: '0025', sg: 'sg-e', mode: 'reps', sets: 10, reps: 5, sgCircuit: { mode: 'emom', every: 60, count: 10 } },
+      { id: '0739', sg: 'sg-e', mode: 'reps', sets: 10, reps: 8, sgCircuit: { mode: 'emom', every: 60, count: 10 } },
+      { id: '0289', mode: 'reps', sets: 3, reps: 10 },
+    ])
+    for (const view of views()) {
+      expect(view.blocks.map(b => [b.view, b.circuit ?? null, b.rounds])).toEqual([
+        ['circuit', 'amrap', null],
+        ['circuit', 'intervals', 8],
+        ['circuit', 'intervals', 7],
+        ['circuit', 'emom', 5],
+        ['sets', null, 3],
+      ])
+    }
+  })
+
+  test('preview_session counts the work sets the session opens with, not the routine\'s stored sets', () => {
+    // Triple progression adds a set once every set reached the top of the range, up to setsMax:
+    // the session opens with 4 sets while the routine still stores 3. Warm-up rows are no rounds.
+    const cfg = { id: '0025', sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 50, warmupSets: 2 }
+    seed([cfg], {
+      prog: 'triple',
+      workouts: [{ id: 'w1', d: '2026-07-20', routineId: 'r-blocks', name: 'Blocks', entries: [{ id: '0025', target: { ...cfg }, sets: [12, 12, 12].map(r => ({ w: 50, r, done: true })) }] }],
+    })
+    const [routine, preview] = views()
+    expect(preview.exercises[0].opening_sets.filter(s => s.phase === 'work')).toHaveLength(4)
+    expect(preview.exercises[0].opening_sets.some(s => s.phase === 'warmup')).toBe(true)
+    expect(preview.blocks[0].rounds).toBe(4)
+    expect(routine.blocks[0].rounds).toBe(3)
+  })
+
+  test('a per-side timed hold is one round, though it opens as a left row and a right row', () => {
+    seed([
+      { id: '3544', sg: 'sg-c', mode: 'time', sets: 1, sec: 30, side: true, sgName: 'Cool-down' },
+      { id: '1424', sg: 'sg-c', mode: 'time', sets: 1, sec: 35, sgName: 'Cool-down' },
+    ])
+    const preview = call('preview_session')
+    expect(preview.exercises[0].opening_sets).toHaveLength(2)
+    expect(preview.blocks).toEqual([{ position: 1, name: 'Cool-down', view: 'sets', superset_group: 'sg-c', rounds: 1, exercise_positions: [1, 2] }])
+  })
+})

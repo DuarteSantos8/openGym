@@ -10,8 +10,10 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
+  modeOf, workoutVolume, setsDone, setUnitsTotal, supersetUnits, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.ts'
+import { circuitOf, roundsPerStation } from '../../frontend/src/lib/circuit.js'
+import { supersetMeta } from '../../frontend/src/lib/superset-meta.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
@@ -71,6 +73,35 @@ export function withCustomsIndexed(S, build) {
   registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
   try { return build() } finally { registerCustom([]) }
 }
+
+// How the workout screen groups a routine: consecutive exercises sharing a superset id are one
+// block, done in rounds, under the name it was given (`sgName`, lib/superset-meta.js). A block
+// carrying circuit settings (`sgCircuit`, lib/circuit.js circuitOf, the screen's own reading) runs
+// in the circuit player; every other block gets set rows. Without this a planned session read back
+// as a flat list, with nothing to tell the warm-up and cool-down from the training.
+// `workSets` (preview_session): the work sets each exercise opens with, which a progression can
+// raise above the routine's stored `sets` (triple progression adds sets up to `setsMax`).
+function blockList(list, workSets = null) {
+  return supersetUnits(list).map((u, i) => {
+    const circuit = circuitOf(list, u)
+    // A lone exercise is no group (a one-movement circuit is): a name it still carries is not a block name.
+    const group = u.length > 1 || !!circuit
+    return {
+      position: i + 1,
+      name: group ? supersetMeta(list, u).name || null : null,
+      view: circuit ? 'circuit' : 'sets',
+      ...(circuit ? { circuit: circuit.mode } : {}),
+      superset_group: group ? list[u[0]].sg || null : null,
+      // A block on the clock does the rounds the player runs (roundsPerStation): its members' sets
+      // can lag behind, since a run/walk level step rewrites only the circuit. An AMRAP runs to its
+      // time cap: null.
+      rounds: circuit ? (circuit.mode === 'amrap' ? null : roundsPerStation(circuit, u.length)) : Math.max(...u.map(x => (workSets ? workSets[x] : list[x].sets) || 1)),
+      exercise_positions: u.map(x => x + 1)
+    }
+  })
+}
+// The block an exercise is in, by its index in the list the blocks were read from.
+const blockOf = (blocks, i) => blocks.find(b => b.exercise_positions.includes(i + 1))
 
 export function entryView(e, S, speedUnit = speedUnitOf(S)) {
   const ex = exerciseOf(e.id, S)
@@ -252,6 +283,7 @@ export const getRoutine = {
     if (!S) return noState()
     const r = (S.routines || []).find(x => x.id === routine_id)
     if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
+    const blocks = blockList(r.ex || [])
     return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
@@ -266,6 +298,7 @@ export const getRoutine = {
       // Cardio speed stored in a routine is always canonical km/h.
       speed_unit: 'kmh',
       revision: typeof S._rev === 'number' ? S._rev : null,
+      blocks,
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf(cfg)
@@ -311,6 +344,9 @@ export const getRoutine = {
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
+          // Which of `blocks` this exercise is in, and that block's name (null when it has none).
+          block_position: blockOf(blocks, i).position,
+          block_name: blockOf(blocks, i).name,
           summary: exLine(cfg, S.unit || 'kg')
         }
       })
@@ -818,7 +854,7 @@ export const previewSession = {
       if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
     } else {
       r = effectiveRoutine(S, iso)
-      if (!r) return { date: iso, routine_id: null, routine_name: null, rest_day: true, note: t('no_routine_scheduled'), exercises: [] }
+      if (!r) return { date: iso, routine_id: null, routine_name: null, rest_day: true, note: t('no_routine_scheduled'), blocks: [], exercises: [] }
     }
 
     const unit = S.unit || 'kg'
@@ -826,9 +862,12 @@ export const previewSession = {
     // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
-    const exercises = withCustomsIndexed(S, () => {
+    const { blocks, exercises } = withCustomsIndexed(S, () => {
       const built = buildSessionEntries(S, r)
-      return (r.ex || []).map((cfg, i) => {
+      // A block's rounds are the work sets its members open with: warm-up rows are not rounds, and
+      // a per-side timed hold's right row is the same set as its left.
+      const blocks = blockList(r.ex || [], built.map(b => b.sets.filter(s => !isWarmupRow(s) && s.side !== 'R').length))
+      return { blocks, exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf({ ...cfg, id: cfg.id })
         const plan = built[i].plan
@@ -845,6 +884,9 @@ export const previewSession = {
           id: cfg.id,
           name: ex.n,
           mode,
+          superset_group: cfg.sg || null,
+          block_position: blockOf(blocks, i).position,
+          block_name: blockOf(blocks, i).name,
           policy: plan.policy,
           policy_name: policyName(plan.policy),
           planned: {
@@ -900,7 +942,7 @@ export const previewSession = {
             (mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec) ||
             (mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min)
         }
-      })
+      }) }
     })
 
     const differing = exercises.filter(e => e.differs_from_plan)
@@ -914,6 +956,7 @@ export const previewSession = {
       starts_from: startsFromLast(S) ? 'last_session' : 'plan',
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
+      blocks,
       exercises,
       // Surfaced separately so a coach reading this cannot miss it: these are the exercises
       // where what the routine stores and what the athlete will see are two different numbers.
