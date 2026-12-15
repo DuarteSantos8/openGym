@@ -213,6 +213,30 @@ describe('startMediaPrefetch', () => {
     stop()
   })
 
+  it('stop() ends it, even with a run the browser has queued for idle time', async () => {
+    vi.useFakeTimers()
+    const { store, cachesApi, nav, fetchImpl, win } = setup()
+    const idle = []
+    vi.stubGlobal('requestIdleCallback', cb => { idle.push(cb) })
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    fetchImpl.mockImplementationOnce(async () => { await gate; return answer() })
+    const stop = startMediaPrefetch(store, { win, nav, cachesApi })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    idle.shift()()
+    await flush()
+    store.set({ routines: [{ ex: [{ id: bench.id }, { id: other.id }] }] })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    stop()
+    idle.shift()()
+    release()
+    await flush()
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    await flush()
+    expect(idle).toHaveLength(0)
+    expect(fetchImpl.mock.calls.map(c => c[0])).not.toContain(abs(gifSrc(other)))
+  })
+
   it('does nothing without a worker in charge of the page, or on a connection that costs', async () => {
     vi.useFakeTimers()
     const a = setup({ controller: null })

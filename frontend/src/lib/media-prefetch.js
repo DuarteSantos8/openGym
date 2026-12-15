@@ -117,6 +117,8 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   let running = false
   // Asked for while a run was going, which may have read the plan before it changed.
   let again = false
+  // After stop(), a run the browser already queued for idle time must not start another.
+  let stopped = false
   // The URL set the last complete run covered; the same set again has nothing left to fetch.
   let done = ''
   // Asked on every run, and between files, not once at start: a desktop browser can move an open
@@ -124,6 +126,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   const allowed = () => installedApp(win, nav) && prefetchAllowed(nav)
   const run = async () => {
     timer = null
+    if (stopped) return
     if (running) { again = true; return }
     // Only through a worker that is in charge of this page: without one nothing would be kept.
     if (!sw.controller || !allowed()) return
@@ -141,6 +144,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
     }
   }
   const schedule = () => {
+    if (stopped) return
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(() => run(), { timeout: 30000 })
@@ -164,7 +168,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   schedule()
   return () => {
     unsubscribe()
-    again = false
+    stopped = true
     if (timer) clearTimeout(timer)
     globalThis.removeEventListener?.('online', schedule)
     sw.removeEventListener?.('controllerchange', schedule)
