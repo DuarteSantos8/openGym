@@ -20,7 +20,7 @@ import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
 import { dropGrid } from './plates.ts'
-import { snapDown } from './warmup-snap.js'
+import { snapDown, snapUp } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
 import { joinSessionNoProg } from './session-noprog.js'
@@ -134,6 +134,22 @@ function swapConfig(s, entry, c, open) {
   }
 }
 
+// A `weight` change's `pct` is how much harder (+) or easier (-) the open sets get. On a loaded
+// lift that is the weight itself, rounded down: a notch light is the safe side.
+const loadMove = (pct, grid, floor) => w => (w > 0 ? Math.max(floor, snapDown(w * (1 + pct / 100), grid)) : w)
+
+// On an assistance machine (issue #2048) the weight is help, so it moves the other way: easier is
+// more help, harder is less. It rounds up, to the side with more help, and it never moves against
+// the change: a cut the machine cannot make easier leaves the help where it was.
+const helpMove = (pct, grid) => w => {
+  if (!(w > 0)) return w
+  const ideal = w * (1 - pct / 100)
+  // Up first; where the grid cannot round up, a cut may still round down (still more help than
+  // now), a step up holds rather than take away more help than asked.
+  const next = snapUp(ideal, grid) ?? (pct < 0 ? snapDown(ideal, grid) : w)
+  return (pct < 0 ? next > w : next < w) ? next : w
+}
+
 const HANDLERS = {
   swap(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
@@ -171,14 +187,13 @@ const HANDLERS = {
   },
   weight(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
-    const factor = 1 + c.pct / 100
     // In the exercise's own unit (lib/ex-unit.js), so the rounding lands on its plates.
     inEntryUnit(s, idx, e => {
       const cfg = { ...(e.target || {}), id: e.id }
       const V = exView(s, e.id)
       const grid = dropGrid(V, cfg)
       const floor = barFloor(V, e.id)
-      const move = w => (w > 0 ? Math.max(floor, snapDown(w * factor, grid)) : w)
+      const move = isAssisted(cfg) ? helpMove(c.pct, grid) : loadMove(c.pct, grid, floor)
       for (const i of openWorkIdx(e)) {
         const row = e.sets[i]
         e.sets[i] = isSideSet(row)
