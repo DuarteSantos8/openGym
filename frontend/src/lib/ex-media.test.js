@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { exMediaOf, setExMedia, clearExMedia, setExMediaShow, serverTakesExMedia } from './ex-media.js'
 import { referencedHashes, stateMediaRefs } from './media-refs.js'
-import { mergeStampedMap, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStampedMap, STAMPED_MAPS } from './sync-merge.ts'
 import { ownItems } from './shared-items.js'
 import { buildPlanBundle } from './plan-share.js'
 

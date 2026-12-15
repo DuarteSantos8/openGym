@@ -5,6 +5,7 @@
  * import. Hence dynamic imports everywhere below, and one helper that does it in the right
  * order. node:test runs each file in its own process, so one directory per file is enough.
  */
+import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -42,6 +43,30 @@ export function boundPort(child, tail = () => '') {
     child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${tail() || seen}`)); });
   });
 }
+
+/* What a Windows checkout cannot test, said once and by name (#1570).
+ *
+ * Windows has no POSIX file modes: stat() reports 0o666 for any writable file and chmod cannot make
+ * a directory read-only, so a mode assertion there fails for the platform, not for the code, and
+ * buries a real failure among twenty. The server still asks for the modes; the checks run on
+ * Linux and macOS (CI), and on Windows they are reported as not checked instead of failing. */
+const WIN = process.platform === 'win32';
+
+/** Asserts a file exists with these permission bits; on Windows only that it exists, and says so. */
+export function assertMode(t, file, want, msg) {
+  const st = fs.statSync(file, { throwIfNoEntry: false });
+  assert.ok(st, msg || `${file} exists`);
+  if (WIN) { t.diagnostic(`mode of ${path.basename(file)} not checked: Windows has no POSIX file modes`); return; }
+  assert.equal(st.mode & 0o777, want, msg);
+}
+
+/** A skip reason when a 0500 directory would still be writable (root, or Windows), else false. */
+export const cannotDenyWrites = WIN ? 'Windows: chmod cannot make a directory read-only'
+  : typeof process.getuid === 'function' && process.getuid() === 0 ? 'running as root: a 0500 directory is still writable'
+  : false;
+
+/** A skip reason where the server starts no admin socket (Windows, see admin-socket.js), else false. */
+export const noAdminSocket = WIN ? 'Windows: the admin socket is a Unix socket, and the server does not start it there' : false;
 
 export function tempData() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coach-test-'));

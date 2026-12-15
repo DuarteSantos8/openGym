@@ -29,11 +29,11 @@
 // "Your last session" would have opened with, and the reps are the routine's. An RPE target is
 // shown with it and leaves the weight to the policy. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
-import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.js'
-import { queueOf } from './queue.js'
+import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
+import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.js'
-import { best1RM } from './onerm.js'
-import { t } from './i18n-core.js'
+import { best1RM } from './onerm.ts'
+import { t } from './i18n-core.ts'
 
 export const MAX_WEEKS = 16
 export const PCT_MIN = 30
@@ -341,8 +341,8 @@ const round1 = v => Math.round(v * 10) / 10
  * load: the nearest owned weight when the profile lists them (`owned`), else the nearest multiple
  * of `step`, never under the bar (`floor`). Null without an estimate to take it from.
  */
-export function pctWeight(S, exId, pct, { step = 2.5, owned = null, floor = 0 } = {}) {
-  const best = best1RM(S, exId)
+export function pctWeight(S, exId, pct, { step = 2.5, owned = null, floor = 0, as } = {}) {
+  const best = best1RM(S, exId, undefined, as)
   if (!(best?.est > 0) || !(pct > 0)) return null
   const ideal = best.est * pct / 100
   let w

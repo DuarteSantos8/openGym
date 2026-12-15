@@ -152,12 +152,17 @@ assigns (below).
 
 1. In the Zepp app: Profile → Settings → About, tap the Zepp icon seven times. Developer mode is on.
 2. On a computer with this repository: `cd watch-zepp && npm ci && npx zeus login` (a free Zepp
-   developer account), then `npx zeus preview` and pick your watch. It prints a QR code.
-3. In the Zepp app: Profile → your watch → Developer mode → Scan, and scan the code. The app installs
-   on the watch.
-4. Pair it: in openGym, Settings → Watches → Zepp OS watch → Pair a watch (in a browser: Settings → Zepp OS watch). In the Zepp app, open the openGym
+   developer account), then `npx zeus preview` and pick your watch. It prints a QR code. Run this
+   on your own desktop, not inside a Docker container or over SSH: the login opens a browser, and
+   without one it times out and no QR code ever comes.
+3. In the Zepp app: Profile → your watch → Developer mode → Scan, and scan the code with that
+   scanner, not the phone's camera. The app installs on the watch.
+4. Pair it (the openGym page under App settings only shows up once step 3 is done): in openGym, Settings → Watches → Zepp OS watch → Pair a watch (in a browser: Settings → Zepp OS watch). In the Zepp app, open the openGym
    app's settings (Profile → your watch → App settings → openGym), type the server address and the
    code shown, and tap Pair. Open openGym on the watch.
+   A server behind Cloudflare Access also needs its service token there (CF-Access-Client-Id and
+   CF-Access-Client-Secret, the same pair the phone app takes): the Zepp app sends it with every
+   request to the server.
 
 **From the Zepp App Store (the owner's steps):**
 

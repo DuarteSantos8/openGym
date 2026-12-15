@@ -35,13 +35,15 @@ vi.mock('../lib/nfc.js', () => ({
   onTagLink: vi.fn(cb => { m.onLink = cb; return () => { m.onLink = null } }),
 }))
 vi.mock('../sheets.jsx', () => ({
-  startFlow: vi.fn(), confirmSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
+  confirmSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
 }))
+vi.mock('./StartSheets.jsx', () => ({ startOrPreview: vi.fn() }))
 
 import { nfcStickerSheet, nfcExerciseSheet, handleTagLink, useNfcTagLinks, addExerciseToSession, _resetNfcRunForTests } from './Nfc.jsx'
-import { startFlow, confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { startOrPreview } from './StartSheets.jsx'
 import { writeTag } from '../lib/nfc.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 let host, root
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
@@ -111,20 +113,20 @@ describe('setting up a sticker', () => {
 describe('a tapped sticker', () => {
   it('starts today’s workout through the usual Start', () => {
     expect(handleTagLink('https://opengym.ch/nfc?do=start', 1000)).toBe(true)
-    expect(startFlow).toHaveBeenCalledWith(['r1'])
+    expect(startOrPreview).toHaveBeenCalledWith(['r1'])
   })
 
   it('opens the running workout instead of starting another', () => {
     m.S.active = { start: 1, cur: 0, entries: [{ id: EX_A }] }
     handleTagLink('opengym://nfc?do=start', 1000)
-    expect(startFlow).not.toHaveBeenCalled()
+    expect(startOrPreview).not.toHaveBeenCalled()
     expect(m.navs).toEqual(['/workout'])
   })
 
   it('the same tap twice does it once', () => {
     handleTagLink('https://opengym.ch/nfc?do=start', 1000)
     handleTagLink('https://opengym.ch/nfc?do=start', 1300)
-    expect(startFlow).toHaveBeenCalledTimes(1)
+    expect(startOrPreview).toHaveBeenCalledTimes(1)
   })
 
   it('the sticker just written is not acted on while the phone is still on it', async () => {
@@ -132,9 +134,9 @@ describe('a tapped sticker', () => {
     await openSheet()
     await click(button('Write sticker'))
     handleTagLink('https://opengym.ch/nfc?do=start')
-    expect(startFlow).not.toHaveBeenCalled()
+    expect(startOrPreview).not.toHaveBeenCalled()
     handleTagLink('https://opengym.ch/nfc?do=start', Date.now() + 5000)
-    expect(startFlow).toHaveBeenCalledTimes(1)
+    expect(startOrPreview).toHaveBeenCalledTimes(1)
   })
 
   it('a check-in sticker opens the code screen on its card', () => {
@@ -175,7 +177,14 @@ describe('a tapped sticker', () => {
 
   it('leaves links that are not ours alone', () => {
     expect(handleTagLink('https://example.com/nfc?do=start', 1000)).toBe(false)
-    expect(startFlow).not.toHaveBeenCalled()
+    expect(startOrPreview).not.toHaveBeenCalled()
+  })
+
+  it('opengym://start read from a sticker still starts the plan', async () => {
+    function Probe() { useNfcTagLinks(true); return null }
+    await render(<Probe />)
+    m.onLink('opengym://start')
+    expect(startOrPreview).toHaveBeenCalledWith(['r1'])
   })
 
   it('one that opened the app waits until the app is set up', async () => {
@@ -184,10 +193,10 @@ describe('a tapped sticker', () => {
     try {
       await render(<Probe ready={false} />)
       m.onLink('https://opengym.ch/nfc?do=start')
-      expect(startFlow).not.toHaveBeenCalled()
+      expect(startOrPreview).not.toHaveBeenCalled()
       await render(<Probe ready={true} />)
       await act(async () => { vi.runAllTimers() })
-      expect(startFlow).toHaveBeenCalledWith(['r1'])
+      expect(startOrPreview).toHaveBeenCalledWith(['r1'])
     } finally { vi.useRealTimers() }
   })
 })

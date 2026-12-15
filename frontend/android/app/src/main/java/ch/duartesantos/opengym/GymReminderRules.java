@@ -101,6 +101,38 @@ final class GymReminderRules {
         return Math.max(APPROACH_MIN_M, 5 * radius);
     }
 
+    interface Distance {
+        double meters(double lat, double lng);
+    }
+
+    static final class Scan {
+        final double[] dist, radius;
+        final String[] ids;
+        Scan(int n) { dist = new double[n]; radius = new double[n]; ids = new String[n]; }
+    }
+
+    /** Measures distance to each active, valid gym; switched-off or invalid entries stay out of reach. */
+    static Scan scanGyms(org.json.JSONArray gyms, int maxGyms, Distance distance) {
+        int n = gyms == null ? 0 : Math.min(gyms.length(), maxGyms);
+        Scan s = new Scan(n);
+        for (int i = 0; i < n; i++) {
+            org.json.JSONObject g = gyms.optJSONObject(i);
+            double lat = g == null ? Double.NaN : g.optDouble("lat", Double.NaN);
+            double lng = g == null ? Double.NaN : g.optDouble("lng", Double.NaN);
+            if (g == null || g.optBoolean("off", false) || !validPlace(lat, lng)) {
+                s.dist[i] = Double.MAX_VALUE;
+                s.radius[i] = 50;
+                s.ids[i] = "";
+                continue;
+            }
+            double d = distance.meters(lat, lng);
+            s.dist[i] = Double.isNaN(d) ? Double.MAX_VALUE : d;
+            s.radius[i] = Math.max(50, Math.min(500, g.optDouble("radius", 100)));
+            s.ids[i] = g.optString("id", "");
+        }
+        return s;
+    }
+
     /**
      * The gym a fix is inside (its index), or -1. Inside means within the gym's radius, with a fix
      * good enough to say so: accuracy no worse than twice the radius (and at least 100 m allowed).

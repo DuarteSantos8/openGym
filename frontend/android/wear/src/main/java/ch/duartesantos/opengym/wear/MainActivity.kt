@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.material3.AppScaffold
 import ch.duartesantos.opengym.wear.ui.Accent
 import ch.duartesantos.opengym.wear.ui.OgTimeText
@@ -93,6 +94,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The app icon on black until the first frame (Theme.OpenGymWear.Starting), then the app's theme.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Installed on a phone (#1359): the APK has the phone app's id, so it replaced the phone app
         // there. No watch app on a phone, only what happened and why not to uninstall it.

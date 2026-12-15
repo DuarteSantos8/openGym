@@ -16,7 +16,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { scheduleModeOf } from '../lib/rotation.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import {

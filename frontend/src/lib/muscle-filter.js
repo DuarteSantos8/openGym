@@ -4,7 +4,7 @@
 // A filter is a list of terms, each a muscle ('biceps') or a group ('group:legs'). A group term is
 // any of its muscles, so "Legs" is every exercise that works a leg muscle. Terms are combined
 // with AND by default ("works the quads and the hamstrings", #885) or OR.
-import { MUSCLES } from './muscles.js'
+import { MUSCLES } from './muscles.ts'
 
 /** The groups, head to toe, with the muscles each opens into. `name` is the i18n key: 'Back muscles',
  *  never plain 'Back', which every pack translates as the way back ("Zurück", "Назад"). */

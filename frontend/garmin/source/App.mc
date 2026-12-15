@@ -23,7 +23,7 @@ module G {
     //! The session's page: :over (Overview) <- :set (the set, its rest and hold) -> :met (Metrics).
     var page = :set;
     //! System.getTimer() until which the buttons wait (the thumb that hit Done is still there).
-    var lock = 0;
+    var lock = null;
     //! The set logged last here, [exId, si, side], and the effort given to it (the rest's chips).
     var last = null;
     var rated = null;
@@ -46,7 +46,8 @@ module G {
     var endedAt = 0;
 
     function locked() {
-        return System.getTimer() < lock;
+        // A difference, not a compare: getTimer() is a signed 32-bit count that wraps after ~24.8 days (#1928).
+        return lock != null && lock - System.getTimer() > 0;
     }
 
     //! The state, stored in parts: the workout, what can be started and the outbox each under a
@@ -787,8 +788,9 @@ module Scroll {
     var idle = 0;
 
     //! A line on screen wants the screen drawn again at t (System.getTimer()).
+    //! Times are compared by their difference: getTimer() wraps after ~24.8 days (#1928).
     function wake(t) {
-        if (next == null || t < next) {
+        if (next == null || t - next < 0) {
             next = t;
         }
         idle = 0;
@@ -807,7 +809,7 @@ module Scroll {
             }
             return;
         }
-        if (System.getTimer() >= next - 50) {
+        if (next - System.getTimer() <= 50) {
             next = null;
             WatchUi.requestUpdate();
         }

@@ -132,7 +132,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         for (const c of CATEGORY_IDS) { const r = perms.can(user, 'view', { memberId: m.id }, c); levels[c] = r.ok && r.via === g.id ? r.level : 'off'; }
         const S = paused ? null : state.read(m.id);
         const sum = summarize(S, levels, { today, inactiveDays, pending: pendingFrom(m.id, user.id) });
-        if (!paused && levels.metrics !== 'off') lookedAt(m.id, { kind: 'trainer', id: user.id, name: user.name }, ['metrics']);
+        const looked = S ? ['metrics', 'bodyweight'].filter(c => levels[c] !== 'off') : [];
+        if (looked.length) lookedAt(m.id, { kind: 'trainer', id: user.id, name: user.name }, looked);
         members.push({ grantId: g.id, member: person(m.id), gym: g.gymId ? { id: g.gymId, name: org.gym(g.gymId)?.name || '' } : null,
           levels, paused, since: g.created, summary: sum, exNames: S ? prNames(S, sum) : [] });
       }
@@ -322,7 +323,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         const shares = CATEGORY_IDS.filter(c => rank(levels[c]) > 0);
         const S = shares.length ? state.read(u.id) : null;
         const sum = summarize(S, levels, { today });
-        if (levels.metrics !== 'off') lookedAt(u.id, { kind: 'lead', id: user.id, name: user.name }, ['metrics']);
+        const looked = S ? ['metrics', 'bodyweight'].filter(c => levels[c] !== 'off') : [];
+        if (looked.length) lookedAt(u.id, { kind: 'lead', id: user.id, name: user.name }, looked);
         members.push({ member: person(u.id), since: m.since, sharesWithLead: shares.length > 0, levels,
           trainers: gymGrants.filter(g => g.kind === 'trainer' && g.memberId === u.id && trainerIds.includes(g.granteeId)).map(g => person(g.granteeId)),
           summary: sum });

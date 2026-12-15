@@ -2,16 +2,24 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
-import { isWarmupRow, isFailureSet } from './workout-model.js'
+import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf } from './history.js'
+import { workoutAt, modeOf, burstRepsOf } from './history.ts'
 import { setBandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
   // `f`: taken to failure, so the summary can mark it; written only when true.
   // `bands`: the colours of a band set, so "Today" says "12 × Red" as History does (QA 1.4.5).
-  .map(s => ({ w: Number(s.w) || 0, r: Math.round(Number(s.r)), ...(isFailureSet(s) ? { f: true } : {}), ...(setBandsOf(s).length ? { bands: setBandsOf(s) } : {}) }))
+  // `rt` and `drops`: a rest-pause set's reps as its label writes them ("8+4+2+1+1") and a drop
+  // set's drops, so "Today" reads special sets as the set labels do, not as "60 kg × 16" (QA 1.4.7).
+  .map(s => {
+    const r = Math.round(Number(s.r))
+    const rt = burstRepsOf(s, entry.target)
+    const drops = dropsOf(s).filter(d => Number(d?.r) > 0).map(d => ({ w: Number(d.w) || 0, r: Math.round(Number(d.r)) }))
+    return { w: Number(s.w) || 0, r, ...(isFailureSet(s) ? { f: true } : {}), ...(setBandsOf(s).length ? { bands: setBandsOf(s) } : {}),
+      ...(String(rt) !== String(r) ? { rt: String(rt) } : {}), ...(drops.length ? { drops } : {}) }
+  })
 
 // The timed holds of an entry (a plank, a dead hang): done, not a warm-up, a time and no reps.
 // `side`: a per-side hold is one row per side (buildWorkSets), so the summary can say which.
@@ -106,6 +114,20 @@ export function finishCompare(st, w) {
         // Nothing on the bar today and nothing next time (a dip, a band curl): no "0 kg" either,
         // the way the Today line leaves it out (night QA 146).
         if (nw === 0 && top(today) === 0) nw = null
+        // A training-max rule plans every set's weight (lib/training-max.ts): 5/3/1 opens each week
+        // light and ends on its heaviest set, so its first set against today's top set said
+        // "lighter" going into the heaviest week (QA 1.4.7). Its top set against today's is the
+        // like-for-like, and the rule's own steps decide the word: a deload week is the deload, a
+        // TM raised or a phase moved on (accumulation's reps, intensification) is the step up.
+        let tmTop = null
+        if (Number(built.target?.tm) > 0 && Array.isArray(built.target?.rowWeights)) {
+          const rows = (Array.isArray(built.sets) ? built.sets : []).filter(s => s && !isWarmupRow(s))
+          tmTop = rows.reduce((m, s) => (!m || (Number(s.w) || 0) >= (Number(m.w) || 0) ? s : m), null)
+          if (tmTop && Number(tmTop.w) > 0) {
+            nw = Number(tmTop.w)
+            nr = Math.round(Number(tmTop.r)) || nr
+          } else tmTop = null
+        }
         // A band lift says which bands it opens with; going to a heavier one is the step up.
         const firstWork = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
         const nb = firstWork ? setBandsOf(firstWork) : []
@@ -113,13 +135,27 @@ export function finishCompare(st, w) {
         const bandUp = nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+')
         if (nw != null || nr != null) {
           const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
-          const kind = built.plan?.kind === 'deload' ? 'deload'
+          // Today's weight was your own call, not the plan's (a heavier top set, then back-offs,
+          // #1964): opening at that weight for more reps than you got there is a step up, not
+          // "same again". A planned weight you just fell short on stays "same again".
+          const planned = Number(entry.target?.weight)
+          const offPlan = !(planned > 0) || Math.abs(planned - nw) > 1e-9
+          const repsAt = today.filter(s => nw != null && Math.abs(s.w - nw) < 1e-9).reduce((m, s) => Math.max(m, s.r), 0)
+          const tmDeload = tmTop && built.plan?.policy === 'wendler' && built.target?.wk === 3
+          const kind = built.plan?.kind === 'deload' || tmDeload ? 'deload'
+            : tmTop && built.plan?.kind === 'up' ? 'up'
             : bandUp ? 'up'
               : nw != null && nw > top(today) + 1e-9 ? 'up'
                 : nw != null && nw < top(today) - 1e-9 ? 'down'
                   : nw == null && nr != null && nr > topR ? 'up'
-                    : nw == null && nr != null && nr < topR ? 'down' : 'hold'
-          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}) }
+                    : nw == null && nr != null && nr < topR ? 'down'
+                      // The same weight for more reps, where the rule itself moved up (accumulation
+                      // climbing its rep range, double progression a rep at a time): that is the
+                      // step up, not "same again" (QA 1.4.7).
+                      : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up'
+                        : nw != null && nr != null && offPlan && repsAt > 0 && nr > repsAt ? 'up' : 'hold'
+          // `amrap`: the top set of a 5/3/1 week is as many reps as you can, "95 kg × 1+".
+          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}), ...(tmTop && isFailureSet(tmTop) ? { amrap: true } : {}) }
         }
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }

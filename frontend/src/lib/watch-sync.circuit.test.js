@@ -7,10 +7,10 @@ import { buildCombinedEntries } from './session-merge.js'
 import {
   applyEvents, bindCircuitSource, circuitChanged, startWatchSync, watchCircuit, watchClocks, watchClockLive, buildSnapshot,
   CLOCK_START_MS, _setWatchPluginForTest, _resetWatchSync,
-} from './watch-sync.js'
-import { garminSnapshot } from './garmin-snapshot.js'
+} from './watch-sync.ts'
+import { garminSnapshot } from './garmin-snapshot.ts'
 import { startRun, tickRun, skipStep, doneStep, pauseRun, stationsOf, circuitOf, runStep, stepEndsAt } from './circuit.js'
-import { supersetUnits, modeOf } from './history.js'
+import { supersetUnits, modeOf } from './history.ts'
 import { supersetMeta } from './superset-meta.js'
 
 const T = 1_800_000_000_000

@@ -282,4 +282,35 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertEqual(place?.entry, 0)
         XCTAssertEqual(place?.set, 0)
     }
+
+    func testHealthRolloverSavesPriorWorkoutWhenPhoneMovesStraightToNext() {
+        let a = workout("p1", sets: [row(60, 8)])
+        let b = workout("p2", sets: [row(70, 5)])
+        XCTAssertEqual(SessionCore.healthRollover(from: nil, to: nil, in: snap(nil)),
+                       SessionCore.HealthRollover(end: nil, start: false))
+        XCTAssertEqual(SessionCore.healthRollover(from: nil, to: b, in: snap(b)),
+                       SessionCore.HealthRollover(end: nil, start: true))
+        XCTAssertEqual(SessionCore.healthRollover(from: a, to: a, in: snap(a)),
+                       SessionCore.HealthRollover(end: nil, start: false))
+        XCTAssertEqual(SessionCore.healthRollover(from: a, to: nil, in: snap(nil)),
+                       SessionCore.HealthRollover(end: .save, start: false))
+        var dropped = snap(nil)
+        dropped.discarded = ["p1"]
+        XCTAssertEqual(SessionCore.healthRollover(from: a, to: nil, in: dropped),
+                       SessionCore.HealthRollover(end: .discard, start: false))
+        // Finished A and started B on the phone while the watch was away: A saves and ends before B starts.
+        XCTAssertEqual(SessionCore.healthRollover(from: a, to: b, in: snap(b)),
+                       SessionCore.HealthRollover(end: .save, start: true))
+        var droppedThenNext = snap(b)
+        droppedThenNext.discarded = ["p1"]
+        XCTAssertEqual(SessionCore.healthRollover(from: a, to: b, in: droppedThenNext),
+                       SessionCore.HealthRollover(end: .discard, start: true))
+        // An older phone omitting workout id still opens and closes its Health session.
+        let nameless = workout("p1", sets: [row(60, 8)])
+        var noId = nameless; noId.id = nil
+        XCTAssertEqual(SessionCore.healthRollover(from: nil, to: noId, in: snap(noId)),
+                       SessionCore.HealthRollover(end: nil, start: true))
+        XCTAssertEqual(SessionCore.healthRollover(from: noId, to: nil, in: snap(nil)),
+                       SessionCore.HealthRollover(end: .save, start: false))
+    }
 }
