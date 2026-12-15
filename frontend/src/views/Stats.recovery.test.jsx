@@ -11,6 +11,7 @@ import Stats from './Stats.jsx'
 import Modals from '../components/Modals.jsx'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
 
 const DAY = 86400000
 const HOUR = 3600000
@@ -40,6 +41,7 @@ vi.mock('../store/useStore.js', async () => {
   const listeners = new Set()
   const state = {
     get S() { return mocks.S },
+    get user() { return mocks.user },
     update(fn) {
       const next = structuredClone(mocks.S)
       fn(next)
@@ -828,6 +830,25 @@ describe('personal muscle recovery sheet', () => {
     await click(confirm().querySelector('[data-discard]'))
     expect(sheet()).toBeNull()
     expect(mocks.S.recoveryFeel).toBeUndefined()
+  })
+
+  it('drops the draft and writes nothing when another account takes over while it is open', async () => {
+    await mountStats()
+    await openChest()
+    await key('ArrowLeft')
+    const guard = useUI.getState().sheets.at(-1).guard
+    // Another tab signed in: the store now holds account B's copy.
+    await act(async () => {
+      mocks.user = { id: 'B' }
+      useStore.getState().update(s => { s.recoveryFeel = {} })
+    })
+    try {
+      expect(sheet()).toBeNull()
+      expect(guard()).toBe(false)
+      expect(entries()).toHaveLength(0)
+    } finally {
+      delete mocks.user
+    }
   })
 
   it('drag, backdrop, Keep stores one entry', async () => {

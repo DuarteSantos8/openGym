@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { confirmSheet } from '../sheets.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -113,15 +113,28 @@ function fatigueOptsOf(S, now) {
   return { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }
 }
 
+// Whose copy the store holds: the signed-in account and the browser's owner key, which another tab
+// signing in or out changes under this one (useStore.js, the gym_owner storage handler).
+function ownerNow() {
+  let owner = null
+  try { owner = localStorage.getItem('gym_owner') } catch { /* no storage */ }
+  return `${useStore.getState().user?.id ?? ''}|${owner ?? ''}`
+}
+
 // Changes made in the sheet (a bar drag, a word tap, Use the default) are a draft until Done. The
 // draft is one entry for the visit (the latest answer wins) and maybe a reset before it. `guard`
 // is what the sheet asks before the backdrop, a swipe or Back closes it with a draft open.
-function MuscleRecovery({ slug, close, guardRef }) {
+// The draft belongs to the profile the sheet opened on (`owner`): when another account's copy
+// takes its place, the draft is dropped and the sheet closes without writing.
+function MuscleRecovery({ slug, close, guardRef, owner }) {
   const S = useStore(s => s.S)
+  useStore(s => s.user)
   const update = useStore(s => s.update)
   const [draft, setDraft] = useState({ id: null, resetAt: null, entry: null })
   const [livePct, setLivePct] = useState(null) // the bar while it is being dragged
-  const dirty = draft.resetAt != null || draft.entry != null
+  const stale = ownerNow() !== owner
+  const dirty = !stale && (draft.resetAt != null || draft.entry != null)
+  useEffect(() => { if (stale) close() }, [stale]) // eslint-disable-line react-hooks/exhaustive-deps
   // The same history the Stats map reads: what is kept out of progression is kept out here too.
   const C = useMemo(() => countedS(S), [S])
   const now = useMemo(() => Date.now(), [C.workouts, S.recoveryFeel, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,7 +179,7 @@ function MuscleRecovery({ slug, close, guardRef }) {
   const recovery = fatigueRecoveryMs(value, slug, inUse)
   const state = fatigueStateOf(value)
   const save = () => {
-    if (!dirty) return
+    if (!dirty || ownerNow() !== owner) return
     update(s => { s.recoveryFeel = applyDraft(s.recoveryFeel, draft) })
   }
   guardRef.current = { dirty, save }
@@ -222,6 +235,7 @@ export function muscleRecoverySheet(slug) {
     })
     return true
   }
-  handle = useUI.getState().openSheet(close => <MuscleRecovery slug={slug} close={close} guardRef={guardRef} />, { guard })
+  const owner = ownerNow()
+  handle = useUI.getState().openSheet(close => <MuscleRecovery slug={slug} close={close} guardRef={guardRef} owner={owner} />, { guard })
   return handle
 }
