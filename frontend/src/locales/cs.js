@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Rozvržení pro počítač",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Postranní panel a stránky vedle sebe na širokých obrazovkách. Jen pro počítače, skládací telefony a tablety: obrazovka telefonu si nechá obvyklé rozvržení.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Na obrazovce telefonu se nepoužívá. Skládací telefon se přepne, když ho otevřeš.",
+  "Not in use here: this window is too narrow.": "Tady se nepoužívá: okno je příliš úzké.",
+  "In use on this screen.": "Používá se na této obrazovce.",
 }

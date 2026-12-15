@@ -6169,4 +6169,11 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Комп’ютерний макет",
+  "Beta": "Бета",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Бічна панель і сторінки поруч на широких екранах. Лише для комп’ютера, складаних телефонів і планшетів: екран телефона зберігає звичний макет.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Не використовується на екрані телефона. Складаний телефон перемкнеться, коли ти його розкриєш.",
+  "Not in use here: this window is too narrow.": "Тут не використовується: це вікно надто вузьке.",
+  "In use on this screen.": "Використовується на цьому екрані.",
 }
