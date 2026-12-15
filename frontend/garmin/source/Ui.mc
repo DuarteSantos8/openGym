@@ -981,7 +981,8 @@ module Ui {
             Scroll.wake(now + SCROLL_START - t);
             return;
         }
-        var off = t < SCROLL_START + run ? gone * (t - SCROLL_START) / run : gone;
+        // (multiplied as a Long: a Number product wraps past 2^31, for a title thousands of px long)
+        var off = t < SCROLL_START + run ? (gone.toLong() * (t - SCROLL_START) / run).toNumber() : gone;
         var fh = dc.getFontHeight(font);
         var dw = dc.getTextWidthInPixels(s, font) - off > maxW ? dc.getTextWidthInPixels("...", font) : 0;
         dc.setClip(x.toNumber(), (y - fh / 2).toNumber(), (maxW - dw).toNumber(), fh);
