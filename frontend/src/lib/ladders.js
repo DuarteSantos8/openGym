@@ -12,6 +12,7 @@
 // exercise in one of your chains follows yours first, so you can reorder a built-in one by making
 // your own copy.
 import { EXIDX } from './exercises.ts'
+import { haveOf, skillOfExercise } from './skill-tree.js'
 
 export const STEPS_MAX = 12
 export const OWN_MAX = 24
@@ -77,9 +78,30 @@ export function prevRung (S, exId) {
 /** The highest rung of `ladder` you logged a done set of: its index, or -1 for none yet. */
 export function reachedRung (S, ladder) {
   const done = new Set()
-  for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    for (const e of w?.entries || []) if (e?.id && (e.sets || []).some(s => s?.done)) done.add(e.id)
+  // A branch of the skill trees as a ladder (lib/skill-ladder.js branchLadderId, 'sk-…'): a rung
+  // that is a skill is reached when the trees count it as had, which asks for a set at its bar (a
+  // hold long enough) and follows a take-back; any set of it does not.
+  // A custom exercise deleted since is read by the name its sessions kept (`n`), as the trees do.
+  const branch = typeof ladder?.id === 'string' && ladder.id.startsWith('sk-')
+  // Every name it was kept under (renamed, then deleted): it is a skill when any of them is one.
+  const workouts = Array.isArray(S?.workouts) ? S.workouts : []
+  const kept = new Map()
+  for (const w of workouts) for (const e of w?.entries || []) if (e?.id && e.n) kept.set(e.id, (kept.get(e.id) || new Set()).add(e.n))
+  const known = new Map()
+  const skillsOf = id => {
+    if (!known.has(id)) known.set(id, [''].concat([...(kept.get(id) || [])]).map(name => skillOfExercise(S, id, name)).filter(Boolean))
+    return known.get(id)
   }
+  for (const w of workouts) {
+    for (const e of w?.entries || []) {
+      if (!e?.id || !(e.sets || []).some(s => s?.done)) continue
+      if (branch && skillsOf(e.id).length) continue
+      done.add(e.id)
+    }
+  }
+  // A rung whose skill the trees count as had (views/Skills.jsx, ticked by hand or from the log).
+  const have = haveOf(S)
+  for (const id of ladder.steps) if (skillsOf(id).some(skill => have[skill])) done.add(id)
   let top = -1
   ladder.steps.forEach((id, i) => { if (done.has(id)) top = i })
   return top
