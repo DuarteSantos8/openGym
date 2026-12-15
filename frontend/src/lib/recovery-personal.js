@@ -19,7 +19,7 @@
 //
 // "Use the default" is the stamped `reset-<slug>` entry: entries older than it are ignored.
 import { MUSCLES } from './muscles.ts'
-import { fatigueHalfLifeOf, FATIGUE_STATES } from './recovery.ts'
+import { fatigueHalfLifeOf, fatigueVolume, FATIGUE_STATES } from './recovery.ts'
 import { FATIGUE_READY_BELOW, fatigueStateOf } from './recovery-view.js'
 
 const HOUR = 3600000
@@ -56,14 +56,10 @@ export function defaultReadyHours(slug) {
   return READY_FACTOR * fatigueHalfLifeOf(slug) / HOUR
 }
 
-// Accumulated stimulus v(H) at `at` for one muscle's events, half-life in ms.
+// Accumulated stimulus v(H) at `at` for one muscle's events, half-life in ms: fatigueOf's own sum,
+// so a workout dated after `at` counts here as it does on the map.
 function volumeAt(events, at, halfLifeMs) {
-  let v = 0
-  for (const e of events || []) {
-    if (!(e.timestamp <= at)) continue
-    v += e.stimulus * 0.5 ** ((at - e.timestamp) / halfLifeMs)
-  }
-  return v
+  return events?.length ? fatigueVolume(events, at, halfLifeMs) : 0
 }
 
 /** The fatigue value shown at `at` for these events with this half-life (ms). Same curve as fatigueOf. */

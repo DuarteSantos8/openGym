@@ -457,7 +457,13 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events: FatigueEvent[], now: number, halfLife: number): number {
+/**
+ * The accumulated stimulus of one muscle's events at `now`, before the saturation curve: each event
+ * decayed by its half-lives since then. An event dated after `now` (an import with a bad timezone)
+ * counts as if it happened now, never amplified. fatigueOf and the recovery sheet
+ * (lib/recovery-personal.js) both read this, so the map and the sheet agree. Sorts `events`.
+ */
+export function fatigueVolume(events: FatigueEvent[], now: number, halfLife: number): number {
   if (!events.length) return 0
   events.sort((a, b) => a.timestamp - b.timestamp)
 
@@ -468,7 +474,11 @@ function fatigueValue(events: FatigueEvent[], now: number, halfLife: number): nu
     value += event.stimulus
     lastTimestamp = event.timestamp
   }
-  value *= halfLifeDecay(Math.max(0, now - lastTimestamp), halfLife)
+  return value * halfLifeDecay(Math.max(0, now - lastTimestamp), halfLife)
+}
+
+function fatigueValue(events: FatigueEvent[], now: number, halfLife: number): number {
+  const value = fatigueVolume(events, now, halfLife)
   // Normalise the accumulated stimulus to a saturating fatigue level: more sets start
   // higher but never pin, and the value fades asymptotically - no window-edge cliff.
   return 1 - Math.exp(-value)

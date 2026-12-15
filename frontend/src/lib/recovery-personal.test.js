@@ -38,6 +38,28 @@ describe('modelValueAt', () => {
       expect(modelValueAt(events[slug], NOW, fatigueHalfLifeOf(slug))).toBeCloseTo(fatigueOf(w, NOW)[slug], 12)
     }
   })
+  it('counts a workout dated in the future as fatigueOf does, so the sheet and the map agree', () => {
+    const sets = Array.from({ length: 8 }, () => ({ done: true, w: 60, r: 8 }))
+    const w = [
+      { d: '2026-12-07', start: NOW - 20 * HOUR, entries: [{ id: '0025', sets }] },
+      { d: '2026-12-10', start: NOW + 40 * HOUR, entries: [{ id: '0025', sets }] },
+    ]
+    const events = fatigueEventsOf(w, NOW)
+    const map = fatigueOf(w, NOW)
+    for (const slug of Object.keys(events)) {
+      expect(modelValueAt(events[slug], NOW, fatigueHalfLifeOf(slug))).toBeCloseTo(map[slug], 12)
+    }
+    // Future only: the map shows it tired, and so does the sheet.
+    const ahead = [w[1]]
+    const aheadEvents = fatigueEventsOf(ahead, NOW)
+    expect(Object.keys(aheadEvents).length).toBeGreaterThan(0)
+    const shown = Object.keys(aheadEvents).map(slug => {
+      const v = modelValueAt(aheadEvents[slug], NOW, fatigueHalfLifeOf(slug))
+      expect(v).toBeCloseTo(fatigueOf(ahead, NOW)[slug], 12)
+      return v
+    })
+    expect(Math.max(...shown)).toBeGreaterThan(0.25)
+  })
 })
 
 describe('a word tap (feel entry)', () => {
