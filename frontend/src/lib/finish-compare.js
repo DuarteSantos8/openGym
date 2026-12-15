@@ -5,7 +5,7 @@
 import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf } from './history.ts'
-import { setBandsOf } from './bands.js'
+import { setBandsOf, setBandLoad, bandLoadUnknown, bandsHelp, bandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -40,11 +40,26 @@ export function holdTrendOf(today, last) {
 const top = sets => sets.reduce((m, s) => Math.max(m, s.w), 0)
 const reps = sets => sets.reduce((n, s) => n + s.r, 0)
 
-/** -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. */
-export function trendOf(today, last) {
+// Both sessions with each set's band load on top of its weight, the way the set arrows count it
+// (set-trend.js): only when some set has bands and every band named has a resistance, else null
+// and the weights stay as logged.
+function withBandLoads(today, last, unit, list) {
+  const all = [...today, ...last]
+  if (!all.some(s => setBandsOf(s).length) || all.some(s => bandLoadUnknown(s, list))) return null
+  const add = sets => sets.map(s => ({ ...s, w: s.w + (setBandLoad(s, unit, list) || 0) }))
+  return [add(today), add(last)]
+}
+
+/**
+ * -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. Bands with a
+ * resistance count in that weight; where they assist (`helps`), more load is a step down.
+ */
+export function trendOf(today, last, { unit = 'kg', bands, helps = false } = {}) {
   if (!last?.length) return null
-  const dw = top(today) - top(last)
-  if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
+  const loaded = withBandLoads(today, last, unit, bands)
+  const [a, b] = loaded || [today, last]
+  const dw = top(a) - top(b)
+  if (Math.abs(dw) > 1e-9) return (dw > 0 ? 1 : -1) * (loaded && helps ? -1 : 1)
   const dr = reps(today) - reps(last)
   return dr ? Math.sign(dr) : 0
 }
@@ -160,7 +175,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
+    const trend = today.length && (last || !holds.length) ? trendOf(today, last, { unit: st?.unit, bands: bandsOf(st), helps: bandsHelp(entry) }) : holdTrendOf(holds, lastHolds)
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows
