@@ -3993,7 +3993,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Átlag {0} · Max. {1} bpm",
   "Heart rate curve": "Pulzusgörbe",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Egy sor a folyamatjelző alatt, amíg az Apple Watch méri. Koppints rá az egész edzésért.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Egy vonal a folyamatjelző alatt, amíg az órád vagy a fülhallgatód mér. Koppints rá az egész edzésért.",
   "Muscles": "Izmok",
   "Chart": "Diagram",
   "Harder": "Nehezebb",

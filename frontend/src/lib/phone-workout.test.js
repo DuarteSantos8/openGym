@@ -12,7 +12,7 @@ vi.mock('./health-sync.js', () => ({
 
 import { phoneSessionPlan, setSessionDeadline, liveHrPatches, noteRest, isLiveWorkout, startPhoneWorkout, liveHeartRate, _setPhonePluginForTest, FRESH_START_MS, WATCH_GRACE_MS } from './phone-workout.js'
 import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.ts'
-import { sessionHeart, watchCurve } from './session-heart.js'
+import { sessionHeart, watchCurve, _resetSessionHeart } from './session-heart.js'
 import { writeWatchStatus } from './watch-settings.js'
 
 const now = 1_800_000_000_000
@@ -205,6 +205,8 @@ describe('the session with the workout', () => {
   let p, S, UI, apply, watch, stop
   beforeEach(() => {
     localStorage.clear()
+    // the session's curve lives in the module: each test starts from a fresh page's
+    _resetSessionHeart()
     health.on = true
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     vi.setSystemTime(now)

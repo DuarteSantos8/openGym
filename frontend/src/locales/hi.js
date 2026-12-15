@@ -3990,7 +3990,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "औसत {0} · अधिकतम {1} bpm",
   "Heart rate curve": "हृदय गति वक्र",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "प्रगति पट्टी के नीचे एक पंक्ति, जब तक आपकी Apple Watch इसे मापती है। पूरे सत्र के लिए टैप करें।",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "जब आपकी घड़ी या ईयरबड मापते हैं, प्रगति पट्टी के नीचे एक रेखा। पूरे सत्र के लिए टैप करें।",
   "Muscles": "मांसपेशियाँ",
   "Chart": "चार्ट",
   "Harder": "ज़्यादा कठिन",

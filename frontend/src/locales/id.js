@@ -3942,7 +3942,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Rata-rata {0} · Maks {1} bpm",
   "Heart rate curve": "Kurva detak jantung",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Satu baris di bawah bilah kemajuan selama Apple Watch-mu mengukurnya. Ketuk untuk seluruh sesi.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Garis di bawah bilah kemajuan selama jam atau earbud kamu mengukur. Ketuk untuk seluruh sesi.",
   "Muscles": "Otot",
   "Chart": "Grafik",
   "Harder": "Lebih berat",

@@ -3940,7 +3940,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Keskiarvo {0} · Max {1} bpm",
   "Heart rate curve": "Sykekäyrä",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Viiva edistymispalkin alla, kun Apple Watch mittaa sykettä. Napauta sitä nähdäksesi koko treenin.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Viiva edistymispalkin alla, kun kello tai kuulokkeet mittaavat. Napauta sitä nähdäksesi koko treenin.",
   "Muscles": "Lihakset",
   "Chart": "Kaavio",
   "Harder": "Kovempi",

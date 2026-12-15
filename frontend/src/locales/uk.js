@@ -3987,7 +3987,7 @@ export default {
   "bpm": "уд/хв",
   "Average {0} · Max {1} bpm": "Середнє {0} · Макс. {1} уд/хв",
   "Heart rate curve": "Крива пульсу",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Рядок під смугою прогресу, поки Apple Watch його вимірює. Торкнися — і побачиш усе тренування.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Лінія під смугою прогресу, поки вимірюють годинник або навушники. Торкнися — і побачиш усе тренування.",
   "Muscles": "М’язи",
   "Chart": "Графік",
   "Harder": "Важче",

@@ -3940,7 +3940,7 @@ export default {
   "bpm": "פעימות לדקה",
   "Average {0} · Max {1} bpm": "ממוצע {0} · מקס׳ {1} פעימות לדקה",
   "Heart rate curve": "עקומת דופק",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "קו מתחת לסרגל ההתקדמות בזמן שה-Apple Watch מודד את הדופק. הקשה עליו מציגה את כל האימון.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "קו מתחת לסרגל ההתקדמות בזמן שהשעון או האוזניות מודדים. הקשה עליו מציגה את כל האימון.",
   "Muscles": "שרירים",
   "Chart": "תרשים",
   "Harder": "קשה יותר",

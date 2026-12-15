@@ -3990,7 +3990,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Ortalama {0} · Maks. {1} bpm",
   "Heart rate curve": "Nabız eğrisi",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch ölçerken ilerleme çubuğunun altında bir satır. Tüm antrenman için dokun.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Saatin veya kulaklığın ölçerken ilerleme çubuğunun altında bir çizgi. Tüm antrenman için dokun.",
   "Muscles": "Kaslar",
   "Chart": "Grafik",
   "Harder": "Daha zor",

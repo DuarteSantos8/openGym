@@ -3990,7 +3990,7 @@ export default {
   "bpm": "次/分",
   "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
   "Heart rate curve": "心率曲线",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch 测量时，在进度条下方显示一行。轻点查看整场训练。",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "手表或耳机测量时，进度条下方显示一条线。轻点查看整场训练。",
   "Muscles": "肌肉",
   "Chart": "图表",
   "Harder": "更难",

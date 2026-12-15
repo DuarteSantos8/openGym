@@ -2258,7 +2258,7 @@ export const PT_BR_OVERRIDES = {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Média {0} · Máx. {1} bpm",
   "Heart rate curve": "Curva da frequência cardíaca",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Uma linha abaixo da barra de progresso enquanto seu Apple Watch mede. Toque para ver o treino todo.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Uma linha abaixo da barra de progresso enquanto seu relógio ou seus fones medem. Toque para ver o treino todo.",
   'Choose a valid date': 'Escolha uma data válida',
   'Add burst': 'Adicionar série rest-pause',
   'Add drop set': 'Adicionar drop set',

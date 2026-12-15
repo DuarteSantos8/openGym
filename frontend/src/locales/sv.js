@@ -4037,7 +4037,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Snitt {0} · Max {1} bpm",
   "Heart rate curve": "Pulskurva",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "En rad under förloppsfältet medan din Apple Watch mäter den. Tryck för hela passet.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "En linje under förloppsindikatorn medan din klocka eller dina hörlurar mäter. Tryck för hela passet.",
   "Muscles": "Muskler",
   "Chart": "Diagram",
   "Harder": "Tyngre",

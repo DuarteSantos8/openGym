@@ -82,6 +82,8 @@ export const sessionHeart = () => cur
 let watchOff = 0
 /** The watch's clock minus the phone's, as its last live batch gave it (0 before any). */
 export const watchClockOff = () => watchOff
+/** Tests only: the curve and the watch's clock gap back to how a fresh page starts. */
+export function _resetSessionHeart() { cur = { wid: null, samples: [], watch: false, source: null }; watchOff = 0 }
 export function onSessionHeart(fn) { listeners.add(fn); return () => listeners.delete(fn) }
 
 /** Readings for workout `wid`, live (`watch: true`, from `source` 'watch' or 'phone') or read back
