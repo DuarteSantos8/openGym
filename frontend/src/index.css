@@ -2757,11 +2757,10 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .bm-m.l3{fill:color-mix(in srgb,var(--acc) 78%,var(--bm-base))}
 .bm-m.l4{fill:var(--acc)}
 /* Fatigue view: attention ramp - fatigued muscles highlighted (owner tweak 2026-08-06) */
-.hm-fatigue .bm-m.l0{fill:var(--green);fill:color-mix(in srgb,var(--green) 70%,var(--bm-base))}
+.hm-fatigue .bm-m.l0,.hm-fatigue .bm-m.l1{fill:var(--green);fill:color-mix(in srgb,var(--green) 70%,var(--bm-base))}
 .hm-fatigue .bm-m.l4{fill:var(--red)}
 .hm-fatigue .bm-m.l3{fill:var(--orange)}
 .hm-fatigue .bm-m.l2{fill:var(--yellow)}
-.hm-fatigue .bm-m.l1{fill:color-mix(in srgb,var(--yellow) 32%,var(--bm-base))}
 /* Safari before 16.2 (the iOS app goes back to 15.5) has no color-mix(). Most declarations that
    mix have a plain one in front of them for it (color-mix-fallback.test.js keeps it that way), but
    two kinds cannot: a custom property (the mixed one parses, then fails where it is used) and a
@@ -2777,8 +2776,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   .bm-m.l1{fill:var(--acc-line)}
   .bm-m.l2{fill:var(--acc)}
   .bm-m.l3{fill:var(--acc)}
-  .hm-fatigue .bm-m.l0{fill:var(--green)}
-  .hm-fatigue .bm-m.l1{fill:rgba(255,214,10,0.32)}
+  .hm-fatigue .bm-m.l0,.hm-fatigue .bm-m.l1{fill:var(--green)}
 }
 .hm-fatigue .hm-c.l0{background:var(--green);background:color-mix(in srgb,var(--green) 70%,var(--surface-2))}
 .hm-fatigue .hm-c.l4{background:var(--red)}

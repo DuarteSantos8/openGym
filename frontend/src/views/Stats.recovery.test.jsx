@@ -926,7 +926,10 @@ describe('personal muscle recovery sheet', () => {
 
   it('shows ready in green on the Fatigue map, its legend and the bar, and nowhere else', async () => {
     const css = (await import('node:fs')).readFileSync((await import('node:path')).resolve(process.cwd(), 'src/index.css'), 'utf8')
-    expect(css).toMatch(/\.hm-fatigue \.bm-m\.l0\{fill:var\(--green\)/)
+    // Under 25% is Ready (fatigueStateOf), and the map draws 15% to 25% as l1: green as well.
+    expect(css).toMatch(/\.hm-fatigue \.bm-m\.l0,\.hm-fatigue \.bm-m\.l1\{fill:var\(--green\)/)
+    expect(css).not.toMatch(/\.hm-fatigue \.bm-m\.l1\{[^}]*yellow/)
+    expect(css).toMatch(/\.hm-fatigue \.bm-m\.l0,\.hm-fatigue \.bm-m\.l1\{fill:var\(--green\)\}/)
     expect(css).toMatch(/\.hm-fatigue \.hm-c\.l0\{background:var\(--green\)/)
     expect(css).toMatch(/\.fbar \.zone\.ready\{[^}]*var\(--green\)/)
     expect(css).not.toMatch(/\n\.bm-m\.l0\{/)
