@@ -77,3 +77,40 @@ describe('exercise settings: back-off sets', () => {
     expect(backoffRow(host)).toBeUndefined()
   })
 })
+
+// The preview lands where the session will open the sets (session-start.js): the top set on a bell
+// you own first, then each back-off row back on one, in the exercise's own unit.
+describe('exercise settings: back-off preview over the kettlebells you own', () => {
+  const swing = EXDB.find(e => e.id === '0549')     // kettlebell swing
+  const bells = { kg: { bells: [{ w: 16, n: 1 }, { w: 24, n: 1 }, { w: 32, n: 1 }], _ts: 1 } }
+  const lbBells = { lb: { bells: [{ w: 16, n: 1 }, { w: 24, n: 1 }, { w: 32, n: 1 }], _ts: 1 } }
+  const openSwing = (weight) => {
+    exConfigSheet(swing, { sets: 3, reps: 8, weight, mode: 'reps', inc: 4, backoff: true }, () => {})
+    return render(useUI.getState().sheets.at(-1))
+  }
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    useUI.setState({ sheets: [] })
+    document.body.innerHTML = ''
+  })
+  afterEach(() => {
+    act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) })
+    useStore.setState(s => ({ S: { ...s.S, kettlebells: {}, exUnit: {} } }))
+  })
+
+  it('steps down onto bells you own', () => {
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', kettlebells: bells, exUnit: {} } }))
+    expect(openSwing(24).textContent).toContain('Sets open at 24 → 16 → 16 kg.')
+  })
+
+  it('puts a top set between two bells on the lighter one first', () => {
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', kettlebells: bells, exUnit: {} } }))
+    expect(openSwing(28).textContent).toContain('Sets open at 24 → 16 → 16 kg.')
+  })
+
+  it('reads the list of the unit an exercise is pinned to', () => {
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', kettlebells: lbBells, exUnit: { [swing.id]: { unit: 'lb', _ts: 1 } } } }))
+    // A stored 24 kg is about 52.9 lb: the 32 lb bell, then down onto the 16 lb one.
+    expect(openSwing(24).textContent).toContain('Sets open at 32 → 16 → 16 lb.')
+  })
+})

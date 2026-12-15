@@ -2607,15 +2607,20 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
   const setCount = Math.max(1, Math.round(c.sets) || 1)
-  // The gym's plates or rack, as the session will build the % back-off rows (session-start.js);
-  // only when the sheet shows the profile's unit, which is the one those are counted in.
-  const pctGrid = pctMode && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null
-  // A fixed step lands on the bells or stack you own, as the session builds it (session-start.js).
-  const stepOwnedList = !pctMode && mode === 'reps' && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? ownedWeightsFor(live, { ...c, id: ex.id }) : null
+  // The gym's plates or rack, as the session will build the % back-off rows (session-start.js),
+  // read in the exercise's own unit (an exercise pinned to lb counts the lb lists); only while the
+  // sheet shows that unit. The session first puts the top set on what you own, then steps down from
+  // it and puts each row back on what you own, so the preview does the same in that order.
+  const unitView = exView(live, ex.id)
+  const sameUnit = unit === (unitView.unit === 'lb' ? 'lb' : 'kg')
+  const pctGrid = pctMode && sameUnit ? dropGrid(unitView, { ...c, id: ex.id }) : null
+  const ownedList = mode === 'reps' && sameUnit ? ownedWeightsFor(unitView, { ...c, id: ex.id }) : null
+  const onOwned = w => (ownedList ? ownedFloor(ownedList, w) : w)
+  const previewTop = onOwned(c.weight)
   const preview = backoff && c.weight > 0 && inc > 0
     ? (pctMode
-      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
-      : backoffWeights(c.weight, setCount, inc).map(w => (stepOwnedList ? ownedFloor(stepOwnedList, w) : w))).map(fmtNum).join(' → ') + ' ' + unit
+      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? previewTop : onOwned(backoffPctAt(previewTop, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid))))
+      : backoffWeights(previewTop, setCount, inc).map(onOwned)).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null

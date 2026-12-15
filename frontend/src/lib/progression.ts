@@ -402,9 +402,17 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const planW = pct && Array.isArray(target.rowWeights) ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
   const pctFloor = (k: number): number => (planW && planW[k]! > 0 && Math.abs(topW - (planW[0] ?? 0)) < 0.05
     ? planW[k]! - 0.05 : (topW * pct) / 100 - weightIncrement(target) / 2)
+  // A fixed-step back-off built on owned loads (session-start.js) stamped the rows it opened at,
+  // which can be under the plain step-down: while the top set went as planned, a set at its own
+  // planned load is the set done. Never stricter than the step-down.
+  const stepW = step > 0 && !rowW && Array.isArray(target.rowWeights) ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
+  const stepFloor = (k: number): number => {
+    const down = backoffAt(top, k, step)
+    return stepW && stepW[k]! > 0 && Math.abs(top - (stepW[0] ?? 0)) < 0.05 ? Math.min(down, stepW[k]!) : down
+  }
   const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
     : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
-      : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
+      : !(top > 0) || k === 0 || (Number(s.w) || 0) >= stepFloor(k) - 0.05)
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
   if (pct) {
     const goal0 = rowGoals ? rowGoals[0] ?? 0 : (target.reps || 0)

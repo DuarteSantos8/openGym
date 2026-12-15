@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { ownedWeightsFor, ownedKindFor, bellPairFor, bellPairForRow, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.ts'
 import { withKettlebells, withNoKettlebells, ownsNoKettlebells, pairTotals } from './kettlebells.ts'
-import { nextPrescription } from './progression.ts'
+import { nextPrescription, readSession } from './progression.ts'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
 import { dropGrid } from './plates.ts'
 import { nextDropWeight, isWarmupRow } from './workout-model.ts'
@@ -215,6 +215,22 @@ describe('warm-ups and drops over owned kettlebells', () => {
     // Without a list, the step decides as before.
     const plain = buildPlannedEntry(state([]), cfg(SWING, { sets: 3, weight: 24, backoff: true }), null)
     expect(plain.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([24, 20, 16])
+  })
+
+  it('reads those back-off sets as done when taken at the loads they opened at', () => {
+    const S = state(bells([1, 16], [1, 24], [1, 32]))
+    const built = buildPlannedEntry(S, cfg(SWING, { sets: 3, reps: 8, weight: 24, backoff: true }), null)
+    expect(built.target.rowWeights).toEqual([24, 16, 16])
+    const logged = (ws) => ({ ...built, sets: ws.map(w => ({ w, r: 8, done: true })) })
+    expect(readSession(logged([24, 16, 16])).reps).toEqual([8, 8, 8])
+    // Lighter than the load a set opened at is still not the set done.
+    expect(readSession(logged([24, 16, 8])).reps).toEqual([8, 8, 0])
+    // A top set changed on the day reads against the plain step-down, as before.
+    expect(readSession(logged([32, 16, 16])).reps).toEqual([8, 0, 0])
+    // Without a list nothing is stamped and the step-down decides.
+    const plain = buildPlannedEntry(state([]), cfg(SWING, { sets: 3, reps: 8, weight: 24, backoff: true }), null)
+    expect(plain.target.rowWeights).toBeUndefined()
+    expect(readSession({ ...plain, sets: [24, 16, 16].map(w => ({ w, r: 8, done: true })) }).reps).toEqual([8, 0, 8])
   })
 })
 
