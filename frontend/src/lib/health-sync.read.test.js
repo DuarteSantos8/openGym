@@ -189,6 +189,26 @@ describe('heart rate', () => {
     await hs.enableRead('hr', getState, { apply })
     expect(file().hrSamples.w1).toMatchObject({ src: 'watch', samples: watchSamples })
   })
+
+  it('rejects HR samples for a workout deleted mid-read before trimming hrSamples', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    const live = Array.from({ length: hs.HR_SAMPLES_MAX }, (_, i) => workout('keep-' + i))
+    for (let i = 0; i < hs.HR_SAMPLES_MAX; i++) {
+      await hs.recordWorkoutHrSamples('keep-' + i, [[s(0), 120], [s(5), 125]], { src: 'watch', n: 10, now: i + 1, S: { unit: 'kg', workouts: live, bodyweight: [] } })
+    }
+    const doomed = workout('w-del')
+    S = { unit: 'kg', workouts: [doomed, ...live], bodyweight: [], deleted: { workouts: {} } }
+    h.hr = dense(0, 600, 130)
+    await hs.enableRead('hr', () => {
+      // Simulate deletion landing during/right after readHeartRate completes.
+      if (reads('readHeartRate').length > 0) S = { unit: 'kg', workouts: live, bodyweight: [], deleted: { workouts: { 'w-del': NOW } } }
+      return S
+    }, { apply })
+    expect(file().hrSamples['w-del']).toBeUndefined()
+    expect(file().hrSamples['keep-0']).toBeDefined()
+    expect(Object.keys(file().hrSamples)).toHaveLength(hs.HR_SAMPLES_MAX)
+  })
 })
 
 describe('weigh-ins', () => {

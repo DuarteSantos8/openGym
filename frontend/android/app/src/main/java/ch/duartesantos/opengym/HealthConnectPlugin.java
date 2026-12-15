@@ -297,6 +297,8 @@ public class HealthConnectPlugin extends Plugin {
         JSArray sessions = call.getArray("sessions", new JSArray());
         JSArray weights = call.getArray("weights", new JSArray());
         worker.execute(() -> {
+            Set<String> written = new HashSet<>();
+            Set<String> hrWritten = new HashSet<>();
             try {
                 long version = System.currentTimeMillis();
                 Set<String> got = granted();
@@ -306,36 +308,60 @@ public class HealthConnectPlugin extends Plugin {
                 // refuse is left out instead of failing the write of everything else.
                 HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, hr, version, version);
                 Set<String> failed = new HashSet<>();
+                Set<String> hrFailed = new HashSet<>();
                 for (int[] range : HealthWrite.chunks(batch.records, CHUNK, HealthWrite.CHUNK_HR_SAMPLES)) {
                     int from = range[0], to = range[1];
                     List<Record> part = batch.records.subList(from, to);
                     try {
                         insert(part);
+                        for (int i = from; i < to; i++) {
+                            Record rec = batch.records.get(i);
+                            String owner = batch.owners.get(i);
+                            if (rec instanceof HeartRateRecord) hrWritten.add(owner);
+                            else if (rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) written.add(owner);
+                        }
                     } catch (SecurityException e) {
                         throw e;
                     } catch (Exception e) {
                         // One of them refused at insert time: each on its own, so the rest go in.
                         for (int i = from; i < to; i++) {
+                            Record rec = batch.records.get(i);
+                            String owner = batch.owners.get(i);
+                            if (rec instanceof HeartRateRecord && failed.contains(owner)) continue;
                             try {
-                                insert(Collections.singletonList(batch.records.get(i)));
+                                insert(Collections.singletonList(rec));
+                                if (rec instanceof HeartRateRecord) hrWritten.add(owner);
+                                else if (rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) written.add(owner);
                             } catch (SecurityException se) {
                                 throw se;
                             } catch (Exception one) {
-                                failed.add(batch.owners.get(i));
+                                if (rec instanceof HeartRateRecord) hrFailed.add(owner);
+                                else failed.add(owner);
                             }
                         }
                     }
                 }
-                if (!batch.skipped.isEmpty() || !failed.isEmpty())
-                    android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size() + " refused");
-                // lib/health-sync.js keeps both as written: a bad record is not tried at every sync.
+                if (!batch.skipped.isEmpty() || !failed.isEmpty() || !batch.hrSkipped.isEmpty() || !hrFailed.isEmpty())
+                    android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size()
+                            + " refused, " + batch.hrSkipped.size() + " hr left out, " + hrFailed.size() + " hr refused");
+                // lib/health-sync.js keeps refused records as written so bad payloads are not retried unchanged.
                 JSObject out = new JSObject();
                 out.put("skipped", new JSArray(batch.skipped));
                 out.put("failed", new JSArray(failed));
                 out.put("hrDenied", !hr);
+                out.put("hrWritten", new JSArray(hrWritten));
+                out.put("hrSkipped", new JSArray(batch.hrSkipped));
+                out.put("hrFailed", new JSArray(hrFailed));
                 call.resolve(out);
             } catch (SecurityException e) {
-                call.reject(e.getMessage(), "permission");
+                if (!written.isEmpty() || !hrWritten.isEmpty()) {
+                    JSObject data = new JSObject();
+                    data.put("written", new JSArray(written));
+                    data.put("hrWritten", new JSArray(hrWritten));
+                    call.reject(e.getMessage(), "permission", data);
+                } else {
+                    call.reject(e.getMessage(), "permission");
+                }
             } catch (Throwable e) {
                 call.reject(String.valueOf(e.getMessage()), "failed");
             }

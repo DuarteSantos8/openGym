@@ -385,8 +385,9 @@ object SessionCore {
      * Connect. Older phone builds ignore and acknowledge it without error.
      */
     fun workoutHrEvent(wid: String, at: Long, id: String, hr: Pair<Int, Int>, count: Int,
-                       samples: List<Pair<Long, Int>>): Event = buildJsonObject {
+                       samples: List<Pair<Long, Int>>, finishId: String? = null): Event = buildJsonObject {
         put("id", id); put("type", "workoutHr"); put("wid", wid); put("at", at)
+        if (!finishId.isNullOrEmpty()) put("finishId", finishId)
         put("hr", buildJsonObject { put("avg", hr.first); put("max", hr.second); put("n", count) })
         put("samples", JsonArray(samples.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
     }

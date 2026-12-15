@@ -287,6 +287,9 @@ const APPLIED_MAX = 1000
 // of their start is not a new workout, and their late events are not waited on.
 const SEEN_KEY = 'gym_watch_wids'
 const SEEN_MAX = 60
+const ACCEPTED_FINISHES_KEY = 'gym_watch_accepted_finishes'
+const REJECTED_FINISHES_KEY = 'gym_watch_rejected_finishes'
+const FINISH_OUTCOMES_MAX = 40
 // How many of the applied ids the snapshot carries back to the watch (its outbox lets go of them).
 export const ACKED_MAX = 80
 // How long an event of a watch-started workout waits for that workout's start to arrive.
@@ -632,6 +635,13 @@ export const POISON_TRIES = 3
 let handlers: WatchScreenActions | null = null      // the workout screen's: setDone, finish, discard
 let appHandlers: WatchAppActions | null = null   // the app's: start
 const readList = (key: string): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(key) as string); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
+const noteList = (key: string, id: string | null | undefined, max: number): void => {
+  if (!id) return
+  const next = [...readList(key).filter(x => x !== id), id].slice(-max)
+  try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* only a guard */ }
+}
+const readAcceptedFinishes = () => readList(ACCEPTED_FINISHES_KEY)
+const readRejectedFinishes = () => readList(REJECTED_FINISHES_KEY)
 const readApplied = () => readList(APPLIED_KEY)
 const writeApplied = (ids: string[]): void => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 const readSeen = () => readList(SEEN_KEY)
@@ -789,12 +799,14 @@ function claim (ev: WatchEvent): void {
 // The events about one workout: they wait for a watch-started workout's start, and they tell that
 // the watch runs that workout.
 const WORKOUT_EVENTS = ['setDone', 'setHr', 'workoutHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
+type FinishArgs = { end?: number; auto?: 'left' | 'idle'; kcal?: number }
 type RunOutcome =
   | { kind: 'skip' }
   | { kind: 'already'; id: string }
   | { kind: 'break' }
-  | { kind: 'done'; ev: WatchEvent }
+  | { kind: 'done'; ev: WatchEvent; alsoDone?: WatchEvent[] }
   | { kind: 'pending'; ev: WatchEvent; promise: Promise<unknown> }
+  | { kind: 'finishWithHr'; ev: WatchEvent; hrEvents: WatchEvent[]; finishArgs: FinishArgs }
   | { kind: 'error'; ev: WatchEvent }
 
 function finishEvent (ev: WatchEvent, applied: string[], done: string[], now: number): void {
@@ -813,6 +825,31 @@ function handleEventError (ev: WatchEvent, applied: string[], done: string[], no
   return false
 }
 
+function applyWorkoutHrEvent (ev: WatchEvent): RunOutcome {
+  const wid = typeof ev.wid === 'string' && ev.wid ? ev.wid : null
+  const hr = sanitizeHr(ev.hr) as { avg: number; max: number } | null
+  const samples = cleanSamples(ev.samples) as [number, number][]
+  const rawHr = ev.hr && typeof ev.hr === 'object' ? ev.hr as { n?: unknown } : null
+  const n = Math.max(Math.round(num(rawHr?.n) || 0), samples.length)
+  if (wid && (hr || samples.length)) {
+    if (!appHandlers) return { kind: 'break' }
+    const res = appHandlers.workoutHr?.({ wid, hr: hr ? { ...hr, src: 'watch', n } : null, samples, n })
+    if (res && typeof (res as PromiseLike<unknown>).then === 'function') {
+      return { kind: 'pending', ev, promise: Promise.resolve(res) }
+    }
+  }
+  return { kind: 'done', ev }
+}
+
+function finishArgsOf (ev: WatchEvent, now: number): FinishArgs {
+  const kcal = (num(ev.kcal) ?? 0) > 0 ? { kcal: num(ev.kcal)! } : {}
+  if (ev.idle === true && num(ev.at)) return { end: num(ev.at)!, auto: ev.left === true ? 'left' : 'idle', ...kcal }
+  // Finish tapped at the wrist: the workout ended then, not when the phone hears of it (a
+  // workout done with the phone in the locker, merged an hour later).
+  if (num(ev.at) && num(ev.at)! < now) return { end: num(ev.at)!, ...kcal }
+  return kcal
+}
+
 function runEvent (
   raw: WatchEvent | null | undefined,
   getState: () => { S?: WatchProfile | null } | null | undefined,
@@ -820,6 +857,8 @@ function runEvent (
   seen: string[],
   startWaits: Set<string | null | undefined>,
   waited: Set<string>,
+  batchFinishes: WatchEvent[],
+  pendingFinishHr: Map<string, WatchEvent[]>,
   now: number,
 ): RunOutcome {
   if (!raw || typeof raw.id !== 'string') return { kind: 'skip' }
@@ -950,37 +989,64 @@ function runEvent (
       }
     } else if (ev.type === 'workoutHr') {
       // Session heart rate and 5-second averaged samples from the watch when a workout ends (#1370):
-      // applied to the running or saved workout and cached for Health Connect.
-      const hr = sanitizeHr(ev.hr) as { avg: number; max: number } | null
-      const samples = cleanSamples(ev.samples) as [number, number][]
-      const rawHr = ev.hr && typeof ev.hr === 'object' ? ev.hr as { n?: unknown } : null
-      const n = Math.max(Math.round(num(rawHr?.n) || 0), samples.length)
-      if (wid && (hr || samples.length)) {
-        if (!appHandlers) return { kind: 'break' }
-        const res = appHandlers.workoutHr?.({ wid, hr: hr ? { ...hr, src: 'watch', n } : null, samples, n })
-        if (res && typeof (res as PromiseLike<unknown>).then === 'function') {
-          return { kind: 'pending', ev, promise: Promise.resolve(res) }
+      // finish-paired HR is held until its finish is validated so a rejected idle finish never promotes
+      // partial watch HR as authoritative, while delayed HR for a phone-saved workout still lands.
+      if (!wid) return { kind: 'done', ev }
+      const liveOurs = Boolean(ours && !A!.editingWorkoutId)
+      const savedWorkout = Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
+      const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
+      if (liveOurs) {
+        const pairedFinish = finishId
+          ? batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))
+          : batchFinishes.find(f => f.wid === wid && !applied.includes(f.id))
+        if (pairedFinish) {
+          const list = pendingFinishHr.get(pairedFinish.id)
+          if (list) list.push(ev)
+          else pendingFinishHr.set(pairedFinish.id, [ev])
+          return { kind: 'skip' }
         }
+        if (finishId) {
+          if (readRejectedFinishes().includes(finishId)) return { kind: 'done', ev }
+          if (readAcceptedFinishes().includes(finishId)) return applyWorkoutHrEvent(ev)
+          if (applied.includes(finishId)) return { kind: 'done', ev }
+          if (num(ev.at) == null || now - num(ev.at)! < DEFER_MAX_MS) return { kind: 'skip' }
+          return { kind: 'done', ev }
+        }
+        return applyWorkoutHrEvent(ev)
       }
-    } else if (ev.type === 'finish' && ours && staleWatchFinish(A, ev)) {
-      // The watch took the workout for forgotten while it was being logged here (#904): it keeps
-      // running, and the phone says why the watch has let go of it.
-      handlers?.idleKept?.()
-    } else if ((ev.type === 'finish' || ev.type === 'discard') && ours) {
+      if (savedWorkout) {
+        if (finishId) return readAcceptedFinishes().includes(finishId) ? applyWorkoutHrEvent(ev) : { kind: 'done', ev }
+        return applyWorkoutHrEvent(ev)
+      }
+      return { kind: 'done', ev }
+    } else if (ev.type === 'finish') {
+      const deferred = pendingFinishHr.get(ev.id)
+      pendingFinishHr.delete(ev.id)
+      if (ours && staleWatchFinish(A, ev, now)) {
+        // The watch took the workout for forgotten while it was being logged here (#904): it keeps
+        // running, and the phone says why the watch has let go of it.
+        handlers?.idleKept?.()
+        noteList(REJECTED_FINISHES_KEY, ev.id, FINISH_OUTCOMES_MAX)
+        return { kind: 'done', ev, alsoDone: deferred }
+      }
+      if (ours) {
+        if (!handlers) {
+          if (appHandlers?.openWorkout) appHandlers.openWorkout()
+          return { kind: 'break' }
+        }
+        const finishArgs = finishArgsOf(ev, now)
+        if (deferred?.length) return { kind: 'finishWithHr', ev, hrEvents: deferred, finishArgs }
+        handlers.finish(finishArgs)
+        noteList(ACCEPTED_FINISHES_KEY, ev.id, FINISH_OUTCOMES_MAX)
+        return { kind: 'done', ev }
+      }
+      return { kind: 'done', ev, alsoDone: deferred }
+    } else if (ev.type === 'discard' && ours) {
       if (!handlers) {
         if (appHandlers?.openWorkout) appHandlers.openWorkout()
         return { kind: 'break' }
       }
-      // A workout the watch ended as forgotten ends where the watch says (its last set plus the
-      // rest), marked so the summary and History offer Reopen (lib/forgotten-workout.js).
-      if (ev.type === 'finish') {
-        const kcal = (num(ev.kcal) ?? 0) > 0 ? { kcal: num(ev.kcal)! } : {}
-        if (ev.idle === true && num(ev.at)) handlers.finish({ end: num(ev.at)!, auto: ev.left === true ? 'left' : 'idle', ...kcal })
-        // Finish tapped at the wrist: the workout ended then, not when the phone hears of it (a
-        // workout done with the phone in the locker, merged an hour later).
-        else if (num(ev.at) && num(ev.at)! < now) handlers.finish({ end: num(ev.at)!, ...kcal })
-        else handlers.finish(kcal)
-      } else handlers.discard?.()
+      handlers.discard?.()
     }
     return { kind: 'done', ev }
   } catch {
@@ -999,15 +1065,53 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
   // The workouts whose start is in this very queue and not applied yet: what belongs to them
   // waits for it, whatever its age. And those something waited for in this run: when their start
   // is applied later in the same run (it came after them), one more drain follows by itself.
+  const ordered = inWatchOrder(list)
+  const batchFinishes = ordered.filter((e): e is WatchEvent => Boolean(e && e.type === 'finish' && typeof e.id === 'string' && !applied.includes(e.id)))
+  const pendingFinishHr = new Map<string, WatchEvent[]>()
   const startWaits = new Set(list.filter(e => e && e.type === 'start' && typeof e.id === 'string' && typeof e.wid === 'string' && e.wid && !applied.includes(e.id)).map(e => e!.wid))
   const waited = new Set<string>()
-  for (const raw of inWatchOrder(list)) {
-    const res = runEvent(raw, getState, applied, seen, startWaits, waited, now)
+  for (const raw of ordered) {
+    const res = runEvent(raw, getState, applied, seen, startWaits, waited, batchFinishes, pendingFinishHr, now)
     if (res.kind === 'skip') continue
     if (res.kind === 'already') { applied.splice(applied.indexOf(res.id), 1); applied.push(res.id); done.push(res.id); continue }
     if (res.kind === 'break') break
     if (res.kind === 'pending') { void res.promise.catch(() => {}); rerunSoon = true; break }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+    if (res.kind === 'finishWithHr') {
+      let stopped = false
+      applyingWatch = true
+      try {
+        for (const hrEv of res.hrEvents) {
+          let hrRes: RunOutcome
+          try { hrRes = applyWorkoutHrEvent(hrEv) } catch { hrRes = { kind: 'error', ev: hrEv } }
+          if (hrRes.kind === 'break') { stopped = true; break }
+          if (hrRes.kind === 'pending') { void hrRes.promise.catch(() => {}); rerunSoon = true; stopped = true; break }
+          if (hrRes.kind === 'error') {
+            applyingWatch = false
+            if (handleEventError(hrEv, applied, done, now)) { stopped = true; break }
+            applyingWatch = true
+            continue
+          }
+          finishEvent(hrEv, applied, done, now)
+        }
+        if (!stopped) {
+          applyingWatch = true
+          try {
+            handlers!.finish(res.finishArgs)
+            noteList(ACCEPTED_FINISHES_KEY, res.ev.id, FINISH_OUTCOMES_MAX)
+            finishEvent(res.ev, applied, done, now)
+          } catch {
+            applyingWatch = false
+            if (handleEventError(res.ev, applied, done, now)) stopped = true
+          }
+        }
+      } finally {
+        applyingWatch = false
+      }
+      if (stopped) break
+      continue
+    }
+    if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
     finishEvent(res.ev, applied, done, now)
   }
   writeApplied(applied)
@@ -1020,10 +1124,13 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
   const applied = readApplied()
   const seen = readSeen()
   const done: string[] = []
+  const ordered = inWatchOrder(list)
+  const batchFinishes = ordered.filter((e): e is WatchEvent => Boolean(e && e.type === 'finish' && typeof e.id === 'string' && !applied.includes(e.id)))
+  const pendingFinishHr = new Map<string, WatchEvent[]>()
   const startWaits = new Set(list.filter(e => e && e.type === 'start' && typeof e.id === 'string' && typeof e.wid === 'string' && e.wid && !applied.includes(e.id)).map(e => e!.wid))
   const waited = new Set<string>()
-  for (const raw of inWatchOrder(list)) {
-    const res = runEvent(raw, getState, applied, seen, startWaits, waited, now)
+  for (const raw of ordered) {
+    const res = runEvent(raw, getState, applied, seen, startWaits, waited, batchFinishes, pendingFinishHr, now)
     if (res.kind === 'skip') continue
     if (res.kind === 'already') { applied.splice(applied.indexOf(res.id), 1); applied.push(res.id); done.push(res.id); continue }
     if (res.kind === 'break') break
@@ -1037,6 +1144,51 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
       }
       continue
     }
+    if (res.kind === 'finishWithHr') {
+      let stopped = false
+      applyingWatch = true
+      try {
+        for (const hrEv of res.hrEvents) {
+          let hrRes: RunOutcome
+          try { hrRes = applyWorkoutHrEvent(hrEv) } catch { hrRes = { kind: 'error', ev: hrEv } }
+          if (hrRes.kind === 'break') { stopped = true; break }
+          if (hrRes.kind === 'error') {
+            applyingWatch = false
+            if (handleEventError(hrEv, applied, done, now)) { stopped = true; break }
+            applyingWatch = true
+            continue
+          }
+          if (hrRes.kind === 'pending') {
+            applyingWatch = false
+            try {
+              await hrRes.promise
+              finishEvent(hrEv, applied, done, now)
+            } catch {
+              if (handleEventError(hrEv, applied, done, now)) { stopped = true; break }
+            }
+            applyingWatch = true
+            continue
+          }
+          finishEvent(hrEv, applied, done, now)
+        }
+        if (!stopped) {
+          applyingWatch = true
+          try {
+            handlers!.finish(res.finishArgs)
+            noteList(ACCEPTED_FINISHES_KEY, res.ev.id, FINISH_OUTCOMES_MAX)
+            finishEvent(res.ev, applied, done, now)
+          } catch {
+            applyingWatch = false
+            if (handleEventError(res.ev, applied, done, now)) stopped = true
+          }
+        }
+      } finally {
+        applyingWatch = false
+      }
+      if (stopped) break
+      continue
+    }
+    if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
     finishEvent(res.ev, applied, done, now)
   }
   writeApplied(applied)
@@ -1624,7 +1776,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
 
 // Test seams.
 export function _setWatchPluginForTest (plugin: WatchBridgeLink | null | undefined, getState?: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null): void { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false }
+export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY) } catch { /* test env */ } }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in
@@ -1703,6 +1855,8 @@ function hrInWindow (w: LiveWorkout | null | undefined, hr: unknown, samples: un
   const end = num(w?.end) ?? (pausedAt != null && pausedAt > 0 ? pausedAt : null)
   const list = cleanSamples(samples) as [number, number][]
   if (list.length && start != null && start > 0 && end != null && end >= start) {
+    const hasInside = list.some(([t]) => t >= start && t <= end)
+    if (!hasInside) return null
     // Late ending snapshot on the watch (or a paused/older watch build): if any sample lies outside
     // the workout's active interval, compute the session aggregate strictly from samples inside [start, end].
     const outside = list.some(([t]) => t < start - HR_END_SLACK_MS || t > end + HR_END_SLACK_MS)

@@ -761,6 +761,7 @@ class SessionCoreTest {
         assertEquals("workoutHr", str(ev, "type"))
         assertEquals("whr1", str(ev, "id"))
         assertEquals("w1", str(ev, "wid"))
+        assertEquals(null, ev["finishId"])
         assertEquals((t0 + 120_000L).toString(), str(ev, "at"))
         val hr = ev["hr"] as kotlinx.serialization.json.JsonObject
         assertEquals("132", (hr["avg"] as kotlinx.serialization.json.JsonPrimitive).content)
@@ -771,6 +772,9 @@ class SessionCoreTest {
         val first = samples[0] as kotlinx.serialization.json.JsonArray
         assertEquals(t0.toString(), (first[0] as kotlinx.serialization.json.JsonPrimitive).content)
         assertEquals("120", (first[1] as kotlinx.serialization.json.JsonPrimitive).content)
+
+        val paired = SessionCore.workoutHrEvent("w1", t0 + 120_000L, "whr2", 132 to 164, 120, listOf(t0 to 120), finishId = "fin-1")
+        assertEquals("fin-1", str(paired, "finishId"))
     }
 
     @Test fun endedAtUsesPhoneSavedEndShiftedOntoWatchClock() {
