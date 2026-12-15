@@ -1973,3 +1973,68 @@ describe('get_routine and preview_session group a session into blocks', () => {
     expect(preview.blocks).toEqual([{ position: 1, name: 'Cool-down', view: 'sets', superset_group: 'sg-c', rounds: 1, exercise_positions: [1, 2] }])
   })
 })
+
+/* ---------- the notes an exercise card shows, and the session note in list_workouts ---------- */
+
+// get_workout returns what was written in a session (#1585). The card for an exercise about to be
+// done shows three more: the slot's own note from the routine, the standing note and the newest
+// pinned note. A coach naming a weight without them repeats what the athlete already wrote down.
+describe('get_routine and preview_session carry the notes the exercise card shows; list_workouts the session note', () => {
+  const seed = () => {
+    const [a, b] = S.routines[0].ex
+    a.note = '  Set 1 left, set 2 right  '
+    S.workouts.push({
+      id: 'w-noted', d: '2026-07-26', routineId: S.routines[0].id, name: 'Noted', start: 1000, end: 1000 + 30 * 60000, prs: [],
+      note: '  Gym was packed  ',
+      entries: [
+        { id: a.id, target: { mode: 'reps', sets: 1 }, note: 'go a notch narrower', notePin: true, sets: [{ w: 60, r: 5, done: true }] },
+        { id: b.id, target: { mode: 'reps', sets: 1 }, note: '  ', sets: [{ w: 20, r: 10, done: true }] },
+      ],
+    })
+    S.exNotes = { [a.id]: 'seat height 4' }
+    _seedStateForTests(S)
+    return { a: a.id, b: b.id }
+  }
+  const views = () => [call('get_routine', { routine_id: S.routines[0].id }), call('preview_session', { routine_id: S.routines[0].id })]
+  const NOTES = ['note', 'standing_note', 'pinned_note']
+
+  test('the slot note, the standing note and the newest pinned note, each only when there is one', () => {
+    const { a, b } = seed()
+    for (const view of views()) {
+      expect(view.exercises.find(x => x.id === a)).toMatchObject({ note: 'Set 1 left, set 2 right', standing_note: 'seat height 4', pinned_note: { text: 'go a notch narrower', date: '2026-07-26' } })
+      const other = view.exercises.find(x => x.id === b)
+      for (const k of NOTES) expect(k in other).toBe(false)
+    }
+  })
+
+  test('a note that was not pinned stays in that day\'s history and off the card', () => {
+    const { a } = seed()
+    S.workouts.at(-1).entries[0].notePin = false
+    _seedStateForTests(S)
+    for (const view of views()) expect('pinned_note' in view.exercises.find(x => x.id === a)).toBe(false)
+  })
+
+  test('a note that is not text (a document edited outside the app) is no note, not a crash', () => {
+    const { a, b } = seed()
+    S.workouts.at(-1).entries[0].note = 42
+    S.exNotes = { [a]: { bad: true }, [b]: '  seat 4  ' }
+    S.routines[0].ex[0].note = 7
+    _seedStateForTests(S)
+    for (const view of views()) {
+      const e = view.exercises.find(x => x.id === a)
+      for (const k of NOTES) expect(k in e).toBe(false)
+      expect(view.exercises.find(x => x.id === b).standing_note).toBe('seat 4')
+    }
+  })
+
+  test('list_workouts carries the session note and counts the exercises that have one', () => {
+    seed()
+    const rows = call('list_workouts', {}).workouts
+    const row = rows.find(w => w.id === 'w-noted')
+    expect(row.note).toBe('Gym was packed')
+    expect(row.exercise_notes).toBe(1)   // whitespace is no note
+    const plain = rows.find(w => w.id !== 'w-noted')
+    expect('note' in plain).toBe(false)
+    expect('exercise_notes' in plain).toBe(false)
+  })
+})

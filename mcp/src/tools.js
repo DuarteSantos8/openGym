@@ -10,7 +10,8 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, supersetUnits, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
+  modeOf, workoutVolume, setsDone, setUnitsTotal, supersetUnits, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide,
+  pinnedNoteFor, exNoteFor
 } from '../../frontend/src/lib/history.ts'
 import { circuitOf, roundsPerStation } from '../../frontend/src/lib/circuit.js'
 import { supersetMeta } from '../../frontend/src/lib/superset-meta.js'
@@ -103,6 +104,21 @@ function blockList(list, workSets = null) {
 // The block an exercise is in, by its index in the list the blocks were read from.
 const blockOf = (blocks, i) => blocks.find(b => b.exercise_positions.includes(i + 1))
 
+// Three of the notes the exercise card shows (views/Workout.jsx): the slot's own
+// note from the routine (`note`, as create_routine and update_routine write it), the standing note
+// that is true every session, and the newest note the athlete pinned to show next time, however
+// old, with its date. Read the way the card reads them (pinnedNoteFor, exNoteFor), so the two
+// cannot disagree. Each only when there is one.
+function cardNotes(S, cfg) {
+  const standing = exNoteFor(S, cfg.id)
+  const pinned = pinnedNoteFor(S, cfg.id)
+  return {
+    ...(noteOf(cfg.note) ? { note: noteOf(cfg.note) } : {}),
+    ...(standing ? { standing_note: standing } : {}),
+    ...(pinned ? { pinned_note: { text: pinned.note, date: pinned.d } } : {})
+  }
+}
+
 export function entryView(e, S, speedUnit = speedUnitOf(S)) {
   const ex = exerciseOf(e.id, S)
   // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
@@ -147,6 +163,7 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
   }
 }
 const noteOf = v => (typeof v === 'string' ? v.trim() : '')
+const notedEntries = w => (Array.isArray(w?.entries) ? w.entries.filter(e => noteOf(e?.note)).length : 0)
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -347,6 +364,7 @@ export const getRoutine = {
           // Which of `blocks` this exercise is in, and that block's name (null when it has none).
           block_position: blockOf(blocks, i).position,
           block_name: blockOf(blocks, i).name,
+          ...cardNotes(S, cfg),
           summary: exLine(cfg, S.unit || 'kg')
         }
       })
@@ -478,7 +496,11 @@ export const listWorkouts = {
         prs: (w.prs || []).length,
         bodyweight_at_workout: w.bw || null,
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
-        gym: gymOf(w)
+        gym: gymOf(w),
+        // The session note, and how many exercises carry a note of their own, so the caller knows
+        // which sessions are worth a get_workout for the words. Each only when there is one.
+        ...(noteOf(w.note) ? { note: noteOf(w.note) } : {}),
+        ...(notedEntries(w) ? { exercise_notes: notedEntries(w) } : {})
       }))
     }))
   }
@@ -887,6 +909,8 @@ export const previewSession = {
           superset_group: cfg.sg || null,
           block_position: blockOf(blocks, i).position,
           block_name: blockOf(blocks, i).name,
+          // The words the card shows beside these numbers.
+          ...cardNotes(S, cfg),
           policy: plan.policy,
           policy_name: policyName(plan.policy),
           planned: {
