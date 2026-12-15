@@ -1131,6 +1131,24 @@ describe('preview_session', () => {
     expect(e.planned.summary).toBe('3–5 × 8–12(+) · 50 kg')
   })
 
+  test('a per-side timed hold opens as a left and a right set, and says which is which', () => {
+    // buildSets writes a per-side hold as an L row and an R row, each the whole hold. Without the
+    // side, one set of a 30 s side stretch read as two identical 30 s sets.
+    S.routines = [{ id: 'r-preview', name: 'Preview', emoji: 'barbell', prog: 'off', ex: [
+      { id: '0025', sets: 3, reps: 8, weight: 50, restSec: 90 },
+      { id: '3544', mode: 'time', sets: 1, sec: 30, side: true },
+      { id: '1424', mode: 'time', sets: 1, sec: 35 },
+    ] }]
+    S.week = { [WD]: 'r-preview' }
+    S.dayPlan = {}
+    _seedStateForTests(S)
+    const [bench, hold, plain] = call('preview_session').exercises
+    expect(hold.opening_sets.map(s => [s.phase, s.sec, s.side])).toEqual([['work', 30, 'L'], ['work', 30, 'R']])
+    // Only a row with a side says one.
+    expect(plain.opening_sets.some(s => 'side' in s)).toBe(false)
+    expect(bench.opening_sets.some(s => 'side' in s)).toBe(false)
+  })
+
   test('defaults to the routine scheduled for today', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     const r = call('preview_session')

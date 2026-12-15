@@ -876,7 +876,10 @@ export const previewSession = {
             r: Number(s.r) || 0,
             sec: Number(s.sec) || 0,
             min: Number(s.min) || 0,
-            speed: Number(s.speed) || 0
+            speed: Number(s.speed) || 0,
+            // A per-side timed hold opens as a left row and a right row of the same length
+            // (history/build-sets.ts); without the side the pair reads as two identical sets.
+            ...(s.side === 'L' || s.side === 'R' ? { side: s.side } : {})
           })),
           weight_source: wSrc,
           weight_source_text: SOURCE_TEXT[wSrc],
