@@ -61,7 +61,7 @@ export function TrainIt ({ ladder, rung, close }) {
       {S.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
         <span className="grow"><span className="tt">{r.name}</span></span>
-        {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{capFirst(t('moves up'))}</span>}
+        {slotOfLadder(r.ex, ladder, S) >= 0 && <span className="tag">{capFirst(t('moves up'))}</span>}
         <Icon name="plus" className="chev" />
       </button>)}
       <button type="button" className="item" onClick={() => put('_new')}>

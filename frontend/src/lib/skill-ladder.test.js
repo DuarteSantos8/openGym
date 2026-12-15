@@ -172,6 +172,24 @@ describe('a branch as a ladder', () => {
     expect(reachedRung({ ...s, skills: {} }, mine)).toBe(1)
   })
 
+  // CodeRabbit, #1245: a branch that trains a skill on a custom exercise of yours, deleted since,
+  // still reads that rung by the name its sessions kept, so a set under the bar does not reach it.
+  it('reads a deleted custom rung by the name its sessions kept, as the trees do', () => {
+    const s = { skills: {}, customEx: [{ id: 'mine1', n: 'Tuck L-Sit', custom: true }], workouts: [] }
+    const { ladder } = addBranchLadder(s, bi('L-Sit'))
+    const at = ladder.steps.indexOf('mine1')
+    expect(at).toBeGreaterThan(0)
+    s.workouts = [{ d: '2026-11-01', entries: [{ id: 'mine1', n: 'Tuck L-Sit', target: { id: 'mine1', mode: 'time', sec: 10 }, sets: [{ w: 0, sec: 10, done: true }] }] }]
+    s.customEx = []
+    expect(reachedRung(s, ladder)).toBeLessThan(at)
+    s.skills = had(ladder.steps.slice(0, at + 1).map(id => SKILLS[skillOfExercise(s, id, id === 'mine1' ? 'Tuck L-Sit' : '')].name))
+    expect(reachedRung(s, ladder)).toBe(at)
+    // renamed before it was deleted: a session under the other name does not reach the rung either
+    s.skills = {}
+    s.workouts.unshift({ d: '2026-11-02', entries: [{ id: 'mine1', n: 'My tuck', sets: [{ w: 0, sec: 5, done: true }] }] })
+    expect(reachedRung(s, ladder)).toBeLessThan(at)
+  })
+
   it('keeps a custom exercise of yours for a hold skill in seconds, without changing it', () => {
     const mine = { id: 'mine1', n: 'Tuck L-Sit', custom: true }
     const S = { skills: {}, customEx: [mine] }
