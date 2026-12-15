@@ -242,7 +242,7 @@ cloud agent), which are not deploys.
 | Workflow | Trigger | Guard | Deploys? |
 |---|---|---|---|
 | Tests | pull_request; push to `main` and `ci-*`; workflow_dispatch | path filters per job (dorny/paths-filter) | no |
-| Windows web acceptance | pull_request; push to `main` | path filters | no |
+| Windows web acceptance | pull_request (only its own journeys, build tooling and dependencies); push to `main`; workflow_dispatch | path filters | no |
 | Deploy demo to GitHub Pages | push to `main` | `if: github.repository == 'DuarteSantos8/openGym'` -> always skipped here | Pages, static demo only |
 | Publish Docker images | push to `main` (paths-ignore); release published | same fork guard -> always skipped here | GHCR `api`, `web`, `mcp` |
 | Mirror to GitLab | push to `main`, tags `v*` | same fork guard -> always skipped here | mirrors the repo to GitLab |

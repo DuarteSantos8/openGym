@@ -3,13 +3,19 @@
 name: Windows web acceptance
 
 on:
+  # A pull request runs this only when it changes what can break on Windows alone: this job, the
+  # journeys it runs, the build tooling or the dependencies. `Tests` runs the same journeys on
+  # Linux for every frontend change, and main still gets a Windows run for every app change below.
+  # Any other branch: start it by hand.
   pull_request:
     paths:
       - '.github/workflows/windows-web-acceptance.yml'
-      - 'frontend/**'
-      - 'api/**'
-      - 'catalogue/**'
-      - 'scripts/**'
+      - 'frontend/e2e/cloud/**'
+      - 'frontend/playwright.config.mjs'
+      - 'frontend/vite.config.js'
+      - 'frontend/scripts/**'
+      - 'frontend/package*.json'
+      - 'api/package*.json'
   push:
     branches: [main]
     paths:
