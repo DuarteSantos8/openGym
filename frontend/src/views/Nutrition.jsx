@@ -5,8 +5,9 @@ import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { formatNutrition, formatTotal } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
-import { MEALS, NUTRIENTS, localDay, normalizeEntry } from '../lib/nutrition/entry.js'
-import { diaryDays, deleteEntry, undoEntry, foodSuggestions, mealOf, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
+import { MEALS, NUTRIENTS, localDay } from '../lib/nutrition/entry.js'
+import { nutritionDays, deleteEntry, undoEntry, foodSuggestions, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
+import { removeFood, restoreFood } from '../lib/nutrition-diary.js'
 import DateField from '../components/DateField.jsx'
 import Skeleton from '../components/Skeleton.jsx'
 import DiarySummary, { nutrientLabels } from '../components/nutrition/DiarySummary.jsx'
@@ -15,6 +16,8 @@ import FoodTargets from '../components/nutrition/FoodTargets.jsx'
 import EntrySheet, { mealLabels } from '../components/nutrition/EntrySheet.jsx'
 import OntImport from '../components/nutrition/OntImport.jsx'
 import FoodLookup from '../components/nutrition/FoodLookup.jsx'
+import FavouriteToggle from '../components/nutrition/FavouriteToggle.jsx'
+import { Favourites, Recipes } from '../components/nutrition/SavedFoods.jsx'
 import '../components/nutrition/nutrition.css'
 
 export default function Nutrition() {
@@ -26,7 +29,7 @@ export default function Nutrition() {
   const [removed, setRemoved] = useState(null)
   if (!isOn(S, 'nutrition')) return null
   if (!ready) return <Skeleton label={t('Loading…')} />
-  const days = diaryDays(S), rows = days[day] || [], meals = mealLabels()
+  const days = nutritionDays(S, { from: day, to: day }), rows = days[day] || [], meals = mealLabels()
   const labels = nutrientLabels()
   const week = weekTotals(S, day)
   // A number the diary knows, and how many entries did not say. An unknown value is never
@@ -41,7 +44,39 @@ export default function Nutrition() {
     const owner = useStore.getState().user?.id || null
     useUI.getState().openSheet(close => <EntrySheet entry={entry} prefill={prefill} day={day} owner={owner} close={close} />)
   }
-  const remove = id => { useStore.getState().update(s => deleteEntry(s, id)); setRemoved(id) }
+  const remove = row => {
+    const store = useStore.getState()
+    if ((store.user?.id ?? null) !== owner || !isOn(store.S, 'nutrition')) return
+    const removed = { id: row.id, kind: row.kind, owner, entry: store.S.foodLog?.[row.id] }
+    let tombstone
+    store.update(s => {
+      if (row.kind === 'legacy') {
+        removeFood(s, row.id)
+        tombstone = s.foodLog?.[row.id]
+      } else deleteEntry(s, row.id)
+    })
+    if (row.kind === 'legacy') {
+      // update() stamps this object before joining another tab's saved state. Retain our own
+      // deletion's stamp, and offer Undo only if that deletion survives the join.
+      removed.stamp = tombstone?._ts
+      const current = useStore.getState().S.foodLog?.[row.id]
+      if (!current || current._ts !== removed.stamp || Object.keys(current).length !== 1) { setRemoved(null); return }
+    }
+    setRemoved(removed)
+  }
+  const undo = () => {
+    const store = useStore.getState()
+    if (!removed || (store.user?.id ?? null) !== removed.owner || !isOn(store.S, 'nutrition')) return
+    if (removed.kind === 'legacy') {
+      // The store joins pending same-owner saves before checking the deletion this Undo owns.
+      store.update(s => restoreFood(s, removed.id, removed.entry), true, { guard: ({ S, user }) => {
+        const current = S.foodLog?.[removed.id]
+        return (user?.id ?? null) === removed.owner && isOn(S, 'nutrition') &&
+          !!current && current._ts === removed.stamp && Object.keys(current).length === 1
+      } })
+    } else store.update(s => undoEntry(s, removed.id))
+    setRemoved(null)
+  }
   return <div className="narrow nutrition">
     <header className="nutrition-header"><button className="btn" onClick={() => nav('/home')}>{t('Back')}</button><h1>{t('Nutrition diary')}</h1></header>
     <div className="nutrition-header"><DateField label={t('Date')} value={day} onChange={setDay} /><button className="btn primary" onClick={() => open()}>{t('Add food')}</button></div>
@@ -50,23 +85,25 @@ export default function Nutrition() {
     <FoodTargets />
     <HydrationCard day={day} />
     <FoodLookup key={day} day={day} />
-    {removed && <div role="status" className="nutrition-header card"><span>{t('Food deleted')}</span><button className="btn" onClick={() => { useStore.getState().update(s => undoEntry(s, removed)); setRemoved(null) }}>{t('Undo')}</button></div>}
+    {removed && removed.owner === owner && <div role="status" className="nutrition-header card"><span>{t('Food deleted')}</span><button className="btn" onClick={undo}>{t('Undo')}</button></div>}
     {!rows.length && <p className="card muted">{t('No food logged for this day.')}</p>}
     {[...MEALS, 'undated'].map(meal => {
-      const entries = meal === 'undated' ? days[''] || [] : rows.filter(e => mealOf(e) === meal)
+      const entries = meal === 'undated' ? days[''] || [] : rows.filter(row => row.meal === meal)
       if (!entries.length) return null
       return <section className="card" key={meal}><h2>{meal === 'undated' ? t('Undated entries') : meals[meal]}</h2>
         {meal !== 'undated' && <p className="ss nutrition-meal-totals">{totalsLine(mealTotals(S, day, meal), optionalTotals(S, day, meal), entries.length)}</p>}
         <ul className="nutrition-list">
-        {entries.map(e => {
-          const { supported } = normalizeEntry(e)
-          return <li key={e.id}>
-            <div className="nutrition-entry"><strong>{supported ? e.label : t('Unsupported entry')}</strong>
-              {supported && <span className="ss">{e.amountG != null ? formatNutrition(e.amountG) + ' g' : e.amountMl != null ? formatNutrition(e.amountMl) + ' mL' : t('Amount unknown')}
+        {entries.map(row => {
+          const { entry: e, supported, kind } = row
+          const name = supported ? kind === 'legacy' ? e.name : e.label : t('Unsupported entry')
+          return <li key={row.key} data-entry-kind={kind} data-entry-id={row.id}>
+            <div className="nutrition-entry"><strong>{name}</strong>
+              {supported && <span className="ss">{kind === 'legacy' ? formatNutrition(e.amount) + (e.basis === 'ml' ? ' mL' : ' g') : e.amountG != null ? formatNutrition(e.amountG) + ' g' : e.amountMl != null ? formatNutrition(e.amountMl) + ' mL' : t('Amount unknown')}
                 {e.serving && ` · ${formatNutrition(e.serving.count)} × ${e.serving.label} (${formatNutrition(e.serving.size)} ${e.serving.unit})`}</span>}
+              {kind === 'legacy' && <span className="ss">{t('Nutrition · read only')}</span>}
               {!supported && <span className="ss">{t('Kept unchanged. Use a compatible app to edit this entry.')}</span>}
             </div>
-            <div className="nutrition-actions">{supported && <button className="btn" onClick={() => open(e)}>{t('Edit')}</button>}<button className="btn" onClick={() => remove(e.id)}>{t('Delete')}</button></div>
+            <div className="nutrition-actions">{supported && kind === 'canonical' && <FavouriteToggle food={e} owner={owner} name={name} />}{supported && kind === 'canonical' && <button className="btn" onClick={() => open(e)}>{t('Edit')}</button>}<button className="btn" aria-label={`${t('Delete')}: ${name}`} onClick={() => remove(row)}>{t('Delete')}</button></div>
           </li>
         })}
       </ul></section>
@@ -77,5 +114,7 @@ export default function Nutrition() {
       <label className="nutrition-field"><span>{t('Order')}</span><select value={order} onChange={e => setOrder(e.target.value)}><option value="recent">{t('Recent')}</option><option value="frequent">{t('Frequent')}</option></select></label>
       <div className="nutrition-suggestions">{foodSuggestions(S, { query, order }).map(e => <button className="btn" key={e.id} onClick={() => open(null, e)}>{e.label}</button>)}</div>
     </section>
+    <Favourites owner={owner} onUse={f => open(null, f)} />
+    <Recipes owner={owner} day={day} />
   </div>
 }

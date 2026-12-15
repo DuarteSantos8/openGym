@@ -3462,7 +3462,7 @@ const routes = {
   'POST /api/admin/invites/revoke': async (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
     const body = await readBody(req);
-    const inv = db.invites.find(i => i.code === text(body.code).toUpperCase());
+    const inv = db.invites.find(i => i.code === text(body.code).trim().toUpperCase()); // read as sign-up reads it
     if (!inv) return json(res, 404, { error: 'no such code' });
     if (inv.usedBy) return json(res, 400, { error: 'already used, cannot revoke' });
     db.invites = db.invites.filter(i => i.code !== inv.code);
@@ -3731,6 +3731,10 @@ const adminSocket = startAdminSocket({
     return { ...row(u), code, expires: link.exp };
   }
 });
+// Windows has no socket here (admin-socket.js: nothing there is shown to be private to this user,
+// and a TCP port would be open to every local process). Said once at boot, so an operator learns
+// it before the day they need the command; recover.js says the same when it is run.
+if (process.platform === 'win32') console.log('admin socket: not opened on Windows, so recover.js cannot reach this server; run the server in the Docker image for it (docs/SELF_HOSTING.md, Recovery codes)');
 
 // Stop accepting work on SIGTERM, but let accepted requests finish reading and saving their
 // bodies. Node 22 closes idle HTTP connections in server.close(); active ones can still reply.

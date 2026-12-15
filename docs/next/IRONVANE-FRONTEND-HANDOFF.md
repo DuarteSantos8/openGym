@@ -9,6 +9,10 @@ and what states it must show. It links to the authoritative sources instead of c
 Written 2026-12-13 against branch `finalization/ironvane-functional-freeze`. Where this file and
 the code disagree, the code wins: tell the owner so this file is fixed.
 
+Updated 2026-12-14 by the [audit remediation](IRONVANE-AUDIT-REMEDIATION.md). The nutrition
+read contract, Coach schedule preview, deferred sheets and semantic motion tokens below
+supersede the corresponding descriptions in the original freeze record.
+
 ---
 
 ## 1. Purpose and non-goals
@@ -273,7 +277,8 @@ Start a programme after a confirm sheet (`frontend/src/views/Programmes.jsx:62`)
 
 Reading, from the same view (`frontend/src/views/Nutrition.jsx:21` to `:31`): select `S` and
 `ready`, return nothing when `isOn(S, 'nutrition')` is false, show `<Skeleton>` until `ready`, then
-derive with `diaryDays(S)`, `weekTotals(S, day)`.
+derive with `nutritionDays(S)`, `weekTotals(S, day)`. `diaryDays(S)` still exposes the canonical
+collection for callers that need its stored shape; it is not the combined screen read model.
 
 ### 5.3 Helper entry points by domain
 
@@ -284,8 +289,8 @@ All paths under `frontend/src/`. Writers take the draft `s` inside `update()`; r
 | Workout session | `lib/workout-model.js` (`isWarmupRow`, `completedVolumeOf`, ...), `lib/history.js`, `lib/onerm.js` | start: `startFlow`, `startBuiltSession` (`sheets.jsx`), `startOrPreview` (`components/StartSheets.jsx`), entries from `buildSessionEntries` (`lib/session-start.js`); in-session edits mutate `s.active` with `lib/workout-model.js` helpers (`addDrop`, `toggleFailure`, ...); finish: `finishWorkout` (`sheets.jsx`), which uses `buildCompletedWorkout` (`lib/finish-workout.js`) | Edits of a saved workout: store members `saveHistoryEdit`, `discardHistoryEdit`, `deleteHistoryEdit` (`lib/session-edit.js`). Typed or assistant logs: `buildLoggedWorkout`, `appendLoggedWorkout` (`lib/log-workout.js`). |
 | Routines | `lib/routines.js` `routineSnapshot` | `createRoutine`, `updateRoutine`, `removeRoutine` (`lib/routine-write.js`); `copyRoutine`, `deleteRoutine`, `restoreRoutine` (`lib/routines.js`) | Progression rules: `lib/progression.js`. |
 | Programmes | `programmesOf`, `programmeById`, `programmeStatus`, `currentSchedule` (`lib/programmes.js`) | `newProgramme`, `saveProgramme`, `deleteProgramme`, `startProgramme`, `pauseProgramme`, `resumeProgramme`, `endProgramme`, `repeatWeek`, `repeatProgramme` | Same file. |
-| Nutrition diary | `diaryDays`, `dailyTotals`, `mealTotals`, `optionalTotals`, `weekTotals`, `foodSuggestions`, `mealOf` (`lib/nutrition/diary.js`); `normalizeEntry`, `MEALS`, `NUTRIENTS`, `OPTIONAL_NUTRIENTS` (`lib/nutrition/entry.js`) | `createEntry` then `addEntry`; `changeEntry` (uses `editEntry`); `copyEntry` then `addEntry`; `deleteEntry`, `undoEntry` | Lookups: `validateBarcode`, `sourceSnapshot`, `sourceFingerprint`, `lookupInput` (`lib/nutrition/food-source.js`). Targets: `targetsOf`, `parseTarget`, `setTarget`, `withTarget` (`lib/nutrition/targets.js`). |
-| Nutrition legacy | `readFood`, `dayRows`, `dayTotalsFor`, `nutrientsOf` (`lib/nutrition-diary.js`) | `removeFood`, `restoreFood` only (used by `components/FoodDiary.jsx`) | No new rows: `nutrition-diary.test.js` fails if any file other than `lib/nutrition-diary.js` calls `addFood(`. Existing rows can be removed and restored with Undo. Only the food diary card on `/addons` reads them: its day total (`dayTotalsFor`) counts every visible supported canonical entry plus every visible legacy row, so a day kept in both diaries counts both (nothing links a legacy row to a canonical entry, and no code path wrote the same food into both). `/nutrition` reads the canonical diary only. |
+| Nutrition diary | `nutritionDays`, `dailyTotals`, `mealTotals`, `optionalTotals`, `weekTotals`, `foodSuggestions`, `mealOf` (`lib/nutrition/diary.js`); `normalizeEntry`, `MEALS`, `NUTRIENTS`, `OPTIONAL_NUTRIENTS` (`lib/nutrition/entry.js`) | `createEntry` then `addEntry`; `changeEntry` (uses `editEntry`); `copyEntry` then `addEntry`; `deleteEntry`, `undoEntry` | Home, `/nutrition`, Add-ons and the Coach share `api/coach/core/nutrition-read.js`. Display rows have `kind`, a namespaced `key`, their original `id` and `entry`, `supported`, and canonical-unit `nutrients`. `diaryDays` remains a canonical-only collection reader. Lookups and target writers are unchanged. |
+| Nutrition legacy | `readFood`, `dayRows`, `dayTotalsFor`, `nutrientsOf` (`lib/nutrition-diary.js`) | `removeFood`, `restoreFood` only (used by `components/FoodDiary.jsx` and `views/Nutrition.jsx`) | No new legacy rows and no migration. Both diaries show valid old `foodLog` rows. Their totals include canonical and legacy records independently, even if names or IDs match. Remove/Undo stays in the original collection. The new `/nutrition` legacy Undo path checks account ownership and the persisted deletion stamp before restoring. |
 | Hydration | `waterDays`, `dailyWater` (`lib/nutrition/hydration.js`); goal `S.waterGoalMl` | `createWater` then `addWater`; `changeWater`, `deleteWater`, `undoWater`; goal set in `HydrationCard.jsx:51` | mL only, whole numbers. |
 | Body weight | `readingsOf`, `dailyValue`, `allReadings` (`lib/weigh-ins.js`); `weightTrend`, `weightRate`, `goalDate` (`lib/bodyweight.js`) | `addWeighIn`, `editWeighIn`, `removeWeighIn`, `restoreWeighIn` (`lib/weigh-ins.js`) | |
 | Measurements | `measurementSeries`, `latestMeasurement`, `enabledMeasurementFields`, `toMeasurementDisplay` (`lib/measurements.js`) | `views/Measurements.jsx:27` wraps every write with `normalizeMeasurementsState(s)` | Progress photos: `addDayPhoto`, `removeDayPhoto`, `restoreDayPhoto` (`lib/day-photos.js`). |
@@ -308,6 +313,12 @@ All paths under `frontend/src/`. Writers take the draft `s` inside `update()`; r
   `rename-routine`, `warmup`, `programme`, `week` (`CHANGE_APPLY` in `lib/coach.js`).
   Mid-workout suggestions (`components/WorkoutCoachSheet.jsx`) change nothing until applied and
   never touch logged sets or the routine.
+- **Created-plan previews** use `components/CoachPlanPreview.jsx` for pending and historical
+  proposals. Show full weekday names in the profile's week order, each day's routine count and
+  ordered names, and the ordered rotation where applicable. Empty replacement days mean rest;
+  empty additive days stay unchanged. Additive previews explain that existing routines stay
+  first. A queue owned by another planner stays unchanged. Routine detail selectors are native
+  buttons with `aria-pressed` and `aria-controls`; the schedule switch has an explicit name.
 - **The meal card (`coach.meal-draft`) is implemented.** A `meal` action holds a day, a meal and
   one to eight foods, each with a label, an amount in g, mL or serving, and the nutrients the Coach
   estimated (`validateMeal`, `api/coach/core/validate.js`). It exists only when the person shared
@@ -335,9 +346,11 @@ All paths under `frontend/src/`. Writers take the draft `s` inside `update()`; r
   for the last two weeks. A day's total counts every visible canonical entry of
   `S.nutritionEntries` plus every visible legacy `S.foodLog` row, so a day kept in both diaries
   counts both (nothing links a legacy row to a canonical entry, and no code path wrote the same
-  food into both). A canonical entry the app cannot read (`normalizeEntry(e).supported` is false)
-  is left out, on the app side and on the Coach side; the API keeps its own copy of that rule
-  (`canonicalSupported`), pinned by a parity test. Food names, brands and sources never leave
+  food into both). A canonical entry the app cannot read is preserved and contributes unknown
+  nutrient counts, never its opaque numeric fields. Malformed legacy records are rejected by
+  the same checks the legacy UI already used. The frontend and API import the same pure
+  validator and totals reader; rounding is to three decimals, with no early display rounding.
+  Food names, brands, IDs, provenance and raw records never leave through this context
   (`nutritionOf` in `api/coach/core/context.js`).
 
 ---
@@ -362,9 +375,9 @@ All paths under `frontend/src/`. Writers take the draft `s` inside `update()`; r
 | Conflict (sync) | Merged automatically (4.3). Only a backup import that met another device's sync gets a toast | `useStore.js` 409 branch |
 | Conflict (two devices re-logged a session) | A record in `S.replaceConflicts`; `/replacements` shows both versions; one tap calls `resolveReplacementConflict` | `views/Replacements.jsx` |
 | Held (sign-in question open) | `sync.status === 'held'`: nothing syncs until the person answers whether this device's entries join the account | `adoptProfile` in `useStore.js`; `components/ServerSync.jsx` |
-| Unknown values (nutrition) | A missing nutrient is unknown, never 0. Totals are `{ value, unknown }`; show the count of entries that did not say. An optional nutrient (`fiberG`, `sugarsG`, `sodiumMg`) no entry knows is left out. An entry nobody weighed shows "Amount unknown", never 0 g | `lib/nutrition/diary.js` `totalsOf`, `optionalTotals`; `components/nutrition/DiarySummary.jsx`; the amount line in `views/Nutrition.jsx` and `components/FoodDiary.jsx` |
+| Unknown values (nutrition) | A missing nutrient is unknown, never 0. Totals are `{ value, unknown }`; show the count of entries that did not say. An optional nutrient (`fiberG`, `sugarsG`, `sodiumMg`) no entry knows is left out. An entry nobody weighed shows "Amount unknown", never 0 g. Unsupported canonical records remain read-only and count as unknown | `api/coach/core/nutrition-read.js` `nutritionTotals`, `optionalNutritionTotals`; `components/nutrition/DiarySummary.jsx`; the amount line in `views/Nutrition.jsx` and `components/FoodDiary.jsx` |
 | Unknown day (nutrition) | A week day with no entries is "not logged", has no totals and is left out of the average. A logged day whose entries all lack a nutrient is left out of that nutrient's average too; only the count of entries that did not say it is kept | `weekTotals` in `lib/nutrition/diary.js` |
-| Day in both diaries (nutrition) | The food diary card on `/addons` lists the day's canonical entries first, then the old `foodLog` rows, and its total counts both. An entry the app cannot read is not listed there and adds nothing to the total. `/nutrition` shows the canonical diary only | `dayRows`, `dayTotalsFor` in `lib/nutrition-diary.js`; `components/FoodDiary.jsx` |
+| Day in both diaries (nutrition) | Home, `/nutrition`, Add-ons and the Coach use the same combined totals. Canonical and legacy records count independently. A legacy-only day contributes to the week's logged-day count and the appropriate known-nutrient averages. Unknown or unlogged days never become zero-intake days | `nutritionDays`, `weekTotals` in `lib/nutrition/diary.js`; `dayRows`, `dayTotalsFor` in `lib/nutrition-diary.js` |
 | Unsupported record | `normalizeEntry(e).supported === false`: show "Unsupported entry", keep it unchanged, allow Delete only | `views/Nutrition.jsx`; hydration in `HydrationCard.jsx` |
 | Edited source values | `entry.editedFromSource === true` once the person changed a looked-up number; `sourceSnapshot` itself never changes | `editEntry` in `lib/nutrition/entry.js`; `components/nutrition/SourceSnapshot.jsx` |
 
@@ -498,17 +511,20 @@ and `/assistants`.
   dependency instead.
 - **First-load budget** (`frontend/bundle-budget.json`, checked by
   `node scripts/check-bundle-budget.mjs`): script `entryJsGzip` 950000 bytes, styles
-  `entryCssGzip` 62000 bytes, gzipped. Measured on the local `dist/` built 2026-12-13:
-  `first load: 67 files, script 924.4 kB, styles 60.2 kB` (the script prints kB as 1000 bytes).
-  About 25 kB of script and under 2 kB of styles are left; rerun the check for the current
-  figure before planning a heavier first screen. The same check fails if the exercise guides or Learn text land in the first
-  load, or if a default build contains Cloud code. A new screen should be a lazy view
+  `entryCssGzip` 62000 bytes, gzipped. The 2026-12-14 remediation removes import parsers,
+  the routine-library validator graph and the workout-share editor from the first load;
+  the [remediation record](IRONVANE-AUDIT-REMEDIATION.md) holds measured before/after sizes.
+  Rerun the check before planning a heavier first screen. The same check fails if the exercise
+  guides, Learn text, app-import parsers or routine-index validator land in the first load,
+  or if a default build contains Cloud code. A new screen should be a lazy view
   (`lazyView` in `App.jsx`), not part of the main bundle.
 
 ### 9.3 Accessibility
 
-- `frontend/e2e/a11y.e2e.mjs` runs axe (WCAG 2.0 and 2.1, A and AA) on `/home`, `/plan`,
-  `/stats`, `/library`, `/addons`; any serious or critical violation fails. The baseline of
+- `frontend/e2e/a11y.e2e.mjs` runs axe (WCAG 2.0 and 2.1, A and AA) on the core routes,
+  Settings and its disabled exercise-name control, mixed nutrition entries and food editor,
+  Coach proposal and schedule, workout dialogs, signed-out sign-in and profile creation.
+  Any serious or critical violation fails. The baseline of
   allowed violations (`UPSTREAM_BASELINE`) is empty. Notes: `docs/next/a11y.md`.
 - Unit gates: `src/a11y-contrast-transparency.test.js` (contrast through transparent layers),
   `src/tap-targets.test.js` (small controls tap like 44 px), `lib/focus-trap.js` with its test
@@ -516,6 +532,12 @@ and `/assistants`.
 - Reduced motion is respected: the system setting, and the in-app Motion "less" choice, which
   ends every CSS animation and makes `prefers-reduced-motion` checks answer yes
   (`lib/display-prefs.js` header; `Skeleton.jsx` drops its shimmer).
+- CSS motion uses the existing engine and semantic tokens in `index.css`: `--motion-press`
+  (140ms), `--motion-context` (220ms), `--motion-spatial` (340ms), `--motion-enter` (380ms),
+  `--motion-dialog` (280ms), `--motion-reward` (550ms), and `--motion-ease`. Existing `--fast`,
+  `--med` and `--ease` remain aliases. Keep both system and in-app reduced-motion behavior.
+- The English-in-parentheses switch is disabled when English names only is on. Its associated
+  description explains how to enable it; disabling never overwrites the saved preference.
 - Still manual (the `accessibility.audit` gate): VoiceOver, TalkBack, 200 percent text, and the
   keyboard through the 3D map.
 
@@ -526,8 +548,10 @@ and `/assistants`.
 | Put it in | When | Rule |
 |---|---|---|
 | `frontend/src/views/` | A screen with its own route | Register it in `App.jsx` with `lazyView`, behind the same gate as the screen it replaces; then rerun `node scripts/build-capabilities.mjs --check` (the route registry is read from `App.jsx`). |
-| `frontend/src/components/` | Shared UI, cards, a new sheet | Prefer a new file here over growing `sheets.jsx` (6,118 lines). Nutrition UI lives in `components/nutrition/`. |
+| `frontend/src/components/` | Shared UI, cards, a new sheet | Prefer a new file here over growing `sheets.jsx`. Nutrition UI lives in `components/nutrition/`; imports are in `ImportSheets.jsx`, schedule previews in `CoachPlanPreview.jsx`, and exercise-name options in `ExerciseNameSettings.jsx`. |
 | `frontend/src/sheets.jsx` | Changing an existing bottom sheet | It holds the exercise picker, start and finish flows, plan import and more. Change the markup; keep the calls into `lib/` and `update()`. |
+| `components/import-entry.js` | Opening app-file or Hevy imports | Call the existing `sheets.jsx` exports. Loading is coalesced, and a stale request cannot open after another launch, account change, navigation or sheet dismissal. Same-page history unwinding remains valid. |
+| `components/DeferredSheet.jsx` | Loading the workout-share editor | Supply its stable translated title before Suspense. A local error boundary keeps the workout mounted and supports Retry/Close. The child suppresses its duplicate heading only in this wrapper. |
 | `useUI.getState().openSheet(render, { kind, locked, wide })` | Opening any sheet or centred dialog | `render` gets `close`; `components/Modals.jsx` draws the stack. Example: `views/Nutrition.jsx:41`. |
 | `useUI.getState().toast(msg, { action, onAction, ms })` | Short feedback and Undo | Never keep toast text in `S`. |
 | CSS beside the view (`frontend/src/*.css`, `components/nutrition/nutrition.css`) | Styles | Watch the 62 kB styles budget. |

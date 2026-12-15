@@ -1,5 +1,10 @@
 # IronVane functional freeze (2026-12-13)
 
+**Historical snapshot.** The [2026-12-14 audit remediation](IRONVANE-AUDIT-REMEDIATION.md)
+supersedes this record's nutrition parity, Coach schedule-preview, bundle headroom,
+source-string and Firefox offline-test gaps. Its verification receipt and current release
+gates are separate from the dated results retained below.
+
 **What this is.** The record of the IronVane functional freeze: what it set out to do, what was
 merged on the branch, what an independent review found, what was verified and what is still open.
 **Who reads it.** The owner deciding what happens next, and the frontend team that will redesign

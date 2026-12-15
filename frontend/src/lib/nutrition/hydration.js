@@ -9,6 +9,61 @@ import { validDay, localDay, entryId } from './entry.js'
 const key = 'hydrationEntries'
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 const MAX_ML = 100000   // bounds input, not guidance
+export const MAX_WATER_ML = MAX_ML
+
+// The display unit (IronVane completion, slice 2). What is stored never depends on it: every amount
+// and the daily goal (S.waterGoalMl) are whole mL. S.waterUnit, 'ml' or 'floz' (US fluid ounces), only
+// decides how an amount is shown and typed, a plain synced setting like S.heatmapMetric (stamped
+// per setting by sync-merge.js stampEdits and api/sync-stamps.js, nothing special for it).
+export const WATER_UNITS = ['ml', 'floz']
+export const ML_PER_FL_OZ = 29.5735295625   // one US fluid ounce, exactly
+/** The unit in use: 'floz' only when the setting says so; a missing or unreadable value is 'ml'. */
+export const waterUnitOf = S => (S?.waterUnit === 'floz' ? 'floz' : 'ml')
+/** A whole-mL amount in `unit` as a number: mL as stored, fl oz to one decimal. */
+export const waterShown = (v, unit) => (unit === 'floz' ? Math.round(v / ML_PER_FL_OZ * 10) / 10 : v)
+/** The text a field is opened with for a stored amount: the shown number, a trailing .0 left off. */
+export const waterFieldText = (v, unit) => String(waterShown(v, unit))
+
+const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
+/** The finite number a typed text is, or null: nothing empty, no words, no hex, no NaN or Infinity. */
+export function waterNumber(text) {
+  const s = typeof text === 'number' ? String(text) : typeof text === 'string' ? text.trim() : ''
+  if (!PLAIN_NUMBER.test(s)) return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
+/**
+ * The whole mL a typed amount means in `unit`, or null when it is no amount to log (empty, zero,
+ * negative, not a number, over the limit, or a fraction of a mL that rounds to nothing). Fl oz are
+ * rounded once, here, to whole mL; mL must already be whole.
+ */
+export function waterFromInput(text, unit) {
+  const n = waterNumber(text)
+  if (n === null) return null
+  const v = unit === 'floz' ? Math.round(n * ML_PER_FL_OZ) : n
+  return Number.isInteger(v) && v > 0 && v <= MAX_ML ? v : null
+}
+/**
+ * What saving a field opened on the stored amount `was` should store: `was` itself when the text is
+ * that amount as it is shown (fl oz show one decimal, so typing the shown 8.5 back would turn 250 mL
+ * into 251: an edit that changes nothing must not move what is stored), else the mL the text means,
+ * or null when it is no amount.
+ */
+export function waterEdit(was, text, unit) {
+  const n = waterNumber(text)
+  if (n === null) return null
+  if (Number.isInteger(was) && n === waterShown(was, unit)) return was
+  return waterFromInput(n, unit)
+}
+/**
+ * The min, max, step and keyboard an amount field carries in `unit`. They are what the browser says
+ * when a refused amount asks the field to explain (HydrationCard refuse): everything waterFromInput
+ * refuses lies outside them. In fl oz, 0.02 is the first round amount that is at least 1 mL, and
+ * 3381.4 the last tenth that is at most MAX_WATER_ML.
+ */
+export const waterBounds = unit => (unit === 'floz'
+  ? { min: 0.02, max: 3381.4, step: 'any', inputMode: 'decimal' }
+  : { min: 1, max: MAX_ML, step: 1, inputMode: 'numeric' })
 
 function ml(v) {
   if (typeof v !== 'number' || !Number.isFinite(v) || !Number.isInteger(v) || v <= 0 || v > MAX_ML) throw new Error('range')

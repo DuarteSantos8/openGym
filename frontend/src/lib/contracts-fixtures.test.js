@@ -42,3 +42,21 @@ test('optional hooks do not add any key or change serialized bytes in a legacy p
   stampOptionalCollections(saved, next, 43)
   expect(stateJson(next)).toBe(text)
 })
+
+test('saved foods round-trip unchanged; an unreadable one stays opaque and a logged serving is a diary entry', async () => {
+  const { default: foods } = await import('./__fixtures__/contracts/nutrition-foods.json')
+  const { visibleFavourites, visibleRecipes, unsupportedFoods, recipeEntry } = await import('./nutrition/foods.js')
+  const { normalizeEntry } = await import('./nutrition/entry.js')
+  const S = { workouts: [], unit: 'kg', nutritionFoods: foods }
+  const restored = JSON.parse(stateJson(S))
+  expect(restored).toEqual(S)
+  expect(visibleFavourites(restored).map(f => f.label)).toEqual(['Fixture oats'])
+  expect(visibleRecipes(restored).map(r => r.label)).toEqual(['Fixture soup'])
+  expect(unsupportedFoods(restored)).toBe(1)
+  const merged = mergeStates(restored, { unit: 'kg', workouts: [], _ts: 1 })
+  expect(merged.nutritionFoods.find(r => r.schemaVersion === 2)).toMatchObject({ futureField: { kept: true } })
+  const entry = recipeEntry(visibleRecipes(restored)[0], { count: 1, day: '2026-11-14', meal: 'dinner', now: new Date('2026-11-14T10:00:00Z'), timeZone: 'UTC' })
+  expect(normalizeEntry(entry).supported).toBe(true)
+  expect(entry).toMatchObject({ energyKcal: 68, amountMl: 480, serving: { size: 480, unit: 'mL' } })
+  expect(entry).not.toHaveProperty('proteinG')
+})

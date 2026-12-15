@@ -180,7 +180,7 @@ describe('a looked-up product goes into the diary', () => {
     expect(entries[0].sourceSnapshot).toMatchObject({ source: 'open-food-facts', externalId: '3017620422003',
       label: 'Nutella', brand: 'Ferrero', per100: { basis: 'g', energyKcal: 539 } })
     expect(entries[0].contentFingerprint).toMatch(/^sha256:[a-f0-9]{64}$/)
-    expect(host.querySelector('.diary').textContent).toContain('81 kcal')
+    expect(host.querySelector('.diary').textContent).toContain('80.85 kcal')
     expect(host.textContent).toContain('Logged 15 g of Nutella to snacks.')
   })
 

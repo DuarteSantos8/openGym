@@ -25,11 +25,13 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
   const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' }
   const get = async () => (await fetch(base + '/api/data', { headers })).json()
   const put = async body => { const r = await fetch(base + '/api/data', { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() } }
+  // A setup write that was refused left the case testing something else (the one-off F4 '286').
+  const ok = async body => { const r = await put(body); assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300)); return r }
   await t.test('initial unstamped PUT and a later stamped merge preserve zero-stamp fields', async () => {
-    await put({ state: { workouts: [], importedActivities: [{ id: 'shared', distanceM: 5000 }] } })
+    await ok({ state: { workouts: [], importedActivities: [{ id: 'shared', distanceM: 5000 }] } })
     const current = await get()
     assert.equal(current.state.importedActivities[0].distanceM, 5000)
-    await put({ state: { workouts: [], importedActivities: [{ id: 'shared', label: 'Run' }] }, baseRev: current.rev, stamped: true })
+    await ok({ state: { workouts: [], importedActivities: [{ id: 'shared', label: 'Run' }] }, baseRev: current.rev, stamped: true })
     const saved = (await get()).state.importedActivities[0]
     assert.equal(saved.distanceM, 5000); assert.equal(saved.label, 'Run')
   })
@@ -56,9 +58,9 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
   await t.test('explicit tombstone remains hidden through an older writer and replay', async () => {
     let current = await get()
     const gone = Date.now() + 100
-    await put({ state: { ...current.state, deleted: { nutritionEntries: { a: gone } } }, baseRev: current.rev, stamped: true })
+    await ok({ state: { ...current.state, deleted: { nutritionEntries: { a: gone } } }, baseRev: current.rev, stamped: true })
     current = await get()
-    await put({ state: { workouts: [], nutritionEntries: [row] }, baseRev: current.rev, stamped: true })
+    await ok({ state: { workouts: [], nutritionEntries: [row] }, baseRev: current.rev, stamped: true })
     const state = (await get()).state
     assert.equal(state.deleted.nutritionEntries.a, gone)
     assert.deepEqual(visibleOptionalEntries(state, 'nutritionEntries'), [])
@@ -71,22 +73,22 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
   })
   await t.test('reset ids survive GET and suppress stale replay without reviving legacy unknown settings', async () => {
     let current = await get(); const resetAt = Date.now() + 1000
-    await put({ state: { workouts: [], resetAt, resetIds: { nutritionEntries: ['a'] } }, baseRev: current.rev, stamped: true })
+    await ok({ state: { workouts: [], resetAt, resetIds: { nutritionEntries: ['a'] } }, baseRev: current.rev, stamped: true })
     current = await get()
     assert.equal(current.state.futureSetting, undefined)
     assert.deepEqual(current.state.resetIds.nutritionEntries, ['a'])
     assert.deepEqual(visibleOptionalEntries(current.state, 'nutritionEntries'), [])
-    await put({ state: { workouts: [], nutritionEntries: [row] }, baseRev: current.rev, stamped: true })
+    await ok({ state: { workouts: [], nutritionEntries: [row] }, baseRev: current.rev, stamped: true })
     assert.deepEqual(visibleOptionalEntries((await get()).state, 'nutritionEntries'), [])
   })
 
 
-  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']) {
+  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries', 'nutritionFoods']) {
     await t.test(`F2 HTTP ${key}: unstamped follow-up expands resetIds without changing epoch`, async () => {
       const epoch = Date.now() + 2000
       let current = await get()
       const row = id => ({ id, name: id, _ts: 10, _f: { name: 10 } })
-      await put({ state: { workouts: [], _ts: epoch + 10, resetAt: epoch, resetIds: { [key]: ['f2a'] },
+      await ok({ state: { workouts: [], _ts: epoch + 10, resetAt: epoch, resetIds: { [key]: ['f2a'] },
         [key]: [row('f2a'), row('f2b'), { ...row('f2new'), _ts: epoch + 5, _f: { name: epoch + 5 } }],
         deleted: { [key]: { f2a: epoch } } }, baseRev: current.rev, stamped: true })
       current = await get()
@@ -100,24 +102,24 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
     for (const noBase of [false, true]) await t.test(`F4 HTTP ${key} noBase=${noBase}: repeated partial-stamp payload does not advance unchanged distance`, async () => {
       let current = await get()
       const base = { ...current.state, [key]: [{ id: noBase ? 'f4-no-base' : 'f4', distanceM: 3, _ts: 286, _f: { distanceM: 286 } }] }
-      await put({ state: base, baseRev: current.rev, stamped: true })
+      await ok({ state: base, baseRev: current.rev, stamped: true })
       current = await get()
       const payload = { ...current.state, [key]: [{ id: noBase ? 'f4-no-base' : 'f4', distanceM: 3, note: 'x', _ts: 495, _f: { note: 495 } }] }
-      await put({ state: payload, ...(noBase ? {} : { baseRev: current.rev }) })
+      await ok({ state: payload, ...(noBase ? {} : { baseRev: current.rev }) })
       const first = await get()
-      await put({ state: payload, ...(noBase ? {} : { baseRev: first.rev }) })
+      await ok({ state: payload, ...(noBase ? {} : { baseRev: first.rev }) })
       const second = await get()
       assert.equal(first.state[key].find(x => x.id === (noBase ? 'f4-no-base' : 'f4'))._f.distanceM, 286)
       assert.equal(second.state[key].find(x => x.id === (noBase ? 'f4-no-base' : 'f4'))._f.distanceM, 286)
     })
   }
 
-  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']) await t.test(`no-base HTTP ${key}: edits both lexical directions while retaining omissions and deletions`, async () => {
+  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries', 'nutritionFoods']) await t.test(`no-base HTTP ${key}: edits both lexical directions while retaining omissions and deletions`, async () => {
     let current = await get()
     const epoch = current.state.resetAt || 0
     const id = 'no-base'
     const old = { id, name: 'Apple', future: 42, _ts: epoch + 10, _f: { name: epoch + 10, future: epoch + 10 } }
-    await put({ state: { ...current.state, [key]: [old], deleted: { ...current.state.deleted, [key]: { [id]: epoch + 20 } } }, baseRev: current.rev, stamped: true })
+    await ok({ state: { ...current.state, [key]: [old], deleted: { ...current.state.deleted, [key]: { [id]: epoch + 20 } } }, baseRev: current.rev, stamped: true })
     for (const name of ['An apple', 'Pear']) {
       assert.equal((await put({ state: { workouts: [], [key]: [{ id, name }] } })).status, 200)
       const first = (await get()).state
@@ -125,12 +127,12 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
       assert.equal(first[key].find(x => x.id === id).future, 42)
       assert.ok(first.deleted[key][id] > 0)
       assert.ok(!visibleOptionalEntries(first, key).some(x => x.id === id))
-      await put({ state: { workouts: [], [key]: [{ id, name }] } })
+      await ok({ state: { workouts: [], [key]: [{ id, name }] } })
       const second = (await get()).state
       assert.deepEqual(second[key], first[key])
     }
     const before = (await get()).state[key]
-    await put({ state: { workouts: [], restSec: 75 } })
+    await ok({ state: { workouts: [], restSec: 75 } })
     const omitted = (await get()).state
     assert.deepEqual(omitted[key], before)
     assert.equal(omitted.restSec, 75)

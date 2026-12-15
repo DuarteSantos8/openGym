@@ -353,6 +353,11 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   await page.evaluate(() => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready))
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await page.context().setOffline(true)
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false)
+  // Firefox's request interception rejects an offline navigation before the worker sees it,
+  // even for this unrelated identity-provider route. The signed-out guest no longer needs
+  // that stub, and the context is already offline before it is removed.
+  await page.unroute(PROJECT + '/**')
   const restored = await page.reload()
   expect(restored.fromServiceWorker()).toBe(true)
   await expect(page.getByText('10 workouts', { exact: true })).toBeVisible()

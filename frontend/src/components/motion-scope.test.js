@@ -16,8 +16,17 @@ describe('EP-02 motion scope', () => {
     expect(ep02).toMatch(/@media \(prefers-reduced-motion: reduce\)\{\.metric,\.skel-line,\.sheet\{animation:none!important\}\}/)
   })
   it('the sheet keeps its baseline easing; the spring is behind @supports linear()', () => {
-    expect(css).toMatch(/animation:sheetup \.34s var\(--ease\);/)
+    expect(css).toMatch(/--motion-spatial:340ms/)
+    expect(css).toMatch(/animation:sheetup var\(--motion-spatial\) var\(--ease\);/)
     expect(css).toMatch(/@supports \(transition-timing-function:linear\(0,1\)\)\{[^}]*--spring/)
     expect(css).not.toMatch(/var\(--spring,/)
+  })
+  it('uses shared duration roles for feedback, navigation and rewards without slowing input', () => {
+    expect(css).toMatch(/--motion-press:140ms/)
+    expect(css).toMatch(/--fast:var\(--motion-press\)/)
+    expect(css).toMatch(/--med:var\(--motion-context\)/)
+    expect(css).toMatch(/animation:viewpush var\(--motion-enter\) var\(--ease\)/)
+    expect(css).toMatch(/animation:viewpop var\(--motion-spatial\) var\(--ease\)/)
+    expect(css).toMatch(/animation:party-pop var\(--motion-reward\)/)
   })
 })

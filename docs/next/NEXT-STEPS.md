@@ -1,8 +1,69 @@
-# openGym Next: next development steps (as of 2026-12-09)
+# openGym Next: next development steps (as of 2026-12-15)
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-13: IronVane functional freeze (newest; read first)
+### 2026-12-15: Release-readiness closure (newest; read first)
+
+The owner requested resolution of the remaining issues and preparation for publication, continuing
+[PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). The
+[release-readiness receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records the review fixes,
+validation boundaries, current hosted inventory and remaining access requirements.
+
+- Fixed the legacy nutrition Undo races, including pending saves from another tab and changes
+  of account ownership; conditional restores use an opt-in guarded store update.
+- Kept malformed timestamps in unsupported nutrition records opaque during sorting.
+- Restored shared action styling for cold recap/year-card image sheets; import and workout-share
+  code remains deferred, with real-browser regression coverage.
+- Made incomplete dependency audits fail, and enforced the existing bundle and source-string
+  budgets in required CI and the full local web gate.
+- Corrected deployment/device instructions, including full-SHA `APP_BUILD` labeling and the
+  two pending production migrations before revised functions/frontend.
+
+Final source verification passed 11,727 frontend tests, 1,659 API tests (three additional
+permission cases passed unprivileged), 210 MCP tests, 60 selected browser cases across three
+engines and all six database migrations with 59 additional SQL assertions. The
+[receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records exact source identities.
+
+Both GitHub workflow dispatches still failed on December 15 with HTTP 422: `Actions has been
+disabled for this repository.` Actions permissions and workflow states are enabled/active, but
+no run exists. GitHub's documented provider-controlled disabled state requires Support review;
+the receipt includes an owner request. Keep `tests-ok` required and rerun both workflows on the
+then-current PR head after execution is restored.
+
+Staging routing is healthy but serves an older candidate. The current Railway and Supabase
+connections cannot access Soren-Staging, so active service SHAs, storage
+provenance, hosted lifecycle/sync/MCP and recovery still require verification there. Physical
+devices and human review remain distinct gates. Only the owner merges or promotes.
+
+### 2026-12-14: IronVane audit remediation
+
+Owner-authorized implementation on `fix/ironvane-audit-remediation-20261214`, based on
+`main` at `a5c7c86c858c70d55ff9933b65b0028cbe4e2a71` (PR #280). The
+[remediation record](IRONVANE-AUDIT-REMEDIATION.md) documents the implementation, exact
+validation evidence and remaining release gates. The [frontend handoff](IRONVANE-FRONTEND-HANDOFF.md)
+now describes the combined nutrition read model and the extracted components.
+
+- Shared canonical/legacy nutrition totals across Home, Nutrition, Add-ons and Coach, with
+  unknown values and collection-specific Delete/Undo preserved.
+- Coach proposals show weekday names, counts and ordered routine names before import.
+- Deferred import/share components create first-load headroom under the unchanged budgets;
+  account/navigation guards and a sheet-local error boundary protect the delayed paths.
+- The disabled exercise-name setting explains its dependency, semantic motion tokens preserve
+  reduced motion, and all 25 locale packs include the new copy.
+- Browser coverage includes Settings, nutrition, Coach, workout and sign-in/profile flows.
+  Firefox offline checks remove request interception after going offline so the real service
+  worker handles the reload; no product offline behavior or test membership was removed.
+
+The branch is a draft-review candidate. Exact-head CI, isolated hosted acceptance, physical
+devices and owner release sign-off remain separate gates; see the remediation record and
+[release blockers](../acceptance/RELEASE_BLOCKERS.md). Only the owner merges.
+
+Draft review: [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). Repository-level
+GitHub Actions is disabled: both Tests and Windows web acceptance dispatches returned HTTP 422
+(`Actions has been disabled for this repository.`). The workflow definitions themselves are
+active. No Actions run was created, so the required `tests-ok` check is not established.
+
+### 2026-12-13: IronVane functional freeze
 
 Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of
 PR #278). Goal: every advertised, enabled option is real or truthfully gated, so a frontend team

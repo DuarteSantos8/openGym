@@ -37,7 +37,7 @@ describe('an entry is checked before it is written', () => {
 
 describe('the diary reads honestly', () => {
   it('scales per-100 values to the amount eaten, keeping unknown as unknown', () => {
-    expect(nutrientsOf({ ...oats })).toEqual({ kcal: 223, proteinG: 8.1, carbohydrateG: 35.2, fatG: 4.2 })
+    expect(nutrientsOf({ ...oats })).toEqual({ kcal: 223.2, proteinG: 8.1, carbohydrateG: 35.22, fatG: 4.2 })
     expect(nutrientsOf({ ...oats, per100: { kcal: 100, proteinG: null, carbohydrateG: 0, fatG: null } }))
       .toEqual({ kcal: 60, proteinG: null, carbohydrateG: 0, fatG: null })
   })
@@ -47,7 +47,7 @@ describe('the diary reads honestly', () => {
       { ...oats, name: 'Mystery bar', amount: 50, per100: { kcal: 400, proteinG: null, carbohydrateG: null, fatG: null } },
     ])
     expect(t).toEqual({
-      kcal: 423, proteinG: 8.1, carbohydrateG: 35.2, fatG: 4.2, entries: 2,
+      kcal: 423.2, proteinG: 8.1, carbohydrateG: 35.22, fatG: 4.2, entries: 2,
       missing: { kcal: 0, proteinG: 1, carbohydrateG: 1, fatG: 1 },
     })
     expect(dayTotals([])).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0, entries: 0, missing: { kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0 } })
@@ -80,10 +80,10 @@ describe('the food diary card shows both diaries of a day', () => {
     addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
     S.nutritionEntries = [entry()]
     const totals = dayTotalsFor(S, '2026-11-13')
-    // The legacy row is food the person ate: 60 g of 372 kcal per 100 g is 223 kcal.
-    expect(totals.kcal).toBe(423)
+    // Per-entry display rounding used to discard 0.2 kcal here. The canonical precision stays.
+    expect(totals.kcal).toBe(423.2)
     expect(totals.proteinG).toBe(16.1)
-    expect(totals.carbohydrateG).toBe(35.2)
+    expect(totals.carbohydrateG).toBe(35.22)
     expect(totals.fatG).toBe(4.2)
     expect(totals.entries).toBe(2)
     expect(totals.missing).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 })
@@ -101,13 +101,24 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(totals.fatG).toBe(4)
     expect(totals.entries).toBe(2)
   })
-  it('leaves an entry the app cannot read out of the totals', () => {
+  it('keeps an unreadable canonical entry unknown without using its numeric fields', () => {
     const S = state()
     addFood(S, { ...oats, name: 'Legacy oats' }, { now: 3, id: ids() })
     S.nutritionEntries = [entry(), { ...entry(), schemaVersion: 2 }]
     const totals = dayTotalsFor(S, '2026-11-13')
-    expect(totals.kcal).toBe(423)
-    expect(totals.entries).toBe(2)
+    expect(totals.kcal).toBe(423.2)
+    expect(totals.entries).toBe(3)
+    expect(totals.missing.kcal).toBe(1)
+  })
+  it.each([null, 99, true, [], {}, { toString: null }].map(value => [value]))('keeps an opaque createdAt value unchanged when sorting diary rows: %j', createdAt => {
+    const earlier = entry(), later = { ...entry(), createdAt: '2026-11-13T10:00:00Z' }
+    const opaque = { ...entry(), schemaVersion: 2, createdAt }
+    const S = state({ nutritionEntries: [later, opaque, earlier] }), before = structuredClone(S)
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows.map(row => row.id)).toEqual([opaque.id, earlier.id, later.id])
+    expect(rows[0]).toMatchObject({ supported: false, createdAt, nutrients: {} })
+    expect(dayTotals(rows)).toMatchObject({ kcal: 400, entries: 3, missing: { kcal: 1 } })
+    expect(S).toEqual(before)
   })
   it('counts the legacy rows of a day that has no canonical entries, as it always did', () => {
     const S = state()
@@ -218,7 +229,7 @@ describe('from the NutriTrace food library', () => {
     const S = state()
     addFood(S, input, { now: 1, id: 'n1' })
     expect(readFood(S.foodLog.n1).src).toEqual({ kind: 'nutritrace', id: '7' })
-    expect(nutrientsOf(readFood(S.foodLog.n1))).toEqual({ kcal: 95, proteinG: 16.5, carbohydrateG: 6, fatG: 0.3 })
+    expect(nutrientsOf(readFood(S.foodLog.n1))).toEqual({ kcal: 94.5, proteinG: 16.5, carbohydrateG: 6, fatG: 0.3 })
   })
   it('refuses a food it cannot weigh (a cup, a piece) instead of guessing a density', () => {
     expect(fromNutriTrace({ ...skyr, unit: 'cup', basis: null, per100: null }, { d: '2026-11-13', meal: 'lunch', amount: 1 })).toBe(null)
