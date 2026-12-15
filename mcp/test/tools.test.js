@@ -397,6 +397,28 @@ describe('get_week_plan — coach week and pins', () => {
     expect(r.days[0].planned_by).toBe('coach')
   })
 
+  test('a pass of the app\'s own rotation is named as one; a planner\'s week is not', () => {
+    // A pass the app manages (rotation.js: queue.rotationId === rotation.id) refills itself when
+    // it completes; a planner's week does not. The label cannot tell them apart: a pass carries
+    // the rotation's label, often empty.
+    coachWeek({ label: '', rotationId: 'rot-abc' })
+    S.rotation = { id: 'rot-abc', sequence: [rid('Push Day'), rid('Pull Day'), rid('Leg Day')], label: '' }
+    _seedStateForTests(S)
+    const rot = call('get_week_plan').coach_week
+    expect(rot).toMatchObject({ label: '', kind: 'rotation', managed: true })
+    expect(rot.sessions.map(x => x.state)).toEqual(['next', 'later', 'later'])
+    // A planner's queue carries no rotationId...
+    coachWeek()
+    S.rotation = null
+    _seedStateForTests(S)
+    expect(call('get_week_plan').coach_week).toMatchObject({ label: 'W1', kind: 'coach', managed: false })
+    // ...and a rotationId that no longer names the saved rotation is no rotation pass.
+    coachWeek({ rotationId: 'rot-gone' })
+    S.rotation = { id: 'rot-abc', sequence: [rid('Push Day')], label: '' }
+    _seedStateForTests(S)
+    expect(call('get_week_plan').coach_week).toMatchObject({ kind: 'coach', managed: false })
+  })
+
   test('a session pinned to a date sits there, is skipped today, and the pin is fulfilled once done', () => {
     coachWeek()
     S.dayPlan['2026-07-29'] = rid('Leg Day')

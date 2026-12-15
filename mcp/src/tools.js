@@ -390,6 +390,11 @@ export const getWeekPlan = {
     const weekdayIds = d => [].concat(S.week?.[d] || []).filter(id => routines.some(x => x.id === id))
     const todayIds = effectiveRoutineIds(S, isoToday, isoToday)
     const view = queueView(S, isoToday)
+    // Who owns the queue: a pass of the app's own rotation (S.queue.rotationId matching
+    // S.rotation.id, the lib/rotation.js ownership rule) refills itself when it completes; a
+    // planner's week does not. A pass carries the rotation's label, often empty, so the label
+    // does not say whose week it is.
+    const managed = !!S.queue?.rotationId && S.queue.rotationId === S.rotation?.id
     // How a date's plan was decided — the same precedence as effectiveRoutineIds, named.
     const plannedBy = (iso, ids) => {
       const ov = S.dayPlan?.[iso]
@@ -418,6 +423,8 @@ export const getWeekPlan = {
       today_routine_names: todayIds.map(nameOf),
       coach_week: view ? {
         label: view.label,
+        kind: managed ? 'rotation' : 'coach',
+        managed,
         starts_on: view.startsOn,
         waiting: view.waiting,
         complete: view.complete,
