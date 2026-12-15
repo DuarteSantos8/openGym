@@ -33,6 +33,14 @@ describe('what comes next after a rest', () => {
     a.entries[0].sets[2].done = true
     expect(nextSetAfter(a, 0)).toEqual({ idx: 1, i: 0 })
   })
+  test('the ticked set decides between the ramp and the partner (#2051)', () => {
+    const wu = (w, r, done = false) => set(w, r, done, { phase: 'warmup' })
+    // Work set 2 ticked before work set 1: the round goes on to the partner, as supersetFlowStep does.
+    const a = { entries: [entry(BENCH, [wu(40, 5, true), set(80, 8), set(80, 8, true)], undefined, { sg: 'g' }), entry(SQUAT, [set(100, 5)], undefined, { sg: 'g' })] }
+    expect(nextSetAfter(a, 0, 2)).toEqual({ idx: 1, i: 0 })
+    // A warm-up tick keeps the member, even after one of its work sets.
+    expect(nextSetAfter(a, 0, 0)).toEqual({ idx: 0, i: 1 })
+  })
   test('nothing left, nothing next', () => {
     expect(nextSetAfter({ entries: [entry(BENCH, [set(80, 8, true)])] }, 0)).toBe(null)
   })

@@ -226,6 +226,18 @@ export function supersetFlowStep(entries, unit, fromIdx, setIdx = null) {
 }
 
 /**
+ * How a re-check of set `i` of member `idx` rests (#2051): `roundDone` says whether it may start
+ * a rest at all (restOnRecheck), `superset` whether that rest is the round's. A warm-up row is a
+ * ramp rest of its own, whatever else the member has left; a work set rests after the round.
+ */
+export function recheckRestShape(entries, unit, idx, i) {
+  const warm = isWarmupRow(entries?.[idx]?.sets?.[i])
+  const multi = Array.isArray(unit) && unit.length > 1
+  const step = multi && !warm ? supersetFlowStep(entries, unit, idx, i) : null
+  return { roundDone: !multi || warm || !!step?.roundDone, superset: multi && !warm }
+}
+
+/**
  * The superset's own short rest between its members (#1656, `sgGap`), in seconds, 0 for none:
  * A, then 15 s, then B. Off unless the group set one. A circuit (lib/circuit.js) times its own
  * stations, so a gap a member still carries from before it became one does nothing there.
