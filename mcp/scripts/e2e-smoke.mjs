@@ -9,7 +9,9 @@
    - Streamable HTTP: POST /mcp with Authorization: Bearer ogt_….
 
    For each one: the handshake, tools/list and resources/list, reads, a settings write read back
-   through get_settings and through GET /api/tokens/activity, then revoke and one more call. Then a
+   through get_settings and through GET /api/tokens/activity, a body measurement check-in
+   (log_measurement) read back through get_measurements, on disk and in the activity log, then
+   revoke and one more call. Then a
    scope check (a token without Settings), and a misnamed variable (OPENGYM_API_URL on stdio).
    It never touches ./data or any client config. Needs api/node_modules and mcp/node_modules.
 
@@ -122,6 +124,8 @@ async function makeToken(name, scopes) {
 const revoke = async id => { const r = await api('/api/tokens/revoke', { method: 'POST', body: JSON.stringify({ id }) }); return { status: r.status, body: await r.json() } }
 const activity = async id => (await (await api('/api/tokens/activity?id=' + encodeURIComponent(id))).json()).entries
 const storedRest = dir => JSON.parse(fs.readFileSync(path.join(dir, `state-${UID}.json`), 'utf8')).restSec
+const storedMeasurements = dir => JSON.parse(fs.readFileSync(path.join(dir, `state-${UID}.json`), 'utf8')).measurements || []
+const MEASURED_ON = '2026-12-01'
 
 function stdioClient(env, cwd) {
   const transport = new StdioClientTransport({ command: process.execPath, args: [STDIO], env: { ...getDefaultEnvironment(), ...env }, cwd, stderr: 'pipe' })
@@ -131,7 +135,7 @@ function stdioClient(env, cwd) {
 }
 const httpClient = token => ({ transport: new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers: { Authorization: 'Bearer ' + token } } }), stderr: () => '' })
 
-async function runTransport(kind, dataDir, restTo) {
+async function runTransport(kind, dataDir, restTo, waistTo) {
   const tk = await makeToken(`smoke ${kind} full`, FULL)
   record(`${kind}: POST /api/tokens (full access)`, tk.status === 200 && JSON.stringify(tk.scopes) === JSON.stringify(FULL), { status: tk.status, id: tk.id, scopes: tk.scopes })
   const seen = {}
@@ -167,6 +171,18 @@ async function runTransport(kind, dataDir, restTo) {
     const log = await activity(tk.id)
     const line = log.find(e => e.ev === 'write' && e.tool === 'update_settings')
     record(`${kind}: GET /api/tokens/activity shows update_settings`, !!line, line ?? log)
+
+    // A check-in: the second transport logs the same day again, which merges into it.
+    const lm = await call(client, 'log_measurement', { date: MEASURED_ON, values: [{ field: 'waist', value: waistTo }] })
+    record(`${kind}: log_measurement waist ${waistTo} cm on ${MEASURED_ON}`, lm.data?.saved === true, lm.data ?? lm)
+    const gm = await call(client, 'get_measurements')
+    const day = gm.data?.check_ins?.find(c => c.date === MEASURED_ON)
+    const waist = day?.readings?.find(r => r.field === 'waist')
+    record(`${kind}: get_measurements read-back`, waist?.value === waistTo && waist?.unit === 'cm', day ?? gm)
+    const rows = storedMeasurements(dataDir).filter(e => e.d === MEASURED_ON)
+    record(`${kind}: one check-in for the day on the server`, rows.length === 1 && rows[0].waist === waistTo, rows)
+    const mline = (await activity(tk.id)).find(e => e.ev === 'write' && e.tool === 'log_measurement')
+    record(`${kind}: activity shows log_measurement in measurements`, !!mline && JSON.stringify(mline.categories) === '["measurements"]', mline)
 
     const rv = await revoke(tk.id)
     record(`${kind}: POST /api/tokens/revoke`, rv.status === 200 && rv.body.revoked === 1, { status: rv.status, revoked: rv.body.revoked })
@@ -236,8 +252,8 @@ try {
   const health = await (await fetch(mcpUrl + '/health')).json()
   record('mcp http started', health.ok === true, { url: mcpUrl, pid: m.child.pid, health })
 
-  await runTransport('stdio', dataDir, 95)
-  await runTransport('http', dataDir, 105)
+  await runTransport('stdio', dataDir, 95, 82.5)
+  await runTransport('http', dataDir, 105, 81)
   await scopeCheck('stdio')
   await scopeCheck('http')
   await misnamedVariable(emptyDir)

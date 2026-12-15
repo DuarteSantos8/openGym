@@ -116,6 +116,11 @@ export async function apiFetch(cfg, path, { method = 'GET', body, timeoutMs = TI
     const why = typeof data.reason === 'string' ? ` (${data.reason.slice(0, 200)})` : ''
     throw fail('ESETTING', `the openGym server refused the setting ${key}${why}. Nothing was saved: read get_settings for what may change and the values it takes.`, { status: 400 })
   }
+  if (res.status === 400 && data?.error === 'bad-data') {
+    const key = typeof data.key === 'string' ? data.key.slice(0, 60) : 'the data'
+    const why = typeof data.reason === 'string' ? ` (${data.reason.slice(0, 200)})` : ''
+    throw fail('EDATA', `the openGym server refused the ${key} it was sent${why}. Nothing was saved.`, { status: 400 })
+  }
   if (res.status === 429) throw fail('ERATE', 'the openGym server says this token made too many requests; wait a minute and try again', { status: 429 })
   if (res.status === 413) throw fail('ETOOBIG', 'the profile is larger than the server accepts in one write (MAX_BODY); nothing was saved')
   const said = data && typeof data.error === 'string' ? `: ${data.error.slice(0, 200)}` : ''

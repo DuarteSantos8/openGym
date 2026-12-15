@@ -20,7 +20,8 @@ const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /**
- * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
+ * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back. A
+ * `noChange: true` in the result means the document already holds it: nothing is written.
  * `exact`: a revision the write must land on, no retry. → the tool's answer.
  */
 export async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
@@ -50,6 +51,8 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
     const out = change(S)
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
+    // Already stored exactly so (a change that would change nothing): no write, no new revision.
+    if (out.noChange) return { saved: false, unchanged: true, ...(dryRun ? { dry_run: true } : {}), ...shown, message: 'Already stored exactly so: nothing was written.', revision: rev }
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
     const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
     if (put.status !== 409) {

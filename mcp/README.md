@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Eighteen read-only tools, and ten that write:
+Nineteen read-only tools, and eleven that write:
 
 | Tool | What it answers |
 |---|---|
@@ -93,6 +93,8 @@ Eighteen read-only tools, and ten that write:
 | `list_gear` | My shoes and kit: how far (km) and how long each has gone, from the runs, rides and workouts linked to it plus what it came with, against the expected life I set. Retired gear keeps its totals. |
 | `log_bodyweight` | *Writes.* "81.4 this morning" → a weigh-in in your log. Said twice it is stored once; a different weight without a time is a second reading of the day. |
 | `set_weight_goal` | *Writes.* The weight you are working toward, or none. |
+| `get_measurements` | Body measurement check-ins (waist, arms, body fat, blood pressure and pulse, your own fields), newest first, each reading in the unit the app shows it in, with the day's note; and every field you can log with the units it takes. |
+| `log_measurement` | *Writes.* "Waist 81.5, chest 101, body fat 18 %" → a check-in, converted and stored the way the app's logging form stores it (cm, kg, percent or the plain number). A unit of another type (a length given in kg), a field you do not have, or a number out of range is refused; no new field is made. A day holds one check-in: logging a day that has one changes only the fields given and the answer says which. |
 | `set_progression` | *Writes.* The progression rule a routine follows, or one exercise in it (by `position` when it is in the routine twice); `default` hands it back to the level above. |
 | `create_programme` | *Writes.* The plan you train by, as a block of 1 to 16 weeks with %1RM / RPE targets and deload weeks; started only when you ask. |
 | `get_settings` | My settings: each one's value, label and group, and whether an assistant may change it (read-only ones say why). Lists like gyms or plates are named, never shown; membership codes are not even named. |
@@ -151,7 +153,7 @@ address and a token:
 
 1. In the app, signed in as the profile to log into: **Settings → Integrations → API tokens**
    ([docs/API_TOKENS.md](../docs/API_TOKENS.md)). Make a token with the categories the tools may
-   change (workouts, to log one). It is shown once.
+   change (workouts, to log one; body measurements, for `log_measurement`). It is shown once.
 2. Add both to the MCP server's `env` in your client config:
 
    ```jsonc
@@ -243,6 +245,11 @@ retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` 
 `api/server.js` on a temp data directory, which needs `npm ci` in `api/` (it skips without it on
 a laptop and fails under `CI`). The workout it builds is tested in
 `frontend/src/lib/log-workout.test.js`.
+
+`log_measurement` and `get_measurements` are tested in `measurement-tools.test.js` against a
+stand-in api (merging into a day, refusals, a conflict, dry runs) and in `http.e2e.test.js`
+against the real api; the conversion and the one-check-in-a-day rule they share with the app are
+in `frontend/src/lib/measurements.test.js`.
 
 ## Roadmap
 

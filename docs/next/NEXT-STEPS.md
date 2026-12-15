@@ -15,7 +15,7 @@ change) checked against `api/settings-schema.js`, a Full access choice in Settin
 and on the connector consent page, a per-token activity log (`GET /api/tokens/activity`, shown
 as Recent activity), and the tools `get_settings`, `update_settings`, `list_modules`,
 `set_module`, `get_access` plus four resources ([API_TOKENS.md](../API_TOKENS.md),
-[MCP_WINDOWS.md](../MCP_WINDOWS.md)). Open: `log_measurement`, server-side schema checks for
+[MCP_WINDOWS.md](../MCP_WINDOWS.md)). Open: server-side schema checks for
 paired-session writes, a live test with Claude Desktop and ChatGPT, and the owner's call on
 narrowing the CSP `connect-src` that was opened for the Coach.
 

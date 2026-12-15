@@ -3059,7 +3059,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">What the profile's tokens did</span>
   </summary>
   <div class="ep-body">
-<p>Every write a token made, every write it was refused (<code>scope</code> or <code>bad-setting</code>), and when a token was made or revoked, newest first. Kept per profile outside the synced document, 500 lines and 90 days at most, and removed with the account. Every refusal from one token within ten minutes of its last one is one line with a count (<code>n</code>), whatever the key, tool or code; refusals keep at most 50 lines and go first when the log is full. A session route: no token reads it. Page with the <code>next</code> cursor; a time (<code>nextBefore</code>) is still taken, and a page paged by time never ends inside a millisecond, so it may run past <code>limit</code>.</p>
+<p>Every write a token made, every write it was refused (<code>scope</code>, <code>bad-setting</code> or <code>bad-data</code>), and when a token was made or revoked, newest first. Kept per profile outside the synced document, 500 lines and 90 days at most, and removed with the account. Every refusal from one token within ten minutes of its last one is one line with a count (<code>n</code>), whatever the key, tool or code; refusals keep at most 50 lines and go first when the log is full. A session route: no token reads it. Page with the <code>next</code> cursor; a time (<code>nextBefore</code>) is still taken, and a page paged by time never ends inside a millisecond, so it may run past <code>limit</code>.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -3290,7 +3290,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Change what the token may change</span>
   </summary>
   <div class="ep-body">
-<p>Over the exact revision read (<code>baseRev</code>, required: no blind writes). Every key sent that the token holds at <code>apply</code> is written; a key it may only see has to come back unchanged and is ignored; any other key is a 403 <code>scope</code>. The rest of the profile stays as stored, and the change is stamped like any API client's (sync-stamps.js), so every device merges it. A changed setting needs <code>settings: apply</code> and has to pass api/settings-schema.js: a setting it does not let a token change, or a value outside its range, is a 400 <code>bad-setting</code> naming the key, and nothing is saved. A changed revision is a 409 with the current scoped document. Writes are counted per token (<code>TOKEN_WRITES_PER_HOUR</code>, 60), and every write or refusal is in the profile's token activity log. An optional <code>X-OpenGym-Tool</code> header (a tool name, <code>^[a-z_]{1,40}$</code>) labels the write there.</p>
+<p>Over the exact revision read (<code>baseRev</code>, required: no blind writes). Every key sent that the token holds at <code>apply</code> is written; a key it may only see has to come back unchanged and is ignored; any other key is a 403 <code>scope</code>. The rest of the profile stays as stored, and the change is stamped like any API client's (sync-stamps.js), so every device merges it. A changed setting needs <code>settings: apply</code> and has to pass api/settings-schema.js: a setting it does not let a token change, or a value outside its range, is a 400 <code>bad-setting</code> naming the key, and nothing is saved. Changed keys of the measurements category have to pass api/measurements-schema.js, judging only what was added or changed: <code>measurements</code> (a real date, finite readings in range, one check-in a day), your own fields <code>customMeasurements</code> (a safe id once, a name, a known unit; a unit only within its type while readings exist; deleted only with its readings), <code>measurementEnabled</code> (built-in field keys), <code>vitals</code> (a day each, readings in the app's ranges, none on the server while they are kept on the device only), and <code>heightCm</code>, <code>birthYear</code>, <code>sex</code>, <code>activityLevel</code>; size caps and no prototype keys throughout. Else a 400 <code>bad-data</code> naming the key, and nothing is saved. A changed revision is a 409 with the current scoped document. Writes are counted per token (<code>TOKEN_WRITES_PER_HOUR</code>, 60), and every write or refusal is in the profile's token activity log. An optional <code>X-OpenGym-Tool</code> header (a tool name, <code>^[a-z_]{1,40}$</code>) labels the write there.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -3318,7 +3318,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc">No state, no <code>baseRev</code> (<code>base-rev</code>), an invalid document, or a setting the schema refused (<code>error: bad-setting</code>, with <code>key</code> and <code>reason</code>).</span>
+    <span class="p-desc">No state, no <code>baseRev</code> (<code>base-rev</code>), an invalid document, a setting the schema refused (<code>error: bad-setting</code>, with <code>key</code> and <code>reason</code>), or measurements data their schema refused (<code>error: bad-data</code>, with <code>key</code> and <code>reason</code>).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -7204,7 +7204,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">code</span>
     <span class="p-type">string</span>
-    <span class="p-desc">Why a write was refused: scope or bad-setting.</span>
+    <span class="p-desc">Why a write was refused: scope, bad-setting or bad-data.</span>
   </div>
   <div class="prow">
     <span class="p-name">key</span>
@@ -7219,7 +7219,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">codes</span>
     <span class="p-type">object</span>
-    <span class="p-desc">How many of them for each reason (scope</span>
+    <span class="p-desc">How many of them for each reason (scope, bad-setting, bad-data).</span>
   </div>
 </div>
   </div>

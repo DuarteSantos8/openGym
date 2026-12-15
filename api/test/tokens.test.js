@@ -236,7 +236,7 @@ test('every key is classified: data by category, settings their own, the display
     vitals: 'measurements', replaceLineage: 'read-only:workouts', replaceConflicts: 'read-only:workouts',
     resetAt: 'book', resetIds: 'book', unitSet: 'book', routineOrder: 'book', _rev: 'book',
     gymCards: 'never', lastGymCardId: 'never', hints: 'setting', theme: 'setting', restSec: 'setting', lang: 'setting',
-    unit: 'display', weekStart: 'display', plates: 'display', modules: 'display', reminder: 'display',
+    unit: 'display', measureUnit: 'display', weekStart: 'display', plates: 'display', modules: 'display', reminder: 'display',
     // Never handed to any token.
     foodLog: 'never', nutritionEntries: 'never', hydrationEntries: 'never', importedActivities: 'never', providerLinks: 'never',
     waterGoalMl: 'never', foodTargetKcal: 'never', foodFavourites: 'never', dayPhotos: 'never', coach: 'never', active: 'never',
@@ -268,6 +268,24 @@ test('settings are read with settings:view; the display settings with any view; 
   for (const k of ['foodLog', 'providerLinks', 'dayPhotos', 'avatar', 'coach', 'active', 'deleted', 'edited', 'gymCards']) assert.equal(k in full, false, k);
 });
 
+test('the length unit for measurements is read with any category and changed only with settings:apply', () => {
+  // Without it a kg profile that measures in inches reads as centimetres, and 32 (in) is stored as 32 cm.
+  const S = { ...doc(), theme: 'dark', unit: 'kg', measureUnit: 'in', measurements: [{ d: '2026-11-01', waist: 81.3 }] };
+  const read = scopedState(S, { measurements: 'view' });
+  assert.equal(read.measureUnit, 'in');
+  assert.equal('theme' in read, false, 'the other settings still need settings:view');
+  assert.equal('measureUnit' in scopedState(S, {}), false, 'nothing without a grant');
+  // Sent back as it was read it is no change; changed, it is the 403 of any setting.
+  assert.deepEqual(mergeScoped(S, read, { measurements: 'apply' }).keys, []);
+  for (const scopes of [{ measurements: 'apply' }, { measurements: 'apply', settings: 'view' }]) {
+    for (const v of ['cm', null]) assert.throws(() => mergeScoped(S, { measureUnit: v }, scopes), e => e.status === 403 && e.code === 'scope');
+  }
+  const r = mergeScoped(S, { measureUnit: 'cm' }, { settings: 'apply' });
+  assert.equal(r.next.measureUnit, 'cm');
+  assert.deepEqual(r.touched, ['settings']);
+  assert.throws(() => mergeScoped(S, { measureUnit: 'ft' }, { settings: 'apply' }), e => e.status === 400 && e.code === 'bad-setting' && e.key === 'measureUnit');
+});
+
 test('settings are written with settings:apply, checked against the schema first', () => {
   const S = { ...doc(), theme: 'dark', restSec: 90, gymCards: [] };
   const apply = { settings: 'apply' };
@@ -296,6 +314,13 @@ test('settings are written with settings:apply, checked against the schema first
   assert.throws(() => mergeScoped({ ...S, replaceLineage: {} }, { replaceLineage: { a: 'b' } }, all), e => e.code === 'scope');
   assert.deepEqual(mergeScoped(S, { resetAt: 9, unitSet: 1 }, all).keys, [], 'bookkeeping is ignored');
   assert.throws(() => mergeScoped(S, { foodLog: [] }, all), e => e.code === 'scope');
-  // vitals with measurements:apply.
-  assert.deepEqual(mergeScoped(S, { vitals: { rhr: [] } }, { measurements: 'apply' }).touched, ['measurements']);
+  // vitals with measurements:apply, in the shape the app stores (lib/health-records.js: a day each);
+  // any other shape is the 400 of its schema (measurements-schema.js validateVitals).
+  assert.deepEqual(mergeScoped(S, { vitals: { '2026-11-01': { rhr: 55 } } }, { measurements: 'apply' }).touched, ['measurements']);
+  assert.throws(() => mergeScoped(S, { vitals: { rhr: [] } }, { measurements: 'apply' }), e => e.status === 400 && e.code === 'bad-data' && e.key === 'vitals');
+  // The checks across keys see the write as a whole: a field of your own leaves with its readings.
+  const M = { customMeasurements: [{ id: 'm', name: 'Muscle', enabled: true, unit: 'kg' }], measurements: [{ d: '2026-11-01', other: [{ id: 'm', name: 'Muscle', value: 40, unit: 'kg' }] }] };
+  assert.throws(() => mergeScoped(M, { customMeasurements: [] }, { measurements: 'apply' }), e => e.code === 'bad-data' && e.key === 'customMeasurements');
+  assert.deepEqual(mergeScoped(M, { customMeasurements: [], measurements: [{ d: '2026-11-01', other: [] }] }, { measurements: 'apply' }).keys, ['customMeasurements', 'measurements']);
+  assert.deepEqual(mergeScoped(M, { measurements: [{ d: '2026-11-01', other: [] }], customMeasurements: [] }, { measurements: 'apply' }).keys, ['measurements', 'customMeasurements']);
 });

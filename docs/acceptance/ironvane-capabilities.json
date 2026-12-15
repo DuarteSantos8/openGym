@@ -1068,6 +1068,13 @@
         "write": false
       },
       {
+        "name": "get_measurements",
+        "scopes": [
+          "measurements"
+        ],
+        "write": false
+      },
+      {
         "name": "get_programme",
         "scopes": [
           "plans"
@@ -1148,6 +1155,13 @@
         "name": "log_bodyweight",
         "scopes": [
           "bodyweight"
+        ],
+        "write": true
+      },
+      {
+        "name": "log_measurement",
+        "scopes": [
+          "measurements"
         ],
         "write": true
       },
@@ -3037,7 +3051,9 @@
         "update_settings",
         "list_modules",
         "set_module",
-        "get_access"
+        "get_access",
+        "get_measurements",
+        "log_measurement"
       ],
       "dataOwner": "server:db.json",
       "tests": [
@@ -3046,11 +3062,12 @@
         "mcp/test/assistant-tools.test.js",
         "mcp/test/plan-tools.test.js",
         "mcp/test/http.e2e.test.js",
-        "mcp/test/settings-tools.test.js"
+        "mcp/test/settings-tools.test.js",
+        "mcp/test/measurement-tools.test.js"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.13. Server version 0.5.0 with 28 tools: 18 read, 10 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
+      "notes": "CAPABILITIES 2.13. Server version 0.5.1 with 30 tools: 19 read, 11 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them; 0.5.1 added get_measurements and log_measurement, whose writes the api checks against api/measurements-schema.js). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
       "resolvedModules": [],
       "resolvedApi": []
     },

@@ -329,6 +329,67 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     } finally { await client.close() }
   })
 
+  test('measurements at apply: a check-in, merged on the same day, read back, labelled in the activity log, and nothing else', async () => {
+    // Profile B: A is near the ten tokens a profile may hold by this point of the file.
+    const { token, id } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_access', 'get_measurements', 'log_measurement'])
+      const before = stored(B)
+      const made = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'waist', value: 32, unit: 'in' }, { field: 'bodyFat', value: 18.25 }] })
+      expect(made).toMatchObject({ saved: true, merged: false, check_in: { date: '2026-10-20', readings: [{ field: 'waist', value: 81.3, unit: 'cm' }, { field: 'bodyFat', value: 18.3, unit: '%' }] } })
+      const merged = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'neck', value: 38 }], note: 'after the holidays' })
+      expect(merged).toMatchObject({ saved: true, merged: true, updated: ['Neck'], kept: ['Waist', 'Body fat'] })
+      const S = stored(B)
+      expect(S.measurements.filter(e => e.d === '2026-10-20')).toHaveLength(1)
+      expect(S.measurements[0]).toMatchObject({ d: '2026-10-20', waist: 81.3, bodyFat: 18.3, neck: 38, note: 'after the holidays' })
+      // A unit of another type is refused here, before anything is sent.
+      expect(await call(client, 'log_measurement', { date: '2026-10-21', values: [{ field: 'waist', value: 80, unit: 'kg' }] })).toMatchObject({ saved: false, problems: [{ field: 'waist' }] })
+      const read = await call(client, 'get_measurements')
+      expect(read.check_ins[0]).toMatchObject({ date: '2026-10-20', note: 'after the holidays' })
+      expect(read.check_ins[0].readings.map(r => r.field)).toEqual(['neck', 'waist', 'bodyFat'])
+      // What the token does not hold is as it was.
+      expect(S.workouts).toEqual(before.workouts)
+      expect(S.bodyweight).toEqual(before.bodyweight)
+      expect(S.coach.chat[0].text).toBe('private')
+      // The app's activity log names the tool and the category of each write.
+      const log = await (await fetch(apiBase + '/api/tokens/activity?id=' + id, { headers: { Cookie: cookie(B) } })).json()
+      const writes = log.entries.filter(e => e.ev === 'write')
+      expect(writes.map(e => e.tool)).toEqual(['log_measurement', 'log_measurement'])
+      expect(writes.every(e => JSON.stringify(e.categories) === '["measurements"]' && JSON.stringify(e.keys) === '["measurements"]')).toBe(true)
+    } finally { await client.close() }
+  })
+
+  test('measurements only, on a kg profile that measures in inches: a number without a unit is inches, and reads back so', async () => {
+    const setLengthUnit = async measureUnit => {
+      const S = stored(B)
+      const put = await fetch(apiBase + '/api/data', { method: 'PUT', headers: { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...S, measureUnit }, baseRev: S._rev }) })
+      expect(put.status).toBe(200)
+      expect(stored(B).measureUnit).toBe(measureUnit)
+    }
+    const { token } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      await setLengthUnit('in')
+      expect(stored(B).unit).toBe('kg')
+      const made = await call(client, 'log_measurement', { date: '2026-10-22', values: [{ field: 'waist', value: 32 }] })
+      expect(made).toMatchObject({ saved: true, length_unit: 'in', given: [{ field: 'waist', value: 32, unit: 'in' }] })
+      expect(stored(B).measurements.find(e => e.d === '2026-10-22').waist).toBe(81.3)
+      const read = await call(client, 'get_measurements', { from: '2026-10-22', to: '2026-10-22' })
+      expect(read).toMatchObject({ length_unit: 'in', check_ins: [{ date: '2026-10-22', readings: [{ field: 'waist', value: 32, unit: 'in' }] }] })
+      // Reading it is not being able to change it.
+      const doc = await (await fetch(apiBase + '/api/token/data', { headers: { Authorization: 'Bearer ' + token } })).json()
+      expect(doc.state.measureUnit).toBe('in')
+      expect(doc.state).not.toHaveProperty('restSec')
+      const refused = await fetch(apiBase + '/api/token/data', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...doc.state, measureUnit: 'cm' }, baseRev: doc.rev }) })
+      expect(refused.status).toBe(403)
+      expect(stored(B).measureUnit).toBe('in')
+    } finally {
+      await setLengthUnit(null)
+      await client.close()
+    }
+  })
+
   test('plans at apply: a progression rule and a programme over the plan', async () => {
     const { token } = await makeToken(A, { plans: 'apply' })
     const client = await connect(token)
