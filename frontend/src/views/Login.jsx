@@ -94,7 +94,8 @@ export default function Login() {
   const register = () => useUI.getState().openSheet(close => <RegisterSheet close={close} />)
   // The age question (lib/age-policy.js) comes before a profile is made, and before the app is
   // opened without one unless this device has answered it already. `ask` holds what was tapped:
-  // 'guest', 'create' (with what creating means here), or 'again' from "Not you, or picked the
+  // 'guest', 'create' (with what creating means here), 'sso' (the provider's sign-in, ssoStart),
+  // or 'again' from "Not you, or picked the
   // wrong age?". Every answer here goes to this device only, never into a profile: whoever is at
   // the first screen may not be the person whose guest profile is loaded, so a parent answering
   // 18 or older does not lift a 13 to 15 year old's limits there (the app goes by the younger of
@@ -117,6 +118,10 @@ export default function Login() {
     if (was.path === 'guest') { setGuest(true); return }
     // 13 to 15: no account. The app on this device, with a word about why.
     if (band === 'young') { setYoungNote(true); return }
+    // The provider's sign-in leaves the page, and the server makes a profile on the way back for
+    // an identity it has not seen: the in-memory answer cannot ride along, and the arrival does
+    // not say whether the account is new, so an account without a band is asked once inside.
+    if (was.path === 'sso') { ssoGo(); return }
     setAgeCreate(band)
     was.go()
   }
@@ -139,8 +144,13 @@ export default function Login() {
       useUI.getState().toast(t('Sign-in failed'))
     }
   }
+  // Signing in with the provider can make a profile (api/oidc/routes.js, an identity it has not
+  // seen), so it is asked like creating one where this device has no answer yet. A device that
+  // answered 13 to 15 never gets here: its screen offers no way to an account. One that answered
+  // 16 or older goes straight on, the way signing in to an account that exists does.
+  const ssoStart = () => { if (device === 'young') setYoungNote(true); else if (device) ssoGo(); else setAsk({ path: 'sso' }) }
   const ssoButton = sso && <>
-    <Button variant="primary" icon="shield" onClick={ssoGo} disabled={leaving} aria-busy={leaving || undefined}>
+    <Button variant="primary" icon="shield" onClick={ssoStart}disabled={leaving} aria-busy={leaving || undefined}>
       {leaving ? t('Off to {0}…', label) : t('Sign in with {0}', label)}
     </Button>
     <div style={{ height: 10 }} />

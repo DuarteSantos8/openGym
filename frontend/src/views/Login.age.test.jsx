@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from './Login.jsx'
 import { APP_NAME } from '../lib/brand.js'
+import { startWebSignIn } from '../lib/oidc.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -37,6 +38,8 @@ vi.mock('../lib/api.js', () => ({
   api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
 }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
+// The provider's sign-in leaves the page; here it only counts the trips.
+vi.mock('../lib/oidc.js', async importOriginal => ({ ...(await importOriginal()), startWebSignIn: vi.fn(async () => {}) }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
 const mounted = []
@@ -146,5 +149,65 @@ describe('the age question on the sign-in screen', () => {
     tap(page, '16 or 17')
     expect(mocks.setAgeCreate).toHaveBeenLastCalledWith('teen')
     expect(mocks.sheets).toBe(1)
+  })
+})
+
+/* "Sign in with {provider}" can make a profile on the server (api/oidc/routes.js), so it waits for
+   the same answer creating one does, wherever this device has none. */
+describe('the age question before the provider sign-in', () => {
+  const SSO = 'Sign in with Acme'
+  beforeEach(() => {
+    mocks.config = { allow_guest: true, oidc: { label: 'Acme' } }
+    startWebSignIn.mockClear()
+  })
+
+  it('with no answer on this device, asks first and leaves only after it', () => {
+    const page = mount()
+    tap(page, SSO)
+    expect(startWebSignIn).not.toHaveBeenCalled()
+    expect(page.querySelector('h1').textContent).toBe('How old are you?')
+    tap(page, 'Under 13')
+    expect(page.textContent).toContain(APP_NAME + ' is made for people 13 and older.')
+    expect(mocks.setAgeBand).not.toHaveBeenCalled()
+    expect(startWebSignIn).not.toHaveBeenCalled()
+  })
+
+  it('13 to 15 never leaves for the provider and gets no account', () => {
+    const page = mount()
+    tap(page, SSO)
+    tap(page, '13 to 15')
+    expect(mocks.setAgeBand).toHaveBeenCalledWith('young', { profile: false })
+    expect(startWebSignIn).not.toHaveBeenCalled()
+    expect(mocks.setAgeCreate).not.toHaveBeenCalled()
+    expect(page.textContent).toContain('Accounts start at 16')
+    tap(page, 'Continue')
+    expect(mocks.setGuest).toHaveBeenCalledWith(true)
+    expect(startWebSignIn).not.toHaveBeenCalled()
+  })
+
+  it('a device that answered 13 to 15 is not offered the provider sign-in', () => {
+    mocks.ageDevice = 'young'
+    const page = mount()
+    expect(buttons(page)).not.toContain(SSO)
+  })
+
+  it('16 or older goes on to the provider', () => {
+    for (const [answer, band] of [['16 or 17', 'teen'], ['18 or older', 'adult']]) {
+      mocks.ageDevice = null
+      startWebSignIn.mockClear()
+      const page = mount()
+      tap(page, SSO)
+      tap(page, answer)
+      expect(mocks.setAgeBand).toHaveBeenLastCalledWith(band, { profile: false })
+      expect(startWebSignIn).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('a device that answered 16 or older is not asked again', () => {
+    mocks.ageDevice = 'adult'
+    const page = mount()
+    tap(page, SSO)
+    expect(page.textContent).not.toContain('How old are you?')
+    expect(startWebSignIn).toHaveBeenCalledTimes(1)
   })
 })

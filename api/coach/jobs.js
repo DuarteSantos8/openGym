@@ -200,6 +200,14 @@ export function clampMessage(text) {
   return String(text).slice(0, max);
 }
 
+/* The age policy (frontend/src/lib/age-policy.js, server.js youngProfile): the Coach starts at
+   16. A profile whose devices synced the age range 13 to 15 gets no Coach job of any kind, the
+   running workout's adapt included. One test for both doors: checkAccess at enqueue and execute
+   before a payload is built, so the two cannot drift apart. */
+function tooYoung(S) {
+  return !!S && typeof S === 'object' && S.ageBand === 'young';
+}
+
 /**
  * Enqueue a job. Throws CoachError with a code the routes layer maps to an HTTP status:
  * `off`, `busy`, `age`, `consent`, `cap`.
@@ -209,11 +217,9 @@ function checkAccess(uid) {
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
   const S = readState(uid);
-  // The age policy (frontend/src/lib/age-policy.js, server.js youngProfile): the Coach starts at
-  // 16. A profile whose devices synced the age range 13 to 15 gets no Coach job of any kind, the
-  // running workout's adapt included. Here, the one door every job route and help go through,
-  // and before consent: a consent given earlier does not reopen it.
-  if (S && typeof S === 'object' && S.ageBand === 'young') throw new CoachError('age', 'this needs someone aged 16 or older');
+  // Here, the one door every job route and help go through, and before consent: a consent given
+  // earlier does not reopen it.
+  if (tooYoung(S)) throw new CoachError('age', 'this needs someone aged 16 or older');
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
   // is not a gate (FR-08/13).
   if (!S?.coach?.consent?.agreedAt) throw new CoachError('consent', 'the Coach needs your go-ahead first');
@@ -425,8 +431,10 @@ async function execute(job) {
 
   const S = readState(job.uid);
   if (!S) return finish(job, { outcome: 'failed', errorClass: 'nostate' });
-  // Checked again here, not only at enqueue: a job can wait behind two others, and consent
-  // withdrawn or the Coach switched off in the meantime means no payload leaves for it.
+  // Checked again here, not only at enqueue: a job can wait behind two others, and an age range
+  // of 13 to 15 synced, consent withdrawn or the Coach switched off in the meantime means no
+  // payload leaves for it. Age first, as at enqueue.
+  if (tooYoung(S)) return finish(job, { outcome: 'failed', errorClass: 'age' });
   if (!S.coach?.consent?.agreedAt) return finish(job, { outcome: 'failed', errorClass: 'consent' });
   if (!cfgStore.isEnabled()) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
