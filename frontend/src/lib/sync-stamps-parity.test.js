@@ -802,3 +802,127 @@ describe('replacement lineage preserves machine settings and bands', () => {
     expect(C.lineagePlan([life, techno], claims, {})).toEqual(S.lineagePlan([life, techno], claims, {}))
   })
 })
+
+// nutritionFoods (lib/nutrition/foods.js): a favourite's portion settles as one group on both
+// sides, exactly like a diary entry's, and a recipe's ingredient list moves as one field.
+describe('saved foods merge the same on both sides', () => {
+  const fav = (o = {}) => ({ id: '22222222-2222-4222-8222-000000000001', schemaVersion: 1, kind: 'favorite', label: 'Oats', createdAt: '2026-11-14T10:00:00.000Z', amountG: 50, energyKcal: 190, ...o })
+  it('a favourite portion changed on two devices is never mixed', () => {
+    const base = { nutritionFoods: [fav()] }
+    stampOptionalCollections({}, base, 1)
+    const edit = (values, at) => {
+      const next = clone(base)
+      for (const k of ['amountG', 'amountMl', 'serving']) delete next.nutritionFoods[0][k]
+      Object.assign(next.nutritionFoods[0], values)
+      stampOptionalCollections(base, next, at)
+      return next.nutritionFoods
+    }
+    const a = edit({ amountMl: 200 }, 2)
+    const b = edit({ amountG: 80, serving: { label: 'bowl', count: 2, size: 40, unit: 'g' } }, 3)
+    for (const merge of [mergeOptionalEntries, S.mergeOptionalEntries]) {
+      const out = merge(a, b, 'nutritionFoods')
+      expect(merge(b, a, 'nutritionFoods')).toEqual(out)
+      expect(out[0]).toMatchObject({ amountG: 80, serving: { count: 2 } })
+      expect(out[0]).not.toHaveProperty('amountMl')
+    }
+    expect(mergeOptionalEntries(a, b, 'nutritionFoods')).toEqual(S.mergeOptionalEntries(a, b, 'nutritionFoods'))
+  })
+  it('client and server agree on stamps, deletions and visibility of saved foods', () => {
+    const recipe = { id: '22222222-2222-4222-8222-000000000002', schemaVersion: 1, kind: 'recipe', label: 'Soup', servings: 2, ingredients: [{ label: 'Carrot', amountG: 300 }] }
+    const prev = { nutritionFoods: [fav(), recipe] }
+    stampOptionalCollections({}, prev, 5)
+    const client = clone(prev), server = clone(prev)
+    for (const s of [client, server]) { s.nutritionFoods[1].ingredients = [{ label: 'Carrot', amountG: 400 }]; s.nutritionFoods.splice(0, 1) }
+    stampOptionalCollections(prev, client, 9)
+    S.stampOptionalCollections(prev, server, 9)
+    expect(server).toEqual(client)
+    expect(visibleOptionalEntries(client, 'nutritionFoods').map(r => r.id)).toEqual([recipe.id])
+    expect(S.visibleOptionalEntries(server, 'nutritionFoods').map(r => r.id)).toEqual([recipe.id])
+    expect(client.nutritionFoods.find(r => r.id === recipe.id)._f.ingredients).toBe(9)
+  })
+})
+
+describe('a recipe yield is one group on both sides', () => {
+  const ID = '22222222-2222-4222-8222-000000000003'
+  const carrot = (g, kcal) => ({ label: 'Carrot', amountG: g, energyKcal: kcal })
+  const base = () => {
+    const prev = { nutritionFoods: [{ id: ID, schemaVersion: 1, kind: 'recipe', label: 'Soup', createdAt: '2026-11-14T10:00:00.000Z', servings: 2, ingredients: [carrot(300, 120)] }] }
+    stampOptionalCollections({}, prev, 1)
+    return prev
+  }
+  const edit = (prev, patch, at) => {
+    const next = clone(prev)
+    const r = next.nutritionFoods[0]
+    for (const [k, v] of Object.entries(patch)) if (v === undefined) delete r[k]; else r[k] = v
+    stampOptionalCollections(prev, next, at)
+    return next.nutritionFoods
+  }
+  it('servings set on one device and ingredients on another are never mixed: the newer group wins whole', () => {
+    const prev = base()
+    const a = edit(prev, { servings: 4 }, 2)
+    const b = edit(prev, { ingredients: [carrot(600, 240)], preparedTotal: { amount: 900, unit: 'g' } }, 3)
+    for (const merge of [mergeOptionalEntries, S.mergeOptionalEntries]) {
+      const out = merge(a, b, 'nutritionFoods'), back = merge(b, a, 'nutritionFoods')
+      expect(back).toEqual(out)
+      expect(out[0]).toMatchObject({ servings: 2, ingredients: [carrot(600, 240)], preparedTotal: { amount: 900, unit: 'g' } })
+    }
+    expect(mergeOptionalEntries(a, b, 'nutritionFoods')).toEqual(S.mergeOptionalEntries(a, b, 'nutritionFoods'))
+  })
+  it('a cleared cooked total dates the group; the label still merges on its own', () => {
+    const prev = edit(base(), { preparedTotal: { amount: 500, unit: 'g' } }, 2)
+    const p = { nutritionFoods: prev }
+    const a = edit(p, { preparedTotal: undefined }, 5)
+    const b = edit(p, { servings: 3, label: 'Carrot soup' }, 4)
+    for (const merge of [mergeOptionalEntries, S.mergeOptionalEntries]) {
+      for (const out of [merge(a, b, 'nutritionFoods'), merge(b, a, 'nutritionFoods')]) {
+        expect(out[0].servings).toBe(2)
+        expect(out[0]).not.toHaveProperty('preparedTotal')
+        expect(out[0].label).toBe('Carrot soup')
+      }
+    }
+  })
+  it('a recipe of a later schema and a current one: the newer group wins whole with its schema', () => {
+    const prev = base()
+    const future = edit(prev, { schemaVersion: 2, servings: 5, ingredients: [{ label: 'Carrot', amountG: 1, futureUnit: 'cup' }] }, 6)
+    const old = edit(prev, { servings: 3 }, 4)
+    for (const merge of [mergeOptionalEntries, S.mergeOptionalEntries]) {
+      for (const out of [merge(future, old, 'nutritionFoods'), merge(old, future, 'nutritionFoods')]) {
+        expect(out[0]).toMatchObject({ schemaVersion: 2, servings: 5, ingredients: [{ futureUnit: 'cup' }] })
+      }
+    }
+    const later = edit(prev, { servings: 7 }, 9)
+    for (const merge of [mergeOptionalEntries, S.mergeOptionalEntries]) {
+      expect(merge(future, later, 'nutritionFoods')[0]).toMatchObject({ schemaVersion: 1, servings: 7, ingredients: [carrot(300, 120)] })
+    }
+  })
+})
+
+describe('removals of collections this version does not know are kept', () => {
+  const future = { laterThings: { 'a-1': 50, 'a-2': -60 }, nutritionEntries: { e1: 10 } }
+  it('both sides keep an unknown map, newest stamp wins, in either order', () => {
+    const other = { laterThings: { 'a-1': 40, 'a-3': 70 } }
+    for (const merge of [mergeDeletions, S.mergeDeletions]) {
+      const out = merge(future, other), back = merge(other, future)
+      expect(out).toEqual(back)
+      expect(out.laterThings).toEqual({ 'a-1': 50, 'a-2': -60, 'a-3': 70 })
+      expect(out.nutritionEntries).toEqual({ e1: 10 })
+    }
+  })
+  it('unsafe keys and stamps that are not finite numbers are dropped, and the maps are bounded', () => {
+    const bad = JSON.parse('{"__proto__": {"x": 1}, "bad key!": {"x": 1}, "laterThings": {"__proto__": 5, "ok": "7", "nan": null, "inf": 1e400, "zero": 0, "fine": 9}}')
+    for (const merge of [mergeDeletions, S.mergeDeletions]) {
+      const out = merge(bad, null)
+      expect(Object.keys(out)).toEqual(['laterThings'])
+      expect(out.laterThings).toEqual({ fine: 9 })
+      const many = Object.fromEntries(Array.from({ length: S.DELETED_MAX + 10 }, (_, i) => [`k${i}`, i + 1]))
+      expect(Object.keys(merge({ laterThings: many }, null).laterThings)).toHaveLength(S.DELETED_MAX)
+    }
+  })
+  it('an unknown map never hides rows of a known collection', () => {
+    const state = { nutritionEntries: [{ id: 'e1' }], deleted: { laterThings: { e1: 99 } } }
+    expect(visibleOptionalEntries(state, 'nutritionEntries').map(x => x.id)).toEqual(['e1'])
+    const merged = mergeStates({ ...state, _ts: 5 }, { _ts: 4, deleted: { laterThings: { e1: 100 } } })
+    expect(merged.deleted.laterThings.e1).toBe(100)
+    expect(visibleOptionalEntries(merged, 'nutritionEntries').map(x => x.id)).toEqual(['e1'])
+  })
+})

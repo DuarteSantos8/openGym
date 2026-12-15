@@ -16,6 +16,8 @@ import FoodTargets from '../components/nutrition/FoodTargets.jsx'
 import EntrySheet, { mealLabels } from '../components/nutrition/EntrySheet.jsx'
 import OntImport from '../components/nutrition/OntImport.jsx'
 import FoodLookup from '../components/nutrition/FoodLookup.jsx'
+import FavouriteToggle from '../components/nutrition/FavouriteToggle.jsx'
+import { Favourites, Recipes } from '../components/nutrition/SavedFoods.jsx'
 import '../components/nutrition/nutrition.css'
 
 export default function Nutrition() {
@@ -101,7 +103,7 @@ export default function Nutrition() {
               {kind === 'legacy' && <span className="ss">{t('Nutrition · read only')}</span>}
               {!supported && <span className="ss">{t('Kept unchanged. Use a compatible app to edit this entry.')}</span>}
             </div>
-            <div className="nutrition-actions">{supported && kind === 'canonical' && <button className="btn" onClick={() => open(e)}>{t('Edit')}</button>}<button className="btn" aria-label={`${t('Delete')}: ${name}`} onClick={() => remove(row)}>{t('Delete')}</button></div>
+            <div className="nutrition-actions">{supported && kind === 'canonical' && <FavouriteToggle food={e} owner={owner} name={name} />}{supported && kind === 'canonical' && <button className="btn" onClick={() => open(e)}>{t('Edit')}</button>}<button className="btn" aria-label={`${t('Delete')}: ${name}`} onClick={() => remove(row)}>{t('Delete')}</button></div>
           </li>
         })}
       </ul></section>
@@ -112,5 +114,7 @@ export default function Nutrition() {
       <label className="nutrition-field"><span>{t('Order')}</span><select value={order} onChange={e => setOrder(e.target.value)}><option value="recent">{t('Recent')}</option><option value="frequent">{t('Frequent')}</option></select></label>
       <div className="nutrition-suggestions">{foodSuggestions(S, { query, order }).map(e => <button className="btn" key={e.id} onClick={() => open(null, e)}>{e.label}</button>)}</div>
     </section>
+    <Favourites owner={owner} onUse={f => open(null, f)} />
+    <Recipes owner={owner} day={day} />
   </div>
 }

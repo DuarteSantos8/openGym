@@ -241,3 +241,21 @@ test('mixed fractional totals keep canonical precision and only the existing agg
   assert.deepEqual(Object.keys(onlyOpaque[0]).sort(), ['carbohydrateG', 'd', 'entries', 'fatG', 'kcal', 'proteinG', 'unknown']);
   assert.ok(!JSON.stringify(onlyOpaque).includes('opaque-private'));
 });
+
+/* Saved favourites and recipes (frontend/src/lib/nutrition/foods.js, S.nutritionFoods) are the
+ * person's own library, not intake: they never reach the Coach, with nutrition shared or not. */
+test('saved favourites and recipes never reach the payload', () => {
+  const foods = [
+    { id: '33333333-3333-4333-8333-000000000001', schemaVersion: 1, kind: 'favorite', label: 'Secret favourite', createdAt: '2026-11-01T10:00:00.000Z', amountG: 50, energyKcal: 9999 },
+    { id: '33333333-3333-4333-8333-000000000002', schemaVersion: 1, kind: 'recipe', label: 'Secret recipe', createdAt: '2026-11-01T10:00:00.000Z', servings: 1,
+      ingredients: [{ label: 'Secret ingredient', amountG: 100, energyKcal: 8888 }] },
+  ];
+  const base = { coach: { share: { nutrition: true } }, nutritionEntries: [canon(1)] };
+  for (const kind of ['review', 'ask', 'create']) {
+    const without = build(base, { ...H, kind, note: 'how is my protein?' });
+    const withFoods = build({ ...base, nutritionFoods: foods, deleted: { nutritionFoods: { x: 1 } } }, { ...H, kind, note: 'how is my protein?' });
+    assert.deepEqual(withFoods, without, kind);
+    const text = JSON.stringify(withFoods);
+    for (const s of ['nutritionFoods', 'Secret', '9999', '8888']) assert.ok(!text.includes(s), `${kind}: ${s}`);
+  }
+});
