@@ -205,13 +205,19 @@ export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null
 // Decide where a newly completed superset set goes next. Spent members are skipped, including
 // across the wrap. A round ends when no later member in display order has work left; this makes
 // the last *active* member the boundary rather than blindly using the group's last array index.
-export function supersetFlowStep(entries, unit, fromIdx) {
+// A warm-up ramp set (`setIdx`, the row just ticked) is not part of a round (#2051): the member's
+// ramp runs on its own, each ramp set followed by its rest (warmupRestSecFor), so the flow stays
+// on that member (`warmup: true`) while it still has sets to do.
+export function supersetFlowStep(entries, unit, fromIdx, setIdx = null) {
   if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length <= 1) return null
   const pos = unit.indexOf(fromIdx)
   if (pos < 0) return null
 
   const unitDone = !unit.some(idx => hasWork(entries, idx))
   if (unitDone) return { unitDone: true, roundDone: false, nextIdx: null }
+  if (setIdx != null && isWarmupRow(entries[fromIdx]?.sets?.[setIdx]) && hasWork(entries, fromIdx)) {
+    return { unitDone: false, roundDone: false, nextIdx: fromIdx, warmup: true }
+  }
 
   const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null

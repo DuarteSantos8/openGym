@@ -50,6 +50,30 @@ describe('supersetFlowStep', () => {
       nextIdx: 0
     })
   })
+
+  // #2051: A1 carries a two-set warm-up ramp, A2 none. The ramp runs before the first round.
+  it('keeps a member on its warm-up ramp instead of handing over to the partner', () => {
+    const ramp = done => ({ sets: [{ phase: 'warmup', done: done[0] }, { phase: 'warmup', done: done[1] }, { done: false }, { done: false }] })
+    const partner = entry([false, false])
+    expect(supersetFlowStep([ramp([true, false]), partner], [0, 1], 0, 0)).toEqual({
+      unitDone: false,
+      roundDone: false,
+      nextIdx: 0,
+      warmup: true
+    })
+    // The last ramp set still stays: its rest is the working rest, then the first round starts with A1.
+    expect(supersetFlowStep([ramp([true, true]), partner], [0, 1], 0, 1)).toMatchObject({ nextIdx: 0, warmup: true })
+    // A work set of the member hands over to the partner as before.
+    const working = { sets: [{ phase: 'warmup', done: true }, { phase: 'warmup', done: true }, { done: true }, { done: false }] }
+    expect(supersetFlowStep([working, partner], [0, 1], 0, 2)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+    // Without the ticked row, the step is the round-robin one.
+    expect(supersetFlowStep([ramp([true, false]), partner], [0, 1], 0)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+  })
+
+  it('moves on from a member whose ramp was its only open work', () => {
+    const onlyRamp = { sets: [{ phase: 'warmup', done: true }] }
+    expect(supersetFlowStep([onlyRamp, entry([false])], [0, 1], 0, 0)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+  })
 })
 
 describe('active workout unit ordering', () => {
