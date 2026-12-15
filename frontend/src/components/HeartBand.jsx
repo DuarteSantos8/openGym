@@ -5,7 +5,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { heartCurve } from '../lib/heart-rate.js'
 import { readWorkoutHeart } from '../lib/health-sync.js'
 import { hrMaxOf, hrZone, DEFAULT_HR_MAX } from '../lib/live-tiles.js'
-import { feedHeart, heartOrigin, heartView, lastHeart, onPhoneClock, onSessionHeart, sessionHeart, setHeartView, watchClockOff, watchCurve } from '../lib/session-heart.js'
+import { feedHeart, heartOrigin, heartView, lastHeart, onPhoneClock, onSessionHeart, sessionHeart, setHeartView, watchClockKnown, watchClockOff, watchCurve } from '../lib/session-heart.js'
 import Icon from './Icon.jsx'
 import HeartGraph from './HeartGraph.jsx'
 
@@ -60,8 +60,11 @@ export default function HeartBand({ A }) {
       if (document.visibilityState !== 'visible') return
       const wid = A.id
       readWorkoutHeart({ start: heartOrigin(A), end: Date.now() }, useStore.getState().S, { watch: live !== 'phone' }).then(r => {
-        // The watch's readings on this phone's clock, as its live ones are (watch-sync.js).
-        if (!gone && useStore.getState().S?.active?.id === wid) feedHeart(wid, live !== 'phone' ? onPhoneClock(r, watchClockOff()) : r)
+        if (gone || useStore.getState().S?.active?.id !== wid) return
+        // The watch's readings on this phone's clock, as its live ones are (watch-sync.js), once a
+        // live batch of this workout's gave the gap: the read that batch sets off brings them then.
+        if (live !== 'phone' && !watchClockKnown(wid)) return
+        feedHeart(wid, live !== 'phone' ? onPhoneClock(r, watchClockOff()) : r)
       }, () => {})
     }
     fill()

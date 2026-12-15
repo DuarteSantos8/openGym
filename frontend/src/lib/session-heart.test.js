@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addHeart, lastHeart, watchCurve, heartOrigin, onPhoneClock, heartBatchFor, heartBandShown } from './session-heart.js'
+import { addHeart, lastHeart, watchCurve, heartOrigin, onPhoneClock, heartBatchFor, heartBandShown, feedHeart, watchClockKnown, watchClockOff, _resetSessionHeart } from './session-heart.js'
 
 // The watch's readings for the heart rate band of the workout in progress.
 describe('addHeart', () => {
@@ -92,6 +92,28 @@ describe('onPhoneClock', () => {
     expect(onPhoneClock(r, undefined)).toBe(r)
     expect(onPhoneClock(r, 13 * 3600e3)).toBe(r)
     expect(onPhoneClock(undefined, 2000)).toBeUndefined()
+  })
+})
+
+// The watch's clock gap is known for a workout once a live batch of the watch's for it came in:
+// with its gap, or with none (an older watch app, on the phone's clock). The phone's session never
+// says anything about the watch's clock.
+describe('the watch\u2019s clock gap', () => {
+  it('is known for a workout after its first live watch batch, 0 when the batch has none', () => {
+    _resetSessionHeart()
+    expect(watchClockKnown('w1')).toBe(false)
+    feedHeart('w1', [[1e12, 120]], { watch: true, off: 4000 })
+    expect([watchClockKnown('w1'), watchClockOff()]).toEqual([true, 4000])
+    feedHeart('w2', [[1e12 + 60e3, 121]], { watch: true })
+    expect([watchClockKnown('w1'), watchClockKnown('w2'), watchClockOff()]).toEqual([false, true, 0])
+  })
+  it('is left as it was by the phone\u2019s own session and by a read-back', () => {
+    _resetSessionHeart()
+    feedHeart('w1', [[1e12, 120]], { watch: true, off: 4000 })
+    feedHeart('w1', [[1e12 + 5e3, 122]], { watch: true, source: 'phone', off: 5000 })
+    feedHeart('w1', [[1e12 + 10e3, 124]])
+    expect([watchClockKnown('w1'), watchClockOff()]).toEqual([true, 4000])
+    _resetSessionHeart()
   })
 })
 

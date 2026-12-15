@@ -45,6 +45,26 @@ describe('the band’s read-back', () => {
     const { sessionHeart } = await import('../lib/session-heart.js')
     expect(sessionHeart().samples).toEqual([[t0, 120], [t0 + 5000, 125]])
   })
+  // CodeRabbit, #1355: a read-back that comes before this workout's first live batch would go on
+  // the last workout's clock gap (or none), and the read the batch sets off would add the same
+  // readings again a few seconds away. It waits for the batch: that read brings them, once.
+  it('keeps the watch’s read-back out until this workout’s clock gap is known', async () => {
+    const t0 = Date.now() - 30e3
+    feedHeart('earlier', [[t0 - 600e3, 100]], { watch: true, off: 9000 })
+    const A = { id: 'hb4', start: t0 - 60e3, entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, active: A } }))
+    read.mockImplementation(() => Promise.resolve([[t0 + 4000, 120], [t0 + 9000, 125]]))
+    el = document.createElement('div'); document.body.appendChild(el); root = createRoot(el)
+    await act(async () => root.render(<HeartBand A={A} />))
+    await act(async () => {})
+    const { sessionHeart } = await import('../lib/session-heart.js')
+    expect(sessionHeart().wid === 'hb4' ? sessionHeart().samples : []).toEqual([])
+    // the first live batch: the watch's clock 4 s ahead
+    await act(async () => feedHeart('hb4', [[t0, 120]], { watch: true, off: 4000 }))
+    await act(async () => {})
+    expect(sessionHeart().samples).toEqual([[t0, 120], [t0 + 5000, 125]])
+    read.mockReset(); read.mockImplementation(() => Promise.resolve([]))
+  })
   it('drops a read asked for the last source when the watch takes over before it answers', async () => {
     const t0 = Date.now() - 30e3
     const A = { id: 'hb3', start: t0 - 60e3, entries: [] }
