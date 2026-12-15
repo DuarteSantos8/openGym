@@ -695,14 +695,34 @@ class HrHistory(
 
     data class Export(val avg: Int, val max: Int, val count: Int, val samples: List<Pair<Long, Int>>)
 
-    private class Bucket(var sumT: Double, var sumBpm: Long, var maxBpm: Int, var count: Int) {
+    private class Bucket(
+        var sumT: Double,
+        var sumBpm: Long,
+        var minT: Long,
+        var maxT: Long,
+        var minBpm: Int,
+        var maxBpm: Int,
+        var count: Int,
+    ) {
         fun avgTime(): Long = Math.round(sumT / count)
         fun avgBpm(): Int = Math.round(sumBpm.toDouble() / count).toInt()
         fun add(t: Long, bpm: Int) {
-            sumT += t.toDouble(); sumBpm += bpm; if (bpm > maxBpm) maxBpm = bpm; count++
+            sumT += t.toDouble()
+            sumBpm += bpm
+            if (t < minT) minT = t
+            if (t > maxT) maxT = t
+            if (bpm < minBpm) minBpm = bpm
+            if (bpm > maxBpm) maxBpm = bpm
+            count++
         }
         fun merge(other: Bucket) {
-            sumT += other.sumT; sumBpm += other.sumBpm; if (other.maxBpm > maxBpm) maxBpm = other.maxBpm; count += other.count
+            sumT += other.sumT
+            sumBpm += other.sumBpm
+            if (other.minT < minT) minT = other.minT
+            if (other.maxT > maxT) maxT = other.maxT
+            if (other.minBpm < minBpm) minBpm = other.minBpm
+            if (other.maxBpm > maxBpm) maxBpm = other.maxBpm
+            count += other.count
         }
     }
 
@@ -737,7 +757,44 @@ class HrHistory(
         return out
     }
 
-    /** Exact weighted `(avg, max)` of readings in `[from, to]`, or null without any. */
+    /** Exact weighted mean bpm of all recorded readings, or null without any. */
+    @Synchronized
+    fun average(): Int? {
+        var sumBpm = 0L
+        var count = 0
+        if (archive.isNotEmpty()) {
+            for (b in archive.values) {
+                sumBpm += b.sumBpm
+                count += b.count
+            }
+        }
+        for ((_, bpm) in raw) {
+            sumBpm += bpm
+            count++
+        }
+        if (count == 0) return null
+        return Math.round(sumBpm.toDouble() / count).toInt()
+    }
+
+    /** Exact lowest..highest bpm of all recorded readings, or null without any. */
+    @Synchronized
+    fun range(): IntRange? {
+        var minBpm = Int.MAX_VALUE
+        var maxBpm = Int.MIN_VALUE
+        if (archive.isNotEmpty()) {
+            for (b in archive.values) {
+                if (b.minBpm < minBpm) minBpm = b.minBpm
+                if (b.maxBpm > maxBpm) maxBpm = b.maxBpm
+            }
+        }
+        for ((_, bpm) in raw) {
+            if (bpm < minBpm) minBpm = bpm
+            if (bpm > maxBpm) maxBpm = bpm
+        }
+        return if (minBpm > maxBpm) null else minBpm..maxBpm
+    }
+
+    /** Exact weighted `(avg, max)` of readings inside `[from, to]`, excluding archived buckets that straddle either bound, or null without any. */
     @Synchronized
     fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? {
         if (to < from) return null
@@ -746,8 +803,7 @@ class HrHistory(
         var maxBpm = 0
         if (archive.isNotEmpty()) {
             for (b in archive.values) {
-                val t = b.avgTime()
-                if (t in from..to) {
+                if (b.minT >= from && b.maxT <= to) {
                     sumBpm += b.sumBpm
                     count += b.count
                     if (b.maxBpm > maxBpm) maxBpm = b.maxBpm
@@ -790,8 +846,8 @@ class HrHistory(
         var from = Long.MAX_VALUE
         var to = Long.MIN_VALUE
         for (b in archive.values) {
+            if (b.maxT > end) continue
             val t = b.avgTime()
-            if (t > end) continue
             items += Weighted(t, b.sumT, b.sumBpm, b.count)
             totalSumBpm += b.sumBpm
             totalCount += b.count
@@ -848,10 +904,10 @@ class HrHistory(
             cur.add(t, bpm)
             return
         }
-        archive[key] = Bucket(t.toDouble(), bpm.toLong(), bpm, 1)
+        archive[key] = Bucket(t.toDouble(), bpm.toLong(), t, t, bpm, bpm, 1)
         while (archive.size > maxBuckets) {
-            val firstT = archive.firstEntry()?.value?.avgTime() ?: break
-            val lastT = archive.lastEntry()?.value?.avgTime() ?: break
+            val firstT = archive.firstEntry()?.value?.minT ?: break
+            val lastT = archive.lastEntry()?.value?.maxT ?: break
             val span = (lastT - firstT).coerceAtLeast(0L)
             val needed = SessionCore.bucketStepMs(firstT, lastT, maxBuckets)
             archiveStepMs = max(archiveStepMs + SessionCore.HR_BUCKET_MS, needed)
@@ -860,7 +916,7 @@ class HrHistory(
                 val nk = Math.floorDiv(b.avgTime(), archiveStepMs)
                 val existing = next[nk]
                 if (existing != null) existing.merge(b)
-                else next[nk] = Bucket(b.sumT, b.sumBpm, b.maxBpm, b.count)
+                else next[nk] = Bucket(b.sumT, b.sumBpm, b.minT, b.maxT, b.minBpm, b.maxBpm, b.count)
             }
             val stuck = next.size >= archive.size && archiveStepMs > span
             archive = next

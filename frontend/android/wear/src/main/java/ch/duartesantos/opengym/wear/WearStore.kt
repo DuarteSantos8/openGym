@@ -986,8 +986,14 @@ object WearStore {
     // The calories stay with the workout: an exercise restarted mid-workout adds to them (KcalCount).
     fun clearHeartRate() { _heartRate.value = null }
 
-    /** The workout's heart-rate readings so far (time, bpm), for the Pulse page. */
+    /** The workout's heart-rate readings so far (time, bpm), for the Pulse and Zones pages. */
     fun heartSamples(): List<Pair<Long, Int>> = readings.samples()
+
+    /** Exact weighted session average bpm across archived and raw readings, for the Pulse page. */
+    fun heartAverage(): Int? = readings.average()
+
+    /** Exact session min..max bpm across archived and raw readings, for the Pulse page. */
+    fun heartRange(): IntRange? = readings.range()
 
     private val kcal = KcalCount()
     private val _calories = MutableStateFlow<Double?>(null)

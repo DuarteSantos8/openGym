@@ -550,9 +550,8 @@ export default function App() {
       workoutHr: ({ wid, hr, samples, n }) => {
         if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
         if (MOBILE && samples?.length) {
-          import('./lib/health-sync.js')
+          return import('./lib/health-sync.js')
             .then(m => m.recordWorkoutHrSamples(wid, samples, { src: 'watch', n, S: () => useStore.getState().S }))
-            .catch(() => {})
         }
       },
       // A set from the watch for a row the running workout does not have (the exercise taken out

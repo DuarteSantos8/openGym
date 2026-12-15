@@ -267,7 +267,9 @@ that.
 - **No duplicates.** Every record carries openGym's own id as its `clientRecordId`
   (`opengym-w-<workout id>`, `-kcal` / `-total-kcal` / `-hr` companions, `opengym-bw-<day>`), so writing it again
   replaces it. An edited workout or weigh-in is written again; a deleted one is removed from Health
-  Connect (along with its calories and heart-rate records).
+  Connect (along with its calories and heart-rate records — if `WRITE_HEART_RATE` was revoked after
+  export, the heart-rate record stays in Health Connect with removal kept pending until permission
+  is granted again).
 - **This phone only.** Whether it is on, and a fingerprint of each record already written, live in
   `opengym-health.json` in the app's data directory, never in the synced state: it does not travel
   to a server, into a backup export, or to a second phone. It works the same in local mode and

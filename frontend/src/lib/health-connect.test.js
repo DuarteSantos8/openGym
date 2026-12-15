@@ -366,6 +366,36 @@ describe('heart rate beside workouts (#1370)', () => {
     expect(p5.sessions[0].hr).toEqual(real)
   })
 
+  it('reconciles stale -hr companion when workout bounds change after sample eviction', () => {
+    const start = at(18, 0)
+    const end60 = at(19, 0)
+    const end30 = start + 30 * 60e3
+    const real = [[start, 120], [start + 45 * 60e3, 145]]
+    const w60 = { ...workout([strength]), start, end: end60 }
+    const p1 = planSync(healthRecords({ unit: 'kg', workouts: [w60], bodyweight: [] }, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), {})
+    expect(p1.written['opengym-w-w1'].span).toBe(`${start}-${end60}`)
+
+    // Shortening a workout from 60 to 30 min after sample cache eviction with fallback HR replaces `-hr`.
+    const w30WithFallback = { ...workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } }), start, end: end30 }
+    const pWithFallback = planSync(healthRecords({ unit: 'kg', workouts: [w30WithFallback], bodyweight: [] }, { nameOf, heartRate: true, hrSamples: {} }), p1.written)
+    expect(pWithFallback.sessions).toHaveLength(1)
+    expect(pWithFallback.sessions[0].hr.length).toBeGreaterThan(0)
+    expect(pWithFallback.sessions[0].hr.every(([t]) => t <= end30)).toBe(true)
+    expect(pWithFallback.remove).toEqual({ sessions: [], weights: [] })
+    expect(pWithFallback.written['opengym-w-w1'].span).toBe(`${start}-${end30}`)
+    expect(pWithFallback.written['opengym-w-w1'].hrReal).toBeUndefined()
+
+    // Shortening after cache eviction with no replacement HR (e.g. WRITE_HEART_RATE off or no fallback)
+    // updates the session AND schedules companion `-hr` removal without touching live real HR on name-only edits.
+    const w30NoHr = { ...workout([strength]), start, end: end30 }
+    const pNoHr = planSync(healthRecords({ unit: 'kg', workouts: [w30NoHr], bodyweight: [] }, { nameOf, heartRate: false, hrSamples: {} }), p1.written)
+    expect(pNoHr.sessions).toHaveLength(1)
+    expect(pNoHr.sessions[0]).not.toHaveProperty('hr')
+    expect(pNoHr.remove).toEqual({ sessions: [], weights: [], hr: ['opengym-w-w1'] })
+    expect(pNoHr.written['opengym-w-w1'].hr).toBeUndefined()
+    expect(pNoHr.written['opengym-w-w1'].span).toBeUndefined()
+  })
+
   it('AndroidManifest declares WRITE_HEART_RATE and WRITE_TOTAL_CALORIES_BURNED', () => {
     const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
     expect(manifest).toMatch(/android\.permission\.health\.WRITE_HEART_RATE/)

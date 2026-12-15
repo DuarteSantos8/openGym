@@ -256,7 +256,7 @@ const keys = new WeakMap()
 const baseKeys = new WeakMap()
 const realHrRecs = new WeakSet()
 const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'totalKcal', 'segments', 'heartRate', 'customEx', 'bw', 'i18n', 'dec']
-const withoutHr = rec => {
+export const withoutHr = rec => {
   if (!rec || !('hr' in rec)) return rec
   const { hr: _hr, ...plain } = rec
   return plain
@@ -326,12 +326,13 @@ export function goneIds(S) {
  * records that are gone from openGym (a deleted workout, a removed weigh-in) are removed.
  * With `gone` (goneIds), only a record on record as deleted is removed; one that is merely
  * missing stays written, and goes once its deletion arrives. Returns { sessions, weights,
- * remove: { sessions: [id], weights: [id] }, written } — `written` being what the phone has
- * written once the sync went through.
+ * remove: { sessions: [id], weights: [id], hr?: [id] }, written } — `written` being what the
+ * phone has written once the sync went through.
  */
 export function planSync({ sessions, weights }, written = {}, gone = null) {
   const next = {}
   const out = { sessions: [], weights: [], remove: { sessions: [], weights: [] } }
+  const removeHr = []
   const take = (list, k, into) => {
     for (const rec of list) {
       if (next[rec.id]) continue   // two workouts with one id: the first is the one written
@@ -341,20 +342,33 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
         const hasHr = Boolean(rec.hr?.length)
         const realHr = hasHr && realHrRecs.has(rec)
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
-        if (was?.hrReal && !realHr) {
+        const span = `${rec.start}-${rec.end}`
+        const boundsChanged = Boolean(was?.span && was.span !== span)
+        if (was?.hrReal && !realHr && !boundsChanged) {
           // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
-          // permission is off): do not replace exported measurements with synthetic fallback averages.
+          // permission is off), while the session interval is unchanged: preserve exported real HR.
           if (was.b === b) {
             next[rec.id] = was
           } else {
-            next[rec.id] = { k, h: b, hr: true, hrReal: true, b }
+            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, ...(was.span ? { span: was.span } : {}) }
             into.push(withoutHr(rec))
           }
           continue
         }
+        if (was?.hr && !hasHr && boundsChanged) {
+          // Exported companion HR is now stale for the edited [start, end] interval and cannot be
+          // replaced in this pass (permission off, >24 h, or no fallback HR): remove the `-hr` record.
+          next[rec.id] = { k, h: b }
+          if ((was.b ?? was.h) !== b) into.push(rec)
+          removeHr.push(rec.id)
+          continue
+        }
         const hr = hasHr || Boolean(was?.hr)
-        next[rec.id] = realHr ? { k, h, hr: true, hrReal: true, b } : hr ? { k, h, hr: true } : { k, h }
-        if (was?.h !== h) into.push(rec)
+        const nextSpan = hasHr ? span : was?.span
+        next[rec.id] = realHr
+          ? { k, h, hr: true, hrReal: true, b, span }
+          : hr ? { k, h, hr: true, ...(nextSpan ? { span: nextSpan } : {}) } : { k, h }
+        if (was?.h !== h || (hasHr && boundsChanged)) into.push(rec)
         continue
       }
       next[rec.id] = { k, h }
@@ -369,6 +383,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
     if (was?.k === 'session') out.remove.sessions.push(id)
     else if (was?.k === 'weight') out.remove.weights.push(id)
   }
+  if (removeHr.length) out.remove.hr = removeHr
   out.written = next
   return out
 }

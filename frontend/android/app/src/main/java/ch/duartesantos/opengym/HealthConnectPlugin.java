@@ -339,6 +339,7 @@ public class HealthConnectPlugin extends Plugin {
                 JSObject out = new JSObject();
                 out.put("skipped", new JSArray(batch.skipped));
                 out.put("failed", new JSArray(failed));
+                out.put("hrDenied", !hr);
                 call.resolve(out);
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "permission");
