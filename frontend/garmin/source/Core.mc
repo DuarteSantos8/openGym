@@ -1138,6 +1138,26 @@ module Core {
     function refill(s, all) {
     }
 
+    //! The workout's time so far (s), standing still while the phone has it paused. Its start is on
+    //! the phone's clock once the phone has it (off() brings the watch's now onto that clock), on
+    //! the watch's while it is one started here the phone has not reported back (sh).
+    function workSec(s) {
+        var sec = elapsedSec(s, dictOf(s["w"]));
+        return sec == null ? 0 : sec;
+    }
+
+    //! Workout w's time so far (s), as workSec counts it; null without a start. The summary at its
+    //! end counts the same way, so its time and the phone's agree.
+    function elapsedSec(s, w) {
+        var start = w == null ? null : toMs(w["start"]);
+        if (start == null) { return null; }
+        var paused = toMs(w["pausedAt"]);
+        var here = s["sh"] != null && same(strOf(w["id"]), strOf(s["sh"]));
+        var now = paused != null ? paused : (here ? nowMs() : nowMs() - off(s));
+        var sec = ((now - start) / 1000l).toNumber();
+        return sec < 0 ? 0 : sec;
+    }
+
     //! The last sign of life in a workout (ms): its newest set, the phone's last use, else its start.
     (:big)
     function lastSet(w) {
@@ -1287,7 +1307,13 @@ module Core {
         s["sk"] = [];
         s["pos"] = 0;
         s["rest"] = null; s["rh"] = null; s["ra"] = 0;
-        return { "id" => newId(), "type" => "start", "routineIds" => arrOf(session["routineIds"]), "wid" => wid, "at" => at };
+        var ev = { "id" => newId(), "type" => "start", "routineIds" => arrOf(session["routineIds"]), "wid" => wid, "at" => at };
+        // The offset too, as every event of this watch has it: the phone starts the workout at `at` on
+        // its own clock, and the start it sends back is the one workSec counts from (here stays on
+        // the watch's clock until then: sh). None on the watches with 128 KB or less.
+        var o = off(s);
+        if (o != 0) { ev["off"] = o; }
+        return ev;
     }
 
     //! The session finished here, or discarded here (the phone drops it unsaved). Returns the event.
@@ -1303,7 +1329,12 @@ module Core {
         var fh = s["fh"];
         fh.add(wid);
         if (fh.size() > 5) { s["fh"] = fh.slice(fh.size() - 5, null); }
-        return { "id" => newId(), "type" => discard ? "discard" : "finish", "wid" => wid, "at" => at };
+        var ev = { "id" => newId(), "type" => discard ? "discard" : "finish", "wid" => wid, "at" => at };
+        // The offset too, as the start has it: the phone ends the workout at `at` on its own clock,
+        // so its length is on one clock. None on the watches with 128 KB or less.
+        var o = off(s);
+        if (o != 0) { ev["off"] = o; }
+        return ev;
     }
 
     //! Work sets done and in all, over the whole workout: the phone's count plus what was ticked
@@ -1365,8 +1396,8 @@ module Core {
         if (pr.size() == 2 && toI(pr[0], 0) > sets) { sets = toI(pr[0], 0); }
         var vol = toF(w["volume"]);
         if (vol != null && vol > volume) { volume = vol; }
-        var startMs = toMs(w["start"]);
-        var dur = startMs == null ? null : ((nowMs() - startMs) / 1000l).toNumber();
+        // (on the phone's clock once the phone has the workout, as the start is: elapsedSec)
+        var dur = elapsedSec(s, w);
         return {
             "name" => strOf(w["name"]), "unit" => unit, "dur" => dur, "sets" => sets, "vol" => volume,
             "ended" => endedOnPhone

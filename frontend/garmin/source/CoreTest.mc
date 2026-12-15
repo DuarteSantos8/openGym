@@ -711,6 +711,21 @@ module CoreTest {
         return true;
     }
 
+    //! A workout started here says how far this watch's clock is off, as every event does: the phone
+    //! starts it on its own clock, and that is the start the watch counts from once it is back.
+    (:test)
+    function startCarriesOff(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        Core.applySnapshot(s, coreSnap2(Core.nowMs() - 5000l, null));
+        var o = Core.off(s);
+        var ev = Core.start(s, { "routineIds" => ["r1"], "name" => "A", "entries" => [] });
+        // (none on the watches with 128 KB or less, and none when the clocks agree)
+        Test.assert(o == 0 ? !ev.hasKey("off") : ev["off"] == o);
+        // here it runs on the watch's clock until the phone has it
+        Test.assertEqual(s["w"]["start"], ev["at"]);
+        return true;
+    }
+
     //! A set done here names its row by id and says how far off the watch is; the rest it starts
     //! ends where the tick says (restEnd), and is the rest's stamp here, on the phone's clock.
     (:test)

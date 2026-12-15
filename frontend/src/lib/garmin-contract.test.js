@@ -185,6 +185,8 @@ describe('protocol 2 (docs/WATCH_SYNC.md): the clocks, one rest, set ids', () =>
     expect(has(core, /ev\["restEnd"\] = end;/)).toBe(true)
     expect(has(core, /ev\["sid"\] = row\["sid"\]/)).toBe(true)
     expect(has(core, /if \(o != 0\) \{ ev\["off"\] = o; \}/)).toBe(true)
+    // a workout started here carries it too: the phone starts it on its own clock (Core.workSec)
+    expect(has(core, /"type" => "start"[^\n]*\n(?:[^\n]*\n){0,4}\s*var o = off\(s\);\s*if \(o != 0\) \{ ev\["off"\] = o; \}\s*return ev;/)).toBe(true)
     // Rest.add and Rest.skip are the only callers of restEvent (the lifter's own presses); the
     // rest running out (Rest.tick) and a rest the phone ended (Rest.followed) call stop()
     expect(watchSources.match(/Core\.restEvent\(/g)).toHaveLength(2)
@@ -241,7 +243,7 @@ describe('the watch rests when there is no workout', () => {
   it('a workout discarded on the phone stops the recording and the sensor', () => {
     // a name with no letters (a routine or workout without one) is set as it is: lines() has no
     // line for it, and reaching for its last line crashed the summary and the start screen (#1294)
-    expect(has(mc('Ui.mc'), /function title\(dc, s, fonts, y, maxLines\) \{\s*if \(s\.length\(\) == 0\) \{\s*return \[fonts\[0\], \[s\]\];/)).toBe(true)
+    expect(has(mc('Ui.mc'), /function title\(dc, s, fonts, y, maxLines\) \{\s*if \(s\.length\(\) == 0\) \{\s*return \[fonts\[0\], \[s\], false\];/)).toBe(true)
     // the branch of onPhone (took) with no workout left and no summary: it ends what the watch had running
     expect(has(body(app, 'took'), /else if \(G\.state\["w"\] == null\) \{\s*if \(had != null\) \{\s*Workout\.end\(false\);\s*Workout\.hrTotals\(\);\s*\}\s*Actions\.reset\(\);/)).toBe(true)
     // Workout.end turns the sensor off when no workout is left
