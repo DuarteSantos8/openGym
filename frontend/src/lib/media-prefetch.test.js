@@ -27,6 +27,16 @@ describe('planMediaUrls', () => {
     expect(urls.sort()).toEqual([abs(gifSrc(bench)), abs(imgSrc(bench)), abs(gifSrc(other)), abs(imgSrc(other))].sort())
   })
 
+  it('a custom copy of a catalogue exercise needs that exercise\'s files, unless it has media of its own', () => {
+    const S = { routines: [{ ex: [{ id: 'copy-1' }, { id: 'copy-2' }] }] }
+    const index = {
+      ...EXIDX,
+      'copy-1': { id: 'copy-1', n: 'My row', custom: true, mediaFrom: other.id },
+      'copy-2': { id: 'copy-2', n: 'My bench', custom: true, mediaFrom: bench.id, media: [{ id: 'm1', kind: 'photo' }] },
+    }
+    expect(planMediaUrls(S, BASE, index).sort()).toEqual([abs(gifSrc(other)), abs(imgSrc(other))].sort())
+  })
+
   it('an empty or missing plan needs nothing', () => {
     expect(planMediaUrls({}, BASE)).toEqual([])
     expect(planMediaUrls(null, BASE)).toEqual([])
