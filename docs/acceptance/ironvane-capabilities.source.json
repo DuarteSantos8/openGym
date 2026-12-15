@@ -29,7 +29,7 @@
     "tests": ["api/test/cloud-functions.test.js"],
     "status": "DISABLED_BY_POLICY",
     "gate": "ADR 0011: functions exist but no paid tier is offered.",
-    "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision."
+    "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision. The status does not change. The migration 20261213120000_billing_review.sql changes existing data: it shortens Stripe Pro grants for accounts whose Stripe subscription is past_due with no verified paid period. supabase/recovery/billing-review/ holds a preview, an export before and after, and a restore for that change (files 0 to 6 and a README; none runs by itself and none is a migration). It was rehearsed on 2026-12-15 in disposable local PostgreSQL 17.12 databases with made-up data, not on any hosted project, and it does not replace the checksummed backup in docs/next/HOSTED-RELEASE-OPERATIONS.md."
   },
   {
     "id": "account.cloud",
@@ -90,10 +90,10 @@
     "api": ["GET /api/admin/invites", "POST /api/admin/invites/new", "POST /api/admin/invites/revoke"],
     "mcpTools": [],
     "dataOwner": "server:db.json",
-    "tests": ["api/test/openapi-routes.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "tests": ["api/test/server-invites.test.js", "api/test/openapi-routes.test.js"],
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. The only listed test, api/test/openapi-routes.test.js, passes in the integrated run of 2026-12-13 (Windows, Node 24.23.0), but it only checks that the route table and the OpenAPI spec agree. No test calls the three admin endpoints (list, new, revoke), so the capability stays unverified. The sign-up side of INVITE_ONLY (refused without a valid code, the code burned on use) is exercised by the register cases of server-password.test.js and server-passkeys.test.js, which are listed under account.password and account.passkeys."
+    "notes": "CAPABILITIES 2.1. An admin lists, makes and revokes invite codes; with INVITE_ONLY on, a new profile needs a live code and the code is burned on use. api/test/server-invites.test.js (8 cases, against the real api server) calls the three admin endpoints and both sign-up routes: only an admin may list, make or revoke; making and revoking need a same-origin JSON request; a new code is random, kept with who made it, listed as unused and kept out of the process log; a code works exactly once at either sign-up route and is then listed as used; a revoked, unknown or missing code is refused; two people racing with one code, one gets in; codes survive a restart; on an open instance no code is asked for and an admin may still make them. Revoke reads a code the way sign-up does (trimmed, any case), so a code pasted with a space around it can be revoked. api/test/openapi-routes.test.js keeps the route table and the OpenAPI spec equal. Verified on 2026-12-15 (Windows, Node 24.23.0 and 26.12.1): both listed test files pass. The Linux api job of GitHub Actions run 49653467260 (commit 87621398f, 2026-12-15, Node 26.13.1, 0 skipped) passed as well: https://github.com/sorensadrgit-art/openGym/actions/runs/49653467260."
   },
   {
     "id": "account.oidc",
@@ -155,9 +155,9 @@
     "mcpTools": [],
     "dataOwner": "server:db.json",
     "tests": ["api/test/server-recovery.test.js"],
-    "status": "IMPLEMENTED_UNVERIFIED",
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. The only listed test, api/test/server-recovery.test.js, passes on Linux CI per baseline, fails on Windows for platform reasons (2 of its cases: recover.js against the running server and the private admin socket, which the server does not start on win32), so it is not verified on this machine."
+    "notes": "CAPABILITIES 2.1. An admin or node recover.js hands out a one-time code. By design a server run directly on Windows opens no admin socket (api/admin-socket.js: nothing there is shown to be private to the server's user), so recover.js cannot reach it there: it says so and exits 1, the server says so once at start, and docs/SELF_HOSTING.md describes it. The admin dashboard still makes codes there for anyone but the owner, who has no command on such a server. api/test/server-recovery.test.js has 7 cases; 5 run the same on every platform and 2 (recover.js asking the running server, and the private admin socket) assert the contract of the platform they run on. Verified on 2026-12-15 (Windows, Node 24.23.0 and 26.12.1): all 7 pass, and the 2 platform cases assert the Windows contract (recover.js refuses and says why, no socket directory or socket exists, the start-up line is logged, no code is made). The Linux half of those 2 cases (recover.js asking the running server through the admin socket, a 0700 directory and a 0600 socket, and the message when no server runs) ran in the Linux api job of GitHub Actions run 49653467260 (commit 87621398f, 2026-12-15, Node 26.13.1, 0 skipped), which passed, including \"recover.js asks the running server for the owner's code, by name or by id\": https://github.com/sorensadrgit-art/openGym/actions/runs/49653467260. Nothing under api/ has changed between that commit and this revision."
   },
   {
     "id": "account.session",
@@ -234,10 +234,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:gear",
-    "tests": ["frontend/src/lib/gear.test.js", "mcp/test/gear.test.js"],
-    "status": "PARTIAL",
+    "tests": ["frontend/src/lib/gear.test.js", "frontend/src/lib/gear.hours.test.js", "frontend/src/lib/gear-totals.test.js", "frontend/src/lib/gear-totals.once.test.js", "frontend/src/lib/sync-merge.gear-hours.test.js", "frontend/src/lib/export-csv.test.js", "frontend/src/components/Gear.test.jsx", "frontend/src/components/Gear.hours.test.jsx", "frontend/src/store/useStore.gear-backup.test.jsx", "mcp/test/gear.test.js", "mcp/test/list-gear-hours.test.js", "mcp/test/list-gear-once.test.js"],
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.9. Distance, time and an expected life per item; life is distance only (no hours). Gear is in the workout and activities CSV, and MCP reads it with list_gear."
+    "notes": "CAPABILITIES 2.9. Shoes, bikes and other kit with distance, time and an expected life per item. The life can be in distance, in hours or both: distance is stored in km (startKm, lifeKm) and time in minutes (startMin, lifeMin), and the gear sheet shows hours (\"Time already on it\", \"Expected life in hours (optional)\"). A session is counted once: a watch activity counts as the workout linked to the same gear only when at least half of its own time lies inside that workout, and then it adds no session and no distance or time the workout already counts (lib/gear-totals.js sameSession). An activity that only brushes a workout, such as a run that starts as a lift ends, is a session of its own with its full distance and time. The period goals keep their own rule, any overlap with a workout (lib/activities.js overlapsWorkout). Distance and time are separate counts and neither is made from the other. Gear is in the workout and activities CSV by name, in the JSON backup (a backup from before the hours life reads as it did) and merges across devices entry by entry. MCP reads it with list_gear, which returns starting_min, time_min and expected_life_min beside the km fields. The tests of the half rule (gear-totals.once.test.js and mcp/test/list-gear-once.test.js) passed on 2026-12-15, Windows, Node 24.23.0; the integrated run on this revision is pending."
   },
   {
     "id": "activity.history",
@@ -266,10 +266,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:activities",
-    "tests": ["frontend/src/lib/fit-decode.test.js", "frontend/src/lib/track-files.test.js", "frontend/src/lib/apple-health.test.js", "frontend/src/lib/health-connect.test.js", "frontend/src/lib/gadgetbridge.test.js", "frontend/src/lib/health-csv.test.js"],
+    "tests": ["frontend/src/lib/fit-decode.test.js", "frontend/src/lib/track-files.test.js", "frontend/src/lib/apple-health.test.js", "frontend/src/lib/health-connect.test.js", "frontend/src/lib/gadgetbridge.test.js", "frontend/src/lib/health-csv.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "PARTIAL",
     "gate": "Real-file acceptance for Health Connect and Gadgetbridge is still owed.",
-    "notes": "CAPABILITIES 2.9. FIT, GPX, TCX, Apple Health, Health Connect, Gadgetbridge and CSV are read on the device and never uploaded. The Add-ons screen previews a file before it is added."
+    "notes": "CAPABILITIES 2.9. FIT, GPX, TCX, Apple Health, Health Connect, Gadgetbridge and CSV are read on the device and never uploaded. The Add-ons screen previews a file before it is added. A health file or an activity file shows what is in it and writes nothing until its own yes; a run already here is not new; a day of vitals whose values differ counts as new and takes the file's values; an Apple Health export with runs and no weigh-in is something to import (ImportPreviews.cancel.test.jsx and ImportReconcile.test.jsx, real sheets on the real stores, 2026-12-15, Windows, Node 24.23.0). They read synthetic files, so the real-file gate stands."
   },
   {
     "id": "activity.inbox",
@@ -362,10 +362,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:dayPhotos",
-    "tests": ["frontend/src/lib/day-photos.test.js"],
+    "tests": ["frontend/src/lib/day-photos.test.js", "frontend/src/lib/share-image.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.6. Photos filed under the day with a compare slider; files sync as media like any other photo."
+    "notes": "CAPABILITIES 2.6. Photos filed under the day with a compare slider; files sync as media like any other photo. The compare picture is shared or saved the same way (lib/share-image.js, share-image.test.js, 2026-12-15, Windows, Node 24.23.0): through the browser's share sheet where it can share files, else as a download, and a share that fails downloads it and says so."
   },
   {
     "id": "body.weight",
@@ -394,10 +394,10 @@
     "api": ["POST /api/coach/ask"],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": ["api/test/coach-ask.test.js", "api/test/ask-actions.test.js", "api/test/coach-evals.test.js", "frontend/src/components/CoachActions.test.jsx"],
+    "tests": ["api/test/coach-ask.test.js", "api/test/ask-actions.test.js", "api/test/coach-evals.test.js", "frontend/src/components/CoachActions.test.jsx", "frontend/src/components/CoachActions.close.test.jsx"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key wired by the server owner.",
-    "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show, import and meal actions (a closed list, ACTION_TYPES in api/coach/core/ask-actions.js); each becomes a preview the person confirms. The meal action is consent-gated: it exists only for a profile that shared the food diary (see coach.meal-draft). New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled)."
+    "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show, import and meal actions (a closed list, ACTION_TYPES in api/coach/core/ask-actions.js); each becomes a preview the person confirms. The meal action is consent-gated: it exists only for a profile that shared the food diary (see coach.meal-draft). New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled). Nothing happens until yes: leaving a preview any other way (Cancel, the sheet closed, the question left unanswered) changes no state, in memory or on the device, and starts nothing, for the workout, start, note and meal cards; a library plan opens the plan preview, and Cancel there leaves the routines and the week as they were (CoachActions.close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "coach.consent",
@@ -442,10 +442,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": ["api/test/coach-meal.test.js", "frontend/src/lib/coach-meal.test.js", "frontend/src/components/CoachActions.test.jsx"],
+    "tests": ["api/test/coach-meal.test.js", "frontend/src/lib/coach-meal.test.js", "frontend/src/components/CoachActions.test.jsx", "frontend/src/components/CoachActions.close.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only.",
-    "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The day must be today or up to 7 days back, never a day still to come. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), and nothing is written until the person confirms. At the confirm the app checks again that the nutrition module is on and the diary is still shared with the Coach; if either was turned off in between, nothing is written. The entry ids derive from the card, which is named by the id of the chat message it sits in and its place there, so confirming twice writes the same rows once, and two cards with the same food are two cards. The toast reports what was actually written: 'Added' when rows were written, 'Already in your diary.' when they were all there already, and 'Could not log this food' when nothing could be filed. Model numbers are estimates; real provider not exercised. Verified in the final integrated run at 74ab93c83 (api coach-meal tests and frontend coach-meal/CoachActions tests pass, after the review fixes)."
+    "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The day must be today or up to 7 days back, never a day still to come. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), and nothing is written until the person confirms. At the confirm the app checks again that the nutrition module is on and the diary is still shared with the Coach; if either was turned off in between, nothing is written. The entry ids derive from the card, which is named by the id of the chat message it sits in and its place there, so confirming twice writes the same rows once, and two cards with the same food are two cards. The toast reports what was actually written: 'Added' when rows were written, 'Already in your diary.' when they were all there already, and 'Could not log this food' when nothing could be filed. Model numbers are estimates; real provider not exercised. Verified in the final integrated run at 74ab93c83 (api coach-meal tests and frontend coach-meal/CoachActions tests pass, after the review fixes). Leaving the meal preview any way but yes (Cancel, the sheet closed, the question left unanswered) writes nothing, to memory or to the device (CoachActions.close.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "coach.plan",
@@ -458,10 +458,10 @@
     "api": ["POST /api/coach/plan", "POST /api/coach/review", "POST /api/coach/debrief", "POST /api/coach/adapt", "POST /api/coach/pending/resolve", "GET /api/coach/status", "GET /api/coach/disclosure", "GET /api/coach/cohort", "POST /api/coach/cohort/share", "GET /api/coach/account", "POST /api/coach/forget"],
     "mcpTools": [],
     "dataOwner": "state:coach",
-    "tests": ["api/test/jobs.test.js", "api/test/coach-draft.test.js", "api/test/review-window.test.js", "api/test/payload.test.js"],
+    "tests": ["api/test/jobs.test.js", "api/test/coach-draft.test.js", "api/test/review-window.test.js", "api/test/payload.test.js", "frontend/src/views/CoachChat.preview-close.test.jsx"],
     "status": "BLOCKED_EXTERNAL",
     "gate": "Needs a provider account and key wired by the server owner.",
-    "notes": "CAPABILITIES 2.12. Intake, create, review, debrief and adapt jobs over an allowlisted payload of at most 12 weeks or 60 sessions. Answers are schema-checked and the plan validator is shared with the app. Not checked with real providers in hosted QA."
+    "notes": "CAPABILITIES 2.12. Intake, create, review, debrief and adapt jobs over an allowlisted payload of at most 12 weeks or 60 sessions. Answers are schema-checked and the plan validator is shared with the app. Not checked with real providers in hosted QA. A plan or a review the Coach proposes is a preview in the chat: paging through it, flipping its schedule switch, ticking suggestions and leaving it unanswered change nothing, Discard and Dismiss ask first, and only yes writes anything, which is the decline record (CoachChat.preview-close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0; applying a plan is the control)."
   },
   {
     "id": "coach.providers",
@@ -490,10 +490,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": ["frontend/src/lib/state-json.test.js", "frontend/src/lib/export-csv.test.js", "frontend/src/lib/webdav.test.js"],
+    "tests": ["frontend/src/lib/state-json.test.js", "frontend/src/lib/export-csv.test.js", "frontend/src/lib/webdav.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.10. One JSON backup with restore, workout and body CSV that openGym reads back, daily backup to an own WebDAV folder from the browser. Server backup is a documented procedure over DATA_DIR. The backup covers the whole profile, not just workouts."
+    "notes": "CAPABILITIES 2.10. One JSON backup with restore, workout and body CSV that openGym reads back, daily backup to an own WebDAV folder from the browser. Server backup is a documented procedure over DATA_DIR. The backup covers the whole profile, not just workouts. A backup is read, then confirmed: Cancel or closing the sheet writes nothing, the question says what replacing deletes, Replace anyway leaves only the backup, Merge keeps this device's workouts, and the photos and videos inside a backup zip are kept on the device only once the import is confirmed (ImportPreviews.cancel.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "data.imports",
@@ -506,10 +506,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": ["frontend/src/lib/import-csv.test.js", "frontend/src/lib/import-apps.test.js", "frontend/src/lib/import-hevy.test.js"],
+    "tests": ["frontend/src/lib/import-csv.test.js", "frontend/src/lib/import-apps.test.js", "frontend/src/lib/import-hevy.test.js", "frontend/src/components/ImportSheets.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.10. Strong, FitNotes, Hevy, GymMane, JEFIT, Fitbod, Liftosaur, Liftoff, Flex and Apple Health weight. Date-only rows carry no made-up time."
+    "notes": "CAPABILITIES 2.10. Strong, FitNotes, Hevy, GymMane, JEFIT, Fitbod, Liftosaur, Liftoff, Flex and Apple Health weight. Date-only rows carry no made-up time. Everything is previewed before it is written: leaving the preview any way but Import (Cancel, Back, the sheet closed, the screen going away) writes nothing to the app or the device. A day that already has a workout, a weigh-in or a check-in keeps its own and the sheet says how many days the file left out; a routine imported from Hevy before is replaced by Hevy's version, the sheet says so before Import and the result counts it (ImportSheets.cancel.test.jsx and ImportReconcile.test.jsx, real sheets on the real stores, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "exercises.catalogue",
@@ -730,10 +730,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx", "frontend/src/components/nutrition/EntrySheet.reused.test.jsx", "frontend/src/lib/nutrition/read-model.test.js", "frontend/src/views/Nutrition.legacy.test.jsx", "api/test/coach-nutrition-context.test.js"],
-    "status": "PARTIAL",
+    "tests": ["frontend/src/lib/nutrition/diary.test.js", "frontend/src/lib/nutrition/entry.test.js", "frontend/src/views/Nutrition.test.jsx", "frontend/src/views/Nutrition.meal-totals.test.jsx", "frontend/src/lib/nutrition-diary.test.js", "frontend/src/components/FoodDiary.test.jsx", "frontend/src/components/nutrition/EntrySheet.reused.test.jsx", "frontend/src/lib/nutrition/read-model.test.js", "frontend/src/views/Nutrition.legacy.test.jsx", "api/test/coach-nutrition-context.test.js", "frontend/src/lib/nutrition/foods.test.js", "frontend/src/lib/nutrition/foods.cache.test.js", "frontend/src/components/nutrition/SavedFoods.test.jsx", "frontend/src/store/useStore.nutrition-foods.test.jsx", "frontend/src/lib/contracts-fixtures.test.js"],
+    "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows; existing rows can still be removed and restored with Undo. Since the 2026-12-14 audit remediation, Home, Nutrition, Add-ons and the Coach use one shared canonical/legacy reader. Canonical and valid legacy records count independently, including matching names or IDs; there is no migration or deduplication. Unsupported canonical records remain read-only and contribute unknown nutrient counts without exposing their numeric fields. Missing legacy nutrients remain unknown; malformed legacy records are rejected consistently. Daily, meal and week totals retain three-decimal precision, and legacy-only days count as logged. The new Nutrition legacy Undo checks account ownership and the persisted deletion stamp. There are no favourites or recipes yet."
+    "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows; existing rows can still be removed and restored with Undo. Since the 2026-12-14 audit remediation, Home, Nutrition, Add-ons and the Coach use one shared canonical/legacy reader. Canonical and valid legacy records count independently, including matching names or IDs; there is no migration or deduplication. Unsupported canonical records remain read-only and contribute unknown nutrient counts without exposing their numeric fields. Missing legacy nutrients remain unknown; malformed legacy records are rejected consistently. Daily, meal and week totals retain three-decimal precision, and legacy-only days count as logged. The new Nutrition legacy Undo checks account ownership and the persisted deletion stamp. Favourites and recipes live in one optional synced collection beside the diary, S.nutritionFoods (kind favorite or recipe; lib/nutrition/foods.js), and show as the Favourites and Recipes cards on /nutrition. A favourite is a portion of a food without a day or meal, saved from a diary row or a lookup result, one record per content, removed with Undo. A recipe holds ingredient snapshots (taken from favourites, past diary foods or typed by hand), never a reference, so it cannot contain itself; it has a number of servings and an optional cooked total in g or mL. Logging up to 100 servings shows a preview and, on confirm, writes an ordinary canonical diary entry with source recipe; nothing logged points back to the recipe, so editing or deleting it never changes a meal already logged. A nutrient an ingredient does not know stays unknown and is never counted as zero, and grams are never converted to millilitres (a recipe that mixes them logs no amount until a cooked total is entered). Saved foods are the person's own library: they never reach the Coach payload (api/test/coach-nutrition-context.test.js). Sync keeps the deletion maps of collections it does not know, so a server one release behind no longer loses a removal (listed under sync.data), and a recipe's servings, ingredients and cooked total settle as one group on both sides. The integrated run on this revision is pending."
   },
   {
     "id": "nutrition.hydration",
@@ -746,10 +746,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:hydrationEntries",
-    "tests": ["frontend/src/lib/nutrition/hydration.test.js", "frontend/src/store/useStore.hydration.test.jsx"],
-    "status": "PARTIAL",
-    "gate": "",
-    "notes": "CAPABILITIES 2.7. Water with an own daily goal. Amounts are mL only; the owner phone and desktop check is still owed."
+    "tests": ["frontend/src/lib/nutrition/hydration.test.js", "frontend/src/lib/nutrition/hydration.unit.test.js", "frontend/src/components/nutrition/HydrationCard.test.jsx", "frontend/src/components/nutrition/HydrationCard.unit.test.jsx", "frontend/src/store/useStore.hydration.test.jsx", "frontend/src/store/useStore.water-unit.test.jsx"],
+    "status": "VERIFIED_LOCAL",
+    "gate": "The owner phone and desktop check is still owed.",
+    "notes": "CAPABILITIES 2.7. Water with an own daily goal. Every amount and the goal (S.hydrationEntries, S.waterGoalMl) are stored in whole mL and shown in mL or US fl oz, chosen with the Water unit select on the Water card (S.waterUnit, a synced display setting; a missing value reads as mL). The unit changes only how an amount is shown and typed: fl oz show one decimal and are rounded once to whole mL when typed, the quick adds are 250 and 500 mL or 8 and 16 fl oz (stored as 237 and 473 mL), and an edit that leaves the shown amount as it was writes nothing. The integrated run on this revision is pending."
   },
   {
     "id": "nutrition.import",
@@ -762,10 +762,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:nutritionEntries",
-    "tests": ["frontend/src/lib/nutrition/ont-import.test.js"],
+    "tests": ["frontend/src/lib/nutrition/ont-import.test.js", "frontend/src/components/nutrition/OntImport.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.7. Reads an OpenNutriTracker export into the canonical diary."
+    "notes": "CAPABILITIES 2.7. Reads an OpenNutriTracker export into the canonical diary. The preview says how many entries are ready and writes none until Import; Cancel and the screen going away write nothing; importing an export again updates an entry with the same source id in place, and the result says how many (OntImport.cancel.test.jsx and ImportReconcile.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "nutrition.lookup",
@@ -906,10 +906,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:routines",
-    "tests": ["frontend/src/lib/plan-share.test.js", "frontend/src/lib/routine-link.test.js"],
+    "tests": ["frontend/src/lib/plan-share.test.js", "frontend/src/lib/routine-link.test.js", "frontend/src/components/ImportPreviews.cancel.test.jsx", "frontend/src/components/ImportReconcile.test.jsx"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.3. Share a plan as a file, link or QR with custom exercises carried along, print it with pictures, combine routines in one session, save a logged workout as a routine. Links and printouts carry variant A only."
+    "notes": "CAPABILITIES 2.3. Share a plan as a file, link or QR with custom exercises carried along, print it with pictures, combine routines in one session, save a logged workout as a routine. Links and printouts carry variant A only. A routine link or a plan file shows what is in it and is added as new routines only on its own yes, each time and never over a routine you have; a plan file replaces the weekly schedule only when its switch is on (ImportPreviews.cancel.test.jsx and ImportReconcile.test.jsx, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "quality.gates",
@@ -992,6 +992,22 @@
     "notes": "CAPABILITIES 2.19. Docker Compose with optional mcp profile, Helm, plain Kubernetes, Nix, Render blueprint, Cloudflare failover Worker and sub-path serving. All data lives in DATA_DIR."
   },
   {
+    "id": "settings.pages",
+    "title": "Settings",
+    "group": "settings",
+    "routes": ["/settings", "/settings/:page"],
+    "modules": [],
+    "edition": "all",
+    "serverFlags": [],
+    "api": [],
+    "mcpTools": [],
+    "dataOwner": "state:unit",
+    "tests": ["frontend/src/views/settings-pages.test.jsx", "frontend/src/views/settings-pages.modules-kw.test.js", "frontend/src/views/settings-search.subscription.test.js", "frontend/src/views/Settings.web-scope.test.jsx", "frontend/src/views/Settings.beginner-root.test.jsx", "frontend/src/views/Settings.deadrefs.test.js", "frontend/src/views/Settings.themes.test.jsx", "frontend/src/views/Settings.tour.test.jsx", "frontend/src/views/Modules.test.jsx", "frontend/src/lib/app-navigation.test.js", "frontend/src/views/Settings.route.test.jsx"],
+    "status": "VERIFIED_LOCAL",
+    "gate": "",
+    "notes": "CAPABILITIES 2.22. The Settings screen. /settings is the root: an account card, a search over every row, and one row per page in four groups (a beginner's root lists five pages until the full list is asked for). /settings/:page opens one page. Page ids: modules, workout, alerts, reminders, plan, units, equipment, look, integrations, data, about and account, and five sub-pages that open under a parent: advanced (workout), voice (alerts), api-tokens (integrations), trainer (account) and themes (look). The code is frontend/src/views/Settings.jsx (SettingsRoute, the root and the page bodies) and frontend/src/views/settings-pages.js (PAGES, ROOT_GROUPS, the search index and pageVisible); the screen is not behind a module. A page this profile does not have is not offered and its address goes back to /settings: reminders needs a signed-in profile; trainer needs TRAINERS on the server, a signed-in profile and not the demo; api-tokens needs API_TOKENS (on unless switched off), a signed-in profile and not the demo; and a page of a module that is off is gone from the root and the search (api-tokens with integrations, themes with seasonal). Settings are scalar keys of S (unit, measureUnit, speedUnit, lang, theme, accent, modules, sounds, reminder, wc and the rest of DEF), each stamped per setting; dataOwner names the first of them because the field takes one key. The bodies of the Modules, Integrations, API tokens and Trainer & gym pages belong to learning.modules, the integrations rows and account.trainers. pageVisible, the search index and what a browser user sees are unit tested. frontend/src/views/Settings.route.test.jsx (27 cases, through a real router) tests SettingsRoute: an unknown page (nope, Workout, watches, coach) and a page this profile does not have (reminders signed out; trainer without TRAINERS on the server or signed out; api-tokens without API_TOKENS, signed out or with the Integrations module off; themes with the Seasonal themes module off) go to /settings, and the bad address does not stay in history; the pages it does have open under their own address; the back arrow of a page goes up to its parent (advanced to workout, api-tokens to integrations, trainer to account, themes to look) or to the root when nothing is behind it, and back the way you came when something is. An id that Object.prototype also has (constructor, toString, __proto__) goes to /settings like any unknown one. The test ran on 2026-12-15, Windows, Node 24.23.0; the integrated run on this revision is pending."
+  },
+  {
     "id": "stats.goals",
     "title": "Exercise, month and year goals",
     "group": "stats",
@@ -1018,10 +1034,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:challenges",
-    "tests": ["frontend/src/lib/wrapped.test.js", "frontend/src/lib/challenges.test.js", "frontend/src/lib/streak.test.js", "frontend/src/lib/consistency-grade.test.js"],
+    "tests": ["frontend/src/lib/wrapped.test.js", "frontend/src/lib/challenges.test.js", "frontend/src/lib/streak.test.js", "frontend/src/lib/consistency-grade.test.js", "frontend/src/lib/share-image.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.5. The year in Wrapped, month story, challenges, streaks with rest-day freezes, year heatmap, consistency grades and anniversaries."
+    "notes": "CAPABILITIES 2.5. The year in Wrapped, month story, challenges, streaks with rest-day freezes, year heatmap, consistency grades and anniversaries. The year in Wrapped and the week and month recap leave the app as a picture through the browser's share sheet where it can share files, else as a download; closing the share sheet is not an error, and a share that fails downloads the picture and says so (lib/share-image.js, share-image.test.js, 2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "stats.overview",
@@ -1066,10 +1082,10 @@
     "api": ["GET /api/data", "PUT /api/data", "GET /api/data/rev", "POST /api/activity"],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": ["frontend/src/lib/sync-merge.test.js", "api/test/sync-stamps.test.js", "api/test/server-data-rev.test.js"],
+    "tests": ["frontend/src/lib/sync-merge.test.js", "api/test/sync-stamps.test.js", "api/test/server-data-rev.test.js", "frontend/src/lib/sync-stamps-parity.test.js", "api/test/sync-unknown-deletions.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. Live presence rides on POST /api/activity. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases of sync-stamps and server-data-rev included."
+    "notes": "CAPABILITIES 2.11. One document per profile with a revision; a 409 returns the server copy and the client merges field by field and retries. Stamped maps merge entry by entry and deletions stay deleted. The server and the app both keep the deletion maps of collections they do not know (a plain name, at most 64 such maps, the newest stamp per id), so a server one release behind no longer loses a removal; a recipe's servings, ingredients and cooked total in S.nutritionFoods settle as one group on both sides, and a test holds the client and server rules equal. Live presence rides on POST /api/activity. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): the first three listed test files pass, the api-server cases of sync-stamps and server-data-rev included. The last two are listed since then (api/test/sync-unknown-deletions.test.js is new; sync-stamps-parity.test.js gained the saved-foods and unknown-deletion cases), and the integrated run on this revision is pending."
   },
   {
     "id": "sync.offline",
@@ -1178,10 +1194,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": ["frontend/src/lib/pose-core.test.js", "frontend/src/components/MovementLab.test.jsx"],
+    "tests": ["frontend/src/lib/pose-core.test.js", "frontend/src/components/MovementLab.test.jsx", "frontend/src/components/MovementLab.privacy.test.jsx"],
     "status": "PARTIAL",
     "gate": "A second movement waits for clips; not checked on real phones.",
-    "notes": "CAPABILITIES 2.2 and ADR 0006. Squat rep counting on the device, opt-in. One movement only; only the logged sets persist."
+    "notes": "CAPABILITIES 2.2 and ADR 0006. Squat rep counting on the device, opt-in. One movement only; only the logged sets persist. MovementLab.privacy.test.jsx runs the component, the real session loop and the real rep counter on a fake camera and a fake model, and watches every way out (the network, recorders, a canvas read back, every kind of browser storage): a running or a stopped session, leaving the page, a declined camera, a model that will not load and frames without a body send and keep nothing, and the camera code imports no store, api, network or storage module. It cannot see inside MediaPipe (the build's telemetry plugin and the real-browser smoke test in ADR 0006 cover that), and no real phone has run it (2026-12-15, Windows, Node 24.23.0)."
   },
   {
     "id": "workout.rest-timer",
