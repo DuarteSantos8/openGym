@@ -51,6 +51,32 @@ describe('list_gear counts each session once', () => {
   })
 })
 
+// The half rule is the app's (frontend/src/lib/gear-totals.js): the activity is the same session
+// as a workout only when at least half of its own length lies inside it.
+describe('list_gear, a run that only overlaps the end of a workout', () => {
+  const T1 = Date.UTC(2026, 10, 10, 18, 0)
+  const lift = { id: 'w2', d: '2026-11-10', start: T1, end: T1 + minutes(60), gear: 'road', entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] }
+  const run = (min, from) => ({ d: '2026-11-10', sport: 'run', min, km: 6, at: T1 + minutes(from), gear: 'road', src: 'gpx', _ts: 1 })
+
+  test('18:00 to 19:00 lifting, then 18:50 to 19:30 running in the same shoes: two sessions, all the distance and time', () => {
+    _seedStateForTests(state({ activities: { r: run(40, 50) }, workouts: [lift] }))
+    // What it came with (100 km, 600 min) plus the run's 6 km and 40 min and the lift's 60 min.
+    expect(row('road')).toMatchObject({ distance_km: 106, time_min: 700, sessions: 2 })
+  })
+  test('the same run inside a treadmill run of the same hour is that workout, counted once', () => {
+    const treadmillHour = { ...lift, entries: treadmill(60, 8) }
+    _seedStateForTests(state({ activities: { r: run(40, 10) }, workouts: [treadmillHour] }))
+    expect(row('road')).toMatchObject({ distance_km: 108, time_min: 660, sessions: 1 })
+  })
+  test('exactly half inside is that workout; a minute under is a session of its own', () => {
+    const treadmillHour = { ...lift, entries: treadmill(60, 8) }
+    _seedStateForTests(state({ activities: { r: run(40, 40) }, workouts: [treadmillHour] }))   // 18:40 to 19:20
+    expect(row('road')).toMatchObject({ distance_km: 108, time_min: 660, sessions: 1 })
+    _seedStateForTests(state({ activities: { r: run(40, 41) }, workouts: [treadmillHour] }))   // 18:41 to 19:21
+    expect(row('road')).toMatchObject({ distance_km: 114, time_min: 700, sessions: 2 })
+  })
+})
+
 describe('list_gear, zero use, exceeded life and the two bases', () => {
   beforeEach(() => _seedStateForTests(state()))
 
