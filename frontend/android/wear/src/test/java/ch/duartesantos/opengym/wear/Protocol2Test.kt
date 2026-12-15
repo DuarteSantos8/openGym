@@ -219,6 +219,16 @@ class Protocol2Test {
         assertEquals("a1", SessionCore.phoneTicks(before, after).single().sid)
     }
 
+    @Test fun phoneTickAtConvertsPhoneClockUsingWatchOffset() {
+        // Watch clock is 90 s behind the phone (off = -90_000): phone tick 5 s ago is in (setFrom, watchNow + 60s].
+        assertEquals(995_000L, SessionCore.phoneTickAt(1_085_000.0, off = -90_000, setFrom = 950_000, watchNow = 1_000_000))
+        // Watch clock is 90 s ahead of the phone (off = +90_000): phone tick 5 s ago is above setFrom on watch clock.
+        assertEquals(1_085_000L, SessionCore.phoneTickAt(995_000.0, off = 90_000, setFrom = 1_040_000, watchNow = 1_090_000))
+        // Tick from before setFrom or more than 60 s in the future on watch clock is rejected.
+        assertNull(SessionCore.phoneTickAt(900_000.0, off = 90_000, setFrom = 1_040_000, watchNow = 1_090_000))
+        assertNull(SessionCore.phoneTickAt(1_160_000.0, off = -90_000, setFrom = 950_000, watchNow = 1_000_000))
+    }
+
     /* ---------- protocol 1 left as it was, with the wider margin ---------- */
 
     @Test fun aPhoneRestThatRanOutIsNotTakenForASkip() {

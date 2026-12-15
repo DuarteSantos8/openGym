@@ -54,6 +54,27 @@ describe('Strong measurements export', () => {
   it('a file with no weight rows is not a body-weight file', () => {
     expect(parseBodyweight('Date,Measurement Type,Value,Unit,Source\n2026-10-11,Waist,98,cm,Strong').error).toBe('unrecognised')
   })
+
+  it('keeps unitless rows in the profile unit when the file mixes kg and lb', () => {
+    const MIXED = [
+      'Date,Measurement Type,Value,Unit,Source',
+      '2026-10-09 08:00:00,Weight,80,kg,Strong',
+      '2026-10-10 08:00:00,Weight,176,lb,Strong',
+      '2026-10-11 08:00:00,Weight,80,,Strong',
+    ].join('\n')
+    const kgParsed = parseBodyweight(MIXED, { unit: 'kg' })
+    expect(kgParsed.fileUnit).toBe('kg / lb')
+    expect(kgParsed.bodyweight.map(b => b.w)).toEqual([80, 79.83, 80])
+
+    const lbParsed = parseBodyweight(MIXED, { unit: 'lb' })
+    expect(lbParsed.fileUnit).toBe('kg / lb')
+    expect(lbParsed.bodyweight.map(b => b.w)).toEqual([176.37, 176, 80])
+
+    const noUnitRecord = '<Record type="HKQuantityTypeIdentifierBodyMass" value="80" startDate="2026-09-03 08:00:00 +0000"/>'
+    const xmlParsed = parseBodyweight(record('01', 80, 'kg') + record('02', 176, 'lb') + noUnitRecord, { unit: 'kg' })
+    expect(xmlParsed.fileUnit).toBe('kg / lb')
+    expect(xmlParsed.bodyweight.map(b => b.w)).toEqual([80, 79.83, 80])
+  })
 })
 
 // Discord lajawi, eibergerd: an Apple Health export (or a Google Health / Health Connect CSV)

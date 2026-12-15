@@ -23,6 +23,12 @@ describe('Stats Week figures keep clear of the Coach .cmp rule', () => {
 // Checked in Chrome at 320 and 360px: with "Exercises ›" in a Week row the muscle name shrank to
 // 0px, and the Russian chip poked 27px out of the card. Russian, Spanish, French, Polish and four
 // more had the middle fatigue zone's name cut to an ellipsis on a 320px phone.
+describe('Stats show-more arrows', () => {
+  it('the weekly-volume toggle does not rotate the icon the Button already swaps', () => {
+    expect(strip('src/index.css')).not.toMatch(/\.weekly-volume-toggle\[aria-expanded=["']true["']\]\s+\.icn/)
+  })
+})
+
 describe('Stats rows and the fatigue bar on a narrow phone', () => {
   const css = strip('src/index.css')
   it('a row with the Exercises chip wraps it rather than squeezing the name away', () => {

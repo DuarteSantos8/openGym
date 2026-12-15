@@ -7,6 +7,9 @@ msgstr "Eşleme kodu"
 msgid "how"
 msgstr "openGym’de Ayarlar, Zepp OS saat, Saat eşle’yi aç ve gösterilen adresi ve kodu buraya yaz."
 
+msgid "cf_how"
+msgstr "Yalnızca sunucun Cloudflare Access arkasındaysa: bu telefonun her isteğe eklediği servis jetonu."
+
 msgid "pair"
 msgstr "Eşle"
 

@@ -4,7 +4,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { buildSnapshot, _resetWatchSync } from './watch-sync.js'
+import { buildSnapshot, _resetWatchSync } from './watch-sync.ts'
 
 const S = pausedAt => ({
   unit: 'kg', restSec: 90, routines: [], workouts: [],

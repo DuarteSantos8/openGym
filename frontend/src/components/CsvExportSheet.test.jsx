@@ -23,7 +23,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../lib/mobile.js', () => ({ MOBILE: true, shareExport: (...a) => mocks.share(...a) }))
 
 const { CsvExportSheet } = await import('./CsvExportSheet.jsx')
-const { todayISO } = await import('../lib/format.js')
+const { todayISO } = await import('../lib/format.ts')
 
 let root, host, close
 const iso = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }

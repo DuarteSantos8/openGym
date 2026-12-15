@@ -92,7 +92,7 @@ describe('check-app-media', () => {
   })
 
   it('agrees with lib/exercises.js on the file names of the real catalogue', async () => {
-    const { gifSrc, imgSrc } = await import('../src/lib/exercises.js')
+    const { gifSrc, imgSrc } = await import('../src/lib/exercises.ts')
     const { clips, stills } = wantedMedia(EXDB, '.mp4')
     const fromApp = new Set(), stillsApp = new Set()
     for (const ex of EXDB) for (const fig of ['male', 'female']) {

@@ -7,7 +7,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bwSheet, weighInsSheet } from './sheets.jsx'
 import { pickDate } from './components/DateField.test-util.js'
-import { todayISO } from './lib/format.js'
+import { todayISO } from './lib/format.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []
@@ -165,5 +165,49 @@ describe('log sheet date', () => {
   it('has no date on the weigh-in before a workout', () => {
     bwSheet({ required: true })
     expect(mountTopSheet().querySelector('[data-datefield]')).toBeNull()
+  })
+})
+
+// #1647: where each weigh-in came from, and how long ago, as one muted line under its date.
+describe('the source of a weigh-in', () => {
+  const day = (ago, extra) => {
+    const d = new Date(); d.setDate(d.getDate() - ago)
+    return { d: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), ...extra }
+  }
+  const sourced = () => [
+    day(9, { w: 82, t: 1, ins: [{ id: 'a', at: null, w: 82, t: 1, src: 'import' }] }),
+    day(5, { w: 81, t: 2, ins: [{ id: 'b', at: '07:00', w: 81, t: 2, src: 'hc', sid: 'x' }] }),
+    day(3, { w: 80.5, t: 3, ins: [{ id: 'c', at: '07:10', w: 80.5, t: 3, src: 'health' }] }),
+    day(1, { w: 80, t: 4, ins: [{ id: 'd', at: '07:20', w: 80, t: 4, src: 'ah', sid: 'y' }] }),
+    day(0, { w: 79.8, t: 5, ins: [{ id: 'e', at: null, w: 79.8, t: 5 }] }),
+  ]
+  const lines = host => Object.fromEntries([...host.querySelectorAll('[data-reading]')].map(r => [r.dataset.reading, r.querySelector('.bw-src-line').textContent]))
+
+  it('says Apple Health, Health Connect, an import or Manual, with the age', () => {
+    install({ bodyweight: sourced() })
+    weighInsSheet()
+    const l = lines(mountTopSheet())
+    expect(l.a).toBe('From an import · last week')
+    expect(l.b).toMatch(/^From Health Connect · \d+ days ago$/)
+    expect(l.d).toMatch(/^From Apple Health · (yesterday|\d+ hours ago)$/)
+    expect(l.e).toBe('Manual · today')
+    // an older version's 'health' mark cannot tell the hubs apart: the heart and the age only
+    expect(l.c).toMatch(/^\d+ days ago$/)
+  })
+
+  it('names the source to a screen reader on the edit button', () => {
+    install({ bodyweight: sourced() })
+    weighInsSheet()
+    const row = mountTopSheet().querySelector('[data-reading="b"]')
+    expect(row.querySelector('.bw-when-btn').getAttribute('aria-label')).toContain('From Health Connect')
+  })
+
+  it('the check-in before a workout lists the recent weigh-ins with their source too', () => {
+    install({ bodyweight: sourced() })
+    bwSheet({ required: true })
+    const host = mountTopSheet()
+    expect(host.textContent).toContain('Recent weigh-ins')
+    expect(Object.keys(lines(host))).toEqual(['e', 'd', 'c'])
+    expect(lines(host).e).toBe('Manual · today')
   })
 })
