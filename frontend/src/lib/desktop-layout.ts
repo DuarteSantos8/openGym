@@ -95,6 +95,15 @@ export function wideWindow(win: WinLike = globalThis as WinLike): boolean {
   try { return !!win.matchMedia?.(WIDE_QUERY).matches } catch { return false }
 }
 
+/** From xl, with the desktop layout in use, a page with two parts (Plan's Schedule and Routines)
+ *  shows them side by side rather than one at a time. desktop.css uses the same width. */
+export const SPLIT_QUERY = `(min-width: ${BP.xl}px) and (min-height: ${WIDE_MIN_HEIGHT}px)`
+
+export function splitPage(win: WinLike = globalThis as WinLike): boolean {
+  if (!desktopActive(currentLayout(win), win)) return false
+  try { return !!win.matchMedia?.(SPLIT_QUERY).matches } catch { return false }
+}
+
 export function layoutState(layout: Layout = readLayout(), win: WinLike = globalThis as WinLike): LayoutState {
   if (layout !== 'desktop') return 'off'
   if (isPhoneScreen(win)) return 'phone'

@@ -80,6 +80,15 @@
   html.desktop-layout #tabbar button.start .cir .icn{font-size:1.25rem}
 }
 
+/* Plan, from xl: Schedule and Routines side by side as two columns, in place of the switch between
+   them (Plan.jsx; lib/desktop-layout.ts splitPage asks the same width). Each column keeps the
+   phone's single list. */
+@media (min-width:1200px) and (min-height:540px){
+  html.desktop-layout .plan.plan-split{max-width:none}
+  html.desktop-layout .plan-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+  html.desktop-layout .plan-col-h{margin:0 0 12px;font-size:var(--fs-title3);font-weight:700;color:var(--label)}
+}
+
 /* xxl: a 1080px page left wide margins on a 1920px screen. */
 @media (min-width:1400px) and (min-height:540px){
   html.desktop-layout #app{max-width:1320px}
