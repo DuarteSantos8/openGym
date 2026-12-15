@@ -364,9 +364,9 @@ function HevyImportSheet({ close, owner }) {
   const freshB = b.bodyweight.length - haveB
   // Routines are added as new copies (same as plan import), except one imported from Hevy before:
   // that one is replaced with Hevy's version (mergeHevyRoutines), and the row below says so.
-  const freshR = r.routines.length
+  const totalR = r.routines.length
   const replacedR = hevyRoutinesHere(st, r)
-  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && freshR > 0) || (wantBody && freshB > 0)
+  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && totalR > 0) || (wantBody && freshB > 0)
   const unmatched = [...new Set([
     ...(wantWorkouts ? w.unmatchedNames : []),
     ...(wantRoutines ? r.unmatchedNames : []),
@@ -397,7 +397,9 @@ function HevyImportSheet({ close, owner }) {
     {r.routines.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
       <div>
         <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import routines')}</div>
-        <div className="small dim">{t('{0} routines · {1} exercises, added as new plans', freshR, r.exerciseCount)}</div>
+        <div className="small dim">{replacedR > 0
+          ? <>{t('{0} new of {1}', totalR - replacedR, totalR)} · {tn('{0} exercise', '{0} exercises', r.exerciseCount)}</>
+          : t('{0} routines · {1} exercises, added as new plans', totalR, r.exerciseCount)}</div>
         {wantRoutines && replacedR > 0 && <div className="small" style={{ color: 'var(--gold-ink)' }}>
           {t('Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.')}
         </div>}

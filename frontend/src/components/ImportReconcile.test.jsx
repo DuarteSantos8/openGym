@@ -79,10 +79,10 @@ const find = (host, label, sel = 'button') => [...host.querySelectorAll(sel)].fi
 const press = (host, label) => act(() => find(host, label).click())
 const tile = (host, label) => [...host.querySelectorAll('.tile')].find(x => x.querySelector('.l').textContent === label)?.querySelector('.v').textContent
 const lines = host => [...host.querySelectorAll('.small')].map(x => x.textContent)
-const type = (input, value) => {
+const type = (input, value) => act(() => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
-}
+})
 const ask = async (text, name = 'export.csv') => {
   await importFromApp(new File([text], name))
   return useUI.getState().sheets.at(-1) ? show() : null
@@ -254,11 +254,24 @@ describe('the Hevy import, when something from an earlier import is already here
     account({ routines: [ROUTINE] })
     const { host } = await preview()
     expect(lines(host)).toContain(NOTE)
+    expect(host.textContent).not.toContain('added as new plans')
     press(host, 'Import')
     expect(S().routines).toHaveLength(1)                                         // replaced in place, not added again
     expect(S().routines[0]).toMatchObject({ id: 'mine-r', hevyId: 'r1', name: 'Pull day (Hevy)' })
     expect(S().routines[0].ex).toHaveLength(1)
     expect(S().routines[0].ex[0]).toMatchObject({ sets: 2, reps: 10, weight: 52 })
+  })
+
+  it('counts only new routines as new when a Hevy import also replaces a plan', async () => {
+    seed(s => { s.routines = [earlier()] })
+    account({ routines: [ROUTINE, { ...ROUTINE, id: 'r2', title: 'New day' }] })
+    const { host } = await preview()
+    expect(lines(host)).toContain('1 new of 2 · 2 exercises')
+    expect(lines(host)).toContain(NOTE)
+    expect(host.textContent).not.toContain('added as new plans')
+    press(host, 'Import')
+    expect(S().routines.map(r => r.name)).toEqual(['Pull day (Hevy)', 'New day'])
+    expect(toastMsg()).toBe('2 routines imported')
   })
 
   it('the result counts the routine it replaced, not "nothing new"', async () => {
@@ -314,7 +327,7 @@ describe('the Hevy import, when something from an earlier import is already here
     account({ routines: [ROUTINE, AGAIN] })
     const { host } = await preview()
     expect(tile(host, 'Routines')).toBe('1')
-    expect(lines(host)).toContain('1 routines · 1 exercises, added as new plans')
+    expect(lines(host)).toContain('0 new of 1 · 1 exercise')
     expect(lines(host)).toContain(NOTE)
     press(host, 'Import')
     expect(S().routines).toHaveLength(1)
@@ -479,9 +492,11 @@ describe('an OpenNutriTracker export, imported twice', () => {
   async function choose(host, rows) {
     const input = host.querySelector('input[type="file"]')
     Object.defineProperty(input, 'files', { value: [archive(rows)], configurable: true })
-    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await vi.dynamicImportSettled()
+    })
     await vi.waitFor(() => expect(host.querySelector('[role="status"]').textContent).toContain('entries ready'))
-    await act(async () => {})
   }
 
   // By source id: an entry this import made before is updated to what the file says now, and a
