@@ -11,7 +11,8 @@
  *
  * This asks the running server (admin-socket.js): the server keeps its data in memory and would
  * overwrite any change made to db.json behind its back. Run it where the server runs, as the same
- * user (in the Docker image, `docker compose exec api` does exactly that).
+ * user (in the Docker image, `docker compose exec api` does exactly that). Not on Windows: a
+ * server run there directly opens no socket (admin-socket.js), and this says so instead of asking.
  */
 import { askAdminSocket, socketPath } from './admin-socket.js';
 
@@ -27,6 +28,17 @@ const name = words.join(' ').trim();
 if ((!name && !id) || args.includes('--help') || args.includes('-h')) {
   console.log('usage: node recover.js "<profile name>"   |   node recover.js --id <profile id>');
   process.exit(name || id ? 0 : 2);
+}
+
+// The server opens its admin socket only where a Unix socket can be kept to its own user (a 0700
+// directory, admin-socket.js), and a server run straight on Windows opens none. Asking anyway would
+// only report "not running" about a server that is running. Say what is true and where it works.
+if (process.platform === 'win32') {
+  console.error('recover.js cannot reach the server from Windows: a server run directly on Windows opens no admin socket, by design.');
+  console.error('Run the command where the server runs on Linux or macOS, for the Docker image:');
+  console.error('    docker compose exec api node recover.js "Their name"');
+  console.error('For anyone but the owner, an admin can also make a recovery code in the admin dashboard.');
+  process.exit(1);
 }
 
 try {

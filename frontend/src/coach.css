@@ -103,7 +103,7 @@
 .bub.err{background:linear-gradient(rgba(255,69,58,0.14),rgba(255,69,58,0.14)),var(--surface);background:color-mix(in srgb,var(--red) 14%,var(--surface));color:var(--label)}
 .bub ul{margin:6px 0 0;padding-left:18px}
 .bub li{margin:2px 0}
-.msg-t{font-size:var(--fs-caption2);color:var(--label-3);margin:4px 8px 0}
+.msg-t{font-size:var(--fs-caption2);color:var(--label-2);margin:4px 8px 0}
 .typing{display:flex;align-items:center;gap:5px;padding:14px 16px;min-width:64px}
 .typing i{width:8px;height:8px;border-radius:99px;background:var(--label-2);animation:typing 1.2s infinite ease-in-out}
 .typing i:nth-child(2){animation-delay:.15s}

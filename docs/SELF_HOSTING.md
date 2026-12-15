@@ -1318,6 +1318,17 @@ on its next save. So the server has to be running: `docker compose up -d` first.
 `node recover.js` from the api directory as the same user and with the same `DATA_DIR` as the
 server (or set `ADMIN_SOCKET_DIR` for both).
 
+**Not on a server run directly on Windows.** The command's only lock is that Unix socket in a
+folder only the server's user can open. Windows has no equivalent here that is shown to be closed
+to other local users, and a network port would be open to every program on the machine, so a
+server started with `node server.js` on Windows opens no socket at all and says so once at start
+(`admin socket: not opened on Windows`). `node recover.js` on Windows stops with a message saying
+the same and makes no code. This does not affect Docker Desktop on Windows: the `api` container
+runs Linux, so `docker compose exec api node recover.js "Their name"` works there as above. On a
+server run directly on Windows, an admin can still make a code in the dashboard for anyone but
+the owner; the owner has no command there, so give the owner's profile a second passkey (or a
+password, with `PASSWORD_LOGIN=1`) before it is needed, or run the server in Docker.
+
 ## Troubleshooting
 
 | Symptom | Fix |

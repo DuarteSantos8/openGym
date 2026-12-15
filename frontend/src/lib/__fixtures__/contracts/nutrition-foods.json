@@ -1,0 +1,34 @@
+[
+  {
+    "id": "44444444-4444-4444-8444-000000000001",
+    "schemaVersion": 1,
+    "kind": "favorite",
+    "label": "Fixture oats",
+    "createdAt": "2026-11-14T10:00:00.000Z",
+    "amountG": 60,
+    "serving": { "label": "bowl", "count": 1.5, "size": 40, "unit": "g" },
+    "energyKcal": 228,
+    "proteinG": 8.1,
+    "source": "manual"
+  },
+  {
+    "id": "44444444-4444-4444-8444-000000000002",
+    "schemaVersion": 1,
+    "kind": "recipe",
+    "label": "Fixture soup",
+    "createdAt": "2026-11-14T10:00:00.000Z",
+    "servings": 2.5,
+    "ingredients": [
+      { "label": "Carrot", "amountG": 300, "energyKcal": 120, "proteinG": 2.7 },
+      { "label": "Stock", "amountMl": 1000, "energyKcal": 50 }
+    ],
+    "preparedTotal": { "amount": 1200, "unit": "mL" }
+  },
+  {
+    "id": "44444444-4444-4444-8444-000000000003",
+    "schemaVersion": 2,
+    "kind": "recipe",
+    "label": "Fixture from a later version",
+    "futureField": { "kept": true }
+  }
+]

@@ -84,9 +84,14 @@
   --lh-tight:1.06; --lh-title:1.2; --lh-body:1.29; --lh-small:1.38;
   --ls-large:-.028em; --ls-title:-.021em; --ls-body:-.01em; --ls-small:-.004em;
 
-  /* motion */
-  --ease:cubic-bezier(.32,.72,0,1);
-  --fast:140ms; --med:220ms;
+  /* Motion roles: input feedback, contextual changes, spatial moves and earned rewards.
+     The legacy aliases keep existing controls on the same timings. System and in-app
+     reduced-motion rules below override every role; no motion delays a state update. */
+  --motion-press:140ms; --motion-context:220ms; --motion-spatial:340ms;
+  --motion-enter:380ms; --motion-dialog:280ms; --motion-reward:550ms;
+  --motion-ease:cubic-bezier(.32,.72,0,1);
+  --ease:var(--motion-ease);
+  --fast:var(--motion-press); --med:var(--motion-context);
   /* Pressed states (P13), one rule per tier, so a press feels the same wherever it lands:
      - rows (.item, .lrow.tap, .menu-item) fill with --press-fill and do not move: the iPhone's
        highlight for a table cell;
@@ -356,8 +361,8 @@ body.no-tabbar.resting #app{padding-bottom:calc(var(--rest-bar-height) + 16px)}
    box: for as long as the page was open in 1.4.3, and for the length of the slide in build 45. */
 @keyframes viewpush{from{transform:translateX(100%)}to{transform:none}}
 @keyframes viewpop{from{transform:translateX(-28%);opacity:.7}to{transform:none;opacity:1}}
-#app > .page.vpush{animation:viewpush .38s cubic-bezier(.32,.72,0,1)}
-#app > .page.vpop{animation:viewpop .34s cubic-bezier(.32,.72,0,1)}
+#app > .page.vpush{animation:viewpush var(--motion-enter) var(--ease)}
+#app > .page.vpop{animation:viewpop var(--motion-spatial) var(--ease)}
 [dir="rtl"] #app > .page.vpush{animation-name:viewpush-rtl}
 [dir="rtl"] #app > .page.vpop{animation-name:viewpop-rtl}
 @keyframes viewpush-rtl{from{transform:translateX(-100%)}to{transform:none}}
@@ -2054,7 +2059,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    quieter still, the same size and colour as the plan line. */
 .setrec{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 2px;padding-inline:32px 4px;
   font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);animation:setrec-in var(--med) var(--ease) both}
-.setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop 360ms var(--ease) both}
+.setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop var(--motion-spatial) var(--ease) both}
 .setrec b{color:var(--gold-ink);font-weight:600}
 .setrec span{min-width:0}
 .setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:32px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
@@ -2305,7 +2310,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   /* overflow-y:auto alone makes overflow-x auto as well, so one child wider than the sheet (the
      iOS 27 date input, #809) turned into a sideways scrollbar. A sheet only ever scrolls down. */
   overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:calc(20px + var(--sab));
-  animation:sheetup .34s var(--ease);
+  animation:sheetup var(--motion-spatial) var(--ease);
   overscroll-behavior:contain;touch-action:pan-y;will-change:transform;
 }
 /* A sheet with a field (.picker-search) or marked .kb-lift (the connect sheet) stands on the
@@ -2349,7 +2354,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   width:min(84vw,300px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
   max-height:calc(100dvh - 2*var(--sat) - 24px);overflow-y:auto;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
-  animation:pop .28s var(--ease);
+  animation:pop var(--motion-dialog) var(--ease);
 }
 :root[data-theme="light"] .center{background:#fff}
 /* a dialog with real content in it (the workout summary) takes the width of the phone */
@@ -2523,63 +2528,13 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .share-card img{max-height:52vh}
 .share-opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .share-opts .seg{flex:1 1 140px;min-width:0}
-/* The workout share sheet (components/ShareWorkout.jsx, 1.4.5): the card is a live canvas, scaled
-   to the sheet. A sticker sits on a checkerboard, the usual way to say "this part is see-through".
-   With a photo behind it the canvas takes the finger (drag, pinch), so the sheet must not scroll. */
-.sharew-stage{display:flex;justify-content:center;margin:0 auto 14px;max-width:420px}
-.sharew-canvas{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:18px;
-  box-shadow:0 10px 30px rgba(0,0,0,.30),0 0 0 .5px var(--sep);background:var(--surface-2)}
-.sharew-stage.is-sticker .sharew-canvas{width:100%;max-height:40vh;object-fit:contain;
-  background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
-.sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
-.sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
-.sharew-photo{margin-bottom:4px}
-.sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
-.sharew-pick::-webkit-scrollbar{display:none}
-.sharew-thumb,.sharew-add{flex:none;width:72px;height:72px;border-radius:14px;overflow:hidden;background:var(--surface-2);
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-thumb:active,.sharew-add:active{transform:scale(var(--press-scale-card))}
-.sharew-thumb .thumb{width:100%;height:100%;object-fit:cover;border-radius:0}
-.sharew-thumb.on{box-shadow:0 0 0 3px var(--acc) inset}
-.sharew-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
-  font-size:var(--fs-caption2);color:var(--label-2);line-height:1.15;text-align:center}
-.sharew-add .icn{width:24px;height:24px;color:var(--acc-ink)}
-.sharew-add:disabled,.sharew-thumb:disabled{opacity:.5}
-.sharew-zoom{display:flex;align-items:center;gap:6px;margin:2px 0 0}
-.sharew-zoom .sld{flex:1;min-width:0}
-.sharew-zoom .btn{flex:none;width:44px;height:44px;padding:0;justify-content:center}
-.sharew .share-opts{flex-direction:column}
-.sharew .share-opts .seg{flex:none}
-.sharew-h{margin:2px 2px 8px}
+/* Recap and year cards share these actions without loading the workout editor. */
 .sharew-actions{display:flex;gap:10px}
 .sharew-actions .btn{flex:1;min-width:0;justify-content:center}
-.sharew-colors{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
-.sharew-swatches{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
-.sharew-swatches::-webkit-scrollbar{display:none}
-.sharew-sw{flex:none;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;
-  background:var(--surface-2);color:var(--label-2);font-size:var(--fs-footnote);white-space:nowrap;
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-sw:active{transform:scale(var(--press-scale-sm))}
-.sharew-sw.on{box-shadow:0 0 0 2px var(--acc) inset;color:var(--label);font-weight:500}
-.sharew-dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--raised-line) inset;background:var(--surface-3)}
-.sharew-dot.is-auto{background:linear-gradient(135deg,var(--label) 0 50%,var(--bg) 50% 100%)}
-.sharew-dot.is-clear{background:repeating-conic-gradient(#8e8e93 0 25%,#d1d1d6 0 50%) 0 0/10px 10px}
-.sharew-stage.is-clear .sharew-canvas{background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-dot.is-custom:not([style]){background:conic-gradient(#ff453a,#ffd60a,#30d158,#64d2ff,#bf5af2,#ff453a)}
-.sharew-cpick{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
-.sharew-fit{margin-top:-8px}
-.sharew-fit.warn{color:var(--orange)}
-.sharew-els .chip.cut{display:inline-flex;align-items:center;box-shadow:0 0 0 1px var(--orange) inset;color:var(--orange);gap:6px}
-.sharew-els .chip.cut .icn{width:15px;height:15px}
-.sharew-els,.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.folder-chips{margin-top:10px}
-/* On reads as a quiet tint of the accent, off as plain and dimmed: eleven solid green pills
-   shouted louder than the card they configure. */
-.sharew-els .chip,.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
-.sharew-els .chip.on,.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
-@media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
+/* Routine-folder controls are also used without opening the workout share sheet. */
+.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
+.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
@@ -2877,7 +2832,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .streak-party.gold{background:rgba(255,214,10,.18)}
 .streak-party.is-week{background:var(--flame-soft)}
 .streak-party-icon{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);font-size:1.875rem}
-.streak-party-art{display:inline-flex;animation:party-pop .55s cubic-bezier(.34,1.56,.64,1) .08s both}
+.streak-party-art{display:inline-flex;animation:party-pop var(--motion-reward) cubic-bezier(.34,1.56,.64,1) .08s both}
 .streak-party-text{min-width:0;text-wrap:pretty}
 .streak-party.still,.streak-party.still .streak-party-art{animation:none}
 .streak-party .sparks,.burst{position:absolute;inset:50% auto auto 50%;pointer-events:none}
@@ -4793,7 +4748,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* no overshoot: the sheet rises from the bottom edge, so a value past 1 would lift it off the edge */
 @supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.6 12%,.88 26%,.97 40%,.995 56%,1 72%,1)}.sheet{animation-timing-function:var(--spring)}}
 /* EP-02 primitives (components/MetricCard, Skeleton, ErrorState). Existing tokens only. */
-.metric{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start;animation:viewfade .16s var(--ease) both}
+.metric{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start;animation:viewfade var(--motion-press) var(--ease) both}
 button.metric{min-height:44px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .metric-l{font-size:var(--fs-footnote);color:var(--label-2)}
 .metric-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}

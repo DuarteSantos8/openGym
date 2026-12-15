@@ -118,6 +118,10 @@ export const DEF = {
   replaceLineage: {}, replaceConflicts: {},
   // Stats activity heatmap metric. Profiles without this key continue to open on time.
   heatmapMetric: 'time',
+  // Water amounts shown and typed in 'ml' or 'floz' (US fluid ounces; lib/nutrition/hydration.js).
+  // Display only: the entries and the goal (waterGoalMl) are whole mL whatever it says, so
+  // switching never writes them. A profile without the key reads as mL.
+  waterUnit: 'ml',
   // Settings → Units → "Count warm-ups in volume" (#719): off keeps volume to work sets.
   volumeWarmups: false,
   // Settings → Units → "Count body weight in bodyweight lifts" (#794): off keeps a pull-up at its belt.
@@ -396,7 +400,7 @@ const readGuestProfile = () => {
 // weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || (st.nutritionEntries || []).length || Object.keys(st.deleted?.nutritionEntries || {}).length || (st.hydrationEntries || []).length || Object.keys(st.deleted?.hydrationEntries || {}).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || (st.nutritionEntries || []).length || Object.keys(st.deleted?.nutritionEntries || {}).length || (st.hydrationEntries || []).length || Object.keys(st.deleted?.hydrationEntries || {}).length || (st.nutritionFoods || []).length || Object.keys(st.deleted?.nutritionFoods || {}).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1343,7 +1347,7 @@ export const useStore = create((set, get) => {
     reached()
     let asked = false
     const askAbout = async extras => {
-      if (!(extras.workouts || extras.bodyweight || extras.customEx || extras.routines || extras.setup || extras.nutritionEntries || extras.hydrationEntries) || typeof ask !== 'function') return false
+      if (!(extras.workouts || extras.bodyweight || extras.customEx || extras.routines || extras.setup || extras.nutritionEntries || extras.hydrationEntries || extras.nutritionFoods) || typeof ask !== 'function') return false
       asked = true
       return !!(await ask(extras))
     }
@@ -1451,9 +1455,9 @@ export const useStore = create((set, get) => {
   // A copy's workouts, weigh-ins and custom exercises split by the names a sign-in recorded when it
   // began (`pre`, see setUser): `before` holds what was there then, `later` — null when nothing
   // is — what was logged since, with the custom exercises its workouts use, in this copy's unit.
-  const ADOPT_FIELDS = ['workouts', 'bodyweight', 'customEx', 'nutritionEntries', 'hydrationEntries']
+  const ADOPT_FIELDS = ['workouts', 'bodyweight', 'customEx', 'nutritionEntries', 'hydrationEntries', 'nutritionFoods']
   // The diary's optional collections: keyed by id, absent until used, each with its own deletion map.
-  const DIARY = new Set(['nutritionEntries', 'hydrationEntries'])
+  const DIARY = new Set(['nutritionEntries', 'hydrationEntries', 'nutritionFoods'])
   const splitByPre = (S, pre) => {
     const before = { ...S }
     const later = { _ts: S._ts, unit: S.unit, ...(S.unitSet ? { unitSet: S.unitSet } : {}) }
@@ -1534,7 +1538,20 @@ export const useStore = create((set, get) => {
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
-    update(mut, push = true, { checkSyncLimit = false, at = null } = {}) {
+    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null } = {}) {
+      let canPersist
+      if (guard) {
+        // Conditional actions (such as Undo) must check the same-owner copy already saved by
+        // another tab, even before its storage event arrives. A guard is a pure predicate of
+        // the store snapshot; an owner handover must never run the old action's producer.
+        const owned = () => !!sandbox || (!handedOver && savedIsMine())
+        if (!owned()) return
+        syncFromSaved()
+        if (!owned() || !guard(get())) return
+        const sameSession = sessionCheck(), wid = readWid(), tour = sandbox
+        canPersist = () => sandbox === tour && sameSession() && owned() &&
+          (sandbox || readWid() === wid) && guard(get())
+      }
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
       // whatever the producer did not touch, so a write into one of those would change history.
@@ -1557,6 +1574,12 @@ export const useStore = create((set, get) => {
       // comes from the copy's own stamps rather than from a clock that can run behind.
       S._ts = stampChange(prev, S, at ?? Date.now())
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
+      // A saved generation observed during the producer invalidates this prepared draft.
+      // This is a bounded check, not an atomic lock across independent browser tabs.
+      if (canPersist && !canPersist()) {
+        if (!sandbox && !handedOver && savedIsMine()) syncFromSaved()
+        return
+      }
       persist(S, push, true, checkSyncLimit)
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:

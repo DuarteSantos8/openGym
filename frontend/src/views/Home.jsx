@@ -46,7 +46,7 @@ import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import BodyFocus from '../components/BodyFocus.jsx'
 import { isOn } from '../lib/modules.js'
-import { dailyTotals, diaryDays } from '../lib/nutrition/diary.js'
+import { dailyTotals, nutritionDays } from '../lib/nutrition/diary.js'
 import { localDay } from '../lib/nutrition/entry.js'
 import { formatNutrition } from '../lib/nutrition/format.js'
 import { targetsOf, withTarget } from '../lib/nutrition/targets.js'
@@ -61,7 +61,7 @@ const beginnerDismissed = () => { try { return localStorage.getItem(BEGINNER_DIS
 // Log food button is a sibling above the tap cover (card dismiss pass), never a button in a button.
 function NutritionHomeCard({ S, nav }) {
   const day = localDay()
-  const count = (diaryDays(S)[day] || []).length
+  const count = (nutritionDays(S, { from: day, to: day, includeUndated: false })[day] || []).length
   const hasFood = count > 0
   const totals = hasFood ? dailyTotals(S, day) : null
   // A nutrient no entry recorded is unknown, not zero: '–' when none recorded it, and the diary's

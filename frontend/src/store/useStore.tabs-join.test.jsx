@@ -210,4 +210,35 @@ describe('two tabs of one browser keep each other\'s changes', () => {
     A.getState().setUser({ id: OWNER, name: 'Tess' }, { adopt: true })
     expect(JSON.parse(localStorage.getItem('gym_adopt')).pre.workouts.sort()).toEqual(['g1', 'g2'])
   })
+
+  it('a guarded update drops its draft if another tab saves while the producer runs', async () => {
+    savedCopy({ ...clone(DEF), _ts: 100, restSec: 90 }, 1)
+    const A = await openTab(), B = await openTab()
+    A.getState().update(s => {
+      s.restSec = 45
+      // A write arrives after the guard read the saved copy; no storage event is delivered.
+      B.getState().update(next => { next.accent = 'sky' }, false)
+    }, false, { guard: ({ S, user }) => user.id === OWNER && S.restSec === 90 })
+    expect(saved().restSec).toBe(90)
+    expect(saved().accent).toBe('sky')
+    expect(A.getState().S.restSec).toBe(90)
+    expect(A.getState().S.accent).toBe('sky')
+  })
+
+  it('a guarded update cannot save after the owner changes during its producer', async () => {
+    savedCopy({ ...clone(DEF), _ts: 100, restSec: 90 }, 1)
+    const A = await openTab()
+    const other = { ...clone(DEF), _ts: 200, restSec: 135 }
+    A.getState().update(s => {
+      s.restSec = 45
+      localStorage.setItem('gym_owner', 'other-owner')
+      localStorage.setItem('gym_state_v1', JSON.stringify(other))
+      localStorage.setItem('gym_state_owner', 'other-owner')
+      localStorage.setItem('gym_state_wid', 'other-owner-save')
+    }, false, { guard: ({ user }) => user.id === OWNER })
+    expect(saved()).toEqual(other)
+    expect(localStorage.getItem('gym_state_owner')).toBe('other-owner')
+    expect(localStorage.getItem('gym_state_wid')).toBe('other-owner-save')
+    expect(A.getState().S.restSec).toBe(90)
+  })
 })
