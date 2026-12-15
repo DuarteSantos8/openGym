@@ -355,7 +355,7 @@ export interface TickFields {
 /** The workout screen's actions (views/Workout.jsx bindWatchActions). */
 export interface WatchScreenActions {
   setDone (entryIdx: number, setIdx: number, fields: Record<string, unknown>): void
-  finish (opts: { end?: Millis; auto?: 'left' | 'idle'; kcal?: number }): void
+  finish (opts: { end?: Millis; auto?: 'left' | 'idle'; kcal?: number }): boolean | void
   discard? (): void
   idleKept? (): void
 }

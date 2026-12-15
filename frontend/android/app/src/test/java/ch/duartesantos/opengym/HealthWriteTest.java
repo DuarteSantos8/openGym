@@ -409,4 +409,26 @@ public class HealthWriteTest {
         assertTrue(b.skipped.isEmpty());
         assertEquals(Arrays.asList("a", "b"), b.hrSkipped);
     }
+
+    @Test
+    public void totalKcalRemovalAndInvalidPayloadSkipping() throws Exception {
+        HealthWrite.CompanionRemoval granted = HealthWrite.planTotalKcalRemoval(
+                Arrays.asList("opengym-w-1", "opengym-w-2"),
+                Arrays.asList("opengym-w-1", "opengym-w-3"),
+                true);
+        assertEquals(Arrays.asList("opengym-w-1-total-kcal", "opengym-w-2-total-kcal", "opengym-w-3-total-kcal"), granted.delete);
+        assertTrue(granted.left.isEmpty());
+
+        HealthWrite.CompanionRemoval revoked = HealthWrite.planTotalKcalRemoval(
+                Arrays.asList("opengym-w-1", "opengym-w-2"),
+                Arrays.asList("opengym-w-1"),
+                false);
+        assertTrue(revoked.delete.isEmpty());
+        assertEquals(Arrays.asList("opengym-w-1"), revoked.left);
+
+        HealthWrite.Batch badTotal = build(false, true, false, session("bad-tk", NOW - 2 * HOUR, NOW - HOUR).put("totalKcal", 0));
+        assertEquals(1, badTotal.records.size());
+        assertTrue(badTotal.skipped.isEmpty());
+        assertEquals(Arrays.asList("bad-tk"), badTotal.totalKcalSkipped);
+    }
 }

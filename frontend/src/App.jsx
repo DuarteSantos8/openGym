@@ -592,8 +592,10 @@ export default function App() {
       discard: () => confirmSheet({
         title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
         onConfirm: () => {
-          markDiscarded(useStore.getState().S.active?.id)
+          const wid = useStore.getState().S.active?.id
+          markDiscarded(wid)
           useStore.getState().update(s => { s.active = null })
+          if (MOBILE && wid) import('./lib/health-sync.js').then(m => m.dropWorkoutHrSamples(wid, { S: () => useStore.getState().S })).catch(() => {})
           useUI.getState().stopRest(); useUI.getState().stopWork()
           nav('/home')
         },

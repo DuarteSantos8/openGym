@@ -261,6 +261,11 @@ export const withoutHr = rec => {
   const { hr: _hr, ...plain } = rec
   return plain
 }
+export const withoutTotalKcal = rec => {
+  if (!rec || !('totalKcal' in rec)) return rec
+  const { totalKcal: _tk, ...plain } = rec
+  return plain
+}
 function keptSession(S, w, o, hrSample, now) {
   const was = kept.get(w)
   if (was && was.hrSample === hrSample && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
@@ -341,6 +346,8 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
       if (k === 'session') {
         const hasHr = Boolean(rec.hr?.length)
         const realHr = hasHr && realHrRecs.has(rec)
+        const hasTotalKcal = Number(rec.totalKcal) > 0
+        const totalKcal = hasTotalKcal || Boolean(was?.totalKcal)
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
         const span = `${rec.start}-${rec.end}`
         const boundsChanged = Boolean(was?.span && was.span !== span)
@@ -354,7 +361,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
           if (was.b === b) {
             next[rec.id] = was
           } else {
-            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, ...(was.span ? { span: was.span } : {}) }
+            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, ...(was.span ? { span: was.span } : {}), ...(totalKcal ? { totalKcal: true } : {}) }
             into.push(withoutHr(rec))
           }
           continue
@@ -362,7 +369,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
         if (was?.hr && !hasHr && boundsChanged) {
           // Exported companion HR is now stale for the edited [start, end] interval and cannot be
           // replaced in this pass (permission off, >24 h, or no fallback HR): remove the `-hr` record.
-          next[rec.id] = { k, h: b }
+          next[rec.id] = { k, h: b, ...(totalKcal ? { totalKcal: true } : {}) }
           if ((was.b ?? was.h) !== b) into.push(rec)
           removeHr.push(rec.id)
           continue
@@ -370,8 +377,8 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
         const hr = hasHr || Boolean(was?.hr)
         const nextSpan = hasHr ? span : was?.span
         next[rec.id] = realHr
-          ? { k, h, hr: true, hrReal: true, b, span }
-          : hr ? { k, h, hr: true, ...(nextSpan ? { span: nextSpan } : {}) } : { k, h }
+          ? { k, h, hr: true, hrReal: true, b, span, ...(totalKcal ? { totalKcal: true } : {}) }
+          : hr ? { k, h, hr: true, ...(nextSpan ? { span: nextSpan } : {}), ...(totalKcal ? { totalKcal: true } : {}) } : { k, h, ...(totalKcal ? { totalKcal: true } : {}) }
         if (was?.h !== h || (hasHr && boundsChanged)) into.push(rec)
         continue
       }

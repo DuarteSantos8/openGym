@@ -2268,7 +2268,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       const r = await enableHealth(S)
       if (r.health) setH(r.health)
       else setH(await loadHealth())
-      if (r.ok) toast(c.on)
+      if (r.ok) { if (r.health?.on !== false) toast(c.on) }
       else toast(r.reason === 'denied' ? c.denied : c.failed)
     } catch { toast(c.failed) }
     setBusy(false)

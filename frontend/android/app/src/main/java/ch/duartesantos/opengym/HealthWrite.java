@@ -81,10 +81,38 @@ final class HealthWrite {
         return out;
     }
 
-    /** Companion heart-rate deletions to execute now (`delete`) and session IDs still pending (`left`). */
-    static final class HrRemoval {
+    /** Companion deletions to execute now (`delete`) and session IDs still pending (`left`). */
+    static class CompanionRemoval {
         final List<String> delete = new ArrayList<>();
         final List<String> left = new ArrayList<>();
+    }
+
+    /** Companion heart-rate deletions to execute now (`delete`) and session IDs still pending (`left`). */
+    static final class HrRemoval extends CompanionRemoval {}
+
+    private static void fillCompanionRemoval(CompanionRemoval out, List<String> sessionIds, List<String> companionIds, String suffix, boolean hasPermission) {
+        Set<String> seen = new HashSet<>();
+        if (hasPermission) {
+            if (sessionIds != null) for (String id : sessionIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + suffix);
+            if (companionIds != null) for (String id : companionIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + suffix);
+        } else if (companionIds != null) {
+            for (String id : companionIds) if (id != null && !id.isEmpty() && seen.add(id)) out.left.add(id);
+        }
+    }
+
+    /**
+     * Plans companion record deletion for a remove() call. Deletion requires the corresponding write
+     * permission; when absent, sessions known to have exported companions stay in `left` for retry.
+     */
+    static CompanionRemoval planCompanionRemoval(List<String> sessionIds, List<String> companionIds, String suffix, boolean hasPermission) {
+        CompanionRemoval out = new CompanionRemoval();
+        fillCompanionRemoval(out, sessionIds, companionIds, suffix, hasPermission);
+        return out;
+    }
+
+    /** Plans companion TotalCaloriesBurnedRecord deletion for a remove() call (#1370). */
+    static CompanionRemoval planTotalKcalRemoval(List<String> sessionIds, List<String> totalKcalIds, boolean hasWriteTotalKcal) {
+        return planCompanionRemoval(sessionIds, totalKcalIds, "-total-kcal", hasWriteTotalKcal);
     }
 
     /**
@@ -94,13 +122,7 @@ final class HealthWrite {
      */
     static HrRemoval planHrRemoval(List<String> sessionIds, List<String> hrIds, boolean hasWriteHr) {
         HrRemoval out = new HrRemoval();
-        Set<String> seen = new HashSet<>();
-        if (hasWriteHr) {
-            if (sessionIds != null) for (String id : sessionIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + "-hr");
-            if (hrIds != null) for (String id : hrIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + "-hr");
-        } else if (hrIds != null) {
-            for (String id : hrIds) if (id != null && !id.isEmpty() && seen.add(id)) out.left.add(id);
-        }
+        fillCompanionRemoval(out, sessionIds, hrIds, "-hr", hasWriteHr);
         return out;
     }
 
@@ -109,6 +131,7 @@ final class HealthWrite {
         final List<Record> records = new ArrayList<>();
         final List<String> owners = new ArrayList<>();
         final List<String> skipped = new ArrayList<>();
+        final List<String> totalKcalSkipped = new ArrayList<>();
         final List<String> hrSkipped = new ArrayList<>();
 
         void add(Record r, String owner) { records.add(r); owners.add(owner); }
@@ -179,12 +202,14 @@ final class HealthWrite {
                     ActiveCaloriesBurnedRecord k = calories(s, version, now);
                     if (k != null) b.add(k, id);
                 }
-                if (withTotalKcal) {
+                if (withTotalKcal && s.has("totalKcal") && !s.isNull("totalKcal")) {
                     try {
                         TotalCaloriesBurnedRecord tk = totalCalories(s, version, now);
                         if (tk != null) b.add(tk, id);
+                        else b.totalKcalSkipped.add(id);
                     } catch (RuntimeException ignored) {
                         // A total-calories payload Health Connect refuses never drops the workout itself.
+                        b.totalKcalSkipped.add(id);
                     }
                 }
                 if (withHr) {

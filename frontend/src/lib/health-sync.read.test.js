@@ -209,6 +209,34 @@ describe('heart rate', () => {
     expect(file().hrSamples['keep-0']).toBeDefined()
     expect(Object.keys(file().hrSamples)).toHaveLength(hs.HR_SAMPLES_MAX)
   })
+
+  it('tracks workout bounds on cached hrSamples, refreshes shrunk windows, and drops stale in-flight reads', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    S = { unit: 'kg', workouts: [workout('w1', 600)], bodyweight: [] }
+    h.hr = dense(0, 600, 130)
+    await hs.enableRead('hr', getState, { apply })
+    expect(file().hrSamples.w1.span).toBe(`${s(0)}-${s(600)}`)
+    const wideCount = file().hrSamples.w1.samples.length
+    expect(wideCount).toBe(121)
+
+    // Shrinking bounds yields fewer samples (61 < 121) but still replaces the stale wider window.
+    S = { unit: 'kg', workouts: [workout('w1', 300)], bodyweight: [] }
+    await hs.readHealth(getState, { force: true, now: NOW + 11 * 60e3, apply })
+    expect(file().hrSamples.w1.span).toBe(`${s(0)}-${s(300)}`)
+    expect(file().hrSamples.w1.samples.length).toBe(61)
+
+    // If workout bounds change while readHeartRate is in flight, do not commit the stale-window cache entry.
+    S = { unit: 'kg', workouts: [workout('w1', 420)], bodyweight: [] }
+    const res = await hs.readHealth(() => {
+      if (reads('readHeartRate').length >= 3 && S.workouts[0].end === s(420)) {
+        S = { unit: 'kg', workouts: [workout('w1', 240)], bodyweight: [] }
+      }
+      return S
+    }, { force: true, now: NOW + 22 * 60e3, apply })
+    expect(res.hrSamples.w1.span).toBe(`${s(0)}-${s(300)}`)
+    expect(res.hrSamples.w1.samples.length).toBe(61)
+  })
 })
 
 describe('weigh-ins', () => {

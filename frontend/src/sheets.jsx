@@ -5227,7 +5227,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   useCircuit.getState().wrapUp()
   const st = S()
   const A = st.active
-  if (!A) return
+  if (!A || A.editingWorkoutId) return false
   const past = !!A.backfill
   // A workout logged into the past is held against the history before it, the way an edit of a
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session
@@ -5303,6 +5303,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
+  return true
 }
 
 /**

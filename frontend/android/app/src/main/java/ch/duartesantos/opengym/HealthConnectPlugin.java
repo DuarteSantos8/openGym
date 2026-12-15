@@ -47,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -304,6 +305,7 @@ public class HealthConnectPlugin extends Plugin {
         JSArray weights = call.getArray("weights", new JSArray());
         worker.execute(() -> {
             Set<String> written = new HashSet<>();
+            Set<String> totalKcalWritten = new HashSet<>();
             Set<String> hrWritten = new HashSet<>();
             try {
                 long version = System.currentTimeMillis();
@@ -315,6 +317,9 @@ public class HealthConnectPlugin extends Plugin {
                 // refuse is left out instead of failing the write of everything else.
                 HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, totalKcal, hr, version, version);
                 Set<String> failed = new HashSet<>();
+                Set<String> kcalFailed = new HashSet<>();
+                Set<String> totalKcalFailed = new HashSet<>();
+                Set<String> hrSkipped = new HashSet<>(batch.hrSkipped);
                 Set<String> hrFailed = new HashSet<>();
                 for (int[] range : HealthWrite.chunks(batch.records, CHUNK, HealthWrite.CHUNK_HR_SAMPLES)) {
                     int from = range[0], to = range[1];
@@ -325,6 +330,7 @@ public class HealthConnectPlugin extends Plugin {
                             Record rec = batch.records.get(i);
                             String owner = batch.owners.get(i);
                             if (rec instanceof HeartRateRecord) hrWritten.add(owner);
+                            else if (rec instanceof TotalCaloriesBurnedRecord) totalKcalWritten.add(owner);
                             else if (rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) written.add(owner);
                         }
                     } catch (SecurityException e) {
@@ -334,36 +340,56 @@ public class HealthConnectPlugin extends Plugin {
                         for (int i = from; i < to; i++) {
                             Record rec = batch.records.get(i);
                             String owner = batch.owners.get(i);
-                            if (rec instanceof HeartRateRecord && failed.contains(owner)) continue;
+                            if (rec instanceof HeartRateRecord && !written.contains(owner)) continue;
                             try {
                                 insert(Collections.singletonList(rec));
                                 if (rec instanceof HeartRateRecord) hrWritten.add(owner);
+                                else if (rec instanceof TotalCaloriesBurnedRecord) totalKcalWritten.add(owner);
                                 else if (rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) written.add(owner);
                             } catch (SecurityException se) {
                                 throw se;
                             } catch (Exception one) {
-                                if (rec instanceof HeartRateRecord) hrFailed.add(owner);
-                                else failed.add(owner);
+                                if (rec instanceof HeartRateRecord) {
+                                    if (one instanceof IllegalArgumentException) hrSkipped.add(owner);
+                                    else hrFailed.add(owner);
+                                } else if (rec instanceof TotalCaloriesBurnedRecord) {
+                                    totalKcalFailed.add(owner);
+                                } else if (rec instanceof ActiveCaloriesBurnedRecord) {
+                                    kcalFailed.add(owner);
+                                } else {
+                                    failed.add(owner);
+                                }
                             }
                         }
                     }
                 }
-                if (!batch.skipped.isEmpty() || !failed.isEmpty() || !batch.hrSkipped.isEmpty() || !hrFailed.isEmpty())
+                if (!batch.skipped.isEmpty() || !failed.isEmpty() || !kcalFailed.isEmpty()
+                        || !batch.totalKcalSkipped.isEmpty() || !totalKcalFailed.isEmpty()
+                        || !hrSkipped.isEmpty() || !hrFailed.isEmpty())
                     android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size()
-                            + " refused, " + batch.hrSkipped.size() + " hr left out, " + hrFailed.size() + " hr refused");
-                // lib/health-sync.js keeps refused records as written so bad payloads are not retried unchanged.
+                            + " refused, " + kcalFailed.size() + " kcal refused, "
+                            + batch.totalKcalSkipped.size() + " totalKcal left out, " + totalKcalFailed.size() + " totalKcal refused, "
+                            + hrSkipped.size() + " hr left out, " + hrFailed.size() + " hr refused");
+                // lib/health-sync.js keeps refused records as written so bad payloads are not retried unchanged,
+                // while companion records report their own outcomes separately.
                 JSObject out = new JSObject();
                 out.put("skipped", new JSArray(batch.skipped));
                 out.put("failed", new JSArray(failed));
+                out.put("kcalFailed", new JSArray(kcalFailed));
+                out.put("totalKcalDenied", !totalKcal);
+                out.put("totalKcalWritten", new JSArray(totalKcalWritten));
+                out.put("totalKcalSkipped", new JSArray(batch.totalKcalSkipped));
+                out.put("totalKcalFailed", new JSArray(totalKcalFailed));
                 out.put("hrDenied", !hr);
                 out.put("hrWritten", new JSArray(hrWritten));
-                out.put("hrSkipped", new JSArray(batch.hrSkipped));
+                out.put("hrSkipped", new JSArray(hrSkipped));
                 out.put("hrFailed", new JSArray(hrFailed));
                 call.resolve(out);
             } catch (SecurityException e) {
-                if (!written.isEmpty() || !hrWritten.isEmpty()) {
+                if (!written.isEmpty() || !totalKcalWritten.isEmpty() || !hrWritten.isEmpty()) {
                     JSObject data = new JSObject();
                     data.put("written", new JSArray(written));
+                    data.put("totalKcalWritten", new JSArray(totalKcalWritten));
                     data.put("hrWritten", new JSArray(hrWritten));
                     call.reject(e.getMessage(), "permission", data);
                 } else {
@@ -387,23 +413,31 @@ public class HealthConnectPlugin extends Plugin {
         }
         JSArray sessions = call.getArray("sessions", new JSArray());
         JSArray weights = call.getArray("weights", new JSArray());
+        JSArray totalKcal = call.getArray("totalKcal", null);
         JSArray hr = call.getArray("hr", null);
         worker.execute(() -> {
             try {
                 List<String> sessionIds = ids(sessions);
                 List<String> weightIds = ids(weights);
+                List<String> totalKcalIds = totalKcal != null ? ids(totalKcal) : Collections.emptyList();
                 List<String> hrIds = hr != null ? ids(hr) : Collections.emptyList();
                 delete(ExerciseSessionRecord.class, sessionIds);
                 Set<String> got = granted();
                 // A session's calories and heart rate go with it; deletion needs the same write
-                // permission, so sessions with exported HR stay in `left` until WRITE_HEART_RATE is granted.
+                // permission, so sessions with exported companions stay in `left` until granted.
                 if (got.contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, suffixedIds(sessionIds, "-kcal"));
-                if (got.contains(WRITE_TOTAL_CALORIES)) delete(TotalCaloriesBurnedRecord.class, suffixedIds(sessionIds, "-total-kcal"));
+                HealthWrite.CompanionRemoval totalKcalRemoval = HealthWrite.planTotalKcalRemoval(sessionIds, totalKcalIds, got.contains(WRITE_TOTAL_CALORIES));
+                if (!totalKcalRemoval.delete.isEmpty()) delete(TotalCaloriesBurnedRecord.class, totalKcalRemoval.delete);
                 HealthWrite.HrRemoval hrRemoval = HealthWrite.planHrRemoval(sessionIds, hrIds, got.contains(WRITE_HEART_RATE));
                 if (!hrRemoval.delete.isEmpty()) delete(HeartRateRecord.class, hrRemoval.delete);
                 delete(WeightRecord.class, weightIds);
+                Set<String> allLeft = new LinkedHashSet<>();
+                allLeft.addAll(hrRemoval.left);
+                allLeft.addAll(totalKcalRemoval.left);
                 JSObject out = new JSObject();
-                out.put("left", new JSArray(hrRemoval.left));
+                out.put("left", new JSArray(allLeft));
+                out.put("hrLeft", new JSArray(hrRemoval.left));
+                out.put("totalKcalLeft", new JSArray(totalKcalRemoval.left));
                 call.resolve(out);
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "permission");
