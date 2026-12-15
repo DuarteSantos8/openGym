@@ -38,9 +38,11 @@ afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerH
 async function choose(rows) {
   const input = host.querySelector('input[type="file"]')
   Object.defineProperty(input, 'files', { value: [archive(rows)], configurable: true })
-  await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await vi.dynamicImportSettled()
+  })
   await vi.waitFor(() => expect(host.querySelector('[role="status"]').textContent).toContain('entries ready'))
-  await act(async () => {})
 }
 
 describe('an OpenNutriTracker export, previewed', () => {

@@ -67,10 +67,10 @@ function show(sheet) {
 const buttons = (scope = host) => [...scope.querySelectorAll('button')]
 const btn = (label, scope = host) => buttons(scope).find(b => b.textContent.trim() === label || b.getAttribute('aria-label') === label)
 const tile = label => [...host.querySelectorAll('.tile')].find(x => x.querySelector('.l').textContent === label)?.querySelector('.v').textContent
-const type = (input, value) => {
+const type = (input, value) => act(() => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
-}
+})
 
 /* --------------------------------- a file from another app --------------------------------- */
 
