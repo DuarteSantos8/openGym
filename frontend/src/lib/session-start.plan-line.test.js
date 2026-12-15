@@ -195,6 +195,24 @@ describe('the line agrees with Start in the edge cases', () => {
     expect(planLineTarget(st, r.ex[0], r, 'last').weight).toBe(0)
   })
 
+  it('a dip that carried a belt and is done without one now reads no load, as Start opens it', () => {
+    const DIP = '0251' // chest dip, body weight
+    const st = state([{ id: 'A', name: 'Push', ex: [{ id: DIP, sets: 3, reps: 8, weight: 10 }] }])
+    st.workouts.push({ id: 'w', d: '2026-09-01', start: 1, end: 2, routineIds: ['A'], entries: [
+      { id: DIP, rid: 'A', target: { id: DIP, sets: 3, reps: 8, weight: 10 }, sets: [{ w: 0, r: 8, done: true }, { w: 0, r: 8, done: true }, { w: 0, r: 8, done: true }] }] })
+    expect(opensAt(st, 'A')).toBe(0)
+    const r = routineOf(st, 'A')
+    expect(planLineTarget(st, r.ex[0], r).weight).toBe(0)
+    expect(planLineTarget(st, r.ex[0], r, 'last').weight).toBe(0)
+    expect(line(st, 'A')).not.toMatch(/10 kg/)
+    // a barbell lift logged at 0 is a weight nobody typed in: the slot's stays
+    const sq = state([{ id: 'A', name: 'Legs', ex: [{ id: SQUAT, sets: 1, reps: 5, weight: 60, prog: 'off' }] }])
+    sq.workouts.push({ id: 'w', d: '2026-09-01', start: 1, end: 2, routineIds: ['A'], entries: [
+      { id: SQUAT, rid: 'A', target: { id: SQUAT, sets: 1, reps: 5, weight: 60 }, sets: [{ w: 0, r: 5, done: true }] }] })
+    const q = routineOf(sq, 'A')
+    expect(planLineTarget(sq, q.ex[0], q, 'last').weight).toBe(60)
+  })
+
   it('with "Your last session", reads a dumbbell lift in the meaning the slot uses', () => {
     const BENCH = '0289' // dumbbell bench press, two bells
     const st = state([{ id: 'A', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 20, dbLoad: 'each', prog: 'off' }] }])

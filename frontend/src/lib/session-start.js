@@ -9,7 +9,7 @@ import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement,
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
-import { isAssisted } from './exercises.ts'
+import { isAssisted, isLoadedEq } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
@@ -382,14 +382,20 @@ const TARGET_HELPERS = { modeOf, isPerSide }
  */
 export const PLAN_LINE_FROM = 'next'
 
+// Where 0 is a weight of its own, as progression reads it (progression.ts climbsReps): a bodyweight
+// lift with no belt, work whose equipment is no load (an ab wheel), and an assistance machine down
+// to no help. On a loaded implement 0 is a weight nobody typed in.
+const zeroIsWeight = cfg => isBw(cfg) || !isLoadedEq(cfg.id) || isAssisted(cfg)
+
 // The working weight of a list of work rows: the heaviest, or on an assistance machine the
-// lightest, since less help is the harder set. There 0 is a real weight (no help at all); on any
-// other lift it is a row with no load. null when no row has a weight.
+// lightest, since less help is the harder set. A 0 counts where it is a weight of its own
+// (zeroIsWeight); on any other lift it is a row with no load. null when no row has a weight.
 const topWeightOf = (cfg, rows) => {
   const assisted = isAssisted(cfg)
+  const zero = zeroIsWeight(cfg)
   // (an empty weight is no weight, not 0: Number(null) is 0, a machine's "no help")
   const ws = (rows || []).filter(s => s && !isWarmupRow(s) && s.w != null && s.w !== '').map(s => Number(s.w))
-    .filter(w => Number.isFinite(w) && (assisted ? w >= 0 : w > 0))
+    .filter(w => Number.isFinite(w) && (zero ? w >= 0 : w > 0))
   return ws.length ? (assisted ? Math.min(...ws) : Math.max(...ws)) : null
 }
 
@@ -436,6 +442,7 @@ export function planLineTarget(stored, cfg, routine, from = PLAN_LINE_FROM) {
     }
   } catch { return cfg }
   if (weight == null || weight === cfg.weight) return cfg
-  // 0 is shown only where it is a weight of its own: an assistance machine down to no help.
-  return weight > 0 || (weight === 0 && isAssisted(cfg) && cfg.weight > 0) ? { ...cfg, weight } : cfg
+  // 0 is shown only where it is a weight of its own: an assistance machine down to no help, or a
+  // dip that last carried a belt and is done without one now.
+  return weight > 0 || (weight === 0 && zeroIsWeight(cfg) && cfg.weight > 0) ? { ...cfg, weight } : cfg
 }
