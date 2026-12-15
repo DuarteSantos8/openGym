@@ -372,10 +372,12 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
 
   if (mode === 'time') {
     const goal = target.sec || 0
+    const weight = loadOf(entry, sets)
     const held = sets.map(s => (s.done ? (s.sec || 0) : 0))
     return {
-      mode, target, goal, held,
-      weight: loadOf(entry, sets),
+      mode, target, goal, held, weight,
+      // Every planned set was done at the session's load: a lighter drop-down set must not advance `weight`.
+      atWeight: sets.length > 0 && sets.every(s => s.done && (Number(s.w) || 0) >= weight - 0.05),
       best: Math.max(0, ...held),
       low: held.length ? Math.min(...held) : 0,     // the shortest set: what a timed range reads as its "reps"
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
@@ -762,13 +764,15 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // The goal the last session was held to, inside today's range (a session from before the range
     // was set starts where it stands).
     const aim = Math.min(top, Math.max(bottom, last.goal || bottom))
-    if (last.ok && (aim >= top || last.low! >= top)) {
+    // Every planned set must hold the time at the load being advanced, not on a lighter drop-down set.
+    const clean = last.ok && last.atWeight !== false
+    if (clean && (aim >= top || last.low! >= top)) {
       if (topped(w)) return toppedOut(w, { sec: top })
       const up = heavier(w)
       const by = owned ? Math.round((up - w) * 100) / 100 : wStep
       return { policy, kind: 'up', weight: up, sec: bottom, why: ['Held the top of the range in every set. {0} {1} more, back to {2}s.', by, unit, bottom] }
     }
-    if (last.ok) {
+    if (clean) {
       const next = Math.min(top, aim + inc)
       return { policy, kind: 'hold', weight: w, sec: next, why: ['Every set held {0}s. Same weight, {1}s this time.', aim, next] }
     }

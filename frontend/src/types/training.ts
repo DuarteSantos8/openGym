@@ -138,6 +138,8 @@ export interface SessionRead {
   ok: boolean
   /** Timed: the seconds each set was held. */
   held?: number[]
+  /** Timed: true when every planned set was done at the session's load. */
+  atWeight?: boolean
   best?: number
   /** Reps: the reps each set counted for. */
   reps?: number[]

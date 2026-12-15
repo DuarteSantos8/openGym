@@ -226,4 +226,11 @@ describe('timeDouble: review follow-ups', () => {
     expect(p.sec).toBe(30)
     expect(p.weight).toBeGreaterThan(20)
   })
+
+  it('does not raise the weight when a set dropped to a lighter load', () => {
+    const atTop = nextPrescription(hist({ goal: 40, rows: [[40, 20], [40, 10]] }), cfg)
+    expect(atTop).toMatchObject({ kind: 'hold', weight: 20, sec: 40 })
+    const beatGoal = nextPrescription(hist({ goal: 30, rows: [[40, 20], [40, 10]] }), cfg)
+    expect(beatGoal).toMatchObject({ kind: 'hold', weight: 20, sec: 30 })
+  })
 })
