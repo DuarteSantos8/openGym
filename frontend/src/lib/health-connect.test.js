@@ -120,6 +120,20 @@ describe('sessionRecord', () => {
     expect(sessionRecord(workout([strength], { kcal: 30000 }), { unit: 'kg', nameOf, kg: 80 }).kcal).toBeUndefined()
     expect(sessionRecord(workout([strength], { end: at(18) + 2 * 86400e3, kcal: 312 }), { unit: 'kg', nameOf, kg: 80 })?.kcal).toBeUndefined()
   })
+  it('removes a stale total-calorie companion alone once the interval moves and no total is written', () => {
+    const rec = (over = {}) => ({ id: 'opengym-w-a', title: 'A', start: at(17), end: at(18), ...over })
+    const first = planSync({ sessions: [rec({ totalKcal: 300 })], weights: [] }, {})
+    expect(first.written['opengym-w-a']).toMatchObject({ totalKcal: true, tkSpan: `${at(17)}-${at(18)}` })
+    // Title-only edit keeps the companion.
+    const title = planSync({ sessions: [rec({ title: 'B' })], weights: [] }, first.written)
+    expect(title.remove.totalKcal).toBeUndefined()
+    expect(title.written['opengym-w-a'].totalKcal).toBe(true)
+    // Moved interval without a total: companion-only cleanup.
+    const moved = planSync({ sessions: [rec({ end: at(19) })], weights: [] }, first.written)
+    expect(moved.remove.totalKcal).toEqual(['opengym-w-a'])
+    expect(moved.written['opengym-w-a'].totalKcal).toBeUndefined()
+  })
+
   it('writes totalKcal using the watch total or active estimate plus resting only when totalKcal is allowed', () => {
     expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80 }).totalKcal).toBeUndefined()
     expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })).toMatchObject({ kcal: 250, totalKcal: 330 })

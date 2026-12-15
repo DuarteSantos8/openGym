@@ -340,7 +340,7 @@ public class HealthConnectPlugin extends Plugin {
                         for (int i = from; i < to; i++) {
                             Record rec = batch.records.get(i);
                             String owner = batch.owners.get(i);
-                            if (rec instanceof HeartRateRecord && !written.contains(owner)) continue;
+                            if (!(rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) && !written.contains(owner)) continue;
                             try {
                                 insert(Collections.singletonList(rec));
                                 if (rec instanceof HeartRateRecord) hrWritten.add(owner);

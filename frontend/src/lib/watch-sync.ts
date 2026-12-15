@@ -837,6 +837,12 @@ function handleEventError (ev: WatchEvent, applied: string[], done: string[], no
   return false
 }
 
+// A valid HR event whose samples did not persist (temporary storage failure) stays unacknowledged
+// and is retried on the next pass; unrelated events carry on, and it never counts toward POISON_TRIES.
+function holdEventForRetry (): void {
+  rerunSoon = true
+}
+
 function targetWorkoutForHr (S: WatchProfile | null | undefined, wid: string | null | undefined): LiveWorkout | null {
   if (!S || !wid) return null
   if (Array.isArray(S.workouts)) {
@@ -876,7 +882,7 @@ function applyWorkoutHrEvent (ev: WatchEvent, target: LiveWorkout | null = null)
   let samples = rawSamples
   let nextHr: { avg: number; max: number; src: 'watch'; n: number } | null = null
   if (hasWindow && rawSamples.length) {
-    samples = rawSamples.filter(([t]) => t >= start! && t <= end!)
+    samples = samplesInWindow(rangedSamples(ev.samples), start!, end!)
     if (!samples.length) return { kind: 'done', ev }
     const agg = hrInWindow(target, ev.hr, rawSamples)
     if (agg) {
@@ -1218,7 +1224,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
         await res.promise
         finishEvent(res.ev, applied, done, now)
       } catch {
-        if (handleEventError(res.ev, applied, done, now)) break
+        holdEventForRetry()
       }
       continue
     }
@@ -1262,7 +1268,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
                 await hrRes.promise
                 finishEvent(hrEv, applied, done, now)
               } catch {
-                if (handleEventError(hrEv, applied, done, now)) { stopped = true; break }
+                holdEventForRetry()
               }
               applyingWatch = true
               continue
@@ -1940,14 +1946,37 @@ export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side
 }
 
 type HrAggregate = { avg: number; max: number; n?: number }
+type RangedSample = [number, number, number | null, number | null]
+
+// Averaged watch buckets may carry the span of the readings they merged ([t, bpm, minT, maxT]);
+// plain [t, bpm] points are single readings.
+function rangedSamples (samples: unknown): RangedSample[] {
+  const out: RangedSample[] = []
+  for (const x of Array.isArray(samples) ? samples : []) {
+    const [pair] = cleanSamples([x]) as [number, number][]
+    if (!pair) continue
+    const lo = Array.isArray(x) ? num(x[2]) : null
+    const hi = Array.isArray(x) ? num(x[3]) : null
+    out.push(lo != null && hi != null && lo <= hi ? [pair[0], pair[1], lo, hi] : [pair[0], pair[1], null, null])
+  }
+  return out.sort((a, b) => a[0] - b[0])
+}
+
+// Readings known to lie inside [start, end]. A bucket whose merged readings cross either edge cannot
+// be split without the originals, so it is left out; readings exactly on an edge stay.
+function samplesInWindow (list: RangedSample[], start: number, end: number): [number, number][] {
+  return list
+    .filter(([t, , lo, hi]) => (lo != null && hi != null ? lo >= start && hi <= end : t >= start && t <= end))
+    .map(([t, bpm]) => [t, bpm] as [number, number])
+}
 function hrInWindow (w: LiveWorkout | null | undefined, hr: unknown, samples: unknown): HrAggregate | null {
   const clean = sanitizeHr(hr) as { avg: number; max: number } | null
   const start = num(w?.start)
   const pausedAt = num(w?.pausedAt)
   const end = num(w?.end) ?? (pausedAt != null && pausedAt > 0 ? pausedAt : null)
-  const list = cleanSamples(samples) as [number, number][]
+  const list = rangedSamples(samples)
   if (list.length && start != null && start > 0 && end != null && end >= start) {
-    const inside = list.filter(([t]) => t >= start && t <= end)
+    const inside = samplesInWindow(list, start, end)
     if (!inside.length) return null
     // Retain the supplied aggregate only when every sample lies within the exact [start, end]
     // interval; if any sample falls outside, compute strictly from the in-window readings.

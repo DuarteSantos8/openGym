@@ -637,7 +637,7 @@ describe('heart rate beside workouts (#1370)', () => {
     expect(file()).toMatchObject({ on: false, written: {} })
     expect(file().hrSamples.w2).toBeDefined()
 
-    // Also verifies disableHealth drains an in-flight HC.write before calling remove, and resumes normal sync after failure.
+    // Also verifies disableHealth drains an in-flight HC.write before calling remove, and keeps sync paused after failure.
     h.onRemove = null
     await hs.enableHealth(state([w1]))
     let releaseWrite
@@ -659,17 +659,18 @@ describe('heart rate beside workouts (#1370)', () => {
     await expect(disFailP).rejects.toThrow('refused')
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1', 'opengym-w-w2'], weights: [], hr: ['opengym-w-w2'] }])
 
-    // After failed disableHealth, normal sync resumes and retries cleanly remove everything including new workouts.
+    // The removal intent stays persisted, so sync is paused until the retry completes.
+    expect(file()).toMatchObject({ on: true, removing: true })
     h.removeFail = null
     h.onWrite = null
     const w3 = workout('w3', 19)
     h.calls = []
     await hs.syncHealth(state([w1, w2, w3]))
-    expect(writes().map(w => w.sessions.map(s => s.id))).toEqual([['opengym-w-w3']])
+    expect(writes()).toEqual([])
 
     h.calls = []
     await hs.disableHealth({ removeWritten: true })
-    expect(removes()).toEqual([{ sessions: ['opengym-w-w1', 'opengym-w-w2', 'opengym-w-w3'], weights: [], hr: ['opengym-w-w2'] }])
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w1', 'opengym-w-w2'], weights: [], hr: ['opengym-w-w2'] }])
     expect(file()).toMatchObject({ on: false, written: {} })
   })
 
@@ -1071,6 +1072,16 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
       await hsRace.recordWorkoutHrSamples('w-saved', [[at(18, 18), 136], [at(18, 18) + 5e3, 144]], { src: 'watch', n: 10, S: () => S2 })
       expect(await hsRace.dropWorkoutHrSamples('w-saved', { S: () => S2 })).toBe(false)
       expect(JSON.parse(h.files.get('opengym-health.json')).hrSamples['w-saved']).toBeDefined()
+
+      // A failed delete write is reported as not dropped, keeps the samples, and succeeds on retry.
+      S2 = { unit: 'kg', active: null, workouts: [] }
+      await hsRace.recordWorkoutHrSamples('w-retry', [[at(18, 18), 136], [at(18, 18) + 5e3, 144]], { src: 'watch', n: 10, S: () => ({ ...S2, active: { id: 'w-retry' } }) })
+      h.fileWriteFail = true
+      expect(await hsRace.dropWorkoutHrSamples('w-retry', { S: () => S2 })).toBe(false)
+      h.fileWriteFail = false
+      expect(JSON.parse(h.files.get('opengym-health.json')).hrSamples['w-retry']).toBeDefined()
+      expect(await hsRace.dropWorkoutHrSamples('w-retry', { S: () => S2 })).toBe(true)
+      expect(JSON.parse(h.files.get('opengym-health.json')).hrSamples['w-retry']).toBeUndefined()
     } finally {
       Filesystem.writeFile = origWriteFile
     }

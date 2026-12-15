@@ -213,6 +213,7 @@ function pruneHrSamples(map, gone) {
 }
 
 const pendingHrWrites = new Map()
+const pendingHrDrops = new Map()
 
 /**
  * Remembers 5-second averaged [ms, bpm] heart rate samples measured for workout `wid` (e.g. from
@@ -283,19 +284,31 @@ export async function dropWorkoutHrSamples(wid, { S = null } = {}) {
   }
   await saving.catch(() => {})
   const readState = () => (typeof S === 'function' ? S() : S)
-  if (isLiveOrSavedWorkout(readState(), wid)) return false
+  if (isLiveOrSavedWorkout(readState(), wid)) { pendingHrDrops.delete(wid); return false }
   const h = await loadHealth()
   let dropped = false
-  await patchHealth(base => {
-    if (isLiveOrSavedWorkout(readState(), wid)) return null
-    const map = (cached ? base : h).hrSamples || {}
-    if (!Object.prototype.hasOwnProperty.call(map, wid)) return null
-    const next = { ...map }
-    delete next[wid]
-    dropped = true
-    return { hrSamples: next }
-  })
+  try {
+    await patchHealth(base => {
+      if (isLiveOrSavedWorkout(readState(), wid)) return null
+      const map = (cached ? base : h).hrSamples || {}
+      if (!Object.prototype.hasOwnProperty.call(map, wid)) return null
+      const next = { ...map }
+      delete next[wid]
+      dropped = true
+      return { hrSamples: next }
+    }, { strict: true, commitOnSuccess: true })
+  } catch {
+    // The delete did not persist: keep the cleanup so the next attempt retries it.
+    pendingHrDrops.set(wid, { S })
+    return false
+  }
+  pendingHrDrops.delete(wid)
   return dropped
+}
+
+/** Retries discard cleanups whose delete write failed earlier. */
+const retryHrDrops = async () => {
+  for (const [wid, { S }] of [...pendingHrDrops]) await dropWorkoutHrSamples(wid, { S }).catch(() => {})
 }
 
 // Sessions that had companion HeartRateRecord or TotalCaloriesBurnedRecord exported (or whose stale
@@ -305,6 +318,7 @@ const removeArgs = (ids, written) => {
   const hrSet = new Set(ids.sessions.filter(id => written?.[id]?.hr))
   for (const id of ids.hr || []) hrSet.add(id)
   const totalKcalSet = new Set(ids.sessions.filter(id => written?.[id]?.totalKcal))
+  for (const id of ids.totalKcal || []) totalKcalSet.add(id)
   const base = { sessions: ids.sessions, weights: ids.weights }
   return {
     ...base,
@@ -333,14 +347,14 @@ function keepPendingCompanions(target, prevWritten, { left = [], hrLeft = null, 
       target[id] = {
         ...target[id],
         ...(keepHr ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: target[id].h } : {}), ...(prev.span ? { span: prev.span } : {}) } : {}),
-        ...(keepTotalKcal ? { totalKcal: true } : {}),
+        ...(keepTotalKcal ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) } : {}),
       }
     } else if (keepHr || keepTotalKcal) {
       target[id] = {
         k: prev.k,
         h: prev.h,
         ...(keepHr ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: prev.b } : {}), ...(prev.span ? { span: prev.span } : {}) } : {}),
-        ...(keepTotalKcal ? { totalKcal: true } : {}),
+        ...(keepTotalKcal ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) } : {}),
       }
     } else {
       target[id] = prev
@@ -399,10 +413,14 @@ async function syncOnce(S, h) {
     heartRate: allowed.hr, hrSamples: h.hrSamples,
   }), h.written, gone)
   const removeHr = plan.remove.hr || []
-  const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length && !removeHr.length
+  const removeTotalKcal = plan.remove.totalKcal || []
+  const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length && !removeHr.length && !removeTotalKcal.length
   if (nothing) {
-    const prunedHr = pruneHrSamples(cached?.hrSamples, sampleGone)
-    if (prunedHr) await patchHealth({ hrSamples: prunedHr })
+    await patchHealth(base => {
+      const prunedHr = pruneHrSamples(base?.hrSamples, sampleGoneIds(S))
+      return prunedHr ? { hrSamples: prunedHr } : null
+    })
+    retryHrDrops()
     if (!h.error) return cached || h
     // Nothing to write, but the last attempt failed: clear it once Health Connect says yes again.
     const st = await p.HC.status().catch(() => null)
@@ -474,7 +492,9 @@ async function syncOnce(S, h) {
             : prev?.hr
               ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: effBase } : {}), ...(prev.span ? { span: prev.span } : {}) }
               : {}
-          const totalKcalMeta = (hasTotalKcal && totalKcalOk) || prev?.totalKcal ? { totalKcal: true } : {}
+          const totalKcalMeta = hasTotalKcal && totalKcalOk
+            ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` }
+            : prev?.totalKcal ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) } : {}
           if (sessionRefused) {
             written[s.id] = {
               k: 'session',
@@ -500,7 +520,7 @@ async function syncOnce(S, h) {
       keepPendingHr(patch.written, removeHr, h.written)
     }
     let permissionBlocked = false
-    if (plan.remove.sessions.length || plan.remove.weights.length || removeHr.length) {
+    if (plan.remove.sessions.length || plan.remove.weights.length || removeHr.length || removeTotalKcal.length) {
       // Apple Health answers what it could not take out (`left`: one the watch saved that the
       // phone may not delete); Android Health Connect answers sessions whose companion records
       // could not be removed without write permission: kept as written, so the next sync tries again.
@@ -552,7 +572,7 @@ async function syncOnce(S, h) {
                 h: partialWritten.has(id) ? effHash : (prev?.h || effHash),
                 ...(hrOk ? { hr: true, ...(entry.hrReal ? { hrReal: true, b: effBase } : {}), span: `${s.start}-${s.end}` }
                   : prev?.hr ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: partialWritten.has(id) ? effBase : prev.b } : {}), ...(prev.span ? { span: prev.span } : {}) } : {}),
-                ...((totalKcalOk || prev?.totalKcal) ? { totalKcal: true } : {}),
+                ...(totalKcalOk ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` } : prev?.totalKcal ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) } : {}),
               }
             }
           } else if (partialWritten.has(id)) {
@@ -563,9 +583,10 @@ async function syncOnce(S, h) {
       }
     }
   }
-  const prunedHr = pruneHrSamples(cached?.hrSamples, sampleGone)
-  if (prunedHr) patch.hrSamples = prunedHr
-  await patchHealth(patch)
+  await patchHealth(base => {
+    const prunedHr = pruneHrSamples(base?.hrSamples, sampleGoneIds(S))
+    return prunedHr ? { ...patch, hrSamples: prunedHr } : patch
+  })
   told(cached)
   return cached
 }
@@ -656,6 +677,9 @@ export async function disableHealth({ removeWritten = false } = {}) {
         const p = await plugin()
         if (!p) throw new Error('unavailable')
         const args = removeArgs(ids, h.written)
+        // Persist the removal intent first so a crash or native failure cannot leave sync running
+        // against workouts we are in the middle of taking out; every ID stays in `written`.
+        if (!h.removing) await patchHealth({ removing: true }, { strict: true, commitOnSuccess: true })
         const res = await p.HC.remove(args)
         const left = Array.isArray(res?.left) ? res.left.filter(id => h.written[id]) : []
         if (left.length) {
@@ -948,7 +972,10 @@ async function readOnce(getState, force, now, applyFn) {
     } catch (e) { if (!error) fail(e) }
   }
 
-  if (hrUpdated) {
+  // Built when the queued patch runs, from that moment's base, bounds and deletions, so confirmed
+  // watch samples that landed meanwhile win over this read.
+  let hrChanged = false
+  const mergeHr = base => {
     const commitS = getState()
     const gone = sampleGoneIds(commitS, now)
     const currentSpans = new Map()
@@ -956,7 +983,7 @@ async function readOnce(getState, force, now, applyFn) {
       const cs = Number(cw?.start), ce = Number(cw?.end)
       if (cw?.id && cs > 0 && ce > cs) currentSpans.set(cw.id, `${cs}-${ce}`)
     }
-    const merged = { ...(cached?.hrSamples || {}) }
+    const merged = { ...(base?.hrSamples || {}) }
     let pruned = false
     for (const wid of Object.keys(merged)) {
       if (gone.has('opengym-w-' + wid)) { delete merged[wid]; pruned = true }
@@ -970,19 +997,19 @@ async function readOnce(getState, force, now, applyFn) {
       }
       if (merged[wid]?.src !== 'watch') { merged[wid] = entry; added = true }
     }
-    if (added) readPatch.hrSamples = trimHrSamples(merged)
-    else {
-      if (pruned) readPatch.hrSamples = merged
-      hrUpdated = false
-    }
+    if (added) { hrChanged = true; return trimHrSamples(merged) }
+    return pruned ? merged : null
   }
   readPatch.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   const cur = cached || was
-  if (Object.keys(readPatch).some(k => readPatch[k] !== cur[k] && JSON.stringify(readPatch[k]) !== JSON.stringify(cur[k]))) {
-    await patchHealth(readPatch)
+  if (hrUpdated || Object.keys(readPatch).some(k => readPatch[k] !== cur[k] && JSON.stringify(readPatch[k]) !== JSON.stringify(cur[k]))) {
+    await patchHealth(base => {
+      const m = hrUpdated ? mergeHr(base) : null
+      return { ...readPatch, ...(m ? { hrSamples: m } : {}) }
+    })
     told(cached)
   }
-  if (!disconnecting && hrUpdated && cached?.on) await syncHealth(getState()).catch(() => {})
+  if (!disconnecting && hrChanged && cached?.on) await syncHealth(getState()).catch(() => {})
   return cached || cur
 }

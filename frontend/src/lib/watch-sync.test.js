@@ -500,7 +500,7 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(await drainP).toEqual(['f1', 'whr1'])
     expect(order).toEqual(['finish', 'startHr', 'persistedHr', ['ack', 'f1', 'whr1']])
 
-    // Rejected workoutHr persistence leaves the event unacked until POISON_TRIES.
+    // Rejected workoutHr persistence is never acknowledged, however often it is retried.
     _resetWatchSync()
     let failReady = false
     const failing = { id: 'whr-fail', type: 'workoutHr', wid: 'w-1', at: 5000, hr: { avg: 132, max: 160, n: 1 }, samples: [[1000, 132]] }
@@ -513,12 +513,10 @@ describe('session heart rate from the watch (#1370)', () => {
     bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: () => Promise.reject(new Error('disk full')) })
     await drainWatchEvents()
     failReady = true
-    for (let i = 1; i < POISON_TRIES; i++) {
+    for (let i = 0; i <= POISON_TRIES; i++) {
       expect(await drainWatchEvents()).toEqual([])
       expect(pFail.ack).not.toHaveBeenCalled()
     }
-    expect(await drainWatchEvents()).toEqual(['whr-fail'])
-    expect(pFail.ack).toHaveBeenCalledWith({ ids: ['whr-fail'] })
   })
 
   it('patchWorkoutHrIn rejects series with zero in-window readings, keeps pure pause-boundary aggregates, and recomputes mixed-window series', async () => {
@@ -542,6 +540,12 @@ describe('session heart rate from the watch (#1370)', () => {
     const sMixed = { active: { id: 'a3', start: t0, pausedAt, entries: [] }, workouts: [] }
     expect(patchWorkoutHrIn(sMixed, 'a3', { avg: 142, max: 165, n: 300 }, null, mixed)).toBe(true)
     expect(sMixed.active.hr).toEqual({ avg: 140, max: 140, src: 'watch', n: 1 })
+
+    // A bucket whose merged readings reach past the edge is omitted; one fully inside stays.
+    const ranged = [[pausedAt - 8000, 130, pausedAt - 10000, pausedAt - 6000], [pausedAt, 150, pausedAt - 2000, pausedAt + 2000]]
+    const sRanged = { active: { id: 'a4', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sRanged, 'a4', { avg: 140, max: 150, n: 300 }, null, ranged)).toBe(true)
+    expect(sRanged.active.hr).toEqual({ avg: 130, max: 130, src: 'watch', n: 1 })
   })
 
   it('holds finish-paired workoutHr until finish validation and drops partial HR when finish is rejected', async () => {
