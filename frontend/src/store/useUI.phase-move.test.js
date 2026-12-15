@@ -18,6 +18,7 @@ vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })
 import { useUI } from './useUI.js'
 import { useStore } from './useStore.js'
 import { armRestAlert } from '../lib/rest-alert.js'
+import { api } from '../lib/api.js'
 import { makeWorkAt } from '../lib/history.ts'
 
 const warm = (w, done = false) => ({ w, r: 5, done, phase: 'warmup', warmup: true })
@@ -33,6 +34,7 @@ beforeEach(() => {
   useStore.setState({ S: { ...original, unit: 'kg', active: withA(rowsA) }, user: null })
   useUI.setState({ timer: null })
   armRestAlert.mockClear()
+  armRestAlert.mockImplementation(() => Promise.resolve(true))
 })
 afterEach(() => {
   useUI.getState().stopRest()
@@ -67,5 +69,18 @@ describe('followPhaseMove', () => {
     useUI.getState().followPhaseMove(0, rowsA, 0)
     expect(useUI.getState().timer.forSet).toBe(1)
     expect(armRestAlert).not.toHaveBeenCalled()
+  })
+  it('lets a booking superseded by the move push no stale fallback', async () => {
+    useStore.setState({ user: { id: 1 } })
+    const pending = []
+    armRestAlert.mockImplementation(() => new Promise(res => pending.push(res)))
+    useUI.getState().startRest(90, 0, { forSet: 1 })
+    turnRow1IntoWork()
+    api.mockClear()
+    // The first booking was replaced by the move's (rest-alert returns false for it); the second one took.
+    pending[0](false)
+    pending[1](true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.mock.calls.filter(([url]) => url === '/api/push/rest-timer')).toEqual([])
   })
 })

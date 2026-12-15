@@ -26,6 +26,13 @@ describe('upcomingSets', () => {
     expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
     expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true])
   })
+  it('keeps a member on its own warm-up ramp before the round goes on, as the workout screen does', () => {
+    const warm = (over = {}) => set({ phase: 'warmup', warmup: true, ...over })
+    const A = { id: 'a', cur: 0, entries: [entry('0025', [warm({ done: true }), warm(), warm(), set(), set()], { sg: 'g', target: { mode: 'reps', restSec: 120, warmupRestSec: 30 } }), entry('0043', [set(), set()], { sg: 'g' })] }
+    const up = L.upcomingSets(S(A))
+    expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 1], [0, 2], [0, 3], [1, 0], [0, 4], [1, 1]])
+    expect(up.map(x => x.restAfter)).toEqual([30, 120, 0, 120, 0, 120])
+  })
   it('is empty without a workout', () => {
     expect(L.upcomingSets(S(null))).toEqual([])
   })
