@@ -296,6 +296,13 @@ test('settings are written with settings:apply, checked against the schema first
   assert.throws(() => mergeScoped({ ...S, replaceLineage: {} }, { replaceLineage: { a: 'b' } }, all), e => e.code === 'scope');
   assert.deepEqual(mergeScoped(S, { resetAt: 9, unitSet: 1 }, all).keys, [], 'bookkeeping is ignored');
   assert.throws(() => mergeScoped(S, { foodLog: [] }, all), e => e.code === 'scope');
-  // vitals with measurements:apply.
-  assert.deepEqual(mergeScoped(S, { vitals: { rhr: [] } }, { measurements: 'apply' }).touched, ['measurements']);
+  // vitals with measurements:apply, in the shape the app stores (lib/health-records.js: a day each);
+  // any other shape is the 400 of its schema (measurements-schema.js validateVitals).
+  assert.deepEqual(mergeScoped(S, { vitals: { '2026-11-01': { rhr: 55 } } }, { measurements: 'apply' }).touched, ['measurements']);
+  assert.throws(() => mergeScoped(S, { vitals: { rhr: [] } }, { measurements: 'apply' }), e => e.status === 400 && e.code === 'bad-data' && e.key === 'vitals');
+  // The checks across keys see the write as a whole: a field of your own leaves with its readings.
+  const M = { customMeasurements: [{ id: 'm', name: 'Muscle', enabled: true, unit: 'kg' }], measurements: [{ d: '2026-11-01', other: [{ id: 'm', name: 'Muscle', value: 40, unit: 'kg' }] }] };
+  assert.throws(() => mergeScoped(M, { customMeasurements: [] }, { measurements: 'apply' }), e => e.code === 'bad-data' && e.key === 'customMeasurements');
+  assert.deepEqual(mergeScoped(M, { customMeasurements: [], measurements: [{ d: '2026-11-01', other: [] }] }, { measurements: 'apply' }).keys, ['customMeasurements', 'measurements']);
+  assert.deepEqual(mergeScoped(M, { measurements: [{ d: '2026-11-01', other: [] }], customMeasurements: [] }, { measurements: 'apply' }).keys, ['measurements', 'customMeasurements']);
 });

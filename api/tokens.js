@@ -25,7 +25,10 @@
  * the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
 import { validateSetting, PRIVATE_SETTINGS } from './settings-schema.js';
-import { validateMeasurements } from './measurements-schema.js';
+import {
+  validateMeasurements, validateCustomMeasurements, validateMeasurementEnabled, validateVitals,
+  validateHeightCm, validateBirthYear, validateSex, validateActivityLevel,
+} from './measurements-schema.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -280,8 +283,17 @@ export function scopedState(S, scopes) {
 export const readCategories = scopes => TOKEN_CATEGORY_IDS.filter(id => allows(scopes, id, 'view'));
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-// The data keys a token's write is checked against a schema for, beyond its scope: key → check(value, stored).
-const DATA_CHECKS = { measurements: validateMeasurements };
+// The data keys a token's write is checked against a schema for, beyond its scope:
+// key → check(value, stored, after), `after(k)` being key k as this write leaves the document (the
+// checks across keys: a field of your own and the readings logged in it, vitals and the switch
+// that keeps them on the device). Every key a measurements:apply token can write has one.
+const DATA_CHECKS = {
+  measurements: validateMeasurements,
+  customMeasurements: (v, p, after) => validateCustomMeasurements(v, p, { measurements: after('measurements') }),
+  measurementEnabled: validateMeasurementEnabled,
+  vitals: (v, p, after) => validateVitals(v, p, { vitalsLocal: after('vitalsLocal') }),
+  heightCm: validateHeightCm, birthYear: validateBirthYear, sex: validateSex, activityLevel: validateActivityLevel,
+};
 
 /**
  * The document after a token's write: a copy of `cur` with every key `sent` carries that the
@@ -289,8 +301,10 @@ const DATA_CHECKS = { measurements: validateMeasurements };
  * document it was given), and is then ignored; a key it may not write and changed, or one it
  * could never have read, is refused (403 `scope`). A changed setting, with settings:apply, is
  * checked against api/settings-schema.js first: a key it does not let a token write, or a value
- * outside its range, is a 400 `bad-setting` naming the key, and nothing is merged. A changed
- * `measurements` is checked against api/measurements-schema.js the same way (a 400 `bad-data`).
+ * outside its range, is a 400 `bad-setting` naming the key, and nothing is merged. A changed key
+ * of the measurements category (`measurements`, `customMeasurements`, `measurementEnabled`,
+ * `vitals`, the body facts) is checked against api/measurements-schema.js the same way (a 400
+ * `bad-data`), seeing the other keys as the whole write leaves them.
  * Bookkeeping keys are the server's and are ignored.
  * → { next, touched: [categories], keys: [the keys that changed] }
  */
@@ -300,6 +314,9 @@ export function mergeScoped(cur, sent, scopes) {
   const next = JSON.parse(JSON.stringify(base));
   const touched = new Set();
   const keys = [];
+  // A key as this write leaves it: what was sent, else what is stored. A key sent that the token
+  // may not change is refused below whatever a check made of it.
+  const after = key => (Object.hasOwn(sent, key) && !BOOK.has(key) ? sent[key] : base[key]);
   for (const [k, v] of Object.entries(sent)) {
     if (BOOK.has(k)) continue;
     if (writable(k, scopes)) {
@@ -313,7 +330,7 @@ export function mergeScoped(cur, sent, scopes) {
         // `bad-data` naming the key, and nothing is merged.
         const check = DATA_CHECKS[k];
         if (check) {
-          const ok = check(v, base[k]);
+          const ok = check(v, base[k], after);
           if (!ok.ok) { const e = new ScopeError(400, 'bad-data', ok.reason); e.key = k; throw e; }
         }
         if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));

@@ -66,6 +66,32 @@ Anything else is a `400` with `{ "error": "bad-data", "key": "measurements", "re
 nothing of that write is saved. A check-in that was stored already and comes back unchanged is not
 checked again. The app's own sync (`PUT /api/data`) is not checked this way.
 
+The other keys such a token may write are checked by the same file, the same way (a `400 bad-data`
+naming the key, nothing saved, the refusal in the activity log):
+
+- Your own fields (`customMeasurements`): a list of at most 200, each `{ id, name, enabled, unit }`
+  as the app adds them (and `origin` on a copy from the shared library, as the app gives it). The
+  id is 1 to 80 letters, digits, `-` or `_` and in the list once; the name is 1 to 60 characters on
+  one line and not the name of another of your fields (any case); `enabled` is true or false; the
+  unit is one the app knows, or none for a field from before units. Nothing else, no `__proto__`.
+  As in the app, a field with readings changes its unit only within its type (cm and in, kg and
+  lb): a different type needs a new field. A field is deleted together with its readings in the
+  same write (as the app deletes it), never leaving them behind.
+- The built-in fields the logging form shows (`measurementEnabled`): `null` (the defaults) or a
+  list of built-in field keys (`neck`, `waist`, `bodyFat`, `bpSys` and so on), each once. Your own
+  fields are switched with their `enabled`, not here.
+- Health readings (`vitals`): one entry per day, `{ "YYYY-MM-DD": { rhr, hrv, hrvKind, sleepMin,
+  steps, src } }`, each reading optional and in the app's ranges (resting heart rate 25 to 140 bpm,
+  HRV 3 to 300 ms of kind `rmssd` or `sdnn`, sleep 1 to 960 minutes, steps 1 to 150,000), `src`
+  short text. A day with no readings is a removed day. With "Keep vitals on this device only" on,
+  a token may not put readings on the server at all.
+- The body facts: `heightCm` above 0 (at most 1,000), `birthYear` a whole year from 1900 to this
+  one, `sex` `female` or `male`, `activityLevel` one of `sedentary`, `light`, `moderate`,
+  `veryActive`, `extraActive`; `null` for none.
+
+As with the check-ins, an entry stored already that comes back unchanged is not checked again, and
+a list already past its size may stay as long as it is.
+
 The MCP tool `log_measurement` writes one check-in the way the app's logging form does (canonical
 cm, kg or percent, one check-in a day, a second call for the day changing only the fields it names)
 and `get_measurements` reads them ([MCP_REMOTE.md](MCP_REMOTE.md)).
@@ -115,7 +141,8 @@ refused, they are simply ignored.
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`. A
 changed setting is checked against the settings schema first (`400 bad-setting`, above), changed
-measurements against theirs (`400 bad-data`, above). The rest
+body measurements, your own fields, health readings and body facts against theirs (`400 bad-data`,
+above). The rest
 of the profile stays as stored, and the change is stamped like any API client's
 (`api/sync-stamps.js`), so every device merges it. `baseRev` is required: a write over a revision
 that moved is a `409` with the current scoped document, never a blind overwrite. After a write

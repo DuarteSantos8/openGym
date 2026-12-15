@@ -149,7 +149,7 @@ kitOf's accessories (the routines submit service ships that file alone; parity t
 STAGE_SCHEMES and its copy in `api/domain/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
 programmeStatus (the running week, by the calendar or by sessions) and `api/domain/programme-week.js` programmeWeek
 (parity test `lib/programme-week-parity.test.js`), `lib/stats-exclude.js` isStatsExcluded and its copy in
-`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
+`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`), the built-in measurement keys, custom units and vital ranges (`lib/measurements.js`, `lib/vitals.js`) and the activity level ids (`lib/body-derived.js`) with their copies in `api/measurements-schema.js` (parity test `api/test/measurements-keys-schema.test.js`). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
 the app imports `api/domain/` directly (the streak walk, the starter plans, the plan generator, the
 plan validator, the exercise library), and so does the MCP server (`draft_plan`).
 

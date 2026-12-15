@@ -1,12 +1,18 @@
 /* The body measurements a scoped token may write (docs/API_TOKENS.md, "Measurements"): the shape the
- * app stores in `measurements` (frontend/src/lib/measurements.js), so that a malformed client with
- * measurements:apply cannot leave a profile the app has to repair or drop.
+ * app stores in `measurements` (frontend/src/lib/measurements.js) and in every other key a token
+ * with measurements:apply reaches, so that a malformed client cannot leave a profile the app has to
+ * repair or drop.
  *
- *   validateMeasurements(value, prev) → { ok: true } or { ok: false, reason }
+ *   validateMeasurements(value, prev)              → { ok: true } or { ok: false, reason }
+ *   validateCustomMeasurements(value, prev, { measurements })   your own fields
+ *   validateMeasurementEnabled(value, prev)        which built-in fields the logging form shows
+ *   validateVitals(value, prev, { vitalsLocal })   the health readings, a day each
+ *   validateHeightCm, validateBirthYear, validateSex, validateActivityLevel   the body facts
  *
- * tokens.js mergeScoped calls it when a token's write changes `measurements`; a refusal is a 400
- * `bad-data` naming the key, and nothing is saved. A paired session's PUT /api/data is not checked
- * here: the app normalizes what it stores itself.
+ * tokens.js mergeScoped calls the one for a key when a token's write changes it, with the stored
+ * value and, for the checks across keys, the other keys as they will be after the write; a refusal
+ * is a 400 `bad-data` naming the key, and nothing is saved. A paired session's PUT /api/data is not
+ * checked here: the app normalizes what it stores itself.
  *
  * The list: an array of at most MEASUREMENTS_MAX check-ins, one per day. Each check-in a write adds
  * or changes: a plain object with plain keys (never __proto__, constructor or prototype), a real
@@ -17,9 +23,17 @@
  * What was stored already and comes back exactly as it was is not judged again (an older client may
  * have left a string reading or a second row for a day; the app folds those itself), and a list
  * already past a cap may stay as long as it is. The key list of the built-in fields is not copied
- * here: any plain key is a reading, so a field a later app adds needs no change in this file.
+ * for the readings: any plain key is a reading, so a field a later app adds needs no change there.
+ * `measurementEnabled` names fields, so it does take the list (BUILTIN_MEASUREMENT_KEYS); a test
+ * holds it, the units, the activity levels and the vital ranges equal to the app's.
  *
- * Plain ESM, no dependencies. */
+ * The other keys follow the same rule: only what a write adds or changes is judged, and a cap
+ * stretches to what is stored. Your own fields (`customMeasurements`) are judged against the
+ * readings as the write leaves them, as the app's own screen does: a field with readings changes
+ * its unit only within its type, and leaves only together with its readings.
+ *
+ * Plain ESM; the one import is the api's own origin.js. */
+import { cleanOrigin } from './origin.js';
 
 export const MEASUREMENTS_MAX = 40000;     // one check-in a day for over a hundred years
 const ENTRY_KEYS_MAX = 64;
@@ -116,4 +130,242 @@ export function validateMeasurements(value, prev) {
     }
   }
   return { ok: true };
+}
+
+const CONTROL = /[\u0000-\u0008\u000a-\u001f\u007f]/;   // a line break or another control character
+const same = (a, b) => { try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
+
+// ---- Your own fields (`customMeasurements`) ---------------------------------------------------
+// views/Measurements.jsx adds { id: uid(), name: clean.slice(0, 60), enabled: true, unit }; a copy
+// from the shared library (frontend lib/shared-items.js applyImport) carries an `origin` as well. A
+// field from before units has none (its readings are lengths in cm). Every field is a row in each
+// check-in's `other` (measurements.js emptyMeasurement), so the list is capped where `other` is.
+export const CUSTOM_MEASUREMENTS_MAX = OTHER_MAX;
+export const CUSTOM_UNITS = UNITS;
+const FIELD_KEYS = new Set(['id', 'name', 'enabled', 'unit', 'origin']);
+const FIELD_NAME_MAX = 60;                      // views/Measurements.jsx add and rename, normalizeMeasurementsState
+const FIELD_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;    // lib/format.js uid(): base 36
+// measurements.js unitKind: a unit change converts cm/in or kg/lb and never crosses types.
+const kindOf = u => (u === '%' ? 'percent' : u === 'none' ? 'none' : u === 'kg' || u === 'lb' ? 'mass' : 'length');
+const KIND_WORDS = { length: 'lengths (cm or in)', mass: 'weights (kg or lb)', percent: 'percentages', none: 'plain numbers' };
+const unitOf = x => (isMap(x) && UNITS.includes(x.unit) ? x.unit : null);
+const idOf = x => (isMap(x) && x.id != null && typeof x.id !== 'object' ? String(x.id) : null);
+const nameKey = x => (isMap(x) && typeof x.name === 'string' ? x.name.trim().toLowerCase() : null);
+const show = v => JSON.stringify(String(v)).slice(0, 42);
+
+// The readings logged per custom field id: the types of those carrying their own unit, and whether
+// any carries none (then the field's own unit decides, measurements.js customMeasurementUnits).
+function readingsById(measurements) {
+  const out = new Map();
+  for (const e of Array.isArray(measurements) ? measurements : []) {
+    if (!isMap(e) || !Array.isArray(e.other)) continue;
+    for (const o of e.other) {
+      const id = idOf(o);
+      if (id == null || o.value == null) continue;
+      const r = out.get(id) || { kinds: new Set(), bare: false };
+      if (unitOf(o)) r.kinds.add(kindOf(o.unit)); else r.bare = true;
+      out.set(id, r);
+    }
+  }
+  return out;
+}
+
+// Why field `f` cannot be stored, or null.
+function fieldProblem(f, at) {
+  if (!isMap(f)) return `${at} must be an object`;
+  for (const k of Object.keys(f)) {
+    const why = keyProblem(k);
+    if (why) return `${at} ${why}`;
+    if (!FIELD_KEYS.has(k)) return `${at} has an unknown field (${k})`;
+  }
+  if (typeof f.id !== 'string' || !FIELD_ID_RE.test(f.id) || PROTO.has(f.id)) return `${at}.id must be a short id (1 to 80 letters, digits, - or _)`;
+  if (typeof f.name !== 'string' || !f.name.trim() || f.name.length > FIELD_NAME_MAX || CONTROL.test(f.name)) return `${at}.name must be text of 1 to ${FIELD_NAME_MAX} characters on one line`;
+  if (f.enabled !== undefined && typeof f.enabled !== 'boolean') return `${at}.enabled must be true or false`;
+  if (f.unit != null && !UNITS.includes(f.unit)) return `${at}.unit must be one of ${UNITS.join(', ')}`;
+  if (f.origin !== undefined) {
+    if (!isMap(f.origin)) return `${at}.origin must be where the copy came from (an object)`;
+    for (const k of Object.keys(f.origin)) {
+      const why = keyProblem(k);
+      if (why) return `${at}.origin ${why}`;
+    }
+    // The shape origin.js cleanOrigin gives a copy, exactly: nothing it would drop or change.
+    const clean = cleanOrigin(f.origin);
+    const keys = Object.keys(f.origin);
+    if (!clean || keys.length !== Object.keys(clean).length || keys.some(k => clean[k] !== f.origin[k])) return `${at}.origin must be the origin the app gives a copy ({ kind, id, by, at, sourceId?, version?, server? })`;
+  }
+  return null;
+}
+
+/**
+ * Whether `value` may be stored as `customMeasurements` over the stored `prev`. `measurements` is
+ * the check-in list as the write leaves it.
+ */
+export function validateCustomMeasurements(value, prev, { measurements } = {}) {
+  if (!Array.isArray(value)) return { ok: false, reason: 'customMeasurements must be a list of your own fields' };
+  const before = Array.isArray(prev) ? prev : [];
+  if (value.length > Math.max(CUSTOM_MEASUREMENTS_MAX, before.length)) return { ok: false, reason: `customMeasurements holds at most ${CUSTOM_MEASUREMENTS_MAX} fields` };
+  const stored = new Set(before.map(f => { try { return JSON.stringify(f); } catch { return null; } }));
+  const storedById = new Map();
+  const storedIdCount = new Map();
+  for (const f of before) {
+    const id = idOf(f);
+    if (id == null) continue;
+    if (!storedById.has(id)) storedById.set(id, f);
+    storedIdCount.set(id, (storedIdCount.get(id) || 0) + 1);
+  }
+  const readings = readingsById(measurements);
+  const ids = new Map();
+  const names = new Map();
+  for (const f of value) { const n = nameKey(f); if (n) names.set(n, (names.get(n) || 0) + 1); }
+  for (let i = 0; i < value.length; i++) {
+    const f = value[i], at = `customMeasurements[${i}]`;
+    let unchanged = false;
+    try { unchanged = stored.has(JSON.stringify(f)); } catch { unchanged = false; }
+    const id = idOf(f);
+    if (id != null) {
+      const n = (ids.get(id) || 0) + 1;
+      ids.set(id, n);
+      if (n > Math.max(1, storedIdCount.get(id) || 0)) return { ok: false, reason: `customMeasurements: the field id ${show(id)} is in the list twice` };
+    }
+    if (unchanged) continue;
+    const why = fieldProblem(f, at);
+    if (why) return { ok: false, reason: why };
+    const old = storedById.get(id);
+    // A new name has to be free among your fields (views/Measurements.jsx nameTaken); a name kept
+    // as it was is not judged again.
+    if ((!old || old.name !== f.name) && names.get(nameKey(f)) > 1) return { ok: false, reason: `${at}.name ${show(f.name.trim())} is taken by another of your fields` };
+    // A field's unit, new or changed, has to be the type of the readings logged in it
+    // (measurements.js customMeasurementUnits: an empty field takes any unit).
+    if (!old || unitOf(old) !== unitOf(f)) {
+      const r = readings.get(id);
+      if (r) {
+        const kinds = new Set(r.kinds);
+        if (r.bare) kinds.add(kindOf(unitOf(old || f)));
+        const other = [...kinds].find(k => k !== kindOf(unitOf(f)));
+        if (other) return { ok: false, reason: `${at} (${show(f.name.trim())}) has readings in ${KIND_WORDS[other]}: its unit changes only within that type, and a different type needs a new field` };
+      }
+    }
+  }
+  // A field leaves with every reading logged in it (views/Measurements.jsx removeCustom), in the
+  // same write; one whose readings stay behind is not deleted.
+  for (const [id, f] of storedById) {
+    if (ids.has(id) || !readings.has(id)) continue;
+    return { ok: false, reason: `customMeasurements: the field ${show(isMap(f) && typeof f.name === 'string' ? f.name : id)} still has readings in measurements; delete them in the same write, as the app deletes a field with every reading logged in it` };
+  }
+  return { ok: true };
+}
+
+// ---- Which built-in fields the logging form shows (`measurementEnabled`) ------------------------
+// A set of built-in field keys the switches append to (views/Measurements.jsx toggleBuiltin), or
+// null for the defaults (store/useStore.js). Your own fields are switched on their definition
+// (`enabled`), never here. frontend/src/lib/measurements.js MEASUREMENT_KEYS:
+export const BUILTIN_MEASUREMENT_KEYS = [
+  'neck', 'shoulders', 'chest', 'waist', 'hips', 'abdomen',
+  'upperArmLeft', 'upperArmRight', 'forearmLeft', 'forearmRight', 'wristLeft', 'wristRight',
+  'thighLeft', 'thighRight', 'calfLeft', 'calfRight', 'ankleLeft', 'ankleRight',
+  'bodyFat', 'bpSys', 'bpDia', 'pulse',
+];
+const BUILTIN = new Set(BUILTIN_MEASUREMENT_KEYS);
+
+/** Whether `value` may be stored as `measurementEnabled` over the stored `prev`. */
+export function validateMeasurementEnabled(value, prev) {
+  if (value == null) return { ok: true };
+  if (!Array.isArray(value)) return { ok: false, reason: 'measurementEnabled must be a list of built-in field keys, or null for the defaults' };
+  const before = Array.isArray(prev) ? prev : [];
+  const storedCount = new Map();
+  for (const k of before) if (typeof k === 'string') storedCount.set(k, (storedCount.get(k) || 0) + 1);
+  if (value.length > Math.max(BUILTIN_MEASUREMENT_KEYS.length, before.length)) return { ok: false, reason: `measurementEnabled holds at most ${BUILTIN_MEASUREMENT_KEYS.length} keys` };
+  const seen = new Map();
+  for (let i = 0; i < value.length; i++) {
+    const k = value[i];
+    if (typeof k !== 'string') return { ok: false, reason: `measurementEnabled[${i}] must be a field key` };
+    if (!BUILTIN.has(k) && !storedCount.has(k)) return { ok: false, reason: `measurementEnabled[${i}] (${show(k)}) is not a built-in field: your own fields are switched on their definition (customMeasurements, enabled)` };
+    const n = (seen.get(k) || 0) + 1;
+    seen.set(k, n);
+    if (n > Math.max(1, storedCount.get(k) || 0)) return { ok: false, reason: `measurementEnabled names ${show(k)} twice` };
+  }
+  return { ok: true };
+}
+
+// ---- Health readings (`vitals`) ----------------------------------------------------------------
+// frontend/src/lib/health-records.js: { 'YYYY-MM-DD': { rhr?, hrv?, hrvKind?, sleepMin?, steps?,
+// src?, _ts, local? } }, one stamped entry per day. A day the person removed is a stamped empty
+// entry; one moved to the device only is that marked `local: 1`. The ranges are lib/vitals.js's
+// (RHR_RANGE, HRV_RANGE, SLEEP_MAX_MIN, STEPS_MAX), checked on the rounded value as cleanVital does.
+export const VITALS_MAX = 40000;               // a day each for over a hundred years
+export const VITAL_RANGES = { rhr: [25, 140], hrv: [3, 300], sleepMin: [1, 960], steps: [1, 150000] };
+const VITAL_WORDS = { rhr: 'a resting heart rate in bpm', hrv: 'a heart rate variability in ms', sleepMin: 'minutes asleep', steps: 'a step count' };
+const VITAL_ENTRY_KEYS = new Set(['rhr', 'hrv', 'hrvKind', 'sleepMin', 'steps', 'src', '_ts', 'local']);
+const SRC_MAX = 40;
+const hasReading = e => Object.keys(VITAL_RANGES).some(k => Number(e[k]) > 0);
+
+// Why day entry `e` cannot be stored, or null.
+function vitalProblem(e, at) {
+  if (!isMap(e)) return `${at} must be an object`;
+  for (const k of Object.keys(e)) {
+    if (PROTO.has(k)) return `${at} has a key that is not allowed (${show(k)})`;
+    if (!VITAL_ENTRY_KEYS.has(k)) return `${at} has an unknown field (${String(k).slice(0, 40)})`;
+  }
+  for (const [k, [lo, hi]] of Object.entries(VITAL_RANGES)) {
+    const v = e[k];
+    if (v == null) continue;
+    if (typeof v !== 'number' || !Number.isFinite(v) || Math.round(v) < lo || Math.round(v) > hi) return `${at}.${k} must be ${VITAL_WORDS[k]} from ${lo} to ${hi}`;
+  }
+  if (e.hrvKind != null && e.hrvKind !== 'rmssd' && e.hrvKind !== 'sdnn') return `${at}.hrvKind must be rmssd or sdnn`;
+  if (e.src != null && (typeof e.src !== 'string' || !e.src || e.src.length > SRC_MAX || CONTROL.test(e.src))) return `${at}.src must be text of 1 to ${SRC_MAX} characters`;
+  if (e._ts !== undefined && !(typeof e._ts === 'number' && Number.isFinite(e._ts) && e._ts >= 0)) return `${at}._ts must be a time in milliseconds`;
+  if (e.local !== undefined && ![0, 1, true, false].includes(e.local)) return `${at}.local must be 1 or 0`;
+  return null;
+}
+
+/**
+ * Whether `value` may be stored as `vitals` over the stored `prev`. `vitalsLocal` is the profile's
+ * "Keep vitals on this device only": on, the server holds no readings (health-records.js
+ * moveVitals), so a token may not add one.
+ */
+export function validateVitals(value, prev, { vitalsLocal } = {}) {
+  if (!isMap(value)) return { ok: false, reason: 'vitals must be a map of days (YYYY-MM-DD) to readings' };
+  const before = isMap(prev) ? prev : {};
+  const days = Object.keys(value);
+  if (days.length > Math.max(VITALS_MAX, Object.keys(before).length)) return { ok: false, reason: `vitals holds at most ${VITALS_MAX} days` };
+  for (const d of days) {
+    const e = value[d];
+    if (Object.hasOwn(before, d) && same(before[d], e)) continue;
+    if (!realDate(d)) return { ok: false, reason: `vitals has a day that is not a date the calendar has (${show(d)}): a day is YYYY-MM-DD` };
+    const at = `vitals[${d}]`;
+    const why = vitalProblem(e, at);
+    if (why) return { ok: false, reason: why };
+    if (vitalsLocal === true && hasReading(e)) return { ok: false, reason: `${at}: this profile keeps its health readings on this device only (Keep vitals on this device only), so no token may put readings on the server` };
+  }
+  return { ok: true };
+}
+
+// ---- Body facts (`heightCm`, `birthYear`, `sex`, `activityLevel`) -----------------------------
+// Each one value, deleted in the app when it is cleared: null is taken as "not set" as well.
+const HEIGHT_MAX = 1000;
+// frontend/src/lib/body-derived.js ACTIVITY_LEVELS:
+export const ACTIVITY_LEVEL_IDS = ['sedentary', 'light', 'moderate', 'veryActive', 'extraActive'];
+
+/** views/Tools.jsx: a height above 0 in cm (rounded to 0.1 there), or none. */
+export function validateHeightCm(value) {
+  if (value == null || (typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= HEIGHT_MAX)) return { ok: true };
+  return { ok: false, reason: `heightCm must be a height in cm above 0 and at most ${HEIGHT_MAX}, or null for none` };
+}
+
+/** lib/strength-level.js ageOf: a whole year from 1900 to this one, or none. `year` is for tests. */
+export function validateBirthYear(value, prev, { year = new Date().getUTCFullYear() } = {}) {
+  if (value == null || (Number.isInteger(value) && value >= 1900 && value <= year)) return { ok: true };
+  return { ok: false, reason: `birthYear must be a whole year from 1900 to ${year}, or null for none` };
+}
+
+/** components/StrengthLevel.jsx, lib/strength-level.js sexOf: female, male, or none. */
+export function validateSex(value) {
+  if (value == null || value === 'female' || value === 'male') return { ok: true };
+  return { ok: false, reason: 'sex must be female or male, or null for none' };
+}
+
+/** views/Measurements.jsx, lib/body-derived.js activityLevelOf: one of the levels, or none. */
+export function validateActivityLevel(value) {
+  if (value == null || ACTIVITY_LEVEL_IDS.includes(value)) return { ok: true };
+  return { ok: false, reason: `activityLevel must be one of ${ACTIVITY_LEVEL_IDS.join(', ')}, or null for none` };
 }

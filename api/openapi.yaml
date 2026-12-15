@@ -1416,10 +1416,15 @@ paths:
         and the change is stamped like any API client's (sync-stamps.js), so every device merges
         it. A changed setting needs `settings: apply` and has to pass api/settings-schema.js: a
         setting it does not let a token change, or a value outside its range, is a 400
-        `bad-setting` naming the key, and nothing is saved. Changed `measurements` have to pass
-        api/measurements-schema.js (each check-in added or changed: a real date, finite readings in
-        range, one check-in a day, size caps, no prototype keys), else a 400 `bad-data` naming the
-        key, and nothing is saved. A changed revision is a 409 with the
+        `bad-setting` naming the key, and nothing is saved. Changed keys of the measurements
+        category have to pass api/measurements-schema.js, judging only what was added or changed:
+        `measurements` (a real date, finite readings in range, one check-in a day), your own
+        fields `customMeasurements` (a safe id once, a name, a known unit; a unit only within its
+        type while readings exist; deleted only with its readings), `measurementEnabled` (built-in
+        field keys), `vitals` (a day each, readings in the app's ranges, none on the server while
+        they are kept on the device only), and `heightCm`, `birthYear`, `sex`, `activityLevel`;
+        size caps and no prototype keys throughout. Else a 400 `bad-data` naming the key, and
+        nothing is saved. A changed revision is a 409 with the
         current scoped document. Writes are counted per token (`TOKEN_WRITES_PER_HOUR`, 60), and
         every write or refusal is in the profile's token activity log. An optional
         `X-OpenGym-Tool` header (a tool name, `^[a-z_]{1,40}$`) labels the write there.
@@ -1448,7 +1453,7 @@ paths:
                   rev: { type: integer }
                   wid: { type: string }
         '400':
-          description: 'No state, no `baseRev` (`base-rev`), an invalid document, a setting the schema refused (`error: bad-setting`, with `key` and `reason`), or measurements their schema refused (`error: bad-data`, with `key` and `reason`).'
+          description: 'No state, no `baseRev` (`base-rev`), an invalid document, a setting the schema refused (`error: bad-setting`, with `key` and `reason`), or measurements data their schema refused (`error: bad-data`, with `key` and `reason`).'
           content:
             application/json:
               schema:
