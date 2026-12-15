@@ -3642,7 +3642,10 @@
         "frontend/src/lib/nutrition/foods.cache.test.js",
         "frontend/src/components/nutrition/SavedFoods.test.jsx",
         "frontend/src/store/useStore.nutrition-foods.test.jsx",
-        "frontend/src/lib/contracts-fixtures.test.js"
+        "frontend/src/lib/contracts-fixtures.test.js",
+        "frontend/e2e/nutrition-foods.e2e.mjs",
+        "frontend/src/components/nutrition/RecipeSheet.invalid.test.jsx",
+        "frontend/src/components/nutrition/useReturnFocus.test.jsx"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
@@ -3677,7 +3680,8 @@
         "frontend/src/components/nutrition/HydrationCard.test.jsx",
         "frontend/src/components/nutrition/HydrationCard.unit.test.jsx",
         "frontend/src/store/useStore.hydration.test.jsx",
-        "frontend/src/store/useStore.water-unit.test.jsx"
+        "frontend/src/store/useStore.water-unit.test.jsx",
+        "frontend/e2e/nutrition-foods.e2e.mjs"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "The owner phone and desktop check is still owed.",
