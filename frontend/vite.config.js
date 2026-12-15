@@ -138,5 +138,7 @@ export default defineConfig({
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   // 20 s a test, not the default 5: CI runners differ by half in speed, and tests that take 2 to 4 s
   // on one timed out on the next. A test that hangs still fails.
-  test: { setupFiles: ['./src/test-setup.js'], testTimeout: 20000 }
+  // Console output goes straight out, not as a message to the main process: one still on its way when
+  // a worker closed failed a run in which every test passed. Unhandled errors still fail the run.
+  test: { setupFiles: ['./src/test-setup.js'], testTimeout: 20000, disableConsoleIntercept: true }
 })
