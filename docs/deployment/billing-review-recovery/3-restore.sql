@@ -1,7 +1,6 @@
 -- 3. RESTORE the entitlement values billing_review changed. Needs 1-export-before.sql and 2-export-after.sql to have run.
--- Touches only rows that (a) are in the plan, (b) the migration changed (post differs from pre) and (c) are still exactly as the
--- migration left them. Rows changed since by the webhook or an admin, rows deleted since, rows the app changed between the two
--- exports and every unrelated row are left alone and listed at the end.
+-- Restore only a verified migration write that still matches the live grant. Check the exported
+-- evidence against both the plan and the snapshots again, including when reloaded from CSV.
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f 3-restore.sql      (read the result tables; it commits by itself)
 begin;
 set local lock_timeout = '5s';          -- fail cleanly instead of queueing behind a long writer
@@ -14,8 +13,12 @@ select pre.user_id, pre.feature, pre.source, pre.expires_at as pre_expires_at, p
   join ops_backup.entitlements_pre_billing_review  pre  using (user_id, feature, source)
   join ops_backup.entitlements_post_billing_review post using (user_id, feature, source)
   join public.entitlements live using (user_id, feature, source)
- where (post.expires_at, post.updated_at) is distinct from (pre.expires_at, pre.updated_at)       -- the migration changed it
-   and (live.expires_at, live.updated_at) is not distinct from (post.expires_at, post.updated_at); -- and nothing has since
+ where (pre.expires_at, pre.updated_at) is not distinct from (plan.old_expires_at, plan.old_updated_at)
+   and post.migration_at between pre.captured_at and post.captured_at
+   and post.updated_at = post.migration_at
+   and post.expires_at = case when plan.planned_to_now then post.migration_at else plan.planned_expires_at end
+   and post.expires_at < coalesce(pre.expires_at, 'infinity'::timestamptz)
+   and (live.expires_at, live.updated_at) is not distinct from (post.expires_at, post.updated_at);
 
 -- Different between the two exports but not put back: reported, never touched.
 create temp table restore_skipped on commit drop as
@@ -24,7 +27,9 @@ select pre.user_id, pre.feature, pre.source,
             when not exists (select 1 from ops_backup.entitlements_plan_billing_review p
                               where (p.user_id, p.feature, p.source) = (pre.user_id, pre.feature, pre.source))
               then 'changed between the exports but not in the migration plan'
-            else 'changed again after the migration' end as why
+            when (live.expires_at, live.updated_at) is distinct from (post.expires_at, post.updated_at)
+              then 'changed after the second export'
+            else 'could not verify the migration write' end as why
   from ops_backup.entitlements_pre_billing_review pre
   join ops_backup.entitlements_post_billing_review post using (user_id, feature, source)
   left join public.entitlements live using (user_id, feature, source)

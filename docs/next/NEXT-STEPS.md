@@ -2,7 +2,20 @@
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-15: Release-readiness closure (newest; read first)
+### 2026-12-15 — [PR #290](https://github.com/sorensadrgit-art/openGym/pull/290) follow-up
+
+PR #286 landed on `main`. Actions is running again. Check `tests-ok` and Windows web
+acceptance on the latest revision of #290. The workout tests now unmount both replaced
+screens, and the Hevy preview distinguishes new routines from replacements.
+
+The [billing recovery kit](../deployment/billing-review-recovery/README.md) now checks which
+transaction wrote each grant. Its synthetic rehearsal covers edits on either side of the
+second export, deletion and a repeated restore. Use the new post-export CSV format.
+Keep the kit outside `supabase/`. When the owner approves #290, use squash merge to avoid
+bringing the intermediate `supabase/` changes into production history. Deploy the API before
+or with the web client. Hosted verification and device checks remain separate release steps.
+
+### 2026-12-15 — Release-readiness closure
 
 The owner requested resolution of the remaining issues and preparation for publication, continuing
 [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). The
