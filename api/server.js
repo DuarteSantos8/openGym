@@ -14,6 +14,7 @@ import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
+import { invalidate as invalidateCohort } from './coach/cohort.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
@@ -509,6 +510,13 @@ function youngProfile(user) {
   const S = user ? readStateCached(user.id) : null;
   return !!S && typeof S === 'object' && S.ageBand === 'young';
 }
+// The comparison (coach/cohort.js) keeps its rows for five minutes and leaves out a profile of 13 to
+// 15, so a save that moves a profile's ageBand drops them and the next look reads the files again. A
+// save that leaves it where it was keeps them, which is what the cache is for. Both writers of a
+// state file call this once the file is down.
+function noteAgeBand(cur, next) {
+  if (cur?.ageBand !== next?.ageBand) invalidateCohort();
+}
 function readStateCached(uid) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateCache.delete(uid); return null; }
@@ -552,6 +560,7 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   delete next.active;
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
+  noteAgeBand(cur, next);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
   try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
@@ -604,6 +613,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // the old revision until some later write happened to land on a different tick. This is the
   // only writer of a state file in the tree, so evicting here is the whole fix.
   stateCache.delete(uid);
+  noteAgeBand(cur, state);
   // Starts (or stops) the grace clock of every stored file this write stopped (or started)
   // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
   // successful write into an error.

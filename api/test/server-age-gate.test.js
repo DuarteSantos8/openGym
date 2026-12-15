@@ -210,6 +210,37 @@ test('compare with others: a 13 to 15 profile is in nobody\'s numbers, even if i
   assert.equal((await cohort('u_adult')).body.people, 4, '16 or 17 is not touched');
 });
 
+test('compare with others: a profile that syncs the age range 13 to 15 leaves the numbers at once, and no other sync resets them', async t => {
+  const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture', community: true } });
+  const share = (uid, on) => h.call(uid, 'POST', '/api/coach/cohort/share', { share: on });
+  const today = new Date().toISOString().slice(0, 10);
+  const lifts = w => ({ workouts: [{ id: 'w1', d: today, name: 'A', start: 1, end: 60001, vol: 0, prs: [], entries: [{ id: '0001', sets: [{ w, r: 5, done: true }] }] }] });
+  // What an adult is shown: how many people, and the median of exercise 0001.
+  const room = async () => {
+    const r = await h.call('u_adult', 'GET', '/api/coach/cohort');
+    assert.equal(r.body?.ok, true, JSON.stringify(r.body) + h.log);
+    return [r.body.people, r.body.exercises.map(x => [x.id, x.people, x.median])];
+  };
+  // A device's sync, through the route that stores a profile: its whole document over revision 1,
+  // where each file below starts, and each profile syncs once.
+  const sync = async (uid, band, w) => {
+    const r = await h.call(uid, 'PUT', '/api/data', { state: { unit: 'kg', ageBand: band, ...lifts(w) }, baseRev: 1 });
+    assert.equal(r.status, 200, JSON.stringify(r.body) + h.log);
+  };
+  h.band('u_adult', 'adult', lifts(60));
+  h.band('u_adult2', 'adult', lifts(80));
+  h.band('u_adult3', 'adult', lifts(100));
+  h.band('u_young', null, lifts(500));   // opted in before its age range was synced
+  for (const uid of ['u_adult', 'u_adult2', 'u_adult3', 'u_young']) assert.equal((await share(uid, true)).status, 200, uid);
+  assert.deepEqual(await room(), [4, [['0001', 4, 116.7]]], 'the cache is warm, with all four in it');
+  // A sync that leaves every age range as it was changes a file but not the cache: not read again.
+  await sync('u_adult3', 'adult', 140);
+  assert.deepEqual(await room(), [4, [['0001', 4, 116.7]]], 'the cache is kept (a fresh read would say 163.3)');
+  // The age range synced: the very next look is without it, whatever is left of the five minutes.
+  await sync('u_young', 'young', 500);
+  assert.deepEqual(await room(), [3, [['0001', 3, 93.3]]], 'three adults, from the next look on');
+});
+
 test('the Coach: a 13 to 15 profile may turn down or dismiss what is waiting, never accept it', async t => {
   const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture' } });
   const resolve = (uid, body) => h.call(uid, 'POST', '/api/coach/pending/resolve', body);
