@@ -126,6 +126,20 @@ export const useCircuit = create((set, get) => ({
   },
   close() { set({ open: false }) },
 
+  /**
+   * Start the clock on the group around entry `idx` from a watch (its ready page's Start the clock,
+   * lib/watch-sync.js circuitStart): the player opens on it here too, with get ready running.
+   */
+  startAt(idx) {
+    if (!circuitUnitAt(S()?.active, idx)) return false
+    // The run before still waits for its score (the reps of the station the cap caught you in):
+    // that is asked on the phone first, never thrown away by a tap on the watch.
+    if (get().ask) return false
+    set({ pending: { idx }, open: true, ask: null, result: null })
+    get().start()
+    return true
+  },
+
   /** Get ready… The rest and hold timers stop: one clock at a time. */
   start() {
     const A = S()?.active
@@ -261,9 +275,12 @@ export const useCircuit = create((set, get) => ({
 
 // Back after a reload: the run of this workout picks up where the clock is.
 export function restoreCircuit() {
-  const run = load()
+  const loaded = load()
   const A = S()?.active
-  if (!run || !A || (run.wid != null && A.id !== run.wid)) { if (run) save(null); return false }
+  if (!loaded || !A || (loaded.wid != null && A.id !== loaded.wid)) { if (loaded) save(null); return false }
+  // A run kept by an older app has no id: it gets one, for a watch's taps to name (startRun).
+  const run = Number.isFinite(loaded.id) ? loaded : { ...loaded, id: Math.round(loaded.startedAt || Date.now()) % 1e9 }
+  if (run !== loaded) save(run)
   useCircuit.setState({ run })
   // It ended while the page was gone (the reps of the last station were never asked): keep what was done.
   if (run.ended) { useCircuit.getState().finish(0); return true }
@@ -277,9 +294,18 @@ let wired = false
 export function wireCircuit() {
   if (wired) return
   wired = true
-  // The watches count a circuit's rests too (lib/watch-sync.js), told when a step changes.
-  bindCircuitSource(() => useCircuit.getState().run)
-  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
+  // The watches count a circuit's rests and show its steps (lib/watch-sync.js), told when a step
+  // changes; Skip, Done, Pause and Resume on a watch's interval screen are the player's own.
+  bindCircuitSource(() => useCircuit.getState().run, {
+    tick: () => useCircuit.getState().tick(),
+    skip: () => useCircuit.getState().skip(),
+    done: () => useCircuit.getState().done(),
+    pause: () => useCircuit.getState().pause(),
+    resume: () => useCircuit.getState().resume(),
+    start: idx => useCircuit.getState().startAt(idx),
+  })
+  // (with the +/- on the player: a reps station's target goes to the watches, active.circuit.reps)
+  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}|${JSON.stringify(r.adj || {})}` : '')
   useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) circuitChanged() })
   useStore.subscribe((s, prev) => {
     const run = useCircuit.getState().run

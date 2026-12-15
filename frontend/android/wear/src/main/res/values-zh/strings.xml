@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">浑身都疼</string>
     <string name="checkin_sore_lo">哪儿都不疼</string>
     <string name="checkin_title">今天感觉怎么样？</string>
+    <string name="clock_open_phone">在手机上打开 openGym</string>
+    <string name="clock_waiting">正在等待手机 …</string>
     <string name="complication_desc">目前完成的组数，或你的连续周数。</string>
     <string name="continue_workout">继续训练</string>
     <string name="crown_hint">转动表冠来更改。</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">现在结束</string>
     <string name="finish_workout">结束训练</string>
     <string name="finish_workout_q">结束训练？</string>
+    <string name="get_ready">准备</string>
     <string name="go">开始！</string>
     <string name="heart_rate">心率</string>
     <string name="hold">保持</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">训练进行中。点按返回。</string>
     <string name="open_phone_once">在手机上打开一次 openGym，你的训练计划就会出现在这里。</string>
     <string name="overview">概览</string>
+    <string name="pause">暂停</string>
+    <string name="paused">已暂停</string>
     <string name="personal_records">纪录</string>
     <string name="phone_away">手机不在范围内。你的组数先存在这里。</string>
     <string name="phone_connected">手机已连接</string>
@@ -107,7 +112,10 @@
     <string name="rest">休息</string>
     <string name="rest_day">今天没计划。你说了算。</string>
     <string name="rest_over">休息结束，下一组！</string>
+    <string name="resume">继续</string>
     <string name="right">右侧</string>
+    <string name="round_n">第 %1$d 轮</string>
+    <string name="round_of">第 %1$d 轮，共 %2$d 轮</string>
     <string name="routines">训练计划</string>
     <string name="save">保存</string>
     <string name="save_and_start">保存并开始训练</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">跳过本组</string>
     <string name="skip_set_q">跳过这一组？</string>
     <string name="skipped_waiting">还有一组跳过的在等你。</string>
+    <string name="start_clock">开始计时</string>
     <string name="start_hold">开始</string>
     <string name="start_on_phone">在手机上开始，它就会出现在这里。</string>
     <string name="start_without_weighin">不称重直接开始</string>
@@ -127,6 +136,7 @@
     <string name="stop">停止</string>
     <string name="superset">超级组</string>
     <string name="tap_to_change">轻点以更改。</string>
+    <string name="then">然后</string>
     <string name="tile_desc">你的连续周数和今天的计划。</string>
     <string name="time">时间</string>
     <string name="today">今天</string>
@@ -137,6 +147,7 @@
     <string name="warmup">热身</string>
     <string name="week_streak">连续周数</string>
     <string name="weight">重量</string>
+    <string name="work">训练</string>
     <string name="workout">训练</string>
     <string name="workout_saved">训练已保存</string>
     <string name="zone_current">当前</string>

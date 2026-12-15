@@ -206,6 +206,46 @@ test('phone out of reach shows while the routines are paged', async () => {
   p.onDestroy()
 })
 
+test('a set on screen turns into the ready page when the phone\'s clock groups arrive; a hold on screen goes on', async () => {
+  fresh()
+  const p = await load('page/index.js')
+  let clocks = null
+  const makeSnap = () => ({
+    v: 1, unit: 'kg', restSec: 90,
+    active: {
+      id: 'w-hiit', name: 'Day C', unit: 'kg', cur: 0, restSec: 60, rest: null,
+      entries: [{ id: '3893', name: 'Assault Bike Run', mode: 'time', sets: [{ sec: 15, done: false, warmup: false }, { sec: 15, done: false, warmup: false }] }],
+      ...(clocks ? { clocks } : {}),
+    },
+    ready: null,
+    settings: { lang: 'en', restHaptics: true, show: { hr: true, last: true, next: true } },
+  })
+  Z().request = async ({ params }) => ({ accepted: params.events.map(e => e.id), json: JSON.stringify(makeSnap()) })
+  p.onInit(); p.build(); await settle()
+  buttonOf('Continue workout').props.click_func()
+  assert.equal(p.state.screen, 'set')
+  assert.ok(p.state.draft, 'the set page, the phone has sent no groups yet')
+
+  // A hold running when the groups arrive goes on: it is the lifter's, and Stop logs it.
+  buttonOf('Start hold').props.click_func()
+  clocks = [{ at: [0], mode: 'intervals', title: 'Intervals', plan: '0:15 on, 1:10 off × 2', time: '2:35 on the clock' }]
+  await p.syncNow()
+  assert.ok(buttonOf('Stop'), 'the hold goes on')
+  assert.ok(!buttonOf('Start the clock'))
+
+  // Without a hold, the set on screen gives way to the ready page.
+  p.go('set')
+  assert.ok(buttonOf('Start the clock'), 'drawn as the ready page')
+  clocks = null
+  await p.syncNow()
+  assert.ok(p.state.draft, 'the groups gone: a set again')
+  clocks = [{ at: [0], mode: 'intervals', title: 'Intervals', plan: '0:15 on, 1:10 off × 2', time: '2:35 on the clock' }]
+  await p.syncNow()
+  assert.equal(p.state.draft, null)
+  assert.ok(buttonOf('Start the clock'), 'the ready page')
+  p.onDestroy()
+})
+
 test('per-side set advances from Left to Right when Left is logged on the phone', async () => {
   fresh()
   const p = await load('page/index.js')

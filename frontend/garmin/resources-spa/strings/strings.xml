@@ -15,6 +15,7 @@
     <string id="finish_and_save">Terminar y guardar</string>
     <string id="finish_workout">Terminar entrenamiento</string>
     <string id="finish_workout_q">¿Terminar entrenamiento?</string>
+    <string id="get_ready">Prepárate</string>
     <string id="go">¡Ya!</string>
     <string id="heart_rate">Pulso</string>
     <string id="hold">Aguanta</string>
@@ -44,6 +45,8 @@
     <string id="rest">Descanso</string>
     <string id="rest_day">Nada planeado. Tú decides.</string>
     <string id="right">Derecha</string>
+    <string id="round_n">Ronda $1$</string>
+    <string id="round_of">Ronda $1$ de $2$</string>
     <string id="routines">Rutinas</string>
     <string id="save">Guardar</string>
     <string id="set_of">Serie $1$ de $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ de $2$ series</string>
     <string id="skip">Saltar</string>
     <string id="skip_set">Saltar serie</string>
+    <string id="start_clock">Iniciar el reloj</string>
     <string id="start_hold">Empezar</string>
     <string id="start_on_phone">Empieza uno en tu móvil y aparecerá aquí.</string>
     <string id="start_workout">Empezar entrenamiento</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Pendiente de sincronizar</string>
     <string id="warmup">Calentamiento</string>
     <string id="weight">Peso</string>
+    <string id="work">Trabajo</string>
     <string id="workout">Entreno</string>
     <string id="workout_saved">Entreno guardado</string>
 </strings>

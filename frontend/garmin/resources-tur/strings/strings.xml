@@ -15,6 +15,7 @@
     <string id="finish_and_save">Bitir ve kaydet</string>
     <string id="finish_workout">Antrenmanı bitir</string>
     <string id="finish_workout_q">Antrenman bitirilsin mi?</string>
+    <string id="get_ready">Hazırlan</string>
     <string id="go">Başla!</string>
     <string id="heart_rate">Nabız</string>
     <string id="hold">Tut</string>
@@ -44,6 +45,8 @@
     <string id="rest">Dinlenme</string>
     <string id="rest_day">Plan yok. Karar senin.</string>
     <string id="right">Sağ</string>
+    <string id="round_n">$1$. tur</string>
+    <string id="round_of">Tur $1$ / $2$</string>
     <string id="routines">Rutinler</string>
     <string id="save">Kaydet</string>
     <string id="set_of">Set $1$ / $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ / $2$ set</string>
     <string id="skip">Atla</string>
     <string id="skip_set">Seti atla</string>
+    <string id="start_clock">Saati başlat</string>
     <string id="start_hold">Başlat</string>
     <string id="start_on_phone">Telefonunda bir tane başlat, burada görünür.</string>
     <string id="start_workout">Antrenmana başla</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Eşitlenmeyi bekliyor</string>
     <string id="warmup">Isınma</string>
     <string id="weight">Ağırlık</string>
+    <string id="work">Çalışma</string>
     <string id="workout">Antrenman</string>
     <string id="workout_saved">Antrenman kaydedildi</string>
 </strings>

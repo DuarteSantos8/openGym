@@ -15,6 +15,7 @@
     <string id="finish_and_save">Dokončit a uložit</string>
     <string id="finish_workout">Dokončit trénink</string>
     <string id="finish_workout_q">Dokončit trénink?</string>
+    <string id="get_ready">Připrav se</string>
     <string id="go">Start!</string>
     <string id="heart_rate">Tep</string>
     <string id="hold">Výdrž</string>
@@ -44,6 +45,8 @@
     <string id="rest">Pauza</string>
     <string id="rest_day">Nic v plánu. Je to na tobě.</string>
     <string id="right">Pravá</string>
+    <string id="round_n">Kolo $1$</string>
+    <string id="round_of">Kolo $1$ z $2$</string>
     <string id="routines">Sestavy</string>
     <string id="save">Uložit</string>
     <string id="set_of">Série $1$ z $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ z $2$ sérií</string>
     <string id="skip">Přeskočit</string>
     <string id="skip_set">Přeskočit sérii</string>
+    <string id="start_clock">Spustit hodiny</string>
     <string id="start_hold">Začít výdrž</string>
     <string id="start_on_phone">Spusť ho v telefonu a objeví se tady.</string>
     <string id="start_workout">Začít trénink</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Čeká na synchronizaci</string>
     <string id="warmup">Rozcvička</string>
     <string id="weight">Váha</string>
+    <string id="work">Práce</string>
     <string id="workout">Trénink</string>
     <string id="workout_saved">Trénink uložen</string>
 </strings>

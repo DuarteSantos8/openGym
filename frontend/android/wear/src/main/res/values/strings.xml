@@ -31,6 +31,8 @@
     <string name="checkin_sore_hi">Everything aches</string>
     <string name="checkin_sore_lo">Nothing aches</string>
     <string name="checkin_title">How are you today?</string>
+    <string name="clock_open_phone">Open openGym on your phone</string>
+    <string name="clock_waiting">Waiting for the phone…</string>
     <string name="complication_desc">Your sets so far, or your streak.</string>
     <string name="continue_workout">Continue workout</string>
     <string name="crown_hint">Turn the crown to change it.</string>
@@ -46,6 +48,7 @@
     <string name="finish_now">Finish now</string>
     <string name="finish_workout">Finish workout</string>
     <string name="finish_workout_q">Finish workout?</string>
+    <string name="get_ready">Get ready</string>
     <string name="go">Go!</string>
     <string name="heart_rate">Heart rate</string>
     <string name="hold">Hold</string>
@@ -94,6 +97,8 @@
     <string name="notif_running">Workout running. Tap to jump back in.</string>
     <string name="open_phone_once">Open openGym on your phone once and your routines show up here.</string>
     <string name="overview">Overview</string>
+    <string name="pause">Pause</string>
+    <string name="paused">Paused</string>
     <string name="personal_records">PRs</string>
     <string name="phone_away">Phone out of reach. Your sets wait here.</string>
     <string name="phone_connected">Phone connected</string>
@@ -108,7 +113,10 @@
     <string name="rest">Rest</string>
     <string name="rest_day">Nothing planned. Your call.</string>
     <string name="rest_over">Rest’s over. Next set!</string>
+    <string name="resume">Resume</string>
     <string name="right">Right</string>
+    <string name="round_n">Round %1$d</string>
+    <string name="round_of">Round %1$d of %2$d</string>
     <string name="routines">Routines</string>
     <string name="save">Save</string>
     <string name="save_and_start">Save &amp; start workout</string>
@@ -120,6 +128,7 @@
     <string name="skip_set">Skip set</string>
     <string name="skip_set_q">Skip this set?</string>
     <string name="skipped_waiting">A skipped set is still waiting.</string>
+    <string name="start_clock">Start the clock</string>
     <string name="start_hold">Start hold</string>
     <string name="start_on_phone">Start one on your phone and it shows up here.</string>
     <string name="start_without_weighin">Start without weighing in</string>
@@ -128,6 +137,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Superset</string>
     <string name="tap_to_change">Tap to change it.</string>
+    <string name="then">Then</string>
     <string name="tile_desc">Your streak and today’s plan.</string>
     <string name="time">Time</string>
     <string name="today">Today</string>
@@ -138,6 +148,7 @@
     <string name="warmup">Warm-up</string>
     <string name="week_streak">Week streak</string>
     <string name="weight">Weight</string>
+    <string name="work">Work</string>
     <string name="workout">Workout</string>
     <string name="workout_saved">Workout saved</string>
     <string name="zone_current">current</string>

@@ -15,6 +15,7 @@
     <string id="finish_and_save">Selesaikan dan simpan</string>
     <string id="finish_workout">Selesaikan latihan</string>
     <string id="finish_workout_q">Selesai latihan?</string>
+    <string id="get_ready">Bersiap</string>
     <string id="go">Mulai!</string>
     <string id="heart_rate">Detak jantung</string>
     <string id="hold">Tahan</string>
@@ -44,6 +45,8 @@
     <string id="rest">Istirahat</string>
     <string id="rest_day">Tidak ada rencana. Terserah kamu.</string>
     <string id="right">Kanan</string>
+    <string id="round_n">Putaran $1$</string>
+    <string id="round_of">Ronde $1$ dari $2$</string>
     <string id="routines">Rutinitas</string>
     <string id="save">Simpan</string>
     <string id="set_of">Set $1$ dari $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ dari $2$ set</string>
     <string id="skip">Lewati</string>
     <string id="skip_set">Lewati set</string>
+    <string id="start_clock">Mulai jam</string>
     <string id="start_hold">Mulai tahan</string>
     <string id="start_on_phone">Mulai di ponselmu, nanti muncul di sini.</string>
     <string id="start_workout">Mulai latihan</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Menunggu untuk disinkronkan</string>
     <string id="warmup">Pemanasan</string>
     <string id="weight">Beban</string>
+    <string id="work">Kerja</string>
     <string id="workout">Latihan</string>
     <string id="workout_saved">Latihan disimpan</string>
 </strings>

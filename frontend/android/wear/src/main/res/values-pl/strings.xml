@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Wszystko boli</string>
     <string name="checkin_sore_lo">Nic nie boli</string>
     <string name="checkin_title">Jak się dziś czujesz?</string>
+    <string name="clock_open_phone">Otwórz openGym na telefonie</string>
+    <string name="clock_waiting">Czekam na telefon …</string>
     <string name="complication_desc">Twoje dotychczasowe serie albo seria tygodni.</string>
     <string name="continue_workout">Kontynuuj trening</string>
     <string name="crown_hint">Obróć koronkę, by zmienić.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Zakończ teraz</string>
     <string name="finish_workout">Zakończ trening</string>
     <string name="finish_workout_q">Zakończyć trening?</string>
+    <string name="get_ready">Przygotuj się</string>
     <string name="go">Start!</string>
     <string name="heart_rate">Tętno</string>
     <string name="hold">Utrzymaj</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Trening trwa. Stuknij, by wrócić.</string>
     <string name="open_phone_once">Otwórz raz openGym na telefonie, a twoje plany pojawią się tutaj.</string>
     <string name="overview">Przegląd</string>
+    <string name="pause">Wstrzymaj</string>
+    <string name="paused">Wstrzymano</string>
     <string name="personal_records">Rekordy</string>
     <string name="phone_away">Telefon poza zasięgiem. Twoje serie czekają tutaj.</string>
     <string name="phone_connected">Telefon połączony</string>
@@ -107,7 +112,10 @@
     <string name="rest">Odpoczynek</string>
     <string name="rest_day">Nic nie zaplanowano. Twój wybór.</string>
     <string name="rest_over">Koniec przerwy. Następna seria!</string>
+    <string name="resume">Wznów</string>
     <string name="right">Prawa</string>
+    <string name="round_n">Runda %1$d</string>
+    <string name="round_of">Runda %1$d z %2$d</string>
     <string name="routines">Plany treningowe</string>
     <string name="save">Zapisz</string>
     <string name="save_and_start">Zapisz i zacznij trening</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Pomiń serię</string>
     <string name="skip_set_q">Pominąć tę serię?</string>
     <string name="skipped_waiting">Pominięta seria wciąż czeka.</string>
+    <string name="start_clock">Włącz zegar</string>
     <string name="start_hold">Start</string>
     <string name="start_on_phone">Zacznij trening na telefonie, a pojawi się tutaj.</string>
     <string name="start_without_weighin">Zacznij bez ważenia</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stop</string>
     <string name="superset">Superseria</string>
     <string name="tap_to_change">Stuknij, by zmienić.</string>
+    <string name="then">Potem</string>
     <string name="tile_desc">Twoja seria tygodni i plan na dziś.</string>
     <string name="time">Czas</string>
     <string name="today">Dziś</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Rozgrzewka</string>
     <string name="week_streak">Seria tygodni</string>
     <string name="weight">Ciężar</string>
+    <string name="work">Praca</string>
     <string name="workout">Trening</string>
     <string name="workout_saved">Trening zapisany</string>
     <string name="zone_current">bieżąca</string>

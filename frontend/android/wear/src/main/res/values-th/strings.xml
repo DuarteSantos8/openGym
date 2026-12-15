@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">ปวดไปหมด</string>
     <string name="checkin_sore_lo">ไม่ปวดเลย</string>
     <string name="checkin_title">วันนี้เป็นยังไงบ้าง?</string>
+    <string name="clock_open_phone">เปิด openGym บนโทรศัพท์</string>
+    <string name="clock_waiting">กำลังรอโทรศัพท์ …</string>
     <string name="complication_desc">เซ็ตที่ทำแล้ว หรือสถิติต่อเนื่องของคุณ</string>
     <string name="continue_workout">ออกกำลังกายต่อ</string>
     <string name="crown_hint">หมุนเม็ดมะยมเพื่อเปลี่ยน</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">จบตอนนี้</string>
     <string name="finish_workout">จบการออกกำลังกาย</string>
     <string name="finish_workout_q">จบการออกกำลังกายไหม?</string>
+    <string name="get_ready">เตรียมตัว</string>
     <string name="go">ไป!</string>
     <string name="heart_rate">ชีพจร</string>
     <string name="hold">ค้างไว้</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">กำลังฝึกอยู่ แตะเพื่อกลับไป</string>
     <string name="open_phone_once">เปิด openGym บนโทรศัพท์สักครั้ง แล้วรูทีนของคุณจะแสดงที่นี่</string>
     <string name="overview">ภาพรวม</string>
+    <string name="pause">หยุดชั่วคราว</string>
+    <string name="paused">หยุดชั่วคราว</string>
     <string name="personal_records">สถิติใหม่</string>
     <string name="phone_away">โทรศัพท์อยู่นอกระยะ เซ็ตของคุณรออยู่ที่นี่</string>
     <string name="phone_connected">เชื่อมต่อโทรศัพท์แล้ว</string>
@@ -107,7 +112,10 @@
     <string name="rest">พัก</string>
     <string name="rest_day">ไม่มีแผน คุณเลือกเอง</string>
     <string name="rest_over">หมดเวลาพักแล้ว เซ็ตถัดไป!</string>
+    <string name="resume">เล่นต่อ</string>
     <string name="right">ขวา</string>
+    <string name="round_n">รอบที่ %1$d</string>
+    <string name="round_of">รอบ %1$d จาก %2$d</string>
     <string name="routines">รูทีน</string>
     <string name="save">บันทึก</string>
     <string name="save_and_start">บันทึกแล้วเริ่มออกกำลังกาย</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">ข้ามเซ็ต</string>
     <string name="skip_set_q">ข้ามเซ็ตนี้ไหม</string>
     <string name="skipped_waiting">ยังมีเซ็ตที่ข้ามไว้รออยู่</string>
+    <string name="start_clock">เริ่มจับเวลา</string>
     <string name="start_hold">เริ่ม</string>
     <string name="start_on_phone">เริ่มบนโทรศัพท์ แล้วจะแสดงที่นี่</string>
     <string name="start_without_weighin">เริ่มโดยไม่ชั่งน้ำหนัก</string>
@@ -127,6 +136,7 @@
     <string name="stop">หยุด</string>
     <string name="superset">ซูเปอร์เซ็ต</string>
     <string name="tap_to_change">แตะเพื่อเปลี่ยน</string>
+    <string name="then">จากนั้น</string>
     <string name="tile_desc">สถิติต่อเนื่องและแผนของวันนี้</string>
     <string name="time">เวลา</string>
     <string name="today">วันนี้</string>
@@ -137,6 +147,7 @@
     <string name="warmup">วอร์มอัพ</string>
     <string name="week_streak">ต่อเนื่องรายสัปดาห์</string>
     <string name="weight">น้ำหนัก</string>
+    <string name="work">ออกแรง</string>
     <string name="workout">การฝึก</string>
     <string name="workout_saved">บันทึกการฝึกแล้ว</string>
     <string name="zone_current">ปัจจุบัน</string>

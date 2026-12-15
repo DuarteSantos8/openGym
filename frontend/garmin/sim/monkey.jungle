@@ -24,27 +24,28 @@ base.lang.ukr = ../resources-ukr
 base.lang.vie = ../resources-vie
 base.lang.zhs = ../resources-zhs
 base.lang.zht = ../resources-zht
-base.excludeAnnotations = mono;live;small;notouch;nofixui
+base.excludeAnnotations = mono;live;small;notouch;nofixui;hands
 # The watches with 128 KB or less for an app (Instinct 2, 3 Solar and E, fēnix 6, enduro,
 # Forerunner 55 and 245, Venu Sq) leave out (:big): Metrics, the effort and "All done?".
 # Those without touch also leave out (:touch), their screens' tap and swipe code, and the
-# Instinct 2 family (96 KB) the screens for fixing a logged set (:fixui).
-instinct2.excludeAnnotations = color;live;big;touch;fixui
-instinct2s.excludeAnnotations = color;live;big;touch;fixui
-instinct2x.excludeAnnotations = color;live;big;touch;fixui
-descentg1.excludeAnnotations = color;live;big;touch;fixui
-instinctcrossover.excludeAnnotations = color;live;big;touch;fixui
-instinct3solar45mm.excludeAnnotations = color;live;big;touch;nofixui
-instincte40mm.excludeAnnotations = color;live;big;touch;nofixui
-instincte45mm.excludeAnnotations = color;live;big;touch;nofixui
-enduro.excludeAnnotations = mono;live;big;touch;nofixui
-fenix6.excludeAnnotations = mono;live;big;touch;nofixui
-fenix6s.excludeAnnotations = mono;live;big;touch;nofixui
-fenix5.excludeAnnotations = mono;live;big;touch;nofixui
-fenix5s.excludeAnnotations = mono;live;big;touch;nofixui
-fenixchronos.excludeAnnotations = mono;live;big;touch;nofixui
-fr645.excludeAnnotations = mono;live;big;touch;nofixui
-fr935.excludeAnnotations = mono;live;big;touch;nofixui
-fr245.excludeAnnotations = mono;live;big;touch;nofixui
-fr55.excludeAnnotations = mono;live;big;touch;nofixui
-venusq.excludeAnnotations = mono;live;big;notouch;nofixui
+# Instinct 2 family (96 KB) the screens for fixing a logged set (:fixui). Only the Instinct
+# Crossover builds the (:hands) screens (laid out around its hands), the rest (:nohands).
+instinct2.excludeAnnotations = color;live;big;touch;fixui;hands
+instinct2s.excludeAnnotations = color;live;big;touch;fixui;hands
+instinct2x.excludeAnnotations = color;live;big;touch;fixui;hands
+descentg1.excludeAnnotations = color;live;big;touch;fixui;hands
+instinctcrossover.excludeAnnotations = color;live;big;touch;fixui;nohands
+instinct3solar45mm.excludeAnnotations = color;live;big;touch;nofixui;hands
+instincte40mm.excludeAnnotations = color;live;big;touch;nofixui;hands
+instincte45mm.excludeAnnotations = color;live;big;touch;nofixui;hands
+enduro.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fenix6.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fenix6s.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fenix5.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fenix5s.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fenixchronos.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fr645.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fr935.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fr245.excludeAnnotations = mono;live;big;touch;nofixui;hands
+fr55.excludeAnnotations = mono;live;big;touch;nofixui;hands
+venusq.excludeAnnotations = mono;live;big;notouch;nofixui;hands

@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">كل شيء يؤلمني</string>
     <string name="checkin_sore_lo">لا شيء يؤلمني</string>
     <string name="checkin_title">كيف حالك اليوم؟</string>
+    <string name="clock_open_phone">افتح openGym على هاتفك</string>
+    <string name="clock_waiting">بانتظار الهاتف …</string>
     <string name="complication_desc">مجموعاتك حتى الآن، أو سلسلتك.</string>
     <string name="continue_workout">متابعة التمرين</string>
     <string name="crown_hint">أدر التاج للتغيير.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">إنهاء الآن</string>
     <string name="finish_workout">إنهاء التمرين</string>
     <string name="finish_workout_q">إنهاء التمرين؟</string>
+    <string name="get_ready">استعد</string>
     <string name="go">انطلق!</string>
     <string name="heart_rate">النبض</string>
     <string name="hold">ثبات</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">التمرين جارٍ. اضغط للعودة.</string>
     <string name="open_phone_once">افتح openGym على هاتفك مرة واحدة وستظهر تمارينك الروتينية هنا.</string>
     <string name="overview">نظرة عامة</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="paused">متوقف مؤقتًا</string>
     <string name="personal_records">الأرقام القياسية</string>
     <string name="phone_away">الهاتف خارج النطاق. مجموعاتك تنتظر هنا.</string>
     <string name="phone_connected">الهاتف متصل</string>
@@ -107,7 +112,10 @@
     <string name="rest">راحة</string>
     <string name="rest_day">لا شيء مخطط. القرار لك.</string>
     <string name="rest_over">انتهت الراحة. المجموعة التالية!</string>
+    <string name="resume">استئناف</string>
     <string name="right">يمين</string>
+    <string name="round_n">الجولة %1$d</string>
+    <string name="round_of">الجولة %1$d من %2$d</string>
     <string name="routines">الروتينات</string>
     <string name="save">حفظ</string>
     <string name="save_and_start">حفظ وبدء التمرين</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">تخطي المجموعة</string>
     <string name="skip_set_q">تخطي هذه المجموعة؟</string>
     <string name="skipped_waiting">مجموعة متخطاة ما زالت تنتظر.</string>
+    <string name="start_clock">شغّل المؤقّت</string>
     <string name="start_hold">ابدأ</string>
     <string name="start_on_phone">ابدأ تمرينًا على هاتفك وسيظهر هنا.</string>
     <string name="start_without_weighin">بدء دون تسجيل الوزن</string>
@@ -127,6 +136,7 @@
     <string name="stop">إيقاف</string>
     <string name="superset">سوبر سِت</string>
     <string name="tap_to_change">اضغط للتغيير.</string>
+    <string name="then">ثم</string>
     <string name="tile_desc">سلسلتك وخطة اليوم.</string>
     <string name="time">الوقت</string>
     <string name="today">اليوم</string>
@@ -137,6 +147,7 @@
     <string name="warmup">إحماء</string>
     <string name="week_streak">أسابيع متتالية</string>
     <string name="weight">الوزن</string>
+    <string name="work">عمل</string>
     <string name="workout">التمرين</string>
     <string name="workout_saved">تم حفظ التمرين</string>
     <string name="zone_current">الحالي</string>

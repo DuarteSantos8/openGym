@@ -22,12 +22,17 @@ export const modeName = cfg => (cfg?.program === 'runwalk' ? t('Run/walk program
 /** The plan in one line: "EMOM · every 1:00, 10 times". */
 export function circuitLine(cfg) {
   if (!cfg) return ''
-  const name = modeName(cfg)
-  if (cfg.mode === 'circuit') return `${name} · ${tn('{0} round', '{0} rounds', cfg.rounds)}`
-  if (cfg.mode === 'amrap') return `${name} · ${t('{0} on the clock', fmtClock(cfg.cap))}`
-  if (cfg.mode === 'emom') return `${name} · ${t('every {0}, {1} times', fmtClock(cfg.every), cfg.count)}`
-  if (cfg.program === 'runwalk') return `${name} · ${t('Level {0} of {1}', cfg.level, RUNWALK.length)}`
-  return `${name} · ${t('{0} on, {1} off', fmtClock(cfg.work), fmtClock(cfg.rest))} × ${cfg.rounds}`
+  return `${modeName(cfg)} · ${circuitPlan(cfg)}`
+}
+
+/** The plan without its name: "every 1:00, 10 times", "0:15 on, 1:10 off × 5" (a watch's ready page). */
+export function circuitPlan(cfg) {
+  if (!cfg) return ''
+  if (cfg.mode === 'circuit') return tn('{0} round', '{0} rounds', cfg.rounds)
+  if (cfg.mode === 'amrap') return t('{0} on the clock', fmtClock(cfg.cap))
+  if (cfg.mode === 'emom') return t('every {0}, {1} times', fmtClock(cfg.every), cfg.count)
+  if (cfg.program === 'runwalk') return t('Level {0} of {1}', cfg.level, RUNWALK.length)
+  return `${t('{0} on, {1} off', fmtClock(cfg.work), fmtClock(cfg.rest))} × ${cfg.rounds}`
 }
 
 /** What a mode is for, under its name in the picker. */

@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Her yerim ağrıyor</string>
     <string name="checkin_sore_lo">Hiçbir yerim ağrımıyor</string>
     <string name="checkin_title">Bugün nasılsın?</string>
+    <string name="clock_open_phone">openGym’i telefonunda aç</string>
+    <string name="clock_waiting">Telefon bekleniyor …</string>
     <string name="complication_desc">Şimdiye kadarki setlerin ya da serin.</string>
     <string name="continue_workout">Antrenmana devam et</string>
     <string name="crown_hint">Değiştirmek için kronu çevir.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Şimdi bitir</string>
     <string name="finish_workout">Antrenmanı bitir</string>
     <string name="finish_workout_q">Antrenman bitirilsin mi?</string>
+    <string name="get_ready">Hazırlan</string>
     <string name="go">Başla!</string>
     <string name="heart_rate">Nabız</string>
     <string name="hold">Tut</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Antrenman sürüyor. Geri dönmek için dokun.</string>
     <string name="open_phone_once">openGym’i telefonunda bir kez aç, rutinlerin burada görünür.</string>
     <string name="overview">Genel bakış</string>
+    <string name="pause">Duraklat</string>
+    <string name="paused">Duraklatıldı</string>
     <string name="personal_records">Rekorlar</string>
     <string name="phone_away">Telefon menzil dışında. Setlerin burada bekliyor.</string>
     <string name="phone_connected">Telefon bağlı</string>
@@ -107,7 +112,10 @@
     <string name="rest">Dinlenme</string>
     <string name="rest_day">Plan yok. Karar senin.</string>
     <string name="rest_over">Dinlenme bitti. Sıradaki set!</string>
+    <string name="resume">Devam et</string>
     <string name="right">Sağ</string>
+    <string name="round_n">%1$d. tur</string>
+    <string name="round_of">Tur %1$d / %2$d</string>
     <string name="routines">Rutinler</string>
     <string name="save">Kaydet</string>
     <string name="save_and_start">Kaydet ve antrenmana başla</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Seti atla</string>
     <string name="skip_set_q">Bu set atlansın mı?</string>
     <string name="skipped_waiting">Atlanan bir set hâlâ bekliyor.</string>
+    <string name="start_clock">Saati başlat</string>
     <string name="start_hold">Başlat</string>
     <string name="start_on_phone">Telefonunda bir tane başlat, burada görünür.</string>
     <string name="start_without_weighin">Tartılmadan başla</string>
@@ -127,6 +136,7 @@
     <string name="stop">Durdur</string>
     <string name="superset">Süperset</string>
     <string name="tap_to_change">Değiştirmek için dokun.</string>
+    <string name="then">Sonra</string>
     <string name="tile_desc">Serin ve bugünün planı.</string>
     <string name="time">Süre</string>
     <string name="today">Bugün</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Isınma</string>
     <string name="week_streak">Hafta serisi</string>
     <string name="weight">Ağırlık</string>
+    <string name="work">Çalışma</string>
     <string name="workout">Antrenman</string>
     <string name="workout_saved">Antrenman kaydedildi</string>
     <string name="zone_current">geçerli</string>

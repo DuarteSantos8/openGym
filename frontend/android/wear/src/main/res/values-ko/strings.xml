@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">온몸이 쑤셔요</string>
     <string name="checkin_sore_lo">아픈 데 없음</string>
     <string name="checkin_title">오늘 컨디션 어때요?</string>
+    <string name="clock_open_phone">휴대폰에서 openGym을 열어 주세요</string>
+    <string name="clock_waiting">휴대폰을 기다리는 중 …</string>
     <string name="complication_desc">지금까지 한 세트, 또는 연속 기록.</string>
     <string name="continue_workout">운동 계속하기</string>
     <string name="crown_hint">바꾸려면 크라운을 돌리세요.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">지금 끝내기</string>
     <string name="finish_workout">운동 마치기</string>
     <string name="finish_workout_q">운동을 마칠까요?</string>
+    <string name="get_ready">준비</string>
     <string name="go">시작!</string>
     <string name="heart_rate">심박수</string>
     <string name="hold">버티기</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">운동 중이에요. 탭해서 돌아가요.</string>
     <string name="open_phone_once">휴대폰에서 openGym을 한 번 열면 루틴이 여기에 나타나요.</string>
     <string name="overview">개요</string>
+    <string name="pause">일시정지</string>
+    <string name="paused">일시정지됨</string>
     <string name="personal_records">신기록</string>
     <string name="phone_away">휴대폰이 멀리 있어요. 세트는 여기서 기다려요.</string>
     <string name="phone_connected">휴대폰 연결됨</string>
@@ -107,7 +112,10 @@
     <string name="rest">휴식</string>
     <string name="rest_day">계획 없음. 마음대로 하세요.</string>
     <string name="rest_over">휴식 끝. 다음 세트!</string>
+    <string name="resume">이어하기</string>
     <string name="right">오른쪽</string>
+    <string name="round_n">%1$d라운드</string>
+    <string name="round_of">라운드 %1$d/%2$d</string>
     <string name="routines">루틴</string>
     <string name="save">저장</string>
     <string name="save_and_start">저장하고 운동 시작</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">세트 건너뛰기</string>
     <string name="skip_set_q">이 세트를 건너뛸까요?</string>
     <string name="skipped_waiting">건너뛴 세트가 아직 남아 있어요.</string>
+    <string name="start_clock">타이머 시작</string>
     <string name="start_hold">시작</string>
     <string name="start_on_phone">휴대폰에서 시작하면 여기에 나타나요.</string>
     <string name="start_without_weighin">체중 기록 없이 시작</string>
@@ -127,6 +136,7 @@
     <string name="stop">정지</string>
     <string name="superset">슈퍼세트</string>
     <string name="tap_to_change">탭해서 바꾸세요.</string>
+    <string name="then">그다음</string>
     <string name="tile_desc">연속 기록과 오늘의 계획.</string>
     <string name="time">시간</string>
     <string name="today">오늘</string>
@@ -137,6 +147,7 @@
     <string name="warmup">워밍업</string>
     <string name="week_streak">연속 주</string>
     <string name="weight">무게</string>
+    <string name="work">운동</string>
     <string name="workout">운동</string>
     <string name="workout_saved">운동 저장됨</string>
     <string name="zone_current">현재</string>

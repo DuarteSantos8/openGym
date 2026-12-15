@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Болить усе</string>
     <string name="checkin_sore_lo">Нічого не болить</string>
     <string name="checkin_title">Як ти сьогодні?</string>
+    <string name="clock_open_phone">Відкрий openGym на телефоні</string>
+    <string name="clock_waiting">Чекаю на телефон …</string>
     <string name="complication_desc">Твої підходи досі або серія тижнів.</string>
     <string name="continue_workout">Продовжити тренування</string>
     <string name="crown_hint">Поверни коліщатко, щоб змінити.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Завершити зараз</string>
     <string name="finish_workout">Завершити тренування</string>
     <string name="finish_workout_q">Завершити тренування?</string>
+    <string name="get_ready">Готуйся</string>
     <string name="go">Пішов!</string>
     <string name="heart_rate">Пульс</string>
     <string name="hold">Утримання</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Тренування триває. Торкнись, щоб повернутися.</string>
     <string name="open_phone_once">Відкрий openGym на телефоні один раз, і твої програми з’являться тут.</string>
     <string name="overview">Огляд</string>
+    <string name="pause">Пауза</string>
+    <string name="paused">На паузі</string>
     <string name="personal_records">Рекорди</string>
     <string name="phone_away">Телефон поза зоною. Твої підходи чекають тут.</string>
     <string name="phone_connected">Телефон підключено</string>
@@ -107,7 +112,10 @@
     <string name="rest">Відпочинок</string>
     <string name="rest_day">Нічого не заплановано. Тобі вирішувати.</string>
     <string name="rest_over">Відпочинок скінчився. Наступний підхід!</string>
+    <string name="resume">Продовжити</string>
     <string name="right">Права</string>
+    <string name="round_n">Раунд %1$d</string>
+    <string name="round_of">Коло %1$d з %2$d</string>
     <string name="routines">Програми</string>
     <string name="save">Зберегти</string>
     <string name="save_and_start">Зберегти й почати тренування</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Пропустити підхід</string>
     <string name="skip_set_q">Пропустити цей підхід?</string>
     <string name="skipped_waiting">Пропущений підхід ще чекає.</string>
+    <string name="start_clock">Запустити таймер</string>
     <string name="start_hold">Почати</string>
     <string name="start_on_phone">Почни його на телефоні, і воно з’явиться тут.</string>
     <string name="start_without_weighin">Почати без зважування</string>
@@ -127,6 +136,7 @@
     <string name="stop">Стоп</string>
     <string name="superset">Суперсет</string>
     <string name="tap_to_change">Торкнись, щоб змінити.</string>
+    <string name="then">Потім</string>
     <string name="tile_desc">Твоя серія тижнів і план на сьогодні.</string>
     <string name="time">Час</string>
     <string name="today">Сьогодні</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Розминка</string>
     <string name="week_streak">Серія тижнів</string>
     <string name="weight">Вага</string>
+    <string name="work">Робота</string>
     <string name="workout">Тренування</string>
     <string name="workout_saved">Тренування збережено</string>
     <string name="zone_current">поточна</string>

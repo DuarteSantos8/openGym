@@ -15,6 +15,7 @@
     <string id="finish_and_save">Avsluta och spara</string>
     <string id="finish_workout">Avsluta passet</string>
     <string id="finish_workout_q">Avsluta passet?</string>
+    <string id="get_ready">Gör dig redo</string>
     <string id="go">Kör!</string>
     <string id="heart_rate">Puls</string>
     <string id="hold">Håll</string>
@@ -44,6 +45,8 @@
     <string id="rest">Vila</string>
     <string id="rest_day">Inget planerat. Ditt val.</string>
     <string id="right">Höger</string>
+    <string id="round_n">Varv $1$</string>
+    <string id="round_of">Varv $1$ av $2$</string>
     <string id="routines">Rutiner</string>
     <string id="save">Spara</string>
     <string id="set_of">Set $1$ av $2$</string>
@@ -51,6 +54,7 @@
     <string id="sets_of">$1$ av $2$ set</string>
     <string id="skip">Hoppa över</string>
     <string id="skip_set">Hoppa över set</string>
+    <string id="start_clock">Starta klockan</string>
     <string id="start_hold">Starta hållet</string>
     <string id="start_on_phone">Starta ett på telefonen så dyker det upp här.</string>
     <string id="start_workout">Starta passet</string>
@@ -66,6 +70,7 @@
     <string id="waiting_sync">Väntar på synk</string>
     <string id="warmup">Uppvärmning</string>
     <string id="weight">Vikt</string>
+    <string id="work">Arbete</string>
     <string id="workout">Pass</string>
     <string id="workout_saved">Passet sparat</string>
 </strings>

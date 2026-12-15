@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Alles tut weh</string>
     <string name="checkin_sore_lo">Nichts tut weh</string>
     <string name="checkin_title">Wie geht\'s dir heute?</string>
+    <string name="clock_open_phone">Öffne openGym auf dem Handy</string>
+    <string name="clock_waiting">Wartet auf das Handy …</string>
     <string name="complication_desc">Deine Sätze bisher oder deine Serie.</string>
     <string name="continue_workout">Weitertrainieren</string>
     <string name="crown_hint">Dreh an der Krone, um es zu ändern.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Jetzt beenden</string>
     <string name="finish_workout">Training beenden</string>
     <string name="finish_workout_q">Training beenden?</string>
+    <string name="get_ready">Mach dich bereit</string>
     <string name="go">Los!</string>
     <string name="heart_rate">Puls</string>
     <string name="hold">Halten</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Training läuft. Tippen und weiter geht’s.</string>
     <string name="open_phone_once">Öffne openGym einmal auf dem Handy, dann tauchen deine Routinen hier auf.</string>
     <string name="overview">Überblick</string>
+    <string name="pause">Pausieren</string>
+    <string name="paused">Pausiert</string>
     <string name="personal_records">Rekorde</string>
     <string name="phone_away">Handy außer Reichweite. Deine Sätze warten hier.</string>
     <string name="phone_connected">Handy verbunden</string>
@@ -107,7 +112,10 @@
     <string name="rest">Pause</string>
     <string name="rest_day">Nichts geplant. Deine Entscheidung.</string>
     <string name="rest_over">Pause vorbei. Nächster Satz!</string>
+    <string name="resume">Weiter</string>
     <string name="right">Rechts</string>
+    <string name="round_n">Runde %1$d</string>
+    <string name="round_of">Runde %1$d von %2$d</string>
     <string name="routines">Routinen</string>
     <string name="save">Speichern</string>
     <string name="save_and_start">Speichern &amp; Training starten</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Satz überspringen</string>
     <string name="skip_set_q">Diesen Satz überspringen?</string>
     <string name="skipped_waiting">Ein übersprungener Satz wartet noch.</string>
+    <string name="start_clock">Uhr starten</string>
     <string name="start_hold">Halten starten</string>
     <string name="start_on_phone">Starte eins auf dem Handy, dann taucht es hier auf.</string>
     <string name="start_without_weighin">Ohne Wiegen starten</string>
@@ -127,6 +136,7 @@
     <string name="stop">Stopp</string>
     <string name="superset">Supersatz</string>
     <string name="tap_to_change">Tippe, um es zu ändern.</string>
+    <string name="then">Danach</string>
     <string name="tile_desc">Deine Serie und der Plan für heute.</string>
     <string name="time">Zeit</string>
     <string name="today">Heute</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Aufwärmen</string>
     <string name="week_streak">Wochen-Serie</string>
     <string name="weight">Gewicht</string>
+    <string name="work">Arbeit</string>
     <string name="workout">Training</string>
     <string name="workout_saved">Training gespeichert</string>
     <string name="zone_current">aktuell</string>

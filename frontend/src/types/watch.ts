@@ -182,6 +182,49 @@ export interface WatchReady { today: ReadySession | null; others: ReadySession[]
 
 export interface WatchRest { endsAt: Millis; total?: number }
 
+/** The circuit's step for a watch's interval screen while the phone's clock runs (watchCircuit). */
+export interface WatchCircuit {
+  /** The step's number in the run: a Skip from the watch moves on from this step only. */
+  s: number
+  /** The run's id (lib/circuit.js startRun): step numbers start again with each run. */
+  run?: number
+  /** 'prep' (get ready), 'work' or 'rest' (an EMOM minute finished early is a rest). */
+  k: string
+  /** 'intervals' | 'emom' | 'amrap' | 'circuit' */
+  mode: string
+  /** The exercise (its index in the workout): on now for work, up next for get ready and a rest. */
+  i: number
+  /** Its round, from 1, and how many there are (no `n` for AMRAP). */
+  r: number
+  n?: number
+  /** That work's length in seconds; 0 for an open station. */
+  sec: number
+  /** Work only: the rest after it (s); `last`: no step after it. */
+  rest?: number
+  last?: true
+  /** When the step ends (ms, the phone's clock) and its length (s). */
+  endsAt?: Millis
+  total?: number
+  /** The phone paused the clock, `left` seconds standing. */
+  paused?: true
+  left?: number
+  /** 'L' or 'R': a per-side hold's side. */
+  side?: string
+  /** A reps station's target as the player has it now. */
+  reps?: number
+}
+
+/** A group the phone's circuit player runs, for a watch's ready page (watchClocks). */
+export interface WatchClock {
+  /** The exercises of the group (their index in the workout). */
+  at: number[]
+  mode: string
+  title: string
+  plan: string
+  /** "6:05 on the clock"; none when a station has no clock. */
+  time?: string
+}
+
 /** The running workout as the watch shows it. */
 export interface WatchActive {
   id: string | null
@@ -196,6 +239,10 @@ export interface WatchActive {
   restPaused?: true
   restLeft?: number
   restAt?: Millis
+  /** The circuit's step while the phone's clock runs (watchCircuit). */
+  circuit?: WatchCircuit
+  /** The groups the phone's clock would run, for the ready page (watchClocks). */
+  clocks?: WatchClock[]
   entries: WatchEntry[]
   muscleNames?: Record<string, string>
   healthType?: string

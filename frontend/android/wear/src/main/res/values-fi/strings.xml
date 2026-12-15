@@ -30,6 +30,8 @@
     <string name="checkin_sore_hi">Joka paikkaa kolottaa</string>
     <string name="checkin_sore_lo">Missään ei kolota</string>
     <string name="checkin_title">Miten voit tänään?</string>
+    <string name="clock_open_phone">Avaa openGym puhelimella</string>
+    <string name="clock_waiting">Odotetaan puhelinta…</string>
     <string name="complication_desc">Tähänastiset sarjasi tai putkesi.</string>
     <string name="continue_workout">Jatka treeniä</string>
     <string name="crown_hint">Muuta kääntämällä kruunua.</string>
@@ -45,6 +47,7 @@
     <string name="finish_now">Lopeta nyt</string>
     <string name="finish_workout">Lopeta treeni</string>
     <string name="finish_workout_q">Lopetetaanko treeni?</string>
+    <string name="get_ready">Valmistaudu</string>
     <string name="go">Nyt!</string>
     <string name="heart_rate">Syke</string>
     <string name="hold">Pidä</string>
@@ -93,6 +96,8 @@
     <string name="notif_running">Treeni käynnissä. Jatka napauttamalla.</string>
     <string name="open_phone_once">Avaa openGym puhelimella kerran, niin ohjelmasi näkyvät täällä.</string>
     <string name="overview">Yleiskatsaus</string>
+    <string name="pause">Keskeytä</string>
+    <string name="paused">Keskeytetty</string>
     <string name="personal_records">Ennätykset</string>
     <string name="phone_away">Puhelin ei ulottuvilla. Sarjasi odottavat tässä.</string>
     <string name="phone_connected">Puhelin yhdistetty</string>
@@ -107,7 +112,10 @@
     <string name="rest">Tauko</string>
     <string name="rest_day">Ei suunnitelmaa. Sinä päätät.</string>
     <string name="rest_over">Tauko ohi. Seuraava sarja!</string>
+    <string name="resume">Jatka</string>
     <string name="right">Oikea</string>
+    <string name="round_n">Kierros %1$d</string>
+    <string name="round_of">Kierros %1$d / %2$d</string>
     <string name="routines">Ohjelmat</string>
     <string name="save">Tallenna</string>
     <string name="save_and_start">Tallenna ja aloita treeni</string>
@@ -119,6 +127,7 @@
     <string name="skip_set">Ohita sarja</string>
     <string name="skip_set_q">Ohitetaanko tämä sarja?</string>
     <string name="skipped_waiting">Ohitettu sarja odottaa vielä.</string>
+    <string name="start_clock">Käynnistä kello</string>
     <string name="start_hold">Aloita pito</string>
     <string name="start_on_phone">Aloita puhelimella, niin se näkyy täällä.</string>
     <string name="start_without_weighin">Aloita ilman punnitusta</string>
@@ -127,6 +136,7 @@
     <string name="stop">Pysäytä</string>
     <string name="superset">Supersarja</string>
     <string name="tap_to_change">Muuta napauttamalla.</string>
+    <string name="then">Sitten</string>
     <string name="tile_desc">Putkesi ja päivän suunnitelma.</string>
     <string name="time">Aika</string>
     <string name="today">Tänään</string>
@@ -137,6 +147,7 @@
     <string name="warmup">Lämmittely</string>
     <string name="week_streak">Viikkoputki</string>
     <string name="weight">Paino</string>
+    <string name="work">Työ</string>
     <string name="workout">Treeni</string>
     <string name="workout_saved">Treeni tallennettu</string>
     <string name="zone_current">nykyinen</string>
