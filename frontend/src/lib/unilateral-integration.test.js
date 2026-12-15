@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { makeSideSet, nextSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from './workout-model.ts'
 import { applyPrescription } from './progression.ts'
 import { applyBackoff } from './backoff.js'
+import { dropGrid } from './plates.ts'
 import { buildSessionEntries } from './session-start.js'
 import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.ts'
 import { convertStateUnit } from './units.js'
@@ -87,6 +88,14 @@ describe('unilateral sets across session boundaries', () => {
     it('lands the lighter side of a back-off set on a dumbbell you own', () => {
       expect(weights(applyBackoff([uneven(13, 9), uneven(13, 9)], 2, 80, [9, 11, 13]))).toEqual([[13, 9], [11, 9]])
       expect(weights(applyBackoff([uneven(13, 9), uneven(13, 9)], 2, 0, null, [9, 11, 13]))).toEqual([[13, 9], [11, 9]])
+    })
+
+    it('never opens the lighter side of a back-off set at zero when no plate is that light', () => {
+      // No bar and one pair each of 10 and 15: the lightest load is 20, and 10 cannot be made.
+      const S = { unit: 'kg', barWeights: { '0025': 0 }, plates: { kg: { 10: 1, 15: 1 } } }
+      const grid = dropGrid(S, { id: '0025' })
+      expect(grid(10)).toBe(0)
+      expect(weights(applyBackoff([uneven(50, 30), uneven(50, 30)], 20, 0, null, grid))).toEqual([[50, 30], [30, 20]])
     })
 
     it('a weight per row is measured from what was logged, never from the plan\'s first weight', () => {

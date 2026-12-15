@@ -104,6 +104,19 @@ export function backoffWeights(top, n, step) {
 }
 
 /**
+ * The lighter side of a per-side row on a loadable grid: the heaviest load at or under `w`. Where
+ * the gym makes nothing that light (its smallest pair of plates is already more) it is the
+ * lightest load there is, never zero and never above the heavier side's `max`.
+ */
+function sideOnGrid(w, max, grid) {
+  for (let x = w; x < max; x += 0.25) {
+    const load = snapDown(x, grid)
+    if (load > 0) return Math.min(load, max)
+  }
+  return max
+}
+
+/**
  * Step the open work rows of a freshly built entry down from its first work row. Warm-ups are
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
  * row steps both limbs down from the top set's own two weights. `grid` is the loadable grid a %
@@ -124,7 +137,7 @@ export function applyBackoff(rows, step, pct = 0, grid = null, sideGrid = grid) 
     if (isSideSet(row)) {
       const next = setPlannedSideWeight(row, w, isSideSet(first) ? first : row)
       const listed = typeof sideGrid === 'function' || (Array.isArray(sideGrid) && sideGrid.length > 0)
-      const side = s => (s.done || !listed || s.w === w ? s : { ...s, w: Math.min(w, snapDown(s.w, sideGrid)) })
+      const side = s => (s.done || !listed || s.w === w ? s : { ...s, w: sideOnGrid(s.w, w, sideGrid) })
       return syncSideAggregate({ ...next, sides: { L: side(next.sides.L), R: side(next.sides.R) } })
     }
     return row.done ? row : { ...row, w }
