@@ -18,7 +18,7 @@
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, nextSideSet, setPlannedSideWeight, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
@@ -1128,12 +1128,10 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     if (isSideSet(s)) {
       const sides = Object.fromEntries((['L', 'R'] as const).map(side => {
         const row = s.sides[side]
-        return [side, row.done ? row : { ...row,
-          ...(p.weight != null ? { w: p.weight } : {}),
-          ...(p.reps != null ? { r: splitSideReps(side, p.reps) } : {}),
-        }]
+        return [side, row.done || p.reps == null ? row : { ...row, r: splitSideReps(side, p.reps) }]
       }))
-      return syncSideAggregate({ ...s, sides })
+      const next = syncSideAggregate({ ...s, sides })
+      return p.weight != null && isSideSet(next) ? setPlannedSideWeight(next, p.weight) : next
     }
     const o = { ...s }
     if (p.weight != null) o.w = p.weight
@@ -1156,9 +1154,13 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     // something this particular row logged.
     const { drops, clusters, ...plainSeed } = seed
     while (out.filter(s => !isWarmupRow(s)).length < p.sets!) {
-      out.push(isSideSet(seed) ? makeSideSet({
-        w: p.weight ?? seed.w, r: p.reps ?? seed.r,
-      }) : { ...plainSeed, done: false })
+      if (!isSideSet(seed)) { out.push({ ...plainSeed, done: false }); continue }
+      // Each side grows from its own weight, so an added set keeps the gap between the two.
+      let grown = nextSideSet(seed)
+      if (p.reps != null && isSideSet(grown)) {
+        grown = syncSideAggregate({ ...grown, sides: { L: { ...grown.sides.L, r: splitSideReps('L', p.reps) }, R: { ...grown.sides.R, r: splitSideReps('R', p.reps) } } })
+      }
+      out.push(p.weight != null && isSideSet(grown) ? setPlannedSideWeight(grown, p.weight) : grown)
     }
   }
   // Triple progression's per-set aims, one per open work row in order (the rows grown above
@@ -1183,9 +1185,8 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
       k++
       const w = p.rowWeights[k]
       if (out[i]!.done || !(w! > 0)) continue
-      out[i] = isSideSet(out[i])
-        ? syncSideAggregate({ ...out[i], sides: Object.fromEntries((['L', 'R'] as const).map(side => [side, out[i]!.sides![side]!.done ? out[i]!.sides![side] : { ...out[i]!.sides![side], w }])) })
-        : { ...out[i], w }
+      const row = out[i]
+      out[i] = isSideSet(row) ? setPlannedSideWeight(row, w!) : { ...row, w }
     }
   }
   // Last, because the work rows now carry their final weight: the warm-up block ramps toward

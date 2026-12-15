@@ -301,6 +301,31 @@ export function syncSideAggregate(row: unknown): SetRow {
   return out
 }
 
+/** A fresh row after `prev`: each side at its own weight and reps, nothing done, no effort or drops. */
+export function nextSideSet(prev: SideSetRow): SetRow {
+  const side = (s: SetRow): SideRow => ({ w: Number(s.w) || 0, r: Number(s.r) || 0, done: false })
+  return syncSideAggregate({ sides: { L: side(prev.sides.L), R: side(prev.sides.R) } })
+}
+
+/**
+ * Open a per-side row at the weight a plan decided. The plan names one weight, read off the
+ * heavier side (the row's `w`), so that side opens at it and the other moves by the same amount:
+ * 95 / 75 raised to 100 opens at 100 / 80, and held at 95 stays 95 / 75. The weaker limb is never
+ * handed the stronger one's load. Where the gap leaves the lighter side nothing to lift it keeps
+ * its own weight, up to the plan's. A side already done is not touched.
+ */
+export function setPlannedSideWeight(row: SideSetRow, weight: number): SetRow {
+  const heavier = Math.max(Number(row.sides.L.w) || 0, Number(row.sides.R.w) || 0)
+  const open = (side: SetRow): SetRow => {
+    if (side.done) return side
+    const own = Number(side.w) || 0
+    // To the gram, so the subtraction leaves no float dust.
+    const moved = Math.round((own + weight - heavier) * 1000) / 1000
+    return { ...side, w: !(own > 0) ? weight : moved > 0 ? moved : Math.min(own, weight) }
+  }
+  return syncSideAggregate({ ...row, sides: { ...row.sides, L: open(row.sides.L), R: open(row.sides.R) } })
+}
+
 // Patch one field on one side ('L'|'R'), returning a new row with the aggregate resynced. A null
 // value clears an optional field (effort), mirroring how a straight row drops the key.
 export function setSideField(row: unknown, side: string, field: string, value: unknown): SetRow {

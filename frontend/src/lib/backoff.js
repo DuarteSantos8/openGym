@@ -9,7 +9,7 @@
 // reads every planned set: one back-off set short of its reps holds the whole sequence.
 //
 // Imports nothing from history.js or progression.js — both import this module.
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, setPlannedSideWeight } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
 import { snapDown } from './warmup-snap.js'
 
@@ -119,10 +119,7 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
     k++
     if (k === 0) return row
     const w = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
-    if (isSideSet(row)) {
-      const side = s => (s.done ? s : { ...s, w })
-      return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
-    }
+    if (isSideSet(row)) return setPlannedSideWeight(row, w)
     return row.done ? row : { ...row, w }
   })
 }

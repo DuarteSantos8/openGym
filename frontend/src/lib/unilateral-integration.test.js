@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { makeSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from './workout-model.ts'
+import { makeSideSet, nextSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from './workout-model.ts'
 import { applyPrescription } from './progression.ts'
+import { applyBackoff } from './backoff.js'
 import { buildSessionEntries } from './session-start.js'
 import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.ts'
 import { convertStateUnit } from './units.js'
@@ -38,6 +39,59 @@ describe('unilateral sets across session boundaries', () => {
       expect(s.sides.R).toEqual({ w: 25, r: 10, done: false })
     }
     expect(next[1].sides.L).not.toBe(next[2].sides.L)
+  })
+
+  describe('two sides at different weights', () => {
+    const uneven = (L, R, r = 24) => setSideField(setSideField(makeSideSet({ w: L, r }), 'L', 'w', L), 'R', 'w', R)
+    const weights = rows => rows.map(s => [s.sides.L.w, s.sides.R.w])
+    const apply = (s, p) => weights(applyPrescription([s], p, 5))
+
+    it('opens the heavier side at the planned weight and keeps the gap, whichever side it is', () => {
+      expect(apply(uneven(95, 75), { kind: 'hold', weight: 95 })).toEqual([[95, 75]])
+      expect(apply(uneven(95, 75), { kind: 'up', weight: 100 })).toEqual([[100, 80]])
+      expect(apply(uneven(75, 95), { kind: 'up', weight: 100 })).toEqual([[80, 100]])
+      expect(apply(uneven(95, 75), { kind: 'deload', weight: 85 })).toEqual([[85, 65]])
+    })
+
+    it('never plans a side at nothing when the gap is wider than the new weight', () => {
+      expect(apply(uneven(95, 20), { kind: 'deload', weight: 70 })).toEqual([[70, 20]])
+      expect(apply(uneven(95, 20), { kind: 'deload', weight: 15 })).toEqual([[15, 15]])
+    })
+
+    it('leaves a logged side alone and moves only the open one', () => {
+      expect(apply(toggleSide(uneven(95, 75), 'L'), { kind: 'up', weight: 100 })).toEqual([[95, 80]])
+    })
+
+    it('keeps the gap on sets the plan adds and on a weight of its own per row', () => {
+      expect(weights(applyPrescription([done(uneven(95, 75))], { kind: 'up', weight: 100, sets: 2 }, 5))).toEqual([[95, 75], [100, 80]])
+      const rows = applyPrescription([uneven(95, 75), uneven(95, 75)], { kind: 'up', rowWeights: [90, 100] }, 5)
+      expect(weights(rows)).toEqual([[90, 70], [100, 80]])
+    })
+
+    it('copies each side from its own for a set added by hand, with nothing logged on it', () => {
+      const prev = done(setSideField(setSideField(addSideDrop(uneven(95, 75)), 'R', 'r', 10), 'L', 'rir', 1))
+      expect(nextSideSet(prev)).toEqual({
+        w: 95, r: 22, done: false, sides: { L: { w: 95, r: 12, done: false }, R: { w: 75, r: 10, done: false } },
+      })
+    })
+
+    it('keeps the gap on back-off sets', () => {
+      expect(weights(applyBackoff([uneven(95, 75), uneven(95, 75)], 5))).toEqual([[95, 75], [90, 70]])
+    })
+
+    it('starts the next session from each side, held or progressed', () => {
+      const cfg = { id: '1571', mode: 'reps', side: true, sets: 2, repsMin: 24, reps: 30, prog: 'double', inc: 5 }
+      const open = r => {
+        const entries = [{ id: '1571', target: { ...cfg, weight: 95 }, sets: [done(uneven(95, 75, r)), done(uneven(95, 75, r))] }]
+        const S = { unit: 'lb', exWeights: {}, workouts: [{ id: 'w', d: '2026-09-01', routineIds: ['r'], entries }] }
+        return buildSessionEntries(S, { id: 'r', ex: [cfg] })[0]
+      }
+      const held = open(24), up = open(30)
+      expect(held.plan.kind).toBe('hold')
+      expect(weights(held.sets)).toEqual([[95, 75], [95, 75]])
+      expect(up.plan).toMatchObject({ kind: 'up', weight: 100 })
+      expect(weights(up.sets)).toEqual([[100, 80], [100, 80]])
+    })
   })
 
   it('uses progressed side weights when building a routine session and its planned drops', () => {
