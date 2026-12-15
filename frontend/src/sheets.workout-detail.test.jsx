@@ -255,4 +255,15 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     ])
     expect(menu.querySelector('.menu-item.danger .tt').textContent).toBe('Delete workout')
   })
+
+  it('keeps Share as image with the Motivation module off (Discord)', () => {
+    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
+    useStore.setState(s => ({ S: { ...s.S, workouts: [w], modules: { motivation: false } } }))
+    workoutDetailSheet(w)
+    const host = mountTopSheet()
+    act(() => host.querySelector('[data-tour="wd-options"]').click())
+    const menu = mountTopSheet()
+    expect([...menu.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toContain('Share as image')
+    useStore.setState(s => ({ S: { ...s.S, modules: {} } }))
+  })
 })

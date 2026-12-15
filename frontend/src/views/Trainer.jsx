@@ -11,7 +11,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDaysAgo, todayISO } from '../lib/format.js'
+import { fmtDaysAgo, todayISO } from '../lib/format.ts'
 import { categoryLabel } from '../lib/sharing-api.js'
 import {
   getOverview, getMembers, getMember, getGym, sendOps, answerRequest, dropMember, setGymTrainer,

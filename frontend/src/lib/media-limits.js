@@ -7,7 +7,7 @@
  * Every MB is 2^20 bytes on both sides, and the server's values may be fractional.
  */
 
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n-core.ts'
 
 export const MB = 1024 * 1024
 

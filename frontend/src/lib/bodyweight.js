@@ -1,7 +1,7 @@
 // Weigh-ins read back week by week (Discord 'Weight'). From one morning to the next, body weight
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
-import { isoOf, weekKey } from './format.js'
+import { isoOf, weekKey } from './format.ts'
 import { addWeighIn, readingsOf, readingAt, timeOf } from './weigh-ins.js'
 
 /**

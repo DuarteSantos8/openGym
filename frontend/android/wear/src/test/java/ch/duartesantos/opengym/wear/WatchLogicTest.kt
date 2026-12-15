@@ -92,7 +92,35 @@ class WatchLogicTest {
         assertTrue(Overview.atEnd(s.copy(entryIndex = 1)))
     }
 
+    @Test fun theLastSetIsRatedBeforeTheOverview() {
+        val rated = state(entry("bench", listOf(row(done = true)))).let { it.copy(entryIndex = 1, settings = it.settings.copy(effort = "rir")) }
+        val last = SetRef(0, 0)
+        assertTrue("a rated profile and a work set: stay on the done panel", Effort.canRate(rated, last))
+        assertFalse(Overview.goesToOverview(rated, last))
+        assertEquals(Page.SET, Overview.endPage(rated, last))
+        assertTrue("nothing logged to rate (a skipped last set): the Overview as before", Overview.goesToOverview(rated, null))
+        assertEquals(Page.OVERVIEW, Overview.endPage(rated, null))
+        assertTrue("effort off", Overview.goesToOverview(rated.copy(settings = rated.settings.copy(effort = null)), last))
+        assertEquals(Page.OVERVIEW, Overview.endPage(rated.copy(settings = rated.settings.copy(effort = null)), last))
+        val warm = rated.copy(workout = rated.workout!!.copy(entries = listOf(entry("bench", listOf(row(done = true, warmup = true))))))
+        assertTrue("a warm-up is not rated", Overview.goesToOverview(warm, last))
+        assertEquals(Page.OVERVIEW, Overview.endPage(warm, last))
+        assertFalse("mid-workout is never the Overview", Overview.goesToOverview(rated.copy(entryIndex = 0), last))
+        assertNull(Overview.endPage(rated.copy(entryIndex = 0), last))
+    }
+
     /* ---------- SetNav, SetFix, Keypad ---------- */
+
+    @Test fun inASupersetTheArrowsCrossToThePartner() {
+        fun ex(id: String, done: Boolean, group: String?) = entry(id, List(3) { row(done = done, at = 1.0) }, group = group)
+        val a = ex("a", true, "g"); val b = ex("b", false, "g"); val solo = ex("s", false, null)
+        assertEquals(SetRef(0, 2), SetNav.cross(listOf(a, b), SetRef(1, 0), -1))
+        assertEquals(SetRef(1, 0), SetNav.cross(listOf(a, b), SetRef(0, 2), 1))
+        assertNull(SetNav.cross(listOf(a, b), SetRef(0, 0), -1))
+        assertNull(SetNav.cross(listOf(a, b), SetRef(1, 2), 1))
+        assertNull(SetNav.cross(listOf(a, solo), SetRef(1, 0), -1))
+        assertEquals(SetRef(0, 1), SetNav.cross(listOf(a, b), SetRef(0, 0), 1))
+    }
 
     @Test fun placeCountsWorkSetsAndWarmupsApart() {
         val e = entry("b", listOf(row(40.0, 10.0, warmup = true), row(60.0, 8.0), row(62.5, 8.0), row(62.5, 8.0)))

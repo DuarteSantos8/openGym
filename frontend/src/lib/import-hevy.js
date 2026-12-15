@@ -5,12 +5,12 @@
 // with `node scripts/build-hevy-id-map.mjs`. The API key never leaves this module's
 // callers: nothing here stores it.
 
-import { EXIDX, canonicalExId } from './exercises.js'
-import { uid } from './format.js'
-import { isWarmupRow } from './workout-model.js'
+import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.ts'
+import { uid } from './format.ts'
+import { isWarmupRow } from './workout-model.ts'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'
-import { daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'
-import { NOTE_MAX } from './history.js'
+import { bpFromName, daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey, inRange } from './import-choices.js'
 
 export { HEVY_ID_MAP, HEVY_TITLE_MAP }
@@ -114,7 +114,7 @@ const HEVY_BP = Object.assign(Object.create(null), {
   abdominals: 'waist', abs: 'waist', obliques: 'waist',
   quadriceps: 'upper legs', hamstrings: 'upper legs', glutes: 'upper legs',
   abductors: 'upper legs', adductors: 'upper legs', calves: 'lower legs',
-  cardio: 'cardio', full_body: 'upper legs', other: 'upper legs', neck: 'neck',
+  cardio: 'cardio', neck: 'neck',
 })
 
 /**
@@ -157,7 +157,7 @@ export function localWhen(iso) {
 
 function bpOfTemplate(t) {
   const g = String(t?.primary_muscle_group || '').toLowerCase()
-  return HEVY_BP[g] || 'upper legs'
+  return HEVY_BP[g] || null
 }
 
 /**
@@ -195,8 +195,10 @@ function makeResolver(templates, customEx, matches) {
       const name = (t?.title || fallbackTitle || 'exercise').toLowerCase()
       c = {
         id: importId('im', 'Hevy|' + key), n: name, custom: true, eq: 'custom', tg: '', desc: '',
+        // A muscle group Hevy has no body part for ("full_body", "other") reads the name, and a
+        // name that says nothing leaves it without one: no muscle gets its sets (#1618).
         bp: bpOfTemplate(t) || (t?.type === 'distance_duration' || t?.type === 'duration' ? 'cardio' : null)
-          || 'upper legs',
+          || bpFromName(name) || null,
       }
       created.set(key, c)
       titleOf.set(c.id, t?.title || fallbackTitle || name)
@@ -299,6 +301,11 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
       // Filed only once a set lands in it: an exercise whose sets all had nothing measured would
       // otherwise import as an entry with no sets, which nothing that reads a session back expects.
       const list = day.ex.get(id) || []
+      const tpl = ex.exercise_template_id ? R.byId.get(ex.exercise_template_id) : null
+      const exCardio = isCardioEx(id)
+        || (customEx || []).some(c => c && c.id === id && c.bp === 'cardio')
+        || String(tpl?.primary_muscle_group || '').toLowerCase() === 'cardio'
+        || tpl?.type === 'distance_duration'
 
       for (const s of ex.sets || []) {
         const warmup = /warm/i.test(String(s.type || ''))
@@ -311,11 +318,14 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
         const km = isFinite(dist) ? dist / 1000 : 0
         if (!wgt && !reps && !secs && !km) { skipped++; continue }
 
-        const isCardio = (km > 0 || secs > 0) && !reps
+        const timed = secs > 0 && !km && !reps && !exCardio
+        const isCardio = !timed && (km > 0 || secs > 0) && !reps
         const mins = secs > 0 ? Math.round(secs / 60 * 10) / 10 : 0
-        const set = isCardio
-          ? { min: mins, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
-          : { w: wgt, r: reps || 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+        const set = timed
+          ? { sec: Math.round(secs), w: wgt, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+          : isCardio
+            ? { min: mins, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+            : { w: wgt, r: reps || 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
         // Hevy's "failure" set type is the app's set taken to failure (workout-model isFailureSet).
         if (!isCardio && !warmup && /fail/i.test(String(s.type || ''))) set.failure = true
 

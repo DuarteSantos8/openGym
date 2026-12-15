@@ -21,9 +21,9 @@
 // Besides the plan file, the bundle carries two things an older app simply ignores: `from`, the
 // sender's name when they chose to add it, and `names`, the English catalogue names of the
 // exercises, so the website can show the routine without the exercise database.
-import { EXIDX, isCustomEx } from './exercises.js'
-import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
-import { t } from './i18n-core.js'
+import { EXIDX, isCustomEx } from './exercises.ts'
+import { buildPlanBundle, parsePlan, mergePlan, importedRoutineName } from './plan-share.js'
+import { t } from './i18n-core.ts'
 import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1
@@ -256,15 +256,9 @@ export function readRoutineBundle(data, unit = 'kg') {
   return { ...parsed, from: cleanFrom(data.from) }
 }
 
-/** The name the routine gets here: the sender's suffix ("(from Alex)") when they said who they
- *  are, and never a name already taken ("Push Day 2"), so nothing reads as overwritten. */
-export function importedRoutineName(name, suffix = '', taken = []) {
-  const base = (String(name || '').trim() || t('Shared routine')) + (suffix ? ' ' + suffix : '')
-  const used = new Set(taken.map(n => String(n || '').trim().toLowerCase()))
-  if (!used.has(base.toLowerCase())) return base
-  for (let i = 2; i < 1000; i++) if (!used.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`
-  return base
-}
+// The name the routine gets here (plan-share.js importedRoutineName): the sender's suffix, and
+// never a name already taken ("Push Day 2"). Shared with the plan-file import.
+export { importedRoutineName }
 
 /**
  * Adds the shared routine to the draft state `s` (inside store.update) as a NEW routine, never

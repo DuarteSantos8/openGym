@@ -329,6 +329,20 @@ describe('the calendar', () => {
     expect(host.textContent).toContain('1 bauble on the tree, 0 lit')
   })
 
+  it('a physical tap opens the door immediately with reduced motion', async () => {
+    reduce = true
+    await openCal()
+    act(() => door(5).click())
+    const flap = host.querySelector('[data-bigdoor]')
+    act(() => {
+      flap.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'touch' }))
+      flap.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'touch' }))
+      flap.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    })
+    expect(store.S.advent?.opened).toEqual([5])
+    expect(host.querySelector('[data-door-open="5"]')).not.toBeNull()
+  })
+
   describe('with motion', () => {
     beforeEach(() => {
       vi.useRealTimers()

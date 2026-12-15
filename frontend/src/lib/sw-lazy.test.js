@@ -81,4 +81,14 @@ describe('the worker keeps the on-demand code too', () => {
     expect(sw).toContain("const CACHE = 'opengym-rt-abc'")
     expect(sw).not.toContain('__LAZY__')
   })
+
+  it('skips empty JS facade chunks (such as a dynamically imported stylesheet) while keeping the CSS asset', () => {
+    const bundle = {
+      'assets/leaflet-css-facade.js': { type: 'chunk', code: '', moduleIds: ['/app/frontend/node_modules/leaflet/dist/leaflet.css'] },
+      'assets/leaflet-style.css': { type: 'asset' },
+      'assets/leaflet-src.js': { type: 'chunk', code: 'export default {}', moduleIds: ['/app/frontend/node_modules/leaflet/dist/leaflet-src.js'] },
+    }
+    expect(lazyAssets(bundle)).toEqual(['./assets/leaflet-src.js', './assets/leaflet-style.css'])
+  })
+
 })

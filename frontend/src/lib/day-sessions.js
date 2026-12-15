@@ -4,9 +4,9 @@
 // morning and ankle work in the evening, each with its own Start, each done on its own.
 //
 // Pure, read from S: Home's today rows, the Start button and the start picker all use it.
-import { effectiveRoutineIds } from './history.js'
-import { queueOf } from './queue.js'
-import { todayISO } from './format.js'
+import { effectiveRoutineIds } from './history.ts'
+import { queueOf } from './queue.ts'
+import { todayISO } from './format.ts'
 
 const weekdayOf = iso => new Date(iso + 'T12:00:00').getDay()
 

@@ -9,12 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { nextPrescription } from '../lib/progression.js'
-import { lastEntryFor } from '../lib/history.js'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
+import { nextPrescription } from '../lib/progression.ts'
+import { lastEntryFor } from '../lib/history.ts'
 import { buildSessionEntries } from '../lib/session-start.js'
 import { swapActiveWorkoutExercise } from '../sheets.jsx'
-import { EXDB } from '../lib/exercises.js'
+import { EXDB } from '../lib/exercises.ts'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))

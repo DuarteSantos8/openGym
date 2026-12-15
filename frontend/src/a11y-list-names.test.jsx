@@ -7,7 +7,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nameIn, said } from './lib/a11y-name.js'
-import { _setLangState, LANGS, DERIVED_LOCALES } from './lib/i18n-core.js'
+import { _setLangState, LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
 import { LRI, FSI, PDI } from './lib/bidi.js'
 import { Stepper, Segmented } from './components/ui.jsx'
 import SwipeRow from './components/SwipeRow.jsx'
@@ -39,7 +39,7 @@ describe('nameIn: the thing first, then the control', () => {
   it('isolates the inserted name in a right-to-left language, and leaves it alone elsewhere', () => {
     expect(said('Barbell Curl')).toBe('Barbell Curl')
     expect(said(null)).toBe('')
-    for (const code of ['ar', 'fa']) {
+    for (const code of ['ar', 'fa', 'he']) {
       _setLangState(code, pack(code), null, null)
       // A Latin name is a left-to-right run of its own, so it cannot turn the words around it.
       expect(said('Barbell Curl')).toBe(LRI + 'Barbell Curl' + PDI)
@@ -59,7 +59,7 @@ describe('the sentences the names are built from', () => {
     'Decrease', 'Increase', 'Done', 'Remove', 'Delete', 'Copy set', 'Details', 'Edit', 'More', 'Plan', 'Unpair', 'Superset {0} / {1}', 'Body part', 'Exercise type', 'Weight stack', 'Estimated 1RM']
   const real = Object.keys(LANGS).filter(c => c !== 'en' && !DERIVED_LOCALES[c])
   it('are in every language pack, placeholders intact', () => {
-    expect(real).toHaveLength(26)
+    expect(real).toHaveLength(29)
     const marks = s => [...String(s).matchAll(/\{\d+\}/g)].map(m => m[0]).sort().join(' ')
     for (const code of real) {
       for (const key of KEYS) {

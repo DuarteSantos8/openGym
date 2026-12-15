@@ -3,7 +3,7 @@
 // them sends the copy to Documents/openGym after all and leaves a note for Settings. With no
 // folder chosen nothing changes. The choice lives in a private file, never in the synced state.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 const h = vi.hoisted(() => ({ files: new Map(), plugin: null, calls: [], picked: null, held: true, refuse: false }))
 

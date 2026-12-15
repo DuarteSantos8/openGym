@@ -7,6 +7,9 @@ msgstr "페어링 코드"
 msgid "how"
 msgstr "openGym에서 설정, Zepp OS 워치, 워치 페어링을 열고 표시된 주소와 코드를 여기에 입력하세요."
 
+msgid "cf_how"
+msgstr "서버가 Cloudflare Access 뒤에 있을 때만 사용합니다: 이 휴대폰이 모든 요청과 함께 보내는 서비스 토큰입니다."
+
 msgid "pair"
 msgstr "페어링"
 

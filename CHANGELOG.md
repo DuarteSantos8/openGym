@@ -4,6 +4,242 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.7 (2026-12-13)
+
+**Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)
+- New progression rules for an exercise: 5/3/1 and accumulation / intensification, both on a training max. Exercise settings has a Training max stepper (leave it empty and it starts from 90% of your best estimated 1RM) and Add each cycle; the accumulation range and the heavy phase numbers sit behind More.
+- The week, the phase and the training max are read off your last session of that rule, never kept as a counter, so nothing drifts. A 5/3/1 session opens with each set on its own weight and its AMRAP sets marked to failure.
+- They are per exercise only: a training max belongs to one lift, so a whole routine or the profile default cannot pick them.
+- The plan line reads the week the next session opens at and the training max ("3 × 5+ · TM 100 kg", "5 · 3 · 1+"), on the routine and in the workout, failure mark included.
+- Back-off sets: one step lighter as before, or a top set and then a share of it (say 85%, with its own reps). Only the top set decides how the next session goes.
+- Sets to failure: No sets, Last set, All sets, or Choose sets with a chip per set. "3 × 5+" means every set goes to failure, "3 × 5(+)" some of them.
+- 1RM range: your estimate now has its spread beside it (112.5–119), how far the formulas disagree at those reps. Muted next to Best in the exercise chart, on the strength rows and under the % table in Tools. A single to failure is a measurement, so it has no range. The default formula is still Epley.
+- The kg/lb switch converts a training max and its step, plan files and the printout carry all of it, the Coach knows both rules, and a Coach swap leaves the old lift's training max behind. Watches get ordinary sets for now.
+
+**Update the routine after a workout** (#1705)
+- Did the workout drift from its routine? The finish summary lists the differences under "Different from <routine>": exercises swapped, dropped, added or reordered, sets added or removed, reps changed, and typed weights where the routine fixes its numbers. Tick what to keep, "Not now" changes nothing, Undo puts it back.
+- Where progression sets the numbers, today's numbers are left out of it. A routine edited or deleted on another device in the meantime is not overwritten.
+- Idea by @cdkooistra (#1705) and @schklom (#1581), first version by @Alex-Keyes (#1408).
+
+**Several routines on one date**
+- A future date in the day sheet can hold more than one routine now: tick each one, like the weekday sheet, then Done. Legs in the morning and a run at night both stay on the plan, the calendar feed and the reminders. An older app version still sees the first one (an idea from Discord).
+
+**Share every set: "All sets"**
+- A fifth picture on the workout share sheet: one long image with the routine, the date, the numbers and then every finished set, supersets together, records with their trophy. Warm-ups only if you switch them on. Very long workouts stop at "and N more" (idea and first version by @jiekun in #1698).
+
+**MCP, filling the gaps**
+- A write now lists the fields it did not understand (`ignored_fields`) instead of answering "saved" with nothing applied (#1613, thanks @sreich).
+- `get_workout` returns the session note, each exercise's note and pin, a count of attached photos and videos (#1585, idea and first version by @elmerpc), and each set's tick time and heart rate, plus the session's start, end and heart rate (#1837, idea and first version by @diegobnx).
+- Routines: per side, bodyweight and the weight step (#1614, idea by @sreich), folders (#1740, idea and first version by @KrisWragg in #1740 and #1748), warm-up sets (#1631, idea and first version by @toaksoy; the same idea by @javiclaude25-ai in #1652), and the routine note.
+- Your own exercises without logging a session: `create_custom` on the routine tools and a new `create_exercise` tool, which refuses a name you already have and points at the right one (#1595, #1596, idea and first version by @enriqueqs).
+- `list_favourites`: the exercises you starred, in your order, so an assistant can build a routine around what you already like. Read-only, for any token that may see workouts or plans (#1577, idea and first version by @mark-major).
+- `log_bodyweight`: a weigh-in through the API, with the same "more than 15% off, sure?" question as the app (#1736, idea by @cestivan).
+- The training-max rules, % back-off and sets to failure on the routine tools; `estimate_1rm` uses your chosen formula and returns the low and high of the range.
+- A routine setting cleared through the MCP stays cleared instead of coming back on the next read (#1746, thanks @ege-arhan in #1827).
+- Your own exercises are found by every routine and read tool, and `preview_session` uses your speed unit (thanks @cubetes in #1823).
+
+**Stats: key lifts and sections in your order**
+- Pin up to 8 key lifts on Exercise progress. The card opens on the first one, lists them first in the picker and offers them as chips, instead of opening on whatever is heaviest (idea by captainkeyes on Discord, with @cubetes and others asking too).
+- Customize → Stats moves whole sections (Overview, Body, Lifts, Effort), not only the cards inside them. Hold and drag like the cards (#1833, idea and first version by @THEclaudi1 in #1835).
+- Exercise progress remembers its exercise, chart and period while the app runs, instead of resetting every time you leave Stats (thanks @sharishtht in #1767).
+
+**Routine notes**
+- A routine can have a note for the whole thing, like "strict rests" or "drop the last set if short on time", up to 1000 characters. The workout shows it at the top, folded to three lines if it is long. It travels with duplicates, backups, shared plans and the printout (#1742, idea and first version by @cubetes in #1743).
+
+**Supersets: a breather between exercises**
+- An optional short rest between the exercises of a round: A, 15 s, B, then the round's rest. Off by default, under the superset's settings as Rest between exercises. Circuits keep their own station rest. Watches do not do it yet (#1656, idea and first version by @Th0masL).
+
+**More new things**
+- Rest timer: once the rest is over it counts on (+0:23) under Ready, so you can see how long you have been chatting (#1979).
+- Share as image in a workout's options no longer needs the Motivation module. With it off the picture just has no streak (asked on Discord).
+- Community: a routine or exercise someone else shared, and a community routine opened from opengym.ch, says it was made by someone in the community, not by a coach (an idea from Discord).
+- Search: "single arm", "one arm" and "unilateral" find each other (and the same for legs). The catalogue uses both words about evenly, so half the one-sided exercises used to hide (asked by mail).
+- Preview before starting shows each exercise's picture beside its name (#1856, thanks @sharishtht in #1862).
+- Hold each rep: for rehab and control work, a rep exercise can hold every rep for a few seconds ("3 × 10 · hold 5 s"), and the workout has a guide that counts it. An idea from a physio user.
+- Calendar: every past day offers Log a past workout, rest days and days already logged too, and opens on that date. A missed planned day keeps its Log this workout with its routines picked (asked by starraider and captainkeyes on Discord).
+- Home: a body measurements card with up to four of the measurements you track, their last reading and a small trend line. Tap it for the measurements screen, Log for the check-in. Hide or move it in Customize Home (asked by tatito786891 on Discord).
+- Exercises: Duplicate one of your own, or Make a custom copy of a catalogue one. Same body part, equipment, muscles and picture, a fresh history, and the form opens ready for its new name (asked by reeverm and hatsflyingcel on Discord).
+- Bands: 27 colours (nine hues, each light, middle and dark) and the system colour picker for any other. Three greens you cannot tell apart are history (asked by .cognative on Discord).
+- Bands count in the set arrows and in the volume when every band has a resistance, so a heavier band for fewer reps no longer gets a red arrow. On an assisted exercise more band means more help, so it reads as a step down (idea by .cognative on Discord).
+- Start: the start picker can log an activity or recovery for today, the way in from Home when a rotation leaves no week strip (#1545, idea and first version by @Alex-Keyes).
+- Start: once today's plan is logged, a tap asks what to train instead of starting the same routine again.
+- Weigh-ins say where each one came from (Apple Health, Health Connect, an import or Manual) and how long ago. The pre-workout check-in lists the recent ones too, so a stale reading stands out (#1647, idea and first version by @dagov42 in #1728).
+- Swap: any exercise you swap in keeps the slot's sets, reps or range and rest when the kind of work matches, instead of a generic 3 × 10. The weight stays the new exercise's own (thanks Discord).
+- Exercise settings: the Weight stepper walks the dumbbells you own or the machine's stack, instead of adding 2.5 to land on a weight you do not have (thanks @KrisWragg in #1724).
+- Progress photos, the rest of it: the camera with its self-timer (5, 10 or 20 s) and a portrait frame shared by the live view, the overlay and the picture, the overlay picker, and a tidier gallery (thanks @Borgna02 in #1316).
+- Widget, Siri, shortcut and NFC starts respect "Preview before starting", and a start never replaces a workout that is already running (thanks @sharishtht in #1765).
+- Coach: ask for yoga, pilates or another type and you get those exercises. The library has 109 yoga and 62 pilates exercises, and the Coach used to say it had none (#1737, thanks @skrillmurray in #1770).
+- Timed holds can be rated too: How hard it felt (RPE) is in a hold's set menu, like on cardio.
+
+**Android: the watch APK no longer fits on a phone** (#1687)
+- Until 1.4.6 the Wear OS APK had a higher version number than the phone app. Installed on a phone by mistake, it replaced the phone app, and the real phone APK was then refused as a downgrade.
+- From 1.4.7 the numbers are the other way round: a phone simply refuses the watch APK.
+- Installed the watch app on your phone? Install this 1.4.7 phone APK over it and you get the phone app back, with your data.
+
+**Fixes: data and sync**
+- Rejoining the same account keeps local deletions and edits that had not synced yet (thanks @cubetes in #1784).
+- A gym switch no longer puts a stale equipment list over an edit made on another device. Plates, dumbbells, stacks and bars remember when and at which gym they were edited, and a restored backup counts as an edit at the restore (#1723, thanks @KrisWragg in #1797).
+- Bands per exercise sync and merge like every other setting, and body weight and measurements compare their newest change the same way everywhere (thanks @cubetes in #1813).
+- Newer data on this device is kept at start-up, a restored backup remembers its units, and timers stop when you switch accounts (thanks @cubetes in #1807).
+- A workout whose end was forgotten counts the pauses after the last set, and its end can no longer land before its start (thanks @cubetes in #1786).
+- A reset no longer fails on a copy that has no workouts list.
+- Editing an exercise in a routine keeps fields a newer app version added (a training max, sets to failure) instead of dropping them the first time an older phone changes the reps.
+- Sync gets through a firewall that refuses gzipped uploads (ModSecurity, CrowdSec): the push goes plain instead (#1947, thanks @cubetes in #1949).
+
+**Fixes: workout, plan and stats**
+- The kneeling iliopsoas stretch no longer asks you to raise an arm the drawing never raises.
+- Removing the last open set finishes the exercise and moves on, like a tick would, with Undo (thanks @bash-hike in #1676).
+- A swapped-out exercise is no longer offered as one you did not get to (thanks @bash-hike in #1675).
+- A session of only last time's leftovers is saved under their own routine, so the rotation moves on (#1648, thanks @umi008 in #1684).
+- In a superset, ticking a member again mid-round no longer starts the round's rest (#1623, fix by @kurktchiev).
+- Rotation: a routine changed for today can be changed back. Home has Change today’s plan under the today row, since a rotation has no week strip to tap (#1974).
+- Rotation: its routines no longer turn up on the weekdays they had in the old fixed week, on Home, in Plan → Routines, on the streak card and in the calendar feed. Routines outside the loop keep their days (#1913, idea and first version by @skrillmurray in #1956).
+- Stats: a section with nothing left to show (every card hidden in Customize, the More rows switched off) goes away with its tab, instead of leaving an empty heading (#1914, idea and first version by @faizan200991 in #1940).
+- Per-side timed holds: the other side starts by itself when the switch pause ends (or is skipped), since it is the same set. The next set still waits for Play unless Timed holds start by themselves is on, and then the other side counts in once, as before (#1854, thanks @dagov42 in #1936).
+- Finish summary: after a heavier top set of your own (with back-offs), "Next time" at that weight for more reps reads as a step up, not "same again" (#1964).
+- Effort picker: Done and Clear rating are there from the start, so tapping + never slides Done under your thumb (#1841).
+- "Planned sessions start from: Your last session" opens every set of a pyramid at last time's weight too (#1581).
+- Plan → Routines: a pyramid's line shows its per-set weights instead of the old flat weight (thanks @sharishtht in #1766).
+- Dumbbells logged as both bells and per bell compare correctly in the set arrows (#1657), dumbbell and kettlebell leg lifts take the small 2.5 kg step (#1659), and a goblet lift is one bell in both hands. Thanks @kewinn132 in #1715 and #1716.
+- A backup exercise without its own plan leaves the original's note behind (thanks @kewinn132 in #1717).
+- A one-side timed hold counts as half a muscle set, live and in Stats (thanks @THEclaudi1 in #1836).
+- An exercise with zero sets shows Add set instead of crashing Focus view (thanks @cubetes in #1788).
+- %1RM fields stay in step, Replace keeps a superset's fields, Repeat weigh-in is guarded and Focus view shows its label (thanks @cubetes in #1815).
+- Choose measurements: on a profile that never chose, the switches show the fields the screen shows, and turning one off no longer hides all the others (thanks @thimothe-das in #1830).
+- The monthly challenge shows its real progress after a workout is deleted (thanks @qrkks in #1635).
+- Catalogue: seven static stretches start as timed holds, six of them per side (#1537, thanks @RClaudiuM in #1551), and the seated leg curl curls down and back, not up (thanks @bash-hike in #1674).
+- Catalogue: the body-up's steps describe a body-up (forearm plank, press up onto your hands), not a bench dip, in English and the 18 languages that had steps for it (#1849).
+- Home: Done badge has better contrast (thanks @THEclaudi1 in #1828), and an opened folded card is one card instead of two boxes (#1831, reported with the CSS fix by @loewe312).
+- Charts: scrubbing no longer selects text or pops up the touch callout (thanks @Alex-Keyes in #1598).
+- The language chip stays put in the top corner of the welcome and sign-in screens (thanks @Dhruvone8 in #1744).
+- Christmas: the rest bar's star sits on the bar, not under it, right to left too (thanks @Abdaishere in #1690). Advent doors open on a tap with Reduce Motion on (thanks @THEclaudi1 in #1772).
+- Settings search finds the advent calendar and Shake for a snow globe (thanks @ege-arhan).
+- Rest-pause can have warm-ups again: since 1.4.6 the first set is part of the rest-pause set, so the warm-up it used to bring was gone with no way to plan one. The exercise settings offer warm-ups for it now, and say it is one set.
+- Add to my plan: Next stays pinned at the bottom, so a long list of routines no longer hides it (#1967, thanks @cubetes in #2006).
+- Progression: one-side lifts step by even reps, and an odd total splits 5 and 4 instead of 4.5 a side (thanks @cubetes in #1873). Triple progression holds at your heaviest dumbbell instead of starting over at the same weight, and deloads onto bells you own (thanks @cubetes in #1874).
+- Per-side timed holds keep their set count in a freestyle session instead of doubling every time (thanks @cubetes in #1876).
+- Programmes: %1RM targets follow a routine's dumbbell setting (per bell or both), so they are no longer half or double (thanks @cubetes in #1872).
+- Stats: Planned muscle volume of a rotation counts the whole loop, not only the part that is running (#1418, thanks @Creatgame in #1902).
+- Stats: the muscles Show more arrow points the right way when it is open (thanks @KuanKan410 in #1991).
+- Home: the week strip shows activity and recovery dots, like the month calendar (thanks @iamteedoh in #1898).
+- Circuits: the countdown fits its ring on a phone in landscape (#1911, thanks @faizan200991 in #1941).
+- % back-off sets open at a weight you can load (70 kg from a 77.5 kg top set, not 69.8), on your own plates or rack when the profile lists them.
+- Finish summary: under 5/3/1 or accumulation, "Next time" compares top set with top set, so the heaviest week reads as a step up instead of "lighter", and shows that set ("95 kg × 1+").
+- Share image: the volume matches the finish summary, bands and counted body weight included.
+- "Most reps at this weight" counts a rest-pause set's first set, not every burst, and a cluster's biggest mini-set. Volume records still count every rep.
+- Finish summary: Today and Last time show rest-pause sets as "60 kg × 8+4+2+1+1" and drop sets with their drops.
+- Different from: switching an exercise to rest-pause mid-workout no longer offers "3 → 1 sets".
+- Preview: a hold of 3 × 0:45 per side says 3 sets, not 6, and a superset's exercises are marked.
+- Tags and chips are in sentence case ("Already in", not "Already In").
+- Hold each rep: the gap between holds says Get set, not Rest. Add to my plan: no strip of the list peeks out under Next.
+- A % back-off reads the same on the routine and the printout as in the workout: "1 × 5 + 2 × 8 · 100 → 85 → 85 kg", not the old one-step-lighter weights.
+- 5/3/1 and accumulation with an empty Training max: the routine and the printout show the training max the workout uses ("3 × 5+ · TM 85 kg") instead of the slot's old "3 × 12".
+- Search: "single", "one" and "unilateral" find only names with those words, not "prone", "peroneal" or the Spanish "elevaciones".
+- Search: "single-arm", "one-arm" and "one-leg" with a hyphen find the other spelling too.
+- Rotation: the printout lists the loop in its order with its rest days, instead of the loop's routines on their old weekdays, and a plan file keeps the loop beside the week.
+- After a reload or a link straight into a screen like a routine, the first letter you type no longer resets the screen (a routine note saved as "S").
+- Start tab: starred routines come first, like on the Start sheet.
+- Rotation: a day's sheet names the loop's next routine instead of "Weekly plan", and the routines outside the loop get their own heading.
+- Home: "rescheduled" sits next to Today instead of being cut off after two long routine names.
+- Training max hint: "90% of your best e1RM: 85 kg", since 85 is the training max, not the e1RM.
+- 5/3/1 and accumulation settings no longer show a Weight stepper the training max overrides anyway.
+- Superset settings: "Rest after each round" fits on one line on a phone; the default (longest exercise rest) sits under it.
+- Exercise names in running text ("Replacing Barbell Bench Press", the import's "Becomes …") are capitalised like everywhere else.
+- Spanish and Catalan: the body-up is called body-up, not a bench raise, and the Spanish barbell squat and body-up have Spanish descriptions.
+- Importing a plan file with a "Leg Day" you already have adds it as "Leg Day 2", like a share link does.
+- Bands: a screen reader names each colour swatch ("Dark Green") instead of reading out its hex code.
+
+**Fixes: Apple Watch**
+- The hidden long press no longer blocks Start. On a Series 5 with watchOS 10 Start did nothing at all (thanks @VRamses in #1587).
+- Rate the last set of the workout on the done panel (thanks @cubetes in #1642).
+- No more sync pill flashing after every logged set (thanks @shillbom in #1696).
+- In a superset, ‹ and › cross to the partner's sets (thanks @cubetes in #1605, Wear OS too).
+- The rest after a warm-up, a pyramid step or a set with its own rest is that rest, not the work rest (#1839, Wear OS too).
+- The clock offset ignores replayed old messages (#1754, in #1755), and a tall list of records no longer pushes the summary's medal off the top (#1757, in #1758). Thanks @cubetes.
+- An ended Apple Health workout is saved when the phone moves on to the next one, and Next or a finished rest leaves the set you were fixing (thanks @cubetes in #1792 and #1794).
+- Heart rate for an early rest, widget set and side labels, the auto-hold and check-in guards (thanks @cubetes in #1819).
+- The rest's effort chips rate both sides of a per-side set, not only the second (#1929, thanks @viswavishu in #1932).
+
+**Fixes: Wear OS**
+- The phone's rest alarm no longer takes over the screen while the watch app is open (thanks @cubetes in #1617).
+- Rate the last set of the workout on the done panel (#1637, thanks @cubetes in #1739).
+- "All sets done" is readable: bigger and white (#1638, thanks @cubetes in #1738).
+- A timed hold that runs out buzzes like the end of a rest, not with a light tick.
+- The heart rate clock offset is converted correctly, and disabled gyms are skipped in the gym scan (thanks @cubetes in #1821).
+
+**Fixes: Garmin and Zepp OS**
+- Garmin: a set ticked on the phone on an exercise behind the one shown brings the watch back to it, instead of the next Done landing on the wrong exercise (#1692, report, analysis and test by @KristapsBerzins).
+- Garmin: the workout sent to the watch leaves out the session note, which the watch never shows, so there is more room for sets (#1729).
+- Zepp OS: no more duplicate sets and per-side sets sync correctly (thanks @cubetes in #1821).
+- Garmin: the buttons keep working after about 25 days without a watch restart (#1928, thanks @cubetes in #2007).
+- Garmin: the Instinct Crossover opens again instead of crashing on its first screen (thanks @triplebrocode in #1918).
+- Zepp OS: a server behind Cloudflare Access works, with its service token in the Zepp app's settings (thanks @nathanredblur in #1910).
+
+**Fixes: Android**
+- A rest end rung by the countdown, or by a moved end, uses your saved sound and tone instead of the defaults (#1709).
+- The pre-reminder check no longer spins in a loop during the 30 minutes before a reminder (thanks @cubetes in #1796).
+- Health Connect switches survive an app update. A half-written settings file used to read as "off" (#1694, reported with a code analysis by @seals187).
+- A timed hold started by hand books its end with the phone, so a locked phone rings when the plank is done (#1824, iPhone too).
+
+**Fixes: iPhone**
+- An exercise animation that iOS would not start by itself (Low Power Mode) now says "tap to play", and the tap starts it.
+- Lock Screen rest and hold alerts, Live Activity order, the audio session let go after use, the Apple Health weight permission and the watch's picture cache (thanks @cubetes in #1817 and #1790).
+- Live Activity: the workout clock is right after a pause and resume (#1915, thanks @pvnpll in #1977).
+
+**Fixes: Coach**
+- Exercise names in plans, swaps, reviews and chat cards are in the app's language, keeping a language's own casing (thanks @tonihoohoo in #1578).
+- A provider that caps a schema's optional fields (OpenRouter auto) gets its answer in JSON mode instead of failing.
+- MiniMax regional endpoints work in the phone's Coach setup (thanks @octo-patch in #1650).
+- With the Coach off, the subscription setup links lead to Modules instead of back to Home (thanks @Be-Woodw in #1680).
+- Chat errors show even while a suggestion card waits (#1778), a streamed answer keeps its timeout and Cancel (#1780), a half-finished one-side set survives a mid-workout swap (#1782), and forgetting a local run stops it (#1803). Thanks @cubetes.
+- Ollama Cloud on Android: requests say they come from openGym, so its firewall no longer answers 403 (#1948, thanks @cubetes in #1951).
+- The weekday chips of the Coach's questions show each day's own short name. In Chinese all seven read 星期 (#1988, thanks @KuanKan410 in #1989).
+
+**Fixes: import**
+- Hevy: imperial exports bring their distance (thanks @jayhemnani9910 in #1589), body measurements come in, also from kg exports with inch measurements (thanks @jokinzengotita in #1666), and timed holds come in as holds (thanks @cubetes in #1809).
+- A lift repeated in another superset, or done again later, stays its own entry instead of folding into the first (#1689, idea and first version by @zy19940510 in #1749).
+- An unknown exercise from a CSV, Hevy or another app comes in without a body part, so wall slides and dead hangs stop counting as leg volume (#1618, thanks @jokinzengotita in #1664).
+- CSV round trip keeps one-side bands and hold sides, and mixed units fall back correctly (thanks @cubetes in #1809).
+- Shared plans keep the rest before the next exercise (thanks @Th0masL in #1669), and a custom exercise in one is matched with its equipment in mind (thanks @Th0masL in #1842).
+- Strava: an activity starts at the phone's local time, not UTC, and keeps its time zone when the workout is moved (thanks @rafatio in #1725).
+
+**Fixes: self-hosting**
+- `REAL_IP_FROM`: nginx can trust X-Forwarded-For from a proxy on the same host (Caddy, Traefik, Tailscale Funnel), so one visitor's wrong passwords no longer pause sign-in for everybody (thanks @esantos01-lang in #1554).
+- `BASE_PATH` is in the calendar feed, the Strava callback and trainer invite links (thanks @cubetes in #1776).
+- The `/coach-auth` folder gets the right owner at start-up (thanks @cubetes in #1805).
+- Trainer dashboard: members that tie in the sort no longer break the page (#1611, thanks @cyphx13 in #1633).
+- Library quota, sound file checks, calendar icons, reminder dates, trainer logs and the summary cache (thanks @cubetes in #1801).
+- `docker stop` stops the api at once with exit code 0. It used to ignore the signal, wait 10 seconds and get killed (137). It now finishes the requests in flight, saves and exits (asked on Discord).
+- The compose file points at 1.4.6 images (thanks @i-yevtushenko in #1734).
+- MCP connector: a sign-in that hit the token limit can be approved after you revoke a token, instead of starting over (thanks @cubetes in #1880).
+- Passkey recovery on a full profile keeps the oldest passkey when adding the new one fails (thanks @cubetes in #1881).
+- `GET /mcp/health` reaches the mcp container through nginx (thanks @duketopceo in #1971).
+- The web app no longer tries to precache files the build deleted (#1962, thanks @pvnpll in #1968).
+- The admin dashboard follows the app's language, with a Simplified Chinese pack, the identity provider and Community cards included (thanks @KuanKan410 in #1966 and #1987).
+- The api tests pass on Windows (thanks @Creatgame in #1900).
+
+**New languages**
+- Hebrew, the whole interface, right to left, set lists with their failure marks included. Exercise names stay English until the catalogue has Hebrew (thanks @yosef-chai in #1718).
+- Finnish, everywhere: the app, all 5,632 exercises, the watches, widgets, Siri and notifications, checked by two native speakers (thanks @tonihoohoo and @fraatti in #1593).
+- Catalan, with most exercise names and steps (thanks @crazyserver in #1668).
+- Japanese exercise catalogue: names, descriptions and steps for every exercise (thanks @00ReI0 in #1885).
+- That makes 29 languages.
+
+**Under the hood**
+- TypeScript: the migration keeps going. The workout model, progression, sync, the watch link, imports and more shared code are typed now. Nothing you should notice, which is the point.
+- NOTICE: the app store exception covers only the builds Duarte Santos publishes on the App Store and Google Play. Forks and other stores are not covered.
+
+- The estimated 1RM no longer counts a rest-pause set's bursts as one long straight set: 60 kg x 8+4+2+1+1 now reads as the 8 it is, and a cluster set as its biggest mini-set. Records and the strength curve follow.
+
+**Thanks**
+@00ReI0, @Abdaishere, @Alex-Keyes, @bash-hike, @Be-Woodw, @Borgna02, @casungo, @cdkooistra, @cestivan, @crazyserver, @Creatgame, @cubetes, @cyphx13, @dagov42, @Dhruvone8, @diegobnx, @duketopceo, @ege-arhan, @elmakus, @elmerpc, @enriqueqs, @esantos01-lang, @faizan200991, @fraatti, @giulioleuci, @i-yevtushenko, @iamteedoh, @javiclaude25-ai, @jayhemnani9910, @jiekun, @jokinzengotita, @kewinn132, @KristapsBerzins, @KrisWragg, @KuanKan410, @kurktchiev, @lodepav, @loewe312, @mark-major, @nathanredblur, @octo-patch, @oudommeng, @pvnpll, @qrkks, @rafatio, @RClaudiuM, @schklom, @seals187, @sharishtht, @shillbom, @skrillmurray, @sreich, @Th0masL, @TheBlackSide243, @THEclaudi1, @thimothe-das, @toaksoy, @tonihoohoo, @triplebrocode, @umi008, @viswavishu, @VRamses, @yosef-chai, @zy19940510 and on Discord captainkeyes, .cognative, hatsflyingcel, reeverm, starraider and tatito786891.
+
+## v1.4.6.1 (2026-12-07)
+
+Google Play only, the watch app (Wear OS 10058). The phone app is 1.4.6.
+
+- Wear OS: lists show a scroll bar while you scroll, the summary medal too. The app icon shows on black while the app starts. On round watches rows shrink at the top and bottom edge and fade out under the clock, and long workout names stay clear of the bezel.
+
 ## v1.4.6 (2026-11-30)
 
 - Advent calendar: a present every Saturday. On 5 December openGym's little sister, openNutrition, says hello, with the way to the openGym Discord, where its news lands in #announcements. On the 12th the Christmas 2026 app icon, only for whoever opens that door, and theirs to keep. On the 19th the festive flame for your streak, a flame in a Santa hat. Door 24 is a thank-you to everyone who helped openGym along this year.

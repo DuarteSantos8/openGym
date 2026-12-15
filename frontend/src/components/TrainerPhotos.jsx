@@ -4,7 +4,7 @@
 // In "See what Marco sees" the member looks at their own files, from this device first.
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { fmtDate } from '../lib/format.js'
+import { fmtDate } from '../lib/format.ts'
 import { photoBlob } from '../lib/trainer-api.js'
 import { apiBlob } from '../lib/api.js'
 import { mediaStore } from '../lib/media-store.js'

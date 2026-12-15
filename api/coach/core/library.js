@@ -153,22 +153,49 @@ const FOCUS_WORDS = [
 const FOCUS_BY_WORD = new Map();
 for (const [bp, tg, words] of FOCUS_WORDS) for (const w of words.split(' ')) FOCUS_BY_WORD.set(w, { bp, tg });
 
-/* The body parts and muscles a piece of text names: { parts: Set<bp>, muscles: Set<tg> }. */
+/* ---------- the exercise types the person asked about (#1737) ----------
+   "Prepare a yoga session" got the answer that the library has no yoga: the catalogue's yoga,
+   pilates, mobility and stretching come last in every lane (scripts/build-coach-assets.mjs), so
+   no budget reached them, and nothing in the question pointed there. An exercise type named here
+   (the app's CATEGORIES, as `c` in library-data.js) gets a share of the slice of its own. Only the
+   types someone asks for by name; strength and cardio are the lanes themselves. */
+const KIND_WORDS = [
+  ['yoga', 'yoga asana asanas vinyasa'],
+  ['pilates', 'pilates'],
+  ['mobility', 'mobility mobilitat mobilite movilidad mobilita mobilidade mobiliteit mobilnosc'],
+  ['stretching', 'stretch stretches stretching dehnen dehnung dehnubungen etirement etirements estiramiento estiramientos allungamento alongamento alongamentos rekken'],
+  ['calisthenics', 'calisthenics'],
+  ['plyometrics', 'plyometric plyometrics plyo'],
+  ['olympic', 'olympic'],
+  ['isometric', 'isometric isometrics isometrisch isometrique'],
+  ['combat', 'boxing kickboxing'],
+  ['rehab', 'rehab rehabilitation physio physiotherapy']
+];
+const KIND_BY_WORD = new Map();
+for (const [c, words] of KIND_WORDS) for (const w of words.split(' ')) KIND_BY_WORD.set(w, c);
+// The share of the slice a named type may take, so a "yoga and some chest" still gets the chest.
+const KIND_SHARE = 0.5;
+
+/* The body parts, muscles and exercise types a piece of text names:
+   { parts: Set<bp>, muscles: Set<tg>, kinds: Set<c> }. */
 export function focusOf(...texts) {
   const parts = new Set();
   const muscles = new Set();
+  const kinds = new Set();
   for (const t of texts) {
     if (typeof t !== 'string' || !t) continue;
     const words = t.slice(0, 4000).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/six[\s-]pack/g, 'sixpack').match(/\p{L}+/gu) || [];
     for (const w of words) {
+      const kind = KIND_BY_WORD.get(w);
+      if (kind) kinds.add(kind);
       const hit = FOCUS_BY_WORD.get(w);
       if (!hit) continue;
       parts.add(hit.bp);
       if (hit.tg) muscles.add(hit.tg);
     }
   }
-  return { parts, muscles };
+  return { parts, muscles, kinds };
 }
 
 /* A lane's entries in the order the slice takes them. A plain catalogue prefix always gave the
@@ -228,6 +255,15 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
   for (const id of pinned) add(LIB_BY_ID.get(id));
   const limit = Math.max(max, Math.min(out.length + Math.max(0, fresh | 0), MAX_LIBRARY));
   const named = focusOf(...(Array.isArray(focus) ? focus : [focus]));
+  // A type the person named comes next, up to its share, spread over each type's exercises. From
+  // `equipped`, not `base`: a yoga pose called a stretch is still yoga.
+  if (named.kinds.size) {
+    const share = out.length + Math.ceil((limit - out.length) * KIND_SHARE);
+    const lanes = [...named.kinds].sort().map(c => strided(equipped.filter(e => e.c === c)));
+    for (let i = 0; out.length < share && lanes.some(l => i < l.length); i++) {
+      for (const lane of lanes) if (lane[i] && out.length < share) add(lane[i]);
+    }
+  }
   if (base.length + out.length <= limit) {
     base.forEach(add);
   } else {
@@ -257,7 +293,9 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
       }
     }
   }
-  return [...customs, ...out].map(slim);
+  // The type travels only on the exercises of a type the person asked about, so the Coach can tell
+  // the yoga from the rest without every entry paying for a field it does not need.
+  return [...customs, ...out].map(e => (named.kinds.has(e.c) ? { ...slim(e), c: e.c } : slim(e)));
 }
 
 /* ---------- candidates for a swap in the middle of a workout (the `adapt` job) ----------

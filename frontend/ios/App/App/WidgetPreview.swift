@@ -97,6 +97,7 @@ enum WidgetPreview {
             guard var a = decode(WorkoutActivityAttributes.self, attrs),
                   var s = decode(WorkoutActivityAttributes.ContentState.self, state) else { return nil }
             if let v = a.start { a.start = v + shift }
+            if let v = s.start { s.start = v + shift }
             if let v = s.restEndsAt { s.restEndsAt = v + shift }
             if let v = s.holdEndsAt { s.holdEndsAt = v + shift }
             return (id, a, s)

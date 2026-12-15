@@ -3,11 +3,13 @@
 // ratings come along. Nothing here writes to the store; the summary reads the file again with the
 // choices (lib/import-choices.js) and Import does the rest.
 import { useState } from 'react'
-import { EXIDX } from '../lib/exercises.js'
-import { t, tn, exerciseNameFor } from '../lib/i18n.js'
+import { EXIDX } from '../lib/exercises.ts'
+import { t, tn } from '../lib/i18n.js'
+import { exerciseNameText } from '../lib/format.ts'
 import { Check, Switch } from './ui.jsx'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import { capFirst } from '../lib/format.ts'
 
 /** The state the choices start from: everything in, nothing picked. */
 export const freshChoices = () => ({ picks: new Map(), skip: new Set(), from: '', to: '', notes: true, effort: true })
@@ -17,7 +19,9 @@ export const choicesChanged = c => !!(c.picks.size || c.skip.size || c.from || c
 function matchLabel(id) {
   const ex = id && EXIDX[id]
   if (!ex) return { text: t('a new exercise of your own') }
-  return { text: ex.custom ? t('your own “{0}”', exerciseNameFor(ex)) : exerciseNameFor(ex) }
+  // In the running text the name reads as it does in a list (format.ts exerciseNameText): "Becomes
+  // Barbell Full Squat", not "Becomes barbell full squat" (QA 1.4.7).
+  return { text: ex.custom ? t('your own “{0}”', exerciseNameText(ex)) : exerciseNameText(ex) }
 }
 
 /**
@@ -106,7 +110,7 @@ export default function ImportChoices({ names, choices, setChoices, remembered, 
               <span className="tt capitalize">{n.name}</span>
               <span className="ss">
                 {t('Becomes {0}', m.text)}
-                {mine && <span className="tag imp-pick">{t('your pick')}</span>}
+                {mine && <span className="tag imp-pick">{capFirst(t('your pick'))}</span>}
               </span>
             </button>
             {n.sets > 0 && <span className="small dim imp-sets">{tn('{0} set', '{0} sets', n.sets)}</span>}

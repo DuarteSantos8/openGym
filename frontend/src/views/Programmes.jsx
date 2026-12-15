@@ -1,21 +1,22 @@
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
 // model is lib/programmes.js; this screen only ever writes through it.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.js'
+import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
-import { effortOf, modeOf, isBw } from '../lib/history.js'
-import { exOr } from '../lib/exercises.js'
-import { weightIncrement } from '../lib/progression.js'
+import { effortOf, modeOf, isBw } from '../lib/history.ts'
+import { exOr } from '../lib/exercises.ts'
+import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.js'
 import { starterProgrammeOptions, buildStarterProgramme } from '../lib/starter.js'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
+import { dbLoadOf } from '../lib/dumbbells.ts'
 import {
   programmesOf, programmeById, programmeStatus, newProgramme, saveProgramme, deleteProgramme, resizeWeeks,
   stepWeek, cleanWeek, currentSchedule, startProgramme, pauseProgramme, resumeProgramme, endProgramme,
@@ -200,7 +201,8 @@ function WeekSheet({ id, index, close }) {
         const pct = w.t?.[cfg.id]?.pct ?? null
         // Worked out and rounded in the lift's own weight unit (#657): 5 lb steps on a lb-pinned bar.
         const unit = exUnitOf(S, cfg.id)
-        const est = pct != null ? pctWeight(exView(S, cfg.id), cfg.id, pct, { step: weightIncrement(viewTarget(S, cfg.id, cfg), unit) }) : null
+        const as = dbLoadOf(cfg.dbLoad) || dbLoadOf(S?.dbLoad?.[cfg.id]) || undefined
+        const est = pct != null ? pctWeight(exView(S, cfg.id), cfg.id, pct, { step: weightIncrement(viewTarget(S, cfg.id, cfg), unit), as }) : null
         return <div key={cfg.id} className="lrow prog-lift">
           <span className="lrow-m"><span className="lrow-t">{exerciseNameText(exOr(cfg.id))}</span>
             {pct != null && <span className="lrow-s">{est != null ? t('about {0}', fmtNum(est) + ' ' + unit) : t('Log a set first to work this out')}</span>}</span>
@@ -219,6 +221,7 @@ const clone = v => JSON.parse(JSON.stringify(v))
 // the field under the finger. Saved once it is one (30 to 110), cleared on leaving it otherwise.
 function PctField({ pct, onChange, label }) {
   const [v, setV] = useState(pct)
+  useEffect(() => { setV(pct) }, [pct])
   return <span className="prog-pct" onBlur={() => { if (cleanPct(v) == null) { setV(null); if (pct != null) onChange(null) } }}>
     <NumberField nullable value={v} aria-label={label}
       onChange={n => { setV(n); if (cleanPct(n) != null) onChange(n) }} /><i>%</i>
