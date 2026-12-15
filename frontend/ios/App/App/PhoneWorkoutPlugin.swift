@@ -402,7 +402,7 @@ final class PhoneWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
     private func startQuery(from start: Date) {
         guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: nil, options: .strictStartDate)
-        let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void = { [weak self] _, added, _, _, _ in
+        let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void = { [weak self] q, added, _, _, _ in
             guard let self = self else { return }
             let samples = added as? [HKQuantitySample] ?? []
             let fresh = samples.map { ($0.endDate, $0.quantity.doubleValue(for: self.bpm)) }
@@ -414,6 +414,9 @@ final class PhoneWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
             let name = earbuds(device?.model) && !earbuds(device?.name) ? device?.model : device?.name ?? device?.model
             let newest = samples.map(\.endDate).max() ?? .distantPast
             DispatchQueue.main.async {
+                // A late answer of the last session's query (HealthKit answers on its own queue) is not
+                // this session's: it would also hold this one's first reading back in add's throttle.
+                guard self.query === q else { return }
                 // an unnamed source after a named one must not keep the old name; a late batch of older
                 // readings (another device's sync) must not rename the newer reading the page shows
                 // (0.5 s: the builder's copy of the same reading, as add() counts it)

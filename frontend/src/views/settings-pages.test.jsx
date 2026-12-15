@@ -258,6 +258,12 @@ describe('the search lands on a row', () => {
     expect(titles('record hints', { ...guestWeb, recordHints: false })).not.toContain('Record hints')
     expect(titles('rests', { ...guestWeb, mobile: true, ios: true })).toContain('+15 s on rests')
     expect(titles('rests', { ...guestWeb, mobile: true, android: true })).not.toContain('+15 s on rests')
+    // The heart curve streams to the iPhone app (the Apple Watch, or AirPods through the phone's own
+    // session, so the Watch module off keeps it): not on Android or the web.
+    expect(titles('heart rate curve', { ...guestWeb, mobile: true, ios: true })).toContain('Heart rate curve')
+    expect(titles('heart rate curve', { ...guestWeb, mobile: true, ios: true, mod: id => id !== 'watch' })).toContain('Heart rate curve')
+    expect(titles('heart rate curve', { ...guestWeb, mobile: true, android: true })).not.toContain('Heart rate curve')
+    expect(titles('heart rate curve', guestWeb)).not.toContain('Heart rate curve')
     for (const q of ['voice', 'gym reminder']) {
       const keys = searchSettings(q, { ...guestWeb, mobile: true, spokenCues: true }, s => s).map(h => h.page + ':' + h.title)
       expect(keys.length, q).toBe(new Set(keys).size)
@@ -449,6 +455,18 @@ describe('the pages', () => {
       const have = [...titles(), ...[...host.querySelectorAll('.btn')].map(b => b.textContent.trim())]
       for (const title of want) expect(have, `${page}: ${title}`).toContain(title)
     }
+  })
+
+  // CodeRabbit on #1355: the band opens on the exercise in progress, so the setting no longer
+  // promises the whole session on a tap, and names the earbuds beside the watch.
+  it('the heart rate curve\u2019s line says what a tap shows, from the watch or the earbuds', () => {
+    mocks.MOBILE = true
+    globalThis.Capacitor = { getPlatform: () => 'ios' }
+    try {
+      mount('workout')
+      expect(rowTitled('Heart rate curve').querySelector('.lrow-s').textContent)
+        .toBe('A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.')
+    } finally { delete globalThis.Capacitor }
   })
 
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {

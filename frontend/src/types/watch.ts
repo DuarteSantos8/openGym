@@ -381,8 +381,16 @@ export interface WatchBridgeLink {
   ack (v: { ids: string[] }): Promise<unknown>
   openOnWatch (v: { type?: string }): Promise<unknown>
   ping? (): Promise<{ ok: boolean; ms?: number } | null | undefined>
-  addListener (name: string, fn: () => void): Promise<{ remove?: () => void } | null | undefined> | { remove?: () => void } | null | undefined
+  addListener (name: string, fn: (event: WatchHeartBatch) => void): Promise<{ remove?: () => void } | null | undefined> | { remove?: () => void } | null | undefined
   [name: string]: unknown
+}
+
+/** A batch of the watch workout's heart rate ('watchHeart'): [ms, bpm] readings, the workout they
+ * were measured for and the watch's clock gap. The other events come without a payload. */
+export interface WatchHeartBatch {
+  samples?: [number, number][]
+  off?: number
+  wid?: string | null
 }
 
 export interface WatchLinkStatus {

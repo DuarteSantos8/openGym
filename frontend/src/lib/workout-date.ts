@@ -12,7 +12,7 @@ import { bestWeightForEntry } from './history.ts'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.ts'
-import type { ISODate, Millis, Workout } from '../types/model.ts'
+import type { ISODate, Millis, SetRow, Workout } from '../types/model.ts'
 
 /** What tells two copies of a workout apart: its id, or a legacy record's day and start. */
 type WorkoutKeyed = { id?: string | null; d?: ISODate; start?: Millis } | null | undefined
@@ -37,7 +37,8 @@ export const startTimeOf = (w: WorkoutKeyed): string => {
 // key the sync gives it (`workoutKey` in sync-merge.js). That is also what a move or an edit
 // freezes as its id — so a sheet still holding the copy from before that (the detail sheet, when
 // a sync brings the frozen record in while it is open) still finds its workout.
-const syncKeyOf = (w: WorkoutKeyed) => (w?.id != null ? w.id : legacySyncKey(w))
+/** What tells one saved workout from another: its id, or day and start for an older one without. */
+export const syncKeyOf = (w: WorkoutKeyed) => (w?.id != null ? w.id : legacySyncKey(w))
 export const sameWorkout = (a: WorkoutKeyed, b: WorkoutKeyed): boolean => syncKeyOf(a) === syncKeyOf(b)
 
 // The workout as it is after the move: same session, new position in time. The duration is
@@ -46,6 +47,23 @@ export function retimeWorkout(w: Workout, iso: ISODate, time?: string): Workout 
   const duration = Math.max(0, (w.end ?? w.start)! - w.start!)
   const start = backfillStart(iso, time)
   const moved = { ...w, d: iso, start, end: start + duration }
+  // What is in absolute time moves along by as much: the sets' ticks (a per-side set's sides too),
+  // so the exercises still line up with the session.
+  const by = start - w.start!
+  const shift = (x: SetRow): SetRow => (Number(x.at) > 0 ? { ...x, at: Number(x.at) + by } : x)
+  // Only what has a tick is copied; an entry without one stays the very same object.
+  const ticked = (s: SetRow | null | undefined) => Number(s?.at) > 0 || Object.values(s?.sides || {}).some(x => Number(x?.at) > 0)
+  if (by && Array.isArray(w.entries) && w.entries.some(e => (e?.sets || []).some(ticked))) {
+    moved.entries = w.entries.map(e => (Array.isArray(e?.sets) && e.sets.some(ticked) ? { ...e, sets: e.sets.map(s => {
+      if (!ticked(s)) return s
+      const t = shift(s)
+      return t?.sides ? { ...t, sides: Object.fromEntries(Object.entries(t.sides).map(([k, v]) => [k, v && shift(v)])) } : t
+    }) } : e))
+  }
+  // The heart curve kept with it (lib/heart-history.js) goes: it was read for the old times, and
+  // moved along its gaps would be filled with whatever the health hub holds for the new ones. The
+  // phone reads the new window again; a removal the sync keeps (mergeEntry), against any copy.
+  if (by && 'hrc' in moved) delete moved.hrc
   if (w.id == null) moved.id = legacySyncKey(w)
   return moved
 }
