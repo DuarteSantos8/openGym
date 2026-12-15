@@ -6320,4 +6320,5 @@ export default {
   "Favourite removed": "Pašalinta iš mėgstamų",
   "Water unit": "Vandens vienetas",
   "US fl oz": "JAV skysčio uncija (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Programos, jau importuotos iš Hevy, bus pakeistos Hevy versija. Jose atlikti pakeitimai bus prarasti.",
 }

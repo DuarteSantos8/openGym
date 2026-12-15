@@ -489,7 +489,19 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
   }
 }
 
-/** Merge Hevy routines into state — always added as new routines (fresh ids). */
+// The routine already here that this Hevy routine would replace: the one imported from the same
+// Hevy routine (it carries its Hevy id). A routine with no Hevy id never matches.
+const importedBefore = (S, r) => (r.hevyId ? (S.routines || []).find(x => x.hevyId === r.hevyId) : null)
+
+/** How many of the parsed routines `mergeHevyRoutines` would replace rather than add. The sheet says so before Import. */
+export function hevyRoutinesHere(S, parsed) {
+  return ((parsed && parsed.routines) || []).filter(r => importedBefore(S || {}, r)).length
+}
+
+/**
+ * Merge Hevy routines into state: added as new routines (fresh ids), except one imported from the
+ * same Hevy routine before, which is replaced in place (name and exercises as Hevy has them now).
+ */
 export function mergeHevyRoutines(S, parsed) {
   S.customEx = S.customEx || []
   S.routines = S.routines || []
@@ -505,7 +517,7 @@ export function mergeHevyRoutines(S, parsed) {
   let added = 0, updated = 0
   for (const r of parsed.routines || []) {
     const ex = (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id }))
-    const existing = r.hevyId ? S.routines.find(x => x.hevyId === r.hevyId) : null
+    const existing = importedBefore(S, r)
     if (existing) {
       existing.name = r.name
       existing.ex = ex

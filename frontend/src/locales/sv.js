@@ -6376,4 +6376,5 @@ export default {
   "Favourite removed": "Borttagen från favoriter",
   "Water unit": "Vattenenhet",
   "US fl oz": "Amerikansk fluid ounce (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Rutiner som du redan har importerat från Hevy ersätts med Hevys version. Ändringar du har gjort i dem går förlorade.",
 }

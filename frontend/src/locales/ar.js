@@ -6384,4 +6384,5 @@ export default {
   "Favourite removed": "أُزيل من المفضلة",
   "Water unit": "وحدة الماء",
   "US fl oz": "أونصة سائلة أمريكية (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "الروتينات التي سبق استيرادها من Hevy ستُستبدل بنسخة Hevy. وستضيع التغييرات التي أُجريت عليها.",
 }

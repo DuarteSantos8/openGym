@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "Usunięto z ulubionych",
   "Water unit": "Jednostka wody",
   "US fl oz": "Amerykańska uncja płynna (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Plany treningowe zaimportowane już z Hevy zostaną zastąpione wersją z Hevy. Wprowadzone w nich zmiany przepadną.",
 }

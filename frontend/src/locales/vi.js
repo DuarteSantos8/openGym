@@ -6295,4 +6295,5 @@ export default {
   "Favourite removed": "Đã bỏ khỏi mục yêu thích",
   "Water unit": "Đơn vị nước",
   "US fl oz": "Ounce chất lỏng Mỹ (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Các lịch tập đã nhập từ Hevy trước đó sẽ được thay bằng phiên bản từ Hevy. Những thay đổi bạn đã thực hiện trên đó sẽ bị mất.",
 };

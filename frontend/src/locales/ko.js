@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "즐겨찾기에서 삭제됨",
   "Water unit": "물 단위",
   "US fl oz": "미국 액량 온스 (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "이미 Hevy에서 가져온 루틴은 Hevy의 버전으로 교체됩니다. 직접 수정한 내용은 사라집니다.",
 }

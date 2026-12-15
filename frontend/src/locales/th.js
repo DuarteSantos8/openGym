@@ -6340,4 +6340,5 @@ export default {
   "Favourite removed": "นำออกจากรายการโปรดแล้ว",
   "Water unit": "หน่วยน้ำ",
   "US fl oz": "ออนซ์ของเหลวแบบสหรัฐ (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "โปรแกรมที่เคยนำเข้าจาก Hevy แล้วจะถูกแทนที่ด้วยเวอร์ชันจาก Hevy และการเปลี่ยนแปลงที่ทำไว้จะหายไป",
 }

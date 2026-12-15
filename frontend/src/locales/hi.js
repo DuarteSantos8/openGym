@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "पसंदीदा से हटाया गया",
   "Water unit": "पानी की इकाई",
   "US fl oz": "अमेरिकी फ़्लूइड औंस (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "आपने पहले Hevy से जो रूटीन आयात किए थे, वे Hevy के संस्करण से बदल दिए जाएँगे। उनमें आपके किए बदलाव खो जाएँगे।",
 }
