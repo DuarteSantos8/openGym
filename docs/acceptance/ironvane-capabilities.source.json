@@ -600,12 +600,12 @@
     "edition": "all",
     "serverFlags": ["MCP"],
     "api": [],
-    "mcpTools": ["list_routines", "get_routine", "get_week_plan", "preview_session", "get_programme", "draft_plan", "list_workouts", "get_workout", "estimate_1rm", "muscle_balance", "list_gear", "get_recovery", "get_training_summary", "get_bodyweight", "search_exercises", "log_workout", "create_routine", "update_routine", "delete_routine", "log_bodyweight", "set_weight_goal", "set_progression", "create_programme", "get_settings", "update_settings", "list_modules", "set_module", "get_access"],
+    "mcpTools": ["list_routines", "get_routine", "get_week_plan", "preview_session", "get_programme", "draft_plan", "list_workouts", "get_workout", "estimate_1rm", "muscle_balance", "list_gear", "get_recovery", "get_training_summary", "get_bodyweight", "search_exercises", "log_workout", "create_routine", "update_routine", "delete_routine", "log_bodyweight", "set_weight_goal", "set_progression", "create_programme", "get_settings", "update_settings", "list_modules", "set_module", "get_access", "get_measurements", "log_measurement"],
     "dataOwner": "server:db.json",
-    "tests": ["mcp/test/tools.test.js", "mcp/test/write-tools.test.js", "mcp/test/assistant-tools.test.js", "mcp/test/plan-tools.test.js", "mcp/test/http.e2e.test.js", "mcp/test/settings-tools.test.js"],
+    "tests": ["mcp/test/tools.test.js", "mcp/test/write-tools.test.js", "mcp/test/assistant-tools.test.js", "mcp/test/plan-tools.test.js", "mcp/test/http.e2e.test.js", "mcp/test/settings-tools.test.js", "mcp/test/measurement-tools.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.13. Server version 0.5.0 with 28 tools: 18 read, 10 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included."
+    "notes": "CAPABILITIES 2.13. Server version 0.5.1 with 30 tools: 19 read, 11 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them; 0.5.1 added get_measurements and log_measurement, whose writes the api checks against api/measurements-schema.js). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included."
   },
   {
     "id": "notifications.feedback",

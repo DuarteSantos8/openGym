@@ -186,3 +186,140 @@ describe('the length unit (#932)', async () => {
     expect(measurementSeries({ ...S, measureUnit: null }, 'waist')[0].y).toBeCloseTo(31.5, 1)
   })
 })
+
+// A check-in from outside the logging form (the MCP server's log_measurement): the form's own
+// conversion and its one-check-in-per-day rule, as pure helpers.
+describe('a check-in from a description (log_measurement)', async () => {
+  const {
+    measurementInputUnits, fromMeasurementInput, withMeasurementCheckIn, measurementReadings,
+  } = await import('./measurements.js')
+  const muscle = unit => ({ id: 'muscle', name: 'Muscle mass', ...(unit ? { unit } : {}) })
+
+  it('offers the units of the field\'s recorded type and nothing else', () => {
+    expect(measurementInputUnits({ key: 'waist' })).toEqual(['cm', 'in'])
+    expect(measurementInputUnits({ key: 'bodyFat' })).toEqual(['%'])
+    expect(measurementInputUnits({ key: 'bpSys' })).toEqual(['mmHg'])
+    expect(measurementInputUnits({ key: 'pulse' })).toEqual(['bpm'])
+    expect(measurementInputUnits(muscle('kg'))).toEqual(['kg', 'lb'])
+    expect(measurementInputUnits(muscle('lb'))).toEqual(['kg', 'lb'])
+    expect(measurementInputUnits(muscle('in'))).toEqual(['cm', 'in'])
+    expect(measurementInputUnits(muscle('%'))).toEqual(['%'])
+    expect(measurementInputUnits(muscle('none'))).toEqual(['none'])
+    // A legacy field without a unit stores cm.
+    expect(measurementInputUnits(muscle())).toEqual(['cm', 'in'])
+  })
+
+  it('converts exactly as the logging form does: rounded to 0.1 as typed, then canonical cm, kg to 0.001, % or the plain number', () => {
+    const kgProfile = { unit: 'kg' }
+    expect(fromMeasurementInput(32.5, 'in', { key: 'waist' }, kgProfile)).toEqual({ value: 82.6, unit: 'in' })
+    expect(fromMeasurementInput(82.54, undefined, { key: 'waist' }, kgProfile)).toEqual({ value: 82.5, unit: 'cm' })
+    // The profile's length unit when none is given: lb goes with inches until measureUnit is picked.
+    expect(fromMeasurementInput(32.5, undefined, { key: 'waist' }, { unit: 'lb' })).toEqual({ value: 82.6, unit: 'in' })
+    expect(fromMeasurementInput(80, undefined, { key: 'waist' }, { unit: 'lb', measureUnit: 'cm' })).toEqual({ value: 80, unit: 'cm' })
+    expect(fromMeasurementInput(110.3, 'lb', muscle('kg'), kgProfile)).toEqual({ value: fromMeasurementDisplay(110.3, 'kg', muscle('lb')), unit: 'lb' })
+    expect(fromMeasurementInput(110.3, 'lb', muscle('kg'), kgProfile).value).toBe(50.031)
+    expect(fromMeasurementInput(41.55, undefined, muscle('%'), kgProfile)).toEqual({ value: 41.6, unit: '%' })
+    expect(fromMeasurementInput(0, undefined, muscle('%'), kgProfile)).toEqual({ value: 0, unit: '%' })
+    expect(fromMeasurementInput(7, undefined, muscle('none'), kgProfile)).toEqual({ value: 7, unit: 'none' })
+    expect(fromMeasurementInput(18.25, undefined, { key: 'bodyFat' }, kgProfile)).toEqual({ value: 18.3, unit: '%' })
+    // Blood pressure: the form rounds to 0.1 first, then to the whole mmHg.
+    expect(fromMeasurementInput(120.45, undefined, { key: 'bpSys' }, kgProfile)).toEqual({ value: 121, unit: 'mmHg' })
+    // A legacy custom field (no unit) reads in the profile's length unit and stores cm.
+    expect(fromMeasurementInput(15, undefined, muscle(), { unit: 'lb' })).toEqual({ value: 38.1, unit: 'in' })
+  })
+
+  it('refuses a unit of another type, a number that is not finite, and a reading out of range', () => {
+    const S = { unit: 'kg' }
+    expect(fromMeasurementInput(80, 'kg', { key: 'waist' }, S).problem).toMatch(/cm or in/)
+    expect(fromMeasurementInput(80, 'cm', muscle('kg'), S).problem).toMatch(/kg or lb/)
+    expect(fromMeasurementInput(12, 'cm', muscle('%'), S).problem).toMatch(/%/)
+    expect(fromMeasurementInput(12, '%', { key: 'waist' }, S).problem).toBeTruthy()
+    for (const v of [NaN, Infinity, -Infinity, '80', null, undefined]) expect(fromMeasurementInput(v, 'cm', { key: 'waist' }, S).problem, String(v)).toMatch(/number/)
+    expect(fromMeasurementInput(0, 'cm', { key: 'waist' }, S).problem).toMatch(/more than 0/)
+    expect(fromMeasurementInput(-3, 'cm', { key: 'waist' }, S).problem).toMatch(/more than 0/)
+    expect(fromMeasurementInput(900, 'cm', { key: 'waist' }, S).problem).toMatch(/at most 500 cm/)
+    expect(fromMeasurementInput(250, 'in', { key: 'waist' }, S).problem).toMatch(/at most 196.9 in/)
+    expect(fromMeasurementInput(101, undefined, { key: 'bodyFat' }, S).problem).toMatch(/0 and 100/)
+    expect(fromMeasurementInput(-1, undefined, muscle('%'), S).problem).toMatch(/0 and 100/)
+    expect(fromMeasurementInput(-1, undefined, muscle('none'), S).problem).toMatch(/negative/)
+    expect(fromMeasurementInput(2500, 'kg', muscle('kg'), S).problem).toMatch(/at most 1000 kg/)
+    expect(fromMeasurementInput(300, undefined, { key: 'bpSys' }, S).problem).toMatch(/50 and 260/)
+    expect(fromMeasurementInput(10, undefined, { key: 'pulse' }, S).problem).toMatch(/25 and 230/)
+  })
+
+  const STATE = () => ({
+    unit: 'kg',
+    customMeasurements: [{ id: 'muscle', name: 'Muscle mass', enabled: true, unit: 'kg' }, { id: 'knee', name: 'Knee' }],
+    measurements: [
+      { d: '2026-10-01', t: 100, waist: 82, chest: 101, note: 'morning', other: [{ id: 'muscle', name: 'Muscle mass', value: 40, unit: 'kg' }] },
+      { d: '2026-10-05', t: 200, waist: 81 },
+    ],
+  })
+
+  it('a new day is one complete check-in in date order, the others untouched', () => {
+    const S = STATE()
+    const before = structuredClone(S)
+    const r = withMeasurementCheckIn(S, { date: '2026-10-03', values: { waist: 81.5, 'other:muscle': 40.5 }, now: 999 })
+    expect(S).toEqual(before)
+    expect(r.merged).toBe(false)
+    expect(r.unchanged).toBe(false)
+    expect(r.measurements.map(e => e.d)).toEqual(['2026-10-01', '2026-10-03', '2026-10-05'])
+    expect(r.measurements[0]).toBe(S.measurements[0])
+    expect(r.measurements[2]).toBe(S.measurements[1])
+    expect(r.entry).toMatchObject({ d: '2026-10-03', t: 999, waist: 81.5, chest: null })
+    expect(MEASUREMENT_KEYS.every(k => k in r.entry)).toBe(true)
+    // Every custom reading carries its unit, as the form stores it; a legacy field has none to carry.
+    expect(r.entry.other).toEqual([{ id: 'muscle', name: 'Muscle mass', value: 40.5, unit: 'kg' }, { id: 'knee', name: 'Knee', value: null }])
+    expect(normalizeMeasurementsState(structuredClone({ ...S, measurements: r.measurements })).measurements[1]).toEqual(r.entry)
+  })
+
+  it('the same day is merged: only the given fields change, the rest and the note stay, never a second row', () => {
+    const S = STATE()
+    const r = withMeasurementCheckIn(S, { date: '2026-10-01', values: { waist: 80.5 }, now: 999 })
+    expect(r.merged).toBe(true)
+    expect(r.measurements.filter(e => e.d === '2026-10-01')).toHaveLength(1)
+    expect(r.entry).toMatchObject({ waist: 80.5, chest: 101, note: 'morning', t: 999 })
+    expect(r.entry.other.find(o => o.id === 'muscle')).toEqual({ id: 'muscle', name: 'Muscle mass', value: 40, unit: 'kg' })
+    expect(r.before).toMatchObject({ waist: 82, chest: 101 })
+    const noted = withMeasurementCheckIn(S, { date: '2026-10-01', values: {}, note: '  after the holidays\u0007 ', now: 5 })
+    expect(noted.entry.note).toBe('after the holidays')
+  })
+
+  it('two stored rows for the day are folded into the one it writes', () => {
+    const S = STATE()
+    S.measurements.push({ d: '2026-10-01', t: 150, hips: 95 })
+    const r = withMeasurementCheckIn(S, { date: '2026-10-01', values: { neck: 38 }, now: 999 })
+    expect(r.measurements.filter(e => e.d === '2026-10-01')).toHaveLength(1)
+    expect(r.entry).toMatchObject({ waist: 82, hips: 95, neck: 38 })
+  })
+
+  it('says when nothing would change, and leaves the list as it is', () => {
+    const S = STATE()
+    const r = withMeasurementCheckIn(S, { date: '2026-10-01', values: { waist: 82, 'other:muscle': 40 }, now: 999 })
+    expect(r.unchanged).toBe(true)
+    expect(r.measurements).toBe(S.measurements)
+  })
+
+  it('blood pressure stays one reading: both numbers, the first the higher, merged with the day', () => {
+    const S = { unit: 'kg', measurements: [{ d: '2026-10-01', t: 1, bpSys: 120, bpDia: 80 }] }
+    expect(withMeasurementCheckIn(S, { date: '2026-10-02', values: { bpSys: 120 }, now: 2 }).problem).toMatch(/both/)
+    expect(withMeasurementCheckIn(S, { date: '2026-10-02', values: { bpSys: 80, bpDia: 90 }, now: 2 }).problem).toMatch(/higher/)
+    // The day already holds both numbers: a pulse alone, or a new systolic, fits with them.
+    expect(withMeasurementCheckIn(S, { date: '2026-10-01', values: { pulse: 60 }, now: 2 }).entry).toMatchObject({ bpSys: 120, bpDia: 80, pulse: 60 })
+    expect(withMeasurementCheckIn(S, { date: '2026-10-01', values: { bpSys: 75 }, now: 2 }).problem).toMatch(/higher/)
+  })
+
+  it('reads a check-in back in the display units, a custom reading in its field\'s unit', () => {
+    const S = { ...STATE(), unit: 'lb', customMeasurements: [{ id: 'muscle', name: 'Muscle mass', unit: 'lb' }, { id: 'knee', name: 'Knee' }] }
+    const entry = normalizeMeasurementEntry({ d: '2026-10-01', waist: 82.6, bodyFat: 18.3, bpSys: 121, bpDia: 80, other: [{ id: 'muscle', value: 50, unit: 'kg' }, { id: 'knee', value: 38.1 }] }, S.customMeasurements)
+    expect(measurementReadings(S, entry)).toEqual([
+      { field: 'waist', label: 'Waist', value: 32.5, unit: 'in' },
+      { field: 'bodyFat', label: 'Body fat', value: 18.3, unit: '%' },
+      { field: 'bpSys', label: 'Systolic', value: 121, unit: 'mmHg' },
+      { field: 'bpDia', label: 'Diastolic', value: 80, unit: 'mmHg' },
+      { field: 'other:muscle', label: 'Muscle mass', value: 110.2, unit: 'lb' },
+      { field: 'other:knee', label: 'Knee', value: 15, unit: 'in' },
+    ])
+    expect(measurementReadings({ ...S, measureUnit: 'cm' }, entry)[0]).toEqual({ field: 'waist', label: 'Waist', value: 82.6, unit: 'cm' })
+  })
+})

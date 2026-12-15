@@ -329,6 +329,37 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     } finally { await client.close() }
   })
 
+  test('measurements at apply: a check-in, merged on the same day, read back, labelled in the activity log, and nothing else', async () => {
+    // Profile B: A is near the ten tokens a profile may hold by this point of the file.
+    const { token, id } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_access', 'get_measurements', 'log_measurement'])
+      const before = stored(B)
+      const made = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'waist', value: 32, unit: 'in' }, { field: 'bodyFat', value: 18.25 }] })
+      expect(made).toMatchObject({ saved: true, merged: false, check_in: { date: '2026-10-20', readings: [{ field: 'waist', value: 81.3, unit: 'cm' }, { field: 'bodyFat', value: 18.3, unit: '%' }] } })
+      const merged = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'neck', value: 38 }], note: 'after the holidays' })
+      expect(merged).toMatchObject({ saved: true, merged: true, updated: ['Neck'], kept: ['Waist', 'Body fat'] })
+      const S = stored(B)
+      expect(S.measurements.filter(e => e.d === '2026-10-20')).toHaveLength(1)
+      expect(S.measurements[0]).toMatchObject({ d: '2026-10-20', waist: 81.3, bodyFat: 18.3, neck: 38, note: 'after the holidays' })
+      // A unit of another type is refused here, before anything is sent.
+      expect(await call(client, 'log_measurement', { date: '2026-10-21', values: [{ field: 'waist', value: 80, unit: 'kg' }] })).toMatchObject({ saved: false, problems: [{ field: 'waist' }] })
+      const read = await call(client, 'get_measurements')
+      expect(read.check_ins[0]).toMatchObject({ date: '2026-10-20', note: 'after the holidays' })
+      expect(read.check_ins[0].readings.map(r => r.field)).toEqual(['neck', 'waist', 'bodyFat'])
+      // What the token does not hold is as it was.
+      expect(S.workouts).toEqual(before.workouts)
+      expect(S.bodyweight).toEqual(before.bodyweight)
+      expect(S.coach.chat[0].text).toBe('private')
+      // The app's activity log names the tool and the category of each write.
+      const log = await (await fetch(apiBase + '/api/tokens/activity?id=' + id, { headers: { Cookie: cookie(B) } })).json()
+      const writes = log.entries.filter(e => e.ev === 'write')
+      expect(writes.map(e => e.tool)).toEqual(['log_measurement', 'log_measurement'])
+      expect(writes.every(e => JSON.stringify(e.categories) === '["measurements"]' && JSON.stringify(e.keys) === '["measurements"]')).toBe(true)
+    } finally { await client.close() }
+  })
+
   test('plans at apply: a progression rule and a programme over the plan', async () => {
     const { token } = await makeToken(A, { plans: 'apply' })
     const client = await connect(token)

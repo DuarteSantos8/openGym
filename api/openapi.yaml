@@ -1096,7 +1096,7 @@ paths:
       operationId: tokensActivity
       summary: What the profile's tokens did
       description: >-
-        Every write a token made, every write it was refused (`scope` or `bad-setting`), and when a
+        Every write a token made, every write it was refused (`scope`, `bad-setting` or `bad-data`), and when a
         token was made or revoked, newest first. Kept per profile outside the synced document, 500
         lines and 90 days at most, and removed with the account. Every refusal from one token within
         ten minutes of its last one is one line with a count (`n`), whatever the key, tool or code;
@@ -1416,7 +1416,10 @@ paths:
         and the change is stamped like any API client's (sync-stamps.js), so every device merges
         it. A changed setting needs `settings: apply` and has to pass api/settings-schema.js: a
         setting it does not let a token change, or a value outside its range, is a 400
-        `bad-setting` naming the key, and nothing is saved. A changed revision is a 409 with the
+        `bad-setting` naming the key, and nothing is saved. Changed `measurements` have to pass
+        api/measurements-schema.js (each check-in added or changed: a real date, finite readings in
+        range, one check-in a day, size caps, no prototype keys), else a 400 `bad-data` naming the
+        key, and nothing is saved. A changed revision is a 409 with the
         current scoped document. Writes are counted per token (`TOKEN_WRITES_PER_HOUR`, 60), and
         every write or refusal is in the profile's token activity log. An optional
         `X-OpenGym-Tool` header (a tool name, `^[a-z_]{1,40}$`) labels the write there.
@@ -1445,7 +1448,7 @@ paths:
                   rev: { type: integer }
                   wid: { type: string }
         '400':
-          description: 'No state, no `baseRev` (`base-rev`), an invalid document, or a setting the schema refused (`error: bad-setting`, with `key` and `reason`).'
+          description: 'No state, no `baseRev` (`base-rev`), an invalid document, a setting the schema refused (`error: bad-setting`, with `key` and `reason`), or measurements their schema refused (`error: bad-data`, with `key` and `reason`).'
           content:
             application/json:
               schema:
@@ -5725,10 +5728,10 @@ components:
         more: { type: integer, description: How many changed keys were left out of `keys`. }
         counts: { type: object, additionalProperties: { type: object, properties: { before: { type: integer }, after: { type: integer } } } }
         scopes: { $ref: '#/components/schemas/TokenScopes' }
-        code: { type: string, description: 'Why a write was refused: scope or bad-setting.' }
+        code: { type: string, description: 'Why a write was refused: scope, bad-setting or bad-data.' }
         key: { type: string, description: 'The key a refusal named (the latest, for a folded line): a plain key, or (other).' }
         n: { type: integer, description: How many refusals this line holds. }
-        codes: { type: object, additionalProperties: { type: integer }, description: How many of them for each reason (scope, bad-setting). }
+        codes: { type: object, additionalProperties: { type: integer }, description: 'How many of them for each reason (scope, bad-setting, bad-data).' }
     InboxLimits:
       type: object
       description: >-

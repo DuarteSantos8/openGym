@@ -251,3 +251,127 @@ export function bpProblem({ sys = null, dia = null, pulse = null } = {}) {
   if (pulse != null && !inMeasurementRange('pulse', pulse)) return 'pulse'
   return null
 }
+
+// ---- A check-in from a description (the MCP server's log_measurement) ----
+// The logging form (views/Measurements.jsx MeasurementLog) as pure helpers, for a caller that is
+// not the form: the same rounding and conversion into canonical storage, the same one check-in per
+// day, the same blood-pressure rule. The form itself does not call these; its behaviour is unchanged.
+
+// The most a reading may be, in canonical storage: no body is 5 m round or weighs a tonne in one
+// part. The form has no ceiling; a value given in words gets one, so a slip (cm read as mm) is caught.
+export const MEASUREMENT_INPUT_MAX = { length: 500, mass: 1000, none: 1000000 }
+const isBuiltinField = field => !field?.id && BUILTIN.has(field?.key)
+const KIND_UNITS = { length: ['cm', 'in'], mass: ['kg', 'lb'], percent: ['%'], none: ['none'] }
+
+/** The units a value for `field` may be given in: a built-in's fixed unit, or cm/in, or the units of
+ *  a custom field's recorded type (cm/in, kg/lb, % or none). A legacy custom field stores cm. */
+export function measurementInputUnits(field) {
+  if (isBuiltinField(field)) { const u = builtinUnit(field.key); return u ? [u] : ['cm', 'in'] }
+  const u = unitOf(field)
+  return u ? KIND_UNITS[unitKind(u)] : ['cm', 'in']
+}
+
+const fmtMax = (cm, unit) => Math.round((unit === 'in' ? cm / 2.54 : unit === 'lb' ? cm * LB_PER_KG : cm) * 10) / 10
+
+/**
+ * A number someone said for `field` ("waist 32.5 in"), in canonical storage as the form saves it:
+ * rounded to 0.1 in the unit it was given in, then cm, kg to 0.001, percent or the plain number.
+ * `unit` left out is the unit the form shows the field in for profile `state`.
+ * → { value, unit } (the unit it was read in), or { problem } in plain words.
+ */
+export function fromMeasurementInput(value, unit, field, state) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return { problem: 'must be a finite number' }
+  const builtin = isBuiltinField(field)
+  const units = measurementInputUnits(field)
+  const given = unit ?? (builtin ? measurementUnit(lengthUnitOf(state), { key: field.key }) : unitOf(field) || lengthUnitOf(state))
+  if (!units.includes(given)) {
+    return { problem: units[0] === 'none' ? `takes a plain number without a unit (none), not ${given}` : `takes ${units.join(' or ')}, not ${given}` }
+  }
+  const typed = Math.round(value * 10) / 10
+  if (given === '%' && (typed < 0 || typed > 100)) return { problem: 'must be between 0 and 100 %' }
+  const stored = builtin ? fromMeasurementDisplay(typed, given, { key: field.key }) : fromMeasurementDisplay(typed, 'cm', { unit: given })
+  if (stored == null) return { problem: given === 'none' ? 'must not be negative' : 'must be more than 0' }
+  if (builtin && RANGE[field.key] && !inMeasurementRange(field.key, stored)) return { problem: `must be between ${RANGE[field.key][0]} and ${RANGE[field.key][1]} ${given}` }
+  const kind = unitKind(given)
+  const max = MEASUREMENT_INPUT_MAX[kind]
+  if (max != null && stored > max) return { problem: `must be at most ${fmtMax(max, given)} ${measurementUnitLabel(given)}`.trim() }
+  return { value: stored, unit: given }
+}
+
+const BP_WHY = {
+  pair: 'blood pressure takes both numbers, systolic and diastolic (like 120 over 80)',
+  order: 'the systolic number has to be the higher one (like 120 over 80)',
+  range: 'that blood pressure is outside what a person can have',
+  pulse: 'that pulse is outside what a person can have',
+}
+const cleanNote = v => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, MEASUREMENT_NOTE_MAX) : '')
+
+/**
+ * The day's check-in with `values` in it, as the form saves one. `values`: field key (a built-in
+ * key or `other:<id>`) → canonical value (fromMeasurementInput). A day that has a check-in is that
+ * check-in with only these fields changed (two stored rows of the day are folded first, as the app
+ * folds them); a day without one is a new complete entry, put in date order. `note`, when given,
+ * becomes the day's note. Nothing passed in is changed.
+ * → { measurements, entry, merged, before, unchanged } or { problem }.
+ */
+export function withMeasurementCheckIn(state, { date, values = {}, note, now = Date.now() } = {}) {
+  const list = Array.isArray(state?.measurements) ? state.measurements : []
+  // The definitions as the app cleans them: a reading keeps its field's name and unit.
+  const norm = normalizeMeasurementsState({ customMeasurements: state?.customMeasurements, measurements: list.filter(e => e && e.d === date) })
+  const custom = norm.customMeasurements
+  const before = norm.measurements[0] || null
+  const entry = before ? structuredClone(before) : emptyMeasurement(date, custom)
+  let same = !!before
+  for (const [key, v] of Object.entries(values)) {
+    if (key.startsWith('other:')) {
+      const id = key.slice(6)
+      const def = custom.find(c => c.id === id)
+      let item = entry.other.find(o => o.id === id)
+      if (!item) { item = { id, name: def?.name || id, value: null, ...withUnit(def) }; entry.other.push(item) }
+      if (item.value !== v || (unitOf(def) && item.unit !== def.unit)) same = false
+      item.value = v
+      if (unitOf(def)) item.unit = def.unit
+    } else {
+      if (entry[key] !== v) same = false
+      entry[key] = v
+    }
+  }
+  if (['bpSys', 'bpDia', 'pulse'].some(k => Object.hasOwn(values, k))) {
+    const why = bpProblem({ sys: entry.bpSys, dia: entry.bpDia, pulse: entry.pulse })
+    if (why) return { problem: BP_WHY[why] }
+  }
+  if (note != null) {
+    const clean = cleanNote(note)
+    if (clean && clean !== entry.note) { entry.note = clean; same = false }
+  }
+  if (same) return { measurements: list, entry: before, merged: true, before, unchanged: true }
+  // When it was last saved: the newer check-in of a day wins a sync merge (lib/sync-merge.js).
+  entry.t = now
+  const rest = list.filter(e => !(e && e.d === date))
+  const at = rest.findIndex(e => typeof e?.d === 'string' && e.d > date)
+  const measurements = at < 0 ? [...rest, entry] : [...rest.slice(0, at), entry, ...rest.slice(at)]
+  return { measurements, entry, merged: !!before, before, unchanged: false }
+}
+
+/** A check-in's readings as the app shows them: [{ field, label, value, unit }] in the profile's
+ *  length unit, a custom reading in its field's unit (or the one it was logged in, if the field
+ *  changed type or is gone). Empty fields are left out. */
+export function measurementReadings(state, entry) {
+  if (!entry) return []
+  const lu = lengthUnitOf(state)
+  const out = []
+  for (const f of MEASUREMENT_FIELDS) {
+    const v = valid(entry[f.key], builtinUnit(f.key))
+    if (v != null) out.push({ field: f.key, label: f.label, value: toMeasurementDisplay(v, lu, f), unit: measurementUnit(lu, f) })
+  }
+  for (const o of Array.isArray(entry.other) ? entry.other : []) {
+    if (!o || o.id == null) continue
+    const def = (state?.customMeasurements || []).find(c => c && c.id === o.id)
+    const logged = unitOf(o) || unitOf(def)
+    const v = valid(o.value, logged)
+    if (v == null) continue
+    const shown = unitOf(def) && unitKind(def.unit) === unitKind(logged) ? { unit: def.unit } : logged ? { unit: logged } : {}
+    out.push({ field: 'other:' + o.id, label: String(def?.name || o.name || 'Other'), value: toMeasurementDisplay(v, lu, shown), unit: measurementUnit(lu, shown) })
+  }
+  return out
+}

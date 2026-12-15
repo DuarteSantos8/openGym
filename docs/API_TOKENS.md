@@ -54,6 +54,22 @@ Changing one is a `400 bad-setting` on `modules`; you switch them in Settings â†
 Membership codes (`gymCards`, and which card the check-in showed last, `lastGymCardId`) are personal
 data, not a preference: no token reads or changes them, Settings at See included.
 
+### Measurements
+
+A token at Body measurements: Change directly may write your check-ins (`measurements`). The
+server checks each check-in a write adds or changes against `api/measurements-schema.js`: a list of
+at most 40,000, one per day, each with a real date (`d`), readings that are empty (`null`) or a
+number from 0 to 1,000,000 (body fat at most 100), a note of at most 500 characters, and your own
+fields' readings (`other`) as `{ id, name, value, unit }` with a unit the app knows (`cm`, `in`,
+`%`, `kg`, `lb`, `none`) and each field once. Keys like `__proto__` are refused anywhere in it.
+Anything else is a `400` with `{ "error": "bad-data", "key": "measurements", "reason": "â€¦" }`, and
+nothing of that write is saved. A check-in that was stored already and comes back unchanged is not
+checked again. The app's own sync (`PUT /api/data`) is not checked this way.
+
+The MCP tool `log_measurement` writes one check-in the way the app's logging form does (canonical
+cm, kg or percent, one check-in a day, a second call for the day changing only the fields it names)
+and `get_measurements` reads them ([MCP_REMOTE.md](MCP_REMOTE.md)).
+
 ### Full access
 
 Full access is every category at its most, Settings included: the assistant may then read and
@@ -98,7 +114,8 @@ refused, they are simply ignored.
 
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`. A
-changed setting is checked against the settings schema first (`400 bad-setting`, above). The rest
+changed setting is checked against the settings schema first (`400 bad-setting`, above), changed
+measurements against theirs (`400 bad-data`, above). The rest
 of the profile stays as stored, and the change is stamped like any API client's
 (`api/sync-stamps.js`), so every device merges it. `baseRev` is required: a write over a revision
 that moved is a `409` with the current scoped document, never a blind overwrite. After a write
@@ -143,7 +160,7 @@ address** replaces it. Each stored file is a `token.write` line in the activity 
 Each profile has its own token activity log, always on (it does not need trainers or the admin
 audit log): every write a token made (when, which token, the assistant of a connector, the MCP
 tool when it said, the categories, the top-level keys it changed, and how many records a list
-held before and after), every write it was refused (`scope` or `bad-setting`, with the setting),
+held before and after), every write it was refused (`scope`, `bad-setting` or `bad-data`, with the key),
 and when a token was made or revoked. It does not list what a token only looked at.
 
 A token cannot push its own writes out of the log by being refused over and over. Every refusal

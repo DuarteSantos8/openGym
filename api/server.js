@@ -3021,9 +3021,10 @@ const routes = {
       catch (e) {
         if (e instanceof ScopeError) {
           auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name });
-          if (e.code === 'scope' || e.code === 'bad-setting') noteTokenActivity(t, { ev: 'refused', code: e.code, key: e.key, tool: toolOf(req) });
-          // A setting the schema refused (settings-schema.js): which key, and why.
-          if (e.code === 'bad-setting') return json(res, 400, { error: 'bad-setting', key: e.key, reason: e.message });
+          if (e.code === 'scope' || e.code === 'bad-setting' || e.code === 'bad-data') noteTokenActivity(t, { ev: 'refused', code: e.code, key: e.key, tool: toolOf(req) });
+          // A setting the schema refused (settings-schema.js), or data its own schema refused
+          // (measurements-schema.js): which key, and why.
+          if (e.code === 'bad-setting' || e.code === 'bad-data') return json(res, 400, { error: e.code, key: e.key, reason: e.message });
           return json(res, e.status, { error: e.message, code: e.code });
         }
         throw e;

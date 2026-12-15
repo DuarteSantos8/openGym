@@ -238,7 +238,7 @@ openGym through the MCP server and a scoped token (section 2.13). Of the old Coa
 
 `mcp/src/`: stdio (`index.js`, reads `DATA_DIR` or the api) and Streamable HTTP (`http.js`, the
 opt-in `mcp` container behind `/mcp`, OAuth sign-in or scoped tokens). The server reports version
-`0.5.0` (`mcp/src/server.js`; 0.4.0 had no settings, modules or access tools). It offers **28 tools**: 18 read, 10 write, and four JSON resources (`opengym://settings/schema`, `opengym://settings/current`, `opengym://modules`, `opengym://access`). A scoped token sees only
+`0.5.1` (`mcp/src/server.js`; 0.5.0 had no measurement tools, 0.4.0 no settings, modules or access tools). It offers **30 tools**: 19 read, 11 write, and four JSON resources (`opengym://settings/schema`, `opengym://settings/current`, `opengym://modules`, `opengym://access`). A scoped token sees only
 the tools its scopes allow (`TOOL_NEEDS`); the api checks every read and write again
 (`api/tokens.js`). Every write goes through the api the way a device syncs; the MCP server never
 writes the data file.
@@ -255,6 +255,8 @@ writes the data file.
 | `create_routine`, `update_routine`, `delete_routine` (delete is marked destructive) | write | Plans: change | `mcp/src/routine-tools.js` |
 | `set_progression`, `create_programme` | write | Plans: change | `mcp/src/assistant-tools.js` |
 | `log_bodyweight`, `set_weight_goal` | write | Body weight: change | `mcp/src/assistant-tools.js` |
+| `get_measurements` | read | Body measurements: see | `mcp/src/measurement-tools.js` |
+| `log_measurement` (one check-in a day; checked again by `api/measurements-schema.js`) | write | Body measurements: change | `mcp/src/measurement-tools.js` |
 | `get_settings`, `list_modules` | read | Settings: see | `mcp/src/settings-tools.js` |
 | `update_settings`, `set_module` (each value checked against `api/settings-schema.js`) | write | Settings: change | `mcp/src/settings-tools.js` |
 | `get_access` | read | any token | `mcp/src/settings-tools.js` |

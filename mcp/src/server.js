@@ -10,10 +10,11 @@ import { ROUTINE_TOOLS } from './routine-tools.js'
 import { ASSISTANT_TOOLS, ASSISTANT_WRITE_TOOLS } from './assistant-tools.js'
 import { PLAN_TOOLS } from './plan-tools.js'
 import { SETTINGS_TOOLS, SETTINGS_WRITES, RESOURCES } from './settings-tools.js'
+import { MEASUREMENT_TOOLS } from './measurement-tools.js'
 import { withTool } from './api-client.js'
 
-export const VERSION = '0.5.0'
-export const ALL_TOOLS = [...TOOLS, ...PLAN_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...ASSISTANT_TOOLS, ...SETTINGS_TOOLS]
+export const VERSION = '0.5.1'
+export const ALL_TOOLS = [...TOOLS, ...PLAN_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...ASSISTANT_TOOLS, ...MEASUREMENT_TOOLS, ...SETTINGS_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -32,6 +33,8 @@ export const TOOL_NEEDS = {
   // assistant-tools.js
   get_recovery: ['workouts', 'view'], get_training_summary: ['workouts', 'view'],
   log_bodyweight: ['bodyweight', 'apply'], set_weight_goal: ['bodyweight', 'apply'],
+  // measurement-tools.js: the body measurement check-ins
+  get_measurements: ['measurements', 'view'], log_measurement: ['measurements', 'apply'],
   set_progression: ['plans', 'apply'], create_programme: ['plans', 'apply'],
   // settings-tools.js: the profile's settings and feature add-ons (api/settings-schema.js)
   get_settings: ['settings', 'view'], list_modules: ['settings', 'view'],
@@ -40,10 +43,11 @@ export const TOOL_NEEDS = {
   get_access: 'any',
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', ...ASSISTANT_WRITE_TOOLS.map(t => t.name), ...SETTINGS_WRITES])
+const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', 'log_measurement', ...ASSISTANT_WRITE_TOOLS.map(t => t.name), ...SETTINGS_WRITES])
 // Saying it again leaves the same thing saved. Not log_bodyweight: a second weight on a day
 // without a time is a second reading, which is how a morning and an evening weigh-in are kept.
-const IDEMPOTENT = new Set(['log_workout', 'set_weight_goal', 'set_progression', 'update_settings', 'set_module'])
+// log_measurement is: a day holds one check-in, and the same values again change nothing.
+const IDEMPOTENT = new Set(['log_workout', 'log_measurement', 'set_weight_goal', 'set_progression', 'update_settings', 'set_module'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
@@ -65,6 +69,7 @@ export const INSTRUCTIONS = [
   'For a new plan from scratch, draft_plan drafts a week with openGym\'s own generator from the user\'s goal, days, minutes, equipment and experience; show it, then save its routines with create_routine (dry_run first).',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'get_recovery says which muscles are ready, get_training_summary how consistent the weeks were. log_bodyweight files a weigh-in and set_weight_goal the goal; set_progression picks how a routine or one exercise progresses; create_programme turns the current plan into a block of weeks with targets (dry_run first, start only when asked).',
+  'get_measurements reads the body measurement check-ins (waist, arms, body fat, blood pressure, the user\'s own fields) and lists the fields there are; log_measurement records one (one check-in a day: a second call for the same day changes only the fields given; dry_run first if you had to guess anything).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
   'get_settings shows the profile\'s settings and which you may change; update_settings changes them (dry_run first, show before and after, save after the user agrees). list_modules and set_module show and switch the app\'s feature add-ons; integrations, nutrition and community are locked (they decide what leaves the server or who sees the data), so the user switches those in the app.',
   'get_access says what this connection may see and change and when it ends. What it changed, and what it was refused, is listed for the user in openGym: Settings > API tokens > this token > Recent activity; point them there when they ask.',

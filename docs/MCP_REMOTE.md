@@ -130,6 +130,8 @@ preview writes with `dry_run`, save after the user agrees.
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine, set_progression, create_programme | Plans: Change directly |
 | log_bodyweight, set_weight_goal | Body weight: Change directly |
+| get_measurements | Body measurements: See |
+| log_measurement | Body measurements: Change directly (one check-in a day; each check-in checked again on the api, `api/measurements-schema.js`) |
 | get_settings, list_modules | Settings: See |
 | update_settings, set_module | Settings: Change directly (each value checked against `api/settings-schema.js`, here and again on the api). Integrations, Nutrition and Community are locked: only you switch them, in the app ([API_TOKENS.md](API_TOKENS.md#settings)) |
 | get_access | any token: its name, scopes and end, and where the user sees its activity |

@@ -25,6 +25,7 @@
  * the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
 import { validateSetting, PRIVATE_SETTINGS } from './settings-schema.js';
+import { validateMeasurements } from './measurements-schema.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -279,6 +280,8 @@ export function scopedState(S, scopes) {
 export const readCategories = scopes => TOKEN_CATEGORY_IDS.filter(id => allows(scopes, id, 'view'));
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// The data keys a token's write is checked against a schema for, beyond its scope: key → check(value, stored).
+const DATA_CHECKS = { measurements: validateMeasurements };
 
 /**
  * The document after a token's write: a copy of `cur` with every key `sent` carries that the
@@ -286,8 +289,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * document it was given), and is then ignored; a key it may not write and changed, or one it
  * could never have read, is refused (403 `scope`). A changed setting, with settings:apply, is
  * checked against api/settings-schema.js first: a key it does not let a token write, or a value
- * outside its range, is a 400 `bad-setting` naming the key, and nothing is merged. Bookkeeping
- * keys are the server's and are ignored.
+ * outside its range, is a 400 `bad-setting` naming the key, and nothing is merged. A changed
+ * `measurements` is checked against api/measurements-schema.js the same way (a 400 `bad-data`).
+ * Bookkeeping keys are the server's and are ignored.
  * → { next, touched: [categories], keys: [the keys that changed] }
  */
 export function mergeScoped(cur, sent, scopes) {
@@ -304,6 +308,13 @@ export function mergeScoped(cur, sent, scopes) {
         if (isSetting(c)) {
           const ok = validateSetting(k, v, base[k]);
           if (!ok.ok) { const e = new ScopeError(400, 'bad-setting', ok.reason); e.key = k.slice(0, 60); throw e; }
+        }
+        // Data keys with a schema of their own (measurements-schema.js): a malformed write is a 400
+        // `bad-data` naming the key, and nothing is merged.
+        const check = DATA_CHECKS[k];
+        if (check) {
+          const ok = check(v, base[k]);
+          if (!ok.ok) { const e = new ScopeError(400, 'bad-data', ok.reason); e.key = k; throw e; }
         }
         if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));
         for (const cat of categoriesOf(k)) if (allows(scopes, cat, 'apply')) touched.add(cat);
