@@ -518,9 +518,11 @@ export function applyLiveEvents (events, getState) {
     } else if ((ev.type === 'adjust' || ev.type === 'warm') && ours) {
       const st = getState()
       const idx = entryIndexOf(A, ev)
-      // − + through the workout screen's own setter when it is there (the cascade to the sets after),
-      // else straight into the stored workout, as the Home Screen widget's numbers go.
-      const own = idx >= 0 && ev.type === 'adjust' && num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value)
+      // − + and warm-up/work through the workout screen's own setters when it is there (the cascade
+      // to the sets after; a running rest follows its row as the toggle moves rows), else straight
+      // into the stored workout, as the Home Screen widget's numbers go.
+      const own = idx >= 0 && (ev.type === 'warm' ? handlers?.warm?.(idx, ev.setIdx)
+        : num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value))
       if (idx >= 0 && !own && st?.update) st.update(s => { if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
     } else if (ev.type === 'addSet' && ours) {
       if (!handlers) break

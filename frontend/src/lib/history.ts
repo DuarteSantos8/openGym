@@ -11,7 +11,7 @@ export { effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRo
 export { buildSets, bandClimbReps, seedBands, MAX_PLANNED_WARMUPS, barFloor, dropsOnLast, applyIntensifierPlan, applyFailurePlan, restPauseGoal } from './history/build-sets.ts'
 export { workoutVolume, bandCountOf, countsBodyweight, countsWarmups, sessionVolume, lifetimeVolume, workoutDay, workoutDuration, setUnits, doneUnits, setUnitsTotal, setsDone, setsDoneActive, lastBW, workSetsDone } from './history/volume.ts'
 export { cascadeWeight, setSpanAt, copySpanAt, copyRowAt, insertRowAt, removeRowAt, removeLastSet } from './history/row-edit.ts'
-export { rerampWarmups, liveReramp, insertWarmupRow, canBeWarmup, makeWarmupAt, makeWorkAt } from './history/warmups.ts'
+export { rerampWarmups, liveReramp, insertWarmupRow, canBeWarmup, makeWarmupAt, makeWorkAt, rowAfterPhaseMove } from './history/warmups.ts'
 export { metricRowsForEntry, metricModeForEntry, entriesForExercise, metricEntriesForExercise, completedRepsOf, bestWeightForEntry } from './history/metrics.ts'
 
 // The week streak, with its freezes and badges, lives in lib/streak.js.
