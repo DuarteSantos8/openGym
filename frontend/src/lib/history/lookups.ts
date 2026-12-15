@@ -151,17 +151,23 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
   // session-edit.js gives the editor (id, or day|start for a workout logged before ids).
   const editing = S?.active?.editingWorkoutId
   for (let i = workouts.length - 1; i >= 0; i--) {
-    const w = workouts[i]!
+    const w = workouts[i]
+    // A hand-edited document can hold a workout that is not one, or entries that are not a list.
+    if (!w || typeof w !== 'object' || !Array.isArray(w.entries)) continue
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = (w.entries || []).find(e => e && e.id === exId)
-    const note = (en?.note || '').trim()
-    if (note && en!.notePin) return { note, d: workouts[i]!.d }
+    const en = w.entries.find(e => e && e.id === exId)
+    // A note is text the app wrote; a document edited elsewhere can carry anything there.
+    const note = typeof en?.note === 'string' ? en.note.trim() : ''
+    if (note && en!.notePin) return { note, d: w.d }
   }
   return null
 }
 
 /** The standing note for an exercise — the one that is true every session. */
-export const exNoteFor = (S: State | null | undefined, exId: string): string | null => ((S?.exNotes || {})[exId] || '').trim() || null
+export const exNoteFor = (S: State | null | undefined, exId: string): string | null => {
+  const v: unknown = (S?.exNotes || {})[exId]
+  return (typeof v === 'string' && v.trim()) || null
+}
 
 // A freestyle exercise starts with the last target the user actually trained, rather than the
 // generic config sheet defaults used when there is no history. The set rows themselves are still
