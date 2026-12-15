@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { shareImage, saveImage } from './share-image.js'
+import { shareImage, saveImage, toPng } from './share-image.js'
 
 // How a picture leaves the app: the browser's share sheet where it can share files, else a
 // download. Cancelling the share sheet is the person's answer, not an error; a share that really
@@ -165,5 +165,43 @@ describe('saveImage: a download, never the share sheet', () => {
     expect(await saveImage(null, NAME, 'Leg day', toast)).toBe(false)
     expect(downloads).toEqual([])
     expect(toast).not.toHaveBeenCalled()
+  })
+})
+
+// Chrome encodes a toBlob PNG only in idle time, so on a page that gives it none the callback can
+// come a second (or, in the headless shell, about seven) later, and the share sheet sits on an
+// empty preview with both buttons off. toPng must not wait on that.
+describe('toPng: a picture that does not wait on idle time', () => {
+  const pngUrl = 'data:image/png;base64,' + btoa('\x89PNG-bytes')
+  afterEach(() => vi.useRealTimers())
+
+  it('uses the toBlob picture when it arrives in time', async () => {
+    const quick = blob()
+    const canvas = { toBlob: cb => setTimeout(() => cb(quick), 5), toDataURL: vi.fn(() => pngUrl) }
+    expect(await toPng(canvas)).toBe(quick)
+    expect(canvas.toDataURL).not.toHaveBeenCalled()
+  })
+
+  it('encodes the picture itself when toBlob is held back, and ignores the late callback', async () => {
+    vi.useFakeTimers()
+    let late
+    const canvas = { toBlob: cb => { late = cb }, toDataURL: vi.fn(() => pngUrl) }
+    const result = toPng(canvas)
+    await vi.advanceTimersByTimeAsync(400)
+    const got = await result
+    expect(got).toBeInstanceOf(Blob)
+    expect(got.type).toBe('image/png')
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(Uint8Array.from('\x89PNG-bytes', c => c.charCodeAt(0)))
+    late(blob())
+    expect(canvas.toDataURL).toHaveBeenCalledTimes(1)
+  })
+
+  it('resolves to null, so the sheet says it could not create the image, when no encoder works', async () => {
+    vi.useFakeTimers()
+    const canvas = { toBlob: () => {}, toDataURL: () => { throw new Error('tainted') } }
+    const result = toPng(canvas)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(await result).toBe(null)
+    expect(await toPng({ toBlob: () => { throw new Error('no') }, toDataURL: () => 'data:,' })).toBe(null)
   })
 })

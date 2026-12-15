@@ -13,8 +13,26 @@ export function makeCanvas(width, height, family) {
   const measure = (text, weight, size) => { ctx.font = `${weight} ${size}px ${family}`; return ctx.measureText(String(text)).width }
   return { canvas, ctx, measure }
 }
+// Chrome encodes a toBlob PNG only in idle time. A canvas asked for while a sheet opens can get none,
+// and the callback then waits for Chrome's watchdog: about 1 s in Chrome, near 7 s in the headless
+// shell (measured), all of it with an empty preview and both buttons off. So toBlob gets a moment,
+// then the picture is encoded here (toDataURL, the same work Chrome's watchdog would do on this thread).
+const TO_BLOB_WAIT = 250
+function dataUrlBlob(canvas) {
+  try {
+    const url = canvas.toDataURL('image/png')
+    if (!/^data:image\/png;base64,/.test(url)) return null
+    const bin = atob(url.slice(url.indexOf(',') + 1))
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return new Blob([bytes], { type: 'image/png' })
+  } catch (e) { return null }
+}
 export const toPng = canvas => new Promise(resolve => {
-  try { canvas.toBlob(resolve, 'image/png') } catch (e) { resolve(null) }
+  let settled = false
+  const done = blob => { if (settled) return; settled = true; clearTimeout(wait); resolve(blob) }
+  const wait = setTimeout(() => done(dataUrlBlob(canvas)), TO_BLOB_WAIT)
+  try { canvas.toBlob(blob => done(blob), 'image/png') } catch (e) { done(null) }
 })
 
 /** The accent the app is showing right now, read off the root element. */
