@@ -4446,7 +4446,9 @@ paths:
       description: |
         The client applies the accepted changes to its own state and syncs them through
         `PUT /api/data`; this only records the decision and clears the proposal. Sending
-        it when nothing is waiting is a no-op, not an error.
+        it when nothing is waiting is a no-op, not an error. A profile whose age range is
+        13 to 15 may turn a proposal down or dismiss it, never accept it: a non-empty
+        `accepted` is a 403 `age` (see AgeRefused) and nothing is recorded.
       requestBody:
         required: false
         content:
@@ -4472,6 +4474,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '503': { $ref: '#/components/responses/CoachOff' }
 
   /api/coach/cohort:
@@ -4483,6 +4486,10 @@ paths:
         Medians only, and only when at least three profiles on the instance share. Nothing
         at all for a profile that does not share itself, or on an instance where the admin
         has not switched the comparison on. Each of those is a 200 saying which it is.
+        A profile whose age range is 13 to 15 (see AgeRefused) is never one of the people
+        counted, even if it opted in before the range was synced, and is shown no comparison
+        either: `ok: false` with `code: age`. Its `sharing` stays as it was stored, so it can
+        still be switched off.
       responses:
         '200':
           description: The comparison, or the reason there isn't one.
@@ -7433,11 +7440,14 @@ components:
         Medians across the profiles that opted in, and where this one stands among them.
         `ok` is false whenever there is nothing to show, and the other flags say why:
         the admin has the comparison switched off (`enabled: false`), this profile does
-        not share (`sharing: false`), or there are not yet three who do.
+        not share (`sharing: false`), or there are not yet three who do. `code: age` says
+        the profile's age range is 13 to 15: it is left out of everyone's numbers and
+        shown none, whatever `sharing` says.
       properties:
         ok: { type: boolean }
         enabled: { type: boolean }
         sharing: { type: boolean }
+        code: { type: string, enum: [age], description: Only for a profile whose age range is 13 to 15 (see AgeRefused). }
         people: { type: integer }
         minPeople: { type: integer, description: Three. Below it nothing is computed at all. }
         unit: { type: string, enum: [kg, lb], description: The reader's own unit. Every number below is in it. }

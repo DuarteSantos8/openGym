@@ -174,7 +174,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     },
 
     /* How this profile sits against everyone else on the instance who opted in: medians only,
-       at least three people, and nothing for a profile that does not share itself. */
+       at least three people, and nothing for a profile that does not share itself or is 13 to 15
+       (cohort.js). */
     'GET /api/coach/cohort': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       if (!cfgStore.load().community) return json(res, 200, { ok: false, enabled: false });
@@ -193,6 +194,11 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     'POST /api/coach/pending/resolve': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
+      // The age policy (see jobs.checkAccess): a 13 to 15 profile may reject or dismiss what the
+      // Coach held, which only clears it, but never accept it.
+      if (Array.isArray(body.accepted) && body.accepted.length && jobs.readState(user.id)?.ageBand === 'young') {
+        return json(res, 403, { error: USER_ERROR.age, code: 'age' });
+      }
       json(res, 200, jobs.resolvePending(user.id, {
         accepted: Array.isArray(body.accepted) ? body.accepted : [],
         rejected: Array.isArray(body.rejected) ? body.rejected : [],

@@ -21,7 +21,10 @@ function mintSession(uid, sv = 0) {
 }
 const USERS = [
   { id: 'u_young', name: 'Young', created: new Date().toISOString() },
-  { id: 'u_adult', name: 'Adult', created: new Date().toISOString() }
+  { id: 'u_adult', name: 'Adult', created: new Date().toISOString() },
+  // Two more, so a comparison room of three adults can open without the 13 to 15 profile.
+  { id: 'u_adult2', name: 'Adult 2', created: new Date().toISOString() },
+  { id: 'u_adult3', name: 'Adult 3', created: new Date().toISOString() }
 ];
 const AGE = 'this needs someone aged 16 or older';
 
@@ -161,7 +164,7 @@ test('compare with others: a 13 to 15 profile may stop sharing but never start',
   const before = await share('u_young', true);
   assert.deepEqual(before.body, { ok: true, sharing: true }, 'with no band synced yet the server cannot tell');
   h.band('u_young', 'young');
-  assert.equal(await sharing('u_young'), true, 'what it already shares is not cut off by the band arriving');
+  assert.equal(await sharing('u_young'), true, 'the opt-in it already made stays listed, so it can be switched off');
   const off = await share('u_young', false);
   assert.equal(off.status, 200, h.log);
   assert.deepEqual(off.body, { ok: true, sharing: false }, 'stopping is never refused for age');
@@ -173,4 +176,74 @@ test('compare with others: a 13 to 15 profile may stop sharing but never start',
   assert.deepEqual(adult.body, { ok: true, sharing: true }, '16 or older is not touched');
   h.band('u_young', 'teen');
   assert.equal((await share('u_young', true)).status, 200, '16 or 17 may');
+});
+
+test('compare with others: a 13 to 15 profile is in nobody\'s numbers, even if it opted in earlier, and is shown none', async t => {
+  const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture', community: true } });
+  const cohort = uid => h.call(uid, 'GET', '/api/coach/cohort');
+  const share = (uid, on) => h.call(uid, 'POST', '/api/coach/cohort/share', { share: on });
+  const today = new Date().toISOString().slice(0, 10);
+  // One top set on exercise 0001 each: the 13 to 15 profile's is far above the three adults'.
+  const lifts = w => ({ workouts: [{ id: 'w1', d: today, name: 'A', start: 1, end: 60001, vol: 0, prs: [], entries: [{ id: '0001', sets: [{ w, r: 5, done: true }] }] }] });
+  // All four opt in before any age range is synced, when the server cannot tell.
+  h.band('u_adult', 'adult', lifts(60));
+  h.band('u_adult2', 'adult', lifts(80));
+  h.band('u_adult3', 'adult', lifts(100));
+  h.band('u_young', null, lifts(500));
+  for (const uid of ['u_adult', 'u_adult2', 'u_adult3', 'u_young']) assert.equal((await share(uid, true)).status, 200, uid);
+  h.band('u_young', 'young', lifts(500));   // the age question answered later, on one of its devices
+  const room = await cohort('u_adult');
+  assert.equal(room.body?.ok, true, JSON.stringify(room.body) + h.log);
+  assert.equal(room.body.people, 3, 'three adults, not four');
+  assert.deepEqual(room.body.exercises.map(x => [x.id, x.people, x.median]), [['0001', 3, 93.3]], 'the median is the adults\'');
+  // Shown nothing itself. The opt-in stays listed, so it can still be switched off.
+  const mine = await cohort('u_young');
+  assert.equal(mine.status, 200, h.log);
+  assert.deepEqual(mine.body, { ok: false, enabled: true, sharing: true, code: 'age' }, 'no comparison');
+  assert.equal((await cohort('u_adult2')).body.people, 3, 'asking changed nothing');
+  const off = await share('u_young', false);
+  assert.deepEqual([off.status, off.body], [200, { ok: true, sharing: false }], 'stopping is never refused for age');
+  assert.deepEqual((await cohort('u_young')).body, { ok: false, enabled: true, sharing: false, code: 'age' }, 'the same once it is off');
+  // 16 or 17 is counted like anyone: the fourth place was there for it.
+  h.band('u_young', 'teen', lifts(500));
+  assert.equal((await share('u_young', true)).status, 200);
+  assert.equal((await cohort('u_adult')).body.people, 4, '16 or 17 is not touched');
+});
+
+test('the Coach: a 13 to 15 profile may turn down or dismiss what is waiting, never accept it', async t => {
+  const h = await startServer(t, {}, { coach: { enabled: true, provider: 'fixture' } });
+  const resolve = (uid, body) => h.call(uid, 'POST', '/api/coach/pending/resolve', body);
+  const status = async uid => (await h.call(uid, 'GET', '/api/coach/status')).body;
+  // A proposal waiting for a yes, filed the way a finished job files it (jobs.js finish).
+  const hold = uid => {
+    const dir = path.join(h.dataDir, 'coach');
+    fs.mkdirSync(dir, { recursive: true });
+    const pending = { id: 'p1', kind: 'review', expiresAt: Date.now() + 86400000, changes: [{ id: 'a0' }, { id: 'a1' }] };
+    fs.writeFileSync(path.join(dir, uid + '.json'), JSON.stringify({ pending, history: [] }));
+    return pending;
+  };
+  h.band('u_young', 'young');
+  const pending = hold('u_young');
+  refused(await resolve('u_young', { accepted: ['a0'], rejected: ['a1'] }), 'changes accepted');
+  const kept = await status('u_young');
+  assert.deepEqual(kept.pending, pending, 'the refusal left the proposal where it was');
+  assert.equal(kept.last, null, 'and recorded no decision');
+  // Turning it all down, or throwing it away unread, only clears what the Coach held.
+  const down = await resolve('u_young', { accepted: [], rejected: ['a0', 'a1'] });
+  assert.deepEqual([down.status, down.body], [200, { ok: true }], 'turned down');
+  assert.equal((await status('u_young')).pending, null);
+  hold('u_young');
+  const gone = await resolve('u_young', { dismissed: true });
+  assert.deepEqual([gone.status, gone.body], [200, { ok: true }], 'dismissed');
+  const after = await status('u_young');
+  assert.equal(after.pending, null);
+  assert.equal(after.last.outcome, 'dismissed');
+  hold('u_adult');
+  assert.deepEqual((await resolve('u_adult', { accepted: ['a0'], rejected: ['a1'] })).body, { ok: true }, '16 or older is not touched');
+  const adult = await status('u_adult');
+  assert.equal(adult.pending, null);
+  assert.equal(adult.last.outcome, 'applied');
+  h.band('u_young', 'teen');
+  hold('u_young');
+  assert.equal((await resolve('u_young', { accepted: ['a0'] })).status, 200, '16 or 17 may');
 });
