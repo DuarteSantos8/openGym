@@ -115,6 +115,8 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   if (!sw || !cachesApi) return () => {}
   let timer = null
   let running = false
+  // Asked for while a run was going, which may have read the plan before it changed.
+  let again = false
   // The URL set the last complete run covered; the same set again has nothing left to fetch.
   let done = ''
   // Asked on every run, and between files, not once at start: a desktop browser can move an open
@@ -122,8 +124,9 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   const allowed = () => installedApp(win, nav) && prefetchAllowed(nav)
   const run = async () => {
     timer = null
+    if (running) { again = true; return }
     // Only through a worker that is in charge of this page: without one nothing would be kept.
-    if (running || !sw.controller || !allowed()) return
+    if (!sw.controller || !allowed()) return
     const urls = planMediaUrls(store.getState().S)
     const key = urls.join('\n')
     if (!urls.length || key === done) return
@@ -132,7 +135,10 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
       const r = await prefetchMedia(urls, { cache: await cachesApi.open(MEDIA_CACHE), allowed })
       if (r.fetched === r.missing) done = key
     } catch (e) { /* best effort: the next change or reconnect tries again */ }
-    finally { running = false }
+    finally {
+      running = false
+      if (again) { again = false; schedule() }
+    }
   }
   const schedule = () => {
     if (timer) clearTimeout(timer)
@@ -144,7 +150,8 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   let seen = store.getState().S
   const unsubscribe = store.subscribe(st => {
     const S = st.S
-    if (S?.routines === seen?.routines && S?.active === seen?.active) return
+    // customEx too: a copy's own media decides whether it borrows a catalogue animation (mediaFrom).
+    if (S?.routines === seen?.routines && S?.active === seen?.active && S?.customEx === seen?.customEx) return
     seen = S
     schedule()
   })
@@ -157,6 +164,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   schedule()
   return () => {
     unsubscribe()
+    again = false
     if (timer) clearTimeout(timer)
     globalThis.removeEventListener?.('online', schedule)
     sw.removeEventListener?.('controllerchange', schedule)
