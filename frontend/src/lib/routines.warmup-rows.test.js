@@ -33,6 +33,11 @@ describe('keeping a session’s warm-ups in the routine (#525)', () => {
     const slot = { id: BENCH }
     expect(ownWarmupsChange(slot, entryWith([warm(20, 10), warm(40, 5), work()])[0], 20, { force: true })).toEqual([{ wb: true, r: 10 }, { wp: 67, r: 5 }])
   })
+  it('on an assistance machine more help is kept as a share, not clamped to 95% (#2028)', () => {
+    const ASSISTED = '0017'
+    const entry = { id: ASSISTED, rid: 'R', target: { sets: 2, reps: 8, weight: 30 }, sets: [warm(45, 8), warm(37.5, 5), work(30, 8)] }
+    expect(ownWarmupsChange({ id: ASSISTED }, entry, 0, { force: true })).toEqual([{ wp: 50, r: 8 }, { wp: 75, r: 5 }])
+  })
 })
 
 describe('a shared routine carries its warm-ups', () => {

@@ -4,7 +4,7 @@
 import { isWarmupRow, isDropSet, isRestPauseSet, hasCompletedWork, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { isAssisted } from '../exercises.ts'
 import { ownedFloor } from '../dumbbells.ts'
-import { isRungRow, rungWeight } from '../warmup-snap.js'
+import { isRungRow, rungWeight, assistedRungWeight } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
 import { isPerSide } from './modes.ts'
 import type { SetRow } from '../../types/model.ts'
@@ -71,11 +71,12 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
   for (let i = 0; i < firstWork; i++) {
     if (keep(out[i]!)) { from = out[i]!.w || 0; continue }
     // A rung of a generated or saved block (lib/warmup-ramp.js) keeps its own share of the work
-    // weight instead of halving the gap: 60% stays 60% of whatever the work set now weighs.
+    // weight instead of halving the gap: 60% stays 60% of whatever the work set now weighs, and
+    // on an assistance machine 50% stays 1.5× its help (warmup-snap.js assistedRungWeight).
     const w = isRungRow(out[i]) && !assisted
       ? rungWeight(out[i], target, step, floor)
       : assisted
-      ? assistedRung(from, target, step)
+      ? (isRungRow(out[i]) && assistedRungWeight(out[i], target, step)) || assistedRung(from, target, step)
       : target > from
         ? Math.min(target, Math.max(0, floor, rungDown(from + (target - from) / 2, step)))
         : target

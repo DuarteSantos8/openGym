@@ -25,7 +25,7 @@ import { isOn } from './modules.js'
 import { modeOf, isBw, isPerSide } from './history.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { exerciseOf, isAssisted } from './exercises.ts'
-import { rungWeight } from './warmup-snap.js'
+import { rungWeight, assistedRungWeight } from './warmup-snap.js'
 import { isoRun } from './bidi.js'
 
 export const WARMUP_AUTO = ['off', 'compounds', 'all']
@@ -149,16 +149,23 @@ export function autoRungs({ work, kg, bar = 0, compound = false, bw = false, ass
  * The rungs turned into set rows on real weights, for a work weight of `work`. A rung that rounds
  * onto the one before it, or up to the work weight, is left out: two identical warm-ups are one
  * warm-up, and a warm-up at the work weight is a work set. A per-side lift gets L/R rows with the
- * rung's reps on each side. `grid` and `floor` as warmup-snap.js reads them.
+ * rung's reps on each side. `grid` and `floor` as warmup-snap.js reads them. On an assistance
+ * machine (`assisted`) the rows run the other way, from the most help down toward the work set
+ * (warmup-snap.js assistedRungWeight): a rung is left out unless it has more help than the work
+ * set and less than the one before it.
  */
-export function rungRows(rungs, { work, grid, floor = 0, perSide = false }) {
+export function rungRows(rungs, { work, grid, floor = 0, perSide = false, assisted = false }) {
   const out = []
-  let last = -1
+  let last = assisted ? Infinity : -1
   for (const rung of rungs) {
-    const w = rungWeight(rung, work, grid, floor)
-    const body = rung.wp === 0 && !rung.wb
-    if (!body && (!(w > 0) || w >= work)) continue
-    if (w <= last) continue
+    const w = assisted ? assistedRungWeight(rung, work, grid) : rungWeight(rung, work, grid, floor)
+    if (assisted) {
+      if (!(w > work) || w >= last) continue
+    } else {
+      const body = rung.wp === 0 && !rung.wb
+      if (!body && (!(w > 0) || w >= work)) continue
+      if (w <= last) continue
+    }
     last = w
     const row = { w, r: rung.r, done: false, phase: 'warmup', warmup: true, ...(rung.wb ? { wb: true } : { wp: rung.wp }) }
     out.push(perSide ? makeSideSet({ ...row, r: rung.r * 2 }) : row)
@@ -183,7 +190,7 @@ export function warmupBlock(S, cfg, rows, { grid, floor = 0, unit = 'kg' } = {})
   const work = workLoadOf(rows)
   if (!(work > 0)) return []
   const perSide = isPerSide(cfg)
-  if (source.kind === 'own') return rungRows(source.rows, { work, grid, floor, perSide })
+  if (source.kind === 'own') return rungRows(source.rows, { work, grid, floor, perSide, assisted: isAssisted(cfg) })
   const kg = unit === 'lb' ? work * LB_KG : work
   // A dip belt or a vest ("weighted" equipment) adds load to the body, so it warms up like a
   // loaded bodyweight lift: the body alone first.
@@ -205,15 +212,20 @@ export function withWarmupBlock(S, cfg, rows, opts) {
 /**
  * Today's warm-up rows as a block of your own: each row as a percent of the first work weight
  * (the bare bar stays the bar), so it scales when the work weight climbs. Null with nothing to
- * keep: no warm-ups, or no work weight to measure them against.
+ * keep: no warm-ups, or no work weight to measure them against. On an assistance machine
+ * (`assisted`) a warm-up has more help than the work set and its share is the mirror that
+ * warmupBlock reads back: 45 of help before 30 is 50%.
  */
-export function ownRowsFromSession(rows, floor = 0) {
+export function ownRowsFromSession(rows, floor = 0, assisted = false) {
   const work = workLoadOf(rows)
   const warm = (rows || []).filter(isWarmupRow)
   if (!(work > 0) || !warm.length) return null
   const out = warm.slice(0, MAX_OWN_WARMUPS).map(row => {
     const r = isSideSetRow(row) ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0) : Number(row.r) || 0
     const w = Number(row.w) || 0
+    // Rounded up, because the help is read back rounded up to the step: on a 2.5 step 42.5 before
+    // 28 is kept as 49% and comes back as 42.5, where 48% would come back as 45.
+    if (assisted) return cleanOwnRow({ wp: Math.ceil(200 - (w / work) * 100 - 1e-9), r })
     if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
     return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
   }).filter(Boolean)
