@@ -2363,6 +2363,8 @@ export default {
   "Install Health Connect to share workouts and weigh-ins with other apps.": "Įdiekite Health Connect, kad bendrintumėte treniruotes ir sveriamės su kitomis programėlėmis.",
   "Update Health Connect to share workouts and weigh-ins with other apps.": "Atnaujinkite Health Connect, kad bendrintumėte treniruotes ir sveriamės su kitomis programėlėmis.",
   "Permission withdrawn. Tap to allow again": "Leidimas atšauktas. Paspauskite, kad vėl leistumėte",
+  "Send sets as segments": "Siųsti serijas kaip segmentus",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "Kiekvienos serijos pratimas ir pakartojimai siunčiami kartu su jėgos treniruotėmis. Išjunkite, jei naudojate „Samsung Health“, nes ji praleidžia treniruotes su segmentais.",
   "Health Connect permission not granted": "Health Connect leidimas nesuteiktas",
   "Could not write to Health Connect": "Nepavyko rašyti į Health Connect",
   "Writing to Health Connect": "Rašoma į Health Connect",

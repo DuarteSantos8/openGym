@@ -2396,6 +2396,8 @@ export default {
   'Install Health Connect to share workouts and weigh-ins with other apps.': '安装 Health Connect，即可与其他应用共享训练和称重。',
   'Update Health Connect to share workouts and weigh-ins with other apps.': '更新 Health Connect，即可与其他应用共享训练和称重。',
   'Permission withdrawn. Tap to allow again': '权限已撤销 — 轻触重新授予',
+  "Send sets as segments": "将各组作为分段发送",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "每组的动作和次数会随力量训练一起发送。如使用 Samsung Health 请关闭，因为它会跳过包含分段的训练。",
   'Workouts and weigh-ins go to Health Connect when you finish or change them.': '训练和称重在你完成或修改时写入 Health Connect。',
   'Health Connect permission not granted': '未授予 Health Connect 权限',
   'Could not write to Health Connect': '无法写入 Health Connect',
