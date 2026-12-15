@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   BP, WIDE_QUERY, LAYOUT_CLASS, readLayout, saveLayout, isPhoneScreen, desktopActive, layoutState,
-  applyLayout, _resetLayout, type WinLike,
+  applyLayout, currentLayout, _resetLayout, type WinLike,
 } from './desktop-layout.ts'
 
 function store(init: Record<string, string> = {}) {
@@ -109,5 +109,24 @@ describe('in use or not', () => {
     applyLayout('phone', { save: true, win })
     expect(root.set.has(LAYOUT_CLASS)).toBe(false)
     expect(readLayout(win)).toBe('phone')
+  })
+
+  it('keeps the choice when storage will not save it, and a resize does not undo it', () => {
+    const root = classes()
+    const listeners: Record<string, () => void> = {}
+    const win: WinLike = {
+      ...device(1920, 1080),
+      localStorage: { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') } },
+      document: { documentElement: { classList: root.classList } },
+      addEventListener: (n, f) => { listeners[n] = f },
+      requestAnimationFrame: f => { f(); return 1 },
+    }
+    applyLayout('desktop', { save: true, win })
+    expect(readLayout(win)).toBe('phone')
+    expect(currentLayout(win)).toBe('desktop')
+    listeners.resize?.()
+    expect(root.set.has(LAYOUT_CLASS)).toBe(true)
+    applyLayout(undefined, { win })
+    expect(root.set.has(LAYOUT_CLASS)).toBe(true)
   })
 })

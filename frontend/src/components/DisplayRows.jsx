@@ -9,7 +9,7 @@ import { readDisplay, applyDisplay, followsSystemText, systemTextScale } from '.
 import { useUI } from '../store/useUI.js'
 import Icon from './Icon.jsx'
 import { Button, Row, Segmented, Switch } from './ui.jsx'
-import { readLayout, applyLayout, layoutState, LAYOUT_EVENT } from '../lib/desktop-layout.ts'
+import { currentLayout, applyLayout, layoutState, LAYOUT_EVENT } from '../lib/desktop-layout.ts'
 
 export const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest']
 
@@ -86,13 +86,14 @@ export default function DisplayRows() {
  * being resized.
  */
 export function DesktopLayoutRow() {
-  const [layout, setLayout] = useState(readLayout)
+  const [layout, setLayout] = useState(() => currentLayout())
   const [, redraw] = useState(0)
   useEffect(() => {
     const again = () => redraw(n => n + 1)
-    window.addEventListener(LAYOUT_EVENT, again)
+    const changed = () => { setLayout(currentLayout()); again() }
+    window.addEventListener(LAYOUT_EVENT, changed)
     window.addEventListener('resize', again)
-    return () => { window.removeEventListener(LAYOUT_EVENT, again); window.removeEventListener('resize', again) }
+    return () => { window.removeEventListener(LAYOUT_EVENT, changed); window.removeEventListener('resize', again) }
   }, [])
   const state = layoutState(layout)
   const subtitle = state === 'off' ? t('Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.')

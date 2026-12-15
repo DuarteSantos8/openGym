@@ -4,9 +4,9 @@
 // <html>, on this device only.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesktopLayoutRow } from './DisplayRows.jsx'
-import { applyLayout, _resetLayout } from '../lib/desktop-layout.ts'
+import { applyLayout, _resetLayout, LAYOUT_EVENT } from '../lib/desktop-layout.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -65,5 +65,22 @@ describe('Desktop layout row', () => {
     expect(sw().getAttribute('aria-checked')).toBe('true')
     expect(html()).toBe(false)
     expect(sub()).toBe('Not in use on a phone screen. A folding phone switches when you open it.')
+  })
+
+  it('stays on when this device will not save the choice', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError') })
+    try {
+      act(() => root.render(<DesktopLayoutRow />))
+      act(() => sw().click())
+      act(() => { window.dispatchEvent(new Event(LAYOUT_EVENT)) })
+      expect(sw().getAttribute('aria-checked')).toBe('true')
+      expect(html()).toBe(true)
+    } finally { spy.mockRestore() }
+  })
+
+  it('follows a change made elsewhere in the app', () => {
+    act(() => root.render(<DesktopLayoutRow />))
+    act(() => { applyLayout('desktop'); window.dispatchEvent(new Event(LAYOUT_EVENT)) })
+    expect(sw().getAttribute('aria-checked')).toBe('true')
   })
 })

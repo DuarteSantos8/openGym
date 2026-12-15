@@ -77,6 +77,15 @@ export function isPhoneScreen(win: WinLike = globalThis as WinLike): boolean {
 }
 
 /** The desktop layout may be used here: switched on, and not a phone screen. */
+// The choice in use, kept here as well as in storage: if saving fails
+// (private mode, full storage), a later re-apply still has it.
+let current: Layout | null = null
+
+/** The layout in use: the last one applied, or the saved one before that. */
+export function currentLayout(win: WinLike = globalThis as WinLike): Layout {
+  return current ?? readLayout(win)
+}
+
 export function desktopActive(layout: Layout = readLayout(), win: WinLike = globalThis as WinLike): boolean {
   return layout === 'desktop' && !isPhoneScreen(win)
 }
@@ -95,7 +104,9 @@ export function layoutState(layout: Layout = readLayout(), win: WinLike = global
 export const LAYOUT_EVENT = 'opengym:layout'
 
 /** Puts the class on <html> (and remembers the choice when `save`). Called before the first render. */
-export function applyLayout(layout: Layout = readLayout(), { save = false, win = globalThis as WinLike } = {}): Layout {
+export function applyLayout(layout?: Layout, { save = false, win = globalThis as WinLike } = {}): Layout {
+  layout = layout ?? currentLayout(win)
+  current = layout
   if (save) saveLayout(layout, win)
   win.document?.documentElement?.classList.toggle(LAYOUT_CLASS, desktopActive(layout, win))
   watchScreen(win)
@@ -115,7 +126,7 @@ function watchScreen(win: WinLike): void {
     queued = true
     later(() => {
       queued = false
-      applyLayout(readLayout(win), { win })
+      applyLayout(currentLayout(win), { win })
       try { (win as unknown as EventTarget).dispatchEvent?.(new Event(LAYOUT_EVENT)) } catch { /* no events here */ }
     })
   }
@@ -125,4 +136,4 @@ function watchScreen(win: WinLike): void {
 }
 
 /** For the tests. */
-export function _resetLayout(): void { watching = false }
+export function _resetLayout(): void { watching = false; current = null }
