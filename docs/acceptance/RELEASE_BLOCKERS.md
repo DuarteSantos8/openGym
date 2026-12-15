@@ -1,5 +1,28 @@
 # Release blockers for backend and functional web acceptance
 
+## Release-readiness checkpoint, 2026-12-15
+
+The [current readiness receipt](RELEASE-READINESS-2026-12-15.md) supersedes the dated checkpoints
+below for source fixes, hosted inventory and access state. [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286)
+contains the candidate; use its current head and linked runs for required CI evidence.
+
+Review fixes cover legacy nutrition Undo across pending same-owner saves, opaque timestamp
+sorting, cold recap/year-card share actions, and incomplete dependency-audit failures. CI now
+enforces the established bundle limits and strict translated-source coverage.
+
+Staging health/config/discovery routes pass but the Worker serves an older build. The Railway
+connection and existing CLI cannot read staging project `54b731ec-d1fc-45e4-bf53-27d17b5d8def`;
+the Supabase connection cannot read staging project `bdcxmnjcohvufgzweuzt`. Reconnect both to
+Soren-Staging before verifying active revisions, identity/storage isolation and hosted fixtures.
+The connected Browser was unavailable from this session's context, so it could not supply that
+read-back. An access failure is not evidence that hosted acceptance passed.
+
+Production still needs rehearsed migration/function ordering and recovery evidence before
+promotion. `billing_review` updates some existing entitlements, so a frontend-only promotion
+would not close the release gate. Physical-device/assistive-technology and human content/language
+review remain separately recorded requirements. No merge, deployment or production mutation is
+included in this readiness work.
+
 ## Audit remediation checkpoint, 2026-12-14
 
 The [audit remediation record](../next/IRONVANE-AUDIT-REMEDIATION.md) is the current code and

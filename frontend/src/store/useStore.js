@@ -1534,7 +1534,20 @@ export const useStore = create((set, get) => {
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
-    update(mut, push = true, { checkSyncLimit = false, at = null } = {}) {
+    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null } = {}) {
+      let canPersist
+      if (guard) {
+        // Conditional actions (such as Undo) must check the same-owner copy already saved by
+        // another tab, even before its storage event arrives. A guard is a pure predicate of
+        // the store snapshot; an owner handover must never run the old action's producer.
+        const owned = () => !!sandbox || (!handedOver && savedIsMine())
+        if (!owned()) return
+        syncFromSaved()
+        if (!owned() || !guard(get())) return
+        const sameSession = sessionCheck(), wid = readWid(), tour = sandbox
+        canPersist = () => sandbox === tour && sameSession() && owned() &&
+          (sandbox || readWid() === wid) && guard(get())
+      }
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
       // whatever the producer did not touch, so a write into one of those would change history.
@@ -1557,6 +1570,12 @@ export const useStore = create((set, get) => {
       // comes from the copy's own stamps rather than from a clock that can run behind.
       S._ts = stampChange(prev, S, at ?? Date.now())
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
+      // A saved generation observed during the producer invalidates this prepared draft.
+      // This is a bounded check, not an atomic lock across independent browser tabs.
+      if (canPersist && !canPersist()) {
+        if (!sandbox && !handedOver && savedIsMine()) syncFromSaved()
+        return
+      }
       persist(S, push, true, checkSyncLimit)
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:

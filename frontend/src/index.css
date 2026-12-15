@@ -2528,6 +2528,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .share-card img{max-height:52vh}
 .share-opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .share-opts .seg{flex:1 1 140px;min-width:0}
+/* Recap and year cards share these actions without loading the workout editor. */
+.sharew-actions{display:flex;gap:10px}
+.sharew-actions .btn{flex:1;min-width:0;justify-content:center}
 /* Routine-folder controls are also used without opening the workout share sheet. */
 .folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}

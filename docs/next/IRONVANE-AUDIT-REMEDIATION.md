@@ -95,10 +95,10 @@ Final candidate receipt: frontend tree `58b89798edc49974097d51c824ea6e133ecefe94
 | API | Node 26, `cd api && node --test --test-concurrency=2 test/*.test.js` | 1,642 passed, 0 failed, 3 intentional root-permission skips; the three skipped cases passed locally as an unprivileged user |
 | MCP | `cd mcp && npx vitest run --maxWorkers=2` | 14 files / 210 tests passed, no skips |
 | Default-edition production build | `cd frontend && npm run build` | Passed |
-| Safari 15.5 syntax | `npx vitest run scripts/check-bundle-syntax.test.mjs` and built-bundle guard | Passed; every built chunk remains Safari 15.5 compatible |
-| Initial bundle | `node scripts/check-bundle-budget.mjs` | Passed; 72 initial files, 825.6 kB JavaScript / 59.5 kB CSS |
-| Locales | `node scripts/check-locales.mjs` | 25 packs / 6,256 keys synchronized |
-| Source strings | `node scripts/check-source-strings.mjs --strict` | 4,973 translated source strings present |
+| Safari 15.5 syntax | `cd frontend && npx vitest run scripts/check-bundle-syntax.test.mjs` and built-bundle guard | Passed; every built chunk remains Safari 15.5 compatible |
+| Initial bundle | `cd frontend && node scripts/check-bundle-budget.mjs` | Passed; 72 initial files, 825.6 kB JavaScript / 59.5 kB CSS |
+| Locales | `cd frontend && node scripts/check-locales.mjs` | 25 packs / 6,256 keys synchronized |
+| Source strings | `cd frontend && node scripts/check-source-strings.mjs --strict` | 4,973 translated source strings present |
 | Backend/static | API docs, catalogue, Coach assets, plain-Node core imports and capability manifest | Passed; capability/main-module tests 15/15 |
 | Browser accessibility and responsive layout | Chromium, iPhone WebKit, Firefox; 35 cases per engine | 105/105 distinct cases passed; the complete Coach case passed again in all three engines after the final compatibility fix |
 | Cold import/share journeys | Hevy information sheet to import, CSV preview/confirm/reload, delayed and failed Share loading | 12/12 passed across the three engines |

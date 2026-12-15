@@ -1,5 +1,12 @@
 # Device and runtime checks (EP16-T03, EP14)
 
+## Current release scope, 2026-12-15
+
+IronVane ships as a universal browser application under [ADR 0016](adr/0016-universal-web-app.md).
+The dated emulation and model results below are historical evidence. They do not establish
+physical-device acceptance of the current release candidate. Record the app's full build version,
+browser/OS version, device, reviewer and date for each new run. Leave a check open until it is run.
+
 ## Emulated phones (2026-11-15, automated)
 
 `frontend/playwright.config.mjs` runs every E2E and axe test in three projects. CI runs all three (`e2e` job).
@@ -29,7 +36,10 @@ Not covered by emulation:
 
 | Check | iPhone (iOS ≥ 15.5) | Android (mid-range) |
 |---|---|---|
-| Install / open the native build | | |
+| Install the PWA from the browser, open it, and reopen after backgrounding | | |
+| Sign in, save a synthetic workout, and verify it on a desktop browser | | |
+| Reopen offline and verify the saved workout and navigation | | |
+| Rotate the display and check dialogs, keyboard focus and large text | | |
 | Movement lab: camera prompt, squat count over 10 reps (±1) | | |
 | 3D map: open, turn, close; background the app and return (WebGL context loss) | | |
 | 10 minutes on Add-ons with the 3D map open: battery %, heat | | |

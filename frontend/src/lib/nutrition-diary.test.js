@@ -110,6 +110,16 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(totals.entries).toBe(3)
     expect(totals.missing.kcal).toBe(1)
   })
+  it.each([null, 99, true, [], {}, { toString: null }].map(value => [value]))('keeps an opaque createdAt value unchanged when sorting diary rows: %j', createdAt => {
+    const earlier = entry(), later = { ...entry(), createdAt: '2026-11-13T10:00:00Z' }
+    const opaque = { ...entry(), schemaVersion: 2, createdAt }
+    const S = state({ nutritionEntries: [later, opaque, earlier] }), before = structuredClone(S)
+    const rows = dayRows(S, '2026-11-13')
+    expect(rows.map(row => row.id)).toEqual([opaque.id, earlier.id, later.id])
+    expect(rows[0]).toMatchObject({ supported: false, createdAt, nutrients: {} })
+    expect(dayTotals(rows)).toMatchObject({ kcal: 400, entries: 3, missing: { kcal: 1 } })
+    expect(S).toEqual(before)
+  })
   it('counts the legacy rows of a day that has no canonical entries, as it always did', () => {
     const S = state()
     addFood(S, { ...oats }, { now: 3, id: ids() })

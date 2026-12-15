@@ -124,3 +124,46 @@ test('a failed workout image chunk keeps the app open and offers a working retry
   expect(attempts).toBeGreaterThan(failedAttempts)
   expect(await savedWorkouts(page)).toEqual(before)
 })
+
+for (const entry of ['week recap', 'year story']) {
+  test(`a cold ${entry} share keeps both actions usable without loading the workout editor`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.clock.setFixedTime(new Date('2026-10-26T12:00:00Z'))
+    const workoutEditorRequests = []
+    page.on('request', request => {
+      if (/\/assets\/ShareWorkout-[^/]+\.(?:js|css)$/.test(new URL(request.url()).pathname))
+        workoutEditorRequests.push(request.url())
+    })
+    await enterAsGuest(page, [{ ...workout(1, EX.bench, 3), d: '2026-10-20',
+      start: Date.parse('2026-10-20T10:00:00Z'), end: Date.parse('2026-10-20T11:00:00Z') }])
+    if (entry === 'week recap') {
+      await openRoute(page, '/home')
+      await click(page.locator('[data-recap="week"] .tap-main'))
+      await page.getByRole('dialog', { name: 'Your week', exact: true })
+        .getByRole('button', { name: 'Share as image', exact: true }).click()
+    } else {
+      await openRoute(page, '/stats?wrapped=2026')
+      await page.getByRole('dialog', { name: 'Your 2026 in Ironvane', exact: true })
+        .getByRole('button', { name: 'Share this card', exact: true }).click()
+    }
+    const actions = page.locator('.sheet .sharew-actions')
+    await expect(actions.getByRole('button')).toHaveText(['Save image', 'Share'])
+    await expect(actions.getByRole('button', { name: 'Save image', exact: true })).toBeEnabled()
+    await expect(actions.getByRole('button', { name: 'Share', exact: true })).toBeEnabled()
+    await expect(actions).toHaveCSS('display', 'flex')
+    const bounds = await actions.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+      const { x, y, width, height, right } = button.getBoundingClientRect()
+      return { x, y, width, height, right }
+    }))
+    expect(Math.abs(bounds[0].y - bounds[1].y)).toBeLessThan(1)
+    expect(bounds[1].x - bounds[0].right).toBeGreaterThanOrEqual(9)
+    expect(Math.abs(bounds[0].width - bounds[1].width)).toBeLessThan(1)
+    for (const button of bounds) {
+      expect(button.x).toBeGreaterThanOrEqual(0)
+      expect(button.right).toBeLessThanOrEqual(320)
+      expect(button.width).toBeGreaterThanOrEqual(44)
+      expect(button.height).toBeGreaterThanOrEqual(44)
+    }
+    expect(workoutEditorRequests).toEqual([])
+  })
+}

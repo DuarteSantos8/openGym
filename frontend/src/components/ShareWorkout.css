@@ -28,8 +28,6 @@
 .sharew .share-opts{flex-direction:column}
 .sharew .share-opts .seg{flex:none}
 .sharew-h{margin:2px 2px 8px}
-.sharew-actions{display:flex;gap:10px}
-.sharew-actions .btn{flex:1;min-width:0;justify-content:center}
 .sharew-colors{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
 .sharew-swatches{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
 .sharew-swatches::-webkit-scrollbar{display:none}

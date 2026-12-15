@@ -95,8 +95,10 @@ export function dayTotals(entries) {
  */
 export function dayRows(S, d) {
   const rows = nutritionDays(S, { from: d, to: d, includeUndated: false })[d] || []
+  // Unsupported records stay opaque: coercing an arbitrary saved value can throw.
+  const createdAt = row => typeof row.entry.createdAt === 'string' ? row.entry.createdAt : ''
   const canonical = rows.filter(row => row.kind === 'canonical')
-    .sort((a, b) => String(a.entry.createdAt || '').localeCompare(String(b.entry.createdAt || '')))
+    .sort((a, b) => createdAt(a).localeCompare(createdAt(b)))
   return [...canonical, ...rows.filter(row => row.kind === 'legacy')].map(row => {
     const e = row.entry
     if (row.kind === 'legacy') return { ...e, key: row.key, nutrients: row.nutrients }

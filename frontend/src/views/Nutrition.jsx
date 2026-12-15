@@ -46,24 +46,33 @@ export default function Nutrition() {
     const store = useStore.getState()
     if ((store.user?.id ?? null) !== owner || !isOn(store.S, 'nutrition')) return
     const removed = { id: row.id, kind: row.kind, owner, entry: store.S.foodLog?.[row.id] }
+    let tombstone
     store.update(s => {
-      if (row.kind === 'legacy') removeFood(s, row.id)
-      else deleteEntry(s, row.id)
+      if (row.kind === 'legacy') {
+        removeFood(s, row.id)
+        tombstone = s.foodLog?.[row.id]
+      } else deleteEntry(s, row.id)
     })
-    // update() assigns the final sync stamp after the producer returns.
-    if (row.kind === 'legacy') removed.stamp = useStore.getState().S.foodLog?.[row.id]?._ts
+    if (row.kind === 'legacy') {
+      // update() stamps this object before joining another tab's saved state. Retain our own
+      // deletion's stamp, and offer Undo only if that deletion survives the join.
+      removed.stamp = tombstone?._ts
+      const current = useStore.getState().S.foodLog?.[row.id]
+      if (!current || current._ts !== removed.stamp || Object.keys(current).length !== 1) { setRemoved(null); return }
+    }
     setRemoved(removed)
   }
   const undo = () => {
     const store = useStore.getState()
     if (!removed || (store.user?.id ?? null) !== removed.owner || !isOn(store.S, 'nutrition')) return
-    store.update(s => {
-      if (removed.kind === 'legacy') {
-        // A later sync or edit owns its new value; an old Undo must not overwrite it.
-        const current = s.foodLog?.[removed.id]
-        if (current && current._ts === removed.stamp && Object.keys(current).length === 1) restoreFood(s, removed.id, removed.entry)
-      } else undoEntry(s, removed.id)
-    })
+    if (removed.kind === 'legacy') {
+      // The store joins pending same-owner saves before checking the deletion this Undo owns.
+      store.update(s => restoreFood(s, removed.id, removed.entry), true, { guard: ({ S, user }) => {
+        const current = S.foodLog?.[removed.id]
+        return (user?.id ?? null) === removed.owner && isOn(S, 'nutrition') &&
+          !!current && current._ts === removed.stamp && Object.keys(current).length === 1
+      } })
+    } else store.update(s => undoEntry(s, removed.id))
     setRemoved(null)
   }
   return <div className="narrow nutrition">

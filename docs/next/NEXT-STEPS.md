@@ -1,8 +1,31 @@
-# openGym Next: next development steps (as of 2026-12-14)
+# openGym Next: next development steps (as of 2026-12-15)
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-14: IronVane audit remediation (newest; read first)
+### 2026-12-15: Release-readiness closure (newest; read first)
+
+The owner requested resolution of the remaining issues and preparation for publication, continuing
+[PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). The
+[release-readiness receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records the review fixes,
+validation boundaries, current hosted inventory and remaining access requirements.
+
+- Fixed the legacy nutrition Undo races, including pending saves from another tab and changes
+  of account ownership; conditional restores use an opt-in guarded store update.
+- Kept malformed timestamps in unsupported nutrition records opaque during sorting.
+- Restored shared action styling for cold recap/year-card image sheets; import and workout-share
+  code remains deferred, with real-browser regression coverage.
+- Made incomplete dependency audits fail, and enforced the existing bundle and source-string
+  budgets in required CI and the full local web gate.
+- Corrected deployment/device instructions, including full-SHA `APP_BUILD` labeling and the
+  two pending production migrations before revised functions/frontend.
+
+Use the PR's latest head and check links for current CI status; the disabled-Actions observation
+below is dated December 14. Staging routing is healthy but serves an older candidate. The current
+Railway and Supabase connections cannot access Soren-Staging, so active service SHAs, storage
+provenance, hosted lifecycle/sync/MCP and recovery still require verification there. Physical
+devices and human review remain distinct gates. Only the owner merges or promotes.
+
+### 2026-12-14: IronVane audit remediation
 
 Owner-authorized implementation on `fix/ironvane-audit-remediation-20261214`, based on
 `main` at `a5c7c86c858c70d55ff9933b65b0028cbe4e2a71` (PR #280). The

@@ -19,7 +19,7 @@ beforeEach(() => {
   useStore.setState({ S: { ...structuredClone(DEF), modules: { nutrition: true }, nutritionEntries: [canonical], foodLog: { [canonical.id]: old } }, user: null, ready: true })
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); useStore.setState({ ready: false }); useUI.setState({ sheets: [] }) })
+afterEach(() => { act(() => root.unmount()); host.remove(); useStore.setState({ ready: false }); useUI.setState({ sheets: [] }); vi.restoreAllMocks() })
 const render = () => act(async () => root.render(<MemoryRouter><Nutrition /></MemoryRouter>))
 const click = el => act(async () => el.click())
 const named = text => [...host.querySelectorAll('button')].find(b => b.textContent === text)
@@ -69,4 +69,110 @@ test('a later legacy edit wins over an old Undo action', async () => {
   await act(async () => useStore.getState().update(s => { s.foodLog[canonical.id] = { ...old, name: 'Corrected lentils', _ts: Date.now() + 100 } }))
   await click(named('Undo'))
   expect(useStore.getState().S.foodLog[canonical.id].name).toBe('Corrected lentils')
+})
+
+test('a newer removal merged while deleting cannot become this action\'s Undo', async () => {
+  await render()
+  const competingStamp = Date.now() + 60_000
+  const other = { ...structuredClone(useStore.getState().S), _ts: competingStamp,
+    foodLog: { [canonical.id]: { _ts: competingStamp } } }
+  // Another tab saves before its storage event reaches this one. The real store joins that
+  // copy during update(), after assigning this action's own deletion stamp.
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', '')
+  localStorage.setItem('gym_state_wid', 'other-tab-removal')
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  expect(useStore.getState().S.foodLog[canonical.id]).toEqual({ _ts: competingStamp })
+  expect(named('Undo')).toBeUndefined()
+  expect(JSON.parse(localStorage.getItem('gym_state_v1')).foodLog[canonical.id]).toEqual({ _ts: competingStamp })
+})
+
+test('an unrelated saved-tab change preserves Undo for the deletion that survives the merge', async () => {
+  await render()
+  const otherStamp = Date.now() + 60_000
+  const other = { ...structuredClone(useStore.getState().S), _ts: otherStamp,
+    restSec: 135, edited: { restSec: otherStamp } }
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', '')
+  localStorage.setItem('gym_state_wid', 'other-tab-setting')
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  expect(useStore.getState().S.restSec).toBe(135)
+  expect(useStore.getState().S.foodLog[canonical.id]).toEqual({ _ts: expect.any(Number) })
+  await click(named('Undo'))
+  expect(useStore.getState().S.foodLog[canonical.id]).toMatchObject({ ...old, _ts: expect.any(Number) })
+  expect(useStore.getState().S.restSec).toBe(135)
+})
+
+test('Undo follows this deletion\'s causal stamp when the saved state is ahead of the clock', async () => {
+  const ahead = Date.now() + 60_000
+  useStore.setState({ S: { ...useStore.getState().S, _ts: ahead } })
+  await render()
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  expect(useStore.getState().S.foodLog[canonical.id]._ts).toBe(ahead + 1)
+  await click(named('Undo'))
+  expect(useStore.getState().S.foodLog[canonical.id]).toMatchObject({ ...old, _ts: expect.any(Number) })
+})
+
+test.each(['edit', 'removal'])('Undo preserves another tab\'s pending %s even when the Undo clock is later', async kind => {
+  await render()
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  const competingStamp = useStore.getState().S.foodLog[canonical.id]._ts + 10
+  const newer = kind === 'edit' ? { ...old, name: 'Changed in another tab', _ts: competingStamp } : { _ts: competingStamp }
+  const other = { ...structuredClone(useStore.getState().S), _ts: competingStamp, foodLog: { [canonical.id]: newer } }
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', '')
+  localStorage.setItem('gym_state_wid', 'other-tab-before-undo')
+  vi.spyOn(Date, 'now').mockReturnValue(competingStamp + 10)
+  await click(named('Undo'))
+  expect(useStore.getState().S.foodLog[canonical.id]).toEqual(newer)
+  expect(JSON.parse(localStorage.getItem('gym_state_v1')).foodLog[canonical.id]).toEqual(newer)
+  expect(named('Undo')).toBeUndefined()
+})
+
+test('Undo still works after joining an unrelated setting saved just before the click', async () => {
+  await render()
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  const otherStamp = useStore.getState().S.foodLog[canonical.id]._ts + 10
+  const other = { ...structuredClone(useStore.getState().S), _ts: otherStamp,
+    restSec: 135, edited: { ...useStore.getState().S.edited, restSec: otherStamp } }
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', '')
+  localStorage.setItem('gym_state_wid', 'other-tab-setting-before-undo')
+  vi.spyOn(Date, 'now').mockReturnValue(otherStamp + 10)
+  await click(named('Undo'))
+  expect(useStore.getState().S.foodLog[canonical.id]).toMatchObject({ ...old, _ts: expect.any(Number) })
+  expect(useStore.getState().S.restSec).toBe(135)
+  expect(JSON.parse(localStorage.getItem('gym_state_v1')).restSec).toBe(135)
+})
+
+test('Undo rechecks a nutrition module switch saved before its storage event arrives', async () => {
+  await render()
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  const tombstone = { ...useStore.getState().S.foodLog[canonical.id] }, otherStamp = tombstone._ts + 10
+  const other = { ...structuredClone(useStore.getState().S), _ts: otherStamp,
+    modules: { nutrition: false }, edited: { ...useStore.getState().S.edited, 'modules.nutrition': otherStamp } }
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', '')
+  localStorage.setItem('gym_state_wid', 'other-tab-module-before-undo')
+  vi.spyOn(Date, 'now').mockReturnValue(otherStamp + 10)
+  await click(named('Undo'))
+  expect(useStore.getState().S.modules.nutrition).toBe(false)
+  expect(useStore.getState().S.foodLog[canonical.id]).toEqual(tombstone)
+  expect(JSON.parse(localStorage.getItem('gym_state_v1')).foodLog[canonical.id]).toEqual(tombstone)
+})
+
+test('Undo writes nothing when the saved owner changed before its storage event arrives', async () => {
+  await render()
+  await click(host.querySelector('[data-entry-kind="legacy"] button'))
+  const other = { ...structuredClone(DEF), modules: { nutrition: true }, foodLog: {} }
+  localStorage.setItem('gym_owner', 'another-account')
+  localStorage.setItem('gym_state_v1', JSON.stringify(other))
+  localStorage.setItem('gym_state_owner', 'another-account')
+  localStorage.setItem('gym_state_wid', 'other-account-before-undo')
+  const before = localStorage.getItem('gym_state_v1'), writes = vi.spyOn(localStorage, 'setItem')
+  await click(named('Undo'))
+  expect(writes).not.toHaveBeenCalled()
+  expect(localStorage.getItem('gym_state_v1')).toBe(before)
+  expect(localStorage.getItem('gym_state_owner')).toBe('another-account')
+  expect(localStorage.getItem('gym_state_wid')).toBe('other-account-before-undo')
 })
