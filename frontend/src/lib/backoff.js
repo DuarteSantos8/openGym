@@ -106,9 +106,11 @@ export function backoffWeights(top, n, step) {
 /**
  * Step the open work rows of a freshly built entry down from its first work row. Warm-ups are
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
- * row steps both limbs. `grid` is the loadable grid a % back-off lands on (backoffPctAt).
+ * row steps both limbs down from the top set's own two weights. `grid` is the loadable grid a %
+ * back-off lands on (backoffPctAt), `sideGrid` the one the lighter side of a per-side row lands
+ * on: the gap below an owned dumbbell need not be one you own.
  */
-export function applyBackoff(rows, step, pct = 0, grid = null) {
+export function applyBackoff(rows, step, pct = 0, grid = null, sideGrid = grid) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -119,7 +121,12 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
     k++
     if (k === 0) return row
     const w = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
-    if (isSideSet(row)) return setPlannedSideWeight(row, w)
+    if (isSideSet(row)) {
+      const next = setPlannedSideWeight(row, w, isSideSet(first) ? first : row)
+      const listed = typeof sideGrid === 'function' || (Array.isArray(sideGrid) && sideGrid.length > 0)
+      const side = s => (s.done || !listed || s.w === w ? s : { ...s, w: Math.min(w, snapDown(s.w, sideGrid)) })
+      return syncSideAggregate({ ...next, sides: { L: side(next.sides.L), R: side(next.sides.R) } })
+    }
     return row.done ? row : { ...row, w }
   })
 }

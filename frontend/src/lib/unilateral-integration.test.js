@@ -79,6 +79,27 @@ describe('unilateral sets across session boundaries', () => {
       expect(weights(applyBackoff([uneven(95, 75), uneven(95, 75)], 5))).toEqual([[95, 75], [90, 70]])
     })
 
+    it('moves a back-off set once, from the top set, however light its other side already is', () => {
+      const rows = applyPrescription([uneven(95, 20), uneven(90, 10)], { kind: 'deload', weight: 70 }, 5)
+      expect(weights(applyBackoff(rows, 5))).toEqual([[70, 20], [65, 15]])
+    })
+
+    it('lands the lighter side of a back-off set on a dumbbell you own', () => {
+      expect(weights(applyBackoff([uneven(13, 9), uneven(13, 9)], 2, 80, [9, 11, 13]))).toEqual([[13, 9], [11, 9]])
+      expect(weights(applyBackoff([uneven(13, 9), uneven(13, 9)], 2, 0, null, [9, 11, 13]))).toEqual([[13, 9], [11, 9]])
+    })
+
+    it('a weight per row is measured from what was logged, never from the plan\'s first weight', () => {
+      const p = { kind: 'hold', weight: 65, rowWeights: [65, 75, 85] }
+      const each = [[65, 20], [75, 20], [85, 10]]
+      expect(weights(applyPrescription([uneven(95, 20), uneven(95, 20), uneven(95, 20)], p, 5))).toEqual(each)
+      expect(weights(applyPrescription([uneven(95, 20)], { ...p, sets: 3 }, 5))).toEqual(each)
+    })
+
+    it('moves the open side once when the other one is logged already', () => {
+      expect(apply(toggleSide(uneven(95, 75), 'L'), { kind: 'up', weight: 100, rowWeights: [100] })).toEqual([[95, 80]])
+    })
+
     it('starts the next session from each side, held or progressed', () => {
       const cfg = { id: '1571', mode: 'reps', side: true, sets: 2, repsMin: 24, reps: 30, prog: 'double', inc: 5 }
       const open = r => {
