@@ -23,7 +23,7 @@ import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseN
 import { baseWeightFor, dropGrid, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
-import { ownedWeightsFor, stepOwned, bellPairFor } from '../lib/dumbbells.ts'
+import { ownedWeightsFor, stepOwned, bellPairForRow } from '../lib/dumbbells.ts'
 import { pairLabel } from '../lib/kettlebells.ts'
 import { sessionGymView } from '../lib/gym-inventory.ts'
 import { exView } from '../lib/ex-unit.js'
@@ -126,8 +126,9 @@ function PlanBadge({ entry, mode, unit }) {
 function PlateBadge({ S, entry, set }) {
   if (!set || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
-  // Two kettlebells logged together: the pair that makes this total (lib/dumbbells.js bellPairFor).
-  const pair = bellPairFor(S, { ...(entry.target || {}), id: entry.id }, set.w)
+  // Two kettlebells logged together: the pair that makes this total (lib/dumbbells.ts
+  // bellPairForRow), none when the two sides differ.
+  const pair = bellPairForRow(S, { ...(entry.target || {}), id: entry.id }, set)
   if (pair) return <span className="focus-badge plate"><Icon name="kettlebell" />{pairLabel(pair, fmtPlate)} {S.unit}</span>
   const base = baseWeightFor(S, entry.id)
   const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))

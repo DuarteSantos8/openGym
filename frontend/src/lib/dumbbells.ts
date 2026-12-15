@@ -270,6 +270,15 @@ export function bellPairFor(S: DbState, cfg: ExerciseCfg | null | undefined, w: 
   if (dbLoadFor(S, cfg) !== 'total' || bellsIn(cfg) !== 2) return null
   return pairFor(kettlebellsOf(S), Number(w))
 }
+/**
+ * The pair behind a row (bellPairFor on its weight). A per-side row whose sides differ has none:
+ * its weight is the heavier side (workout-model.ts syncSideAggregate), not one pair for both.
+ */
+export function bellPairForRow(S: DbState, cfg: ExerciseCfg | null | undefined, row: { w?: unknown; sides?: { L?: { w?: unknown } | null; R?: { w?: unknown } | null } | null } | null | undefined): [number, number] | null {
+  const L = row?.sides?.L, R = row?.sides?.R
+  if (L && R && (Number(L.w) || 0) !== (Number(R.w) || 0)) return null
+  return bellPairFor(S, cfg, row?.w)
+}
 
 // ---- a machine's own weight stack (issue #688) -------------------------------------------------
 

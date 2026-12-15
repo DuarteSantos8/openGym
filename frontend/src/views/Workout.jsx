@@ -82,7 +82,7 @@ import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned, bellPairFor } from '../lib/dumbbells.ts'
+import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned, bellPairFor, bellPairForRow } from '../lib/dumbbells.ts'
 import { pairLabel } from '../lib/kettlebells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
@@ -587,11 +587,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   })()
   // The two kettlebells behind a row's total (lib/dumbbells.js bellPairFor), where the weight is
   // both bells together and the bells you own are listed: "16 + 20", or "2 × 20". Same keys and
-  // same place as the plate line, which a kettlebell never has.
+  // same place as the plate line, which a kettlebell never has. None on a per-side row whose
+  // sides differ (bellPairForRow): its weight is only the heavier side's.
   const bellSeq = !plateLoading || !owned ? [] : (() => {
     const out = []
     entry.sets.forEach((s, i) => {
-      out.push({ key: String(i), pair: bellPairFor(S, cfg, s.w) })
+      out.push({ key: String(i), pair: bellPairForRow(S, cfg, s) })
       dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, pair: bellPairFor(S, cfg, d.w) }))
     })
     return out.some(x => x.pair) ? out : []

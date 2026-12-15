@@ -88,7 +88,7 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
+import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, ownedFloor, stepOwned } from './lib/dumbbells.ts'
 import { kettlebellsOf, withKettlebells, withBellCount, ownsNoKettlebells, withNoKettlebells, presetBells, cleanBells, parseBellList, MAX_PER_SIZE } from './lib/kettlebells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
@@ -2610,10 +2610,12 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // The gym's plates or rack, as the session will build the % back-off rows (session-start.js);
   // only when the sheet shows the profile's unit, which is the one those are counted in.
   const pctGrid = pctMode && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null
+  // A fixed step lands on the bells or stack you own, as the session builds it (session-start.js).
+  const stepOwnedList = !pctMode && mode === 'reps' && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? ownedWeightsFor(live, { ...c, id: ex.id }) : null
   const preview = backoff && c.weight > 0 && inc > 0
     ? (pctMode
       ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
-      : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
+      : backoffWeights(c.weight, setCount, inc).map(w => (stepOwnedList ? ownedFloor(stepOwnedList, w) : w))).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null

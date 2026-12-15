@@ -169,7 +169,9 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
   const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
-  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
+  // A fixed-step back-off steps by the number, so it is put back on what you own (16 → 20 on a
+  // 4 kg step is no use with bells of 16 and 24); a % back-off already lands on the gym's grid.
+  const stepped = withAmrap(backoffStep ? rowsOnOwned(applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null), owned) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))

@@ -1,7 +1,7 @@
 // The kettlebells you own, with a count per size (lib/kettlebells.ts), as the rest of the app reads
 // them through lib/dumbbells.js ownedWeightsFor: the stepper, progression, warm-ups, drops, sync.
 import { describe, expect, it } from 'vitest'
-import { ownedWeightsFor, ownedKindFor, bellPairFor, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.ts'
+import { ownedWeightsFor, ownedKindFor, bellPairFor, bellPairForRow, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.ts'
 import { withKettlebells, withNoKettlebells, ownsNoKettlebells, pairTotals } from './kettlebells.ts'
 import { nextPrescription } from './progression.ts'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
@@ -112,6 +112,18 @@ describe('what a kettlebell lift can be loaded at', () => {
     expect(bellPairFor({ unit: 'kg' }, { id: PRESS, dbLoad: 'total' }, 40)).toBe(null)
     expect(bellPairFor(S, { id: CURL, dbLoad: 'total' }, 40)).toBe(null)
   })
+
+  it('names no pair for a per-side row whose sides differ', () => {
+    // A swing logged per side, both bells together: 32 on the left, 40 on the right. The row's
+    // weight is the heavier side, so "2 × 20" would be wrong for the left.
+    const S = state(THREE_PAIRS)
+    const c = { id: SWING, side: true, dbLoad: 'total' }
+    const row = (L, R) => ({ w: Math.max(L, R), sides: { L: { w: L }, R: { w: R } } })
+    expect(bellPairForRow(S, c, row(32, 40))).toBe(null)
+    expect(bellPairForRow(S, c, row(40, 40))).toEqual([20, 20])
+    expect(bellPairForRow(S, c, { w: 36 })).toEqual([16, 20])
+    expect(bellPairForRow(S, c, null)).toBe(null)
+  })
 })
 
 describe('progression over owned kettlebells', () => {
@@ -185,6 +197,24 @@ describe('warm-ups and drops over owned kettlebells', () => {
     expect(backoffPctAt(40, 80, 4, grid)).toBe(32)
     expect(backoffPctAt(40, 75, 4, grid)).toBe(32)
     expect(backoffPctAt(40, 65, 4, grid)).toBe(24)
+  })
+
+  it('keeps a % back-off on a bell lighter than one step', () => {
+    // Bells of 2 and 6 on a 4 kg step: 65 % of 6 (3.9) is nearer the 2; never a 4 you do not own.
+    expect(backoffPctAt(6, 65, 4, [2, 6])).toBe(2)
+    // Without a list the step is still the floor.
+    expect(backoffPctAt(6, 65, 4)).toBe(4)
+  })
+
+  it('opens fixed-step back-off sets on bells you own', () => {
+    // One each of 16, 24 and 32, a 4 kg step: 24 → 20 → 16 would ask for a 20.
+    const S = state(bells([1, 16], [1, 24], [1, 32]))
+    const built = buildPlannedEntry(S, cfg(SWING, { sets: 3, weight: 24, backoff: true }), null)
+    const work = built.sets.filter(s => !isWarmupRow(s)).map(s => s.w)
+    expect(work).toEqual([24, 16, 16])
+    // Without a list, the step decides as before.
+    const plain = buildPlannedEntry(state([]), cfg(SWING, { sets: 3, weight: 24, backoff: true }), null)
+    expect(plain.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([24, 20, 16])
   })
 })
 
