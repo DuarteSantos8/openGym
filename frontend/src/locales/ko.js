@@ -5904,4 +5904,13 @@ export default {
   "Sugars (g)": "설탕 (g)",
   "Sodium (mg)": "나트륨 (mg)",
   "Optional totals": "선택 합계",
+  "Full access": "전체 접근",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "이 앱은 운동, 플랜, 체중, 신체 측정, 설정을 보고 바꿀 수 있고, 메모를 볼 수 있어요. 사진을 보거나 대신 로그인하거나 다른 토큰을 만들 수는 없어요.",
+  "Recent activity": "최근 활동",
+  "Nothing yet.": "아직 없어요.",
+  "Ended": "종료됨",
+  "Changed {0}": "{0} 변경됨",
+  "Refused": "거부됨",
+  "Your preferences, like the rest timer, reminders and theme.": "휴식 타이머, 리마인더, 테마 같은 내 환경설정이에요.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "환경설정도 바꾸지만 무게 단위와 헬스장은 바꾸지 않아요.",
 }

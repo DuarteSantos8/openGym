@@ -97,9 +97,9 @@ describe('get_settings and list_modules', () => {
     expect(r.settings.restSec).toMatchObject({ value: 90, writable: true })
     expect(r.settings.unit).toMatchObject({ value: 'kg', writable: false })
     expect(r.settings.unit.why).toMatch(/converts/)
-    // A read-only list (membership codes) is named, never shown.
-    expect(r.settings.gymCards.writable).toBe(false)
-    expect('value' in r.settings.gymCards).toBe(false)
+    // Membership codes are personal data no token reads (security review L1): not even named.
+    expect('gymCards' in r.settings).toBe(false)
+    expect('lastGymCardId' in r.settings).toBe(false)
     expect(JSON.stringify(r)).not.toContain('secret-code')
     // A key the app reads as on when absent says so.
     expect(r.settings.setTrend).toMatchObject({ value: true, set: false })
@@ -115,6 +115,23 @@ describe('get_settings and list_modules', () => {
     expect(r.modules.find(m => m.id === 'seasonal').on).toBe(false)
     expect(r.modules.find(m => m.id === 'nutrition')).toMatchObject({ on: false, opt_in: true })
     expect(r.modules.find(m => m.id === 'body').on).toBe(true)
+  })
+
+  // Security review M3: the modules that decide what leaves the server or who sees the data are
+  // shown as locked, with why, and the descriptions no longer say off "only hides".
+  test('list_modules: integrations, nutrition and community are locked, with the reason', () => {
+    _seedStateForTests(DOC())
+    const r = listModulesTool.handler({})
+    for (const id of ['integrations', 'nutrition', 'community']) {
+      const m = r.modules.find(x => x.id === id)
+      expect(m.locked, id).toBe(true)
+      expect(m.why_locked, id).toMatch(/in the app/)
+    }
+    for (const m of r.modules.filter(x => !['integrations', 'nutrition', 'community'].includes(x.id))) expect('locked' in m, m.id).toBe(false)
+    for (const text of [listModulesTool.description, setModuleTool.description, INSTRUCTIONS]) {
+      expect(text).not.toMatch(/only hides|off only hides/i)
+      for (const id of ['integrations', 'nutrition', 'community']) expect(text).toContain(id)
+    }
   })
 })
 
@@ -181,9 +198,9 @@ describe('set_module', () => {
 
   test('switches one module and says before and after; dry_run saves nothing; never the Coach', async () => {
     const api = fakeApi()
-    const r = await setModuleTool.handler({ module: 'nutrition', on: true }, { env: ENV, fetchImpl: api.fetchImpl })
-    expect(r).toMatchObject({ saved: true, module: 'nutrition', before: false, after: true })
-    expect(api.puts[0].state.modules).toEqual({ seasonal: false, nutrition: true })
+    const r = await setModuleTool.handler({ module: 'plates', on: false }, { env: ENV, fetchImpl: api.fetchImpl })
+    expect(r).toMatchObject({ saved: true, module: 'plates', before: true, after: false })
+    expect(api.puts[0].state.modules).toEqual({ seasonal: false, plates: false })
     const d = await setModuleTool.handler({ module: 'seasonal', on: true, dry_run: true }, { env: ENV, fetchImpl: api.fetchImpl })
     expect(d).toMatchObject({ dry_run: true, would_save: { module: 'seasonal', before: false, after: true } })
     expect(api.puts).toHaveLength(1)
@@ -191,6 +208,25 @@ describe('set_module', () => {
     expect(coach.saved).toBe(false)
     expect(api.puts).toHaveLength(1)
     expect(setModuleTool.schema.module.safeParse('coach').success).toBe(false)
+  })
+
+  test('a locked module is refused here, with the reason, and nothing is sent', async () => {
+    for (const id of ['integrations', 'nutrition', 'community']) {
+      for (const on of [true, false]) {
+        const api = fakeApi()
+        const r = await setModuleTool.handler({ module: id, on }, { env: ENV, fetchImpl: api.fetchImpl })
+        expect(r.saved, id).toBe(false)
+        expect(r.problems[0].problem, id).toMatch(/in the app/)
+        expect(api.puts, id).toHaveLength(0)
+        expect(api.headers.filter(x => x.method === 'PUT'), id).toHaveLength(0)
+      }
+    }
+    // update_settings with a modules patch is refused the same way.
+    const api = fakeApi()
+    const u = await updateSettingsTool.handler({ changes: { modules: { integrations: false } } }, { env: ENV, fetchImpl: api.fetchImpl })
+    expect(u.saved).toBe(false)
+    expect(JSON.stringify(u.problems)).toMatch(/integrations .*in the app/)
+    expect(api.puts).toHaveLength(0)
   })
 
   test('a token without settings:apply is refused by the server', async () => {
@@ -205,6 +241,12 @@ describe('get_access and the tool label', () => {
     expect(r).toMatchObject({ kind: 'scoped token', token_name: 'Claude (connector)', expires: '2027-01-01T00:00:00.000Z', scopes: { settings: 'view' } })
     expect(r.where_to_see_activity).toMatch(/Settings > API tokens/)
     expect(JSON.stringify(r)).not.toMatch(/"entries"|activity log:/)
+    // The place the app shows it, and no claim that reads are listed (security review M2).
+    const said = INSTRUCTIONS.split(/(?<=\.) /).filter(x => /activity|API tokens/.test(x)).join(' ')
+    for (const text of [r.where_to_see_activity, said, getAccessTool.description]) {
+      expect(text).toMatch(/Settings > API tokens > .*Recent activity/)
+      expect(text).not.toMatch(/\bread\b|reads/)
+    }
     _seedStateForTests(DOC())
     expect(getAccessTool.handler({}).kind).toBe('data folder')
   })

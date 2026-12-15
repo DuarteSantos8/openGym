@@ -2903,9 +2903,9 @@ const routes = {
       if (!user) return json(res, 401, { error: 'not signed in' });
       const q = new URL(req.url, 'http://x').searchParams;
       const limit = Number.parseInt(q.get('limit') || '50', 10);
-      const before = Number.parseInt(q.get('before') || '', 10);
+      const before = (q.get('before') || '').slice(0, 64) || undefined;   // the `next` cursor (`<ts>.<id>`), or a time in ms
       const id = (q.get('id') || '').slice(0, 40) || undefined;
-      json(res, 200, tokenActivity.list(user.id, { id, limit: Number.isInteger(limit) ? limit : 50, ...(Number.isInteger(before) ? { before } : {}) }));
+      json(res, 200, tokenActivity.list(user.id, { id, limit: Number.isInteger(limit) ? limit : 50, before }));
     },
 
     // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.js): only with the mcp
@@ -3744,6 +3744,7 @@ process.once('SIGTERM', () => {
   });
   server.close(async () => {
     await adminClosed;
+    try { tokenActivity.flush(); } catch (e) { console.error('token activity', e.message); }   // folded refusal counts not yet saved
     process.exit(0);
   });
   server.closeIdleConnections();

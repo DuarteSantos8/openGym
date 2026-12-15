@@ -1098,12 +1098,15 @@ paths:
       description: >-
         Every write a token made, every write it was refused (`scope` or `bad-setting`), and when a
         token was made or revoked, newest first. Kept per profile outside the synced document, 500
-        lines and 90 days at most, and removed with the account. A refusal repeated by the same
-        token within ten minutes is one line with a count (`n`). A session route: no token reads it.
+        lines and 90 days at most, and removed with the account. Every refusal from one token within
+        ten minutes of its last one is one line with a count (`n`), whatever the key, tool or code;
+        refusals keep at most 50 lines and go first when the log is full. A session route: no token
+        reads it. Page with the `next` cursor; a time (`nextBefore`) is still taken, and a page
+        paged by time never ends inside a millisecond, so it may run past `limit`.
       parameters:
         - { name: id, in: query, description: One token's lines only., schema: { type: string } }
         - { name: limit, in: query, description: 'Lines per page, 1 to 200 (default 50).', schema: { type: integer } }
-        - { name: before, in: query, description: 'Only lines older than this time (ms), the `nextBefore` of the page before.', schema: { type: integer } }
+        - { name: before, in: query, description: 'The `next` cursor of the page before (`<ts>.<id>`): only lines older than that line. A time in ms (the `nextBefore` of the page before) is still taken.', schema: { type: string } }
       responses:
         '200':
           description: One page of the log.
@@ -1113,7 +1116,8 @@ paths:
                 type: object
                 properties:
                   entries: { type: array, items: { $ref: '#/components/schemas/TokenActivity' } }
-                  nextBefore: { type: integer, nullable: true }
+                  next: { type: string, nullable: true, description: 'Pass as `before` for the next page; null on the last.' }
+                  nextBefore: { type: integer, nullable: true, description: The time of the oldest line returned (the older way to page). }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/calendar:
     get:
@@ -5722,8 +5726,9 @@ components:
         counts: { type: object, additionalProperties: { type: object, properties: { before: { type: integer }, after: { type: integer } } } }
         scopes: { $ref: '#/components/schemas/TokenScopes' }
         code: { type: string, description: 'Why a write was refused: scope or bad-setting.' }
-        key: { type: string, description: The setting a bad-setting refusal named. }
-        n: { type: integer, description: How many times this refusal happened. }
+        key: { type: string, description: 'The key a refusal named (the latest, for a folded line): a plain key, or (other).' }
+        n: { type: integer, description: How many refusals this line holds. }
+        codes: { type: object, additionalProperties: { type: integer }, description: How many of them for each reason (scope, bad-setting). }
     InboxLimits:
       type: object
       description: >-

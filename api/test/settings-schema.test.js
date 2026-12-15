@@ -3,7 +3,7 @@
    frontend/src/store/settings-schema.test.js (it needs the store). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETTINGS, READ_ONLY_SETTINGS, validateSetting, isWritableSetting, settingsSchema, MODULE_IDS, absentValue } from '../settings-schema.js';
+import { SETTINGS, READ_ONLY_SETTINGS, validateSetting, isWritableSetting, settingsSchema, MODULE_IDS, absentValue, TOKEN_LOCKED_MODULES, PRIVATE_SETTINGS } from '../settings-schema.js';
 
 const ok = (k, v, prev) => assert.deepEqual(validateSetting(k, v, prev), { ok: true }, `${k} = ${JSON.stringify(v)}`);
 const no = (k, v, prev) => { const r = validateSetting(k, v, prev); assert.equal(r.ok, false, `${k} = ${JSON.stringify(v)}`); assert.ok(r.reason); return r.reason; };
@@ -63,7 +63,8 @@ test('flags: wc and modules by their own ids, never the Coach; per-language flag
   ok('wc', { steppers: false, swipeSets: true });
   no('wc', { steppers: 'no' });
   no('wc', { laser: true });
-  ok('modules', { nutrition: true, seasonal: false });
+  // nutrition is one a token may not switch (the next test); kept as stored, the rest may change.
+  ok('modules', { nutrition: true, seasonal: false }, { nutrition: true });
   assert.equal(MODULE_IDS.includes('coach'), false);
   no('modules', { coach: true });
   // A module a newer app knows, or a leftover, is kept as stored but never switched.
@@ -81,4 +82,42 @@ test('settingsSchema is plain JSON with the writable keys, the read-only reasons
   assert.ok(s.other);
   assert.deepEqual(absentValue('modules'), {});
   assert.equal(absentValue('restSec'), undefined, 'a DEF key has its default in DEF');
+});
+
+// Security review M3: a module whose switch changes what leaves the server or who sees the data is
+// switched in the app only. Integrations pauses and resumes every outbound connection and carries
+// the API tokens page; nutrition gates the server's food lookup at a third party; community holds
+// the screens where you share with people on your server and take it back.
+test('modules: a token may not switch the ones that control access or what leaves the server', () => {
+  assert.deepEqual(Object.keys(TOKEN_LOCKED_MODULES).sort(), ['community', 'integrations', 'nutrition']);
+  for (const [id, why] of Object.entries(TOKEN_LOCKED_MODULES)) {
+    assert.ok(MODULE_IDS.includes(id), id);
+    assert.ok(typeof why === 'string' && why.length > 20, id);
+    // Switched either way, or written for the first time: refused, naming the module and why.
+    assert.match(no('modules', { [id]: false }, {}), new RegExp(`^modules ${id} .*in the app`));
+    no('modules', { [id]: true }, {});
+    no('modules', { [id]: true }, { [id]: false });
+    no('modules', { [id]: false }, { [id]: true });
+    // Left out of a map that stored it would put it back to its default: refused too.
+    no('modules', { seasonal: false }, { [id]: false, seasonal: true });
+    // Sent back as stored: fine, so a client that writes the whole map can still switch the others.
+    ok('modules', { [id]: false, seasonal: true }, { [id]: false, seasonal: false });
+    ok('modules', { seasonal: true }, { seasonal: false });
+  }
+  // The presentational ones stay the token's to switch.
+  for (const id of MODULE_IDS.filter(m => !Object.hasOwn(TOKEN_LOCKED_MODULES, m))) {
+    ok('modules', { [id]: false }, {});
+    ok('modules', { [id]: true }, { [id]: false });
+  }
+  // The schema says which and why, for the MCP server and the docs.
+  assert.deepEqual(settingsSchema().writable.modules.locked, TOKEN_LOCKED_MODULES);
+});
+
+// Security review L1: membership codes are personal data, not a preference: no token reads them.
+test('membership codes are private: read-only here, and listed as private for the token filter', () => {
+  assert.deepEqual([...PRIVATE_SETTINGS].sort(), ['gymCards', 'lastGymCardId']);
+  for (const k of PRIVATE_SETTINGS) {
+    assert.equal(isWritableSetting(k), false, k);
+    assert.match(no(k, []), /^read-only/);
+  }
 });

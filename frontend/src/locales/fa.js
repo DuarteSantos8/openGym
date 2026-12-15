@@ -5876,4 +5876,13 @@ export default {
   "Sugars (g)": "قند (گرم)",
   "Sodium (mg)": "سدیم (میلی‌گرم)",
   "Optional totals": "مجموع‌های اختیاری",
+  "Full access": "دسترسی کامل",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "این اپلیکیشن می‌تواند تمرینات، برنامه‌ها، وزن بدن، اندازه‌گیری‌های بدن و تنظیمات تو را ببیند و تغییر دهد و یادداشت‌هایت را ببیند. نمی‌تواند عکس‌ها را ببیند، تو را وارد حساب کند یا توکن دیگری بسازد.",
+  "Recent activity": "فعالیت اخیر",
+  "Nothing yet.": "هنوز چیزی نیست.",
+  "Ended": "پایان یافت",
+  "Changed {0}": "تغییر در {0}",
+  "Refused": "رد شد",
+  "Your preferences, like the rest timer, reminders and theme.": "ترجیحات تو، مثل تایمر استراحت، یادآوری‌ها و پوسته.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "ترجیحات تو را هم تغییر می‌دهد، اما واحد وزن یا باشگاه‌هایت را نه.",
 }

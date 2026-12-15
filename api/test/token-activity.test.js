@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createTokenActivity, toolName, ACTIVITY_MAX, ACTIVITY_DAYS, ACTIVITY_KEYS_MAX } from '../token-activity.js';
+import { createTokenActivity, toolName, activityKey, ACTIVITY_MAX, ACTIVITY_DAYS, ACTIVITY_KEYS_MAX, ACTIVITY_REFUSED_MAX } from '../token-activity.js';
 
 const DAY = 86400000;
 const tmp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-activity-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
@@ -81,12 +81,142 @@ test('a token refused again and again folds into one line, so it cannot push the
   assert.equal(entries[0].n, 50);
   assert.equal(entries[0].ts, clock, 'the time of the latest');
   assert.equal(entries[1].ev, 'write');
-  // A different refusal, or the same one ten minutes later, is a line of its own.
+  // Security review M1: a different refusal folds into the same line too (its code and key are
+  // the latest); only a refusal more than ten minutes after the last one starts a new line.
   log.record('u1', { ev: 'refused', token: tok, code: 'scope', tool: 'update_settings' });
+  assert.equal(log.list('u1').entries.length, 2);
+  assert.equal(log.list('u1').entries[0].n, 51);
+  assert.equal(log.list('u1').entries[0].code, 'scope');
   clock += 11 * 60000;
   log.record('u1', { ev: 'refused', token: tok, code: 'scope', tool: 'update_settings' });
-  assert.equal(log.list('u1').entries.length, 4);
+  assert.equal(log.list('u1').entries.length, 3);
 });
+
+// Security review M1 + L2: a token could change the key or the X-OpenGym-Tool label on every
+// refused write and so push its own writes out of the 500 lines, at a synchronous disk write each.
+test('600 refusals with changing keys, tools and codes keep the write and make one line, written to disk rarely', t => {
+  let clock = 1000;
+  const dir = tmp(t);
+  const log = createTokenActivity({ dir, now: () => clock });
+  const file = path.join(dir, 'u1.json');
+  const onDisk = () => JSON.parse(fs.readFileSync(file, 'utf8')).log;
+  log.record('u1', { ev: 'write', token: tok, tool: 'update_settings', keys: ['restSec'] });
+  const tools = ['a', 'b', 'aa', 'update_settings', 'set_module', 'log_workout'];
+  let writesToDisk = 0;
+  let last = fs.statSync(file).mtimeMs + ':' + fs.readFileSync(file, 'utf8').length;
+  for (let i = 0; i < 600; i++) {
+    clock += 50;   // 30 seconds in all: inside one fold and one save interval
+    log.record('u1', { ev: 'refused', token: tok, code: i % 3 ? 'bad-setting' : 'scope', key: 'x' + i, tool: tools[i % tools.length] });
+    const now = fs.readFileSync(file, 'utf8');
+    const stamp = fs.statSync(file).mtimeMs + ':' + now.length + ':' + now;
+    if (stamp !== last) { writesToDisk++; last = stamp; }
+  }
+  const { entries } = log.list('u1', { limit: 200 });
+  assert.ok(entries.some(e => e.ev === 'write' && e.keys[0] === 'restSec'), 'the write is still there');
+  assert.ok(entries.length <= 3, `a handful of lines, not ${entries.length}`);
+  const r = entries.find(e => e.ev === 'refused');
+  assert.equal(r.n, 600);
+  assert.equal(r.key, 'x599', 'the latest key');
+  assert.equal(r.code, 'bad-setting', 'the latest code');
+  assert.ok(writesToDisk <= 2, `the folded count is saved at most about once a minute, not ${writesToDisk} times`);
+  // The count in memory is what the route lists; flush() (and the timer) saves it.
+  log.flush();
+  assert.equal(onDisk().find(e => e.ev === 'refused').n, 600);
+  // A refusal a minute after the last save is saved at once.
+  clock += 61000;
+  log.record('u1', { ev: 'refused', token: tok, code: 'scope', key: 'y' });
+  assert.equal(onDisk().find(e => e.ev === 'refused').n, 601);
+  // A write, a create or a revoke is saved at once, with the count as it stands.
+  clock += 1000;
+  log.record('u1', { ev: 'refused', token: tok, code: 'scope', key: 'z' });
+  log.record('u1', { ev: 'revoke', token: tok });
+  assert.equal(onDisk().find(e => e.ev === 'refused').n, 602);
+  assert.equal(onDisk().at(-1).ev, 'revoke');
+});
+
+test('refusals have their own small cap, and the log drops refusals before any write, create or revoke', t => {
+  assert.ok(ACTIVITY_REFUSED_MAX >= 10 && ACTIVITY_REFUSED_MAX <= 100);
+  let clock = 1000;
+  const log = createTokenActivity({ dir: tmp(t), maxEntries: 6, refusedMax: 3, now: () => clock });
+  for (let i = 0; i < 4; i++) { clock += 1000; log.record('u1', { ev: 'write', token: tok, keys: ['k' + i] }); }
+  // Ten tokens refused once each: never more than three refusal lines, the newest.
+  for (let i = 0; i < 10; i++) { clock += 1000; log.record('u1', { ev: 'refused', token: { id: 't_' + i, name: 'T' + i }, code: 'scope' }); }
+  let entries = log.list('u1', { limit: 50 }).entries;
+  assert.deepEqual(entries.filter(e => e.ev === 'refused').map(e => e.tokenId), ['t_9', 't_8']);
+  assert.deepEqual(entries.filter(e => e.ev === 'write').map(e => e.keys[0]), ['k3', 'k2', 'k1', 'k0'], 'every write stays');
+  // Past the whole cap, the refusals go first.
+  clock += 1000; log.record('u1', { ev: 'create', token: { id: 't_new', name: 'New' }, scopes: { workouts: 'view' } });
+  entries = log.list('u1', { limit: 50 }).entries;
+  assert.equal(entries.length, 6);
+  assert.deepEqual(entries.map(e => e.ev), ['create', 'refused', 'write', 'write', 'write', 'write']);
+});
+
+// Security review L3: a refused key is whatever the token sent. Only a plain key is kept.
+test('a key is recorded only when it is a plain key; anything else is (other)', t => {
+  assert.equal(activityKey('restSec'), 'restSec');
+  assert.equal(activityKey('a_b_9'), 'a_b_9');
+  for (const bad of ['rest\u202esec', 'drop table', 'k'.repeat(41), '', 'ü', 'a\nb', '__proto__x-', 7, null]) {
+    assert.equal(activityKey(bad), '(other)', JSON.stringify(bad));
+  }
+  const log = createTokenActivity({ dir: tmp(t) });
+  const r = log.record('u1', { ev: 'refused', token: tok, code: 'bad-setting', key: 'unit\u202e<b>' });
+  assert.equal(r.key, '(other)');
+  const w = log.record('u1', { ev: 'write', token: tok, keys: ['restSec', 'evil\u2066key'] });
+  assert.deepEqual(w.keys, ['restSec', '(other)']);
+  // The tool label was already a plain name or nothing.
+  assert.equal(log.record('u1', { ev: 'write', token: tok, tool: 'Upd\u202eate', keys: ['restSec'] }).tool, undefined);
+});
+
+// Security review L4: paging by time skipped lines that share the last line's millisecond.
+test('paging never skips lines of the same millisecond: by the `next` cursor, and by the old time', t => {
+  let clock = 5;
+  const log = createTokenActivity({ dir: tmp(t), now: () => clock });
+  for (let i = 0; i < 7; i++) { if (i === 3) clock = 6; log.record('u1', { ev: 'write', token: tok, keys: ['k' + i] }); }
+  const want = ['k6', 'k5', 'k4', 'k3', 'k2', 'k1', 'k0'];
+  // By the cursor: every line once, newest first. Only a first page may run past the limit, to the
+  // end of the millisecond it would stop in (so that a client paging by time loses nothing).
+  const seen = [];
+  let page = log.list('u1', { limit: 2 });
+  assert.deepEqual(page.entries.map(e => e.keys[0]), ['k6', 'k5', 'k4', 'k3'], 'the whole millisecond 6');
+  for (let guard = 0; guard < 10; guard++) {
+    seen.push(...page.entries.map(e => e.keys[0]));
+    if (!page.next) break;
+    assert.equal(typeof page.next, 'string');
+    page = log.list('u1', { limit: 2, before: page.next });
+    assert.ok(page.entries.length <= 2, 'a page after a cursor keeps the limit');
+  }
+  assert.deepEqual(seen, want);
+  // By the old `before` (a time): nothing left behind either.
+  const byTime = [];
+  let p = log.list('u1', { limit: 2 });
+  for (let guard = 0; guard < 10; guard++) {
+    byTime.push(...p.entries.map(e => e.keys[0]));
+    if (p.nextBefore == null) break;
+    assert.equal(typeof p.nextBefore, 'number');
+    p = log.list('u1', { limit: 2, before: p.nextBefore });
+  }
+  assert.deepEqual(byTime, want);
+  // A cursor whose line moved or went still never skips: everything up to its time comes back.
+  assert.deepEqual(log.list('u1', { limit: 50, before: '5.a_missing00' }).entries.map(e => e.keys[0]), ['k2', 'k1', 'k0']);
+  assert.deepEqual(log.list('u1', { limit: 50, before: '6.a_missing00' }).entries.length, 7);
+});
+
+// Info I1: the in-memory copy of each profile's log was kept for the life of the process.
+test('only the most recently used logs stay in memory; one dropped is read back from disk, its count saved first', t => {
+  let clock = 1000;
+  const dir = tmp(t);
+  const log = createTokenActivity({ dir, cacheMax: 2, now: () => clock });
+  log.record('u1', { ev: 'write', token: tok, keys: ['restSec'] });
+  clock += 1000; log.record('u1', { ev: 'refused', token: tok, code: 'scope' });
+  clock += 1000; log.record('u1', { ev: 'refused', token: tok, code: 'scope' });   // folded, not yet saved
+  log.record('u2', { ev: 'write', token: tok, keys: ['theme'] });
+  log.record('u3', { ev: 'write', token: tok, keys: ['lang'] });
+  assert.ok(log.cached() <= 2);
+  const disk = JSON.parse(fs.readFileSync(path.join(dir, 'u1.json'), 'utf8')).log;
+  assert.equal(disk.find(e => e.ev === 'refused').n, 2, 'saved when it left memory');
+  assert.equal(log.list('u1').entries.find(e => e.ev === 'refused').n, 2, 'and read back');
+});
+
 
 test('remove: the account goes, its log with it; an odd uid never reaches outside the folder', t => {
   const dir = tmp(t);

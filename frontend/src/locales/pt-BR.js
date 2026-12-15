@@ -4423,5 +4423,9 @@ export const PT_BR_OVERRIDES = {
   "Leave unknown values blank. Changing the amount scales these totals.": "Deixe em branco os valores desconhecidos. Mudar a quantidade recalcula estes totais.",
   "Log {0} {1} of {2}?": "Registrar {0} {1} de {2}?",
   "Already in your diary.": "Já está no seu diário.",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Este app pode ver e alterar seus treinos, planos, peso corporal, medidas corporais e configurações, e ver suas notas. Não pode ver fotos, entrar na sua conta por você nem criar outros tokens.",
+  "Nothing yet.": "Ainda não tem nada.",
+  "Your preferences, like the rest timer, reminders and theme.": "Suas preferências, como o temporizador de descanso, os lembretes e o tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Também altera suas preferências, mas não a unidade de peso nem suas academias.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

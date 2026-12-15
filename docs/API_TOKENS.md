@@ -39,15 +39,26 @@ values that pass its check (a number in its range, one of the allowed choices, a
 real time zone). Anything else is a `400` with `{ "error": "bad-setting", "key": "…", "reason":
 "…" }`, and nothing of that write is saved. Some settings stay read-only for every token, each with
 its reason in the schema, for example the weight unit (switching converts every stored weight, and
-the app asks how), the active gym and its equipment, membership codes, and per-exercise lists that
-every device merges entry by entry. The schema is also served to assistants as
-`opengym://settings/schema` ([MCP_REMOTE.md](MCP_REMOTE.md)).
+the app asks how), the active gym and its equipment, and per-exercise lists that every device
+merges entry by entry. The schema is also served to assistants as `opengym://settings/schema`
+([MCP_REMOTE.md](MCP_REMOTE.md)).
+
+Most feature add-ons (modules) only show or hide parts of the app, and a token at Change directly
+may switch them. Three decide what leaves the server or who sees your data, so a token may not
+switch, add or drop them (`TOKEN_LOCKED_MODULES` in the schema, each with its reason): **Integrations**
+(off pauses every webhook, Strava and calendar connection and on resumes them, and it carries the
+API tokens page), **Nutrition** (it lets the server look foods up at an outside food database) and
+**Community** (the screens where you share with people on your server and take shared things back).
+Changing one is a `400 bad-setting` on `modules`; you switch them in Settings → Modules.
+
+Membership codes (`gymCards`, and which card the check-in showed last, `lastGymCardId`) are personal
+data, not a preference: no token reads or changes them, Settings at See included.
 
 ### Full access
 
 Full access is every category at its most, Settings included: the assistant may then read and
 change everything below except what is never exposed. You pick it yourself, category by category or
-with the full-access choice in the app; it is never the default, and an assistant cannot ask for
+with the **Full access** switch under the category rows in the app; it is never the default, and an assistant cannot ask for
 it with one word (there is no `full` scope: on the connector sign-in it asks for each scope, such
 as `settings:apply`, and you see each one on the consent screen).
 
@@ -63,6 +74,7 @@ as `settings:apply`, and you see each one on the consent screen).
 | Progress photos, form videos, the profile picture, your own sounds | privacy, and the exercise media are licensed separately (NOTICE.md); a workout may name a photo or video by its hash, the file itself needs a signed-in session |
 | The workout in progress and the daily check-in form (`active`, `dayForm`) | device-local and mid-session; a write there would fight the phone in your hand |
 | Nutrition: the food log, water, their targets (`foodLog`, `nutritionEntries`, `hydrationEntries`, `waterGoalMl`, `foodTargetKcal`) | not offered to programs; the diary stays on your device and in your own sync |
+| Membership codes (`gymCards`, `lastGymCardId`) | personal data, not a preference |
 | Activities imported from a linked service and the links themselves (`importedActivities`, `providerLinks`) | they came from a service you connected, not from openGym |
 | What an earlier version's AI Coach left in the profile (`coach`) | the Coach is gone; its conversation is yours alone |
 | The sync's own bookkeeping (`deleted`, `edited`, `_unstamped`) | the server and your devices keep it; a token reads only `_rev` and the few markers a write needs |
@@ -132,14 +144,28 @@ Each profile has its own token activity log, always on (it does not need trainer
 audit log): every write a token made (when, which token, the assistant of a connector, the MCP
 tool when it said, the categories, the top-level keys it changed, and how many records a list
 held before and after), every write it was refused (`scope` or `bad-setting`, with the setting),
-and when a token was made or revoked. A token refused again and again within ten minutes is one
-line with a count, so it cannot push the real writes out.
+and when a token was made or revoked. It does not list what a token only looked at.
 
-It is read in Settings → API tokens, with a session only:
+A token cannot push its own writes out of the log by being refused over and over. Every refusal
+from one token within ten minutes of its last one is one line, whatever the setting, the tool or
+the reason: `n` counts them, `codes` counts each reason, and `code`, `key` and `tool` are the latest.
+Refusals have their own cap of 50 lines and are the first to go when the log is full, so a write,
+a make or a revoke never makes room for a refusal. A key is kept only when it is a plain key
+(letters, digits and `_`, at most 40); anything else reads `(other)`. The count of a folded line is
+saved to disk at most about once a minute (a write, a make, a revoke and a new line are saved at
+once).
+
+It is read with a session only: in Settings → API tokens (**Recent activity** for every token, or a
+token → Recent activity), and under each connected assistant on the Use your subscription page:
 
 | Route | What it does |
 |---|---|
-| `GET /api/tokens/activity?id=&limit=&before=` | `{ entries: [...], nextBefore }`, newest first; `id` keeps one token's lines, `limit` 1 to 200 (50), `before` pages |
+| `GET /api/tokens/activity?id=&limit=&before=` | `{ entries: [...], next, nextBefore }`, newest first; `id` keeps one token's lines, `limit` 1 to 200 (50), `before` pages |
+
+To page, pass the `next` of the page before as `before` (a cursor, `<ts>.<id>`): the next page
+starts right after that line, so lines that share a millisecond are never skipped. A time in ms
+(`nextBefore`) is still taken; paged that way, a page never ends inside a millisecond, so it may
+hold a few more lines than `limit`.
 
 No token can read it, and no MCP tool shows it: `get_access` points the user to Settings. It is
 kept in `DATA_DIR/token-activity/<profile>.json`, outside the synced document, 500 lines and 90

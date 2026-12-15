@@ -3059,7 +3059,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">What the profile's tokens did</span>
   </summary>
   <div class="ep-body">
-<p>Every write a token made, every write it was refused (<code>scope</code> or <code>bad-setting</code>), and when a token was made or revoked, newest first. Kept per profile outside the synced document, 500 lines and 90 days at most, and removed with the account. A refusal repeated by the same token within ten minutes is one line with a count (<code>n</code>). A session route: no token reads it.</p>
+<p>Every write a token made, every write it was refused (<code>scope</code> or <code>bad-setting</code>), and when a token was made or revoked, newest first. Kept per profile outside the synced document, 500 lines and 90 days at most, and removed with the account. Every refusal from one token within ten minutes of its last one is one line with a count (<code>n</code>), whatever the key, tool or code; refusals keep at most 50 lines and go first when the log is full. A session route: no token reads it. Page with the <code>next</code> cursor; a time (<code>nextBefore</code>) is still taken, and a page paged by time never ends inside a millisecond, so it may run past <code>limit</code>.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -3074,8 +3074,8 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">before</span>
-    <span class="p-type">integer</span>
-    <span class="p-desc">Only lines older than this time (ms), the <code>nextBefore</code> of the page before.</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The <code>next</code> cursor of the page before (<code>&lt;ts&gt;.&lt;id&gt;</code>): only lines older than that line. A time in ms (the <code>nextBefore</code> of the page before) is still taken.</span>
   </div>
 </div>
 
@@ -3083,7 +3083,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">One page of the log.<span class="r-sig">{ entries: <a href="#schema-TokenActivity">TokenActivity</a>[], nextBefore: integer }</span></span>
+    <span class="p-desc">One page of the log.<span class="r-sig">{ entries: <a href="#schema-TokenActivity">TokenActivity</a>[], next: string, nextBefore: integer }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -7209,12 +7209,17 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">key</span>
     <span class="p-type">string</span>
-    <span class="p-desc">The setting a bad-setting refusal named.</span>
+    <span class="p-desc">The key a refusal named (the latest, for a folded line): a plain key, or (other).</span>
   </div>
   <div class="prow">
     <span class="p-name">n</span>
     <span class="p-type">integer</span>
-    <span class="p-desc">How many times this refusal happened.</span>
+    <span class="p-desc">How many refusals this line holds.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">codes</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">How many of them for each reason (scope</span>
   </div>
 </div>
   </div>

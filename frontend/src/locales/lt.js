@@ -5896,4 +5896,13 @@ export default {
   "Sugars (g)": "Cukrų (g)",
   "Sodium (mg)": "Natris (mg)",
   "Optional totals": "Nebūtinosios sumos",
+  "Full access": "Visiška prieiga",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Ši programėlė gali matyti ir keisti tavo treniruotes, planus, kūno svorį, kūno matmenis ir nustatymus bei matyti tavo pastabas. Ji negali matyti nuotraukų, prisijungti tavo vardu ar kurti kitų žetonų.",
+  "Recent activity": "Naujausia veikla",
+  "Nothing yet.": "Kol kas nieko.",
+  "Ended": "Baigtas",
+  "Changed {0}": "Pakeista: {0}",
+  "Refused": "Atmesta",
+  "Your preferences, like the rest timer, reminders and theme.": "Tavo nuostatos, pavyzdžiui, poilsio laikmatis, priminimai ir tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Taip pat keičia tavo nuostatas, bet ne svorio vienetą ar tavo sporto sales.",
 }

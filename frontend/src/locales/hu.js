@@ -5907,4 +5907,13 @@ export default {
   "Sugars (g)": "Cukrok (g)",
   "Sodium (mg)": "Nátrium (mg)",
   "Optional totals": "Opcionális összegek",
+  "Full access": "Teljes hozzáférés",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Ez az app láthatja és módosíthatja az edzéseidet, a terveidet, a testsúlyodat, a testméreteidet és a beállításaidat, és láthatja a jegyzeteidet. Nem láthat fotókat, nem tud helyetted bejelentkezni, és nem hozhat létre másik tokent.",
+  "Recent activity": "Legutóbbi tevékenység",
+  "Nothing yet.": "Még semmi.",
+  "Ended": "Megszűnt",
+  "Changed {0}": "Módosítva: {0}",
+  "Refused": "Elutasítva",
+  "Your preferences, like the rest timer, reminders and theme.": "A beállításaid, például a pihenő időzítő, az emlékeztetők és a téma.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "A beállításaidat is módosítja, de a súlymértékegységet és a termeidet nem.",
 }

@@ -10,6 +10,15 @@ settings. The code that was not AI moved to `api/domain/`. Assistants now connec
 server with scoped tokens. Every other mention of the Coach in this file, and in the other dated
 documents in this folder, is the record of what was built and checked while it existed.
 
+The same branch gave the MCP server full, revocable access: a `settings` token category (see,
+change) checked against `api/settings-schema.js`, a Full access choice in Settings > API tokens
+and on the connector consent page, a per-token activity log (`GET /api/tokens/activity`, shown
+as Recent activity), and the tools `get_settings`, `update_settings`, `list_modules`,
+`set_module`, `get_access` plus four resources ([API_TOKENS.md](../API_TOKENS.md),
+[MCP_WINDOWS.md](../MCP_WINDOWS.md)). Open: `log_measurement`, server-side schema checks for
+paired-session writes, a live test with Claude Desktop and ChatGPT, and the owner's call on
+narrowing the CSP `connect-src` that was opened for the Coach.
+
 ### 2026-12-13: IronVane functional freeze
 
 Branch `finalization/ironvane-functional-freeze`, cut from `main` at `1eb066493` (the merge of

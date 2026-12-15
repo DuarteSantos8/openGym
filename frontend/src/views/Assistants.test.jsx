@@ -103,6 +103,51 @@ describe('Use your subscription', () => {
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
   })
 
+  // What a connected assistant did lately (api/token-activity.js), one tap under its row and fetched
+  // only then. Disconnect stays in the row above it.
+  it('shows what a connected assistant did lately when asked, with Disconnect right above it', async () => {
+    const T0 = Date.now()
+    const ACT = '/api/tokens/activity?id=t_claude'
+    mocks.answers['/api/tokens'] = { tokens: [CONN('claude', Date.now() - 60000), CONN('chatgpt', null)] }
+    mocks.answers[ACT] = { entries: [
+      { id: 'a2', ts: T0 - 1000, ev: 'write', tokenId: 't_claude', tokenName: 'x (connector)', assistant: 'claude', tool: 'update_settings', categories: ['settings'], keys: ['theme', 'restSec'] },
+      { id: 'a1', ts: T0 - 2000, ev: 'create', tokenId: 't_claude', tokenName: 'x (connector)', assistant: 'claude', scopes: { workouts: 'view' } },
+    ], nextBefore: null }
+    await render(<Assistants />)
+    const toggles = [...host.querySelectorAll('button')].filter(b => b.textContent.includes('Recent activity'))
+    expect(toggles).toHaveLength(2)                           // one per connected assistant
+    expect(mocks.calls.some(c => c[0].startsWith('/api/tokens/activity'))).toBe(false)
+    expect(toggles[0].getAttribute('aria-expanded')).toBe('false')
+    await click(toggles[0])
+    expect(toggles[0].getAttribute('aria-expanded')).toBe('true')
+    expect(mocks.calls.filter(c => c[0].startsWith('/api/tokens/activity')).map(c => c[0])).toEqual([ACT])   // that one only
+    const rows = [...host.querySelectorAll('.lrow')].map(r => ({ title: r.querySelector('.lrow-t')?.textContent, sub: r.querySelector('.lrow-s')?.textContent }))
+    const at = rows.findIndex(r => r.title === 'Changed Settings')
+    expect(rows[at].sub).toContain('update_settings')
+    expect(rows[at].sub).toContain('Theme, Rest timer')
+    expect(rows[at].sub).not.toContain('Claude')              // it is Claude's own list: no need to say whose
+    expect(rows[at + 1].title).toBe('Made')
+    // the Disconnect of that assistant is the row just above its activity, and still works
+    expect(rows.findIndex(r => r.title === 'Claude')).toBeLessThan(rows.findIndex(r => r.title === 'Recent activity'))
+    await click([...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Claude') && r.textContent.includes('Disconnect')))
+    expect(mocks.confirm.title).toContain('Claude')
+    // folding it away again hides the lines
+    await click(toggles[0])
+    expect(host.textContent).not.toContain('Changed Settings')
+  })
+
+  it('says so when the activity of a connected assistant cannot be read, and tries again', async () => {
+    let tries = 0
+    mocks.answers['/api/tokens'] = { tokens: [CONN('claude', Date.now() - 60000)] }
+    mocks.answers['/api/tokens/activity?id=t_claude'] = () => { if (!tries++) throw new Error('offline'); return { entries: [], nextBefore: null } }
+    await render(<Assistants />)
+    await click([...host.querySelectorAll('button')].find(b => b.textContent.includes('Recent activity')))
+    expect(host.textContent).toContain('Could not reach your server')
+    await click(byText(host, 'Tap to try again'))
+    expect(host.textContent).not.toContain('Could not reach your server')
+    expect(host.textContent).toContain('Nothing yet.')
+  })
+
   it('is honest when there is no server: a server of your own instead, nothing to copy', async () => {
     mocks.user = null
     await render(<Assistants />)

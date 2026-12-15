@@ -5915,4 +5915,13 @@ export default {
   "Sugars (g)": "น้ำตาล (กรัม)",
   "Sodium (mg)": "โซเดียม (มก.)",
   "Optional totals": "ยอดรวมเสริม",
+  "Full access": "เข้าถึงได้เต็มที่",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "แอปนี้ดูและแก้ไขการออกกำลังกาย แผน น้ำหนักตัว สัดส่วนร่างกาย และการตั้งค่าของคุณได้ และดูโน้ตของคุณได้ แต่ดูรูปภาพ เข้าสู่ระบบแทนคุณ หรือสร้างโทเค็นอื่นไม่ได้",
+  "Recent activity": "กิจกรรมล่าสุด",
+  "Nothing yet.": "ยังไม่มีอะไร",
+  "Ended": "สิ้นสุดแล้ว",
+  "Changed {0}": "แก้ไข {0}",
+  "Refused": "ถูกปฏิเสธ",
+  "Your preferences, like the rest timer, reminders and theme.": "การตั้งค่าของคุณ เช่น ตัวจับเวลาพัก การเตือน และธีม",
+  "Also changes your preferences, but not the weight unit or your gyms.": "เปลี่ยนการตั้งค่าของคุณได้ด้วย แต่ไม่รวมหน่วยน้ำหนักหรือยิมของคุณ",
 }

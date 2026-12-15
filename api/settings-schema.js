@@ -46,6 +46,19 @@ export const REST_PAUSE_MAX = 5 * 60;
 
 export const SETTING_GROUPS = ['workout', 'alerts', 'reminders', 'plan', 'units', 'look', 'home', 'modules'];
 
+/* The modules a token may not switch, each with why: their off/on decides what leaves the server or
+ * who sees the data, not only what the screen shows. A token may send them back as stored (a client
+ * that writes the whole modules map), never change, add or drop them. The rest only show or hide
+ * parts of the app and stay the token's to switch with settings:apply. */
+export const TOKEN_LOCKED_MODULES = {
+  integrations: 'is switched in the app only: off pauses every webhook, Strava and calendar connection and on resumes them, and it carries the API tokens page.',
+  nutrition: 'is switched in the app only: it lets the server look foods up at an outside food database.',
+  community: 'is switched in the app only: it holds the screens where you share with people on your server and take shared things back.',
+};
+/* Settings that are personal data rather than preferences. No token reads them (api/tokens.js puts
+ * them in NEVER) and the MCP server does not list them. */
+export const PRIVATE_SETTINGS = ['gymCards', 'lastGymCardId'];
+
 const bool = (label, group, extra = {}) => ({ label, group, type: 'boolean', ...extra });
 const oneOf = (label, group, values, extra = {}) => ({ label, group, type: 'enum', values, ...extra });
 
@@ -120,7 +133,7 @@ export const SETTINGS = {
   shareMap: bool('Muscle map on a shared workout image', 'home'),
   shareHide: { label: 'Parts left off a shared workout image', group: 'home', type: 'set', values: SHARE_ELEMENTS },
   // Modules (feature add-ons, frontend/src/lib/modules.js)
-  modules: { label: 'Feature add-ons on or off', group: 'modules', type: 'flags', keys: MODULE_IDS, absent: {} },
+  modules: { label: 'Feature add-ons on or off', group: 'modules', type: 'flags', keys: MODULE_IDS, absent: {}, locked: TOKEN_LOCKED_MODULES },
 };
 
 /** Known settings a token can read (with settings: view) and never change, each with why. */
@@ -144,9 +157,9 @@ export const READ_ONLY_SETTINGS = {
   periodGoals: 'Goals per month or year, stamped entry by entry.',
   exStatsOff: 'Exercises left out of statistics, stamped entry by entry.',
   balanceOverrides: 'Per-role exercise choices, stamped entry by entry.',
-  gymCards: 'Membership codes: a list whose removals every device has to keep, and personal.',
+  gymCards: 'Membership codes: personal, so no token reads or changes them.',
   hints: 'Which one-time hints were shown: the app\'s own bookkeeping, not a setting.',
-  lastGymCardId: 'Which card the check-in screen last showed: the app\'s own bookkeeping.',
+  lastGymCardId: 'Which membership card the check-in screen last showed: personal, so no token reads or changes it.',
   accentCustom: 'A colour of the user\'s own; pick it in the app.',
   restSound: 'Sound choices that may name the user\'s own recordings.',
   cueStyle: 'Voice settings that may carry the user\'s own lines.',
@@ -190,6 +203,12 @@ function check(spec, v, prev) {
       if (!isMap(v)) return 'must be an object of true or false';
       const known = spec.type === 'flags' ? spec.keys : LANG_CODES;
       const old = isMap(prev) ? prev : {};
+      // A locked module (TOKEN_LOCKED_MODULES) stays exactly as stored: not switched, not added,
+      // and not dropped, which would put it back to its default.
+      for (const [k, why] of Object.entries(spec.locked || {})) {
+        const had = Object.hasOwn(old, k), has = Object.hasOwn(v, k);
+        if (had !== has || (has && !same(old[k], v[k]))) return `${k} ${why}`;
+      }
       for (const [k, x] of Object.entries(v)) {
         if (!known.includes(k)) {
           if (Object.hasOwn(old, k) && same(old[k], x)) continue;

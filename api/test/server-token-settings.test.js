@@ -21,7 +21,7 @@ const USERS = [
   { id: 'u_s_2', name: 'Two', created: new Date().toISOString() },
 ];
 const STATE = () => ({
-  _rev: 3, unit: 'kg', weekStart: 1, theme: 'dark', restSec: 90, lang: 'en', gymCards: [{ id: 'g1', code: '123' }],
+  _rev: 3, unit: 'kg', weekStart: 1, theme: 'dark', restSec: 90, lang: 'en', gymCards: [{ id: 'g1', code: '123' }], lastGymCardId: 'g1',
   vitals: { rhr: [{ d: '2026-11-01', v: 55 }] }, foodLog: [{ d: '2026-11-01', kcal: 500 }], providerLinks: { strava: 1 },
   workouts: [{ id: 'w1', d: '2026-11-01', start: 1, end: 2, entries: [] }], routines: [], customEx: [],
 });
@@ -59,7 +59,9 @@ test('settings: read with settings:view, the display few with any view, never nu
   assert.equal(ws.unit, 'kg'); assert.equal(ws.weekStart, 1); assert.equal(ws._rev, 3);
   for (const k of ['theme', 'restSec', 'lang', 'gymCards', 'vitals', 'foodLog', 'providerLinks']) assert.equal(k in ws, false, k);
   const ss = (await h.call('GET', '/api/token/data', { headers: bearer(s) })).body.state;
-  assert.equal(ss.theme, 'dark'); assert.equal(ss.restSec, 90); assert.equal(ss.unit, 'kg'); assert.ok(ss.gymCards);
+  assert.equal(ss.theme, 'dark'); assert.equal(ss.restSec, 90); assert.equal(ss.unit, 'kg');
+  // Security review L1: membership codes are personal data, not a setting: no token reads them.
+  for (const k of ['gymCards', 'lastGymCardId']) assert.equal(k in ss, false, k);
   for (const k of ['workouts', 'vitals', 'foodLog', 'providerLinks']) assert.equal(k in ss, false, k);
   assert.ok((await h.call('GET', '/api/token/data', { headers: bearer(m) })).body.state.vitals, 'vitals are measurements');
   const me = await h.call('GET', '/api/token/me', { headers: bearer(s) });
@@ -71,13 +73,15 @@ test('settings: written with settings:apply after the schema check; a bad value 
   const a = (await make(h, 'u_s_1', { settings: 'apply' })).token;
   const v = (await make(h, 'u_s_1', { settings: 'view', workouts: 'apply' })).token;
   const put = (tok, state, baseRev = 3, tool) => h.call('PUT', '/api/token/data', { headers: bearer(tok, tool), body: { state, baseRev } });
-  for (const [k, val] of [['restSec', 5000], ['theme', 'pink'], ['unit', 'lb'], ['gymCards', []], ['made_up', true]]) {
+  for (const [k, val] of [['restSec', 5000], ['theme', 'pink'], ['unit', 'lb'], ['made_up', true]]) {
     const r = await put(a, { [k]: val });
     assert.equal(r.status, 400, k);
     assert.equal(r.body.error, 'bad-setting', k);
     assert.equal(r.body.key, k);
     assert.ok(r.body.reason, k);
   }
+  // Membership codes are never a token's (L1): changing them is a 403, like any key it cannot see.
+  assert.equal((await put(a, { gymCards: [] })).status, 403);
   assert.equal((await put(v, { theme: 'light' })).body.code, 'scope', 'settings:view may not write');
   const ok = await put(a, { theme: 'light', restSec: 120, reminder: { on: true, time: '07:15', tz: 'Europe/Zurich' } });
   assert.equal(ok.status, 200);
@@ -189,4 +193,65 @@ test('revoke in Settings ends a connector: its access token and its refresh toke
   const ref = await fetch(h.api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tok.refresh_token, client_id: reg.client_id }) });
   assert.equal(ref.status, 400);
   assert.equal((await ref.json()).error, 'invalid_grant');
+});
+
+// Security review M3: a token must not switch a module that decides what leaves the server or who
+// sees the data. Integrations off paused every outbound connection (and hid the API tokens page);
+// on resumed what the person had paused.
+test('modules: a token switches the presentational ones, never integrations, nutrition or community', async t => {
+  const h = await start(t);
+  const a = (await make(h, 'u_s_1', { settings: 'apply' })).token;
+  const rev = async () => (await h.call('GET', '/api/token/data/rev', { headers: bearer(a) })).body.rev;
+  for (const id of ['integrations', 'nutrition', 'community']) {
+    for (const on of [true, false]) {
+      const r = await h.call('PUT', '/api/token/data', { headers: bearer(a, 'set_module'), body: { state: { modules: { [id]: on } }, baseRev: await rev() } });
+      assert.equal(r.status, 400, `${id} ${on}`);
+      assert.equal(r.body.error, 'bad-setting');
+      assert.equal(r.body.key, 'modules');
+      assert.match(r.body.reason, new RegExp(`${id} .*in the app`));
+    }
+  }
+  const ok = await h.call('PUT', '/api/token/data', { headers: bearer(a, 'set_module'), body: { state: { modules: { seasonal: false } }, baseRev: await rev() } });
+  assert.equal(ok.status, 200);
+  const stored = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_s_1.json'), 'utf8'));
+  assert.deepEqual(stored.modules, { seasonal: false });
+});
+
+// Security review M1: a token refused over and over, with a new key or tool label each time, used
+// to fill the log with lines of its own until its writes were gone.
+test('activity: refusals with changing keys and tools fold into one line and leave the write in place', async t => {
+  const h = await start(t);
+  const made = await make(h, 'u_s_1', { settings: 'apply' }, 'Claude');
+  const rev = async () => (await h.call('GET', '/api/token/data/rev', { headers: bearer(made.token) })).body.rev;
+  assert.equal((await h.call('PUT', '/api/token/data', { headers: bearer(made.token, 'update_settings'), body: { state: { theme: 'light' }, baseRev: 3 } })).status, 200);
+  const base = await rev();
+  const tools = ['a', 'b', 'aa', 'set_module', 'update_settings'];
+  for (let i = 0; i < 30; i++) {
+    const r = await h.call('PUT', '/api/token/data', { headers: bearer(made.token, tools[i % tools.length]), body: { state: { ['x' + i]: 1 }, baseRev: base } });
+    assert.equal(r.status, 400);
+  }
+  const entries = (await h.call('GET', '/api/tokens/activity?limit=200', { headers: page('u_s_1') })).body.entries;
+  assert.deepEqual(entries.map(e => e.ev), ['refused', 'write', 'create']);
+  assert.equal(entries[0].n, 30);
+  assert.equal(entries[0].key, 'x29');
+});
+
+// Security review L4: paged by time, lines sharing the last line's millisecond were skipped.
+test('activity: paged by the `next` cursor, every line comes back once', async t => {
+  const h = await start(t);
+  for (let i = 0; i < 5; i++) await make(h, 'u_s_1', { workouts: 'view' }, 'T' + i);
+  const all = (await h.call('GET', '/api/tokens/activity?limit=200', { headers: page('u_s_1') })).body.entries.map(e => e.id);
+  assert.equal(all.length, 5);
+  const seen = [];
+  let q = '/api/tokens/activity?limit=2';
+  for (let guard = 0; guard < 10; guard++) {
+    const r = (await h.call('GET', q, { headers: page('u_s_1') })).body;
+    seen.push(...r.entries.map(e => e.id));
+    if (!r.next) break;
+    q = '/api/tokens/activity?limit=2&before=' + encodeURIComponent(r.next);
+  }
+  assert.deepEqual(seen, all);
+  // The old form, a time in ms, is still taken.
+  const old = (await h.call('GET', '/api/tokens/activity?limit=2', { headers: page('u_s_1') })).body;
+  if (old.nextBefore != null) assert.equal((await h.call('GET', '/api/tokens/activity?limit=2&before=' + old.nextBefore, { headers: page('u_s_1') })).status, 200);
 });

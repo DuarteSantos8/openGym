@@ -5851,4 +5851,13 @@ export default {
   "Sugars (g)": "Sukker (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Valgfrie totaler",
+  "Full access": "Fuld adgang",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Denne app kan se og ændre dine træningspas, planer, kropsvægt, kropsmål og indstillinger og se dine noter. Den kan ikke se fotos, logge ind for dig eller lave andre tokens.",
+  "Recent activity": "Seneste aktivitet",
+  "Nothing yet.": "Intet endnu.",
+  "Ended": "Afsluttet",
+  "Changed {0}": "Ændrede {0}",
+  "Refused": "Afvist",
+  "Your preferences, like the rest timer, reminders and theme.": "Dine præferencer, fx pausetimer, påmindelser og tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Ændrer også dine præferencer, men ikke vægtenheden eller dine centre.",
 }

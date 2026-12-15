@@ -5983,4 +5983,13 @@ export default {
   "Sugars (g)": "চিনি (গ্রাম)",
   "Sodium (mg)": "সোডিয়াম (মিলিগ্রাম)",
   "Optional totals": "ঐচ্ছিক মোট",
+  "Full access": "পূর্ণ অ্যাক্সেস",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "এই অ্যাপ আপনার ওয়ার্কআউট, প্ল্যান, শরীরের ওজন, শরীরের মাপ ও সেটিংস দেখতে ও বদলাতে পারে, আর আপনার নোট দেখতে পারে। এটি ছবি দেখতে, আপনাকে সাইন ইন করাতে বা অন্য টোকেন বানাতে পারে না।",
+  "Recent activity": "সাম্প্রতিক অ্যাক্টিভিটি",
+  "Nothing yet.": "এখনও কিছু নেই।",
+  "Ended": "শেষ হয়েছে",
+  "Changed {0}": "{0} বদলানো হয়েছে",
+  "Refused": "প্রত্যাখ্যাত",
+  "Your preferences, like the rest timer, reminders and theme.": "আপনার পছন্দ, যেমন রেস্ট টাইমার, রিমাইন্ডার ও থিম।",
+  "Also changes your preferences, but not the weight unit or your gyms.": "আপনার পছন্দও বদলায়, তবে ওজনের ইউনিট বা আপনার জিম নয়।",
 }

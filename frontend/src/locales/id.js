@@ -5875,4 +5875,13 @@ export default {
   "Sugars (g)": "Gula (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Total opsional",
+  "Full access": "Akses penuh",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Aplikasi ini bisa melihat dan mengubah sesi latihan, rencana, berat badan, pengukuran tubuh, dan pengaturanmu, serta melihat catatanmu. Aplikasi ini tidak bisa melihat foto, masuk atas namamu, atau membuat token lain.",
+  "Recent activity": "Aktivitas terbaru",
+  "Nothing yet.": "Belum ada apa-apa.",
+  "Ended": "Diakhiri",
+  "Changed {0}": "{0} diubah",
+  "Refused": "Ditolak",
+  "Your preferences, like the rest timer, reminders and theme.": "Preferensimu, seperti timer istirahat, pengingat, dan tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Juga mengubah preferensimu, tetapi bukan satuan berat atau gym-mu.",
 };

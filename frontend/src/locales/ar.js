@@ -5958,4 +5958,13 @@ export default {
   "Sugars (g)": "السكر (غ)",
   "Sodium (mg)": "الصوديوم (ملغ)",
   "Optional totals": "الإجماليات الاختيارية",
+  "Full access": "وصول كامل",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "يمكن لهذا التطبيق الاطلاع على تمارينك وخططك ووزن جسمك وقياسات جسمك وإعداداتك وتغييرها، والاطلاع على ملاحظاتك. لا يمكنه رؤية الصور ولا تسجيل دخولك ولا إنشاء رموز أخرى.",
+  "Recent activity": "النشاط الأخير",
+  "Nothing yet.": "لا شيء بعد.",
+  "Ended": "أُنهي",
+  "Changed {0}": "تم تغيير {0}",
+  "Refused": "مرفوض",
+  "Your preferences, like the rest timer, reminders and theme.": "تفضيلاتك، مثل مؤقت الراحة والتذكيرات والسمة.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "يغيّر تفضيلاتك أيضًا، لكن ليس وحدة الوزن ولا صالاتك.",
 }

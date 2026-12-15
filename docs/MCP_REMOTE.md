@@ -131,7 +131,7 @@ preview writes with `dry_run`, save after the user agrees.
 | create_routine, update_routine, delete_routine, set_progression, create_programme | Plans: Change directly |
 | log_bodyweight, set_weight_goal | Body weight: Change directly |
 | get_settings, list_modules | Settings: See |
-| update_settings, set_module | Settings: Change directly (each value checked against `api/settings-schema.js`, here and again on the api) |
+| update_settings, set_module | Settings: Change directly (each value checked against `api/settings-schema.js`, here and again on the api). Integrations, Nutrition and Community are locked: only you switch them, in the app ([API_TOKENS.md](API_TOKENS.md#settings)) |
 | get_access | any token: its name, scopes and end, and where the user sees its activity |
 
 Resources, gated the same way (`resources/list` shows only those the token may read):
@@ -140,11 +140,12 @@ Resources, gated the same way (`resources/list` shows only those the token may r
 |---|---|
 | `opengym://settings/schema` | Settings: See. Every setting a token may change, with its type and range; the read-only ones with why |
 | `opengym://settings/current` | Settings: See. The settings as `get_settings` reads them |
-| `opengym://modules` | Settings: See. Which feature add-ons are on |
+| `opengym://modules` | Settings: See. Which feature add-ons are on, and which are locked |
 | `opengym://access` | any token. What this connection may do |
 
 Every write carries `X-OpenGym-Tool` with the tool's name, so the profile's token activity log
-(Settings → API tokens, [API_TOKENS.md](API_TOKENS.md#activity)) says which tool changed what. No
+(Settings → API tokens → a token → Recent activity, [API_TOKENS.md](API_TOKENS.md#activity)) says
+which tool changed what. The log lists changes and refused changes, not what a tool looked at. No
 tool or resource reads that log, and none serves photos, videos or the exercise media.
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and

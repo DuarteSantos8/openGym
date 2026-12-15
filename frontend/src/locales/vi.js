@@ -5876,4 +5876,13 @@ export default {
   "Sugars (g)": "Đường (g)",
   "Sodium (mg)": "Natri (mg)",
   "Optional totals": "Tổng số tùy chọn",
+  "Full access": "Toàn quyền truy cập",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Ứng dụng này có thể xem và sửa buổi tập, kế hoạch, thể trọng, số đo cơ thể và cài đặt của bạn, đồng thời xem ghi chú của bạn. Nó không thể xem ảnh, đăng nhập thay bạn hay tạo token khác.",
+  "Recent activity": "Hoạt động gần đây",
+  "Nothing yet.": "Chưa có gì.",
+  "Ended": "Đã kết thúc",
+  "Changed {0}": "Đã sửa {0}",
+  "Refused": "Bị từ chối",
+  "Your preferences, like the rest timer, reminders and theme.": "Tùy chọn của bạn, như bộ đếm giờ nghỉ, nhắc nhở và giao diện.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Cũng sửa các tùy chọn của bạn, nhưng không sửa đơn vị mức tạ hay phòng tập của bạn.",
 };

@@ -5951,4 +5951,13 @@ export default {
   "Sugars (g)": "Socker (g)",
   "Sodium (mg)": "Natrium (mg)",
   "Optional totals": "Valfria summor",
+  "Full access": "Full åtkomst",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Den här appen kan se och ändra dina pass, planer, kroppsvikt, kroppsmått och inställningar, och se dina anteckningar. Den kan inte se foton, logga in åt dig eller skapa andra tokens.",
+  "Recent activity": "Senaste aktivitet",
+  "Nothing yet.": "Inget än.",
+  "Ended": "Avslutad",
+  "Changed {0}": "Ändrade {0}",
+  "Refused": "Nekad",
+  "Your preferences, like the rest timer, reminders and theme.": "Dina inställningar, som vilotimer, påminnelser och tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Ändrar även dina inställningar, men inte viktenheten eller dina gym.",
 }

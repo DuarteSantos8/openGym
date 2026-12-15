@@ -95,11 +95,11 @@ Eighteen read-only tools, and ten that write:
 | `set_weight_goal` | *Writes.* The weight you are working toward, or none. |
 | `set_progression` | *Writes.* The progression rule a routine follows, or one exercise in it (by `position` when it is in the routine twice); `default` hands it back to the level above. |
 | `create_programme` | *Writes.* The plan you train by, as a block of 1 to 16 weeks with %1RM / RPE targets and deload weeks; started only when you ask. |
-| `get_settings` | My settings: each one's value, label and group, and whether an assistant may change it (read-only ones say why). Lists like gyms, plates or membership codes are named, never shown. |
+| `get_settings` | My settings: each one's value, label and group, and whether an assistant may change it (read-only ones say why). Lists like gyms or plates are named, never shown; membership codes are not even named. |
 | `update_settings` | *Writes.* "Rest timer 2 minutes, light theme, remind me at 7:30" → a patch of settings, each checked against `api/settings-schema.js` before anything is sent; an object setting such as `reminder` is merged. `dry_run` shows before and after per key, `expected_revision` makes it all-or-nothing. |
-| `list_modules` | The app's feature add-ons (effort, plates, strength levels, body, nutrition, motivation, …) and which are on. Off only hides them; no data goes. |
-| `set_module` | *Writes.* One add-on on or off, with before and after. |
-| `get_access` | What this connection may see and change: the token's name, scopes and end. What it did is in the app (Settings > API tokens), not here. |
+| `list_modules` | The app's feature add-ons (effort, plates, strength levels, body, motivation, …) and which are on. Most only show or hide parts of the app, and off deletes no data. Integrations, nutrition and community are locked: they decide what leaves the server or who sees the data, so only you switch them, in the app. |
+| `set_module` | *Writes.* One add-on on or off, with before and after. A locked one is refused. |
+| `get_access` | What this connection may see and change: the token's name, scopes and end. What it changed, and what it was refused, is in the app (Settings > API tokens > a token > Recent activity), not here. |
 
 The same data is also served as MCP resources, gated like the tools: `opengym://settings/schema`
 (every setting a token may change, its type and range, and the read-only ones with why),

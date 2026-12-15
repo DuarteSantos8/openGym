@@ -5876,4 +5876,13 @@ export default {
   "Sugars (g)": "Cukry (g)",
   "Sodium (mg)": "Sodík (mg)",
   "Optional totals": "Volitelné součty",
+  "Full access": "Plný přístup",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Tahle aplikace může vidět a měnit tvoje tréninky, plány, tělesnou váhu, tělesné míry a nastavení, a také vidět tvoje poznámky. Nemůže vidět fotky, přihlásit se za tebe ani vytvářet další tokeny.",
+  "Recent activity": "Nedávná aktivita",
+  "Nothing yet.": "Zatím nic.",
+  "Ended": "Ukončen",
+  "Changed {0}": "Změněno: {0}",
+  "Refused": "Odmítnuto",
+  "Your preferences, like the rest timer, reminders and theme.": "Tvoje předvolby, třeba časovač pauzy, připomínky a motiv.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Mění i tvoje předvolby, ale ne jednotku váhy ani tvoje posilovny.",
 }

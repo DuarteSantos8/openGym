@@ -66,8 +66,8 @@ export const INSTRUCTIONS = [
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'get_recovery says which muscles are ready, get_training_summary how consistent the weeks were. log_bodyweight files a weigh-in and set_weight_goal the goal; set_progression picks how a routine or one exercise progresses; create_programme turns the current plan into a block of weeks with targets (dry_run first, start only when asked).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
-  'get_settings shows the profile\'s settings and which you may change; update_settings changes them (dry_run first, show before and after, save after the user agrees). list_modules and set_module show and switch the app\'s feature add-ons; off only hides them.',
-  'get_access says what this connection may see and change and when it ends. What it did is listed for the user in openGym, Settings > API tokens; point them there when they ask.',
+  'get_settings shows the profile\'s settings and which you may change; update_settings changes them (dry_run first, show before and after, save after the user agrees). list_modules and set_module show and switch the app\'s feature add-ons; integrations, nutrition and community are locked (they decide what leaves the server or who sees the data), so the user switches those in the app.',
+  'get_access says what this connection may see and change and when it ends. What it changed, and what it was refused, is listed for the user in openGym: Settings > API tokens > this token > Recent activity; point them there when they ask.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',
 ].join(' ')
 

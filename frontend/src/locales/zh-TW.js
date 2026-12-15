@@ -5898,4 +5898,13 @@ export default {
   "Sugars (g)": "糖 (g)",
   "Sodium (mg)": "鈉 (毫克)",
   "Optional totals": "可選合計",
+  "Full access": "完整存取",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "這個 App 可以查看並修改你的訓練、計畫、體重、身體測量和設定，也能查看你的筆記。它無法查看照片、替你登入，或建立其他權杖。",
+  "Recent activity": "最近活動",
+  "Nothing yet.": "目前還沒有。",
+  "Ended": "已結束",
+  "Changed {0}": "已修改 {0}",
+  "Refused": "已拒絕",
+  "Your preferences, like the rest timer, reminders and theme.": "你的偏好設定，例如組間休息計時器、提醒和佈景主題。",
+  "Also changes your preferences, but not the weight unit or your gyms.": "也會修改你的偏好設定，但不包含重量單位或你的健身房。",
 }

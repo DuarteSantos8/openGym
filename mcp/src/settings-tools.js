@@ -15,10 +15,13 @@ import { z } from 'zod'
 import { getState, currentProfile } from './state.js'
 import { isScoped } from './api-client.js'
 import { writePlan } from './routine-tools.js'
-import { SETTINGS, READ_ONLY_SETTINGS, SETTING_GROUPS, validateSetting, isWritableSetting, absentValue, settingsSchema } from '../../api/settings-schema.js'
+import { SETTINGS, READ_ONLY_SETTINGS, SETTING_GROUPS, TOKEN_LOCKED_MODULES, PRIVATE_SETTINGS, validateSetting, isWritableSetting, absentValue, settingsSchema } from '../../api/settings-schema.js'
 import { MODULES, MODULE_IDS, isOn, setModule } from '../../frontend/src/lib/modules.js'
 
-const ACTIVITY_WHERE = 'What this connection read and changed is listed in openGym: Settings > API tokens (each token\'s activity). Only the person signed in to the app can see it.'
+// Where the person sees what a token did (frontend Settings > API tokens). The log has the writes,
+// the refused writes, and when the token was made or revoked; it does not list what a token looked at.
+const ACTIVITY_WHERE = 'What this connection changed, and what it was refused, is listed in openGym: Settings > API tokens > this token > Recent activity. Only the person signed in to the app can see it.'
+const LOCKED_IDS = Object.keys(TOKEN_LOCKED_MODULES)
 const MERGED = new Set(['object', 'flags', 'langFlags'])
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const noState = () => ({ error: 'no synced state yet: sign in at least once from a device so the openGym api can save a state file for this profile' })
@@ -37,6 +40,8 @@ export function settingsView(S, group) {
   }
   if (!group) {
     for (const [k, why] of Object.entries(READ_ONLY_SETTINGS)) {
+      // Membership codes and the like are personal data a token never reads: not even named.
+      if (PRIVATE_SETTINGS.includes(k)) continue
       const has = Object.hasOwn(S, k) && S[k] !== undefined
       out[k] = { writable: false, why, ...(has && small(S[k]) ? { value: S[k] } : {}), set: has }
     }
@@ -109,13 +114,19 @@ export const updateSettingsTool = {
   },
 }
 
+// A locked module (api/settings-schema.js TOKEN_LOCKED_MODULES) is switched in the app only.
+const lockedWhy = m => `${m.title} ${TOKEN_LOCKED_MODULES[m.id]}`
+
 export function modulesView(S) {
-  return MODULES.map(m => ({ id: m.id, title: m.title, description: m.desc, group: m.group, on: isOn(S, m.id), ...(m.optIn ? { opt_in: true } : {}) }))
+  return MODULES.map(m => ({
+    id: m.id, title: m.title, description: m.desc, group: m.group, on: isOn(S, m.id), ...(m.optIn ? { opt_in: true } : {}),
+    ...(Object.hasOwn(TOKEN_LOCKED_MODULES, m.id) ? { locked: true, why_locked: lockedWhy(m) } : {}),
+  }))
 }
 
 export const listModulesTool = {
   name: 'list_modules',
-  description: 'The feature add-ons openGym can show or hide (effort, plates, strength levels, body, nutrition, motivation, …) and which are on. Off only hides them in the app; no data is deleted. Change one with set_module.',
+  description: 'The feature add-ons openGym can switch on and off (effort, plates, strength levels, body, motivation, …) and which are on. Most only show or hide parts of the app, and off deletes no data. ' + LOCKED_IDS.join(', ') + ' are locked (locked: true, with why_locked): they decide what leaves the server or who sees the data, so only the user switches them, in the app. Change one of the others with set_module.',
   schema: {},
   handler: () => {
     const S = getState()
@@ -126,7 +137,7 @@ export const listModulesTool = {
 
 export const setModuleTool = {
   name: 'set_module',
-  description: 'Switch one feature add-on (an id from list_modules) on or off in the app. Off hides it everywhere in openGym and deletes nothing; on brings it all back. dry_run: true shows before and after.',
+  description: 'Switch one feature add-on (an id from list_modules) on or off in the app. Off hides it in openGym and deletes nothing; on brings it all back. ' + LOCKED_IDS.join(', ') + ' are locked: they decide what leaves the server or who sees the data, and only the user switches them, in the app; asking for one is refused. dry_run: true shows before and after.',
   schema: {
     module: z.enum(MODULE_IDS).describe('The add-on id from list_modules.'),
     on: z.boolean(),
@@ -136,6 +147,9 @@ export const setModuleTool = {
   handler: async (p = {}, { env = process.env, fetchImpl } = {}) => {
     if (!MODULE_IDS.includes(p.module)) return { saved: false, problems: [{ field: 'module', problem: 'one of ' + MODULE_IDS.join(', ') }] }
     if (typeof p.on !== 'boolean') return { saved: false, problems: [{ field: 'on', problem: 'true or false' }] }
+    if (Object.hasOwn(TOKEN_LOCKED_MODULES, p.module)) {
+      return { saved: false, problems: [{ field: 'module', problem: `${p.module} ${TOKEN_LOCKED_MODULES[p.module]}` }], next: 'Nothing was saved. Ask the user to switch it in openGym: Settings > Modules.' }
+    }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: Number.isInteger(p.expected_revision) ? p.expected_revision : null,
       change: S => {
@@ -171,7 +185,7 @@ export function accessView() {
 
 export const getAccessTool = {
   name: 'get_access',
-  description: 'What this connection to openGym may see and change: the token\'s name, its scopes per category (view or apply) and when it ends. What it did is listed in the app (Settings > API tokens), not here.',
+  description: 'What this connection to openGym may see and change: the token\'s name, its scopes per category (view or apply) and when it ends. What it changed, and what it was refused, is listed in the app (Settings > API tokens > this token > Recent activity), not here.',
   schema: {},
   handler: () => accessView(),
 }

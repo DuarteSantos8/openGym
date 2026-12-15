@@ -5900,4 +5900,13 @@ export default {
   "Sugars (g)": "Цукор (г)",
   "Sodium (mg)": "Натрій (мг)",
   "Optional totals": "Необов'язкові підсумки",
+  "Full access": "Повний доступ",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Цей застосунок може бачити й змінювати твої тренування, плани, вагу тіла, виміри тіла та налаштування, а також бачити твої нотатки. Він не може бачити фото, входити від твого імені чи створювати інші токени.",
+  "Recent activity": "Нещодавня активність",
+  "Nothing yet.": "Поки нічого.",
+  "Ended": "Завершено",
+  "Changed {0}": "Змінено: {0}",
+  "Refused": "Відхилено",
+  "Your preferences, like the rest timer, reminders and theme.": "Твої вподобання, наприклад таймер відпочинку, нагадування й тема.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Змінює й твої вподобання, але не одиницю ваги й не твої зали.",
 }

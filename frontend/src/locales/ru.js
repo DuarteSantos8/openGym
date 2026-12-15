@@ -5908,4 +5908,13 @@ export default {
   "Sugars (g)": "Сахара (г)",
   "Sodium (mg)": "Натрий (мг)",
   "Optional totals": "Необязательные итоги",
+  "Full access": "Полный доступ",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Это приложение может смотреть и менять твои тренировки, планы, вес тела, замеры тела и настройки, а также смотреть твои заметки. Оно не может смотреть фото, входить в аккаунт от твоего имени и создавать другие токены.",
+  "Recent activity": "Недавняя активность",
+  "Nothing yet.": "Пока ничего.",
+  "Ended": "Завершён",
+  "Changed {0}": "Изменено: {0}",
+  "Refused": "Отклонено",
+  "Your preferences, like the rest timer, reminders and theme.": "Твои предпочтения, например таймер отдыха, напоминания и тема.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Меняет и твои предпочтения, но не единицу веса и не твои залы.",
 }

@@ -231,10 +231,11 @@ test('every key is classified: data by category, settings their own, the display
   const want = {
     workouts: 'workouts', routines: 'plans', bodyweight: 'bodyweight', customEx: 'workouts+plans',
     // Reclassified (PLAN A): health readings are measurements; history bookkeeping reads with
-    // workouts and is never written; reset and unit markers are bookkeeping; gym cards are a setting.
+    // workouts and is never written; reset and unit markers are bookkeeping. Membership codes and
+    // the last card shown are personal data, never a token's (security review L1).
     vitals: 'measurements', replaceLineage: 'read-only:workouts', replaceConflicts: 'read-only:workouts',
     resetAt: 'book', resetIds: 'book', unitSet: 'book', routineOrder: 'book', _rev: 'book',
-    gymCards: 'setting', hints: 'setting', lastGymCardId: 'setting', theme: 'setting', restSec: 'setting', lang: 'setting',
+    gymCards: 'never', lastGymCardId: 'never', hints: 'setting', theme: 'setting', restSec: 'setting', lang: 'setting',
     unit: 'display', weekStart: 'display', plates: 'display', modules: 'display', reminder: 'display',
     // Never handed to any token.
     foodLog: 'never', nutritionEntries: 'never', hydrationEntries: 'never', importedActivities: 'never', providerLinks: 'never',
@@ -259,12 +260,12 @@ test('settings are read with settings:view; the display settings with any view; 
   assert.deepEqual(w.replaceLineage, { a: 'b' }, 'read with workouts');
   assert.equal(w.resetAt, 5, 'bookkeeping reads along');
   const st = scopedState(S, { settings: 'view' });
-  assert.equal(st.theme, 'dark'); assert.equal(st.restSec, 90); assert.equal(st.unit, 'kg'); assert.deepEqual(st.gymCards, [{ id: 'g' }]);
-  for (const k of ['workouts', 'vitals', 'replaceLineage', 'foodLog', 'dayPhotos', 'coach']) assert.equal(k in st, false, k);
+  assert.equal(st.theme, 'dark'); assert.equal(st.restSec, 90); assert.equal(st.unit, 'kg');
+  for (const k of ['workouts', 'vitals', 'replaceLineage', 'foodLog', 'dayPhotos', 'coach', 'gymCards']) assert.equal(k in st, false, k);
   assert.ok(scopedState(S, { measurements: 'view' }).vitals, 'vitals are measurements');
   assert.equal('vitals' in scopedState(S, { bodyweight: 'view' }), false);
   const full = scopedState(S, Object.fromEntries(TOKEN_CATEGORY_IDS.map(id => [id, 'apply'])));
-  for (const k of ['foodLog', 'providerLinks', 'dayPhotos', 'avatar', 'coach', 'active', 'deleted', 'edited']) assert.equal(k in full, false, k);
+  for (const k of ['foodLog', 'providerLinks', 'dayPhotos', 'avatar', 'coach', 'active', 'deleted', 'edited', 'gymCards']) assert.equal(k in full, false, k);
 });
 
 test('settings are written with settings:apply, checked against the schema first', () => {
@@ -280,9 +281,11 @@ test('settings are written with settings:apply, checked against the schema first
   assert.throws(() => mergeScoped(S, { theme: 'light' }, { settings: 'view' }), e => e.status === 403 && e.code === 'scope');
   assert.throws(() => mergeScoped(S, { weekStart: 0 }, { workouts: 'apply' }), e => e.code === 'scope');
   // A value outside the range, a read-only setting, an unknown key: 400 bad-setting naming the key.
-  for (const [k, v] of [['restSec', 5000], ['theme', 'pink'], ['unit', 'lb'], ['gymCards', [{ id: 'x' }]], ['made_up', 1]]) {
+  for (const [k, v] of [['restSec', 5000], ['theme', 'pink'], ['unit', 'lb'], ['made_up', 1]]) {
     assert.throws(() => mergeScoped(S, { [k]: v }, apply), e => e.status === 400 && e.code === 'bad-setting' && e.key === k, k);
   }
+  // Membership codes are no token's to see, so changing them is the 403 of any key it cannot see.
+  assert.throws(() => mergeScoped(S, { gymCards: [{ id: 'x' }] }, apply), e => e.status === 403 && e.code === 'scope');
   // One bad key and nothing is merged (the whole write is refused).
   assert.throws(() => mergeScoped(S, { theme: 'light', restSec: -1 }, apply), e => e.key === 'restSec');
   assert.equal(S.theme, 'dark');

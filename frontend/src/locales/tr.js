@@ -5904,4 +5904,13 @@ export default {
   "Sugars (g)": "Şekerler (g)",
   "Sodium (mg)": "Sodyum (mg)",
   "Optional totals": "İsteğe bağlı toplamlar",
+  "Full access": "Tam erişim",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Bu uygulama antrenmanlarını, planlarını, vücut ağırlığını, vücut ölçülerini ve ayarlarını görebilir ve değiştirebilir, notlarını da görebilir. Fotoğrafları göremez, senin yerine giriş yapamaz ve başka token oluşturamaz.",
+  "Recent activity": "Son etkinlik",
+  "Nothing yet.": "Henüz bir şey yok.",
+  "Ended": "Sona erdi",
+  "Changed {0}": "{0} değiştirildi",
+  "Refused": "Reddedildi",
+  "Your preferences, like the rest timer, reminders and theme.": "Tercihlerin, örneğin dinlenme sayacı, hatırlatıcılar ve tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Tercihlerini de değiştirir, ama ağırlık birimini ya da salonlarını değiştirmez.",
 }

@@ -24,7 +24,7 @@
  * written (READ_ONLY_DATA); the server's own bookkeeping (BOOK) is read along and never written;
  * the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
-import { validateSetting } from './settings-schema.js';
+import { validateSetting, PRIVATE_SETTINGS } from './settings-schema.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -90,8 +90,10 @@ export const DISPLAY = new Set([
 // Nutrition (food log, water, their targets) is not offered to a token at all (docs/API_TOKENS.md,
 // "Never exposed"), and neither are activities imported from a linked service or the links
 // themselves: they came from a service the person connected, not from openGym.
+// Membership codes and which card was shown last (PRIVATE_SETTINGS) are personal data, not
+// preferences: settings:view does not reach them either.
 const NEVER = new Set(['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone',
-  'foodLog', 'nutritionEntries', 'hydrationEntries', 'waterGoalMl', 'foodTargetKcal', 'importedActivities', 'providerLinks']);
+  'foodLog', 'nutritionEntries', 'hydrationEntries', 'waterGoalMl', 'foodTargetKcal', 'importedActivities', 'providerLinks', ...PRIVATE_SETTINGS]);
 const NEVER_RE = /photo|avatar|video|secret|token|password|integration|^food|^nutrition|^hydration/i;
 // What the server and the sync keep themselves and the token reads along with the document, never
 // writes: the revision (a write names the one it read), and the reset and unit-switch markers.

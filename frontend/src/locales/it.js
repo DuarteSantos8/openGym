@@ -5914,4 +5914,13 @@ export default {
   "Sugars (g)": "Zuccheri (g)",
   "Sodium (mg)": "Sodio (mg)",
   "Optional totals": "Totali facoltativi",
+  "Full access": "Accesso completo",
+  "This app can see and change your workouts, plans, body weight, measurements and settings, and see your notes. It can’t see photos, sign you in or make other tokens.": "Questa app può vedere e modificare i tuoi allenamenti, piani, peso corporeo, misure corporee e impostazioni, e vedere le tue note. Non può vedere le foto, accedere al posto tuo né creare altri token.",
+  "Recent activity": "Attività recente",
+  "Nothing yet.": "Ancora niente.",
+  "Ended": "Terminato",
+  "Changed {0}": "Modificato: {0}",
+  "Refused": "Rifiutato",
+  "Your preferences, like the rest timer, reminders and theme.": "Le tue preferenze, come il timer di recupero, i promemoria e il tema.",
+  "Also changes your preferences, but not the weight unit or your gyms.": "Modifica anche le tue preferenze, ma non l’unità di peso né le tue palestre.",
 }
