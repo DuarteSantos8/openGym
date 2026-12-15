@@ -3,7 +3,7 @@
 // a mark per week, the frozen week washed, a tapped week's reason, the how-to once. And your own
 // flame and freeze (components/StreakIconPicker.jsx) replacing the defaults everywhere.
 import React, { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -24,12 +24,24 @@ const mount = node => {
 const renderTop = () => { const sh = useUI.getState().sheets.at(-1); return mount(sh.render(() => useUI.getState().closeSheet(sh.id))) }
 const plus = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
 
+// The weeks below are seeded relative to today, but the calendar draws one month at a time and the
+// tests find a day cell by the number printed in it. So the date the suite runs on decides whether
+// that lookup lands: on 14 Dec 2026 `thisWeek` was Mon 14 Dec, the two-weeks-back week therefore
+// started on Mon 30 Nov, `calendarSheet(mon)` drew November, and the missed-Wednesday lookup for
+// day 2 matched Mon 2 Nov instead of Wed 2 Dec. Two tests failed on untouched `main`. Pin a
+// Wednesday in the middle of a month instead, so every seeded week stays inside the month drawn.
+vi.useFakeTimers({ toFake: ['Date'] })
+vi.setSystemTime(new Date(2026, 5, 10, 12))   // Wed 10 Jun 2026
+
 // This week open, last week frozen, the four weeks before trained (they earned the freeze).
 const thisWeek = weekKey(todayISO(), 1)
 const seeded = () => ({ ...clone(DEF), weekStart: 1, workouts: [2, 3, 4, 5].map((k, i) => ({ id: 'w' + i, d: plus(thisWeek, -7 * k + 1), start: 1, end: 2, name: 'Push', entries: [] })) })
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  // Guards the pin above: if the fake clock stops taking effect, fail here instead of drifting
+  // into a red suite on some future date.
+  expect(todayISO()).toBe('2026-06-10')
   useUI.setState({ sheets: [] })
   useStore.setState({ S: seeded(), user: null, tourSandbox: false })
   document.body.innerHTML = ''
