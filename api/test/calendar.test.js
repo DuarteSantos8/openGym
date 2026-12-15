@@ -68,6 +68,21 @@ test('a coach week: today has its next session, later days only what has a day',
   assert.deepEqual(dayRoutines(Q, '2026-11-09', '2026-11-04'), []);
 });
 
+// #2008: the session the loop is on was painted onto every past day of its pass, so a new pass
+// showed its first routine all week, and the sessions already done were shown as the next one.
+test('a coach week or rotation: a past day of the pass is not given the next session', () => {
+  const Q = { ...S, week: { 1: ['c'] }, dayPlan: {}, queue: { ids: ['a', 'b', 'c'], startsOn: '2026-11-02', since: 1 },
+    workouts: [{ id: 'wa', d: '2026-11-02', start: 2, routineIds: ['a'], name: 'Push, heavy' }] };
+  assert.deepEqual(dayRoutines(Q, '2026-11-04', '2026-11-04'), ['b'], 'today: the next session');
+  assert.deepEqual(dayRoutines(Q, '2026-11-03', '2026-11-04'), [], 'a past day of the pass: nothing of the queue');
+  assert.deepEqual(dayRoutines(Q, '2026-11-02', '2026-11-04'), [], 'a past weekday holding a queue routine');
+  const fresh = { ...Q, workouts: [] };
+  const ev = events(buildIcs(fresh, { uid: 'u1', now: NOW, tz: 'UTC' }));
+  assert.deepEqual(ev.filter(e => e.SUMMARY.endsWith('Push\\, heavy')).map(e => e['DTSTART;VALUE=DATE']), ['20261104'], 'the first session on today alone');
+  // a pin on a past day still shows there
+  assert.deepEqual(dayRoutines({ ...fresh, dayPlan: { '2026-11-03': 'b' } }, '2026-11-03', '2026-11-04'), ['b']);
+});
+
 // #1913: Upper A, rest, Lower A, rest, with the fixed week from before the loop still in the document.
 test('a rotation: the old weekday plan of its routines is on no day, running or resting', () => {
   const R = { ...S, week: { 1: ['b'], 3: ['a', 'b'], 5: ['c'] }, dayPlan: {}, workouts: [], scheduleMode: 'rotation',
