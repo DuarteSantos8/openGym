@@ -5,8 +5,15 @@
 The owner requested closure of the remaining issues and preparation for publication.
 This continuation follows `a675913379b378ba96be27bf1de46c8a70a268d7` on
 `fix/ironvane-audit-remediation-20261214`, in [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286).
-The PR's current head and linked check runs identify the publishable candidate; the historical
-December 14 results remain in [the audit receipt](../next/IRONVANE-AUDIT-REMEDIATION.md).
+The validated code revision is `eac7fc00ece5dbd308ed332dd118c56590d1a2ae`, with frontend tree
+`a5c447f1a66d8caf19a936e45a1e766f4e80f45f` and API tree
+`0ca9c2d0088ff5ac9a9f5f5aebf7eac4749693ea`. Subsequent receipt-only updates preserve those
+source trees. Use the PR's current head for required CI; no candidate Actions run exists yet.
+The historical December 14 results remain in
+[the audit receipt](../next/IRONVANE-AUDIT-REMEDIATION.md).
+
+**Code fixes and local verification are complete. Publication remains blocked by GitHub Actions
+execution, staging access and the outstanding acceptance records below.**
 
 ## Issues closed in this continuation
 
@@ -30,8 +37,7 @@ December 14 results remain in [the audit receipt](../next/IRONVANE-AUDIT-REMEDIA
 
 ## Validation
 
-CI links are recorded in the PR. Red-phase regressions
-reproduced the opaque-timestamp crash, the competing-deletion Undo offer, both cold-share layout
+Red-phase regressions reproduced the opaque-timestamp crash, the competing-deletion Undo offer, both cold-share layout
 failures and twelve incomplete-audit false-green cases before their fixes.
 
 The final integrated frontend run passed **1,017 files / 11,727 tests**, with no skips, after
@@ -52,11 +58,56 @@ the existing version/changelog consistency check also pass. One local inventory 
 needed the unchanged `catalogue/media/NOTICE.md` from the sparse checkout; materializing that
 text file resolved it without changing the test or reading licensed exercise media.
 
-The existing six import/share journeys passed in Chromium, iPhone WebKit and Firefox (18/18).
-These checks use synthetic loopback data and do not send or download a user's shared image.
-The two new cold-share cases assert that no workout-editor JavaScript or stylesheet is fetched.
+The final browser run rebuilt `eac7fc00` and passed **60 selected cases**, with zero failures:
+57 accessibility/import/share cases plus three food-diary lifecycle cases across Chromium,
+iPhone WebKit and Firefox. This covers 13 automated axe cases, six deferred import/share
+journeys and one add/edit/delete/Undo/reload journey in each engine. These checks use synthetic
+loopback data and do not send or download a user's shared image. The two new cold-share cases
+assert that no workout-editor JavaScript or stylesheet is fetched. Browser emulation is not
+physical-device or assistive-technology acceptance. This is a selected regression set, not every
+repository E2E specification.
 The dependency gate's 17 new CLI regressions passed; the live registry audit reported zero
 runtime and development advisories for frontend, API and MCP. No dependency upgrade was needed.
+
+### GitHub Actions execution blocker
+
+On December 15, both `test.yml` (workflow `417171357`) and `windows-web-acceptance.yml`
+(workflow `442272841`) rejected dispatch on `eac7fc00` with:
+
+```text
+HTTP 422: Actions has been disabled for this repository.
+```
+
+The repository API still reports `enabled: true`, `allowed_actions: all`, and both workflow
+definitions report `active`. No run was created. The PR is mergeable but blocked, with the strict
+required GitHub Actions `tests-ok` check and administrator enforcement unchanged.
+
+This evidence is consistent with the separate GitHub-controlled repository/account disabled
+state documented in [GitHub's Actions settings guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
+GitHub says changing repository settings does not restore execution in that state and directs
+the owner to [GitHub Support](https://support.github.com/) for review. The specific reason is not
+exposed by the available API responses; billing is not established as the cause. No workflow,
+permission, billing or branch-protection workaround was applied, and no support message was sent.
+
+Owner support request:
+
+```text
+Please review the GitHub Actions execution restriction on
+https://github.com/sorensadrgit-art/openGym (PR #286).
+
+Both Tests (workflow 417171357) and Windows web acceptance (442272841) reject
+workflow dispatch with HTTP 422: Actions has been disabled for this repository.
+Repository Actions permissions report enabled:true and allowed_actions:all;
+both workflows report active. Dispatches on eac7fc00ece5dbd308ed332dd118c56590d1a2ae
+created no runs, leaving the required tests-ok check unavailable.
+
+Please investigate the separate GitHub-controlled disabled state described in
+your documentation and restore execution if appropriate, or identify the action
+required from the repository owner.
+```
+
+After restoration, run both workflows on the then-current PR revision and retain their actual
+successful results. Local tests do not substitute for the missing required GitHub check.
 
 ### Local database rehearsal
 

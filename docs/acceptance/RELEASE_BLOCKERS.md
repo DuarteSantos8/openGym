@@ -10,6 +10,18 @@ Review fixes cover legacy nutrition Undo across pending same-owner saves, opaque
 sorting, cold recap/year-card share actions, and incomplete dependency-audit failures. CI now
 enforces the established bundle limits and strict translated-source coverage.
 
+Final source verification passed 11,727 frontend tests, 1,659 API tests (plus three root-only
+skips covered on an unprivileged runner), 210 MCP tests, 60 selected three-engine browser cases
+and a six-migration PostgreSQL rehearsal with 59 additional assertions. These results do not
+establish the missing required GitHub check.
+
+GitHub again rejected both workflow dispatches on `eac7fc00` with HTTP 422: `Actions has been
+disabled for this repository.` Repository Actions permissions report enabled and both workflows
+report active, but no run exists. GitHub documents a separate provider-controlled disabled state
+that settings changes cannot clear; the owner must request GitHub Support review. The
+[readiness receipt](RELEASE-READINESS-2026-12-15.md#github-actions-execution-blocker) includes the
+official reference and prepared request. Branch protection remains intact.
+
 Staging health/config/discovery routes pass but the Worker serves an older build. The Railway
 connection and existing CLI cannot read staging project `54b731ec-d1fc-45e4-bf53-27d17b5d8def`;
 the Supabase connection cannot read staging project `bdcxmnjcohvufgzweuzt`. Reconnect both to

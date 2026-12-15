@@ -19,9 +19,19 @@ validation boundaries, current hosted inventory and remaining access requirement
 - Corrected deployment/device instructions, including full-SHA `APP_BUILD` labeling and the
   two pending production migrations before revised functions/frontend.
 
-Use the PR's latest head and check links for current CI status; the disabled-Actions observation
-below is dated December 14. Staging routing is healthy but serves an older candidate. The current
-Railway and Supabase connections cannot access Soren-Staging, so active service SHAs, storage
+Final source verification passed 11,727 frontend tests, 1,659 API tests (three additional
+permission cases passed unprivileged), 210 MCP tests, 60 selected browser cases across three
+engines and all six database migrations with 59 additional SQL assertions. The
+[receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records exact source identities.
+
+Both GitHub workflow dispatches still failed on December 15 with HTTP 422: `Actions has been
+disabled for this repository.` Actions permissions and workflow states are enabled/active, but
+no run exists. GitHub's documented provider-controlled disabled state requires Support review;
+the receipt includes an owner request. Keep `tests-ok` required and rerun both workflows on the
+then-current PR head after execution is restored.
+
+Staging routing is healthy but serves an older candidate. The current Railway and Supabase
+connections cannot access Soren-Staging, so active service SHAs, storage
 provenance, hosted lifecycle/sync/MCP and recovery still require verification there. Physical
 devices and human review remain distinct gates. Only the owner merges or promotes.
 
