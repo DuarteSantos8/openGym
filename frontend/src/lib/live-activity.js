@@ -41,7 +41,7 @@ import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
-import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
+import { nextUnfinishedUnit, restSecFor, warmupRestSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
@@ -106,6 +106,22 @@ export function upcomingSets (S) {
     const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0 } catch { rest = num(S.restSec) || 0 }
+    if (unit.length > 1) {
+      // A member's warm-up ramp runs on its own (#2051, supersetFlowStep): its open ramp sets go
+      // right before its work set of that round, each with the ramp's rest (warmupRestSecFor).
+      const groups = unit.map(i => {
+        let n = 0
+        return (A.entries[i]?.sets || []).map(s => (isWarmupRow(s) ? n : n++))
+      })
+      const count = Math.max(0, ...groups.map(g => (g.length ? Math.max(...g) + 1 : 0)))
+      for (let r = 0; r < count; r++) {
+        const round = []
+        unit.forEach((i, u) => (A.entries[i]?.sets || []).forEach((s, j) => { if (s && !s.done && groups[u][j] === r) round.push({ i, j, warm: !!isWarmupRow(s) }) }))
+        const last = round.map(x => !x.warm).lastIndexOf(true)
+        round.forEach(({ i, j, warm }, k) => out.push({ entryIdx: i, setIdx: j, restAfter: warm ? warmupRestSecFor(A.entries[i], j, rest, S.warmupRestSec) : k === last ? rest : 0, unit: unit[0] }))
+      }
+      continue
+    }
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => { const s = A.entries[i]?.sets?.[r]; return s && !s.done })
       inRound.forEach((i, k) => out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] }))
@@ -518,10 +534,18 @@ export function applyLiveEvents (events, getState) {
     } else if ((ev.type === 'adjust' || ev.type === 'warm') && ours) {
       const st = getState()
       const idx = entryIndexOf(A, ev)
-      // − + through the workout screen's own setter when it is there (the cascade to the sets after),
-      // else straight into the stored workout, as the Home Screen widget's numbers go.
-      const own = idx >= 0 && ev.type === 'adjust' && num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value)
-      if (idx >= 0 && !own && st?.update) st.update(s => { if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
+      // − + and warm-up/work through the workout screen's own setters when it is there (the cascade
+      // to the sets after; a running rest follows its row as the toggle moves rows), else straight
+      // into the stored workout, as the Home Screen widget's numbers go.
+      const own = idx >= 0 && (ev.type === 'warm' ? handlers?.warm?.(idx, ev.setIdx)
+        : num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value))
+      if (idx >= 0 && !own && st?.update) {
+        // The toggle moves rows here too: a running rest follows its row (useUI followPhaseMove).
+        const rows = A.entries[idx]?.sets
+        let moved = false
+        st.update(s => { if (ev.type === 'warm') moved = applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
+        if (moved) uiRef?.getState?.().followPhaseMove?.(idx, rows, ev.setIdx)
+      }
     } else if (ev.type === 'addSet' && ours) {
       if (!handlers) break
       const idx = entryIndexOf(A, ev)
@@ -575,6 +599,8 @@ const livePlugin = () => pluginP || (pluginP = (async () => {
 })().catch(() => null))
 
 let getStateRef = null
+// The rest bar's store (useUI), for a warm-up toggle applied without the workout screen.
+let uiRef = null
 let draining = null
 // Taps the native side moved the activity on for (it updates the Lock Screen, the island or the
 // notification itself, at once) that the page has not applied yet: until it has, the page's own
@@ -698,6 +724,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   const p = await livePlugin()
   if (!p) return () => {}
   getStateRef = () => useStore.getState()
+  uiRef = useUI
   let supported = false
   // null: the phone did not answer (a bridge hiccup), which is not a "no".
   const ask = async () => { try { return !!(await p.LiveActivity.status())?.supported } catch { return null } }
@@ -882,5 +909,5 @@ export async function askLiveNotifications () {
 }
 
 // Test seams.
-export function _setLivePluginForTest (plugin, getState) { pluginP = Promise.resolve(plugin ? { LiveActivity: plugin } : null); getStateRef = getState || null }
-export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; draining = null; pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }
+export function _setLivePluginForTest (plugin, getState, ui = null) { pluginP = Promise.resolve(plugin ? { LiveActivity: plugin } : null); getStateRef = getState || null; uiRef = ui }
+export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; uiRef = null; draining = null; pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }

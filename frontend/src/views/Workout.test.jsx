@@ -47,6 +47,7 @@ const mocks = vi.hoisted(() => {
   }
   state.stopRest = vi.fn(() => { state.timer = null })
   state.stopWork = vi.fn(() => { state.work = null })
+  state.followPhaseMove = vi.fn()
   state.storeSnapshot = () => ({
     S: state.S,
     user: state.user,
@@ -63,6 +64,7 @@ const mocks = vi.hoisted(() => {
     stopRest: state.stopRest,
     stopWork: state.stopWork,
     shiftRestOwner: vi.fn(),
+    followPhaseMove: state.followPhaseMove,
     addRest: state.addRest,
     startWork: state.startWork,
     toast: state.toast,
@@ -3324,6 +3326,8 @@ describe('workout controls: the more menu and the set menu', () => {
     // moved in front of the work sets, in the shape Add warm-up set gives one
     expect(sets()[0]).toEqual({ w: 60, r: 5, done: false, phase: 'warmup', warmup: true, edited: true })
     expect(isWarmupRow(sets()[1])).toBe(false)
+    // the rest follows the rows it moved and books its alert again (useUI followPhaseMove)
+    expect(mocks.followPhaseMove).toHaveBeenLastCalledWith(0, [expect.objectContaining({ done: true }), expect.objectContaining({ done: false })], 1)
     // the last work set cannot become one too
     await rerender()
     await openSet(1)

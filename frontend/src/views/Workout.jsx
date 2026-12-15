@@ -15,7 +15,7 @@ import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
-import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
+import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, rowAfterPhaseMove, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
@@ -26,7 +26,7 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
 import { failureSuffix } from '../lib/failure-selection.ts'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapRest, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapRest, restAfterSet, restOnRecheck, recheckRestShape, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
@@ -71,7 +71,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp } from '../lib/watch-sync.ts'
 import { bestSetFor } from '../lib/exercise-history.js'
-import { bindLiveActions } from '../lib/live-activity.js'
+import { bindLiveActions, applyWarmToggle } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
 import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.ts'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
@@ -245,10 +245,13 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // A row as it is now in the store (not the render's copy), in the exercise's unit.
   const liveRow = i => { const st = useStore.getState().S; return viewEntry(st, st.active?.entries[entryIdx])?.sets[i] }
   // Warm-up or work is the row's phase; switching it moves the row to the edge of the warm-ups.
-  const setPhaseAt = (i, warm) => update(s => {
+  const setPhaseAt = (i, warm) => phaseActiveSet(entryIdx, i, s => {
     const e = s.active.entries[entryIdx]
-    e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
-  }, true)
+    const next = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
+    if (next === e.sets) return false
+    e.sets = next
+    return true
+  })
   const toggleFailureAt = i => update(s => {
     const e = s.active.entries[entryIdx]
     const [start, count] = setSpanAt(e.sets, i)
@@ -1184,6 +1187,22 @@ const shiftRowRefs = (idx, from, by) => {
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
+}
+/** Makes set `i` of active entry `idx` a warm-up or a work set through `apply(S)` (true when it
+ *  did). The row moves to the edge of the warm-ups and the rows it passes shift by one, so the
+ *  hold and the rest that point at those rows move with them (lib/history rowAfterPhaseMove), and
+ *  the rest's booked alert names the set next now (useUI followPhaseMove). */
+export function phaseActiveSet(idx, i, apply) {
+  const rows = useStore.getState().S.active?.entries?.[idx]?.sets
+  let moved = false
+  useStore.getState().update(s => { moved = !!apply(s) }, true)
+  if (!moved || !rows) return moved
+  const to = j => rowAfterPhaseMove(rows, i, j)
+  if (holdAt && holdAt.idx === idx) holdAt = { ...holdAt, i: to(holdAt.i) }
+  const wk = useUI.getState().work
+  if (wk?.owner && wk.owner.idx === idx) setUI({ work: { ...wk, owner: { ...wk.owner, i: to(wk.owner.i) } } })
+  useUI.getState().followPhaseMove(idx, rows, i)
+  return moved
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
@@ -2490,8 +2509,8 @@ function ActiveWorkout() {
       // still the rest you are in, held on purpose, and a re-check leaves it as it is.
       if (!progress.isNew) {
         const rest = useUI.getState().timer
-        const roundDone = !(freshUnit?.length > 1) || !!supersetFlowStep(fresh.entries, freshUnit, idx)?.roundDone
-        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
+        const { roundDone, superset } = recheckRestShape(fresh.entries, freshUnit, idx, i)
+        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset }) })
         return
       }
 
@@ -2530,9 +2549,13 @@ function ActiveWorkout() {
         return
       }
 
-      const step = supersetFlowStep(fresh.entries, freshUnit, idx)
+      const step = supersetFlowStep(fresh.entries, freshUnit, idx, i)
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
-      if (step.unitDone) {
+      if (step.warmup) {
+        // A warm-up ramp set of a member: its ramp runs before the rounds (#2051), so the member
+        // stays on screen and the ramp's own rest is timed, the working rest after its last set.
+        startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i] }) })
+      } else if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
@@ -2544,7 +2567,7 @@ function ActiveWorkout() {
         const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx)
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
-        else if (step.nextIdx != null) cues.movedOn(idx)
+        else if (step.nextIdx != null) cues.movedOn(idx, i)
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }
@@ -2718,6 +2741,7 @@ function ActiveWorkout() {
     pause: on => { if (on !== isPaused(useStore.getState().S.active)) liveMoreRef.current.togglePause() },
     finish: () => liveMoreRef.current.finish(),
     adjust: (idx, i, field, v) => liveMoreRef.current.adjust(idx, i, field, v),
+    warm: (idx, i) => phaseActiveSet(idx, i, s => applyWarmToggle(s, idx, i)),
   }), [])
 
   // After the finished exercise folded away (toggle, above): the new current one is the next thing

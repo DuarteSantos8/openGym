@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { supersetGapFor, supersetGapRest, insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
+import { supersetGapFor, supersetGapRest, insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, recheckRestShape, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
 
 const entry = done => ({ sets: done.map(value => ({ done: value })) })
 
@@ -49,6 +49,40 @@ describe('supersetFlowStep', () => {
       roundDone: true,
       nextIdx: 0
     })
+  })
+
+  // #2051: A1 carries a two-set warm-up ramp, A2 none. The ramp runs before the first round.
+  it('keeps a member on its warm-up ramp instead of handing over to the partner', () => {
+    const ramp = done => ({ sets: [{ phase: 'warmup', done: done[0] }, { phase: 'warmup', done: done[1] }, { done: false }, { done: false }] })
+    const partner = entry([false, false])
+    expect(supersetFlowStep([ramp([true, false]), partner], [0, 1], 0, 0)).toEqual({
+      unitDone: false,
+      roundDone: false,
+      nextIdx: 0,
+      warmup: true
+    })
+    // The last ramp set still stays: its rest is the working rest, then the first round starts with A1.
+    expect(supersetFlowStep([ramp([true, true]), partner], [0, 1], 0, 1)).toMatchObject({ nextIdx: 0, warmup: true })
+    // A work set of the member hands over to the partner as before.
+    const working = { sets: [{ phase: 'warmup', done: true }, { phase: 'warmup', done: true }, { done: true }, { done: false }] }
+    expect(supersetFlowStep([working, partner], [0, 1], 0, 2)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+    // Without the ticked row, the step is the round-robin one.
+    expect(supersetFlowStep([ramp([true, false]), partner], [0, 1], 0)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+  })
+
+  it('rests a re-checked warm-up as a ramp rest even when the member has no open sets (#2051)', () => {
+    // A1 is all done, A2 still has work: re-checking A1's warm-up is a warm-up rest of its own.
+    const a1 = { sets: [{ phase: 'warmup', done: true }, { done: true }] }
+    expect(recheckRestShape([a1, entry([false])], [0, 1], 0, 0)).toEqual({ roundDone: true, superset: false })
+    // A work set still waits for the round, and its rest is the superset's.
+    expect(recheckRestShape([a1, entry([false])], [0, 1], 0, 1)).toEqual({ roundDone: false, superset: true })
+    expect(recheckRestShape([entry([false]), a1], [0, 1], 1, 0)).toEqual({ roundDone: true, superset: false })
+    expect(recheckRestShape([a1], [0], 0, 1)).toEqual({ roundDone: true, superset: false })
+  })
+
+  it('moves on from a member whose ramp was its only open work', () => {
+    const onlyRamp = { sets: [{ phase: 'warmup', done: true }] }
+    expect(supersetFlowStep([onlyRamp, entry([false])], [0, 1], 0, 0)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
   })
 })
 

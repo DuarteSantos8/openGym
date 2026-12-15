@@ -191,6 +191,18 @@ export function makeWorkAt(rows: SetRow[], i: number): SetRow[] {
   const { phase, warmup, edited: _edited, ...work } = src
   return placeRow(rows, i, work)
 }
+// Where row `j` ends up when row `i` changes phase: row i goes where the work sets begin
+// (placeRow), and the rows it passes shift by one. Whatever points at a row by its index (the
+// rest a set started, a running hold) moves with it.
+export function rowAfterPhaseMove(rows: SetRow[], i: number, j: number): number {
+  if (j == null) return j
+  const rest = rows.filter((_, k) => k !== i)
+  const firstWork = rest.findIndex(x => !isWarmupRow(x))
+  const to = firstWork === -1 ? rest.length : firstWork
+  if (j === i) return to
+  const k = j > i ? j - 1 : j
+  return k >= to ? k + 1 : k
+}
 // Takes row i out and puts `row` where the work sets begin.
 const placeRow = (rows: SetRow[], i: number, row: SetRow): SetRow[] => {
   const next = rows.filter((_, j) => j !== i)

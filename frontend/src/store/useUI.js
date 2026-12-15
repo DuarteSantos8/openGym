@@ -14,6 +14,7 @@ import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
+import { rowAfterPhaseMove } from '../lib/history.ts'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
@@ -53,7 +54,7 @@ const autoMustWait = () => {
 const pushRestTimer = (sec, next = '') => { if (useStore.getState().user) api('/api/push/rest-timer', { method: 'POST', body: JSON.stringify({ seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }) }).catch(() => {}) }
 // The set this rest is for, in a line (lib/rest-next.js): read when the end is booked or shown,
 // so a set edited during the rest is named as it now stands.
-const nextLine = () => { try { return restNextLine(useStore.getState().S, useUI.getState().timer?.forIdx) } catch { return '' } }
+const nextLine = () => { try { return restNextLine(useStore.getState().S, useUI.getState().timer?.forIdx, useUI.getState().timer?.forSet) } catch { return '' } }
 const cancelPushRestTimer = () => { if (useStore.getState().user && !useStore.getState().tourSandbox) api('/api/push/rest-timer/cancel', { method: 'POST', body: JSON.stringify({ deviceId: deviceId() }) }).catch(() => {}) }
 
 // Books the end of a rest with whatever can announce it while the app is not looking: in the
@@ -61,6 +62,7 @@ const cancelPushRestTimer = () => { if (useStore.getState().user && !useStore.ge
 // alarm could not be set) the server's push. The web build books the push at once, as before.
 // A switch-sides pause (Workout.jsx SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
 // it is ten seconds between the two sides of a hold, and the app is in your hand.
+let restBooking = 0
 const bookRestEnd = (endsAt, totalSec, kind) => {
   // The tour's practice workout (useStore enterTourSandbox) rests on screen only.
   if (useStore.getState().tourSandbox) return
@@ -70,13 +72,15 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
   const { S } = useStore.getState()
   // The rest before a hold that starts by itself: its end is the count-in, and the alerts after
   // it (go, hold done, the next ones) are booked with it, for a phone that stays locked.
+  const mine = ++restBooking
   const next = autoPeek()
   const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, forecast: autoForecast(next), words: autoWords }) : null
   armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}) })
     .then(ok => {
-      // Only for the rest that asked: one skipped or moved since then has booked its own end.
+      // Only for the rest that asked: one skipped or moved since then, or booked again with the
+      // same end (followPhaseMove), has booked its own.
       const tm = useUI.getState().timer
-      if (!ok && !switching && tm && !tm.paused && !tm.ready && tm.endsAt === endsAt) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line)
+      if (!ok && !switching && mine === restBooking && tm && !tm.paused && !tm.ready && tm.endsAt === endsAt) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line)
     })
 }
 
@@ -404,7 +408,7 @@ export const useUI = create((set, get) => ({
     bookRestEnd(endsAt, sec, kind)
     runRest(set, get)
     // Spoken cues: the next set, said as the rest begins (lib/spoken-cues.js).
-    if (kind !== 'switch') cues.restStarted(forIdx)
+    if (kind !== 'switch') cues.restStarted(forIdx, forSet)
   },
   // Holding the rest where it is — a longer break than planned, a machine to wait for, a phone
   // call (#193). Paused time does not count: the countdown stops, and so does everything that
@@ -526,6 +530,15 @@ export const useUI = create((set, get) => ({
     set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
     bookRestEnd(tm.endsAt, tm.total, tm.kind)
     runRest(set, get)
+  },
+  // Set `i` of entry `idx` was made a warm-up or a work set and moved from `rows` (lib/history
+  // rowAfterPhaseMove): the rest that names one of those rows follows it, and a running rest's
+  // booked alert is worded again for the set that is next now. Its end and a pause stay as they were.
+  followPhaseMove(idx, rows, i) {
+    const tm = get().timer
+    if (!tm) return
+    if (tm.forIdx === idx && tm.forSet != null && rows) set({ timer: { ...tm, forSet: rowAfterPhaseMove(rows, i, tm.forSet) } })
+    if (!tm.ready && !tm.paused && tm.endsAt > Date.now()) bookRestEnd(tm.endsAt, tm.total, tm.kind)
   },
   stopRest() {
     stopRestTicking()

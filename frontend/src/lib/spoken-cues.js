@@ -45,15 +45,25 @@ const notDone = s => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : 
 /**
  * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
  * the group that still has a set to do (round and round), else the same exercise, else the next
- * exercise down the list with one. `{ idx, i }` or null when the workout is done.
+ * exercise down the list with one. `{ idx, i }` or null when the workout is done. `forSet` is the
+ * set whose tick started the rest, when known.
  */
-export function nextSetAfter(active, forIdx) {
+export function nextSetAfter(active, forIdx, forSet) {
   const entries = active?.entries || []
   if (!entries.length) return null
   const firstOpen = idx => { const i = (entries[idx]?.sets || []).findIndex(notDone); return i >= 0 ? { idx, i } : null }
   const at = Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length ? forIdx : (active.cur || 0)
   const unit = supersetUnits(entries).find(u => u.includes(at)) || [at]
   if (unit.length > 1) {
+    // A member's warm-up ramp runs on its own before the rounds (#2051, supersetFlowStep): after
+    // a warm-up tick its own next set comes next. Without the ticked set, go by where it stands:
+    // on a ramp set, or just past the last one.
+    const own = firstOpen(at)
+    const rows = entries[at]?.sets || []
+    const ramp = Number.isInteger(forSet)
+      ? isWarmupRow(rows[forSet])
+      : !!own && (isWarmupRow(rows[own.i]) || isWarmupRow(rows[own.i - 1]))
+    if (own && ramp) return own
     const k = unit.indexOf(at)
     for (let j = 1; j <= unit.length; j++) { const hit = firstOpen(unit[(k + j) % unit.length]); if (hit) return hit }
   } else {
@@ -100,8 +110,8 @@ export function setCueText(S, entry, i, { name = null } = {}) {
 }
 
 /** The line said when a rest starts after a set of entry `forIdx`, or '' when nothing is left. */
-export function restStartText(S, forIdx) {
-  const next = nextSetAfter(S?.active, forIdx)
+export function restStartText(S, forIdx, forSet) {
+  const next = nextSetAfter(S?.active, forIdx, forSet)
   if (!next) return ''
   const entry = S.active.entries[next.idx]
   const other = next.idx !== forIdx
@@ -203,12 +213,12 @@ const hasSomething = (S, name) => voiceClipsOf(S, name).length > 0 || linesFor(S
 
 export const cues = {
   /** A rest began after a set of entry `forIdx`: the next set, then the style's line for it. */
-  restStarted(forIdx) {
+  restStarted(forIdx, forSet) {
     const S = live()
     if (!S) return
-    const next = nextSetAfter(S.active, forIdx)
+    const next = nextSetAfter(S.active, forIdx, forSet)
     if (!next) return
-    say(S, restStartText(S, forIdx))
+    say(S, restStartText(S, forIdx, forSet))
     moment(S, isLastSet(S.active, next) && hasSomething(S, 'lastSet') ? 'lastSet' : 'restStart')
   },
   /** A rest's second ticked: 10 s before the end once, on rests long enough for it to help. */
@@ -233,10 +243,10 @@ export const cues = {
    *  views/Workout.jsx): its next set, named. A rest is what announced the next set before, and
    *  a circuit has none between its members, so only the round's first exercise was ever said
    *  (#1210). No style line here: it is not a rest, and every member would shout one. */
-  movedOn(forIdx) {
+  movedOn(forIdx, forSet) {
     const S = live()
     if (!S) return
-    const text = restStartText(S, forIdx)
+    const text = restStartText(S, forIdx, forSet)
     if (text) say(S, text)
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
