@@ -328,7 +328,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.5</span>
-    <span>156 endpoints</span>
+    <span>157 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -3051,6 +3051,48 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
+<details class="ep" id="op-tokensActivity">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/tokens/activity</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">What the profile's tokens did</span>
+  </summary>
+  <div class="ep-body">
+<p>Every write a token made, every write it was refused (<code>scope</code> or <code>bad-setting</code>), and when a token was made or revoked, newest first. Kept per profile outside the synced document, 500 lines and 90 days at most, and removed with the account. A refusal repeated by the same token within ten minutes is one line with a count (<code>n</code>). A session route: no token reads it.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">id</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">One token's lines only.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">limit</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Lines per page, 1 to 200 (default 50).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">before</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Only lines older than this time (ms), the <code>nextBefore</code> of the page before.</span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">One page of the log.<span class="r-sig">{ entries: <a href="#schema-TokenActivity">TokenActivity</a>[], nextBefore: integer }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
 <details class="ep" id="op-calendarGet">
   <summary>
     <span class="m get">GET</span>
@@ -3218,7 +3260,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The part of the profile the token may read</span>
   </summary>
   <div class="ep-body">
-<p>The document's keys of every category the token holds at <code>view</code> or more, plus the profile's settings (units, week start, progression defaults). Never photos, the live workout or linked services. Each category read is noted once a day in the profile's sharing log.</p>
+<p>The document's keys of every category the token holds at <code>view</code> or more, the bookkeeping a write needs (<code>_rev</code>) and the few settings every reader needs to show a weight or a week (units, week start, the gym's equipment, progression defaults); the other settings only with <code>settings: view</code>. Never photos, the live workout, nutrition or linked services (docs/API_TOKENS.md). Each category read is noted once a day in the profile's sharing log.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -3248,7 +3290,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Change what the token may change</span>
   </summary>
   <div class="ep-body">
-<p>Over the exact revision read (<code>baseRev</code>, required: no blind writes). Every key sent that the token holds at <code>apply</code> is written; a key it may only see has to come back unchanged and is ignored; any other key is a 403 <code>scope</code>. The rest of the profile stays as stored, and the change is stamped like any API client's (sync-stamps.js), so every device merges it. A changed revision is a 409 with the current scoped document. Writes are counted per token (<code>TOKEN_WRITES_PER_HOUR</code>, 60).</p>
+<p>Over the exact revision read (<code>baseRev</code>, required: no blind writes). Every key sent that the token holds at <code>apply</code> is written; a key it may only see has to come back unchanged and is ignored; any other key is a 403 <code>scope</code>. The rest of the profile stays as stored, and the change is stamped like any API client's (sync-stamps.js), so every device merges it. A changed setting needs <code>settings: apply</code> and has to pass api/settings-schema.js: a setting it does not let a token change, or a value outside its range, is a 400 <code>bad-setting</code> naming the key, and nothing is saved. A changed revision is a 409 with the current scoped document. Writes are counted per token (<code>TOKEN_WRITES_PER_HOUR</code>, 60), and every write or refusal is in the profile's token activity log. An optional <code>X-OpenGym-Tool</code> header (a tool name, <code>^[a-z_]{1,40}$</code>) labels the write there.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -3276,7 +3318,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc">No state, no <code>baseRev</code> (<code>base-rev</code>), or an invalid document.</span>
+    <span class="p-desc">No state, no <code>baseRev</code> (<code>base-rev</code>), an invalid document, or a setting the schema refused (<code>error: bad-setting</code>, with <code>key</code> and <code>reason</code>).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -7080,6 +7122,99 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">notes</span>
     <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">settings</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot; | &quot;apply&quot;</span>
+    <span class="p-desc">The profile's preferences (api/settings-schema.js).</span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-TokenActivity">
+  <summary>
+    <span class="sch-name"><code>TokenActivity</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">One line of a profile's token activity log.</span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">id</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">ts</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">When (ms); for a folded refusal</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">ev</span>
+    <span class="p-type">&quot;create&quot; | &quot;revoke&quot; | &quot;write&quot; | &quot;refused&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">tokenId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">tokenName</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">assistant</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The assistant of a connector token (claude, chatgpt, gemini, other).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">tool</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The MCP tool that made the call (X-OpenGym-Tool).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">categories</span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">keys</span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc">The top-level keys a write changed (at most 20).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">more</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">How many changed keys were left out of <code>keys</code>.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">counts</span>
+    <span class="p-type">object</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">scopes</span>
+    <span class="p-type"><a href="#schema-TokenScopes">TokenScopes</a></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">code</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">Why a write was refused: scope or bad-setting.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">key</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The setting a bad-setting refusal named.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">n</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">How many times this refusal happened.</span>
   </div>
 </div>
   </div>

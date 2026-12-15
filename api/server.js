@@ -48,7 +48,8 @@ import { OrgError } from './trainers/org-store.js';
 import { nutritionSourceFrom } from './sources/nutrition.js';
 import { createPermissions } from './permissions.js';
 import { createShareLog } from './share-log.js';
-import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
+import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, cleanTokenScopes, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
+import { createTokenActivity, toolName } from './token-activity.js';
 import * as oauth from './oauth.js';
 import { connectorOrigin } from './connector-origin.js';
 import { createBudgets, createCodeGuard } from './budgets.js';
@@ -234,6 +235,9 @@ const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
 // check every trainer, gym and library route asks (permissions.js).
 const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
+// What each API token did (token-activity.js): token-activity/<uid>.json beside the sharing log, always on,
+// 500 lines and 90 days at most, read only by the profile in Settings (GET /api/tokens/activity).
+const tokenActivity = createTokenActivity({ dir: path.join(DATA, 'token-activity') });
 const perms = createPermissions({
   org, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
   flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
@@ -1265,6 +1269,15 @@ const tokenActor = row => ({ kind: 'token', id: row.id, name: row.name });
 function logToken(uid, ev, row) {
   try { shareLog.append(uid, { ev, actor: { kind: 'self', id: uid, name: '' }, peer: tokenActor(row), msg: Object.entries(row.scopes || {}).filter(([, v]) => v !== 'off').map(([k, v]) => k + ':' + v).join(' ') }); }
   catch (e) { console.error('share log', e.message); }
+  // Every token made or ended, whichever route did it (Settings, the connector sign-in, the
+  // calendar feed, the upload address, sign out everywhere), also goes into its activity log.
+  try { tokenActivity.record(uid, ev === 'token.create' ? { ev: 'create', token: row, scopes: row.scopes } : { ev: 'revoke', token: row }); }
+  catch (e) { console.error('token activity', e.message); }
+}
+// The label an MCP server sends with a write (X-OpenGym-Tool), for the activity log only.
+const toolOf = req => toolName(req.headers['x-opengym-tool']);
+function noteTokenActivity(t, entry) {
+  try { tokenActivity.record(t.user.id, { token: t.row, ...entry }); } catch (e) { console.error('token activity', e.message); }
 }
 // A look is noted once a day per token and category: the log folds them per day anyway, and a
 // client reads before every tool call.
@@ -1582,6 +1595,8 @@ function removeAccount(u) {
     shareLog.remove(u.id);
     shareLog.anonymize(members, u.id);
   } catch (e) { console.error('org: could not remove', u.id, e.message); }
+  // What their API tokens did: the log goes with the account (their tokens went above).
+  try { tokenActivity.remove(u.id); } catch (e) { console.error('token activity: could not remove', u.id, e.message); }
   // What they shared with the server stops being shared; copies others took stay theirs.
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   saveDb();
@@ -2881,6 +2896,17 @@ const routes = {
       }
       json(res, 200, { ok: true, revoked: gone.length, tokens: listTokens(db, user) });
     },
+    // What the profile's tokens did (token-activity.js): writes, refused writes, made and revoked.
+    // A session route like the two above, so no token reads it; `id` keeps one token's lines.
+    'GET /api/tokens/activity': async (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      const q = new URL(req.url, 'http://x').searchParams;
+      const limit = Number.parseInt(q.get('limit') || '50', 10);
+      const before = Number.parseInt(q.get('before') || '', 10);
+      const id = (q.get('id') || '').slice(0, 40) || undefined;
+      json(res, 200, tokenActivity.list(user.id, { id, limit: Number.isInteger(limit) ? limit : 50, ...(Number.isInteger(before) ? { before } : {}) }));
+    },
 
     // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.js): only with the mcp
     // container on. What it hands out is an ordinary scoped token, made on the consent screen.
@@ -2958,7 +2984,8 @@ const routes = {
     // The token's side. Whose profile, and what it may do.
     'GET /api/token/me': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null } });
+      // Every category named, `off` included: a token made before a category existed holds it off.
+      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: cleanTokenScopes(t.row.scopes), exp: t.row.exp || null } });
     },
     // The part of the document the token may read (tokens.js scopedState), with the revision to
     // write back over.
@@ -2992,7 +3019,13 @@ const routes = {
       let merged;
       try { merged = mergeScoped(cur, body.state, t.row.scopes); }
       catch (e) {
-        if (e instanceof ScopeError) { auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name }); return json(res, e.status, { error: e.message, code: e.code }); }
+        if (e instanceof ScopeError) {
+          auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name });
+          if (e.code === 'scope' || e.code === 'bad-setting') noteTokenActivity(t, { ev: 'refused', code: e.code, key: e.key, tool: toolOf(req) });
+          // A setting the schema refused (settings-schema.js): which key, and why.
+          if (e.code === 'bad-setting') return json(res, 400, { error: 'bad-setting', key: e.key, reason: e.message });
+          return json(res, e.status, { error: e.message, code: e.code });
+        }
         throw e;
       }
       if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: curRev, ...(cur._wid ? { wid: cur._wid } : {}) });
@@ -3008,6 +3041,10 @@ const routes = {
         for (const cat of merged.touched) {
           try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', e.message); }
         }
+        // How many records a list key held before and after: cheap, and what a person checks first.
+        const counts = {};
+        for (const k of merged.keys) if (Array.isArray(cur[k]) && Array.isArray(next[k])) counts[k] = { before: cur[k].length, after: next[k].length };
+        noteTokenActivity(t, { ev: 'write', tool: toolOf(req), categories: merged.touched, keys: merged.keys, counts });
       }
       json(res, done.status, done.body);
     },

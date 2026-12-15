@@ -130,6 +130,22 @@ preview writes with `dry_run`, save after the user agrees.
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine, set_progression, create_programme | Plans: Change directly |
 | log_bodyweight, set_weight_goal | Body weight: Change directly |
+| get_settings, list_modules | Settings: See |
+| update_settings, set_module | Settings: Change directly (each value checked against `api/settings-schema.js`, here and again on the api) |
+| get_access | any token: its name, scopes and end, and where the user sees its activity |
+
+Resources, gated the same way (`resources/list` shows only those the token may read):
+
+| Resource | Needs |
+|---|---|
+| `opengym://settings/schema` | Settings: See. Every setting a token may change, with its type and range; the read-only ones with why |
+| `opengym://settings/current` | Settings: See. The settings as `get_settings` reads them |
+| `opengym://modules` | Settings: See. Which feature add-ons are on |
+| `opengym://access` | any token. What this connection may do |
+
+Every write carries `X-OpenGym-Tool` with the tool's name, so the profile's token activity log
+(Settings → API tokens, [API_TOKENS.md](API_TOKENS.md#activity)) says which tool changed what. No
+tool or resource reads that log, and none serves photos, videos or the exercise media.
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
@@ -139,7 +155,8 @@ comes back as a conflict to read again, never a retry against data nobody looked
 
 - A paired session's token (the phone's) is refused here: only `ogt_` tokens, so a hosted
   assistant never holds a full sign-in.
-- The token is checked with the api on every request, so a revoked one stops at once.
+- The token is checked with the api on every request (`GET /api/token/me`, never from a cache), so
+  a revoked one stops at once, even in the middle of a session: its next call is a 401.
 - A browser page from another origin is turned away (`Origin` must be `ORIGIN` or one of
   `MCP_ALLOWED_ORIGINS`); clients that are not browsers send none.
 - 30 refused requests a minute per client address, then 429. The api's own per-token limits apply

@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Fifteen read-only tools, and eight that write:
+Eighteen read-only tools, and ten that write:
 
 | Tool | What it answers |
 |---|---|
@@ -95,6 +95,16 @@ Fifteen read-only tools, and eight that write:
 | `set_weight_goal` | *Writes.* The weight you are working toward, or none. |
 | `set_progression` | *Writes.* The progression rule a routine follows, or one exercise in it (by `position` when it is in the routine twice); `default` hands it back to the level above. |
 | `create_programme` | *Writes.* The plan you train by, as a block of 1 to 16 weeks with %1RM / RPE targets and deload weeks; started only when you ask. |
+| `get_settings` | My settings: each one's value, label and group, and whether an assistant may change it (read-only ones say why). Lists like gyms, plates or membership codes are named, never shown. |
+| `update_settings` | *Writes.* "Rest timer 2 minutes, light theme, remind me at 7:30" → a patch of settings, each checked against `api/settings-schema.js` before anything is sent; an object setting such as `reminder` is merged. `dry_run` shows before and after per key, `expected_revision` makes it all-or-nothing. |
+| `list_modules` | The app's feature add-ons (effort, plates, strength levels, body, nutrition, motivation, …) and which are on. Off only hides them; no data goes. |
+| `set_module` | *Writes.* One add-on on or off, with before and after. |
+| `get_access` | What this connection may see and change: the token's name, scopes and end. What it did is in the app (Settings > API tokens), not here. |
+
+The same data is also served as MCP resources, gated like the tools: `opengym://settings/schema`
+(every setting a token may change, its type and range, and the read-only ones with why),
+`opengym://settings/current` and `opengym://modules` (Settings: See), `opengym://access` (any
+token). JSON only: no tool or resource serves photos, videos or the exercise media.
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for an assistant to give wrong advice. `get_routine` reports what the routine *stores*.

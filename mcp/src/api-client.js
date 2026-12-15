@@ -9,7 +9,16 @@
    pairing gave out, which still works until it expires. Either one only ever travels over https — plain http to this machine aside, the exception
    passkeys make too — and it is never put into a result or an error message. */
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { currentProfile } from './state.js'
+
+// The tool a call runs for (server.js puts it around each call), sent with every write as
+// X-OpenGym-Tool so the profile's token activity log (Settings > API tokens) can say which tool
+// changed what. A label only: the api checks nothing by it.
+const toolCtx = new AsyncLocalStorage()
+const TOOL_RE = /^[a-z_]{1,40}$/
+/** Runs `fn` as tool `name`: the writes it makes say so. */
+export const withTool = (name, fn) => toolCtx.run(name, fn)
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 // What a session token is made of (api/server.js makeSession: `uid:exp:ver` and a base64url MAC).
@@ -62,6 +71,11 @@ export function apiConfig(env = process.env) {
   return { base: apiBase(url), token }
 }
 
+function toolHeader(method) {
+  const name = toolCtx.getStore()
+  return method !== 'GET' && typeof name === 'string' && TOOL_RE.test(name) ? { 'x-opengym-tool': name } : {}
+}
+
 /**
  * One request. Resolves { status, body } for 2xx and 409 (a conflict is the caller's to merge);
  * throws EAUTH, ETOOBIG, EAPI otherwise. `fetchImpl` is for tests.
@@ -71,7 +85,7 @@ export async function apiFetch(cfg, path, { method = 'GET', body, timeoutMs = TI
   try {
     res = await fetchImpl(cfg.base + path, {
       method,
-      headers: { authorization: 'Bearer ' + cfg.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      headers: { authorization: 'Bearer ' + cfg.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...toolHeader(method) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(timeoutMs),
       // Never followed: a redirect to http:// or to another host would replay the profile (or,
@@ -96,6 +110,11 @@ export async function apiFetch(cfg, path, { method = 'GET', body, timeoutMs = TI
   }
   if (res.status === 403 && data?.code === 'scope') {
     throw fail('ESCOPE', 'this token may not make that change: give it "Change directly" for that category in Settings → API tokens (a new token), or make the change in the app. Nothing was saved.', { status: 403 })
+  }
+  if (res.status === 400 && data?.error === 'bad-setting') {
+    const key = typeof data.key === 'string' ? data.key.slice(0, 60) : 'a setting'
+    const why = typeof data.reason === 'string' ? ` (${data.reason.slice(0, 200)})` : ''
+    throw fail('ESETTING', `the openGym server refused the setting ${key}${why}. Nothing was saved: read get_settings for what may change and the values it takes.`, { status: 400 })
   }
   if (res.status === 429) throw fail('ERATE', 'the openGym server says this token made too many requests; wait a minute and try again', { status: 429 })
   if (res.status === 413) throw fail('ETOOBIG', 'the profile is larger than the server accepts in one write (MAX_BODY); nothing was saved')

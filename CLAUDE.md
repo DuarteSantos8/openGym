@@ -28,7 +28,7 @@ web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serve
 catalogue/  The exercise database: exercises/<id>.json, i18n/, licensed 180 px media/.
 mcp/        Optional MCP server: stdio (src/index.js, reads DATA_DIR or the api) and Streamable
             HTTP (src/http.js, the opt-in `mcp` container behind /mcp, scoped tokens only).
-            Write tools (log_workout, routines) save through the api. docs/MCP_REMOTE.md.
+            Write tools (log_workout, routines, settings, modules) save through the api. docs/MCP_REMOTE.md.
 scripts/    Build, CI and release helpers (scripts/README.md).
 website/    opengym.ch, plain HTML/CSS/JS, deployed separately.
 helm/, kubernetes/, contrib/nix/   Other ways to deploy.
@@ -155,12 +155,17 @@ plan validator, the exercise library), and so does the MCP server (`draft_plan`)
 
 ### MCP server (`mcp/src`)
 
-Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straight from
-`DATA_DIR`. `state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas),
-`labels.js` maps keys to readable labels, `index.js` wires it together. The one write tool,
-`log_workout` (`write-tools.js`), never writes the file: it builds the workout with
-`frontend/src/lib/log-workout.js` and saves it through the api with a scoped API token
-(`api-client.js`), the way a device syncs. See `mcp/README.md`.
+MCP bridge (`@modelcontextprotocol/sdk`) over stdio (`index.js`: the data folder, or the api with a
+token) and Streamable HTTP (`http.js`: scoped tokens only, `/api/token/me` asked on every request).
+`state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas), `labels.js`
+maps keys to readable labels, `server.js` registers the tools and resources a token's scopes allow
+(`TOOL_NEEDS`). The write tools never write the file: they build the change with the frontend's
+pure helpers (`log-workout.js`, `routine-write.js`, …) and save it through the api with a scoped
+token (`api-client.js`, which labels each write with `X-OpenGym-Tool`), the way a device syncs.
+`settings-tools.js` reads and changes settings (each value checked against `api/settings-schema.js`,
+which the api checks again), switches feature add-ons (`frontend/src/lib/modules.js`) and says what
+the connection may do (`get_access`); a token's activity log is the app's, never a tool's. Tokens
+have six categories, `settings` included (`api/tokens.js`, docs/API_TOKENS.md). See `mcp/README.md`.
 
 ### Passkeys and self-hosting constraints
 

@@ -9,9 +9,11 @@ import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
 import { ASSISTANT_TOOLS, ASSISTANT_WRITE_TOOLS } from './assistant-tools.js'
 import { PLAN_TOOLS } from './plan-tools.js'
+import { SETTINGS_TOOLS, SETTINGS_WRITES, RESOURCES } from './settings-tools.js'
+import { withTool } from './api-client.js'
 
-export const VERSION = '0.4.0'
-export const ALL_TOOLS = [...TOOLS, ...PLAN_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...ASSISTANT_TOOLS]
+export const VERSION = '0.5.0'
+export const ALL_TOOLS = [...TOOLS, ...PLAN_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...ASSISTANT_TOOLS, ...SETTINGS_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -31,12 +33,17 @@ export const TOOL_NEEDS = {
   get_recovery: ['workouts', 'view'], get_training_summary: ['workouts', 'view'],
   log_bodyweight: ['bodyweight', 'apply'], set_weight_goal: ['bodyweight', 'apply'],
   set_progression: ['plans', 'apply'], create_programme: ['plans', 'apply'],
+  // settings-tools.js: the profile's settings and feature add-ons (api/settings-schema.js)
+  get_settings: ['settings', 'view'], list_modules: ['settings', 'view'],
+  update_settings: ['settings', 'apply'], set_module: ['settings', 'apply'],
+  // What the connection itself may do: every token may ask.
+  get_access: 'any',
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', ...ASSISTANT_WRITE_TOOLS.map(t => t.name)])
+const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', ...ASSISTANT_WRITE_TOOLS.map(t => t.name), ...SETTINGS_WRITES])
 // Saying it again leaves the same thing saved. Not log_bodyweight: a second weight on a day
 // without a time is a second reading, which is how a morning and an evening weigh-in are kept.
-const IDEMPOTENT = new Set(['log_workout', 'set_weight_goal', 'set_progression'])
+const IDEMPOTENT = new Set(['log_workout', 'set_weight_goal', 'set_progression', 'update_settings', 'set_module'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
@@ -44,6 +51,7 @@ export function toolAllowed(name, scopes) {
   if (!scopes) return true
   const need = TOOL_NEEDS[name]
   if (!need) return false
+  if (need === 'any') return true
   const alternatives = Array.isArray(need[0]) ? need : [need]
   return alternatives.some(([cat, lv]) => (RANK[scopes[cat]] || 0) >= RANK[lv])
 }
@@ -58,6 +66,8 @@ export const INSTRUCTIONS = [
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'get_recovery says which muscles are ready, get_training_summary how consistent the weeks were. log_bodyweight files a weigh-in and set_weight_goal the goal; set_progression picks how a routine or one exercise progresses; create_programme turns the current plan into a block of weeks with targets (dry_run first, start only when asked).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
+  'get_settings shows the profile\'s settings and which you may change; update_settings changes them (dry_run first, show before and after, save after the user agrees). list_modules and set_module show and switch the app\'s feature add-ons; off only hides them.',
+  'get_access says what this connection may see and change and when it ends. What it did is listed for the user in openGym, Settings > API tokens; point them there when they ask.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',
 ].join(' ')
 
@@ -73,11 +83,22 @@ export function buildServer({ scopes = null, around = fn => fn() } = {}) {
       : { readOnlyHint: true, openWorldHint: false }
     server.tool(t.name, t.description, t.schema, annotations, async params => {
       try {
-        const result = await around(() => t.handler(params || {}))
+        // withTool: every write this call makes says which tool it was (X-OpenGym-Tool), for the
+        // profile's token activity log.
+        const result = await withTool(t.name, () => around(() => t.handler(params || {})))
         return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
       } catch (err) {
         return { isError: true, content: [{ type: 'text', text: `${err.code || 'ERROR'}: ${err.message}` }] }
       }
+    })
+  }
+  // The same data as resources, for clients that read context that way. JSON only: no media.
+  for (const r of RESOURCES) {
+    const [cat, lv] = r.needs === 'any' ? [] : r.needs
+    if (scopes && r.needs !== 'any' && (RANK[scopes[cat]] || 0) < RANK[lv]) continue
+    server.registerResource(r.name, r.uri, { title: r.title, description: r.description, mimeType: 'application/json' }, async uri => {
+      const value = await around(() => r.read())
+      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(value, null, 2) }] }
     })
   }
   return server

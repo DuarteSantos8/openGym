@@ -238,7 +238,7 @@ openGym through the MCP server and a scoped token (section 2.13). Of the old Coa
 
 `mcp/src/`: stdio (`index.js`, reads `DATA_DIR` or the api) and Streamable HTTP (`http.js`, the
 opt-in `mcp` container behind `/mcp`, OAuth sign-in or scoped tokens). The server reports version
-`0.4.0` (`mcp/src/server.js`; 0.3.0 had no `draft_plan` or `list_gear`). It offers **23 tools**: 15 read, 8 write. A scoped token sees only
+`0.5.0` (`mcp/src/server.js`; 0.4.0 had no settings, modules or access tools). It offers **28 tools**: 18 read, 10 write, and four JSON resources (`opengym://settings/schema`, `opengym://settings/current`, `opengym://modules`, `opengym://access`). A scoped token sees only
 the tools its scopes allow (`TOOL_NEEDS`); the api checks every read and write again
 (`api/tokens.js`). Every write goes through the api the way a device syncs; the MCP server never
 writes the data file.
@@ -255,6 +255,9 @@ writes the data file.
 | `create_routine`, `update_routine`, `delete_routine` (delete is marked destructive) | write | Plans: change | `mcp/src/routine-tools.js` |
 | `set_progression`, `create_programme` | write | Plans: change | `mcp/src/assistant-tools.js` |
 | `log_bodyweight`, `set_weight_goal` | write | Body weight: change | `mcp/src/assistant-tools.js` |
+| `get_settings`, `list_modules` | read | Settings: see | `mcp/src/settings-tools.js` |
+| `update_settings`, `set_module` (each value checked against `api/settings-schema.js`) | write | Settings: change | `mcp/src/settings-tools.js` |
+| `get_access` | read | any token | `mcp/src/settings-tools.js` |
 
 The MCP container is off by default (`docker compose --profile mcp`, and `MCP=on` on the api for
 the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
@@ -264,6 +267,7 @@ the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
 | What a person can do | Where it lives | Status |
 |---|---|---|
 | Scoped API tokens (`ogt_`) for workouts, plans, body weight, measurements (see or change) and notes (see), 7 to 365 days or until revoked, at most 10 | `api/tokens.js` (`TOKEN_CATEGORIES`), `views/ApiTokens.jsx`, `docs/API_TOKENS.md` | Built (`API_TOKENS`, on by default) |
+| Settings as a token category (see or change; each changed setting checked against `api/settings-schema.js`, else `400 bad-setting`) and a per-profile token activity log, read with a session only (`GET /api/tokens/activity`) | `api/tokens.js`, `api/settings-schema.js`, `api/token-activity.js`, `docs/API_TOKENS.md` | Built on the server; the Settings screen for both is not built yet |
 | Connect an assistant (Claude, ChatGPT) with OAuth consent | `api/oauth.js`, `views/Connect.jsx`, `views/Assistants.jsx`, `lib/connect-resume.js` | Off by default (`MCP`) |
 | Calendar feed of planned sessions and finished workouts | `api/integrations/calendar.js`, `components/CalendarFeed.jsx`, `docs/CALENDAR.md` | Built (needs a server and `API_TOKENS`) |
 | Signed webhooks to Home Assistant, n8n, ntfy, Node-RED | `api/integrations/providers/webhook.js`, `api/integrations/outbox.js`, `docs/INTEGRATIONS.md` | Off by default (`INTEGRATIONS=webhook`) |

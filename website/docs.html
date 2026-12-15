@@ -709,27 +709,24 @@ ALLOW_GUEST=0              # remove "Continue without account"</code></pre>
      itself, and event ids keep counting, so a gap is always visible.</p>
 
   <h2 id="mcp">Ask an AI about your training (MCP)</h2>
-  <p>openGym ships an optional <b>MCP server</b>: a small read-only bridge that lets a client
-     like Claude Desktop, Cursor or Cline answer questions from your actual log — <i>"what
-     did I bench last week?"</i>, <i>"which muscle have I not trained this month?"</i>. It
-     runs on your machine, is spawned by the client over stdio, reads the same
-     <code>./data</code> files the API writes, and its numbers come from the <b>same pure
-     functions the Stats screen uses</b> — so the answers match the app exactly.</p>
-  <p>Eight tools in v1:</p>
+  <p>openGym ships an optional <b>MCP server</b>: a bridge that lets an assistant like Claude,
+     ChatGPT, Gemini, Cursor or Cline work with your actual training: answer <i>"what did I bench
+     last week?"</i>, build or change routines, log a session you describe, file a weigh-in, and
+     change your settings. Its numbers come from the <b>same pure functions the Stats screen
+     uses</b>, so the answers match the app exactly.</p>
+  <p>It runs on your machine over stdio (spawned by the client), or as an opt-in container over
+     HTTPS for hosted assistants. Every change goes through your own openGym server with a
+     <b>scoped API token</b>: you tick what the assistant may see and what it may change, category
+     by category (workouts, plans, body weight, measurements, notes, settings), and each setting it
+     changes is checked against openGym's settings schema first.</p>
   <table class="cfg">
-    <tr><td><code>list_routines</code></td><td>What routines are saved? (names + exercise counts)</td></tr>
-    <tr><td><code>get_routine</code></td><td>What does one routine prescribe, set by set?</td></tr>
-    <tr><td><code>get_week_plan</code></td><td>This week's plan, including any date override.</td></tr>
-    <tr><td><code>list_workouts</code></td><td>Recent sessions — dates, sets done/planned, volume, duration, PRs.</td></tr>
-    <tr><td><code>get_workout</code></td><td>Full set-by-set breakdown of one session, by id or date.</td></tr>
-    <tr><td><code>get_bodyweight</code></td><td>Weigh-ins, the goal line, deltas vs goal.</td></tr>
-    <tr><td><code>estimate_1rm</code></td><td>Best 1RM for an exercise + trend, or a PR table across all.</td></tr>
-    <tr><td><code>muscle_balance</code></td><td>Muscles trained this week/month/all-time, ranked — and the neglected ones.</td></tr>
+    <tr><td>Read</td><td>Routines, the week plan, programmes, workouts, 1RMs, muscle balance, recovery, body weight, gear, your settings and feature add-ons.</td></tr>
+    <tr><td>Write</td><td>Log a workout or a weigh-in, create or edit routines, progression rules and programmes, change settings, switch feature add-ons. Each write can be previewed first.</td></tr>
+    <tr><td>Never</td><td>Your sign-in, tokens, sharing, integrations, photos, videos, nutrition or the workout in progress.</td></tr>
   </table>
-  <p>It is <b>not part of the Docker build</b> — if you don't use an AI assistant, it simply
-     isn't there. No new auth (the filesystem is the boundary), no telemetry, no network; the
-     LLM never sees passkeys or session secrets. Setup is <code>cd mcp &amp;&amp; npm
-     install</code> plus a few lines of client config:
+  <p>Every write a token makes is listed in <b>Settings → API tokens</b>, with the tool that made
+     it, and you can revoke a token at any time: its very next request is refused. No telemetry;
+     the assistant never sees passkeys or session secrets. Setup and the full tool list:
      <a href="https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md" rel="noopener">mcp/README.md</a>.</p>
 
   <h2 id="import">Import your training history</h2>
@@ -893,8 +890,8 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
     <li><b>The optional activity log</b> (self-hosted, admin feature) records sign-in events
         but no IP addresses, user-agents or failed-attempt passkey ids unless the operator
         opts in — <a href="#admin-log">details above</a>.</li>
-    <li><b>The MCP server</b> is read-only, local, and never puts your data on the
-        network.</li>
+    <li><b>The MCP server</b> reads and changes only what you allow with a scoped token, talks
+        only to your own server, and every change it makes is listed for you in Settings.</li>
     <li><b>This website</b> uses self-hosted, cookieless <a href="https://umami.is" rel="noopener">Umami</a>
         page-view counting — no cookies, no cross-site tracking, and it never sees anything
         from inside the app or the demo.</li>

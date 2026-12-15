@@ -74,6 +74,7 @@ services:
         - frontend/src/lib/**
         - api/package.json
         - api/connector-origin.js
+        - api/settings-schema.js
         - api/domain/**
         - render.yaml
     envVars:

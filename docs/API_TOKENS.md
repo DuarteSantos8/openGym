@@ -19,13 +19,53 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
+| Settings | your preferences: rest timer, alerts, reminders, language, theme, layout, feature add-ons (modules), and the rest of Settings | Change directly |
 
-Settings such as units, the week start and progression defaults ride along with any token that
-sees anything (they are needed to read the rest the way the app does) and are never writable.
-Never in any token's read: progress photos, the profile picture, the conversation an earlier
-version's AI Coach may have left in the profile, the workout in progress, linked services and the
-server's sync bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a
-signed-in session.
+Body measurements also cover your health readings (resting heart rate, sleep, steps: `vitals`).
+Which exercise replaced which in your history (`replaceLineage`, `replaceConflicts`) is read with
+Workouts and never written by a token.
+
+### Settings
+
+Every setting is in the Settings category: **See** reads them, **Change directly** changes them.
+A handful ride along with any token that sees anything, because the other categories cannot be
+read the way the app shows them without them: the weight and speed units, the week start, the
+reminder's time zone, the progression defaults, your gym's plates, dumbbells, bars and stacks, and
+which feature add-ons are on (the full list is `DISPLAY` in `api/tokens.js`). They are still only
+changed with Settings at Change directly.
+
+A token at Change directly changes only the settings `api/settings-schema.js` lists, and only to
+values that pass its check (a number in its range, one of the allowed choices, a time as `HH:MM`, a
+real time zone). Anything else is a `400` with `{ "error": "bad-setting", "key": "…", "reason":
+"…" }`, and nothing of that write is saved. Some settings stay read-only for every token, each with
+its reason in the schema, for example the weight unit (switching converts every stored weight, and
+the app asks how), the active gym and its equipment, membership codes, and per-exercise lists that
+every device merges entry by entry. The schema is also served to assistants as
+`opengym://settings/schema` ([MCP_REMOTE.md](MCP_REMOTE.md)).
+
+### Full access
+
+Full access is every category at its most, Settings included: the assistant may then read and
+change everything below except what is never exposed. You pick it yourself, category by category or
+with the full-access choice in the app; it is never the default, and an assistant cannot ask for
+it with one word (there is no `full` scope: on the connector sign-in it asks for each scope, such
+as `settings:apply`, and you see each one on the consent screen).
+
+### Never exposed, and why
+
+| What | Why |
+|---|---|
+| Sign-in and the account: passkeys, password, sign out, deleting the account | a program must never be able to lock you out or take the profile over |
+| Making, listing or revoking tokens, and their activity log | a client must not widen its own access or hide what it did; these are session routes only |
+| Instance administration and server settings (env vars) | they belong to whoever runs the server, not to one profile |
+| Trainer and sharing grants, integrations (Strava, webhooks, the calendar feed) | each hands your data to a third party; only you set them up, in the app |
+| Device-only secrets (the WebDAV password, a nutrition service token) | they never leave the device in the first place |
+| Progress photos, form videos, the profile picture, your own sounds | privacy, and the exercise media are licensed separately (NOTICE.md); a workout may name a photo or video by its hash, the file itself needs a signed-in session |
+| The workout in progress and the daily check-in form (`active`, `dayForm`) | device-local and mid-session; a write there would fight the phone in your hand |
+| Nutrition: the food log, water, their targets (`foodLog`, `nutritionEntries`, `hydrationEntries`, `waterGoalMl`, `foodTargetKcal`) | not offered to programs; the diary stays on your device and in your own sync |
+| Activities imported from a linked service and the links themselves (`importedActivities`, `providerLinks`) | they came from a service you connected, not from openGym |
+| What an earlier version's AI Coach left in the profile (`coach`) | the Coach is gone; its conversation is yours alone |
+| The sync's own bookkeeping (`deleted`, `edited`, `_unstamped`) | the server and your devices keep it; a token reads only `_rev` and the few markers a write needs |
 
 ## The routes
 
@@ -39,11 +79,23 @@ All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `
 | `GET /api/token/data/rev` | just the revision, to read again only when it moved |
 | `PUT /api/token/data` | `{ state, baseRev, baseWid? }`: the keys it may change, over the exact revision read |
 
+The document a token reads carries the server's bookkeeping too: `_rev` (and `_wid`), which a
+write sends back as `baseRev` (and `baseWid`), and the reset and unit-switch markers (`resetAt`,
+`resetIds`, `unitSet`). A token reads them and never writes them; a write that sends them is not
+refused, they are simply ignored.
+
 A write takes every key the token holds at Change directly. A key it may only see has to come back
-unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.
-The rest of the profile stays as stored, and the change is stamped like any API client's
+unchanged (send back the document you were given) and is ignored; any other key is `403 scope`. A
+changed setting is checked against the settings schema first (`400 bad-setting`, above). The rest
+of the profile stays as stored, and the change is stamped like any API client's
 (`api/sync-stamps.js`), so every device merges it. `baseRev` is required: a write over a revision
-that moved is a `409` with the current scoped document, never a blind overwrite.
+that moved is a `409` with the current scoped document, never a blind overwrite. After a write
+the server may put the next revision one further than the one it answered (a writer that does not
+stamp reads again when it moves): read `/api/token/data/rev` before the next write.
+
+An MCP server may label a write with the tool that made it, `X-OpenGym-Tool: update_settings`
+(lowercase letters and `_`, at most 40). It is a label for your activity log only; nothing is
+allowed or refused by it, and any other value is left out.
 
 A planner that writes your week (#566) holds Plans at Change directly, reads `/api/token/data`,
 changes `queue` or `routines`, and PUTs it back with the revision it read.
@@ -74,10 +126,32 @@ address** replaces it. Each stored file is a `token.write` line in the activity 
   (never the token). Your sharing log (when trainers are on) shows each token's looks, once a day
   per category, and each change.
 
+### Activity
+
+Each profile has its own token activity log, always on (it does not need trainers or the admin
+audit log): every write a token made (when, which token, the assistant of a connector, the MCP
+tool when it said, the categories, the top-level keys it changed, and how many records a list
+held before and after), every write it was refused (`scope` or `bad-setting`, with the setting),
+and when a token was made or revoked. A token refused again and again within ten minutes is one
+line with a count, so it cannot push the real writes out.
+
+It is read in Settings → API tokens, with a session only:
+
+| Route | What it does |
+|---|---|
+| `GET /api/tokens/activity?id=&limit=&before=` | `{ entries: [...], nextBefore }`, newest first; `id` keeps one token's lines, `limit` 1 to 200 (50), `before` pages |
+
+No token can read it, and no MCP tool shows it: `get_access` points the user to Settings. It is
+kept in `DATA_DIR/token-activity/<profile>.json`, outside the synced document, 500 lines and 90
+days at most per profile. Revoking a token leaves its lines; deleting the account deletes the log.
+
 ## When a token stops working
 
 Revoked in Settings, expired, **Sign out everywhere**, a new password or an admin reset (the
-session version moves), a disabled account, a deleted account. Each counts from the next request.
+session version moves), a disabled account, a deleted account. Each counts from the next request:
+the HTTP MCP server asks `/api/token/me` again on every request (its cache keeps no token alive),
+the stdio server reads the revision before every tool call, and a connector's refresh token ends
+with its row, so it cannot mint a new access token.
 
 ## Server settings
 

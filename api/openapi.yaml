@@ -1090,6 +1090,31 @@ paths:
                   revoked: { type: integer }
                   tokens: { type: array, items: { $ref: '#/components/schemas/ApiToken' } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/tokens/activity:
+    get:
+      tags: [tokens]
+      operationId: tokensActivity
+      summary: What the profile's tokens did
+      description: >-
+        Every write a token made, every write it was refused (`scope` or `bad-setting`), and when a
+        token was made or revoked, newest first. Kept per profile outside the synced document, 500
+        lines and 90 days at most, and removed with the account. A refusal repeated by the same
+        token within ten minutes is one line with a count (`n`). A session route: no token reads it.
+      parameters:
+        - { name: id, in: query, description: One token's lines only., schema: { type: string } }
+        - { name: limit, in: query, description: 'Lines per page, 1 to 200 (default 50).', schema: { type: integer } }
+        - { name: before, in: query, description: 'Only lines older than this time (ms), the `nextBefore` of the page before.', schema: { type: integer } }
+      responses:
+        '200':
+          description: One page of the log.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries: { type: array, items: { $ref: '#/components/schemas/TokenActivity' } }
+                  nextBefore: { type: integer, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/calendar:
     get:
       tags: [tokens]
@@ -1356,10 +1381,12 @@ paths:
       operationId: tokenData
       summary: The part of the profile the token may read
       description: >-
-        The document's keys of every category the token holds at `view` or more, plus the
-        profile's settings (units, week start, progression defaults). Never photos, the live
-        workout or linked services. Each category read is noted once a day in the profile's
-        sharing log.
+        The document's keys of every category the token holds at `view` or more, the
+        bookkeeping a write needs (`_rev`) and the few settings every reader needs to show a
+        weight or a week (units, week start, the gym's equipment, progression defaults); the
+        other settings only with `settings: view`. Never photos, the live workout, nutrition or
+        linked services (docs/API_TOKENS.md). Each category read is noted once a day in the
+        profile's sharing log.
       security: [{ tokenAuth: [] }]
       responses:
         '200':
@@ -1383,8 +1410,12 @@ paths:
         the token holds at `apply` is written; a key it may only see has to come back unchanged
         and is ignored; any other key is a 403 `scope`. The rest of the profile stays as stored,
         and the change is stamped like any API client's (sync-stamps.js), so every device merges
-        it. A changed revision is a 409 with the current scoped document. Writes are counted per
-        token (`TOKEN_WRITES_PER_HOUR`, 60).
+        it. A changed setting needs `settings: apply` and has to pass api/settings-schema.js: a
+        setting it does not let a token change, or a value outside its range, is a 400
+        `bad-setting` naming the key, and nothing is saved. A changed revision is a 409 with the
+        current scoped document. Writes are counted per token (`TOKEN_WRITES_PER_HOUR`, 60), and
+        every write or refusal is in the profile's token activity log. An optional
+        `X-OpenGym-Tool` header (a tool name, `^[a-z_]{1,40}$`) labels the write there.
       security: [{ tokenAuth: [] }]
       requestBody:
         required: true
@@ -1409,7 +1440,17 @@ paths:
                   unchanged: { type: boolean }
                   rev: { type: integer }
                   wid: { type: string }
-        '400': { description: 'No state, no `baseRev` (`base-rev`), or an invalid document.' }
+        '400':
+          description: 'No state, no `baseRev` (`base-rev`), an invalid document, or a setting the schema refused (`error: bad-setting`, with `key` and `reason`).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+                  key: { type: string }
+                  reason: { type: string }
         '401': { $ref: '#/components/responses/TokenRefused' }
         '403': { description: 'A key outside what the token may change (`scope`).' }
         '409': { description: 'The revision moved (body has `state` and `rev`), or the profile never synced (`not-synced`).' }
@@ -5663,6 +5704,26 @@ components:
         bodyweight: { type: string, enum: [off, view, apply] }
         measurements: { type: string, enum: [off, view, apply] }
         notes: { type: string, enum: [off, view] }
+        settings: { type: string, enum: [off, view, apply], description: 'The profile''s preferences (api/settings-schema.js).' }
+    TokenActivity:
+      type: object
+      description: One line of a profile's token activity log.
+      properties:
+        id: { type: string }
+        ts: { type: integer, description: When (ms); for a folded refusal, the latest. }
+        ev: { type: string, enum: [create, revoke, write, refused] }
+        tokenId: { type: string, nullable: true }
+        tokenName: { type: string }
+        assistant: { type: string, description: 'The assistant of a connector token (claude, chatgpt, gemini, other).' }
+        tool: { type: string, description: The MCP tool that made the call (X-OpenGym-Tool). }
+        categories: { type: array, items: { type: string } }
+        keys: { type: array, items: { type: string }, description: The top-level keys a write changed (at most 20). }
+        more: { type: integer, description: How many changed keys were left out of `keys`. }
+        counts: { type: object, additionalProperties: { type: object, properties: { before: { type: integer }, after: { type: integer } } } }
+        scopes: { $ref: '#/components/schemas/TokenScopes' }
+        code: { type: string, description: 'Why a write was refused: scope or bad-setting.' }
+        key: { type: string, description: The setting a bad-setting refusal named. }
+        n: { type: integer, description: How many times this refusal happened. }
     InboxLimits:
       type: object
       description: >-

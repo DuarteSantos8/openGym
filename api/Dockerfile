@@ -41,7 +41,7 @@ RUN npm ci --omit=dev && npm cache clean --force \
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js origin-aliases.js password.js rate-limit.js client-address.js passkeys-store.js device-link.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js connector-origin.js food-lookup.js inbox.js inbox-routes.js ./
+COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js origin-aliases.js password.js rate-limit.js client-address.js passkeys-store.js device-link.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js settings-schema.js token-activity.js oauth.js budgets.js role-claims.js origin.js connector-origin.js food-lookup.js inbox.js inbox-routes.js ./
 COPY domain ./domain
 COPY library ./library
 COPY oidc ./oidc

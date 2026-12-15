@@ -74,6 +74,8 @@ jobs:
               - 'api/sync-stamps.js'
               - 'api/nudge-copy.js'
               - 'api/server.js'
+              # src/store/settings-schema.test.js checks the token settings schema against DEF.
+              - 'api/settings-schema.js'
               - 'api/test/fixtures/**'
               - 'catalogue/**'
               - 'scripts/build-domain-assets.mjs'

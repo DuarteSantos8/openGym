@@ -111,7 +111,7 @@
       }
     ],
     "apiOperations": {
-      "count": 149,
+      "count": 150,
       "list": [
         {
           "op": "DELETE /api/account/email",
@@ -439,6 +439,12 @@
         },
         {
           "op": "GET /api/tokens",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/tokens/activity",
           "tags": [
             "tokens"
           ]
@@ -1048,6 +1054,13 @@
         "write": false
       },
       {
+        "name": "get_access",
+        "scopes": [
+          "a"
+        ],
+        "write": false
+      },
+      {
         "name": "get_bodyweight",
         "scopes": [
           "bodyweight"
@@ -1076,6 +1089,13 @@
         "write": false
       },
       {
+        "name": "get_settings",
+        "scopes": [
+          "settings"
+        ],
+        "write": false
+      },
+      {
         "name": "get_training_summary",
         "scopes": [
           "workouts"
@@ -1100,6 +1120,13 @@
         "name": "list_gear",
         "scopes": [
           "workouts"
+        ],
+        "write": false
+      },
+      {
+        "name": "list_modules",
+        "scopes": [
+          "settings"
         ],
         "write": false
       },
@@ -1154,6 +1181,13 @@
         "write": false
       },
       {
+        "name": "set_module",
+        "scopes": [
+          "settings"
+        ],
+        "write": true
+      },
+      {
         "name": "set_progression",
         "scopes": [
           "plans"
@@ -1171,6 +1205,13 @@
         "name": "update_routine",
         "scopes": [
           "plans"
+        ],
+        "write": true
+      },
+      {
+        "name": "update_settings",
+        "scopes": [
+          "settings"
         ],
         "write": true
       }
@@ -2675,6 +2716,7 @@
         "GET /api/token/me",
         "GET /api/token/data/rev",
         "POST /api/tokens/revoke",
+        "GET /api/tokens/activity",
         "GET /api/calendar",
         "POST /api/calendar",
         "POST /api/calendar/revoke",
@@ -2686,11 +2728,14 @@
         "api/test/tokens.test.js",
         "api/test/server-tokens.test.js",
         "api/test/calendar.test.js",
-        "api/test/server-calendar.test.js"
+        "api/test/server-calendar.test.js",
+        "api/test/settings-schema.test.js",
+        "api/test/token-activity.test.js",
+        "api/test/server-token-settings.test.js"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included.",
+      "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included. Since 2026-12-14 a sixth category, settings (view and apply, each written setting checked against api/settings-schema.js, else a 400 bad-setting), and a per-profile token activity log read only with a session (GET /api/tokens/activity).",
       "resolvedModules": [],
       "resolvedApi": [
         {
@@ -2731,6 +2776,12 @@
         },
         {
           "op": "POST /api/tokens/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/tokens/activity",
           "tags": [
             "tokens"
           ]
@@ -2981,7 +3032,12 @@
         "log_bodyweight",
         "set_weight_goal",
         "set_progression",
-        "create_programme"
+        "create_programme",
+        "get_settings",
+        "update_settings",
+        "list_modules",
+        "set_module",
+        "get_access"
       ],
       "dataOwner": "server:db.json",
       "tests": [
@@ -2989,11 +3045,12 @@
         "mcp/test/write-tools.test.js",
         "mcp/test/assistant-tools.test.js",
         "mcp/test/plan-tools.test.js",
-        "mcp/test/http.e2e.test.js"
+        "mcp/test/http.e2e.test.js",
+        "mcp/test/settings-tools.test.js"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
+      "notes": "CAPABILITIES 2.13. Server version 0.5.0 with 28 tools: 18 read, 10 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
       "resolvedModules": [],
       "resolvedApi": []
     },

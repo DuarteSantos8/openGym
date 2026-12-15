@@ -16,20 +16,28 @@
  *
  * Scopes use the categories of trainer sharing (trainers/scopes.js), each `off`, `view` or `apply`
  * (no `suggest`: a program has nobody to ask). What a category covers in the document is
- * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
- * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
+ * KEY_CATEGORY below. A key no category names is a setting, in the `settings` category: read with
+ * settings:view, written with settings:apply and only when api/settings-schema.js knows the key
+ * and the value passes its check (else a 400 `bad-setting`). The few settings the read tools need
+ * to show anything at all (units, week start, the equipment that rounds a weight: DISPLAY) are
+ * read by any token that reads anything. A few data keys are read with their category and never
+ * written (READ_ONLY_DATA); the server's own bookkeeping (BOOK) is read along and never written;
+ * the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
+import { validateSetting } from './settings-schema.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
 // The categories a token can hold, each with the most it can reach. Photos, nutrition and the
-// derived trainer numbers are not offered: a program has no use for them here.
+// derived trainer numbers are not offered: a program has no use for them here. `settings` is the
+// profile's preferences (api/settings-schema.js), not a trainer category.
 export const TOKEN_CATEGORIES = [
   { id: 'workouts', max: 'apply' },
   { id: 'plans', max: 'apply' },
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' },
+  { id: 'settings', max: 'apply' },
 ];
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id);
 export const TOKENS_MAX = 10;
@@ -57,16 +65,37 @@ export const KEY_CATEGORY = {
   heightCm: ['bodyweight', 'measurements'], birthYear: ['bodyweight', 'measurements'], sex: ['bodyweight', 'measurements'],
   // The activity level behind the measurements screen's daily energy estimate (N16): a body fact too.
   activityLevel: ['bodyweight', 'measurements'],
+  // Health readings (resting heart rate, sleep, steps; lib/vitals.js): measurements of the body.
+  vitals: ['measurements'],
 };
+// Data keys a token reads with their category and never writes: the app keeps them consistent with
+// other keys itself (which exercise replaced which in the history, and the conflicts it left).
+export const READ_ONLY_DATA = { replaceLineage: ['workouts'], replaceConflicts: ['workouts'] };
+// The settings any token that reads anything gets along, without settings:view: what the read tools
+// need to show a weight, a week or a plan the way the app shows it (units, week start, the
+// equipment that rounds a weight, the progression defaults, the add-ons that are on). Found by
+// running every MCP read tool over a full profile and noting each key it read.
+export const DISPLAY = new Set([
+  'unit', 'speedUnit', 'weekStart', 'reminder', 'progDefault', 'startFrom', 'lastFrom', 'warmupAuto',
+  'plates', 'dumbbells', 'barWeights', 'barDefaults', 'dbLoad', 'loadKind', 'stackWeights', 'stacks', 'exUnit',
+  'exGym', 'bandEx', 'deloadCycle', 'modules', 'exStatsOff', 'bwDaily', 'activityStreak', 'recoveryStreak',
+  'streakExcuse', 'streakRule', 'bench', 'equipFilterOn', 'muscleTargets', 'exMerged', 'activityRecovery',
+  'equipProfiles', 'activeEquipId', 'newExDefaults',
+]);
 // Never in a token's read, whatever it holds: pictures and videos (their own category, not
 // offered), the live workout, linked services, and the server's notes. `coach` is what the AI
 // Coach, since removed, kept in a profile (its conversation): a state an older version wrote may
 // still carry it, and no token may read it. Your own sounds (`sounds`, v1.4.5) are recordings of
 // yours like the photos.
-const NEVER = new Set(['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone']);
-const NEVER_RE = /photo|avatar|video|secret|token|password|integration/i;
-// What the server keeps itself and the token reads along with the document, never writes.
-const BOOK = new Set(['_rev', '_wid', '_wids', '_ts']);
+// Nutrition (food log, water, their targets) is not offered to a token at all (docs/API_TOKENS.md,
+// "Never exposed"), and neither are activities imported from a linked service or the links
+// themselves: they came from a service the person connected, not from openGym.
+const NEVER = new Set(['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone',
+  'foodLog', 'nutritionEntries', 'hydrationEntries', 'waterGoalMl', 'foodTargetKcal', 'importedActivities', 'providerLinks']);
+const NEVER_RE = /photo|avatar|video|secret|token|password|integration|^food|^nutrition|^hydration/i;
+// What the server and the sync keep themselves and the token reads along with the document, never
+// writes: the revision (a write names the one it read), and the reset and unit-switch markers.
+const BOOK = new Set(['_rev', '_wid', '_wids', '_ts', 'resetAt', 'resetIds', 'unitSet', 'routineOrder']);
 
 export class ScopeError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -194,28 +223,49 @@ export function revokeTokens(db, userId, id = null) {
 
 /* ---------- what a token sees and writes ---------- */
 
-// The categories a key belongs to; null for a setting, false for a key no token gets.
+// What a key is: false (no token gets it), 'book', 'display' (a setting any reader gets),
+// 'setting', { ro: [categories] } (read-only data) or [categories].
 function keyClass(k) {
   if (NEVER.has(k) || NEVER_RE.test(k)) return false;
   if (BOOK.has(k)) return 'book';
-  // Own keys only: `constructor` or `__proto__` sent in a document names no category.
-  return Object.hasOwn(KEY_CATEGORY, k) ? KEY_CATEGORY[k] : null;
+  // Own keys only: `constructor` or `__proto__` sent in a document names no category: a setting
+  // nobody may write.
+  if (Object.hasOwn(KEY_CATEGORY, k)) return KEY_CATEGORY[k];
+  if (Object.hasOwn(READ_ONLY_DATA, k)) return { ro: READ_ONLY_DATA[k] };
+  return DISPLAY.has(k) ? 'display' : 'setting';
 }
+const readsAnything = scopes => TOKEN_CATEGORY_IDS.some(id => allows(scopes, id, 'view'));
 const readable = (k, scopes) => {
   const c = keyClass(k);
   if (c === false) return false;
-  if (c === 'book' || c === null) return TOKEN_CATEGORY_IDS.some(id => allows(scopes, id, 'view'));
-  return c.some(id => allows(scopes, id, 'view'));
+  if (c === 'book' || c === 'display') return readsAnything(scopes);
+  if (c === 'setting') return allows(scopes, 'settings', 'view');
+  return (Array.isArray(c) ? c : c.ro).some(id => allows(scopes, id, 'view'));
 };
+const isSetting = c => c === 'display' || c === 'setting';
 const writable = (k, scopes) => {
   const c = keyClass(k);
+  if (isSetting(c)) return allows(scopes, 'settings', 'apply');
   return Array.isArray(c) && c.some(id => allows(scopes, id, 'apply'));
 };
 
-/** The categories a key belongs to (for the sharing log), or []. */
-export const categoriesOf = k => (Array.isArray(keyClass(k)) ? keyClass(k) : []);
+/** How a token sees key `k`, for tests and the docs: 'never', 'book', 'display', 'setting',
+ *  'read-only:<categories>' or the categories joined by '+'. */
+export function classify(k) {
+  const c = keyClass(k);
+  if (c === false) return 'never';
+  if (typeof c === 'string') return c;
+  return Array.isArray(c) ? c.join('+') : 'read-only:' + c.ro.join('+');
+}
 
-/** The part of document `S` a token with `scopes` may read. A read-only setting rides along. */
+/** The categories a key belongs to (for the sharing log and the activity log), or []. */
+export const categoriesOf = k => {
+  const c = keyClass(k);
+  if (Array.isArray(c)) return c;
+  return isSetting(c) ? ['settings'] : [];
+};
+
+/** The part of document `S` a token with `scopes` may read. */
 export function scopedState(S, scopes) {
   const out = {};
   if (!S || typeof S !== 'object' || Array.isArray(S)) return out;
@@ -232,25 +282,35 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * The document after a token's write: a copy of `cur` with every key `sent` carries that the
  * token may write put in. A key it may only read has to come back as it is (a client sends the
  * document it was given), and is then ignored; a key it may not write and changed, or one it
- * could never have read, is refused. Bookkeeping keys are the server's and are ignored.
- * → { next, touched: [categories] }
+ * could never have read, is refused (403 `scope`). A changed setting, with settings:apply, is
+ * checked against api/settings-schema.js first: a key it does not let a token write, or a value
+ * outside its range, is a 400 `bad-setting` naming the key, and nothing is merged. Bookkeeping
+ * keys are the server's and are ignored.
+ * → { next, touched: [categories], keys: [the keys that changed] }
  */
 export function mergeScoped(cur, sent, scopes) {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) throw new ScopeError(400, 'bad-state', 'state must be an object');
   const base = cur && typeof cur === 'object' ? cur : {};
   const next = JSON.parse(JSON.stringify(base));
   const touched = new Set();
+  const keys = [];
   for (const [k, v] of Object.entries(sent)) {
     if (BOOK.has(k)) continue;
     if (writable(k, scopes)) {
       if (!same(base[k], v)) {
+        const c = keyClass(k);
+        if (isSetting(c)) {
+          const ok = validateSetting(k, v, base[k]);
+          if (!ok.ok) { const e = new ScopeError(400, 'bad-setting', ok.reason); e.key = k.slice(0, 60); throw e; }
+        }
         if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));
-        for (const c of KEY_CATEGORY[k]) if (allows(scopes, c, 'apply')) touched.add(c);
+        for (const cat of categoriesOf(k)) if (allows(scopes, cat, 'apply')) touched.add(cat);
+        keys.push(k);
       }
       continue;
     }
     if (readable(k, scopes) && same(base[k], v)) continue;
     throw new ScopeError(403, 'scope', `this token may not change ${JSON.stringify(k).slice(0, 60)}`);
   }
-  return { next, touched: [...touched] };
+  return { next, touched: [...touched], keys };
 }

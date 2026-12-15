@@ -20,7 +20,7 @@ Contents
 9. Rate limits and `429`
 10. MCP endpoints and OAuth discovery
 11. Versioning and compatibility rules
-12. Endpoint reference (generated, 149 routes)
+12. Endpoint reference (generated, 150 routes)
 13. `api/openapi.yaml` drift
 14. Observations for frontend work (no code changed)
 15. Verification log
@@ -30,17 +30,17 @@ Contents
 ## 1. Scope and evidence
 
 - **Route table.** `api/server.js` dispatches through a `routes` object keyed `'METHOD /path'`
-  (`api/server.js:2518`). It merges route objects from other modules:
-  `passwordRoutes` (`api/server.js:1576`, only with `PASSWORD_LOGIN`), `passkeyRoutes`
-  (`api/server.js:1952`), the OIDC routes (`api/oidc/routes.js:139`), the scoped-token block
-  (`api/server.js:2854`, which also holds the MCP connector's OAuth routes, `api/server.js:2416`),
+  (`api/server.js:2533`). It merges route objects from other modules:
+  `passwordRoutes` (`api/server.js:1589`, only with `PASSWORD_LOGIN`), `passkeyRoutes`
+  (`api/server.js:1967`), the OIDC routes (`api/oidc/routes.js:139`), the scoped-token block
+  (`api/server.js:2869`, which also holds the MCP connector's OAuth routes, `api/server.js:2431`),
   the upload address (`api/inbox-routes.js:38`, only with `ACTIVITY_UPLOADS=on`),
   `integrationRoutes` (`api/integrations/routes.js:26`),
   the trainer routes (`api/trainers/routes.js:109`, `api/trainers/dashboard-routes.js:120`),
   the library (`api/library/routes.js:126`, `api/library/moderation.js:63`) and `mediaRoutes`
-  (`api/server.js:2230`). The dispatcher (`api/server.js:3596`) maps eight templated paths onto
-  their keys (`api/server.js:3639-3654`).
-- **Count.** 149 distinct `METHOD /path` keys. With every flag on they are all served. A key that
+  (`api/server.js:2245`). The dispatcher (`api/server.js:3633`) maps eight templated paths onto
+  their keys (`api/server.js:3676-3691`).
+- **Count.** 150 distinct `METHOD /path` keys. With every flag on they are all served. A key that
   a disabled feature removes answers `404 {"error":"not found"}`.
 - **Not API routes.** `device-link.js`, `media.js`, `oauth.js` and `tokens.js`
   hold logic only. Their routes live in `api/server.js`. `/mcp` belongs to the separate MCP
@@ -49,7 +49,7 @@ Contents
   `apiBlob` at `:165`, `apiUpload` at `:221`). Feature wrappers live in `frontend/src/lib/*-api.js`,
   `frontend/src/store/useStore.js` (sync) and `frontend/src/lib/media-sync.js` (media). The
   "Web client" line of each endpoint comes from a scan of `frontend/src` for literal API paths
-  (tests excluded). 131 of the 149 routes have a web-client caller. The other 18 are called by
+  (tests excluded). 131 of the 150 routes have a web-client caller. The other 19 are called by
   the phone shell, the MCP server, the Zepp watch, calendar apps, identity providers or assistants.
   Section 14 lists them.
 - **Runtime evidence.** Two API instances ran from this branch on `127.0.0.1` (ports 185xx), each
@@ -64,7 +64,7 @@ Contents
 |---|---|---|
 | Hosted web app (Vercel) | Same origin. `frontend/vercel.json` rewrites `/api/:path*` to the external API service (Render today, see `docs/deployment/ARCHITECTURE.md`), with `x-vercel-enable-rewrite-caching: 0` on `/api/:path*`. There is no rewrite for `/mcp` or `/.well-known/*` yet. `docs/deployment/ARCHITECTURE.md:27-31` recommends adding them before the `/api` rule. | API `ORIGIN` must be the Vercel production origin, and `RP_ID` its host. Passkeys, the OIDC callback, CSRF and calendar URLs all derive from `ORIGIN`. |
 | Self-hosted (Docker) | Same origin. The `web` nginx container serves the app and proxies `${BASE_PATH}/api/` (body cap 5 MB, `web/nginx.conf.template:44-48`), `${BASE_PATH}/api/media/` (cap `MEDIA_UPLOAD_MAX`, default 112m, `:135-136`), `${BASE_PATH}/mcp` (1 MB, 120 s, `:90-100`) and the OAuth discovery documents (`:110`). | The same as hosted. `TRUST_PROXY=1` makes the throttles read the client address from proxy headers. |
-| Subpath install (`BASE_PATH`) | The client derives its API base from `location.pathname` (`frontend/src/lib/app-base.js`). Every call is `appBase() + '/api/...'`. | Discovery also answers under the path-insertion forms (`api/server.js:2407`). |
+| Subpath install (`BASE_PATH`) | The client derives its API base from `location.pathname` (`frontend/src/lib/app-base.js`). Every call is `appBase() + '/api/...'`. | Discovery also answers under the path-insertion forms (`api/server.js:2422`). |
 
 The web client has only two timeouts: 20 s for a GET and 60 s for anything else
 (`frontend/src/lib/api.js:48-49`). The client treats any 2xx body that is not JSON as an error
@@ -74,7 +74,7 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
 
 - **Bodies.** Every route that reads a body requires `Content-Type: application/json`, with any
   charset. Any other type gets `415 {"error":"content-type must be application/json"}`
-  (`api/server.js:987`). An empty body counts as `{}`. Invalid JSON, or JSON that is not an
+  (`api/server.js:991`). An empty body counts as `{}`. Invalid JSON, or JSON that is not an
   object, gets `400 {"error":"invalid json"}` (`:992-996`). The cap is 5 MiB, then
   `413 {"error":"body too large"}` (`:150`, `:972`). Each request has 5 minutes to deliver its body
   (`BODY_TIMEOUT_MS`, `:3549`). The exceptions:
@@ -89,7 +89,7 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   `503 {"error":"server is shutting down, try again shortly"}` with `Connection: close` and
   the usual origin reflection. Keep locally owed edits for the existing sync retry flow.
 - **Responses.** `json()` always sends `Content-Type: application/json` and `Cache-Control: no-store`
-  (`api/server.js:958`). The exceptions:
+  (`api/server.js:962`). The exceptions:
   - Media bytes: `GET /api/media/{hash}`, `GET /api/shared/media/{hash}` and
     `GET /api/trainer/member/photo` (`sendMediaFile`, `:2198`).
   - `text/calendar` for the ICS feed (`:2947`).
@@ -114,8 +114,8 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   - An `HttpError` becomes `{error}` with its status.
   - A `MediaError` becomes `{error, code, ...extra}`, with its headers.
   - A `BusyError` (scrypt queue full) becomes `503 {"error":..., "code":"busy"}` plus `Retry-After: 2`.
-  - Anything else is `500 {"error":"server error"}` (`api/server.js:3653-3672`).
-- **Unknown or disabled route.** `404 {"error":"not found"}` (`api/server.js:3627`). A feature that
+  - Anything else is `500 {"error":"server error"}` (`api/server.js:3690-3709`).
+- **Unknown or disabled route.** `404 {"error":"not found"}` (`api/server.js:3664`). A feature that
   keeps its routes but is switched off answers with its own code:
   - `404 sharing-off` (LIBRARY)
   - `404 trainers-off` (TRAINERS)
@@ -124,21 +124,21 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   - `403 food-lookup-disabled`
 - **Path hygiene.** The server refuses with `400 {"error":"bad request"}` a target that does not
   parse, or one whose raw path differs from the normalised one, such as a backslash or a dot
-  segment (`api/server.js:3603-3611`). `HEAD` is not routed and returns 404.
+  segment (`api/server.js:3640-3648`). `HEAD` is not routed and returns 404.
 - **IDs and templates.**
   - `{hash}`: lowercase sha256 hex (64 characters).
   - Library `{id}`: `s_[a-z2-7]{16}`.
   - Calendar `{token}`: `ogt_[A-Za-z0-9_-]{43}`.
-  - `{uid}`: `[A-Za-z0-9_-]{1,64}` (`api/server.js:3615-3625`).
-- **PublicUser.** `{id, name, admin: bool, owner?: true, oidc?: true}` (`api/server.js:1395`).
+  - `{uid}`: `[A-Za-z0-9_-]{1,64}` (`api/server.js:3652-3662`).
+- **PublicUser.** `{id, name, admin: bool, owner?: true, oidc?: true}` (`api/server.js:1408`).
 
 ## 4. Authentication
 
 ### 4.1 Session token
 
 A session is `sign(payload)`: `payload + "." + base64url(HMAC-SHA256(secret, payload))`
-(`api/server.js:710`). The payload is `<uid>:<expiry ms>:<session version>:<kind>[:<auth time, base 36>[:<nonce>]]`
-(`api/server.js:737-742`). The kinds:
+(`api/server.js:714`). The payload is `<uid>:<expiry ms>:<session version>:<kind>[:<auth time, base 36>[:<nonce>]]`
+(`api/server.js:741-746`). The kinds:
 
 - `c` is a browser cookie. It carries a 16-byte random nonce, so every cookie is unique, and it
   can be revoked on its own through `endedSessions`.
@@ -150,13 +150,13 @@ Either kind is accepted in either place. A session ends in any of these cases:
 - The account's version `sv` moves on: logout-all, a new password, an admin reset or recovery,
   or OIDC group loss.
 - It is listed in `endedSessions` (`POST /api/logout`, `:807`).
-- The account is disabled or deleted (`api/server.js:790-805`).
+- The account is disabled or deleted (`api/server.js:794-809`).
 
 ### 4.2 Session cookie
 
 | Attribute | Value | Source |
 |---|---|---|
-| Name | `__Host-gymsid` when `ORIGIN` is https, else `gymsid` | `api/server.js:751` |
+| Name | `__Host-gymsid` when `ORIGIN` is https, else `gymsid` | `api/server.js:755` |
 | Path | `/` | `:833` |
 | Max-Age | `SESSION_DAYS * 86400` (7,776,000 by default) | `:833` |
 | HttpOnly | always | `:833` |
@@ -168,7 +168,7 @@ Either kind is accepted in either place. A session ends in any of these cases:
 - If two different values arrive under one cookie name, the server refuses both and treats the
   request as not signed in (`:769-780`).
 - The cookie is HttpOnly, so the app cannot see it. `GET /api/config` → `signed_in` tells the app
-  whether it would be accepted (`api/server.js:2565`).
+  whether it would be accepted (`api/server.js:2580`).
 
 Other cookies the client may meet:
 
@@ -180,7 +180,7 @@ Other cookies the client may meet:
 ### 4.3 Who is the caller (`readSession`)
 
 The cookie wins when present. Otherwise the server takes `Authorization: Bearer <session token>`
-(`api/server.js:779-787`). Guards:
+(`api/server.js:783-791`). Guards:
 
 - `requireAdmin` answers `401 {"error":"not signed in"}`, or `403 {"error":"forbidden"}` for a
   non-admin (`:814`).
@@ -204,25 +204,25 @@ No route gives out a new Bearer session.
 
 A session token of kind `b` that an earlier pairing gave out is still accepted as
 `Authorization: Bearer` until it expires or the profile signs out everywhere. `GET /api/me`
-still renews one past half its life (`api/server.js:2618-2624`). One that stops verifying gets
-`401 {"error":"not signed in"}`, even on a cross-origin write (`api/server.js:3634`).
+still renews one past half its life (`api/server.js:2633-2639`). One that stops verifying gets
+`401 {"error":"not signed in"}`, even on a cross-origin write (`api/server.js:3671`).
 Scripts and assistants use scoped tokens (section 4.5).
 
 ### 4.5 Other credentials
 
 | Credential | Format | Accepted by | Never accepted by |
 |---|---|---|---|
-| Scoped API token | `ogt_` + 43 base64url (`api/tokens.js:23`) as `Authorization: Bearer` | `/api/token/*` (`tokenAuth`, `api/server.js:1283`) and the MCP container | Any session route: `GET /api/data` with an `ogt_` Bearer is `401 not signed in` (verified). |
-| Calendar token | an `ogt_` token of kind `calendar`, **in the path** | `GET /api/calendar/{token}.ics` only | `/api/token/*` (`api/server.js:1287-1288`) |
+| Scoped API token | `ogt_` + 43 base64url (`api/tokens.js:23`) as `Authorization: Bearer` | `/api/token/*` (`tokenAuth`, `api/server.js:1296`) and the MCP container | Any session route: `GET /api/data` with an `ogt_` Bearer is `401 not signed in` (verified). |
+| Calendar token | an `ogt_` token of kind `calendar`, **in the path** | `GET /api/calendar/{token}.ics` only | `/api/token/*` (`api/server.js:1300-1301`) |
 | Upload address token | an `ogt_` token of kind `inbox`, **in the path** or as `Authorization: Bearer` | `POST /api/inbox/upload/{token}` and `POST /api/inbox/upload` only (`ACTIVITY_UPLOADS=on`) | every other route, `/api/token/*` included |
 | OAuth access token | an ordinary scoped `ogt_` token made on the consent page | the MCP container | session routes |
 
 Token scopes: the categories are `workouts`, `plans`, `bodyweight`, `measurements` (each `off`,
 `view` or `apply`) and `notes` (`off` or `view`) (`api/tokens.js:27-33`). A profile may hold at
 most 10 tokens (`:35`). Lifetimes are 7, 30, 90 or 365 days, or 0 (until revoked); the default is
-90 (`:36-37`). Logout-all and a new password end every token (`api/server.js:2800`).
+90 (`:36-37`). Logout-all and a new password end every token (`api/server.js:2815`).
 
-### 4.6 Proof of ownership (`proveOwner`, `api/server.js:1494`)
+### 4.6 Proof of ownership (`proveOwner`, `api/server.js:1507`)
 
 Routes that add or remove a way in, or delete the account, need fresh proof on top of the session:
 
@@ -292,30 +292,30 @@ A wrong password counts toward the throttle (section 9).
 | `disabled` | — |
 
 `OIDC_ONLY=1` refuses passkey and password sign-up and sign-in for non-admins with
-`403 {"code":"oidc-only"}` (`api/server.js:2356-2361`). With `OIDC_LOGOUT`, `POST /api/logout`
-returns `provider_logout`, a URL to navigate to (`api/server.js:2783`).
+`403 {"code":"oidc-only"}` (`api/server.js:2371-2376`). With `OIDC_LOGOUT`, `POST /api/logout`
+returns `provider_logout`, a URL to navigate to (`api/server.js:2798`).
 
 ## 5. CSRF and CORS
 
-### 5.1 CSRF (`csrfOk`, `api/server.js:906`)
+### 5.1 CSRF (`csrfOk`, `api/server.js:910`)
 
 The dispatcher evaluates the rules in this order, after routing and before any handler or
-throttle (`api/server.js:3622`):
+throttle (`api/server.js:3659`):
 
 1. `GET`, `HEAD` and `OPTIONS` are never checked.
-2. A key in `CSRF_EXEMPT` passes (`api/server.js:877`). The set is `POST /api/oauth/register`,
+2. A key in `CSRF_EXEMPT` passes (`api/server.js:881`). The set is `POST /api/oauth/register`,
    `/api/oauth/token`, `/api/oauth/revoke`, `PUT /api/token/data` and the two upload address
    routes, `POST /api/inbox/upload` and `/upload/{token}` (they take no cookie).
 3. A Bearer that verifies as a session by itself, with no session cookie beside it, passes on any
    route except the sign-in routes. The sign-in routes are the four passkey register and login
    routes, `login/password`, `register/password`, `login/password-reset` and both
-   `device-link/*` (`api/server.js:882-891`).
-4. **`Sec-Fetch-Site`**, when present, must be `same-origin` or `none` (`api/server.js:923-924`).
+   `device-link/*` (`api/server.js:886-895`).
+4. **`Sec-Fetch-Site`**, when present, must be `same-origin` or `none` (`api/server.js:927-928`).
    `same-site` (a sibling subdomain) and `cross-site` are refused.
-5. **No `Origin` at all** passes. That is a non-browser caller (`:929`).
-6. Otherwise, **`Origin`** passes when it equals `ORIGIN`, ignoring trailing slashes (`:925-930`).
+5. **No `Origin` at all** passes. That is a non-browser caller (`:933`).
+6. Otherwise, **`Origin`** passes when it equals `ORIGIN`, ignoring trailing slashes (`:929-934`).
 7. On any route except the sign-in routes of rule 3, an `Origin` listed in `ORIGIN_ALIASES` also
-   passes (`:933-934`). The entries are exact origins (https, or http for localhost), compared
+   passes (`:937-938`). The entries are exact origins (https, or http for localhost), compared
    without trailing slashes and case-insensitively. They are an old address of the same app during
    a move (`docs/SELF_HOSTING.md`, "Moving to a new address"). They are never accepted on the
    sign-in routes, so an alias keeps an existing session syncing but never signs anyone in.
@@ -323,7 +323,7 @@ throttle (`api/server.js:3622`):
 
 A refusal is `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":"<ORIGIN>"}`.
 There is one exception: when the only credential is a Bearer that does not verify, the answer is
-`401 {"error":"not signed in"}` (`api/server.js:3627-3636`). The web client shows `expected` in
+`401 {"error":"not signed in"}` (`api/server.js:3664-3673`). The web client shows `expected` in
 its message (`frontend/src/lib/api.js:56-59`).
 
 Consequences for the frontend:
@@ -335,7 +335,7 @@ Consequences for the frontend:
   The one exception is an origin listed in `ORIGIN_ALIASES` (rule 7), and only in a browser that
   sends no `Sec-Fetch-Site`.
 
-### 5.2 CORS (`api/server.js:3557-3598`)
+### 5.2 CORS (`api/server.js:3594-3635`)
 
 - `Access-Control-Allow-Origin` names the request's `Origin` only when it is on the allow-list:
   `ORIGIN`, each `ORIGIN_ALIASES` entry and `MCP_PUBLIC_ORIGIN` (`:3557-3567`). Any other origin gets no such header, so its page cannot read the answer. The
@@ -356,7 +356,7 @@ Consequences for the frontend:
 
 ## 6. `GET /api/config` by state
 
-`GET /api/config` (`api/server.js:2556-2594`) is public and never fails. The client caches it per
+`GET /api/config` (`api/server.js:2571-2609`) is public and never fails. The client caches it per
 page load (`frontend/src/store/useStore.js:1816`). Each key in the table below is present only when
 its condition holds.
 
@@ -406,14 +406,14 @@ only on the environment flags in the table.
 
 Each profile is one JSON document, `state-<uid>.json`, with a server-owned revision.
 
-- **Read.** `GET /api/data` returns `{state, rev}` (`api/server.js:3022`). `state` is `null` before
+- **Read.** `GET /api/data` returns `{state, rev}` (`api/server.js:3059`). `state` is `null` before
   the first push. It carries `_rev`, `_wid` (write id), `_wids` (the last 50 ancestor ids) and
   `_ts`. The server's private `_unstamped` and `_prior` are stripped (`forClient`, `:288`).
 - **Poll.** `GET /api/data/rev` returns `{rev, wid?}` from a stat cache (`:3036`). The web client
   polls every 30 s while open (`POLL_MS`, `frontend/src/store/useStore.js:82`). It also checks on
   focus, `visibilitychange`, `pageshow` and `online`, at most once per 3 s (`:81`, `:830-835`). It
   pulls the document only when `rev` or `wid` moved (`:816-818`).
-- **Write.** `PUT /api/data` takes `{state, baseRev?, baseWid?, stamped?}` (`api/server.js:3066`):
+- **Write.** `PUT /api/data` takes `{state, baseRev?, baseWid?, stamped?}` (`api/server.js:3103`):
   - `state` must be a non-array object with at least one key besides `_rev` and `_ts`. Otherwise
     the answer is `400 {"error":"state required"}`.
   - `workouts` and `routines`, when present, must be arrays or null. Otherwise
@@ -433,14 +433,14 @@ Each profile is one JSON document, `state-<uid>.json`, with a server-owned revis
 - **No `If-Match` here.** Profile sync uses `baseRev` and `baseWid` in the body. `If-Match` (or
   `rev` in the body) is used only by `PATCH /api/shared/{id}`, whose mismatch is
   `412 {"code":"rev-mismatch","rev"}` (`api/library/routes.js:200-201`).
-- **Success.** `200 {"ok":true, "ts":<state._ts or null>, "rev":<current+1>, "wid":<new>}` (`api/server.js:593`).
+- **Success.** `200 {"ok":true, "ts":<state._ts or null>, "rev":<current+1>, "wid":<new>}` (`api/server.js:597`).
   When the server had to put back fields an unstamped writer left out (`api/sync-stamps.js`), it
   stores `_rev = current+2` but still answers `rev: current+1`. That is deliberate (`:566-571`):
   the writer's next poll sees the revision moved and pulls.
 - **`stamped`.** `stamped: true` means the client stamps its own edits and removals (the current
   web app sends it unless it is migrating a legacy copy, `frontend/src/store/useStore.js:880`). Writers that do not
   stamp get their changes stamped by the server. The `edited`/`deleted` records never shrink, and
-  `resetAt` only moves forward (`api/server.js:548-567`).
+  `resetAt` only moves forward (`api/server.js:552-571`).
 - **Client conflict handling** (`frontend/src/store/useStore.js:886-961`):
   1. Push with `baseRev`/`baseWid` from the last read or write.
   2. On 409, merge field by field (`frontend/src/lib/sync-merge.js`), keep the in-progress workout,
@@ -450,14 +450,14 @@ Each profile is one JSON document, `state-<uid>.json`, with a server-owned revis
      (`MAX_SYNC_BODY`, `frontend/src/store/useStore.js:47`).
 - **Unreadable document.** If the state file exists but does not parse, `GET`/`PUT /api/data`,
   `GET`/`PUT /api/token/data` and the ICS feed answer `503 {"error":"state unreadable"}` instead
-  of an empty profile (`api/server.js:273-282`). The client must not treat this as "no data".
-- **Scoped-token writes** (`PUT /api/token/data`, `api/server.js:2973`):
+  of an empty profile (`api/server.js:277-286`). The client must not treat this as "no data".
+- **Scoped-token writes** (`PUT /api/token/data`, `api/server.js:3000`):
   - `baseRev` is required (`400 base-rev`). There are no blind writes.
   - `409 not-synced` when the profile has no document yet.
   - A 409 conflict carries the *scoped* document and `wid`.
   - A key outside the token's `apply` scopes is `403 scope`.
   - Nothing changed: `200 {ok, unchanged: true, rev}`.
-- **Other writers.** Trainer changes write through `writeStateAs` (`api/server.js:515`), always one
+- **Other writers.** Trainer changes write through `writeStateAs` (`api/server.js:519`), always one
   revision forward. Devices see them on the next poll.
 
 ## 8. Media uploads and `X-OpenGym-Account`
@@ -481,17 +481,17 @@ and are advertised in `config.media`:
 The upload protocol, as implemented in `frontend/src/lib/media-sync.js`:
 
 1. Compute the sha256 locally.
-2. `POST /api/media/missing {hashes: [<=1000]}` returns `{missing, usage}` (`api/server.js:2254`).
+2. `POST /api/media/missing {hashes: [<=1000]}` returns `{missing, usage}` (`api/server.js:2269`).
 3. For each missing hash, `PUT /api/media/{hash}` with the raw bytes and the real `Content-Type`
    (`apiUpload`, `frontend/src/lib/api.js:221`). The server sniffs the magic bytes. A declared type
    in another category (still vs video vs audio) is `415 media-type`, and content that does not
    hash to the name is `400 hash-mismatch`. The answer is `201 {..., existed:false}` for a new
    file, or `200 {..., existed:true}`.
 4. `GET /api/media/{hash}` streams the file back. Only the caller's own files are served
-   (`api/server.js:2243`). The headers are `Cache-Control: private, no-store`, nosniff,
+   (`api/server.js:2258`). The headers are `Cache-Control: private, no-store`, nosniff,
    `CSP: default-src 'none'; sandbox`, `CORP: same-origin` and `Content-Length`.
 
-**`X-OpenGym-Account: <uid>`** (GHSA-699c-6p5r-q574, `api/server.js:2220-2228`):
+**`X-OpenGym-Account: <uid>`** (GHSA-699c-6p5r-q574, `api/server.js:2235-2243`):
 
 - The client sends the account id the request is meant for on `PUT /api/media/{hash}` and
   `POST /api/media/missing` (`frontend/src/lib/media-sync.js:98`).
@@ -514,19 +514,19 @@ by subsystem:
 
 | Limiter | Scope and budget | Routes | 429 body | Source |
 |---|---|---|---|---|
-| `AUTH_BURST` | 60/min per address | every route in `THROTTLED`: password routes, device-link, passkey add/remove, account delete, e-mail | `{code:"locked", retryAfter}` + Retry-After | `api/server.js:1170`, `:1181-1199`, `:3630-3635` |
-| `ADDR_FAILS` | wrong answers per address and kind (password, signup, email, link, oidc): 20 free, then 30 s doubling to 15 min | the same routes | `locked` | `api/server.js:1171` |
-| `ACCOUNT_FAILS` | wrong passwords per account: 5 free, then 1 min doubling to 1 h | password sign-in and proof | `locked` | `api/server.js:1172` |
-| OIDC burst | `OIDC_BURST_PER_MIN` (30)/min per address, plus the `oidc` address pause | `oidc/start`, `oidc/callback` (redirect `oidc-error=throttled`), `oidc/app/redeem` | `{code:"locked"}`, **no** Retry-After or retryAfter | `api/server.js:2340`, `api/oidc/routes.js:292` |
-| OAuth anon | `OAUTH_ANON_PER_MIN` (30)/min per address | `oauth/register`, `oauth/authorize` | `locked` | `api/server.js:2397` |
-| Token reads and writes | 120/min and 60/h per token | `/api/token/*`, the ICS feed | `locked` | `api/server.js:1260-1261` |
-| Push | test 10 per 10 min; rest-timer 60/min, per user | `push/test`, `push/rest-timer` | `{code:"locked", retryAfter}` + Retry-After (verified: `600` on the 11th test) | `api/server.js:2159-2166` |
-| Media | hourly budget; 2 in flight (`busy`, `retryAfter: 5`); sweeps 10/h | media routes | `locked` or `busy` | `api/server.js:2147-2176`, `api/media.js:651` |
+| `AUTH_BURST` | 60/min per address | every route in `THROTTLED`: password routes, device-link, passkey add/remove, account delete, e-mail | `{code:"locked", retryAfter}` + Retry-After | `api/server.js:1174`, `:1181-1199`, `:3630-3635` |
+| `ADDR_FAILS` | wrong answers per address and kind (password, signup, email, link, oidc): 20 free, then 30 s doubling to 15 min | the same routes | `locked` | `api/server.js:1175` |
+| `ACCOUNT_FAILS` | wrong passwords per account: 5 free, then 1 min doubling to 1 h | password sign-in and proof | `locked` | `api/server.js:1176` |
+| OIDC burst | `OIDC_BURST_PER_MIN` (30)/min per address, plus the `oidc` address pause | `oidc/start`, `oidc/callback` (redirect `oidc-error=throttled`), `oidc/app/redeem` | `{code:"locked"}`, **no** Retry-After or retryAfter | `api/server.js:2355`, `api/oidc/routes.js:292` |
+| OAuth anon | `OAUTH_ANON_PER_MIN` (30)/min per address | `oauth/register`, `oauth/authorize` | `locked` | `api/server.js:2412` |
+| Token reads and writes | 120/min and 60/h per token | `/api/token/*`, the ICS feed | `locked` | `api/server.js:1264-1265` |
+| Push | test 10 per 10 min; rest-timer 60/min, per user | `push/test`, `push/rest-timer` | `{code:"locked", retryAfter}` + Retry-After (verified: `600` on the 11th test) | `api/server.js:2174-2181` |
+| Media | hourly budget; 2 in flight (`busy`, `retryAfter: 5`); sweeps 10/h | media routes | `locked` or `busy` | `api/server.js:2162-2191`, `api/media.js:651` |
 | Account budgets (`budgets.js`) | per account and window, e.g. `sharing.write` 60/h, `library.publish` 20/h, `trainer.list` 120/h, `data.admin` 300/h | library, trainers, admin gyms, admin data view | `{code:"rate-limited", retryAfter}` + Retry-After | `api/budgets.js:9-27` |
 | Invite-code guard | 10 wrong codes free, then 1 min doubling to 1 h, per address and per account | `sharing/code`, `sharing/connect` | `{code:"code-paused", retryAfter}` | `api/budgets.js:46-49` |
 | Integrations | token buckets per user (test 6, query 30, other 20) | integrations writes and queries | `{code:"rate", retryAfter}` + Retry-After | `api/integrations/index.js:113-117` |
-| Food | addon 12/min per user; lookup per user and per instance | `addons/food`, `food-lookup` | `locked`; `food-lookup-rate-limited` | `api/server.js:105`, `api/food-lookup.js:147-154` |
-| Password hashing queue | all scrypt slots busy | password routes | `503 {code:"busy"}` + `Retry-After: 2` | `api/server.js:3666-3668` |
+| Food | addon 12/min per user; lookup per user and per instance | `addons/food`, `food-lookup` | `locked`; `food-lookup-rate-limited` | `api/server.js:106`, `api/food-lookup.js:147-154` |
+| Password hashing queue | all scrypt slots busy | password routes | `503 {code:"busy"}` + `Retry-After: 2` | `api/server.js:3703-3705` |
 | MCP | 30 refused requests/min per client address | `/mcp` | JSON-RPC error + Retry-After | `mcp/src/http.js:67`, `:129-131` |
 
 Counters are in memory and reset when the server restarts. The address is the socket's unless a
@@ -534,7 +534,7 @@ trusted proxy mode is set (`api/client-address.js`): `TRUST_PROXY=1` reads `X-Fo
 `CF-Connecting-IP`, `TRUST_PROXY=cloudflare` reads `CF-Connecting-IP` only, and with
 `TRUST_PROXY_SECRET` a server-side proxy that presents the secret is believed
 (`docs/next/CLOUD-SERVER.md`). Anything else trusts no header. IPv6 is counted by /64. The origin
-check runs before the throttles, so a forged request spends no budget (`api/server.js:3645-3652`).
+check runs before the throttles, so a forged request spends no budget (`api/server.js:3682-3689`).
 
 ## 10. MCP endpoints and OAuth discovery
 
@@ -542,7 +542,7 @@ These matter to the web client in two places: the consent page (`#/connect/<id>`
 `frontend/src/views/Connect.jsx`) and Settings → API tokens, which shows the MCP address.
 
 - **Availability.** The OAuth routes exist only with `MCP=1` **and** `API_TOKENS` on. They are
-  spread inside the token block (`api/server.js:2887`). Otherwise every one of them is `404`.
+  spread inside the token block (`api/server.js:2913`). Otherwise every one of them is `404`.
   `config.mcp` tells the app.
 - **Discovery** (`api/oauth.js:64-86`):
   - `GET /.well-known/oauth-authorization-server` and `/.well-known/openid-configuration` return
@@ -554,16 +554,16 @@ These matter to the web client in two places: the consent page (`#/connect/<id>`
   - `GET /.well-known/oauth-protected-resource` and `/mcp` return RFC 9728 metadata:
     `{resource: <issuer>/mcp, authorization_servers: [issuer], ...}`.
   - The issuer is `ORIGIN + BASE_PATH`, or `MCP_PUBLIC_ORIGIN + BASE_PATH` when that is set
-    (`api/server.js:2366-2372`).
+    (`api/server.js:2381-2387`).
   - Under `BASE_PATH` the documents also answer at `/.well-known/<doc><BASE_PATH>` and
-    `/.well-known/oauth-protected-resource<BASE_PATH>/mcp` (`api/server.js:2407-2415`).
+    `/.well-known/oauth-protected-resource<BASE_PATH>/mcp` (`api/server.js:2422-2430`).
   - With `MCP_PUBLIC_ORIGIN` and `BASE_PATH` both set, `<BASE_PATH>/api/oauth/{authorize,register,token,revoke}`
     are aliases (`:2507-2513`).
 - **Connector sign-in:**
   1. The assistant registers (`POST /api/oauth/register`, `201 {client_id:"ogc_..."}`) or uses a
      CIMD URL as its `client_id`.
   2. It sends the browser to `GET /api/oauth/authorize`. The server `302`s to
-     `<ORIGIN+BASE_PATH>/#/connect/<requestId>` (`api/server.js:2444`).
+     `<ORIGIN+BASE_PATH>/#/connect/<requestId>` (`api/server.js:2459`).
   3. The web app, signed in, reads `GET /api/oauth/request?id=` and the user approves
      (`POST /api/oauth/approve {id, scopes, days}`) or denies (`POST /api/oauth/deny {id}`).
   4. Both return `{redirect}`, which the app navigates to.
@@ -571,7 +571,7 @@ These matter to the web client in two places: the consent page (`#/connect/<id>`
      token, plus a refresh token when `offline_access` was granted.
   6. `POST /api/oauth/revoke` answers 200 for known and unknown tokens within the request limit;
      an oversized body returns 413.
-  7. Pending requests and codes live in process memory (`api/server.js:2368-2369`). `/api/*` and
+  7. Pending requests and codes live in process memory (`api/server.js:2383-2384`). `/api/*` and
      `/.well-known/*` must reach the same single API process.
 - **`/mcp`** (MCP container, `mcp/src/http.js`):
   - It is stateless JSON-RPC over HTTP POST (`StreamableHTTPServerTransport`, JSON responses, no
@@ -612,7 +612,7 @@ These are inferred from the code. Neither the code nor the docs state a formal p
 
   Clients must ignore unknown keys.
 - **Old request fields keep working.** Examples:
-  - login takes `identifier`, then `name`, then `email` (`api/server.js:1381-1392`);
+  - login takes `identifier`, then `name`, then `email` (`api/server.js:1394-1405`);
   - `PUT /api/data` without `baseRev` and without `stamped` is still accepted;
   - media without `X-OpenGym-Account` is still accepted;
   - `/api/activity` without `reason` still works.
@@ -647,7 +647,7 @@ Auth vocabulary:
 
 #### `GET /api/health`
 
-- Source: `api/server.js:2534` · Spec: `api/openapi.yaml:238`
+- Source: `api/server.js:2549` · Spec: `api/openapi.yaml:238`
 - Auth: anon · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {ok:true, writable:true}
@@ -658,7 +658,7 @@ Auth vocabulary:
 
 #### `GET /api/addons/food`
 
-- Source: `api/server.js:2540` · Spec: `api/openapi.yaml:358`
+- Source: `api/server.js:2555` · Spec: `api/openapi.yaml:358`
 - Auth: session · CSRF: not checked (GET)
 - Requires: ADDON_NUTRITION=1
 - Request: query: barcode
@@ -668,7 +668,7 @@ Auth vocabulary:
 
 #### `GET /api/config`
 
-- Source: `api/server.js:2556` · Spec: `api/openapi.yaml:419`
+- Source: `api/server.js:2571` · Spec: `api/openapi.yaml:419`
 - Auth: session? (optional) · CSRF: not checked (GET)
 - Request: -
 - Response: see section 4 (fields by state)
@@ -677,7 +677,7 @@ Auth vocabulary:
 
 #### `GET /api/food-lookup`
 
-- Source: `api/server.js:2596` · Spec: `api/openapi.yaml:281`
+- Source: `api/server.js:2611` · Spec: `api/openapi.yaml:281`
 - Auth: session (checked inside the lookup) · CSRF: not checked (GET)
 - Requires: FOOD_LOOKUP config (config.foodLookup.status)
 - Request: query: barcode (GTIN; must be the only parameter)
@@ -689,7 +689,7 @@ Auth vocabulary:
 
 #### `GET /api/me`
 
-- Source: `api/server.js:2618` · Spec: `api/openapi.yaml:523`
+- Source: `api/server.js:2633` · Spec: `api/openapi.yaml:523`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {user: PublicUser, token?: string}
@@ -699,7 +699,7 @@ Auth vocabulary:
 
 #### `POST /api/register/options`
 
-- Source: `api/server.js:2626` · Spec: `api/openapi.yaml:549`
+- Source: `api/server.js:2641` · Spec: `api/openapi.yaml:549`
 - Auth: anon+body-credential (invite code when INVITE_ONLY) · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {name: string<=40, code?: invite}
 - Response: 200 {cid, options: PublicKeyCredentialCreationOptionsJSON}
@@ -708,7 +708,7 @@ Auth vocabulary:
 
 #### `POST /api/register/verify`
 
-- Source: `api/server.js:2648` · Spec: `api/openapi.yaml:608`
+- Source: `api/server.js:2663` · Spec: `api/openapi.yaml:608`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {cid, credential: RegistrationResponseJSON}
 - Response: 200 {user: PublicUser} + Set-Cookie session
@@ -717,7 +717,7 @@ Auth vocabulary:
 
 #### `POST /api/login/options`
 
-- Source: `api/server.js:2704` · Spec: `api/openapi.yaml:668`
+- Source: `api/server.js:2719` · Spec: `api/openapi.yaml:668`
 - Auth: anon · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {} (ignored)
 - Response: 200 {cid, options: PublicKeyCredentialRequestOptionsJSON}
@@ -726,7 +726,7 @@ Auth vocabulary:
 
 #### `POST /api/login/verify`
 
-- Source: `api/server.js:2712` · Spec: `api/openapi.yaml:692`
+- Source: `api/server.js:2727` · Spec: `api/openapi.yaml:692`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {cid, credential: AuthenticationResponseJSON}
 - Response: 200 {user: PublicUser} + Set-Cookie session
@@ -735,7 +735,7 @@ Auth vocabulary:
 
 #### `POST /api/logout`
 
-- Source: `api/server.js:2769` · Spec: `api/openapi.yaml:752`
+- Source: `api/server.js:2784` · Spec: `api/openapi.yaml:752`
 - Auth: session? (cookie) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true, provider_logout?: url}
@@ -744,7 +744,7 @@ Auth vocabulary:
 
 #### `POST /api/logout/all`
 
-- Source: `api/server.js:2791` · Spec: `api/openapi.yaml:932`
+- Source: `api/server.js:2806` · Spec: `api/openapi.yaml:932`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true} + Set-Cookie clearing
@@ -754,7 +754,7 @@ Auth vocabulary:
 
 #### `POST /api/account/delete`
 
-- Source: `api/server.js:2820` · Spec: `api/openapi.yaml:954`
+- Source: `api/server.js:2835` · Spec: `api/openapi.yaml:954`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: {name: exact profile name, subject?: oidc sub, cid?+credential? | current? | provider?:true}
 - Response: 200 {ok:true} + Set-Cookie clearing
@@ -766,7 +766,7 @@ Auth vocabulary:
 
 #### `POST /api/login/password`
 
-- Source: `api/server.js:1591` · Spec: `api/openapi.yaml:1435`
+- Source: `api/server.js:1606` · Spec: `api/openapi.yaml:1476`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {identifier | name | email, password}
@@ -776,7 +776,7 @@ Auth vocabulary:
 
 #### `POST /api/register/password`
 
-- Source: `api/server.js:1636` · Spec: `api/openapi.yaml:1506`
+- Source: `api/server.js:1651` · Spec: `api/openapi.yaml:1547`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {name, password, code?, email?}
@@ -786,7 +786,7 @@ Auth vocabulary:
 
 #### `GET /api/account/password`
 
-- Source: `api/server.js:1698` · Spec: `api/openapi.yaml:1636`
+- Source: `api/server.js:1713` · Spec: `api/openapi.yaml:1677`
 - Auth: session · CSRF: not checked (GET)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: -
@@ -796,7 +796,7 @@ Auth vocabulary:
 
 #### `POST /api/account/password`
 
-- Source: `api/server.js:1711` · Spec: `api/openapi.yaml:1660`
+- Source: `api/server.js:1726` · Spec: `api/openapi.yaml:1701`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {next, cid?+credential? | current?}
@@ -807,7 +807,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/password`
 
-- Source: `api/server.js:1743` · Spec: `api/openapi.yaml:1712`
+- Source: `api/server.js:1758` · Spec: `api/openapi.yaml:1753`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: proof fields
@@ -817,7 +817,7 @@ Auth vocabulary:
 
 #### `POST /api/account/email`
 
-- Source: `api/server.js:1770` · Spec: `api/openapi.yaml:1750`
+- Source: `api/server.js:1785` · Spec: `api/openapi.yaml:1791`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {email (empty/null = remove), proof fields}
@@ -827,7 +827,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/email`
 
-- Source: `api/server.js:1803` · Spec: `api/openapi.yaml:1809`
+- Source: `api/server.js:1818` · Spec: `api/openapi.yaml:1850`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: proof fields
@@ -837,7 +837,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/password-reset`
 
-- Source: `api/server.js:1815` · Spec: `api/openapi.yaml:1899`
+- Source: `api/server.js:1830` · Spec: `api/openapi.yaml:1940`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {id}
@@ -847,7 +847,7 @@ Auth vocabulary:
 
 #### `POST /api/login/password-reset`
 
-- Source: `api/server.js:1833` · Spec: `api/openapi.yaml:1578`
+- Source: `api/server.js:1848` · Spec: `api/openapi.yaml:1619`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {identifier|name|email, code, next}
@@ -911,7 +911,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/oidc`
 
-- Source: `api/oidc/routes.js:330` · Spec: `api/openapi.yaml:4063`
+- Source: `api/oidc/routes.js:330` · Spec: `api/openapi.yaml:4104`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: -
@@ -921,7 +921,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/oidc/check`
 
-- Source: `api/oidc/routes.js:335` · Spec: `api/openapi.yaml:4081`
+- Source: `api/oidc/routes.js:335` · Spec: `api/openapi.yaml:4122`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: {}
@@ -933,7 +933,7 @@ Auth vocabulary:
 
 #### `GET /api/account/passkeys`
 
-- Source: `api/server.js:1967` · Spec: `api/openapi.yaml:1950`
+- Source: `api/server.js:1982` · Spec: `api/openapi.yaml:1991`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {passkeys:[{id,name,created,lastUsed,...}], password:bool, lastWayIn:bool, deleteBlocked?:"last-admin"}
@@ -942,7 +942,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/options`
 
-- Source: `api/server.js:1978` · Spec: `api/openapi.yaml:2021`
+- Source: `api/server.js:1993` · Spec: `api/openapi.yaml:2062`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields
 - Response: 200 {cid, options}
@@ -951,7 +951,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/verify`
 
-- Source: `api/server.js:1993` · Spec: `api/openapi.yaml:2061`
+- Source: `api/server.js:2008` · Spec: `api/openapi.yaml:2102`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {cid, credential, name?}
 - Response: 200 {ok:true, passkeys, password, lastWayIn}
@@ -960,7 +960,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/rename`
 
-- Source: `api/server.js:2015` · Spec: `api/openapi.yaml:2112`
+- Source: `api/server.js:2030` · Spec: `api/openapi.yaml:2153`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, name}
 - Response: 200 {ok:true, ...passkey state}
@@ -969,7 +969,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/passkeys`
 
-- Source: `api/server.js:2032` · Spec: `api/openapi.yaml:1964`
+- Source: `api/server.js:2047` · Spec: `api/openapi.yaml:2005`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: query: id; body: proof fields
 - Response: 200 {ok:true, ...passkey state}
@@ -978,7 +978,7 @@ Auth vocabulary:
 
 #### `POST /api/account/device-link`
 
-- Source: `api/server.js:2054` · Spec: `api/openapi.yaml:2147`
+- Source: `api/server.js:2069` · Spec: `api/openapi.yaml:2188`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields
 - Response: 200 {code, expires}
@@ -987,7 +987,7 @@ Auth vocabulary:
 
 #### `POST /api/device-link/options`
 
-- Source: `api/server.js:2077` · Spec: `api/openapi.yaml:2182`
+- Source: `api/server.js:2092` · Spec: `api/openapi.yaml:2223`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Request: {code}
 - Response: 200 {cid, options, id, name, recovery?:true}
@@ -996,7 +996,7 @@ Auth vocabulary:
 
 #### `POST /api/device-link/verify`
 
-- Source: `api/server.js:2102` · Spec: `api/openapi.yaml:2221`
+- Source: `api/server.js:2117` · Spec: `api/openapi.yaml:2262`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Request: {code, cid, credential, name?}
 - Response: 200 {user} + Set-Cookie session
@@ -1011,7 +1011,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/data`
 
-- Source: `api/server.js:3029` · Spec: `api/openapi.yaml:2276`
+- Source: `api/server.js:3066` · Spec: `api/openapi.yaml:2317`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {state: State|null, rev:int}
@@ -1021,7 +1021,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/data/rev`
 
-- Source: `api/server.js:3043` · Spec: `api/openapi.yaml:2424`
+- Source: `api/server.js:3080` · Spec: `api/openapi.yaml:2465`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {rev:int, wid?:string}
@@ -1031,7 +1031,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/nudge-check`
 
-- Source: `api/server.js:3058` · Spec: `api/openapi.yaml:2444`
+- Source: `api/server.js:3095` · Spec: `api/openapi.yaml:2485`
 - Auth: session · CSRF: not checked (GET)
 - Request: query: date=YYYY-MM-DD
 - Response: 200 {date, done:bool, nudge:bool, rev:int}
@@ -1040,7 +1040,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `PUT /api/data`
 
-- Source: `api/server.js:3073` · Spec: `api/openapi.yaml:2302`
+- Source: `api/server.js:3110` · Spec: `api/openapi.yaml:2343`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {state: object (non-empty, workouts/routines arrays or null), baseRev?: int, baseWid?: string, stamped?: bool}
 - Response: 200 {ok:true, ts, rev, wid}
@@ -1052,7 +1052,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `PUT /api/media/{hash}`
 
-- Source: `api/server.js:2248` · Spec: `api/openapi.yaml:2528`
+- Source: `api/server.js:2263` · Spec: `api/openapi.yaml:2569`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: raw bytes; Content-Type one of image/jpeg|png|webp|gif, video/mp4|quicktime|webm, audio/wav; X-OpenGym-Account: <uid> (recommended)
@@ -1063,7 +1063,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/media/{hash}`
 
-- Source: `api/server.js:2257` · Spec: `api/openapi.yaml:2489`
+- Source: `api/server.js:2272` · Spec: `api/openapi.yaml:2530`
 - Auth: session · CSRF: not checked (GET)
 - Requires: MEDIA_UPLOADS != 0
 - Request: -
@@ -1074,7 +1074,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/media/missing`
 
-- Source: `api/server.js:2268` · Spec: `api/openapi.yaml:2648`
+- Source: `api/server.js:2283` · Spec: `api/openapi.yaml:2689`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: {hashes: string[<=1000] of sha256}
@@ -1084,7 +1084,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/media/sweep`
 
-- Source: `api/server.js:2281` · Spec: `api/openapi.yaml:2699`
+- Source: `api/server.js:2296` · Spec: `api/openapi.yaml:2740`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: {}
@@ -1096,7 +1096,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/push/public-key`
 
-- Source: `api/server.js:3124` · Spec: `api/openapi.yaml:3026`
+- Source: `api/server.js:3161` · Spec: `api/openapi.yaml:3067`
 - Auth: anon · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {key: VAPID public key (base64url)}
@@ -1104,7 +1104,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/push/subscribe`
 
-- Source: `api/server.js:3126` · Spec: `api/openapi.yaml:3047`
+- Source: `api/server.js:3163` · Spec: `api/openapi.yaml:3088`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {subscription:{endpoint, keys:{p256dh, auth}}, deviceId?}
 - Response: 200 {ok:true}
@@ -1114,7 +1114,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/push/status`
 
-- Source: `api/server.js:3180` · Spec: `api/openapi.yaml:3104`
+- Source: `api/server.js:3217` · Spec: `api/openapi.yaml:3145`
 - Auth: session · CSRF: not checked (GET)
 - Request: query: endpoint
 - Response: 200 {subscribed:true, deviceId|null} | {subscribed:false}
@@ -1123,7 +1123,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/push/unsubscribe`
 
-- Source: `api/server.js:3188` · Spec: `api/openapi.yaml:3145`
+- Source: `api/server.js:3225` · Spec: `api/openapi.yaml:3186`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {endpoint}
 - Response: 200 {ok:true}
@@ -1132,7 +1132,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/push/test`
 
-- Source: `api/server.js:3197` · Spec: `api/openapi.yaml:3168`
+- Source: `api/server.js:3234` · Spec: `api/openapi.yaml:3209`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1141,7 +1141,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/push/rest-timer`
 
-- Source: `api/server.js:3205` · Spec: `api/openapi.yaml:3186`
+- Source: `api/server.js:3242` · Spec: `api/openapi.yaml:3227`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {seconds: 1..3600, deviceId?, next?: string}
 - Response: 200 {ok:true}
@@ -1150,7 +1150,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/push/rest-timer/cancel`
 
-- Source: `api/server.js:3221` · Spec: `api/openapi.yaml:3236`
+- Source: `api/server.js:3258` · Spec: `api/openapi.yaml:3277`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {deviceId?}
 - Response: 200 {ok:true}
@@ -1159,7 +1159,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/activity`
 
-- Source: `api/server.js:3232` · Spec: `api/openapi.yaml:3596`
+- Source: `api/server.js:3269` · Spec: `api/openapi.yaml:3637`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {active:bool, reason?:"hidden"|"navigated"|"closed", name?, exIdx?, exTotal?, setsDone?, setsTotal?, startedAt?}
 - Response: 200 {ok:true}
@@ -1171,7 +1171,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-authorization-server`
 
-- Source: `api/server.js:2430` · Spec: `api/openapi.yaml:4095`
+- Source: `api/server.js:2445` · Spec: `api/openapi.yaml:4136`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1180,7 +1180,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/openid-configuration`
 
-- Source: `api/server.js:2433` · Spec: `api/openapi.yaml:4107`
+- Source: `api/server.js:2448` · Spec: `api/openapi.yaml:4148`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1189,7 +1189,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-protected-resource`
 
-- Source: `api/server.js:2434` · Spec: `api/openapi.yaml:4117`
+- Source: `api/server.js:2449` · Spec: `api/openapi.yaml:4158`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1198,7 +1198,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /.well-known/oauth-protected-resource/mcp`
 
-- Source: `api/server.js:2435` · Spec: `api/openapi.yaml:4128`
+- Source: `api/server.js:2450` · Spec: `api/openapi.yaml:4169`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1207,7 +1207,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/register`
 
-- Source: `api/server.js:2436` · Spec: `api/openapi.yaml:4135`
+- Source: `api/server.js:2451` · Spec: `api/openapi.yaml:4176`
 - Auth: anon (budget per address) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: RFC 7591 JSON {client_name, redirect_uris (https, or http loopback)}
@@ -1218,7 +1218,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/oauth/authorize`
 
-- Source: `api/server.js:2444` · Spec: `api/openapi.yaml:4146`
+- Source: `api/server.js:2459` · Spec: `api/openapi.yaml:4187`
 - Auth: anon (budget per address) · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: response_type=code, client_id (ogc_ or a CIMD https URL), redirect_uri, code_challenge, code_challenge_method=S256, state, scope?, resource?
@@ -1228,7 +1228,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/oauth/request`
 
-- Source: `api/server.js:2459` · Spec: `api/openapi.yaml:4158`
+- Source: `api/server.js:2474` · Spec: `api/openapi.yaml:4199`
 - Auth: session · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: id
@@ -1239,7 +1239,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/approve`
 
-- Source: `api/server.js:2466` · Spec: `api/openapi.yaml:4167`
+- Source: `api/server.js:2481` · Spec: `api/openapi.yaml:4208`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id, scopes:{...}, days}
@@ -1249,7 +1249,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/deny`
 
-- Source: `api/server.js:2485` · Spec: `api/openapi.yaml:4175`
+- Source: `api/server.js:2500` · Spec: `api/openapi.yaml:4216`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id}
@@ -1259,7 +1259,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/token`
 
-- Source: `api/server.js:2493` · Spec: `api/openapi.yaml:4182`
+- Source: `api/server.js:2508` · Spec: `api/openapi.yaml:4223`
 - Auth: oauth-public-client (PKCE; code or refresh token in body) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id
@@ -1270,7 +1270,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/oauth/revoke`
 
-- Source: `api/server.js:2506` · Spec: `api/openapi.yaml:4197`
+- Source: `api/server.js:2521` · Spec: `api/openapi.yaml:4238`
 - Auth: anon · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: token
@@ -1283,7 +1283,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/tokens`
 
-- Source: `api/server.js:2855` · Spec: `api/openapi.yaml:1016`
+- Source: `api/server.js:2870` · Spec: `api/openapi.yaml:1016`
 - Auth: session · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1293,7 +1293,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/tokens`
 
-- Source: `api/server.js:2860` · Spec: `api/openapi.yaml:1037`
+- Source: `api/server.js:2875` · Spec: `api/openapi.yaml:1037`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {name, scopes:{workouts|plans|bodyweight|measurements: off|view|apply, notes: off|view}, days: 7|30|90|365|0}
@@ -1303,7 +1303,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/tokens/revoke`
 
-- Source: `api/server.js:2872` · Spec: `api/openapi.yaml:1069`
+- Source: `api/server.js:2887` · Spec: `api/openapi.yaml:1069`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {id?} (none = all)
@@ -1311,9 +1311,19 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 - Errors: 401 -
 - Web client: `frontend/src/lib/api-tokens.js:17`
 
+#### `GET /api/tokens/activity`
+
+- Source: `api/server.js:2901` · Spec: `api/openapi.yaml:1094`
+- Auth: session · CSRF: not checked (GET)
+- Requires: API_TOKENS != off (default on)
+- Request: query id? (one token), limit? 1..200 (50), before? (paging)
+- Response: 200 {entries:[{id,ts,ev:create|revoke|write|refused,tokenId,tokenName,assistant?,tool?,categories?,keys?,more?,counts?,scopes?,code?,key?,n?}], nextBefore}
+- Errors: 401 -
+- Notes: A token never reads it (401): session only.
+
 #### `GET /api/calendar`
 
-- Source: `api/server.js:2890` · Spec: `api/openapi.yaml:1094`
+- Source: `api/server.js:2916` · Spec: `api/openapi.yaml:1119`
 - Auth: session · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1323,7 +1333,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/calendar`
 
-- Source: `api/server.js:2897` · Spec: `api/openapi.yaml:1106`
+- Source: `api/server.js:2923` · Spec: `api/openapi.yaml:1131`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {done?:bool, renew?:bool}
@@ -1333,7 +1343,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/calendar/revoke`
 
-- Source: `api/server.js:2921` · Spec: `api/openapi.yaml:1128`
+- Source: `api/server.js:2947` · Spec: `api/openapi.yaml:1153`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {}
@@ -1343,7 +1353,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/calendar/{token}.ics`
 
-- Source: `api/server.js:2934` · Spec: `api/openapi.yaml:1141`
+- Source: `api/server.js:2960` · Spec: `api/openapi.yaml:1166`
 - Auth: calendar-token (in path) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1354,7 +1364,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/token/me`
 
-- Source: `api/server.js:2959` · Spec: `api/openapi.yaml:1336`
+- Source: `api/server.js:2985` · Spec: `api/openapi.yaml:1361`
 - Auth: token (any scope) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1364,7 +1374,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/token/data`
 
-- Source: `api/server.js:2965` · Spec: `api/openapi.yaml:1354`
+- Source: `api/server.js:2992` · Spec: `api/openapi.yaml:1379`
 - Auth: token: view on the categories read · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1374,7 +1384,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/token/data/rev`
 
-- Source: `api/server.js:2972` · Spec: `api/openapi.yaml:1418`
+- Source: `api/server.js:2999` · Spec: `api/openapi.yaml:1459`
 - Auth: token (any scope) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1384,7 +1394,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `PUT /api/token/data`
 
-- Source: `api/server.js:2980` · Spec: `api/openapi.yaml:1377`
+- Source: `api/server.js:3007` · Spec: `api/openapi.yaml:1404`
 - Auth: token: apply on every category changed · CSRF: exempt
 - Requires: API_TOKENS != off (default on)
 - Request: {state: object, baseRev: int (required), baseWid?}
@@ -1397,7 +1407,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/users`
 
-- Source: `api/server.js:3258` · Spec: `api/openapi.yaml:3656`
+- Source: `api/server.js:3295` · Spec: `api/openapi.yaml:3697`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {users:[{id,name,created,disabled,admin,owner,invitedBy,workouts,lastSync,hasPush,live,lastWorkout?,password?,email?}], invite_only, data_view, trainers?, password_login?, now}
@@ -1406,7 +1416,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/user`
 
-- Source: `api/server.js:3287` · Spec: `api/openapi.yaml:3685`
+- Source: `api/server.js:3324` · Spec: `api/openapi.yaml:3726`
 - Auth: admin (data view: ADMIN_DATA_VIEW) · CSRF: not checked (GET)
 - Request: query: id
 - Response: 200 {user, unit, lastSync, hasPush, bytes, counts, roles?, grants?, data_view:false} | data_view:true adds routines, bodyweight, workouts
@@ -1415,7 +1425,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/recovery`
 
-- Source: `api/server.js:3341` · Spec: `api/openapi.yaml:1838`
+- Source: `api/server.js:3378` · Spec: `api/openapi.yaml:1879`
 - Auth: admin (owner for an admin target) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, name, code, expires}
@@ -1424,7 +1434,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/disable`
 
-- Source: `api/server.js:3354` · Spec: `api/openapi.yaml:3721`
+- Source: `api/server.js:3391` · Spec: `api/openapi.yaml:3762`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, disabled:bool}
 - Response: 200 {ok, id, disabled}
@@ -1433,7 +1443,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/delete`
 
-- Source: `api/server.js:3375` · Spec: `api/openapi.yaml:3766`
+- Source: `api/server.js:3412` · Spec: `api/openapi.yaml:3807`
 - Auth: admin (owner for an admin target) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, id}
@@ -1442,7 +1452,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/role`
 
-- Source: `api/server.js:3394` · Spec: `api/openapi.yaml:3812`
+- Source: `api/server.js:3431` · Spec: `api/openapi.yaml:3853`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, admin:bool}
 - Response: 200 {ok, id, admin}
@@ -1451,7 +1461,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/owner`
 
-- Source: `api/server.js:3410` · Spec: `api/openapi.yaml:3856`
+- Source: `api/server.js:3447` · Spec: `api/openapi.yaml:3897`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, id}
@@ -1460,7 +1470,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/invites`
 
-- Source: `api/server.js:3424` · Spec: `api/openapi.yaml:3896`
+- Source: `api/server.js:3461` · Spec: `api/openapi.yaml:3937`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {invites:[{code,note,createdBy,created,usedBy?,usedAt?,usedByName}], invite_only}
@@ -1469,7 +1479,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/invites/new`
 
-- Source: `api/server.js:3433` · Spec: `api/openapi.yaml:3917`
+- Source: `api/server.js:3470` · Spec: `api/openapi.yaml:3958`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {note?}
 - Response: 200 {invite}
@@ -1478,7 +1488,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/invites/revoke`
 
-- Source: `api/server.js:3449` · Spec: `api/openapi.yaml:3949`
+- Source: `api/server.js:3486` · Spec: `api/openapi.yaml:3990`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {code}
 - Response: 200 {ok:true}
@@ -1487,7 +1497,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/audit`
 
-- Source: `api/server.js:3466` · Spec: `api/openapi.yaml:3985`
+- Source: `api/server.js:3503` · Spec: `api/openapi.yaml:4026`
 - Auth: admin · CSRF: not checked (GET)
 - Request: query: limit 1..200, before (id), cat ("fail" or an event prefix)
 - Response: 200 {events, total, nextBefore, enabled, ip_mode, retention:{max,days}, now}
@@ -1496,7 +1506,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/audit/clear`
 
-- Source: `api/server.js:3490` · Spec: `api/openapi.yaml:4046`
+- Source: `api/server.js:3527` · Spec: `api/openapi.yaml:4087`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1507,7 +1517,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/integrations`
 
-- Source: `api/integrations/routes.js:27` · Spec: `api/openapi.yaml:3262`
+- Source: `api/integrations/routes.js:27` · Spec: `api/openapi.yaml:3303`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: -
@@ -1517,7 +1527,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/integrations/connect`
 
-- Source: `api/integrations/routes.js:31` · Spec: `api/openapi.yaml:3358`
+- Source: `api/integrations/routes.js:31` · Spec: `api/openapi.yaml:3399`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {provider, ...provider fields}
@@ -1527,7 +1537,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/integrations/update`
 
-- Source: `api/integrations/routes.js:39` · Spec: `api/openapi.yaml:3409`
+- Source: `api/integrations/routes.js:39` · Spec: `api/openapi.yaml:3450`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id, label?, events?, paused?, ...}
@@ -1537,7 +1547,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/integrations/disconnect`
 
-- Source: `api/integrations/routes.js:44` · Spec: `api/openapi.yaml:3442`
+- Source: `api/integrations/routes.js:44` · Spec: `api/openapi.yaml:3483`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id}
@@ -1547,7 +1557,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/integrations/test`
 
-- Source: `api/integrations/routes.js:51` · Spec: `api/openapi.yaml:3468`
+- Source: `api/integrations/routes.js:51` · Spec: `api/openapi.yaml:3509`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id, type?}
@@ -1557,7 +1567,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/integrations/retry`
 
-- Source: `api/integrations/routes.js:56` · Spec: `api/openapi.yaml:3503`
+- Source: `api/integrations/routes.js:56` · Spec: `api/openapi.yaml:3544`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id}
@@ -1567,7 +1577,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/integrations/nutritrace/foods`
 
-- Source: `api/integrations/routes.js:62` · Spec: `api/openapi.yaml:3297`
+- Source: `api/integrations/routes.js:62` · Spec: `api/openapi.yaml:3338`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: q
@@ -1577,7 +1587,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/integrations/oauth/start`
 
-- Source: `api/integrations/routes.js:66` · Spec: `api/openapi.yaml:3534`
+- Source: `api/integrations/routes.js:66` · Spec: `api/openapi.yaml:3575`
 - Auth: session (redirects when absent) · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: provider
@@ -1587,7 +1597,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/integrations/oauth/callback`
 
-- Source: `api/integrations/routes.js:82` · Spec: `api/openapi.yaml:3547`
+- Source: `api/integrations/routes.js:82` · Spec: `api/openapi.yaml:3588`
 - Auth: provider-redirect (signed state) · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: state, code, scope | error
@@ -1596,7 +1606,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/integrations/log`
 
-- Source: `api/integrations/routes.js:95` · Spec: `api/openapi.yaml:3560`
+- Source: `api/integrations/routes.js:95` · Spec: `api/openapi.yaml:3601`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: id
@@ -1608,7 +1618,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/shared`
 
-- Source: `api/library/moderation.js:64` · Spec: `api/openapi.yaml:2950`
+- Source: `api/library/moderation.js:64` · Spec: `api/openapi.yaml:2991`
 - Auth: admin or gym lead (library:moderate) · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: query: status, reported=1, type, owner
@@ -1618,7 +1628,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/shared/{id}`
 
-- Source: `api/library/moderation.js:86` · Spec: `api/openapi.yaml:2978`
+- Source: `api/library/moderation.js:86` · Spec: `api/openapi.yaml:3019`
 - Auth: admin or gym lead (library:moderate) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {action: approve|hide|restore|remove, reason}
@@ -1628,7 +1638,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/users/{uid}/sharing`
 
-- Source: `api/library/moderation.js:111` · Spec: `api/openapi.yaml:3004`
+- Source: `api/library/moderation.js:111` · Spec: `api/openapi.yaml:3045`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {banned:bool, reason (required to ban)}
@@ -1638,7 +1648,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/shared`
 
-- Source: `api/library/routes.js:127` · Spec: `api/openapi.yaml:2746`
+- Source: `api/library/routes.js:127` · Spec: `api/openapi.yaml:2787`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: query: type, q, lang (csv), sort=new|popular, mine=1, gym (id|"server"), ex, cursor
@@ -1648,7 +1658,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/shared/{id}`
 
-- Source: `api/library/routes.js:157` · Spec: `api/openapi.yaml:2833`
+- Source: `api/library/routes.js:157` · Spec: `api/openapi.yaml:2874`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: -
@@ -1659,7 +1669,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/shared`
 
-- Source: `api/library/routes.js:162` · Spec: `api/openapi.yaml:2780`
+- Source: `api/library/routes.js:162` · Spec: `api/openapi.yaml:2821`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {type, payload, consent:{own:true, v, hash}, title?, desc?, lang?, gymId?, src?}
@@ -1669,7 +1679,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `PATCH /api/shared/{id}`
 
-- Source: `api/library/routes.js:196` · Spec: `api/openapi.yaml:2842`
+- Source: `api/library/routes.js:196` · Spec: `api/openapi.yaml:2883`
 - Auth: session (owner) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: If-Match: <rev> (or body.rev); {title?, desc?, lang?, payload?}
@@ -1679,7 +1689,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `DELETE /api/shared/{id}`
 
-- Source: `api/library/routes.js:226` · Spec: `api/openapi.yaml:2868`
+- Source: `api/library/routes.js:226` · Spec: `api/openapi.yaml:2909`
 - Auth: session (owner) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {}
@@ -1689,7 +1699,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/shared/{id}/import`
 
-- Source: `api/library/routes.js:237` · Spec: `api/openapi.yaml:2880`
+- Source: `api/library/routes.js:237` · Spec: `api/openapi.yaml:2921`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {}
@@ -1699,7 +1709,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/shared/media/{hash}`
 
-- Source: `api/library/routes.js:264` · Spec: `api/openapi.yaml:2938`
+- Source: `api/library/routes.js:264` · Spec: `api/openapi.yaml:2979`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: -
@@ -1709,7 +1719,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/shared/{id}/report`
 
-- Source: `api/library/routes.js:274` · Spec: `api/openapi.yaml:2910`
+- Source: `api/library/routes.js:274` · Spec: `api/openapi.yaml:2951`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {reason: spam|offensive|not-theirs|licensed|personal|other, note?}
@@ -1721,7 +1731,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/members`
 
-- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:4674`
+- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:4715`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: today (ISO, within 1.5 days of server), inactive 2..60
@@ -1731,7 +1741,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/member`
 
-- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:4707`
+- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:4748`
 - Auth: session (trainer or gym lead with a grant) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, before?, limit?, today?
@@ -1741,7 +1751,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer/member/photo`
 
-- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:4742`
+- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:4783`
 - Auth: session (grant with photos) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, hash
@@ -1751,7 +1761,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/ops`
 
-- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:4781`
+- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:4822`
 - Auth: session (grant with apply/suggest) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, ops:[...], message?}
@@ -1761,7 +1771,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/assign`
 
-- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:4821`
+- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:4862`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberIds:[1..50], routineId, day?: 0..6, message?}
@@ -1771,7 +1781,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/comment`
 
-- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:4862`
+- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:4903`
 - Auth: session (grant with workouts) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, workoutId, text<=1000}
@@ -1781,7 +1791,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/leave-gym`
 
-- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:4902`
+- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:4943`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -1791,7 +1801,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/gym`
 
-- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:4940`
+- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:4981`
 - Auth: session (gym lead) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, today?
@@ -1801,7 +1811,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/gym/code`
 
-- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:4968`
+- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:5009`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, maxUses?, days?}
@@ -1811,7 +1821,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/gym/staff`
 
-- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5008`
+- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5049`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, user (account id), on?:bool}
@@ -1821,7 +1831,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/inbox`
 
-- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5048`
+- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5089`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -1831,7 +1841,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/inbox/seen`
 
-- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:5114`
+- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:5155`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {ids?:[...]}
@@ -1841,7 +1851,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/inbox/answer`
 
-- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5073`
+- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5114`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool, consent?, lang?}
@@ -1851,7 +1861,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/undo`
 
-- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:5152`
+- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:5193`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, force?:bool}
@@ -1861,7 +1871,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/preview`
 
-- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:5191`
+- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:5232`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: grant, today?
@@ -1871,7 +1881,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing`
 
-- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:4209`
+- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:4250`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -1881,7 +1891,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/code`
 
-- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:4236`
+- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:4277`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -1891,7 +1901,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/connect`
 
-- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:4271`
+- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:4312`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code, consent:{v,hash}, scopes?, leadScopes?, lang?}
@@ -1901,7 +1911,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/decline`
 
-- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:4310`
+- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:4351`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -1911,7 +1921,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/update`
 
-- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:4343`
+- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:4384`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, scopes, consent, lang?}
@@ -1921,7 +1931,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/disconnect`
 
-- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:4380`
+- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:4421`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -1931,7 +1941,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/sharing/leave`
 
-- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:4414`
+- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:4455`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -1941,7 +1951,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/log`
 
-- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:4448`
+- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:4489`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: before, limit 1..200
@@ -1951,7 +1961,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/sharing/export`
 
-- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:4485`
+- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:4526`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -1961,7 +1971,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/trainer`
 
-- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:4511`
+- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:4552`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -1971,7 +1981,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/codes`
 
-- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:4538`
+- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:4579`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId?, maxUses?, days?}
@@ -1981,7 +1991,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/codes/revoke`
 
-- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:4574`
+- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:4615`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -1991,7 +2001,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/requests/answer`
 
-- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:4607`
+- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:4648`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool}
@@ -2001,7 +2011,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/trainer/disconnect`
 
-- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:4641`
+- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:4682`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2011,7 +2021,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `GET /api/admin/gyms`
 
-- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:5218`
+- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:5259`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2021,7 +2031,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/new`
 
-- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:5244`
+- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:5285`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {name, contact?}
@@ -2031,7 +2041,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/update`
 
-- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:5279`
+- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:5320`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, name?, contact?, disabled?}
@@ -2041,7 +2051,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/gyms/staff`
 
-- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:5315`
+- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:5356`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, userId, role: lead|trainer, on?:bool}
@@ -2051,7 +2061,7 @@ The eleven routes here, and `POST /api/oidc/app/redeem`, were removed on 2026-12
 
 #### `POST /api/admin/user/trainer`
 
-- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:5352`
+- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:5393`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, free:bool}
@@ -2067,7 +2077,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `GET /api/inbox`
 
-- Source: `api/inbox-routes.js:105` · Spec: `api/openapi.yaml:1161`
+- Source: `api/inbox-routes.js:105` · Spec: `api/openapi.yaml:1186`
 - Auth: session · CSRF: not checked (GET)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: -
@@ -2078,7 +2088,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `POST /api/inbox/address`
 
-- Source: `api/inbox-routes.js:110` · Spec: `api/openapi.yaml:1175`
+- Source: `api/inbox-routes.js:110` · Spec: `api/openapi.yaml:1200`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: {renew?:bool}
@@ -2089,7 +2099,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `POST /api/inbox/address/revoke`
 
-- Source: `api/inbox-routes.js:127` · Spec: `api/openapi.yaml:1198`
+- Source: `api/inbox-routes.js:127` · Spec: `api/openapi.yaml:1223`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: {}
@@ -2100,7 +2110,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `GET /api/inbox/files/{id}`
 
-- Source: `api/inbox-routes.js:139` · Spec: `api/openapi.yaml:1227`
+- Source: `api/inbox-routes.js:139` · Spec: `api/openapi.yaml:1252`
 - Auth: session · CSRF: not checked (GET)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: X-OpenGym-Account?
@@ -2111,7 +2121,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `DELETE /api/inbox/files/{id}`
 
-- Source: `api/inbox-routes.js:160` · Spec: `api/openapi.yaml:1246`
+- Source: `api/inbox-routes.js:160` · Spec: `api/openapi.yaml:1271`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: X-OpenGym-Account?
@@ -2122,7 +2132,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `POST /api/inbox/clear`
 
-- Source: `api/inbox-routes.js:164` · Spec: `api/openapi.yaml:1212`
+- Source: `api/inbox-routes.js:164` · Spec: `api/openapi.yaml:1237`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: {}
@@ -2133,7 +2143,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `POST /api/inbox/upload`
 
-- Source: `api/inbox-routes.js:169` · Spec: `api/openapi.yaml:1266`
+- Source: `api/inbox-routes.js:169` · Spec: `api/openapi.yaml:1291`
 - Auth: inbox-token (Bearer) · CSRF: exempt (CSRF_EXEMPT)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: raw GPX, TCX or FIT bytes (any Content-Type, sniffed)
@@ -2144,7 +2154,7 @@ FIT files another app posts to a profile's upload address until a signed-in devi
 
 #### `POST /api/inbox/upload/{token}`
 
-- Source: `api/inbox-routes.js:170` · Spec: `api/openapi.yaml:1300`
+- Source: `api/inbox-routes.js:170` · Spec: `api/openapi.yaml:1325`
 - Auth: inbox-token (in path) · CSRF: exempt (CSRF_EXEMPT)
 - Requires: ACTIVITY_UPLOADS=on and API_TOKENS != off (default off)
 - Request: raw GPX, TCX or FIT bytes (any Content-Type, sniffed)
@@ -2159,58 +2169,58 @@ This compares the code at `a4d830df7` with `api/openapi.yaml` (`info.version` 1.
 is accurate at the route level and in most prose. The drift is in the declared responses and
 security requirements. This document does not change the spec.
 
-1. **Route keys: none missing in either direction.** 149 `METHOD /path` keys in code and 149 operations in `api/openapi.yaml`, the same set (`api/test/openapi-routes.test.js` enforces it).
-2. Routes in code but not in the spec: the **dynamic aliases**. They are made at start-up, so the key-level test does not see them. Under `BASE_PATH` the discovery documents also answer at `/.well-known/<doc><BASE_PATH>` and `/.well-known/oauth-protected-resource<BASE_PATH>/mcp` (`api/server.js:2407-2415`). With `MCP_PUBLIC_ORIGIN` and `BASE_PATH` both set, `<BASE_PATH>/api/oauth/{authorize,register,token,revoke}` are served too (`api/server.js:2507-2513`).
-3. **`OPTIONS` (CORS preflight) is not in the spec.** The server answers 204 for any path, lists the allowed methods and headers (including `X-OpenGym-Account` and `If-Match`) and grants Private Network Access to the three app origins (`api/server.js:3557-3598`). `Access-Control-Allow-Private-Network` appears nowhere in the spec.
+1. **Route keys: none missing in either direction.** 150 `METHOD /path` keys in code and 150 operations in `api/openapi.yaml`, the same set (`api/test/openapi-routes.test.js` enforces it).
+2. Routes in code but not in the spec: the **dynamic aliases**. They are made at start-up, so the key-level test does not see them. Under `BASE_PATH` the discovery documents also answer at `/.well-known/<doc><BASE_PATH>` and `/.well-known/oauth-protected-resource<BASE_PATH>/mcp` (`api/server.js:2422-2430`). With `MCP_PUBLIC_ORIGIN` and `BASE_PATH` both set, `<BASE_PATH>/api/oauth/{authorize,register,token,revoke}` are served too (`api/server.js:2522-2528`).
+3. **`OPTIONS` (CORS preflight) is not in the spec.** The server answers 204 for any path, lists the allowed methods and headers (including `X-OpenGym-Account` and `If-Match`) and grants Private Network Access to the three app origins (`api/server.js:3594-3635`). `Access-Control-Allow-Private-Network` appears nowhere in the spec.
 4. **Security requirement wrong on 7 anonymous routes.** The spec has a global `security: [cookieAuth, bearerAuth]` (`api/openapi.yaml:214-216`). These operations declare no `security: []`, so the spec says they need a session, but the code serves them to anyone: `GET /.well-known/oauth-authorization-server`, `GET /.well-known/openid-configuration`, `GET /.well-known/oauth-protected-resource`, `GET /.well-known/oauth-protected-resource/mcp`, `GET /api/oauth/authorize`, `POST /api/oauth/register`, `POST /api/oauth/revoke`.
-5. **`409 account-mismatch` appears in the descriptions only.** `PUT /api/media/{hash}` (`api/openapi.yaml:2377`) and `POST /api/media/missing` (`:2780`) explain the `X-OpenGym-Account` refusal but declare no `409` response. The refusal was verified at runtime.
-6. **`503 state unreadable` is undocumented** on `GET`/`PUT /api/data`, `GET`/`PUT /api/token/data` and `GET /api/calendar/{token}.ics` (`api/server.js:273-282`). The string 'state unreadable' does not occur in the spec. Verified at runtime for `/api/data`.
+5. **`409 account-mismatch` appears in the descriptions only.** `PUT /api/media/{hash}` (`api/openapi.yaml:2418`) and `POST /api/media/missing` (`:2780`) explain the `X-OpenGym-Account` refusal but declare no `409` response. The refusal was verified at runtime.
+6. **`503 state unreadable` is undocumented** on `GET`/`PUT /api/data`, `GET`/`PUT /api/token/data` and `GET /api/calendar/{token}.ics` (`api/server.js:277-286`). The string 'state unreadable' does not occur in the spec. Verified at runtime for `/api/data`.
 7. **`/mcp` is not in the spec.** That is by design: it is the separate MCP container (`mcp/src/http.js`), documented in `docs/MCP_REMOTE.md`. Section 10 of this contract covers it.
 8. **Status codes: 33 operations can return a status their spec entry does not list.** The table below was made by a static scan of each handler and its guard; entries marked "verified" were reproduced at runtime. Most gaps are the shared guards: the library's 401/404/429, the trainer admin guard's 403, and the per-account budgets' 429.
 9. **Test gap.** `api/test/openapi-routes.test.js` checks route keys, the error codes of `POST /api/register/password` and `POST /api/account/email`, and `mcpAddress`. It does not check status codes or security requirements, which is why the gaps above went unnoticed.
 
 | Operation | Handler | Spec line | Status codes the code returns that the spec omits |
 |---|---|---|---|
-| `DELETE /api/shared/{id}` | `api/library/routes.js:226` | `api/openapi.yaml:2705` | 401 (verified), 429 |
-| `GET /api/admin/gyms` | `api/trainers/routes.js:282` | `api/openapi.yaml:5786` | 403 (verified) |
-| `GET /api/admin/shared` | `api/library/moderation.js:64` | `api/openapi.yaml:2787` | 401, 404, 429 |
-| `GET /api/admin/user` | `api/server.js:3280` | `api/openapi.yaml:3522` | 429 |
-| `GET /api/calendar/{token}.ics` | `api/server.js:2934` | `api/openapi.yaml:1153` | 503 |
-| `GET /api/data` | `api/server.js:3022` | `api/openapi.yaml:2113` | 503 (verified) |
-| `GET /api/shared/media/{hash}` | `api/library/routes.js:264` | `api/openapi.yaml:2775` | 401, 429 |
-| `GET /api/shared/{id}` | `api/library/routes.js:157` | `api/openapi.yaml:2670` | 429 |
-| `GET /api/token/data` | `api/server.js:2958` | `api/openapi.yaml:1191` | 503 |
-| `PATCH /api/shared/{id}` | `api/library/routes.js:196` | `api/openapi.yaml:2679` | 401, 409, 413, 429 |
-| `POST /api/admin/gyms/new` | `api/trainers/routes.js:293` | `api/openapi.yaml:5812` | 400, 403 |
-| `POST /api/admin/gyms/staff` | `api/trainers/routes.js:314` | `api/openapi.yaml:5883` | 400, 403 |
-| `POST /api/admin/gyms/update` | `api/trainers/routes.js:303` | `api/openapi.yaml:5847` | 400, 403 |
-| `POST /api/admin/shared/{id}` | `api/library/moderation.js:86` | `api/openapi.yaml:2815` | 401, 404, 429 |
-| `POST /api/admin/user/trainer` | `api/trainers/routes.js:332` | `api/openapi.yaml:5920` | 403 |
-| `POST /api/admin/users/{uid}/sharing` | `api/library/moderation.js:111` | `api/openapi.yaml:2841` | 400, 401, 429 |
-| `POST /api/calendar` | `api/server.js:2897` | `api/openapi.yaml:1118` | 503 |
-| `POST /api/media/missing` | `api/server.js:2254` | `api/openapi.yaml:2485` | 409 (verified) |
-| `POST /api/oauth/deny` | `api/server.js:2475` | `api/openapi.yaml:4586` | 401 |
-| `POST /api/push/rest-timer` | `api/server.js:3198` | `api/openapi.yaml:3023` | 429 |
-| `POST /api/push/test` | `api/server.js:3190` | `api/openapi.yaml:3005` | 429 (verified) |
-| `POST /api/shared` | `api/library/routes.js:162` | `api/openapi.yaml:2617` | 404 |
-| `POST /api/shared/{id}/import` | `api/library/routes.js:237` | `api/openapi.yaml:2717` | 401, 403, 429 |
-| `POST /api/shared/{id}/report` | `api/library/routes.js:274` | `api/openapi.yaml:2747` | 401, 404 |
-| `POST /api/sharing/code` | `api/trainers/routes.js:130` | `api/openapi.yaml:4804` | 400 |
-| `POST /api/sharing/inbox/answer` | `api/trainers/dashboard-routes.js:390` | `api/openapi.yaml:5641` | 400, 409, 410 |
-| `POST /api/sharing/undo` | `api/trainers/dashboard-routes.js:436` | `api/openapi.yaml:5720` | 409, 410 |
-| `POST /api/trainer/assign` | `api/trainers/dashboard-routes.js:223` | `api/openapi.yaml:5389` | 400 |
-| `POST /api/trainer/codes` | `api/trainers/routes.js:245` | `api/openapi.yaml:5106` | 403 |
-| `POST /api/trainer/comment` | `api/trainers/dashboard-routes.js:275` | `api/openapi.yaml:5430` | 400 |
-| `PUT /api/data` | `api/server.js:3066` | `api/openapi.yaml:2139` | 503 (verified) |
-| `PUT /api/media/{hash}` | `api/server.js:2234` | `api/openapi.yaml:2365` | 409 (verified) |
-| `PUT /api/token/data` | `api/server.js:2973` | `api/openapi.yaml:1214` | 503 |
+| `DELETE /api/shared/{id}` | `api/library/routes.js:226` | `api/openapi.yaml:2746` | 401 (verified), 429 |
+| `GET /api/admin/gyms` | `api/trainers/routes.js:282` | `api/openapi.yaml:5847` | 403 (verified) |
+| `GET /api/admin/shared` | `api/library/moderation.js:64` | `api/openapi.yaml:2828` | 401, 404, 429 |
+| `GET /api/admin/user` | `api/server.js:3317` | `api/openapi.yaml:3563` | 429 |
+| `GET /api/calendar/{token}.ics` | `api/server.js:2960` | `api/openapi.yaml:1178` | 503 |
+| `GET /api/data` | `api/server.js:3059` | `api/openapi.yaml:2154` | 503 (verified) |
+| `GET /api/shared/media/{hash}` | `api/library/routes.js:264` | `api/openapi.yaml:2816` | 401, 429 |
+| `GET /api/shared/{id}` | `api/library/routes.js:157` | `api/openapi.yaml:2711` | 429 |
+| `GET /api/token/data` | `api/server.js:2984` | `api/openapi.yaml:1216` | 503 |
+| `PATCH /api/shared/{id}` | `api/library/routes.js:196` | `api/openapi.yaml:2720` | 401, 409, 413, 429 |
+| `POST /api/admin/gyms/new` | `api/trainers/routes.js:293` | `api/openapi.yaml:5873` | 400, 403 |
+| `POST /api/admin/gyms/staff` | `api/trainers/routes.js:314` | `api/openapi.yaml:5944` | 400, 403 |
+| `POST /api/admin/gyms/update` | `api/trainers/routes.js:303` | `api/openapi.yaml:5908` | 400, 403 |
+| `POST /api/admin/shared/{id}` | `api/library/moderation.js:86` | `api/openapi.yaml:2856` | 401, 404, 429 |
+| `POST /api/admin/user/trainer` | `api/trainers/routes.js:332` | `api/openapi.yaml:5981` | 403 |
+| `POST /api/admin/users/{uid}/sharing` | `api/library/moderation.js:111` | `api/openapi.yaml:2882` | 400, 401, 429 |
+| `POST /api/calendar` | `api/server.js:2923` | `api/openapi.yaml:1143` | 503 |
+| `POST /api/media/missing` | `api/server.js:2269` | `api/openapi.yaml:2526` | 409 (verified) |
+| `POST /api/oauth/deny` | `api/server.js:2490` | `api/openapi.yaml:4627` | 401 |
+| `POST /api/push/rest-timer` | `api/server.js:3235` | `api/openapi.yaml:3064` | 429 |
+| `POST /api/push/test` | `api/server.js:3227` | `api/openapi.yaml:3046` | 429 (verified) |
+| `POST /api/shared` | `api/library/routes.js:162` | `api/openapi.yaml:2658` | 404 |
+| `POST /api/shared/{id}/import` | `api/library/routes.js:237` | `api/openapi.yaml:2758` | 401, 403, 429 |
+| `POST /api/shared/{id}/report` | `api/library/routes.js:274` | `api/openapi.yaml:2788` | 401, 404 |
+| `POST /api/sharing/code` | `api/trainers/routes.js:130` | `api/openapi.yaml:4845` | 400 |
+| `POST /api/sharing/inbox/answer` | `api/trainers/dashboard-routes.js:390` | `api/openapi.yaml:5682` | 400, 409, 410 |
+| `POST /api/sharing/undo` | `api/trainers/dashboard-routes.js:436` | `api/openapi.yaml:5781` | 409, 410 |
+| `POST /api/trainer/assign` | `api/trainers/dashboard-routes.js:223` | `api/openapi.yaml:5430` | 400 |
+| `POST /api/trainer/codes` | `api/trainers/routes.js:245` | `api/openapi.yaml:5147` | 403 |
+| `POST /api/trainer/comment` | `api/trainers/dashboard-routes.js:275` | `api/openapi.yaml:5471` | 400 |
+| `PUT /api/data` | `api/server.js:3103` | `api/openapi.yaml:2180` | 503 (verified) |
+| `PUT /api/media/{hash}` | `api/server.js:2249` | `api/openapi.yaml:2406` | 409 (verified) |
+| `PUT /api/token/data` | `api/server.js:3000` | `api/openapi.yaml:1239` | 503 |
 
 ## 14. Observations for frontend work
 
 No product code was changed. Each point is something a frontend change has to work with.
 
-- **Routes the web bundle never calls (18).** `GET /.well-known/oauth-authorization-server`, `GET /.well-known/openid-configuration`, `GET /.well-known/oauth-protected-resource`, `GET /.well-known/oauth-protected-resource/mcp`, `POST /api/oauth/register`, `GET /api/oauth/authorize`, `POST /api/oauth/token`, `POST /api/oauth/revoke`, `GET /api/calendar/{token}.ics`, `GET /api/token/me`, `GET /api/token/data`, `GET /api/token/data/rev`, `PUT /api/token/data`, `GET /api/integrations/oauth/callback`, `GET /api/oidc/callback`, `POST /api/inbox/upload`, `POST /api/inbox/upload/{token}`. Their callers are the MCP server, calendar apps, activity apps such as FitoTrack, identity providers and assistants (see "Other clients" in section 12). The eighteenth, `GET /api/nudge-check`, has no caller left: the native plugin that used it was removed with the native shells.
-- **`Retry-After` is not readable cross-origin.** Only `Content-Length` is exposed, and only on media files (`api/server.js:2214`). A paired phone must use the body's `retryAfter`. The OIDC burst 429 (`api/oidc/routes.js:292`) has no `retryAfter` at all, so the client needs a fallback delay there.
+- **Routes the web bundle never calls (19).** `GET /.well-known/oauth-authorization-server`, `GET /.well-known/openid-configuration`, `GET /.well-known/oauth-protected-resource`, `GET /.well-known/oauth-protected-resource/mcp`, `POST /api/oauth/register`, `GET /api/oauth/authorize`, `POST /api/oauth/token`, `POST /api/oauth/revoke`, `GET /api/calendar/{token}.ics`, `GET /api/token/me`, `GET /api/token/data`, `GET /api/token/data/rev`, `PUT /api/token/data`, `GET /api/integrations/oauth/callback`, `GET /api/oidc/callback`, `POST /api/inbox/upload`, `POST /api/inbox/upload/{token}`. Their callers are the MCP server, calendar apps, activity apps such as FitoTrack, identity providers and assistants (see "Other clients" in section 12). The eighteenth, `GET /api/nudge-check`, has no caller left: the native plugin that used it was removed with the native shells. The nineteenth, `GET /api/tokens/activity` (the token activity log, session only), is new and waits for its Settings screen.
+- **`Retry-After` is not readable cross-origin.** Only `Content-Length` is exposed, and only on media files (`api/server.js:2229`). A paired phone must use the body's `retryAfter`. The OIDC burst 429 (`api/oidc/routes.js:292`) has no `retryAfter` at all, so the client needs a fallback delay there.
 - **The sync conflict has no `code`.** `PUT /api/data` and `PUT /api/token/data` answer `409 {"error":"conflict", ...}`. Branch on the status plus `error === "conflict"`, or on the presence of `state` (`frontend/src/store/useStore.js:886-961` uses the status).
 - **`POST /api/logout` sends no `Set-Cookie`** (verified). The session ends server-side; the browser keeps a dead cookie until it expires or the next sign-in replaces it. `POST /api/logout/all` and account deletion do clear it.
 - **Preview deployments can read but not write.** A Vercel preview origin differs from `ORIGIN`, so every same-origin write is refused `403 origin-mismatch` with `expected`. Passkeys are also bound to `RP_ID`.
@@ -2366,7 +2376,7 @@ No production host was contacted. The calls below were made and their answers ma
 Notes on the runtime checks:
 
 - `GET /api/media/..%5Cdata` reached routing and answered 404. The 400 path-hygiene refusal is for a raw backslash or dot segment, which `urllib` cannot send.
-- "token PUT plans view-only" answered 200 because the scoped write changed nothing (`unchanged`). A change to a view-only category is refused `403 scope` (`api/server.js:2973`), which was not exercised.
+- "token PUT plans view-only" answered 200 because the scoped write changed nothing (`unchanged`). A change to a view-only category is refused `403 scope` (`api/server.js:3000`), which was not exercised.
 - The "OIDC app redeem" 429 arrived after 17 bad codes in a minute: the `oidc` address pause starts before the 30/min burst cap. No `Retry-After` was sent.
 
 **Not verified.**
