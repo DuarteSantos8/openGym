@@ -315,6 +315,7 @@ export interface WatchEvent {
   rir?: unknown
   hr?: unknown
   samples?: unknown
+  finishId?: unknown
   restHr?: unknown
   bw?: unknown
   kcal?: unknown

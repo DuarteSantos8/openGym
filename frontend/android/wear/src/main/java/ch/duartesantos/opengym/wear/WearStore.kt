@@ -679,10 +679,11 @@ object WearStore {
         val w = before.workout ?: return
         val end = minOf(at, now())
         closeRest(end)
-        sendWorkoutHr(w.id, end)
+        val finishId = UUID.randomUUID().toString()
+        sendWorkoutHr(w.id, end, finishId = finishId)
         // An idle end is saved at the last set plus rest, but the count runs to now: none sent, the phone estimates.
         val kcal = if (idle) null else _calories.value
-        val (s1, event) = SessionCore.finish(before, at.toDouble(), UUID.randomUUID().toString(), idle = idle, left = left, kcal = kcal)
+        val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
         event?.let { PhoneLink.send(app, it) }
         _summary.value = SessionCore.summary(w, at.toDouble(), hr = hrOf(0, end), kcal = kcal)
         endAll()
@@ -1055,10 +1056,10 @@ object WearStore {
     private fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? = readings.hrOf(from, to)
 
     /** Sends the workout's session heart rate and 5-second averaged samples to the phone (#1370). */
-    private fun sendWorkoutHr(wid: String?, end: Long) {
+    private fun sendWorkoutHr(wid: String?, end: Long, finishId: String? = null) {
         val id = wid?.takeIf { it.isNotEmpty() } ?: return
         val out = readings.export(end) ?: return
-        PhoneLink.send(app, SessionCore.workoutHrEvent(id, end, UUID.randomUUID().toString(), out.avg to out.max, out.count, out.samples))
+        PhoneLink.send(app, SessionCore.workoutHrEvent(id, end, UUID.randomUUID().toString(), out.avg to out.max, out.count, out.samples, finishId = finishId))
     }
 
     /* ---------- saving and telling the rest of the watch ---------- */

@@ -513,6 +513,83 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(await drainWatchEvents()).toEqual(['whr-fail'])
     expect(pFail.ack).toHaveBeenCalledWith({ ids: ['whr-fail'] })
   })
+
+  it('patchWorkoutHrIn rejects series with zero in-window readings even inside the 5 s end slack while keeping exact pause-boundary readings', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.ts')
+    const t0 = 1_700_000_000_000
+    const pausedAt = t0 + 30 * 60e3
+    // All samples are 2 s past pausedAt (inside 5 s slack, zero readings inside [start, pausedAt]).
+    const afterPause = [[pausedAt + 2000, 118], [pausedAt + 4000, 122]]
+    const sPast = { active: { id: 'a1', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sPast, 'a1', { avg: 120, max: 122, n: 2 }, null, afterPause)).toBe(false)
+    expect(sPast.active.hr).toBeUndefined()
+
+    // A reading exactly on the pause boundary is inside [start, pausedAt] and retains the supplied aggregate.
+    const onBoundary = [[pausedAt, 140], [pausedAt + 2000, 130]]
+    const sBound = { active: { id: 'a2', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sBound, 'a2', { avg: 142, max: 165, n: 300 }, null, onBoundary)).toBe(true)
+    expect(sBound.active.hr).toEqual({ avg: 142, max: 165, src: 'watch', n: 300 })
+  })
+
+  it('holds finish-paired workoutHr until finish validation and drops partial HR when finish is rejected', async () => {
+    const T = 1_700_000_000_000
+    const phoneTick = T + 10 * 60e3
+    const A = {
+      id: 'w-stale', d: '2026-10-13', name: 'Push', start: T,
+      entries: [{ id: '0025', target: { sets: 2, reps: 8 }, sets: [{ w: 60, r: 8, done: true, at: phoneTick }, { w: 60, r: 8, done: false }] }],
+    }
+    let S = { unit: 'kg', active: A, workouts: [] }
+    const workoutHr = vi.fn()
+    const finish = vi.fn()
+    const idleKept = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    bindWatchActions({ setDone: vi.fn(), finish, idleKept })
+
+    // 1. Same-batch stale idle finish + paired workoutHr: drops HR, keeps workout running, acks both.
+    const done1 = applyEvents([
+      { id: 'whr-s1', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-s1', at: T + 2 * 60e3, hr: { avg: 125, max: 140, n: 10 }, samples: [[T, 125]] },
+      { id: 'fin-s1', type: 'finish', wid: 'w-stale', at: T + 2 * 60e3, idle: true },
+    ], () => ({ S }), phoneTick + 60e3)
+    expect(done1).toEqual(['whr-s1', 'fin-s1'])
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(finish).not.toHaveBeenCalled()
+    expect(idleKept).toHaveBeenCalledTimes(1)
+
+    // Same-batch legacy workoutHr without finishId paired with stale finish is also suppressed.
+    const doneLegacy = applyEvents([
+      { id: 'whr-leg', type: 'workoutHr', wid: 'w-stale', at: T + 2 * 60e3, hr: { avg: 124, max: 138, n: 8 }, samples: [[T, 124]] },
+      { id: 'fin-leg', type: 'finish', wid: 'w-stale', at: T + 2 * 60e3, idle: true },
+    ], () => ({ S }), phoneTick + 60e3)
+    expect(doneLegacy).toEqual(expect.arrayContaining(['fin-leg', 'whr-leg']))
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    // 2. Late workoutHr carrying that rejected finishId after phone later saves the workout stays rejected.
+    S = { unit: 'kg', active: null, workouts: [{ id: 'w-stale', start: T, end: phoneTick + 120e3, entries: [] }] }
+    expect(applyEvents([
+      { id: 'whr-s1-late', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-s1', at: T + 2 * 60e3, hr: { avg: 125, max: 140, n: 10 }, samples: [[T, 125]] },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['whr-s1-late'])
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    // Delayed watch workoutHr without finishId after a normal phone finish is still accepted.
+    expect(applyEvents([
+      { id: 'whr-delay', type: 'workoutHr', wid: 'w-stale', at: phoneTick + 120e3, hr: { avg: 136, max: 162, n: 120 }, samples: [[T, 136]] },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['whr-delay'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+
+    // 3. Cross-batch workoutHr(finishId) waits until its finish arrives, and promotes once accepted.
+    _resetWatchSync()
+    const workoutHr2 = vi.fn()
+    const finish2 = vi.fn(() => { S2 = { unit: 'kg', active: null, workouts: [{ id: 'w-ok', start: T, end: T + 5 * 60e3, entries: [] }] } })
+    let S2 = { unit: 'kg', active: { id: 'w-ok', d: '2026-10-13', name: 'Push', start: T, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true, at: T + 60e3 }] }] }, workouts: [] }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHr2 })
+    bindWatchActions({ setDone: vi.fn(), finish: finish2 })
+    const whrCross = { id: 'whr-c1', type: 'workoutHr', wid: 'w-ok', finishId: 'fin-c1', at: T + 5 * 60e3, hr: { avg: 140, max: 165, n: 60 }, samples: [[T, 140]] }
+    expect(applyEvents([whrCross], () => ({ S: S2 }), T + 5 * 60e3)).toEqual([])
+    expect(workoutHr2).not.toHaveBeenCalled()
+    expect(applyEvents([whrCross, { id: 'fin-c1', type: 'finish', wid: 'w-ok', at: T + 5 * 60e3 }], () => ({ S: S2 }), T + 5 * 60e3)).toEqual(['whr-c1', 'fin-c1'])
+    expect(workoutHr2).toHaveBeenCalledTimes(1)
+    expect(finish2).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('routines on the watch, by folder', () => {

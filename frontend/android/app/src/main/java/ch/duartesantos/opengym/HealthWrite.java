@@ -109,6 +109,7 @@ final class HealthWrite {
         final List<Record> records = new ArrayList<>();
         final List<String> owners = new ArrayList<>();
         final List<String> skipped = new ArrayList<>();
+        final List<String> hrSkipped = new ArrayList<>();
 
         void add(Record r, String owner) { records.add(r); owners.add(owner); }
     }
@@ -187,11 +188,16 @@ final class HealthWrite {
                     }
                 }
                 if (withHr) {
-                    try {
-                        HeartRateRecord hr = heartRate(s, version, now);
-                        if (hr != null) b.add(hr, id);
-                    } catch (RuntimeException ignored) {
-                        // A heart-rate payload Health Connect refuses never drops the workout itself.
+                    JSONArray rawHr = s.optJSONArray("hr");
+                    if (rawHr != null && rawHr.length() > 0) {
+                        try {
+                            HeartRateRecord hr = heartRate(s, version, now);
+                            if (hr != null) b.add(hr, id);
+                            else b.hrSkipped.add(id);
+                        } catch (RuntimeException ignored) {
+                            // A heart-rate payload Health Connect refuses never drops the workout itself.
+                            b.hrSkipped.add(id);
+                        }
                     }
                 }
             } catch (RuntimeException e) {

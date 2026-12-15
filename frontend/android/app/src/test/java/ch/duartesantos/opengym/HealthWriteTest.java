@@ -391,4 +391,22 @@ public class HealthWriteTest {
         assertEquals(6, b.skipped.size());
         assertNotNull(HealthWrite.build(null, null, true, 1, NOW));
     }
+
+    @Test
+    public void invalidOrOverlongHeartRateMarksHrSkippedWithoutDroppingSession() throws Exception {
+        long s0 = NOW - 3 * HOUR, s1 = NOW - 2 * HOUR;
+        JSONArray outOfWindowHr = new JSONArray()
+                .put(new JSONArray().put(s0 - 60_000).put(130))
+                .put(new JSONArray().put(s1 + 60_000).put(135));
+        JSONObject a = session("a", s0, s1).put("hr", outOfWindowHr);
+
+        JSONArray validHr = new JSONArray().put(new JSONArray().put(NOW - 25 * HOUR).put(130));
+        JSONObject tooLong = session("b", NOW - 26 * HOUR, NOW - HOUR).put("hr", validHr);
+
+        HealthWrite.Batch b = build(false, true, a, tooLong);
+        assertEquals(2, b.records.size());
+        assertEquals(Arrays.asList("a", "b"), b.owners);
+        assertTrue(b.skipped.isEmpty());
+        assertEquals(Arrays.asList("a", "b"), b.hrSkipped);
+    }
 }

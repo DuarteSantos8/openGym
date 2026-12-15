@@ -344,6 +344,10 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
         const span = `${rec.start}-${rec.end}`
         const boundsChanged = Boolean(was?.span && was.span !== span)
+        if (hasHr && was?.hrRefused === h) {
+          next[rec.id] = was
+          continue
+        }
         if (was?.hrReal && !realHr && !boundsChanged) {
           // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
           // permission is off), while the session interval is unchanged: preserve exported real HR.

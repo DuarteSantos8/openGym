@@ -76,4 +76,21 @@ describe('the Health Connect switches survive', () => {
     expect((await hs.loadHealth()).on).toBe(false)
     expect([...h.files.keys()]).toEqual([])
   })
+
+  it('strict writeJsonFile rethrows when atomic and plain writes fail, while default resolves false', async () => {
+    await M.writeJsonFile('opengym-health.json', ON)
+    h.killOn = 'opengym-health.next.json'
+    const origWrite = h.files
+    expect(await M.writeJsonFile('opengym-health.json', { ...ON, at: 7 })).toBe(true)
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const prevWrite = Filesystem.writeFile
+    Filesystem.writeFile = async () => { throw new Error('disk full') }
+    try {
+      expect(await M.writeJsonFile('opengym-health.json', { ...ON, at: 8 })).toBe(false)
+      await expect(M.writeJsonFile('opengym-health.json', { ...ON, at: 8 }, { strict: true })).rejects.toThrow('disk full')
+      expect(JSON.parse(origWrite.get('opengym-health.json')).at).toBe(7)
+    } finally {
+      Filesystem.writeFile = prevWrite
+    }
+  })
 })

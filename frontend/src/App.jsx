@@ -548,10 +548,18 @@ export default function App() {
       // Session heart rate and 5-second averaged samples from the watch (#1370): kept on the workout
       // and cached in this phone's health file so Health Connect gets a HeartRateRecord beside it.
       workoutHr: ({ wid, hr, samples, n }) => {
+        const hasWorkout = s => Boolean(wid && ((s?.active && s.active.editingWorkoutId == null && s.active.id === wid) || (Array.isArray(s?.workouts) && s.workouts.some(w => w && w.id === wid))))
+        if (!hasWorkout(useStore.getState().S)) return
         if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
         if (MOBILE && samples?.length) {
-          return import('./lib/health-sync.js')
-            .then(m => m.recordWorkoutHrSamples(wid, samples, { src: 'watch', n, S: () => useStore.getState().S }))
+          return import('./lib/health-sync.js').then(m => {
+            if (!hasWorkout(useStore.getState().S)) return false
+            return m.recordWorkoutHrSamples(wid, samples, {
+              src: 'watch', n,
+              S: () => useStore.getState().S,
+              accept: () => hasWorkout(useStore.getState().S),
+            })
+          })
         }
       },
       // A set from the watch for a row the running workout does not have (the exercise taken out
