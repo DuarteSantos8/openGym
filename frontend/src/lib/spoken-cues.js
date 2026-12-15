@@ -54,6 +54,11 @@ export function nextSetAfter(active, forIdx) {
   const at = Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length ? forIdx : (active.cur || 0)
   const unit = supersetUnits(entries).find(u => u.includes(at)) || [at]
   if (unit.length > 1) {
+    // A member's warm-up ramp runs on its own before the rounds (#2051, supersetFlowStep): while
+    // it is still on a ramp set, or just finished the last one, its own next set comes next.
+    const own = firstOpen(at)
+    const rows = entries[at]?.sets || []
+    if (own && (isWarmupRow(rows[own.i]) || isWarmupRow(rows[own.i - 1]))) return own
     const k = unit.indexOf(at)
     for (let j = 1; j <= unit.length; j++) { const hit = firstOpen(unit[(k + j) % unit.length]); if (hit) return hit }
   } else {

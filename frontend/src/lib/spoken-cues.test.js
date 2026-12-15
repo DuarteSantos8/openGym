@@ -24,6 +24,15 @@ describe('what comes next after a rest', () => {
     a.entries[1].sets[0].done = true
     expect(nextSetAfter(a, 1)).toEqual({ idx: 0, i: 1 })
   })
+  test('a superset member\'s warm-up ramp stays on that member (#2051)', () => {
+    const wu = (w, r, done = false) => set(w, r, done, { phase: 'warmup' })
+    const a = { entries: [entry(BENCH, [wu(40, 5, true), wu(60, 3), set(80, 8)], undefined, { sg: 'g' }), entry(SQUAT, [set(100, 5)], undefined, { sg: 'g' })] }
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 0, i: 1 })
+    a.entries[0].sets[1].done = true
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 0, i: 2 })
+    a.entries[0].sets[2].done = true
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 1, i: 0 })
+  })
   test('nothing left, nothing next', () => {
     expect(nextSetAfter({ entries: [entry(BENCH, [set(80, 8, true)])] }, 0)).toBe(null)
   })
