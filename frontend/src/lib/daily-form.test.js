@@ -4,7 +4,7 @@ import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMo
 import { isWarmupRow } from './workout-model.ts'
 import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
 
-const BENCH = '0025', CURL = '0294', PLANK = '0464'
+const BENCH = '0025', CURL = '0294', PLANK = '0464', ASSISTED = '0015'
 const row = (w, r, done = false) => ({ w, r, done })
 const session = () => ({
   unit: 'kg', exWeights: {}, workouts: [], week: {}, dayPlan: {}, routines: [],
@@ -92,6 +92,13 @@ describe('going lighter', () => {
     expect(bench.filter(r => !isWarmupRow(r)).map(r => r.w)).toEqual([80, 70, 70])   // 72 rounds down to the 2.5 kg plates
     expect(S.active.entries[1].sets.every(r => r.w <= 14 * (1 - LIGHTER_PCT / 100) + 0.01)).toBe(true)
     expect(S.active.entries[2].sets[0].sec).toBe(60)   // no weight, nothing to take off
+  })
+  it('gives an assistance machine more help, never less (issue #2048)', () => {
+    const S = session()
+    S.active.entries = [{ id: ASSISTED, target: { sets: 3, reps: 8, weight: 50 }, sets: [row(50, 8, true), row(50, 8), row(50, 8)] }]
+    expect(goLighter(S, 'load')).toBe(1)
+    // 10% more help: 50 → 55 kg, so 80 kg of body weight pulls 25 kg instead of 30.
+    expect(S.active.entries[0].sets.map(r => r.w)).toEqual([50, 55, 55])
   })
   it('or one open work set fewer where there are two or more', () => {
     const S = session()
