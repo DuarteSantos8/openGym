@@ -965,10 +965,22 @@ class SessionView extends WatchUi.View {
         for (var i = first; i < es.size() && y + rh <= rowsEnd; i += 1) {
             var e = Core.dictOf(es[i]);
             var g = e["group"];
-            if (g != null && (i == 0 || !Core.same(Core.dictOf(es[i - 1])["group"], g)) && i + 1 < es.size() && Core.same(Core.dictOf(es[i + 1])["group"], g)) {
-                if (y + xh + rh > rowsEnd) { break; }
-                Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.superset), Ui.quiet());
-                y += xh;
+            var prevSame = g != null && i > 0 && Core.same(Core.dictOf(es[i - 1])["group"], g);
+            var nextSame = g != null && i + 1 < es.size() && Core.same(Core.dictOf(es[i + 1])["group"], g);
+            var supersetStart = nextSame && !prevSame;
+            var supersetEnd = prevSame && !nextSame;
+            if (supersetStart) {
+                var cnt = 1;
+                while (i + cnt < es.size() && Core.same(Core.dictOf(es[i + cnt])["group"], g)) { cnt += 1; }
+                if (y + xh + 3 + rh > rowsEnd) { break; }
+                var sw = Ui.widthFor(dc, y, 2) - 16;
+                if (sw > 0) {
+                    var sx = Ui.cxFor(dc, y, 2) - sw / 2;
+                    dc.setColor(Ui.quiet(), Graphics.COLOR_TRANSPARENT);
+                    dc.drawLine(sx, y, sx + sw, y);
+                }
+                Ui.line(dc, y + 2 + xh / 2, xt, Ui.t(Rez.Strings.superset) + " · " + cnt, Ui.quiet());
+                y += xh + 2;
             }
             var done = 0;
             var all = 0;
@@ -995,6 +1007,15 @@ class SessionView extends WatchUi.View {
             dc.drawText(x0 + rw - 8, y + rh / 2, xt, count, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             rowBoxes.add([x0, y, rw, rh, i]);
             y += rh + 1;
+            if (supersetEnd && y + 3 <= rowsEnd) {
+                var ew = Ui.widthFor(dc, y + 1, 2) - 16;
+                if (ew > 0) {
+                    var ex = Ui.cxFor(dc, y + 1, 2) - ew / 2;
+                    dc.setColor(Ui.quiet(), Graphics.COLOR_TRANSPARENT);
+                    dc.drawLine(ex, y + 1, ex + ew, y + 1);
+                }
+                y += 4;
+            }
         }
         // exercises after the window: the phone sends them as the workout goes on
         var w0 = Core.dictOf(s["w"]);
