@@ -27,6 +27,9 @@ Before you start:
 - `begin; \i migration.sql; rollback;` is not a dry run. Each migration has its own `commit`, so the
   change stays.
 - This restores entitlement values only. It does not replace the checksummed backup in
-  [HOSTED-RELEASE-OPERATIONS.md](../../../docs/next/HOSTED-RELEASE-OPERATIONS.md).
+  [HOSTED-RELEASE-OPERATIONS.md](../../next/HOSTED-RELEASE-OPERATIONS.md).
 - Delete `ops_backup` and any CSV copies once the release is settled: they hold account ids and
   billing state. Never commit the CSV files.
+
+This kit is kept outside `supabase/` on purpose. The Supabase GitHub integration watches that folder,
+and a merge to `main` that changes it can start a production sync with the pending migrations.

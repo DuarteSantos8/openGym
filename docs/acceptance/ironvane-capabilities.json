@@ -1472,7 +1472,7 @@
       ],
       "status": "DISABLED_BY_POLICY",
       "gate": "ADR 0011: functions exist but no paid tier is offered.",
-      "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision. The status does not change. The migration 20261213120000_billing_review.sql changes existing data: it shortens Stripe Pro grants for accounts whose Stripe subscription is past_due with no verified paid period. supabase/recovery/billing-review/ holds a preview, an export before and after, and a restore for that change (files 0 to 6 and a README; none runs by itself and none is a migration). It was rehearsed on 2026-12-15 in disposable local PostgreSQL 17.12 databases with made-up data, not on any hosted project, and it does not replace the checksummed backup in docs/next/HOSTED-RELEASE-OPERATIONS.md.",
+      "notes": "CAPABILITIES 2.1. Edge functions for checkout, portal and webhook exist under supabase/functions and are parked by owner decision. The status does not change. The migration 20261213120000_billing_review.sql changes existing data: it shortens Stripe Pro grants for accounts whose Stripe subscription is past_due with no verified paid period. docs/deployment/billing-review-recovery/ holds a preview, an export before and after, and a restore for that change (files 0 to 6 and a README; none runs by itself and none is a migration). It was rehearsed on 2026-12-15 in disposable local PostgreSQL 17.12 databases with made-up data, not on any hosted project, and it does not replace the checksummed backup in docs/next/HOSTED-RELEASE-OPERATIONS.md.",
       "resolvedModules": [],
       "resolvedApi": []
     },
