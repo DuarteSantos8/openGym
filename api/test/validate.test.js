@@ -324,6 +324,91 @@ test('a week change may only schedule a routine that exists, rest, or nothing', 
   assert.equal(review([change({ type: 'week', target: { weekday: 6 }, after: 'ghost' })]).ok, false);
 });
 
+test('a week change may schedule several routines on one day, in training order', () => {
+  const r = review([change({ type: 'week', target: { weekday: 2 }, after: ['r1', 'r2'] })]);
+  assert.equal(r.ok, true, (r.errors || []).join(' | '));
+  assert.deepEqual(r.proposal.changes[0].after, ['r1', 'r2']);
+  // a bare id and its one-element list are the same plan — the change is dropped as a restatement
+  const same = validateReview({ coach_contract: 1, summary: 's', changes: [change({ type: 'week', target: { weekday: 1 }, after: ['r1'] })] }, PLAN);
+  assert.equal(same.ok, true);
+  assert.equal(same.nochange, true);
+  // an empty list on a trained day is rest, not an error
+  const rest = review([change({ type: 'week', target: { weekday: 1 }, after: [] })]);
+  assert.equal(rest.ok, true);
+  assert.deepEqual(rest.proposal.changes[0].after, []);
+  // bad members are refused
+  assert.equal(review([change({ type: 'week', target: { weekday: 2 }, after: ['r1', 'ghost'] })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: { weekday: 2 }, after: [1] })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: { weekday: 2 }, after: ['r1', 'r1'] })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: { weekday: 2 }, after: ['r1', 'r2', 'r3', 'r4'] })]).ok, false);
+});
+
+test('a week change with no weekday replaces every day named in its map — a swap is one change', () => {
+  // PLAN has Monday=r1, Wednesday=r2; swap them in one change.
+  const swap = validateReview({
+    coach_contract: 1, summary: 's',
+    changes: [change({ type: 'week', target: {}, before: { 1: ['r1'], 3: ['r2'] }, after: { 1: 'r2', 3: 'r1' } })]
+  }, PLAN);
+  assert.equal(swap.ok, true, (swap.errors || []).join(' | '));
+  assert.deepEqual(swap.proposal.changes[0].target, {});
+  assert.deepEqual(swap.proposal.changes[0].before, { 1: ['r1'], 3: ['r2'] });
+  assert.deepEqual(swap.proposal.changes[0].after, { 1: ['r2'], 3: ['r1'] });
+
+  // a whole week can be laid out in one change, rest days included
+  const week = validateReview({
+    coach_contract: 1, summary: 's',
+    changes: [change({ type: 'week', target: {}, after: { 0: null, 1: ['r1', 'r3'], 2: 'rest', 3: 'r2', 4: null, 5: ['r1'], 6: null } })]
+  }, PLAN);
+  assert.equal(week.ok, true, (week.errors || []).join(' | '));
+  assert.deepEqual(week.proposal.changes[0].after[0], []);
+  assert.deepEqual(week.proposal.changes[0].after[1], ['r1', 'r3']);
+
+  // a map equal to the current plan is no change at all
+  const same = validateReview({
+    coach_contract: 1, summary: 's',
+    changes: [change({ type: 'week', target: {}, after: { 1: ['r1'], 3: 'r2' } })]
+  }, PLAN);
+  assert.equal(same.ok, true);
+  assert.equal(same.nochange, true);
+
+  // bad keys, empty maps, unknown ids
+  assert.equal(review([change({ type: 'week', target: {}, after: { 7: 'r1' } })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: {}, after: { monday: 'r1' } })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: {}, after: {} })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: {}, after: { 1: 'ghost' } })]).ok, false);
+  assert.equal(review([change({ type: 'week', target: {}, after: 'r1' })]).ok, false);
+});
+
+test('two week changes may not touch the same day, including days inside a map', () => {
+  const map = change({ id: 'w1', type: 'week', target: {}, after: { 1: 'r2', 3: 'r1' } });
+  const one = change({ id: 'w2', type: 'week', target: { weekday: 3 }, after: 'r1' });
+  const r = review([map, one]);
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.some(e => /weekday 3/.test(e)));
+});
+
+test('a review whose summary names a routine on a day the changes do not leave it on is refused', () => {
+  // Monday becomes rest, but the summary claims it becomes r2.
+  const r = validateReview({
+    coach_contract: 1, summary: '周一：Full body B。周二保持。',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'rest' })]
+  }, PLAN);
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.some(e => /周一/.test(e) && /Full body B/.test(e)));
+  // the same summary with a change that actually puts r2 on Monday is fine
+  const good = validateReview({
+    coach_contract: 1, summary: '周一：Full body B。',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'r2' })]
+  }, PLAN);
+  assert.equal(good.ok, true, (good.errors || []).join(' | '));
+  // the swap summary matches the encoded map
+  const swap = validateReview({
+    coach_contract: 1, summary: '周一改成 Full body B，周三改成 Full body A。',
+    changes: [change({ type: 'week', target: {}, after: { 1: 'r2', 3: 'r1' } })]
+  }, PLAN);
+  assert.equal(swap.ok, true, (swap.errors || []).join(' | '));
+});
+
 test('"nothing to change" is a first-class answer, and so is an empty change list', () => {
   const a = validateReview({ nochange: true, reading: 'Plan is working.' }, PLAN);
   assert.equal(a.nochange, true);
