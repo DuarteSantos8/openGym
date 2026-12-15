@@ -299,6 +299,9 @@ object WearStore {
         // The phone's clock took over: a hold or 3-2-1 of the watch's own ends unlogged, as the phone's
         // own stops when its clock starts (it would log a set of another exercise later).
         if (before.workout?.circuit == null && after.workout?.circuit != null && (_hold.value != null || _holdCountIn.value != null)) { stopHold(); stopHoldCount() }
+        // A 3-2-1 for a set the phone's clock has taken since it began (its group came after it, the
+        // clock running or not) stops too; a warm-up's goes on, and a hold already running stays.
+        if (_holdCountIn.value != null && holdFor?.placeIn(after)?.let { (ei, si) -> !Intervals.holdAllowed(after.workout, ei, si) } == true) stopHoldCount()
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
         if (holdFor?.openIn(after) == false) { stopHold(); stopHoldCount(); autoHoldIfDue() }
@@ -859,6 +862,8 @@ object WearStore {
         val seconds = draft.value.sec
         val si = setIndex()
         if (!e.isTimed || si == null || seconds <= 0) return
+        // A 3-2-1 that ran out, or was tapped, after the phone's clock took this set: no hold of its own.
+        if (auto && !Intervals.holdAllowed(_state.value.workout, entryIndex, si)) { if (_hold.value == null) holdFor = null; return }
         stopHoldCount()
         stopRest()
         noteActivity()
@@ -907,8 +912,7 @@ object WearStore {
         if (s.settings.autoHolds != true || s.workout == null || entry()?.isTimed != true || si == null) return
         // No hold of the watch's own while the phone's clock runs (its rest is the clock's), nor for an
         // exercise that clock runs (its ready page); a warm-up of one stays a hold.
-        if (s.workout.circuit != null) return
-        if (Intervals.onClock(s.workout, entryIndex) && entry()?.sets?.getOrNull(si)?.warmup != true) return
+        if (!Intervals.holdAllowed(s.workout, entryIndex, si)) return
         if (_hold.value != null || _rest.value != null || _holdCountIn.value != null || draft.value.sec <= 0) return
         val from = now()
         _holdCountIn.value = from
@@ -957,8 +961,10 @@ object WearStore {
     private fun checkIdle() {
         val w = _state.value.workout
         if (w == null) { lowerIdle(); return }
-        // (the phone's interval clock running counts too: a long work step has no rest or hold here)
-        val busy = _hold.value != null || _rest.value != null || Intervals.step(w) != null
+        // (the phone's interval clock running counts too, a long work step having no rest or hold here,
+        // but only while its step surely runs: one over by its time with the phone away, paused or
+        // open may have stopped, and then the idle rules decide as for any workout)
+        val busy = _hold.value != null || _rest.value != null || Intervals.step(w)?.let { Intervals.running(it, now(), clockOff()) } == true
         if (!sensorsResting && SensorPlan.idle(w, maxOf(seenAt, activityAt).toDouble(), now().toDouble(), busy)) {
             sensorsResting = true
             WorkoutService.sync(app)

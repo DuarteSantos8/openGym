@@ -233,6 +233,10 @@ Page(
           return this.go('rest')
         }
         const d = this.state.draft
+        // The exercise on screen is now one the phone's clock would run (its groups came after this
+        // set was drawn): its ready page instead. Not while a hold runs here, which goes on. A warm-up
+        // and a workout the phone has no groups for keep their set (readyClock gives none for them).
+        if (!this.holdFrom && S.readyClock(s, this.current()[0])) return this.go('set')
         const row = d && s.workout.entries[d.ei] && s.workout.entries[d.ei].sets[d.si]
         // The set (or side) on screen was ticked on the phone: on to the next.
         if (!row || row.done || S.sideUp(row) !== d.side) this.go('set')
@@ -325,6 +329,8 @@ Page(
 
     go (screen) {
       clearInterval(this.tickTm)
+      // (a hold on screen ends with it: its timer and its Stop are gone)
+      this.holdFrom = null
       this.unbindInputs()
       this.hrText = null
       clearAll()
@@ -545,6 +551,7 @@ Page(
     // A hold: the seconds count up on the tile, Stop logs them.
     startHold () {
       const startedAt = Date.now()
+      this.holdFrom = startedAt
       clearAll()
       this.unbindInputs()
       add(widget.FILL_RECT, { x: 0, y: 0, w: W, h: H, color: C.bg })

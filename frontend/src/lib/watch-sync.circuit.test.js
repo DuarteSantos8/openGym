@@ -191,6 +191,22 @@ describe('a circuit on the watches', () => {
     expect(c).toMatchObject({ k: 'work', mode: 'amrap', reps: 12 })
   })
 
+  it('an AMRAP station that would run past the cap ends at the cap on the watch, paused too', () => {
+    // A 60 s station under a 100 s cap: the cap starts with the first work (after get ready), and
+    // the second round would end 20 s after it.
+    const st = { idx: 0, id: 'a', mode: 'time', sec: 60, reps: 0, w: 0, m: 0, base: 0 }
+    let run = startRun({ wid: 'w1', sg: 'x', unit: [0], cfg: { mode: 'amrap', cap: 100 }, stations: [st] }, T)
+    run = tickRun(run, T + 10_000).run
+    const cap = T + 110_000
+    expect(run.capEndsAt).toBe(cap)
+    // the station's own end, before the cap, as it was
+    expect(watchCircuit(run, null, T + 20_000)).toMatchObject({ k: 'work', r: 1, endsAt: T + 70_000 })
+    run = tickRun(run, T + 75_000).run
+    expect(watchCircuit(run, null, T + 75_000)).toMatchObject({ k: 'work', r: 2, endsAt: cap })
+    // paused 20 s before the cap: 20 s to hold, not the station's 40
+    expect(watchCircuit(pauseRun(run, T + 90_000), null, T + 95_000)).toMatchObject({ paused: true, left: 20 })
+  })
+
   it('a late Skip on a rest screen never skips a later rest or a restarted clock\'s get ready', () => {
     const S = saturday()
     // The first rest runs from T + 25 s; the watch tapped Skip at T + 30 s.

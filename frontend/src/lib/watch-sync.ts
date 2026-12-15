@@ -83,6 +83,8 @@ interface CircuitRunView {
   /** When that step began (ms, the phone's clock). */
   at?: number | null
   paused?: number | null
+  /** An AMRAP's cap: the run ends then (ms, the phone's clock), a station part-way too. */
+  capEndsAt?: number | null
   split?: unknown
   ended?: unknown
   cfg?: { mode?: string; count?: number; rounds?: number; [key: string]: unknown } | null
@@ -168,6 +170,11 @@ export function watchCircuit (run: CircuitRunView | null = runNow(), A: Pick<Liv
   const n = Math.max(1, stations.length)
   const rounds = cfg.mode === 'amrap' ? 0 : cfg.mode === 'emom' ? Math.ceil((cfg.count || 0) / n) : (cfg.rounds || 0)
   const clock = circuitClock(run, now)
+  // An AMRAP ends at its cap, a station part-way too (lib/circuit.js tickRun): one that would run
+  // past it ends there on the watch as well, and paused it holds no more than the cap has left.
+  const cap = typeof run.capEndsAt === 'number' && run.capEndsAt > 0 ? run.capEndsAt : null
+  const endsAt = clock && cap != null ? Math.min(clock.endsAt, cap) : clock?.endsAt
+  const left = clock && cap != null && run.paused != null ? Math.min(clock.left, Math.max(1, Math.ceil((cap - run.paused) / 1000))) : clock?.left
   const after = k === 'work' ? stepAt(cfg, stations, run.i + 1) : null
   return {
     s: run.i,
@@ -179,8 +186,8 @@ export function watchCircuit (run: CircuitRunView | null = runNow(), A: Pick<Liv
     ...(rounds > 0 ? { n: rounds } : {}),
     sec: Math.max(0, Math.round(Number(shown.sec) || 0)),
     ...(k === 'work' ? (after ? (after.k === 'rest' ? { rest: Math.max(0, Math.round(Number(after.sec) || 0)) } : {}) : { last: true as const }) : {}),
-    ...(clock ? { endsAt: clock.endsAt, total: clock.total } : {}),
-    ...(run.paused != null ? { paused: true as const, ...(clock ? { left: clock.left } : {}) } : {}),
+    ...(clock ? { endsAt, total: clock.total } : {}),
+    ...(run.paused != null ? { paused: true as const, ...(clock ? { left } : {}) } : {}),
     ...(st.side ? { side: st.side } : {}),
     ...(st.mode === 'reps' ? { reps: stationNow(run, shown.m)?.reps ?? st.reps ?? 0 } : {}),
   }

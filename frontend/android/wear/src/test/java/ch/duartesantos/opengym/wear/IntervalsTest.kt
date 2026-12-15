@@ -114,4 +114,24 @@ class IntervalsTest {
         assertFalse("no rest ran", Intervals.holdAgain(running, stopped, restBefore = false, restNow = false))
         assertFalse("a rest runs still", Intervals.holdAgain(running, stopped, restBefore = true, restNow = true))
     }
+
+    @Test fun aStepKeepsTheWorkoutGoingOnlyWhileItSurelyRuns() {
+        val work = CircuitStep(s = 3, k = "work", i = 1, r = 2, n = 5, sec = 15.0, endsAt = 110_000.0, total = 15.0)
+        // this watch 2 s ahead of the phone: the step ends at 112 000 here
+        assertTrue(Intervals.running(work, 111_999, 2_000))
+        assertFalse("over by its time, no snapshot since (the phone away)", Intervals.running(work, 112_000, 2_000))
+        assertFalse("paused: the clock may not come back", Intervals.running(work.copy(paused = true, left = 9.0), 100_000, 2_000))
+        assertFalse("an open station has no time to go by", Intervals.running(work.copy(endsAt = null), 100_000, 0))
+    }
+
+    @Test fun noHoldOfTheWatchsOwnForASetThePhonesClockHasTaken() {
+        assertFalse("the clock's exercise", Intervals.holdAllowed(workout(), 1, 0))
+        assertTrue("the squat holds as ever", Intervals.holdAllowed(workout(), 0, 0))
+        val warm = workout().copy(entries = listOf(squat, bike.copy(sets = listOf(SetRow(sec = 10.0, warmup = true), SetRow(sec = 15.0)))))
+        assertTrue("a warm-up stays a hold", Intervals.holdAllowed(warm, 1, 0))
+        assertFalse(Intervals.holdAllowed(warm, 1, 1))
+        assertFalse("the clock runs", Intervals.holdAllowed(workout(CircuitStep(s = 0, k = "prep", i = 1, r = 1)), 0, 0))
+        assertTrue("a workout without the phone's groups (started here)", Intervals.holdAllowed(workout(clocks = null), 1, 0))
+        assertTrue(Intervals.holdAllowed(null, 0, 0))
+    }
 }

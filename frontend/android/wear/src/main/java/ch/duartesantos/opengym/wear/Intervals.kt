@@ -43,6 +43,17 @@ object Intervals {
         return ((end - now) / 1000.0).coerceAtLeast(0.0)
     }
 
+    /**
+     * Whether the phone's clock surely still runs step `c` at `now` (this watch's clock): a timed step
+     * until its end. One paused, open (no end), or over by its time with no snapshot since (the phone
+     * away) may have stopped, so it keeps no workout going by itself: the idle rules decide then.
+     */
+    fun running(c: CircuitStep, now: Long, off: Long): Boolean {
+        if (c.paused == true) return false
+        val end = endsAt(c, off) ?: return false
+        return now < end
+    }
+
     /** The ready page's group for exercise `ei`: the phone's clock would run it, none runs, and it has a set to do (`open`). */
     fun ready(w: ActiveWorkout?, ei: Int, open: Boolean, warmup: Boolean = false): ClockPlan? {
         // (a warm-up still to do stays a set: the phone's clock leaves warm-ups out)
@@ -52,6 +63,16 @@ object Intervals {
 
     /** Whether exercise `ei` is the phone's clock's (it runs, or it would): never a hold of the watch's own. */
     fun onClock(w: ActiveWorkout?, ei: Int): Boolean = w?.clocks?.any { ei in it.at } == true
+
+    /**
+     * Whether a hold of the watch's own may start for set `si` of exercise `ei`: not while the phone's
+     * clock runs, nor for an exercise it would run (its ready page), a warm-up's excepted (the clock
+     * leaves warm-ups out). A workout without the phone's groups (started here, an older phone) holds as ever.
+     */
+    fun holdAllowed(w: ActiveWorkout?, ei: Int, si: Int): Boolean {
+        if (w?.circuit != null) return false
+        return !onClock(w, ei) || w?.entries?.getOrNull(ei)?.sets?.getOrNull(si)?.warmup == true
+    }
 
     /**
      * A work just ended, for the wrist to hear: the clock moved on from it within the same run (to
