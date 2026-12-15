@@ -18,6 +18,16 @@ const S = (over = {}) => ({
 })
 
 describe('buildWidgetSnapshot', () => {
+  it('reads today\'s exercises at the weight the session opens at, not the one the routine was made with', () => {
+    // Three clean sessions of the bench at 60: the routine still says 60, the next session does not.
+    const done = i => ({ id: 'w' + i, d: `2026-10-0${i}`, start: i * 1000, end: i * 1000 + 1, routineIds: ['r1'], name: 'Push',
+      entries: [{ id: '0025', rid: 'r1', target: { id: '0025', sets: 3, reps: 8, weight: 60 }, planned: { sets: 3, reps: 8, weight: 60 },
+        sets: [1, 2, 3].map(() => ({ w: 60, r: 8, done: true })) }] })
+    const snap = buildWidgetSnapshot(S({ workouts: [done(1)] }), { today: TODAY })
+    expect(snap.days[0].exercises[0].line).toMatch(/3 × 8 · 62\.5 kg/)
+    expect(push.ex[0].weight).toBe(60)
+  })
+
   it('has the plan for today and the week after it, today with its exercises', () => {
     const snap = buildWidgetSnapshot(S(), { today: TODAY })
     expect(snap.v).toBe(2)
