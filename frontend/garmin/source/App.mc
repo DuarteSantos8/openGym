@@ -678,8 +678,9 @@ module Scroll {
     var idle = 0;
 
     //! A line on screen wants the screen drawn again at t (System.getTimer()).
+    //! Times are compared by their difference: getTimer() wraps after ~24.8 days (#1928).
     function wake(t) {
-        if (next == null || t < next) {
+        if (next == null || t - next < 0) {
             next = t;
         }
         idle = 0;
@@ -698,7 +699,7 @@ module Scroll {
             }
             return;
         }
-        if (System.getTimer() >= next - 50) {
+        if (next - System.getTimer() <= 50) {
             next = null;
             WatchUi.requestUpdate();
         }
