@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Thirteen read-only tools, and six that write:
+Fourteen read-only tools, and six that write:
 
 | Tool | What it answers |
 |---|---|
@@ -81,6 +81,7 @@ Thirteen read-only tools, and six that write:
 | `get_bodyweight` | Weigh-ins, one value per day (the profile's "Daily weigh-in value": morning, average or last), each day's readings with their times, the latest weight, the goal line, and deltas vs goal. |
 | `estimate_1rm` | All-time best 1RM for an exercise + the trend, or a PR table across all exercises. Uses the formula picked in Settings unless `formula` names one (any of the app's, `weighted` included), and every estimate comes with `low` and `high`, the spread of the other formulas. |
 | `get_measurements` | Body measurements from the Measurements screen, one entry per day with the day's note, each field's change over the window and its unit (stored cm, kg, %, mmHg, bpm). Pick fields by key or name. |
+| `get_vitals` | Sleep, resting heart rate, HRV and steps per day, from the phone's Apple Health or Health Connect. Only there when you turned on **Keep my daily vitals on my server** in the phone app (off by default), the last 120 days at most. |
 | `muscle_balance` | Which muscles I've trained this week/month/all-time, or between any two dates (`from`/`to`), ranked + which I've neglected. |
 | `get_programme` | My programmes (routines as a block of weeks with %1RM / RPE targets), and which week of the running one I'm in. |
 | `search_exercises` | Which exercise ids match "romanian deadlift" or "rear delt, dumbbell"? The library (built in plus your own) with body part, target and equipment, so a routine the assistant writes uses the exact exercise. |

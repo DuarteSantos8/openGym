@@ -1849,3 +1849,38 @@ describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () =>
     }
   })
 })
+
+/* ---------- get_vitals (the opt-in server copy, frontend lib/vitals.js) ---------- */
+
+describe('get_vitals', () => {
+  const seed = () => {
+    S.vitals = {
+      '2026-07-20': { sleepMin: 420, rhr: 55, hrv: 48, hrvKind: 'rmssd', steps: 9000, _ts: 1 },
+      '2026-07-21': { steps: 3000, _ts: 1 },
+      '2026-07-22': { _ts: 2 },                        // taken off the server: a stamped empty day
+      '2026-07-23': { sleepMin: 380, rhr: 57, _ts: 1 },
+    }
+    _seedStateForTests(S)
+  }
+  test('one entry per day with numbers, oldest first, readable names and units, averages', () => {
+    seed()
+    const r = call('get_vitals')
+    expect(r.count).toBe(3)
+    expect(r.entries).toEqual([
+      { date: '2026-07-20', sleep_minutes: 420, resting_hr: 55, hrv: 48, hrv_kind: 'rmssd', steps: 9000 },
+      { date: '2026-07-21', steps: 3000 },
+      { date: '2026-07-23', sleep_minutes: 380, resting_hr: 57 },
+    ])
+    expect(r.units).toEqual({ sleep_minutes: 'min', resting_hr: 'bpm', hrv: 'ms', steps: 'steps' })
+    expect(r.averages).toEqual({ sleep_minutes: 400, resting_hr: 56, hrv: 48, steps: 6000 })
+    expect(r.latest.date).toBe('2026-07-23')
+  })
+  test('a window; nothing there says how to turn it on; from after to is refused', () => {
+    seed()
+    expect(call('get_vitals', { from: '2026-07-21', to: '2026-07-22' }).entries.map(e => e.date)).toEqual(['2026-07-21'])
+    S.vitals = undefined
+    _seedStateForTests(S)
+    expect(call('get_vitals')).toMatchObject({ count: 0, entries: [], latest: null, note: expect.stringContaining('Keep my daily vitals on my server') })
+    expect(() => call('get_vitals', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
+  })
+})

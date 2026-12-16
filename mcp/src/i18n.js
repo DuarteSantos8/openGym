@@ -52,6 +52,8 @@ const EN = {
   balance_needs_window: 'muscle_balance needs period, or from and/or to',
   from_after_to: 'from ({from}) is after to ({to})',
   no_measurements: 'no measurements logged in this window',
+  tool_get_vitals: 'Get the user\'s daily vitals from their phone\'s health store (Apple Health or Health Connect): per day, oldest first, `sleep_minutes` (the night ending that morning), `resting_hr` (bpm), `hrv` (ms, with `hrv_kind`: rmssd from Health Connect, sdnn from Apple Health; the two are not comparable) and `steps`. A value the phone did not have is absent, never 0. `averages` is the mean of each over the window and `latest` the newest day. These exist only when the user turned on "Keep my daily vitals on my server" in the phone app, and cover at most the last {days} days. Use them next to list_workouts and get_bodyweight, e.g. how sleep or steps track training and weight.',
+  no_vitals: 'no daily vitals on the server for this window. They reach it only when the user turns on "Keep my daily vitals on my server" in the openGym phone app (Settings, Integrations, Apple Health or Health Connect).',
 }
 
 const IT = {
@@ -106,6 +108,8 @@ const IT = {
   balance_needs_window: 'muscle_balance richiede period, oppure from e/o to',
   from_after_to: 'from ({from}) è dopo to ({to})',
   no_measurements: 'nessuna misura registrata in questo intervallo',
+  tool_get_vitals: 'Mostra i parametri giornalieri dell’utente dall’archivio salute del telefono (Apple Health o Health Connect): per giorno, dal più vecchio, `sleep_minutes` (la notte che finisce quella mattina), `resting_hr` (bpm), `hrv` (ms, con `hrv_kind`: rmssd da Health Connect, sdnn da Apple Health; i due non sono confrontabili) e `steps`. Un valore che il telefono non aveva manca, non vale 0. `averages` è la media di ciascuno nell’intervallo e `latest` il giorno più recente. Esistono solo se l’utente ha attivato "Conserva i miei parametri giornalieri sul mio server" nell’app per telefono, e coprono al massimo gli ultimi {days} giorni. Usali insieme a list_workouts e get_bodyweight, per esempio per vedere come sonno o passi seguono allenamento e peso.',
+  no_vitals: 'nessun parametro giornaliero sul server in questo intervallo. Arrivano solo se l’utente attiva "Conserva i miei parametri giornalieri sul mio server" nell’app openGym per telefono (Impostazioni, Integrazioni, Apple Health o Health Connect).',
 }
 
 export function localeCode(locale = process.env.OPENGYM_LOCALE) {

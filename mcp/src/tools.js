@@ -37,6 +37,7 @@ import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../fronte
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
+import { serverVitalsDays, VITALS_KEEP_DAYS } from '../../frontend/src/lib/vitals.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { t } from './i18n.js'
 
@@ -644,6 +645,41 @@ export const getMeasurements = {
   }
 }
 
+/** get_vitals — the daily vitals a phone was asked to keep on the server (S.vitals, opt-in, lib/vitals.js). */
+const VITAL_OUT = { sleepMin: 'sleep_minutes', rhr: 'resting_hr', hrv: 'hrv', steps: 'steps' }
+export const getVitals = {
+  name: 'get_vitals',
+  description: t('tool_get_vitals', { days: VITALS_KEEP_DAYS }),
+  schema: {
+    from: isoDate().optional().describe(t('arg_from_bodyweight')),
+    to: isoDate().optional().describe(t('arg_to'))
+  },
+  handler: ({ from, to }) => {
+    if (from && to && from > to) { const e = new Error(t('from_after_to', { from, to })); e.code = 'EINVAL'; throw e }
+    const S = getState()
+    if (!S) return noState()
+    const entries = serverVitalsDays(S.vitals, { from: from || null, to: to || todayIso() }).map(x => {
+      const e = { date: x.d }
+      for (const [k, out] of Object.entries(VITAL_OUT)) if (x[k] != null) e[out] = x[k]
+      if (x.hrvKind) e.hrv_kind = x.hrvKind
+      return e
+    })
+    const averages = {}
+    for (const k of Object.values(VITAL_OUT)) {
+      const xs = entries.filter(e => e[k] != null).map(e => e[k])
+      if (xs.length) averages[k] = Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
+    }
+    return {
+      count: entries.length,
+      units: { sleep_minutes: 'min', resting_hr: 'bpm', hrv: 'ms', steps: 'steps' },
+      averages,
+      latest: entries[entries.length - 1] || null,
+      entries,
+      ...(entries.length ? {} : { note: t('no_vitals') })
+    }
+  }
+}
+
 /** estimate_1rm — best-ever 1RM for one exercise or a PR table across all reps-mode exercises. */
 export const estimate1rm = {
   name: 'estimate_1rm',
@@ -1056,7 +1092,7 @@ export const listFavourites = {
 }
 
 export const TOOLS = [
-  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises, listFavourites
+  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, getVitals, estimate1rm, muscleBalance, getProgramme, searchExercises, listFavourites
 ]
 
 function noState() {
