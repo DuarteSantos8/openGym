@@ -106,6 +106,54 @@ describe('log_measurements (#1426)', () => {
     expect(rest).toEqual(rest0)
   })
 
+  test('other:<id> reaches a custom field named like a built-in key; the bare name is the built-in', () => {
+    const S = { unit: 'kg', measurements: [], customMeasurements: [{ id: 'c1', name: 'bodyFat', enabled: true, unit: '%' }] }
+    const out = addMeasurements(S, { days: [{ date: '2026-12-10', values: { 'other:c1': 21.5, bodyFat: 19.4 } }] }, NOW)
+    expect(out.problems).toBeUndefined()
+    const e = S.measurements.find(m => m.d === '2026-12-10')
+    expect(e.bodyFat).toBe(19.4)
+    expect(e.other).toEqual([expect.objectContaining({ id: 'c1', value: 21.5 })])
+    const bad = addMeasurements(structuredClone(S), { days: [{ date: '2026-12-11', values: { 'other:nope': 1 } }] }, NOW)
+    expect(bad.problems[0].problem).toMatch(/no measurement "other:nope".*other:<id>/)
+  })
+
+  test('the answer lists a custom field named like a built-in key under other:<id>', async () => {
+    const { env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'c1', name: 'BodyFat', enabled: true, unit: '%' }] })
+    const r = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { 'other:c1': 21.5, bodyFat: 19.4 } }] }, { env, fetchImpl })
+    expect(r.would_save.days[0].values).toMatchObject({ bodyFat: { value: 19.4, unit: '%' }, 'other:c1': { value: 21.5, unit: '%' } })
+  })
+
+  test('an edit is stamped after the row it replaces, even when that row is ahead of this clock', () => {
+    const S = { unit: 'kg', customMeasurements: [], measurements: [{ d: '2026-12-10', t: NOW + 60000, bodyFat: 20 }], measurementEnabled: ['bodyFat'] }
+    expect(addMeasurements(S, { days: [{ date: '2026-12-10', values: { bodyFat: 19.5 } }] }, NOW).problems).toBeUndefined()
+    expect(S.measurements[0].t).toBe(NOW + 60001)
+    const T = { unit: 'kg', customMeasurements: [], measurements: [], measurementEnabled: ['bodyFat'] }
+    addMeasurements(T, { days: [{ date: '2026-12-10', values: { bodyFat: 19.5 } }] }, NOW)
+    expect(T.measurements[0].t).toBe(NOW)
+  })
+
+  test('blood pressure is checked as it will be stored; a field given twice in two spellings is refused', () => {
+    const base = () => ({ unit: 'kg', customMeasurements: [], measurements: [] })
+    const twice = addMeasurements(base(), { days: [{ date: '2026-12-10', values: { bpSys: 128, bpDia: 82, BPSYS: 70 } }] }, NOW)
+    expect(twice.problems.map(x => x.problem).join(' ')).toMatch(/bpSys is given twice/)
+    const rounded = addMeasurements(base(), { days: [{ date: '2026-12-10', values: { bpSys: 82.4, bpDia: 82.3 } }] }, NOW)
+    expect(rounded.problems[0].problem).toMatch(/order/)
+    const S = base()
+    expect(addMeasurements(S, { days: [{ date: '2026-12-10', values: { bpSys: 128, bpDia: 82 } }] }, NOW).problems).toBeUndefined()
+    expect(S.measurements[0]).toMatchObject({ bpSys: 128, bpDia: 82 })
+  })
+
+  test('a value already logged under a field that is off still switches the field on', async () => {
+    const doc = { unit: 'kg', measurements: [{ d: '2026-12-10', t: 1, bodyFat: 19 }], customMeasurements: [{ id: 'c1', name: 'Muscle', enabled: false, unit: 'kg' }], measurementEnabled: [] }
+    doc.measurements[0].other = [{ id: 'c1', name: 'Muscle', unit: 'kg', value: 53 }]
+    const { s, env, fetchImpl } = stub(doc)
+    const r = await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { bodyFat: 19, Muscle: 53 } }] }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: true, switched_on: ['bodyFat', 'Muscle'] })
+    expect(r.days[0].action).toBe('unchanged')
+    expect(s.puts[0].state.measurementEnabled).toContain('bodyFat')
+    expect(custom(s.puts[0].state, 'Muscle').enabled).toBe(true)
+  })
+
   test('offered to a token with Measurements at Change directly, not at See', () => {
     expect(toolAllowed('log_measurements', { measurements: 'apply' })).toBe(true)
     expect(toolAllowed('log_measurements', { measurements: 'view' })).toBe(false)

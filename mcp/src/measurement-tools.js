@@ -23,9 +23,16 @@ export const MAX_DAYS = 100
 const BUILTIN = new Map(MEASUREMENT_FIELDS.map(f => [f.key.toLowerCase(), f]))
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
-/** A field the user named: a built-in key (bodyFat, waist, bpSys…) or a custom field's name, any case. */
-function fieldFor(name, byName) {
-  const k = String(name).trim().toLowerCase()
+/** A field the user named: other:<id> (the key get_measurements reports for a custom field), a
+    built-in key (bodyFat, waist, bpSys…) or a custom field's name, any case. A custom field may be
+    named like a built-in key; other:<id> is the way to reach it then. */
+function fieldFor(name, byName, byId) {
+  const raw = String(name).trim()
+  const k = raw.toLowerCase()
+  if (k.startsWith('other:')) {
+    const c = byId.get(raw.slice(6).trim())
+    return c ? { custom: c } : null
+  }
   const b = BUILTIN.get(k)
   if (b) return { builtin: b }
   const c = byName.get(k)
@@ -42,6 +49,7 @@ export function addMeasurements(S, p, now) {
   const today = localIso(new Date(now))
   const problems = []
   const byName = new Map(S.customMeasurements.map(c => [c.name.toLowerCase(), c]))
+  const byId = new Map(S.customMeasurements.map(c => [c.id, c]))
 
   // Custom fields asked for that the profile does not have yet; one it has is used as it is.
   const created = []
@@ -65,15 +73,21 @@ export function addMeasurements(S, p, now) {
     if (day.date > today) { problems.push({ field: 'date', problem: `${day.date}: not in the future` }); continue }
     if (seenDates.has(day.date)) { problems.push({ field: 'date', problem: `${day.date} is in the list twice: put that day's values in one entry` }); continue }
     seenDates.add(day.date)
-    const builtins = {}, customs = []
+    const builtins = {}, customs = [], seenFields = new Set()
     for (const [name, raw] of Object.entries(day.values || {})) {
-      const f = fieldFor(name, byName)
+      const f = fieldFor(name, byName, byId)
       if (!f) {
         const known = [...MEASUREMENT_FIELDS.map(x => x.key), ...[...byName.values()].map(c => c.name)].join(', ')
-        problems.push({ field: 'values', problem: `${day.date}: no measurement "${name}". Use one of: ${known}; or add it under new_fields with its unit` })
+        problems.push({ field: 'values', problem: `${day.date}: no measurement "${name}". Use one of: ${known}; other:<id> as get_measurements reports it; or add it under new_fields with its unit` })
         continue
       }
       const def = f.builtin || f.custom
+      const ident = f.builtin ? f.builtin.key : 'other:' + f.custom.id
+      if (seenFields.has(ident)) {
+        problems.push({ field: 'values', problem: `${day.date}: ${f.builtin ? f.builtin.key : f.custom.name} is given twice (as "${name}" and another spelling): give it once` })
+        continue
+      }
+      seenFields.add(ident)
       const stored = fromMeasurementDisplay(raw, lengthUnit, def)
       if (stored == null) {
         problems.push({ field: 'values', problem: `${day.date}: ${raw} is not a ${f.builtin ? f.builtin.key : f.custom.name} the profile takes (in ${measurementUnitLabel(measurementUnit(lengthUnit, def)) || 'plain numbers'})` })
@@ -82,7 +96,8 @@ export function addMeasurements(S, p, now) {
       if (f.builtin) builtins[f.builtin.key] = stored; else customs.push({ id: f.custom.id, unit: f.custom.unit, value: stored })
     }
     if ('bpSys' in builtins || 'bpDia' in builtins || 'pulse' in builtins) {
-      const bp = bpProblem({ sys: day.values && valueOf(day.values, 'bpSys'), dia: day.values && valueOf(day.values, 'bpDia'), pulse: day.values && valueOf(day.values, 'pulse') })
+      // The values as they will be stored (rounded, in mmHg), so what passes is what is saved.
+      const bp = bpProblem({ sys: builtins.bpSys ?? null, dia: builtins.bpDia ?? null, pulse: builtins.pulse ?? null })
       if (bp) problems.push({ field: 'values', problem: `${day.date}: blood pressure needs systolic and diastolic together, systolic above diastolic, in mmHg (${bp})` })
     }
     plans.push({ d: day.date, builtins, customs, note: typeof day.note === 'string' ? day.note.trim().slice(0, MEASUREMENT_NOTE_MAX) : null })
@@ -107,15 +122,13 @@ export function addMeasurements(S, p, now) {
     const after = normalizeMeasurementEntry(entry, custom)
     const changed = !before || JSON.stringify({ ...before, t: 0 }) !== JSON.stringify({ ...after, t: 0 })
     if (changed) {
-      after.t = now // an edit of the day, stamped so the sync carries it (lib/sync-merge.ts)
+      // An edit of the day, stamped so the sync carries it (lib/sync-merge.ts keeps the later t).
+      // Above the row it replaces too, so a phone clock ahead of this one cannot win it back.
+      after.t = Math.max(now, (Number(before?.t) || 0) + 1)
       if (i < 0) S.measurements.push(after); else S.measurements[i] = after
     }
     days.push({ d: plan.d, action: !before ? 'added' : changed ? 'updated' : 'unchanged' })
   }
-  if (!created.length && days.every(x => x.action === 'unchanged')) {
-    return { problems: [{ field: 'days', problem: 'every value is already logged on those days: nothing to save' }] }
-  }
-
   // A field logged here shows on the measurement screen: a built-in that was off is switched on,
   // a custom field that was hidden is shown again. The answer says which.
   const switchedOn = []
@@ -129,14 +142,14 @@ export function addMeasurements(S, p, now) {
   for (const c of S.customMeasurements) if (touched.custom.has(c.id) && c.enabled === false) { c.enabled = true; switchedOn.push(c.name) }
   normalizeMeasurementsState(S)
 
+  // Nothing to save only when the values, the fields and what the screen shows are all as they were.
+  if (!created.length && !switchedOn.length && days.every(x => x.action === 'unchanged')) {
+    return { problems: [{ field: 'days', problem: 'every value is already logged on those days: nothing to save' }] }
+  }
+
   return { days, created, switchedOn, lengthUnit, what: `measurements ${days.map(x => x.d).join(', ')}` }
 }
 
-/** The value given for a built-in key, whatever case the client wrote it in. */
-function valueOf(values, key) {
-  const k = Object.keys(values).find(n => n.trim().toLowerCase() === key.toLowerCase())
-  return k === undefined ? null : Number(values[k])
-}
 
 /** One day as the answer shows it: each field's name, value and unit, as the screen shows them. */
 function dayView(S, d, lengthUnit) {
@@ -148,7 +161,10 @@ function dayView(S, d, lengthUnit) {
   }
   for (const c of S.customMeasurements) {
     const v = measurementValue(e, 'other:' + c.id)
-    if (v != null) out[c.name] = { value: toMeasurementDisplay(v, lengthUnit, c), unit: measurementUnitLabel(measurementUnit(lengthUnit, c)) || null }
+    // A custom field named like a built-in key (or like another listed field) is shown under
+    // other:<id>, so neither hides the other.
+    const key = BUILTIN.has(c.name.toLowerCase()) || c.name in out ? 'other:' + c.id : c.name
+    if (v != null) out[key] = { value: toMeasurementDisplay(v, lengthUnit, c), unit: measurementUnitLabel(measurementUnit(lengthUnit, c)) || null }
   }
   return { date: d, values: out, ...(e?.note ? { note: e.note } : {}) }
 }
@@ -165,7 +181,7 @@ export const logMeasurements = {
   schema: {
     days: z.array(z.object({
       date: isoDate().describe('YYYY-MM-DD of the check-in. Not in the future.'),
-      values: z.record(z.string().min(1).max(60), z.number()).describe('Field → number. Built-in keys or custom field names (any case).'),
+      values: z.record(z.string().min(1).max(60), z.number()).describe('Field → number. Built-in keys or custom field names (any case), or other:<id> as get_measurements reports a custom field (use it when a custom field is named like a built-in key).'),
       note: z.string().max(MEASUREMENT_NOTE_MAX).optional().describe('A note for the day ("after the holidays", "scale: Fitdays").'),
     })).min(1).max(MAX_DAYS),
     length_unit: z.enum(['cm', 'in']).optional().describe('Unit of the built-in lengths you send; defaults to the profile\'s.'),
