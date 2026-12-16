@@ -37,23 +37,36 @@ export default function MovementLab({ startSession = startPoseSession }) {
   const [error, setError] = useState('')
   const [frame, setFrame] = useState(null)
   const [side, setSide] = useState('left')
-  useEffect(() => () => { session.current?.stop(); session.current = null }, [])
+  const generation = useRef(0)
+  const release = () => {
+    generation.current++
+    session.current?.stop()
+    session.current = null
+  }
+  useEffect(() => {
+    window.addEventListener('pagehide', release)
+    return () => { window.removeEventListener('pagehide', release); release() }
+  }, [])
 
   const start = async () => {
     setState('starting'); setError(''); setFrame(null)
+    const request = ++generation.current
     try {
-      session.current = await startSession({
+      const active = await startSession({
         video: video.current, side,
-        onFrame: f => { setFrame({ angle: f.angle, problem: f.problem, reps: f.reps }); draw(canvas.current, f.landmarks) }
+        onFrame: f => { if (request !== generation.current) return; setFrame({ angle: f.angle, problem: f.problem, reps: f.reps }); draw(canvas.current, f.landmarks) }
       })
+      if (request !== generation.current) { active.stop(); return }
+      session.current = active
       setState('live')
     } catch (e) {
+      if (request !== generation.current) return
       session.current = null
       setState('error'); setError(MSG()[e?.code] || MSG().unavailable)
     }
   }
   const stop = () => {
-    session.current?.stop(); session.current = null
+    release()
     setState('idle'); setFrame(null); draw(canvas.current, null)
   }
   const live = state === 'live'
@@ -86,5 +99,11 @@ export default function MovementLab({ startSession = startPoseSession }) {
         : <p className="addon-note">{t('Step back until your hip, knee and ankle are in view.')}</p>}
     </div>}
     <p className="addon-footnote">{t('Educational feedback only, not a medical or form assessment. A rep counts when the knee closes past {0}° and opens past {1}°.', SQUAT.downBelow, SQUAT.upAbove)}</p>
+    <div className="motion-studio">
+      <a className="btn" href="./kinelab/index.html" onClick={stop}>
+        {t('Open KineLab Motion')} <span aria-hidden="true">→</span>
+      </a>
+      <p>{t('Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.')}</p>
+    </div>
   </section>
 }

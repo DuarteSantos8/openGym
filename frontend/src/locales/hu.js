@@ -2,6 +2,8 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Open KineLab Motion": "KineLab Motion megnyitása",
+  "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Kövesd az ízületi szögeket és játszd vissza az edzéseket. A felvételek ebben a böngészőben maradnak. A videó választható.",
   ...billingCopy('hu'),
   "Rep": "Ismétlés",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Egy gyakorlat teljes mozdulata: guggolásnál egy leereszkedés és felemelkedés együtt egy ismétlés.",

@@ -2,6 +2,13 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · KineLab Motion in Movement lab
+
+[The studio](KINELAB-MOTION.md) adds optional motion recording, local video and
+synchronized replay beside the quick counter. [Acceptance notes](../acceptance/KINELAB-DEVICE-CHECKS.md)
+separate local Samsung checks, simulated camera cases and outstanding hosted and iPhone work.
+No migration, staging deployment or production action is included.
+
 ### 2026-12-16 (UTC) · Gear totals and billing recovery after PR #291
 
 Read the [release-readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md) first. It holds the

@@ -48,7 +48,7 @@ export default function ProgressionLab({ unit = 'kg' }) {
           <input aria-label={t('Start weight')} inputMode="decimal" value={start} onChange={e => setStart(e.target.value)} />
         </label>
         <label className="addon-field">{t('Sessions (H = hit, M = miss)')}
-          <input aria-label={t('Session outcomes')} value={pattern} onChange={e => setPattern(e.target.value)} maxLength={MAX_WEEKS} autoCapitalize="characters" spellCheck={false} />
+          <input className="addon-outcomes" aria-label={t('Session outcomes')} value={pattern} onChange={e => setPattern(e.target.value)} maxLength={MAX_WEEKS} autoCapitalize="characters" spellCheck={false} />
         </label>
         <button type="submit" className="btn">{t('Simulate')}</button>
       </div>

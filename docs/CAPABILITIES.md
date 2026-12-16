@@ -614,7 +614,7 @@ users ask; EP15 (rehab) only with a named licensed reviewer.
 | D5: a real Flex `graphs.csv` and a real Garmin strength `.fit` | O8 and O9 were built against the formats, not against real exports | owner provides files, agent runs them, S |
 | D17: a real Health Connect export and a Gadgetbridge database (plus a running FIT, GPX/TCX with heart rate, an Apple Health excerpt) | The readers have only seen synthetic files | owner provides files, agent runs them, S to M |
 | FitoTrack against the upload address (R14) | Not tried against the real app; also check a proxy outside the bundled nginx does not log the address | owner on a phone, S |
-| Real phones (iPhone Safari, Android Chrome) with the checklist in `docs/next/devices.md` | Emulated WebKit and Pixel are all that ran; push, install, camera and body photos need real devices | owner, M |
+| Real phones (iPhone Safari, Android Chrome) with the checklist in `docs/next/devices.md` | [Samsung checks](acceptance/KINELAB-DEVICE-CHECKS.md) cover a subset. Mid-range Android, iPhone, spoken accessibility and complete camera acceptance remain open | owner, M |
 | Two signed-in devices: hydration sync, offline workout durability, guest weigh-in adoption (PR #214), push teardown on navigation | Tier A store and sync changes need the owner's phone and desktop journey (`docs/next/START-HERE.md` evidence tiers) | owner, M |
 | `npm run web-acceptance` with WebKit on a local machine | Last full local gate is from 2026-12-05; CI ran on #238's head without it | agent on a machine with browsers, S |
 | `docker compose up` of the actual containers | CI boots the images, but nobody ran the stack locally for rounds 1 to 3 | agent or owner, S |

@@ -65,3 +65,26 @@ describe('the movement lab (EP10): camera on request, analysis on the device', (
     }
   })
 })
+
+describe('KineLab Motion handoff', () => {
+  it('is opt-in, uses the current base path and stops the quick counter before leaving', async () => {
+    await mount()
+    const link = host.querySelector('a[href="./kinelab/index.html"]')
+    expect(link?.textContent).toContain('KineLab Motion')
+    expect(startSession).not.toHaveBeenCalled()
+    expect(text()).toContain('this browser')
+    await click('Start camera')
+    link.addEventListener('click', event => event.preventDefault())
+    await act(async () => link.click())
+    expect(session.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases a pending camera if the user leaves during startup', async () => {
+    let ready
+    await mount({ startSession: () => new Promise(resolve => { ready = resolve }) })
+    await click('Start camera')
+    await act(async () => root.render(null))
+    await act(async () => ready(session))
+    expect(session.stop).toHaveBeenCalledTimes(1)
+  })
+})
