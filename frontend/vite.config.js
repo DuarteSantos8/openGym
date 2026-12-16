@@ -114,6 +114,8 @@ export default defineConfig({
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
   plugins: [publicCloudConfig, react(), umami, swStamp, catalogueMedia, noMediapipeTelemetry()],
+  // Vite builds the second pose worker with a separate plugin pipeline.
+  worker: { plugins: () => [noMediapipeTelemetry()] },
   // The Movement Lab's MediaPipe bundle goes through the plugins in dev too (no pre-bundling), so its
   // usage logging is stripped there as well (scripts/vite-no-mediapipe-telemetry.mjs).
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
@@ -134,7 +136,13 @@ export default defineConfig({
   // Vite's own default is Safari 16.4: syntax newer than 15.5 went out unlowered and one regex
   // lookbehind kept 1.4.2 on its splash there. What the transpiler cannot lower,
   // scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
-  build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
+  build: {
+    chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'],
+    rolldownOptions: {
+      input: ['index.html', 'kinelab/index.html', 'kinelab/export.html']
+        .map(file => fileURLToPath(new URL(file, import.meta.url))),
+    },
+  },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   // 20 s a test, not the default 5: CI runners differ by half in speed, and tests that take 2 to 4 s
   // on one timed out on the next. A test that hangs still fails.

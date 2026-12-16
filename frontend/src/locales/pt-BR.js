@@ -5,6 +5,8 @@ import pt from './pt.js'
 import { billingCopy } from '../lib/billing-copy.js'
 
 export const PT_BR_OVERRIDES = {
+  "Open KineLab Motion": "Abrir KineLab Motion",
+  "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Acompanhe os ângulos das articulações e reveja as sessões. As gravações ficam neste navegador. O vídeo é opcional.",
   ...billingCopy('pt-BR'),
   // Hydration: pt-PT uses registada/eliminada (European); Brazilian wording is overridden here.
   "No water logged for this day.": "Nenhuma água registrada neste dia.",

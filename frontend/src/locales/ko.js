@@ -2,6 +2,8 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Open KineLab Motion": "KineLab Motion 열기",
+  "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "관절 각도를 추적하고 세션을 다시 재생하세요. 기록은 이 브라우저에만 저장됩니다. 동영상 녹화는 선택 사항입니다.",
   ...billingCopy('ko'),
   "Rep": "반복",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "운동 동작을 처음부터 끝까지 한 번 완전히 하는 것입니다. 스쿼트에서 한 번 내려갔다가 올라오면 1회 반복입니다.",

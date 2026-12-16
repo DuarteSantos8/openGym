@@ -33,7 +33,11 @@ Not covered by emulation:
 - battery and heat;
 - how a large share picture is encoded on an old iPhone (the Safari 15.5 check below).
 
-## Real phones: still to do (owner)
+## Real phones
+
+See the [2026-12-16 Samsung run](../acceptance/KINELAB-DEVICE-CHECKS.md) for the checks
+completed on one Android foldable. The full mid-range Android and iPhone matrix remains open.
+Keep the original quick-counter measurements separate from studio replay tests.
 
 | Check | iPhone (iOS ≥ 15.5) | Android (mid-range) |
 |---|---|---|

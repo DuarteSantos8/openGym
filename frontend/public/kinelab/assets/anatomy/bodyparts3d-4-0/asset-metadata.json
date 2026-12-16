@@ -1,0 +1,2521 @@
+{
+  "assets": [
+    {
+      "bounds": {
+        "max": [
+          0.24075999855995178,
+          1.3365199565887451,
+          0.10022900253534317
+        ],
+        "min": [
+          0.1400730013847351,
+          1.0292099714279175,
+          0.0510559007525444
+        ]
+      },
+      "bytes": 74108,
+      "conceptId": "FMA23131",
+      "decodedGeometryBytes": 72816,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-humerus",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.975655349120759e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-humerus.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP9191",
+      "sha256": "93778ade2b3cefd8613f4c82aefaffd79bd6ec39c2c9c80e7475d597bab5c3a0",
+      "side": "left",
+      "source": {
+        "assetId": "FMA23131/BP9191/FJ3262",
+        "path": "isa_BP3D_4.0_obj_99/FJ3262.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            240.76,
+            -51.0559,
+            1336.52
+          ],
+          "min": [
+            140.073,
+            -100.229,
+            1029.21
+          ]
+        },
+        "max": [
+          240.76,
+          -51.0559,
+          1336.52
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          140.073,
+          -100.229,
+          1029.21
+        ]
+      },
+      "sourceBytes": 247191,
+      "sourceElementId": "FJ3262",
+      "sourceSha256": "531b1494af8a64b4ba651544fc2f61af71150c0f88f1210b266f2f758ae0880c",
+      "title": "left humerus",
+      "triangles": 3844,
+      "vertices": 2073
+    },
+    {
+      "bounds": {
+        "max": [
+          0.27914300560951233,
+          1.0350099802017212,
+          0.127251997590065
+        ],
+        "min": [
+          0.21983599662780762,
+          0.8061630129814148,
+          0.06146930158138275
+        ]
+      },
+      "bytes": 13904,
+      "conceptId": "FMA23465",
+      "decodedGeometryBytes": 12624,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-radius",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.929131996806297e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-radius.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP9059",
+      "sha256": "31b02926d64cb10cc19e515d64d870f0ec74a66960899e24448c6c627577aede",
+      "side": "left",
+      "source": {
+        "assetId": "FMA23465/BP9059/FJ3277",
+        "path": "isa_BP3D_4.0_obj_99/FJ3277.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            279.143,
+            -61.4693,
+            1035.01
+          ],
+          "min": [
+            219.836,
+            -127.252,
+            806.163
+          ]
+        },
+        "max": [
+          279.143,
+          -61.4693,
+          1035.01
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          219.836,
+          -127.252,
+          806.163
+        ]
+      },
+      "sourceBytes": 39637,
+      "sourceElementId": "FJ3277",
+      "sourceSha256": "953d12e4add2557ea32b762f84ce14a386de9e31b01851dead5fe3613efdd946",
+      "title": "left radius",
+      "triangles": 632,
+      "vertices": 368
+    },
+    {
+      "bounds": {
+        "max": [
+          0.2471199929714203,
+          1.0524699687957764,
+          0.12327899783849716
+        ],
+        "min": [
+          0.19689199328422546,
+          0.8050159811973572,
+          0.04455230012536049
+        ]
+      },
+      "bytes": 18124,
+      "conceptId": "FMA23468",
+      "decodedGeometryBytes": 16848,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-ulna",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.978429620010925e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-ulna.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP9070",
+      "sha256": "5dde2ffec520badd06eec738721a6d994f0e76b8e98ed8b18c0026863dbde06a",
+      "side": "left",
+      "source": {
+        "assetId": "FMA23468/BP9070/FJ3286",
+        "path": "isa_BP3D_4.0_obj_99/FJ3286.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            247.12,
+            -44.5523,
+            1052.47
+          ],
+          "min": [
+            196.892,
+            -123.279,
+            805.016
+          ]
+        },
+        "max": [
+          247.12,
+          -44.5523,
+          1052.47
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          196.892,
+          -123.279,
+          805.016
+        ]
+      },
+      "sourceBytes": 52823,
+      "sourceElementId": "FJ3286",
+      "sourceSha256": "53c8bf73fc78c6c780722a33c2101892a550704648956e897add4e141ff3536c",
+      "title": "left ulna",
+      "triangles": 824,
+      "vertices": 496
+    },
+    {
+      "bounds": {
+        "max": [
+          0.2123900055885315,
+          1.3277599811553955,
+          0.10910200327634811
+        ],
+        "min": [
+          0.13523699343204498,
+          1.0652199983596802,
+          0.07595810294151306
+        ]
+      },
+      "bytes": 54304,
+      "conceptId": "FMA37685",
+      "decodedGeometryBytes": 52968,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-biceps-short-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.987637438848796e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-biceps-short-head.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP9153",
+      "sha256": "3fbb2bf6cce547d81d6e9e1e01b31f8349afa5f0891b843fcf85f3b5a84b8a57",
+      "side": "left",
+      "source": {
+        "assetId": "FMA37685/BP9153/FJ1512M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1512M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            212.39,
+            -75.9581,
+            1327.76
+          ],
+          "min": [
+            135.237,
+            -109.102,
+            1065.22
+          ]
+        },
+        "max": [
+          212.39,
+          -75.9581,
+          1327.76
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          135.237,
+          -109.102,
+          1065.22
+        ]
+      },
+      "sourceBytes": 159545,
+      "sourceElementId": "FJ1512M",
+      "sourceSha256": "c877c2be5e2c19b829f585feb678c2e8b435429686ce033e2db53726d421e964",
+      "title": "short head of left biceps brachii",
+      "triangles": 1856,
+      "vertices": 1743
+    },
+    {
+      "bounds": {
+        "max": [
+          0.22985999286174774,
+          1.339419960975647,
+          0.10929299890995026
+        ],
+        "min": [
+          0.13526800274848938,
+          0.9940720200538635,
+          0.06780889630317688
+        ]
+      },
+      "bytes": 34824,
+      "conceptId": "FMA37687",
+      "decodedGeometryBytes": 33492,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-biceps-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.983068133249232e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-biceps-long-head.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP8816",
+      "sha256": "688ced2f558b037479e10cea541a848941334bef0bee5f5f84ce90b902118428",
+      "side": "left",
+      "source": {
+        "assetId": "FMA37687/BP8816/FJ1478M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1478M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            229.86,
+            -67.8089,
+            1339.42
+          ],
+          "min": [
+            135.268,
+            -109.293,
+            994.072
+          ]
+        },
+        "max": [
+          229.86,
+          -67.8089,
+          1339.42
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          135.268,
+          -109.293,
+          994.072
+        ]
+      },
+      "sourceBytes": 103022,
+      "sourceElementId": "FJ1478M",
+      "sourceSha256": "115513610d41c1f883dbbc89220e72e66dad773365c8abe36597c49bedb2a4c1",
+      "title": "long head of left biceps brachii",
+      "triangles": 1426,
+      "vertices": 1039
+    },
+    {
+      "bounds": {
+        "max": [
+          0.21646200120449066,
+          1.3007500171661377,
+          0.06410209834575653
+        ],
+        "min": [
+          0.1346909999847412,
+          1.0352400541305542,
+          0.018759600818157196
+        ]
+      },
+      "bytes": 37480,
+      "conceptId": "FMA37700",
+      "decodedGeometryBytes": 36144,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-triceps-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.998506872432113e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-triceps-long-head.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP8344",
+      "sha256": "c7283b712c50ef6d3f634204318ad070074f3bbf0e9851011679ed75ec8cc941",
+      "side": "left",
+      "source": {
+        "assetId": "FMA37700/BP8344/FJ1479M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1479M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            216.462,
+            -18.7596,
+            1300.75
+          ],
+          "min": [
+            134.691,
+            -64.1021,
+            1035.24
+          ]
+        },
+        "max": [
+          216.462,
+          -18.7596,
+          1300.75
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          134.691,
+          -64.1021,
+          1035.24
+        ]
+      },
+      "sourceBytes": 112230,
+      "sourceElementId": "FJ1479M",
+      "sourceSha256": "f001f8dc1f2e95472d0c274223f5e07406dbcab4a3c8ca7f74998d4ed38da102",
+      "title": "long head of left triceps brachii",
+      "triangles": 1588,
+      "vertices": 1109
+    },
+    {
+      "bounds": {
+        "max": [
+          0.22696299850940704,
+          1.2560399770736694,
+          0.07187990099191666
+        ],
+        "min": [
+          0.16737399995326996,
+          1.0293500423431396,
+          0.0463172011077404
+        ]
+      },
+      "bytes": 21136,
+      "conceptId": "FMA37696",
+      "decodedGeometryBytes": 19800,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-triceps-medial-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.941164729625723e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-triceps-medial-head.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP8257",
+      "sha256": "5e91e31c8ad125a3644bd7b26e230588abf4f053a9f11c2fd2abd758c4823b5f",
+      "side": "left",
+      "source": {
+        "assetId": "FMA37696/BP8257/FJ1480M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1480M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            226.963,
+            -46.3172,
+            1256.04
+          ],
+          "min": [
+            167.374,
+            -71.8799,
+            1029.35
+          ]
+        },
+        "max": [
+          226.963,
+          -46.3172,
+          1256.04
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          167.374,
+          -71.8799,
+          1029.35
+        ]
+      },
+      "sourceBytes": 60346,
+      "sourceElementId": "FJ1480M",
+      "sourceSha256": "85ef29003f3772233b7fb3c3c3daae9710674a31aefb1bb73d4039edb508d53e",
+      "title": "medial head of left triceps brachii",
+      "triangles": 832,
+      "vertices": 617
+    },
+    {
+      "bounds": {
+        "max": [
+          0.22800500690937042,
+          1.2921299934387207,
+          0.0687967985868454
+        ],
+        "min": [
+          0.17445600032806396,
+          1.0359699726104736,
+          0.02008420042693615
+        ]
+      },
+      "bytes": 57204,
+      "conceptId": "FMA37698",
+      "decodedGeometryBytes": 55860,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-triceps-lateral-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.952803695641058e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-triceps-lateral-head.glb",
+      "primitiveCount": 1,
+      "region": "left-elbow",
+      "representationId": "BP8525",
+      "sha256": "3055927fc208cb71d7b48d3b59865eb3edfc7ca34794a252f236833f70d1745d",
+      "side": "left",
+      "source": {
+        "assetId": "FMA37698/BP8525/FJ1477M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1477M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            228.005,
+            -20.0842,
+            1292.13
+          ],
+          "min": [
+            174.456,
+            -68.7968,
+            1035.97
+          ]
+        },
+        "max": [
+          228.005,
+          -20.0842,
+          1292.13
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          174.456,
+          -68.7968,
+          1035.97
+        ]
+      },
+      "sourceBytes": 180213,
+      "sourceElementId": "FJ1477M",
+      "sourceSha256": "b11b4a92093bf3db1132f5aaefbb57bf4cb374744874605c93467fa6c282bddd",
+      "title": "lateral head of left triceps brachii",
+      "triangles": 2606,
+      "vertices": 1676
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.1400900036096573,
+          1.3365399837493896,
+          0.1002189964056015
+        ],
+        "min": [
+          -0.24084100127220154,
+          1.0291999578475952,
+          0.05103909969329834
+        ]
+      },
+      "bytes": 77592,
+      "conceptId": "FMA23130",
+      "decodedGeometryBytes": 76296,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-humerus",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.997778048081725e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-humerus.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP9206",
+      "sha256": "49fd0111fd34835f96f402783e16b1a20ab864342ec107fb3eb6b2a7f188e1e2",
+      "side": "right",
+      "source": {
+        "assetId": "FMA23130/BP9206/FJ3368",
+        "path": "isa_BP3D_4.0_obj_99/FJ3368.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -140.09,
+            -51.0391,
+            1336.54
+          ],
+          "min": [
+            -240.841,
+            -100.219,
+            1029.2
+          ]
+        },
+        "max": [
+          -140.09,
+          -51.0391,
+          1336.54
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          -240.841,
+          -100.219,
+          1029.2
+        ]
+      },
+      "sourceBytes": 256326,
+      "sourceElementId": "FJ3368",
+      "sourceSha256": "7cb62a309c0b5adf510513e1e3c32bcee0c1e8a91446e5ed729f16c195288e32",
+      "title": "right humerus",
+      "triangles": 3784,
+      "vertices": 2233
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.21983300149440765,
+          1.0350500345230103,
+          0.12690800428390503
+        ],
+        "min": [
+          -0.2795349955558777,
+          0.8058350086212158,
+          0.061102598905563354
+        ]
+      },
+      "bytes": 14632,
+      "conceptId": "FMA23464",
+      "decodedGeometryBytes": 13344,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-radius",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.930835462997729e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-radius.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP8464",
+      "sha256": "1298a8fb15a5d3872540f1760ce3face29fbf767be3c373650822908ff095cc7",
+      "side": "right",
+      "source": {
+        "assetId": "FMA23464/BP8464/FJ3349",
+        "path": "isa_BP3D_4.0_obj_99/FJ3349.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -219.833,
+            -61.1026,
+            1035.0501
+          ],
+          "min": [
+            -279.535,
+            -126.908,
+            805.835
+          ]
+        },
+        "max": [
+          -219.833,
+          -61.1026,
+          1035.05
+        ],
+        "maxHeaderDiscrepancyMillimetres": 9.999999997489795e-05,
+        "min": [
+          -279.535,
+          -126.908,
+          805.835
+        ]
+      },
+      "sourceBytes": 42463,
+      "sourceElementId": "FJ3349",
+      "sourceSha256": "d3458b34bb7a3160dab00283885bb2371ce1500ac33e9d0a0ea0dad2e1e2b65b",
+      "title": "right radius",
+      "triangles": 672,
+      "vertices": 388
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.1968809962272644,
+          1.0524499416351318,
+          0.12349399924278259
+        ],
+        "min": [
+          -0.24717900156974792,
+          0.8051729798316956,
+          0.04479920119047165
+        ]
+      },
+      "bytes": 18284,
+      "conceptId": "FMA23467",
+      "decodedGeometryBytes": 17004,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-ulna",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.986851378229676e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-ulna.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP8233",
+      "sha256": "f79521cc0a25a71e5f74765154c42150bd75261e94fbfda9c8ef0e15b6fccabe",
+      "side": "right",
+      "source": {
+        "assetId": "FMA23467/BP8233/FJ3391",
+        "path": "isa_BP3D_4.0_obj_99/FJ3391.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -196.881,
+            -44.7992,
+            1052.45
+          ],
+          "min": [
+            -247.179,
+            -123.494,
+            805.173
+          ]
+        },
+        "max": [
+          -196.881,
+          -44.7992,
+          1052.45
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          -247.179,
+          -123.494,
+          805.173
+        ]
+      },
+      "sourceBytes": 53936,
+      "sourceElementId": "FJ3391",
+      "sourceSha256": "9bb74a6d35da93b4fc7a7ebb21b228290348d318bbf8772c74a196d84c8e439d",
+      "title": "right ulna",
+      "triangles": 834,
+      "vertices": 500
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.13523699343204498,
+          1.3277599811553955,
+          0.10910099744796753
+        ],
+        "min": [
+          -0.2123900055885315,
+          1.0652199983596802,
+          0.07595810294151306
+        ]
+      },
+      "bytes": 54212,
+      "conceptId": "FMA37684",
+      "decodedGeometryBytes": 52872,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-biceps-short-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.987637438848796e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-biceps-short-head.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP5558",
+      "sha256": "93af1aaae016e4201a58a26562d46a36d50f359c6fcb9c5fbe4e5b2ff81cc8d0",
+      "side": "right",
+      "source": {
+        "assetId": "FMA37684/BP5558/FJ1512",
+        "path": "isa_BP3D_4.0_obj_99/FJ1512.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -135.2369,
+            -75.8709,
+            1327.7644
+          ],
+          "min": [
+            -212.4365,
+            -109.1433,
+            1065.2196
+          ]
+        },
+        "max": [
+          -135.237,
+          -75.9581,
+          1327.76
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.08719999999999573,
+        "min": [
+          -212.39,
+          -109.101,
+          1065.22
+        ]
+      },
+      "sourceBytes": 161269,
+      "sourceElementId": "FJ1512",
+      "sourceSha256": "99d47f1c3dfbcdf1745144e403e2d5c9e9aeeb413abeed81945a4118e8d594fd",
+      "title": "short head of right biceps brachii",
+      "triangles": 1856,
+      "vertices": 1739
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.13526800274848938,
+          1.339419960975647,
+          0.10929200053215027
+        ],
+        "min": [
+          -0.22985999286174774,
+          0.9940720200538635,
+          0.06780889630317688
+        ]
+      },
+      "bytes": 35164,
+      "conceptId": "FMA37686",
+      "decodedGeometryBytes": 33828,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-biceps-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.983068133249232e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-biceps-long-head.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP5566",
+      "sha256": "4295e7a2d41ef018cf4fcaa43245be02bf3b8b29dba3b4ba4b0a3ea5706caa32",
+      "side": "right",
+      "source": {
+        "assetId": "FMA37686/BP5566/FJ1478",
+        "path": "isa_BP3D_4.0_obj_99/FJ1478.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -135.2676,
+            -67.8089,
+            1339.5753
+          ],
+          "min": [
+            -229.86,
+            -109.5556,
+            994.0718
+          ]
+        },
+        "max": [
+          -135.268,
+          -67.8089,
+          1339.42
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.2635999999999967,
+        "min": [
+          -229.86,
+          -109.292,
+          994.072
+        ]
+      },
+      "sourceBytes": 105148,
+      "sourceElementId": "FJ1478",
+      "sourceSha256": "c863fc3f5429d34f4ed4d318e5b7e6433ee5abb1d8805d5fa9c8c3c6b5e90179",
+      "title": "long head of right biceps brachii",
+      "triangles": 1426,
+      "vertices": 1053
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.1346909999847412,
+          1.3007500171661377,
+          0.06410209834575653
+        ],
+        "min": [
+          -0.21646200120449066,
+          1.0352400541305542,
+          0.018759500235319138
+        ]
+      },
+      "bytes": 37388,
+      "conceptId": "FMA37699",
+      "decodedGeometryBytes": 36048,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-triceps-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.997501402432814e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-triceps-long-head.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP5564",
+      "sha256": "918c7be042c159c16cee8a9ea3b96d4bc54267d60f7bcb94061ddf068173f03c",
+      "side": "right",
+      "source": {
+        "assetId": "FMA37699/BP5564/FJ1479",
+        "path": "isa_BP3D_4.0_obj_99/FJ1479.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -134.1845,
+            -18.5477,
+            1300.7478
+          ],
+          "min": [
+            -216.4615,
+            -64.1021,
+            1035.2449
+          ]
+        },
+        "max": [
+          -134.691,
+          -18.7595,
+          1300.75
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.5064999999999884,
+        "min": [
+          -216.462,
+          -64.1021,
+          1035.24
+        ]
+      },
+      "sourceBytes": 113049,
+      "sourceElementId": "FJ1479",
+      "sourceSha256": "b8b0535bb81b3793a7c3b753d4fb3292a3e55b1e3f373adc55009c7e5d5fcfcd",
+      "title": "long head of right triceps brachii",
+      "triangles": 1588,
+      "vertices": 1105
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.16737300157546997,
+          1.2560399770736694,
+          0.07187990099191666
+        ],
+        "min": [
+          -0.22696299850940704,
+          1.0293500423431396,
+          0.0463172011077404
+        ]
+      },
+      "bytes": 21212,
+      "conceptId": "FMA37695",
+      "decodedGeometryBytes": 19872,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-triceps-medial-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.928513136112601e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-triceps-medial-head.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP5562",
+      "sha256": "0cbb1f6f9b13fc0c0c066f022433e9131329ddbda976edaffbf45852bdfe9621",
+      "side": "right",
+      "source": {
+        "assetId": "FMA37695/BP5562/FJ1480",
+        "path": "isa_BP3D_4.0_obj_99/FJ1480.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -167.0341,
+            -46.1893,
+            1256.036
+          ],
+          "min": [
+            -226.9635,
+            -71.8799,
+            1029.3177
+          ]
+        },
+        "max": [
+          -167.373,
+          -46.3172,
+          1256.04
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.3388999999999953,
+        "min": [
+          -226.963,
+          -71.8799,
+          1029.35
+        ]
+      },
+      "sourceBytes": 61370,
+      "sourceElementId": "FJ1480",
+      "sourceSha256": "c148c2fa519db619d282f30582edd7c0e9fbcd61d1aa1f730b4ff5ad42109ea4",
+      "title": "medial head of right triceps brachii",
+      "triangles": 832,
+      "vertices": 620
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.17445600032806396,
+          1.2921299934387207,
+          0.0687967985868454
+        ],
+        "min": [
+          -0.22800500690937042,
+          1.0359699726104736,
+          0.02008420042693615
+        ]
+      },
+      "bytes": 57260,
+      "conceptId": "FMA37697",
+      "decodedGeometryBytes": 55908,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-triceps-lateral-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 5.952803695641058e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-triceps-lateral-head.glb",
+      "primitiveCount": 1,
+      "region": "right-elbow",
+      "representationId": "BP5550",
+      "sha256": "2035c9a27b10bf849acaa4aa375da014171c067ca62ce438e3f47d0c18bb9d59",
+      "side": "right",
+      "source": {
+        "assetId": "FMA37697/BP5550/FJ1477",
+        "path": "isa_BP3D_4.0_obj_99/FJ1477.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -174.4556,
+            -20.0473,
+            1292.2262
+          ],
+          "min": [
+            -228.3113,
+            -69.01,
+            1035.9373
+          ]
+        },
+        "max": [
+          -174.456,
+          -20.0842,
+          1292.13
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.30629999999999313,
+        "min": [
+          -228.005,
+          -68.7968,
+          1035.97
+        ]
+      },
+      "sourceBytes": 182012,
+      "sourceElementId": "FJ1477",
+      "sourceSha256": "b219f89f278fdbb405a560d309da67d08c80c57505a166d3276828768090e127",
+      "title": "lateral head of right triceps brachii",
+      "triangles": 2606,
+      "vertices": 1678
+    },
+    {
+      "bounds": {
+        "max": [
+          0.15023699402809143,
+          0.8342390060424805,
+          0.11227600276470184
+        ],
+        "min": [
+          0.0319661982357502,
+          0.3680559992790222,
+          0.04948220029473305
+        ]
+      },
+      "bytes": 59460,
+      "conceptId": "FMA24475",
+      "decodedGeometryBytes": 58176,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-femur",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.0561963606749616e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-femur.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP9042",
+      "sha256": "90ffe8415f973f8aa093385efe9dfb89339e185bf456379df23d025666099248",
+      "side": "left",
+      "source": {
+        "assetId": "FMA24475/BP9042/FJ3259",
+        "path": "isa_BP3D_4.0_obj_99/FJ3259.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            150.237,
+            -49.4822,
+            834.239
+          ],
+          "min": [
+            31.9662,
+            -112.276,
+            368.056
+          ]
+        },
+        "max": [
+          150.237,
+          -49.4822,
+          834.239
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          31.9662,
+          -112.276,
+          368.056
+        ]
+      },
+      "sourceBytes": 196937,
+      "sourceElementId": "FJ3259",
+      "sourceSha256": "103d637aa4c949b20dc9306b1cc0da64625cfddcf8df82719eda73d35ad00183",
+      "title": "left femur",
+      "triangles": 3204,
+      "vertices": 1623
+    },
+    {
+      "bounds": {
+        "max": [
+          0.10945499688386917,
+          0.37386199831962585,
+          0.11451499909162521
+        ],
+        "min": [
+          0.03503419831395149,
+          -0.0060953302308917046,
+          0.051982101052999496
+        ]
+      },
+      "bytes": 32560,
+      "conceptId": "FMA24478",
+      "decodedGeometryBytes": 31272,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-tibia",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.551909718422994e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-tibia.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP9202",
+      "sha256": "164bc8b6b0981da6cb485fdbfc29f066d6719cd3898ce660eb2bcee84e4aaf74",
+      "side": "left",
+      "source": {
+        "assetId": "FMA24478/BP9202/FJ3282",
+        "path": "isa_BP3D_4.0_obj_99/FJ3282.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            109.455,
+            -51.9821,
+            373.862
+          ],
+          "min": [
+            35.0342,
+            -114.515,
+            -6.0953
+          ]
+        },
+        "max": [
+          109.455,
+          -51.9821,
+          373.862
+        ],
+        "maxHeaderDiscrepancyMillimetres": 2.9999999999752447e-05,
+        "min": [
+          35.0342,
+          -114.515,
+          -6.09533
+        ]
+      },
+      "sourceBytes": 101151,
+      "sourceElementId": "FJ3282",
+      "sourceSha256": "75e0119fc1098a30c2b966776ac7da5b745bff99152d61c9948d6a7bc1aca671",
+      "title": "left tibia",
+      "triangles": 1692,
+      "vertices": 880
+    },
+    {
+      "bounds": {
+        "max": [
+          0.12010800093412399,
+          0.35913100838661194,
+          0.07811900228261948
+        ],
+        "min": [
+          0.08452899754047394,
+          -0.025190599262714386,
+          0.04853399842977524
+        ]
+      },
+      "bytes": 21880,
+      "conceptId": "FMA24481",
+      "decodedGeometryBytes": 20592,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-fibula",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.5135549120308986e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-fibula.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP8251",
+      "sha256": "26e2657ae0ba10a7b147812aa20298c0ec4b76c59859f1777acd06aa96caf410",
+      "side": "left",
+      "source": {
+        "assetId": "FMA24481/BP8251/FJ3260",
+        "path": "isa_BP3D_4.0_obj_99/FJ3260.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            120.108,
+            -48.534,
+            359.131
+          ],
+          "min": [
+            84.529,
+            -78.119,
+            -25.1906
+          ]
+        },
+        "max": [
+          120.108,
+          -48.534,
+          359.131
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          84.529,
+          -78.119,
+          -25.1906
+        ]
+      },
+      "sourceBytes": 66841,
+      "sourceElementId": "FJ3260",
+      "sourceSha256": "2f29bdb59023acfd8cb20cbbef459efd3bd155529be2460486d997b329c9368c",
+      "title": "left fibula",
+      "triangles": 1124,
+      "vertices": 577
+    },
+    {
+      "bounds": {
+        "max": [
+          0.10222399979829788,
+          0.40076300501823425,
+          0.12275099754333496
+        ],
+        "min": [
+          0.06059249863028526,
+          0.36149701476097107,
+          0.10090100020170212
+        ]
+      },
+      "bytes": 7464,
+      "conceptId": "FMA24487",
+      "decodedGeometryBytes": 6180,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-patella",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.5279354932867902e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-patella.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP8378",
+      "sha256": "a0cab4f431deac883272aff7415adea84da46dbb148d9ee66e7931c9e3157b02",
+      "side": "left",
+      "source": {
+        "assetId": "FMA24487/BP8378/FJ3275",
+        "path": "isa_BP3D_4.0_obj_99/FJ3275.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            102.224,
+            -100.901,
+            400.763
+          ],
+          "min": [
+            60.5925,
+            -122.751,
+            361.497
+          ]
+        },
+        "max": [
+          102.224,
+          -100.901,
+          400.763
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          60.5925,
+          -122.751,
+          361.497
+        ]
+      },
+      "sourceBytes": 18930,
+      "sourceElementId": "FJ3275",
+      "sourceSha256": "fe0a91f542fc67684ae5342a0060acac3e7f8034e327ed1ee73cb3796dfb7806",
+      "title": "left patella",
+      "triangles": 310,
+      "vertices": 180
+    },
+    {
+      "bounds": {
+        "max": [
+          0.154449000954628,
+          0.8711040019989014,
+          0.15246599912643433
+        ],
+        "min": [
+          0.06291449815034866,
+          0.31470799446105957,
+          0.08389980345964432
+        ]
+      },
+      "bytes": 115268,
+      "conceptId": "FMA38929",
+      "decodedGeometryBytes": 113952,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-rectus-femoris",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.072376659148143e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-rectus-femoris.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP8094",
+      "sha256": "0352168c8b21011a776c0c9f239386f0041f446bb737541530a6cc6946e661f0",
+      "side": "left",
+      "source": {
+        "assetId": "FMA38929/BP8094/FJ1433M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1433M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            154.449,
+            -83.8998,
+            871.104
+          ],
+          "min": [
+            62.9145,
+            -152.466,
+            314.708
+          ]
+        },
+        "max": [
+          154.449,
+          -83.8998,
+          871.104
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          62.9145,
+          -152.466,
+          314.708
+        ]
+      },
+      "sourceBytes": 386147,
+      "sourceElementId": "FJ1433M",
+      "sourceSha256": "52c047ee1e8a7e3d88a81a13e193ded2a76bcc1705287d684e353cca9f44e809",
+      "title": "left rectus femoris",
+      "triangles": 5688,
+      "vertices": 3326
+    },
+    {
+      "bounds": {
+        "max": [
+          0.15963299572467804,
+          0.7881669998168945,
+          0.13705100119113922
+        ],
+        "min": [
+          0.08405649662017822,
+          0.31793200969696045,
+          0.05750320106744766
+        ]
+      },
+      "bytes": 136828,
+      "conceptId": "FMA38931",
+      "decodedGeometryBytes": 135504,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-vastus-lateralis",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.061158801383545e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-vastus-lateralis.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP8754",
+      "sha256": "4f1fabf7e2a41c6c75d93593cfb9e8be32893107b1c3c6224f22d012c5a6c437",
+      "side": "left",
+      "source": {
+        "assetId": "FMA38931/BP8754/FJ1442M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1442M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            159.633,
+            -57.5032,
+            788.167
+          ],
+          "min": [
+            84.0565,
+            -137.051,
+            317.932
+          ]
+        },
+        "max": [
+          159.633,
+          -57.5032,
+          788.167
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          84.0565,
+          -137.051,
+          317.932
+        ]
+      },
+      "sourceBytes": 460704,
+      "sourceElementId": "FJ1442M",
+      "sourceSha256": "7ad55dbee49634686105c0139383b9d9a80a4a504407a1bcd2fb8e77a18d7231",
+      "title": "left vastus lateralis",
+      "triangles": 6688,
+      "vertices": 3974
+    },
+    {
+      "bounds": {
+        "max": [
+          0.06829369813203812,
+          0.7637029886245728,
+          0.09858649969100952
+        ],
+        "min": [
+          0.026935700327157974,
+          0.28312501311302185,
+          0.02478029951453209
+        ]
+      },
+      "bytes": 60984,
+      "conceptId": "FMA22359",
+      "decodedGeometryBytes": 59664,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-semitendinosus",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 2.985120786155319e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-semitendinosus.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP9066",
+      "sha256": "80d135bfedb9d1878ea8c96ae9f3560e6a331da9e2b4da4a1c91ae767f366c6e",
+      "side": "left",
+      "source": {
+        "assetId": "FMA22359/BP9066/FJ1436M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1436M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            68.2937,
+            -24.7803,
+            763.703
+          ],
+          "min": [
+            26.9357,
+            -98.5865,
+            283.125
+          ]
+        },
+        "max": [
+          68.2937,
+          -24.7803,
+          763.703
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          26.9357,
+          -98.5865,
+          283.125
+        ]
+      },
+      "sourceBytes": 192552,
+      "sourceElementId": "FJ1436M",
+      "sourceSha256": "3bdaba4ae9ba4242e2c2f520c8ddf4b579b0c25c112bc5c8bae3ecd282d159e6",
+      "title": "left semitendinosus",
+      "triangles": 2712,
+      "vertices": 1808
+    },
+    {
+      "bounds": {
+        "max": [
+          0.12664200365543365,
+          0.764752984046936,
+          0.07218780368566513
+        ],
+        "min": [
+          0.048692699521780014,
+          0.32790499925613403,
+          0.018309500068426132
+        ]
+      },
+      "bytes": 100100,
+      "conceptId": "FMA45889",
+      "decodedGeometryBytes": 98748,
+      "degenerateTriangles": 0,
+      "id": "bp3d-left-biceps-femoris-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.02715626002075e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-left-biceps-femoris-long-head.glb",
+      "primitiveCount": 1,
+      "region": "left-knee",
+      "representationId": "BP8331",
+      "sha256": "d1b5c5389536f96e80da9794a82a568a9586d797988619c5a2b519b3539b2462",
+      "side": "left",
+      "source": {
+        "assetId": "FMA45889/BP8331/FJ1395M",
+        "path": "isa_BP3D_4.0_obj_99/FJ1395M.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            126.642,
+            -18.3095,
+            764.753
+          ],
+          "min": [
+            48.6927,
+            -72.1878,
+            327.905
+          ]
+        },
+        "max": [
+          126.642,
+          -18.3095,
+          764.753
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          48.6927,
+          -72.1878,
+          327.905
+        ]
+      },
+      "sourceBytes": 337804,
+      "sourceElementId": "FJ1395M",
+      "sourceSha256": "f50cb6c8d13fe543c59543c5c1ccf5aea3b72f4dc016b636cd09f8640416b41e",
+      "title": "long head of left biceps femoris",
+      "triangles": 5110,
+      "vertices": 2837
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.03189430013298988,
+          0.8342519998550415,
+          0.11219199746847153
+        ],
+        "min": [
+          -0.15013399720191956,
+          0.368149995803833,
+          0.04953020066022873
+        ]
+      },
+      "bytes": 57680,
+      "conceptId": "FMA24474",
+      "decodedGeometryBytes": 56388,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-femur",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.00185274378878e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-femur.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP8920",
+      "sha256": "ed8cdc8ed94043143bece109d43eb88d7a1882042f100c4b451008a5397ffbeb",
+      "side": "right",
+      "source": {
+        "assetId": "FMA24474/BP8920/FJ3365",
+        "path": "isa_BP3D_4.0_obj_99/FJ3365.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -31.8943,
+            -49.5302,
+            834.252
+          ],
+          "min": [
+            -150.134,
+            -112.192,
+            368.15
+          ]
+        },
+        "max": [
+          -31.8943,
+          -49.5302,
+          834.252
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          -150.134,
+          -112.192,
+          368.15
+        ]
+      },
+      "sourceBytes": 191876,
+      "sourceElementId": "FJ3365",
+      "sourceSha256": "fdb4ca8433fbc2c528e2b5e6ed68d659f787febd46401a564920f947f9f76356",
+      "title": "right femur",
+      "triangles": 3102,
+      "vertices": 1574
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.03521599993109703,
+          0.3739199936389923,
+          0.11483500152826309
+        ],
+        "min": [
+          -0.10935299843549728,
+          -0.006037159822881222,
+          0.05207290127873421
+        ]
+      },
+      "bytes": 31844,
+      "conceptId": "FMA24477",
+      "decodedGeometryBytes": 30552,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-tibia",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.543137994372091e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-tibia.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP8031",
+      "sha256": "37b53b927c919c19c8d927d157ccccd4c0388a9cb47721a41a2deea0693bbc36",
+      "side": "right",
+      "source": {
+        "assetId": "FMA24477/BP8031/FJ3387",
+        "path": "isa_BP3D_4.0_obj_99/FJ3387.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -35.216,
+            -52.0729,
+            373.92
+          ],
+          "min": [
+            -109.353,
+            -114.835,
+            -6.0372
+          ]
+        },
+        "max": [
+          -35.216,
+          -52.0729,
+          373.92
+        ],
+        "maxHeaderDiscrepancyMillimetres": 4.000000000026205e-05,
+        "min": [
+          -109.353,
+          -114.835,
+          -6.03716
+        ]
+      },
+      "sourceBytes": 99899,
+      "sourceElementId": "FJ3387",
+      "sourceSha256": "4f206c177346e599d4d832d4fafc4b2994d2390b4eeefa9a0bc1009685cf2f86",
+      "title": "right tibia",
+      "triangles": 1664,
+      "vertices": 857
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.08434449881315231,
+          0.3591499924659729,
+          0.07816880196332932
+        ],
+        "min": [
+          -0.12016499787569046,
+          -0.025279900059103966,
+          0.04848739877343178
+        ]
+      },
+      "bytes": 22376,
+      "conceptId": "FMA24480",
+      "decodedGeometryBytes": 21084,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-fibula",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.5416192686187547e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-fibula.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP8009",
+      "sha256": "270a724e661f1213a75e9d486e28346c4e334d78cb8dc9ad5e6abb29eb7e6986",
+      "side": "right",
+      "source": {
+        "assetId": "FMA24480/BP8009/FJ3366",
+        "path": "isa_BP3D_4.0_obj_99/FJ3366.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -84.3445,
+            -48.4874,
+            359.15
+          ],
+          "min": [
+            -120.165,
+            -78.1688,
+            -25.2799
+          ]
+        },
+        "max": [
+          -84.3445,
+          -48.4874,
+          359.15
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          -120.165,
+          -78.1688,
+          -25.2799
+        ]
+      },
+      "sourceBytes": 68959,
+      "sourceElementId": "FJ3366",
+      "sourceSha256": "83beeabb5376ad6ac6dcd3c94da33c64e01117f3f248e09b593bf7b1328c5294",
+      "title": "right fibula",
+      "triangles": 1142,
+      "vertices": 593
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.06062079966068268,
+          0.40079599618911743,
+          0.12272699922323227
+        ],
+        "min": [
+          -0.10228800028562546,
+          0.3614859879016876,
+          0.10099200159311295
+        ]
+      },
+      "bytes": 7396,
+      "conceptId": "FMA24486",
+      "decodedGeometryBytes": 6108,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-patella",
+      "kind": "bone",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 1.4930669135893215e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-patella.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP8390",
+      "sha256": "d7c0d4e2b3b3e4648ca5268d0730d850acf5261cf44cfab71947f52a1951db65",
+      "side": "right",
+      "source": {
+        "assetId": "FMA24486/BP8390/FJ3381",
+        "path": "isa_BP3D_4.0_obj_99/FJ3381.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -60.6208,
+            -100.992,
+            400.796
+          ],
+          "min": [
+            -102.288,
+            -122.727,
+            361.486
+          ]
+        },
+        "max": [
+          -60.6208,
+          -100.992,
+          400.796
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.0,
+        "min": [
+          -102.288,
+          -122.727,
+          361.486
+        ]
+      },
+      "sourceBytes": 18967,
+      "sourceElementId": "FJ3381",
+      "sourceSha256": "e07c666107a37756b5ab9d521c54e17a3b6e465304f72468af311fd869b0af95",
+      "title": "right patella",
+      "triangles": 306,
+      "vertices": 178
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.06291449815034866,
+          0.8711040019989014,
+          0.15246599912643433
+        ],
+        "min": [
+          -0.154449000954628,
+          0.31470799446105957,
+          0.08389980345964432
+        ]
+      },
+      "bytes": 115276,
+      "conceptId": "FMA38928",
+      "decodedGeometryBytes": 113952,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-rectus-femoris",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.072376659148143e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-rectus-femoris.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP5598",
+      "sha256": "4898f4db137cb5e6183e7d05f8900e60512a619a69af6187670846b31415282d",
+      "side": "right",
+      "source": {
+        "assetId": "FMA38928/BP5598/FJ1433",
+        "path": "isa_BP3D_4.0_obj_99/FJ1433.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -62.8828,
+            -83.8998,
+            871.104
+          ],
+          "min": [
+            -154.4494,
+            -152.6659,
+            314.6398
+          ]
+        },
+        "max": [
+          -62.9145,
+          -83.8998,
+          871.104
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.1998999999999853,
+        "min": [
+          -154.449,
+          -152.466,
+          314.708
+        ]
+      },
+      "sourceBytes": 389507,
+      "sourceElementId": "FJ1433",
+      "sourceSha256": "f984a07a4bfb0135d209db75df582c287c281823bfc790bdf2c0e765275303a9",
+      "title": "right rectus femoris",
+      "triangles": 5688,
+      "vertices": 3326
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.08405649662017822,
+          0.7881669998168945,
+          0.13705100119113922
+        ],
+        "min": [
+          -0.15963199734687805,
+          0.31793200969696045,
+          0.05750320106744766
+        ]
+      },
+      "bytes": 136860,
+      "conceptId": "FMA38930",
+      "decodedGeometryBytes": 135528,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-vastus-lateralis",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.043950616665654e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-vastus-lateralis.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP5602",
+      "sha256": "c34af8f51839a4313e23ec96b5168ee4039b1f6b254250ac87bb9ce1ba8bc0a1",
+      "side": "right",
+      "source": {
+        "assetId": "FMA38930/BP5602/FJ1442",
+        "path": "isa_BP3D_4.0_obj_99/FJ1442.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -84.0565,
+            -57.3671,
+            788.1671
+          ],
+          "min": [
+            -159.7767,
+            -137.0514,
+            317.932
+          ]
+        },
+        "max": [
+          -84.0565,
+          -57.5032,
+          788.167
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.14470000000000027,
+        "min": [
+          -159.632,
+          -137.051,
+          317.932
+        ]
+      },
+      "sourceBytes": 464441,
+      "sourceElementId": "FJ1442",
+      "sourceSha256": "9494097e55c3057e171cc806e7f04d9f5e43378ed6a6525ef53fa35b2363eef2",
+      "title": "right vastus lateralis",
+      "triangles": 6688,
+      "vertices": 3975
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.026935800909996033,
+          0.7637029886245728,
+          0.09858649969100952
+        ],
+        "min": [
+          -0.06829369813203812,
+          0.28312501311302185,
+          0.02478029951453209
+        ]
+      },
+      "bytes": 61084,
+      "conceptId": "FMA22358",
+      "decodedGeometryBytes": 59760,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-semitendinosus",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 2.986801908799118e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-semitendinosus.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP4991",
+      "sha256": "2b997a315f1690450847f3e64b2e791dfc6fe170542a26d8749e9ff57048db05",
+      "side": "right",
+      "source": {
+        "assetId": "FMA22358/BP4991/FJ1436",
+        "path": "isa_BP3D_4.0_obj_99/FJ1436.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -26.7838,
+            -24.7199,
+            763.7029
+          ],
+          "min": [
+            -68.2937,
+            -98.5865,
+            283.1248
+          ]
+        },
+        "max": [
+          -26.9358,
+          -24.7803,
+          763.703
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.15200000000000102,
+        "min": [
+          -68.2937,
+          -98.5865,
+          283.125
+        ]
+      },
+      "sourceBytes": 194982,
+      "sourceElementId": "FJ1436",
+      "sourceSha256": "afc04f9baf2eb4c5ccf320398dc0e4c61c430cc96877f052fe22298c3981015c",
+      "title": "right semitendinosus",
+      "triangles": 2712,
+      "vertices": 1812
+    },
+    {
+      "bounds": {
+        "max": [
+          -0.04869280010461807,
+          0.764752984046936,
+          0.07218780368566513
+        ],
+        "min": [
+          -0.12664200365543365,
+          0.32790499925613403,
+          0.01830960065126419
+        ]
+      },
+      "bytes": 100128,
+      "conceptId": "FMA45888",
+      "decodedGeometryBytes": 98772,
+      "degenerateTriangles": 0,
+      "id": "bp3d-right-biceps-femoris-long-head",
+      "kind": "muscle",
+      "license": {
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+        "changes": "Converted original OBJ triangles to self-contained GLB2; rotated to Y-up metres; generated normals and display materials. No added decimation or patient fitting.",
+        "id": "CC-BY-4.0"
+      },
+      "liveJointFrame": null,
+      "lod": 0,
+      "materialCount": 1,
+      "maxPositionRoundingErrorMetres": 3.02715626002075e-08,
+      "metersPerUnit": 1,
+      "parent": null,
+      "path": "assets/anatomy/bodyparts3d-4-0/bp3d-right-biceps-femoris-long-head.glb",
+      "primitiveCount": 1,
+      "region": "right-knee",
+      "representationId": "BP5575",
+      "sha256": "afbe9b7c876d5e1ccc780304e3c24ab4f4573b61fb1244503ed2ea74116dbb4d",
+      "side": "right",
+      "source": {
+        "assetId": "FMA45888/BP5575/FJ1395",
+        "path": "isa_BP3D_4.0_obj_99/FJ1395.obj",
+        "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+        "version": "4.0 (2013-06-19), ISA obj_99"
+      },
+      "sourceBoundsMillimetres": {
+        "declaredHeaderBounds": {
+          "max": [
+            -48.6306,
+            -18.2259,
+            764.7527
+          ],
+          "min": [
+            -126.7175,
+            -72.1878,
+            327.9048
+          ]
+        },
+        "max": [
+          -48.6928,
+          -18.3096,
+          764.753
+        ],
+        "maxHeaderDiscrepancyMillimetres": 0.08370000000000033,
+        "min": [
+          -126.642,
+          -72.1878,
+          327.905
+        ]
+      },
+      "sourceBytes": 341251,
+      "sourceElementId": "FJ1395",
+      "sourceSha256": "c1e80ff2da7358a9c607b3b6fa5d6e453aecdd50480881492ae343528c0b63eb",
+      "title": "long head of right biceps femoris",
+      "triangles": 5110,
+      "vertices": 2838
+    }
+  ],
+  "converterSha256": "14fccc0fdf3c08c83f6d53e159f7874e5f7dd8f65a37151daad4463adf9d77a5",
+  "coordinates": {
+    "jointFrames": "Not calibrated or supplied; live retargeting unavailable for this pack",
+    "laterality": "Source-labelled left remains +X and right remains -X; no new mirroring",
+    "origin": "Unchanged source origin; region centering is a renderer transform",
+    "outputUnits": "metres",
+    "sourceToViewer": "[x, y, z] -> [x, z, -y] / 1000",
+    "sourceUnits": "millimetres, explicitly declared in every source OBJ Bounds(mm) header"
+  },
+  "dataset": "BodyParts3D",
+  "licenseClarificationUrl": "https://dbarchive.biosciencedbc.jp/update_histories/180",
+  "licenseUrl": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+  "regions": [
+    {
+      "assetIds": [
+        "bp3d-left-humerus",
+        "bp3d-left-radius",
+        "bp3d-left-ulna",
+        "bp3d-left-biceps-short-head",
+        "bp3d-left-biceps-long-head",
+        "bp3d-left-triceps-long-head",
+        "bp3d-left-triceps-medial-head",
+        "bp3d-left-triceps-lateral-head"
+      ],
+      "bounds": {
+        "max": [
+          0.27914300560951233,
+          1.339419960975647,
+          0.127251997590065
+        ],
+        "min": [
+          0.1346909999847412,
+          0.8050159811973572,
+          0.018759600818157196
+        ]
+      },
+      "bytes": 311084,
+      "decodedGeometryBytes": 300552,
+      "id": "left-elbow",
+      "joint": "elbow",
+      "side": "left",
+      "triangles": 13608,
+      "vertices": 9121
+    },
+    {
+      "assetIds": [
+        "bp3d-right-humerus",
+        "bp3d-right-radius",
+        "bp3d-right-ulna",
+        "bp3d-right-biceps-short-head",
+        "bp3d-right-biceps-long-head",
+        "bp3d-right-triceps-long-head",
+        "bp3d-right-triceps-medial-head",
+        "bp3d-right-triceps-lateral-head"
+      ],
+      "bounds": {
+        "max": [
+          -0.1346909999847412,
+          1.339419960975647,
+          0.12690800428390503
+        ],
+        "min": [
+          -0.2795349955558777,
+          0.8051729798316956,
+          0.018759500235319138
+        ]
+      },
+      "bytes": 315744,
+      "decodedGeometryBytes": 305172,
+      "id": "right-elbow",
+      "joint": "elbow",
+      "side": "right",
+      "triangles": 13598,
+      "vertices": 9316
+    },
+    {
+      "assetIds": [
+        "bp3d-left-femur",
+        "bp3d-left-tibia",
+        "bp3d-left-fibula",
+        "bp3d-left-patella",
+        "bp3d-left-rectus-femoris",
+        "bp3d-left-vastus-lateralis",
+        "bp3d-left-semitendinosus",
+        "bp3d-left-biceps-femoris-long-head"
+      ],
+      "bounds": {
+        "max": [
+          0.15963299572467804,
+          0.8711040019989014,
+          0.15246599912643433
+        ],
+        "min": [
+          0.026935700327157974,
+          -0.025190599262714386,
+          0.018309500068426132
+        ]
+      },
+      "bytes": 534544,
+      "decodedGeometryBytes": 524088,
+      "id": "left-knee",
+      "joint": "knee",
+      "side": "left",
+      "triangles": 26528,
+      "vertices": 15205
+    },
+    {
+      "assetIds": [
+        "bp3d-right-femur",
+        "bp3d-right-tibia",
+        "bp3d-right-fibula",
+        "bp3d-right-patella",
+        "bp3d-right-rectus-femoris",
+        "bp3d-right-vastus-lateralis",
+        "bp3d-right-semitendinosus",
+        "bp3d-right-biceps-femoris-long-head"
+      ],
+      "bounds": {
+        "max": [
+          -0.026935800909996033,
+          0.8711040019989014,
+          0.15246599912643433
+        ],
+        "min": [
+          -0.15963199734687805,
+          -0.025279900059103966,
+          0.01830960065126419
+        ]
+      },
+      "bytes": 532644,
+      "decodedGeometryBytes": 522144,
+      "id": "right-knee",
+      "joint": "knee",
+      "side": "right",
+      "triangles": 26412,
+      "vertices": 15153
+    }
+  ],
+  "release": "4.0",
+  "review": {
+    "anatomicalExpertReview": "pending",
+    "clinicalValidation": "not performed",
+    "engineering": "Source identity, licence evidence, hashes, side, bounds, topology and float32 conversion checked",
+    "originalPublisherReduction": "obj_99 archive retained without further decimation",
+    "patientRegistration": "not performed"
+  },
+  "selectionSha256": "c6f21d6ca8961f99b79fc363fd57f5150dc36e1cb69e44201fae21dc978ff89c",
+  "sourceLockSha256": "54936f16faa91e6b70d7f75cec6e06e80d9b954af756a6d72c8fde1fadaae741",
+  "version": 1
+}

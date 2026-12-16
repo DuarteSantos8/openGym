@@ -2,6 +2,8 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Open KineLab Motion": "Ouvrir KineLab Motion",
+  "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Suivez les angles articulaires et revoyez vos séances. Les enregistrements restent dans ce navigateur. La vidéo est facultative.",
   ...billingCopy('fr'),
   "Rep": "Répétition",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Un mouvement complet d’un exercice : descendre puis remonter une fois lors d’un squat correspond à une répétition.",

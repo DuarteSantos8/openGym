@@ -1,6 +1,10 @@
 # ADR-0006 EP10: on-device pose analysis with MediaPipe
 Decision: **GO-WITH-CONSTRAINTS** · Date: 2026-11-14 · Owner decision: bundle the model (Soren)
 
+The original quick counter continues to use this decision. The owner requested a
+separate [KineLab Motion studio](../KINELAB-MOTION.md) on 2026-12-16. Its optional
+recording, local replay and model choices apply only on the studio page.
+
 ## Choices
 | Item | Decision |
 |---|---|

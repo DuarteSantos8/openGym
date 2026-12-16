@@ -4,6 +4,8 @@ export const metadata = { description: 'Diario personale di allenamento e peso c
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Open KineLab Motion": "Apri KineLab Motion",
+  "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Segui gli angoli articolari e rivedi le sessioni. Le registrazioni restano in questo browser. Il video è facoltativo.",
   ...billingCopy('it'),
   "Rep": "Ripetizione",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Un movimento completo di un esercizio: scendere e risalire una volta in uno squat equivale a una ripetizione.",

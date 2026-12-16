@@ -1,0 +1,34 @@
+{
+  "name": "three",
+  "version": "0.160.0",
+  "source": "https://registry.npmjs.org/three/-/three-0.160.0.tgz",
+  "archiveSha256": "1ee2f935c4f555814b388e87b5ef78a44856bd2e9d0feb88643a6e193fb42856",
+  "license": "MIT",
+  "changes": "GLTFLoader and BufferGeometryUtils use adjacent pinned modules. IronVane normalized one mixed-indent line in three.module.mjs.",
+  "files": {
+    "three.module.mjs": {
+      "originalSha256": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495",
+      "sha256": "505fa5d00047c76ecfc8947c67c82922508b263e76f9b25e64948130e783b0a2",
+      "bytes": 1272971,
+      "packagePath": "package/build/three.module.js"
+    },
+    "GLTFLoader.mjs": {
+      "originalSha256": "d073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3",
+      "sha256": "3b782303dc942de05665d5ecd510b6ccff4b95cdcf327907420920cb13a20667",
+      "bytes": 108529,
+      "packagePath": "package/examples/jsm/loaders/GLTFLoader.js"
+    },
+    "BufferGeometryUtils.mjs": {
+      "originalSha256": "9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb",
+      "sha256": "8d1c81d63dc4c0e9a7dfa5deb269b89e6900263ce08d90b0150e12f4d0113fcd",
+      "bytes": 31919,
+      "packagePath": "package/examples/jsm/utils/BufferGeometryUtils.js"
+    },
+    "LICENSE.txt": {
+      "originalSha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d",
+      "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d",
+      "bytes": 1081,
+      "packagePath": "package/LICENSE"
+    }
+  }
+}
