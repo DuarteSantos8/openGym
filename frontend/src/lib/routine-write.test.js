@@ -190,6 +190,12 @@ describe('superset groups (#1257)', () => {
     const r = createRoutine(S, { name: 'Split', exercises: [{ exercise: 'squat', superset: 'A' }, { exercise: 'plank' }, { exercise: 'bench press', superset: 'A' }] })
     expect(r.problems[0]).toMatchObject({ field: 'exercises[2].superset' })
   })
+  test('every exercise past a split is named with the label it gave, as log_workout names them', () => {
+    const r = createRoutine(base(), { name: 'Split', exercises: [
+      { exercise: 'squat', superset: 'A' }, { exercise: 'plank' }, { exercise: 'bench press', superset: 'A' }, { exercise: 'dumbbell curl', superset: 'a' },
+    ] })
+    expect(r.problems.map(p => [p.field, p.input])).toEqual([['exercises[2].superset', 'A'], ['exercises[3].superset', 'a']])
+  })
   test('update keeps a group it is not told about, keeps its name when relabelled as it was, and "" leaves it', () => {
     const S = base()
     S.routines[0].ex[0].sg = 'g1'; S.routines[0].ex[0].sgName = 'Press pair'
