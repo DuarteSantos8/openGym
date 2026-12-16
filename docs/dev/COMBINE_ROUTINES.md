@@ -425,11 +425,15 @@ scalar**.
     independently `noProg`.
   - **Routine-less freestyle session** (Quick Start, `routineIds` empty): `rid = null`,
     `plan = null` — the explicit-null path `nextPrescription` already handles.
-- **Stated limitation.** Because `S.dayPlan[iso]` stays scalar, overriding a **scheduled
-  combined date** via `DayOverride` or the Today card collapses it to the single chosen
-  routine (or `'rest'`); `effectiveRoutineIds` then returns `[override]`. A one-off combined
-  day is still reachable: start one routine, then **Add routine** from the workout ⋮ menu.
-  No multi-select on `DayOverride`; no new per-date composite storage.
+- **Combined dates (1.4.7, lifts the old limitation).** `DayOverride` is multi-select. A
+  date given two or more routines keeps `S.dayPlan[iso]` = the first one (still scalar, so
+  1.4.6 and older read the day as that routine) and the whole list in the optional
+  `S.dayPlanIds[iso]: string[]`. The list counts only while `dayPlanIds[iso][0] ===
+  dayPlan[iso]`: an older app that changed the day rewrote `dayPlan` alone, so a mismatch
+  means a stale list, ignored and dropped on the next write (`lib/day-pick.ts`
+  `setDayPick`). Clearing the day clears both. `dayPlanIds` syncs per date like `dayPlan`
+  (PER_KEY on app and server). A combined pick replaces the weekday's routines; its queue
+  sessions are pins (`activePins`), and a fulfilled one drops out of the day.
 
 ---
 
@@ -439,7 +443,7 @@ From [ENG-12](https://linear.app/factical/issue/ENG-12) (prototype branch
 `prototype/eng-12-combine-ui`, dev route `/#/proto/combine`).
 
 - **Plan → Week schedule** — inline per-day management (§3.2).
-- **`DayOverride` & Start** — unchanged, single-pick; `S.dayPlan[iso]` stays scalar.
+- **`DayOverride` & Start** — multi-select since 1.4.7 (§8 Combined dates); `S.dayPlan[iso]` stays scalar.
 - **Workout header ⋮ menu** — **Add routine** as the first item; Cards / List / Compact
   demoted to a nested **Layout** sheet (§3.1).
 - **Add-routine sheet** — single-pick; already-added and empty routines shown

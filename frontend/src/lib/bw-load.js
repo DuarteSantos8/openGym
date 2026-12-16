@@ -3,7 +3,7 @@
 // were done. Only volume follows the switch (lib/history.js sessionVolume): records, e1RM and
 // progression keep reading the logged load, so a weigh-in never turns into a fake record and
 // an old pull-up stays comparable with today's.
-import { exerciseOf, isAssisted } from './exercises.js'
+import { exerciseOf, isAssisted } from './exercises.ts'
 import { bodyweightAt } from './bodyweight.js'
 
 export const countsBodyweight = S => S?.volumeBodyweight === true

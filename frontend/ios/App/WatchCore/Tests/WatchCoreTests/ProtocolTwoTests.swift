@@ -52,6 +52,8 @@ final class ProtocolTwoTests: XCTestCase {
         XCTAssertTrue(ClockOffset.add([], phoneNow: .nan, watchNow: 5).isEmpty)
         XCTAssertTrue(ClockOffset.add([], phoneNow: 0, watchNow: 5).isEmpty)
         XCTAssertTrue(ClockOffset.add([], phoneNow: 5, watchNow: .infinity).isEmpty)
+        XCTAssertTrue(ClockOffset.add([], phoneNow: 1_000, watchNow: 1_000 + ClockOffset.maxOff + 1).isEmpty)
+        XCTAssertTrue(ClockOffset.add([], phoneNow: 1_000 + ClockOffset.maxOff + 1, watchNow: 1_000).isEmpty)
     }
 
     func testTheSnapshotsNewFieldsAreReadAndAnOlderPhoneStillWorks() throws {

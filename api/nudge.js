@@ -47,7 +47,7 @@ export function excusedOn(S, iso) {
 
 function missed(S, iso) {
   if (logged(S, iso) || excusedOn(S, iso)) return null;
-  const rid = effectiveRoutineId(S, iso);
+  const rid = effectiveRoutineId(S, iso, iso);
   if (!rid) return null;
   if (queueLiveOn(S, iso) && logged(S, dayBefore(iso))) return null;
   return rid;

@@ -650,6 +650,27 @@ test('service: static files, no listings, media only for our pages, CORS on the 
   } finally { await close(s) }
 })
 
+test('service: static files work when siteDir is a relative path', async () => {
+  const out = path.join(tmp, 'site-relative')
+  build(parseArgs(['--out', out]))
+  const relOut = path.relative(process.cwd(), out)
+  assert.equal(path.isAbsolute(relOut), false)
+  const s = await startApp({ cfg: { siteDir: relOut } })
+  try {
+    const root = s.base.replace(/api\/$/, '')
+    const home = await fetch(root)
+    assert.equal(home.status, 200)
+    await home.text()
+    const idx = await fetch(root + 'index.json')
+    assert.equal(idx.status, 200)
+    await idx.text()
+    const page = await fetch(root + 'pullup-bar-basics/')
+    assert.equal(page.status, 200)
+    await page.text()
+    assert.equal((await fetch(root + '/etc/passwd')).status, 404)
+  } finally { await close(s) }
+})
+
 test('service: a submission whose Telegram message failed is sent again, once', async () => {
   let fail = true
   const sent = []

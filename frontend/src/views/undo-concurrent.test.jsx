@@ -16,7 +16,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
 import { removeRoutineExercise } from './RoutineEdit.jsx'
-import { mergeStates, stampChange } from '../lib/sync-merge.js'
+import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 import { saveRotation } from '../lib/rotation.js'
 import { stampPut } from '../../../api/sync-stamps.js'
 

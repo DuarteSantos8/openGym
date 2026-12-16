@@ -13,10 +13,10 @@
 // hold that ran out meanwhile is logged with its planned seconds, at the time it ended, and its
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.js'
 import { pyramidRestFor } from './pyramid.js'
-import { supersetUnits } from './history.js'
+import { supersetUnits } from './history.ts'
 
 /** The count-in before a hold that starts by itself, in seconds: 3, 2, 1, go. */
 export const COUNT_IN_SEC = 3

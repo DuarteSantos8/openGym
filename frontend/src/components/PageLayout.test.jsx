@@ -106,3 +106,45 @@ describe('the Customize sheet', () => {
     expect(order()).not.toEqual(before)
   })
 })
+
+// #1833: Stats' parts move as a whole, by the same hold-and-drag as the cards.
+describe('the order of Stats\' parts', () => {
+  const openStats = () => {
+    act(() => layoutSheet('stats'))
+    return render(useUI.getState().sheets.at(-1).render(() => {}))
+  }
+  const parts = sh => [...sh.querySelectorAll('[data-lay-section]')].map(r => r.dataset.laySection)
+  const groupHeads = sh => [...sh.querySelectorAll('.lay-group:not([data-lay-sections]) > h4')].map(h => h.textContent)
+
+  it('drags a part by its grip; the cards keep their own order and the card groups follow', () => {
+    act(() => useStore.getState().update(s => { s.layout = { stats: { hidden: ['strength'] } } }))
+    const sh = openStats()
+    expect(parts(sh)).toEqual(['overview', 'body', 'lifts', 'effort'])
+    const list = sh.querySelector('[data-lay-sections] .lay-list')
+    const all = [...list.querySelectorAll('.lay-row')]
+    all.forEach((r, k) => { r.getBoundingClientRect = () => ({ top: k * 60, height: 56, bottom: k * 60 + 56, left: 0, right: 300, width: 300 }) })
+    const grip = all[2].querySelector('.lay-grip')
+    act(() => grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientY: 140, button: 0 })))
+    act(() => grip.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientY: 10 })))
+    act(() => grip.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, clientY: 10 })))
+    const S = useStore.getState().S
+    expect(S.statsSectionOrder).toEqual(['lifts', 'overview', 'body', 'effort'])
+    expect(S.layout.stats.hidden).toEqual(['strength'])
+    expect(parts(sh)).toEqual(['lifts', 'overview', 'body', 'effort'])
+    expect(groupHeads(sh)).toEqual(['Lifts', 'Overview', 'Body', 'Effort'])
+  })
+
+  it('moves by the arrows too, and Reset puts the built-in order back', () => {
+    const sh = openStats()
+    act(() => sh.querySelector('[aria-label="Move Overview down"]').click())
+    expect(parts(sh)).toEqual(['body', 'overview', 'lifts', 'effort'])
+    act(() => [...sh.querySelectorAll('button')].find(b => b.textContent === 'Reset').click())
+    expect(parts(sh)).toEqual(['overview', 'body', 'lifts', 'effort'])
+    expect('statsSectionOrder' in useStore.getState().S).toBe(false)
+  })
+
+  it('Home has no parts to order', () => {
+    const sh = openSheet()
+    expect(sh.querySelector('[data-lay-sections]')).toBeNull()
+  })
+})

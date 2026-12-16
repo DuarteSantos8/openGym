@@ -1,5 +1,5 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.js'
 import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
