@@ -34,6 +34,8 @@ export const MODULES = [
     desc: 'Log sets from your wrist on an Apple Watch, Wear OS, Garmin or Zepp watch.' },
   { id: 'checkin', group: 'training', icon: 'qr', tint: 'var(--blue)', title: 'Gym check-in',
     desc: 'Your membership codes on Home, and NFC stickers that start a workout.' },
+  { id: 'floor', group: 'training', icon: 'map', tint: 'var(--green)', title: 'Gym floor map',
+    desc: 'Draw your gym once, pin its machines, and see where the next exercise is.' },
   { id: 'body', group: 'body', icon: 'scale', tint: 'var(--teal)', title: 'Body',
     desc: 'Weigh-ins, measurements, progress photos and your weight goal.' },
   { id: 'health', group: 'body', icon: 'heart', tint: 'var(--red)', title: 'Health',
