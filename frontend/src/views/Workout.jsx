@@ -303,7 +303,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const addBurstRow = i => mutSet(i, row => {
     const kind = entry.target?.intensifier?.type
     const restSec = kind === 'restpause' || kind === 'cluster' ? entry.target.intensifier.restSec : (S.restPauseSec || 15)
-    if (isSideSet(row)) return addSideCluster(row, restSec)   // per side, each keeps its own r in step
+    if (isSideSet(row)) return addSideCluster(row, restSec, isClusterSet(row) ? entry.target?.intensifier?.size : undefined)   // per side, each keeps its own r in step
     const clusters = clustersOf(row)
     const base = clusters.length ? clusters[clusters.length - 1].r : (row.r || 0)
     // One more mini-set of a cluster set is another chunk of the same size; a burst halves.
@@ -1153,11 +1153,22 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         </div>
       })}
       <div style={{ height: 8 }} />
-      {wc.setShortcuts ? <div className="row" style={{ flexWrap: 'wrap' }}>
-        <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
-        <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
-        <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
-      </div> : <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>}
+      {(() => {
+        // A rest-pause (or cluster) exercise gets "+ Burst" at the right of the Add set line, aimed at its last such set.
+        let rp = -1
+        entry.sets.forEach((r, k) => { if (isRestPauseSet(r)) rp = k })
+        const burstLabel = rp >= 0 && isClusterSet(entry.sets[rp]) ? t('+ Mini-set') : t('+ Burst')
+        const burstBtn = rp >= 0 && mode === 'reps'
+          ? <Button className="wk-add" size="sm" icon="bolt" style={{ marginLeft: 'auto' }} aria-label={inSet(entry.sets[rp], rp, burstLabel)} onClick={() => addBurstRow(rp)}>{burstLabel}</Button>
+          : null
+        const addBtn = <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
+        return wc.setShortcuts ? <div className="row" style={{ flexWrap: 'wrap' }}>
+          <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
+          <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
+          {addBtn}
+          {burstBtn}
+        </div> : burstBtn ? <div className="row" style={{ flexWrap: 'wrap' }}>{addBtn}{burstBtn}</div> : addBtn
+      })()}
     </div>
   </>
 }
