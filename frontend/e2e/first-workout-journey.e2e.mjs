@@ -9,8 +9,9 @@ test.use({ ...mediaSafeOptions, reducedMotion: 'reduce' })
 
 test('a fast starter choice leaves the optional weigh-in unobscured', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  // The optional check-in is a preference. A brand-new profile may have it switched off.
-  await seedOnNextLoad(page, () => localStorage.setItem('gym_state_v1', JSON.stringify({ weighIn: true })))
+  // Opt into check-in and keep the fresh guest's thumbnail setting. A partial saved
+  // profile without gifSize would select the legacy full-size player on WebKit.
+  await seedOnNextLoad(page, () => localStorage.setItem('gym_state_v1', JSON.stringify({ weighIn: true, gifSize: 'mini' })))
   await page.goto('/')
   const button = name => page.getByRole('button', { name, exact: true })
   await button('Continue without account').click()
@@ -32,6 +33,10 @@ test('a fast starter choice leaves the optional weigh-in unobscured', async ({ p
   await skip.click()
   await expect(page.locator('.whdr-name')).toHaveText('5×5 A')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active.bw)).toBeNull()
+  // Let the intercepted starter thumbnail finish loading before the media guard runs.
+  const thumbnail = page.locator('.wthumb img').first()
+  await expect(thumbnail).toBeVisible()
+  await thumbnail.evaluate(img => img.decode())
 })
 
 test('fresh guest completes full first-workout lifecycle with AI off', async ({ page }) => {

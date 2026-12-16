@@ -101,9 +101,31 @@ check-in at the three phone widths under both motion preferences.
   frames. Each of 36 combinations started without recording weight. The fixture
   explicitly enables the optional check-in.
 
+## Follow-up on the updated branch
+
+After the draft opened, the branch incorporated #292 at
+[3fbef2235](https://github.com/sorensadrgit-art/openGym/commit/3fbef2235bc8893e4e1980836940bb04f0652ef6).
+On that revision the build, budget, eight syntax cases and all 12,125 frontend
+tests passed. A targeted run selected 105 default-edition cases and two Cloud
+cases. The two Cloud tests timed out because the targeted harness omitted their
+preview servers. With both local Cloud previews enabled, all 107 passed.
+
+[GitHub's WebKit run](https://github.com/sorensadrgit-art/openGym/actions/runs/49710471489/job/153129900581)
+flagged one unintercepted catalogue request in the new check-in test. The fixture
+had saved only the weigh-in preference. Existing profiles without a media size
+use the legacy full-size player. New guests get a thumbnail.
+
+The follow-up adds a thumbnail assertion that failed with the incomplete profile,
+sets the fresh guest's thumbnail preference and waits for the intercepted image
+to decode after the immediate overlap and skip checks. The original media
+assertions, timeouts and application code are unchanged. The corrected case
+passed once on WebKit and then four times on each of the three phone projects
+with `--repeat-each=4`. Check the latest [PR runs](https://github.com/sorensadrgit-art/openGym/pull/293/checks)
+before clearing the release hold.
+
 ## Release decision
 
-Keep this branch in draft until the head checks and local gate differences are
+Hold release until the latest checks and local gate differences are
 reviewed. No production access, billing changes, real account data, physical
 phone checks or hosted acceptance were part of this run. WebKit emulation and the
 syntax guard do not establish behavior on a physical Safari 15.5 device.
