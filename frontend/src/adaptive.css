@@ -22,6 +22,8 @@
 .iv-route-loading .skel-line{height:20px}
 .iv-home-training{border:var(--hair) solid var(--sep-op)}
 .iv-home-training .today-row{min-height:72px}
+.iv-home-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin-top:4px}
+.iv-home-actions .btn{min-height:var(--iv-control-min);max-width:100%;overflow-wrap:anywhere;text-align:center}
 
 /* The app already has a deliberate grid/list preference for exercises. Widen the grid's cards
    without changing that choice or making workout/picker rows share the layout. */

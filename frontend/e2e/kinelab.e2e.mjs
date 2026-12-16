@@ -1,5 +1,19 @@
 import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
 
+test('Today opens KineLab Motion with the camera off and offers a return to Today', async ({ page }) => {
+  await enterAsGuest(page)
+  await openRoute(page, '/home')
+  const shortcut = page.getByRole('link', { name: 'Open KineLab Motion' })
+  await expect(shortcut).toBeInViewport()
+  await shortcut.click()
+  await expect(page).toHaveURL(/\/kinelab\/index\.html#home$/)
+  await expect(page.locator('#camera-video')).toHaveJSProperty('srcObject', null)
+  await expect(page.locator('#record-button')).toBeDisabled()
+  await page.getByRole('link', { name: /Back to IronVane/ }).click()
+  await expect(page).toHaveURL(/#\/home$/)
+  await expect(shortcut).toBeVisible()
+})
+
 test('Movement lab opens the local studio on demand and returns to Add-ons', async ({ page }) => {
   await enterAsGuest(page)
   await openRoute(page, '/addons')

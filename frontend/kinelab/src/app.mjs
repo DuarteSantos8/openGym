@@ -2688,6 +2688,9 @@ nodes.clearAllSessionsBtn.addEventListener('click', async () => {
 
 window.addEventListener('pagehide', stopCamera);
 window.addEventListener('pageshow', () => { nodes.includeVideo.checked = false; });
+// Direct visits and Movement lab keep the default Add-ons destination.
+if (location.hash === '#home') document.querySelector('.ironvane-bar a').href = '../#/home';
+
 // The controlled exits can wait for MediaRecorder's final chunk, then the
 // IndexedDB commit. Browser close and OS termination cannot await pagehide.
 let leaving = false;
