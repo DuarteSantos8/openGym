@@ -151,7 +151,7 @@ export const logWorkout = {
       create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
       body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
       note: z.string().max(280).optional().describe('A note on this exercise today.'),
-      superset: z.string().max(20).optional().describe('A superset label ("A", "B"). Exercises next to each other with the same label were done as one superset (a pair, a tri-set, a circuit). A label on one exercise alone, or on exercises apart, comes back as a problem.'),
+      superset: z.string().max(20).optional().describe('A superset label ("A", "B"). Exercises next to each other with the same label were done as one superset (a pair, a tri-set, a circuit). A label on one exercise alone is no superset; the same label on exercises apart comes back as a problem.'),
       sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
     })).min(1).max(LOG_LIMITS.maxExercises),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
