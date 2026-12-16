@@ -114,9 +114,11 @@ on `fix/ironvane-ui-repairs` for owner review. It covers text-import replacement
 narrow set controls, light Home contrast, the active workout indicator and starter
 confirmations. Keep the optional weigh-in setting unchanged.
 
-[PR #292](https://github.com/sorensadrgit-art/openGym/pull/292) landed on main
-during verification. Check the draft's current Tests and Windows web acceptance
-runs before merging. Review the local API failures and WebKit timeout in the receipt.
+The [Windows API and WebKit follow-up](../acceptance/IRONVANE-UI-REPAIRS-2026-12-15.md#windows-api-and-webkit-follow-up)
+is implemented on `fix/ironvane-windows-webkit`. It builds on
+[PR #293](https://github.com/sorensadrgit-art/openGym/pull/293). Review that UI work
+first. Check the follow-up PR's current Tests run and local Windows acceptance
+result before merging. The separate Windows workflow triggers only for selected paths.
 Recheck guest entry and shared sheets if #285 or #287 changes those paths.
 Hosted acceptance and real-device checks remain separate. Only the owner merges.
 

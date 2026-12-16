@@ -123,10 +123,72 @@ passed once on WebKit and then four times on each of the three phone projects
 with `--repeat-each=4`. Check the latest [PR runs](https://github.com/sorensadrgit-art/openGym/pull/293/checks)
 before clearing the release hold.
 
+## Windows API and WebKit follow-up
+
+[Application revision a831bee1c](https://github.com/sorensadrgit-art/openGym/commit/a831bee1c2f150d9342de7d807a2b90c7a94e14b)
+has the same Git tree as local revision `c3799f4438da5a15c01acd823bc8e099df503e20`.
+This follow-up addresses the Windows failures above and the later WebKit runs
+on [PR #293](https://github.com/sorensadrgit-art/openGym/pull/293). The earlier results
+remain here for comparison.
+
+### Windows API
+
+The initial reproduction on `f7d97ee67` failed 13 of 90 selected tests. The same
+checks now exercise the following behavior.
+
+- The two Dockerfile tests compare container paths using forward slashes and still
+  walk the actual dependency graph.
+- POSIX jobs inspect the saved permissions. Windows tests record the creation mode
+  and subsequent changes through a real rename, check the file type and verify
+  actual read/write access. They make no claim about Windows ACL isolation.
+- For write failure tests, an unprivileged POSIX process still receives a
+  read-only directory. Windows and root use an empty directory in the way of the
+  exact probe or temporary file. The server performs a real write and fails.
+- POSIX sends a real SIGTERM. Windows delivers the event to the same handler over
+  a test-only child channel. The drain, restart, response and recovery assertions
+  still run. This does not test a Windows service manager.
+
+A later full run caught transient Windows EPERM failures replacing Coach settings,
+a job record and the integration outbox. The save path now retries only the rename
+on Windows EPERM. Four short pauses add at most 30 ms of requested wait. This is a
+synchronous fallback. A persistent error still reaches the caller and the old
+revision remains in place. Regression tests cover transient and persistent
+errors, an unrelated error and the POSIX path.
+
+The web gate also reached its npm step and found that Windows could not start
+the command wrapper. The launcher now passes a fixed command to the Windows
+interpreter. Both reports, the failure policy and the exit checks are unchanged.
+
+### WebKit
+
+Event traces on synthetic guests showed the browser returning from a closed
+glossary sheet after navigation had already switched to Home. They also showed
+an edited Library query reverting before the Filters button was pressed.
+
+- A plan action waits for the pending history traversal before switching to Home
+  or opening a weekday confirmation. A cancelled action or a departure from that
+  page drops the pending navigation.
+- The Library treats its initial query as already applied. A later directory
+  request still gets a new identity.
+- The responsive journey observes the sheet history entry opening and the
+  return event before navigating to another route. It retains the dialog,
+  visibility, geometry and hit-target checks.
+
+### Reproduction and evidence
+
+Run `bash scripts/web-acceptance.sh` from the repository root with LF files,
+Node 26 and Git Bash on Windows. When the default ports are in use, run
+`E2E_PORT_OFFSET=24000 E2E_TEXT_ONLY=1 bash scripts/web-acceptance.sh`.
+This starts the API on 27000, the client on 28173 and Cloud previews on 28174
+and 28176. It preserves the isolated data directory, browser projects and checks.
+The test run used synthetic data, the repository timeouts and no automatic test
+retries. Check the follow-up PR description for the local
+gate result and the [branch runs](https://github.com/sorensadrgit-art/openGym/actions?query=branch%3Afix%2Fironvane-windows-webkit)
+for the independent GitHub jobs. These repairs build on the #293 UI work.
+
 ## Release decision
 
-Hold release until the latest checks and local gate differences are
-reviewed. No production access, billing changes, real account data, physical
+Review the results for the current head before release. No production access, billing changes, real account data, physical
 phone checks or hosted acceptance were part of this run. WebKit emulation and the
 syntax guard do not establish behavior on a physical Safari 15.5 device.
 
