@@ -14,7 +14,7 @@ export async function guardBilling(db, env, userId, operation) {
     return fail(env, 409, 'billing_in_progress')
   }
   try {
-    return await operation()
+    return await operation(owner)
   } finally {
     // A failed release must not hide a completed operation. The lease expires on its own.
     await db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`).catch(() => {})
@@ -42,10 +42,10 @@ export async function latestExpiredCheckout(customer, options) {
   return null
 }
 
-async function* listPages(path, customer, status, options) {
+export async function* listPages(path, customer, status, options, params = {}) {
   let cursor
   do {
-    const page = await stripeRequest('GET', path, { ...options, params: { customer, status, limit: 100, starting_after: cursor } })
+    const page = await stripeRequest('GET', path, { ...options, params: { ...params, customer, status, limit: 100, starting_after: cursor } })
     yield* page.data
     if (!page.has_more) return
     const next = page.data.at(-1)?.id

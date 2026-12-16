@@ -30,6 +30,11 @@ export function database(env, fetchImpl) {
   }
   const must = async res => { if (!res.ok) throw new Error('database ' + res.status); return res }
   return {
+    async applyStripe(user, operation, customer, rows) {
+      await must(await call('POST', 'rpc/apply_stripe_snapshot', {
+        body: { p_user: user, p_operation: operation, p_customer: customer, p_rows: rows },
+      }))
+    },
     async select(table, query) { return (await must(await call('GET', `${table}?${query}`))).json() },
     async upsert(table, rows, onConflict) { await must(await call('POST', `${table}?on_conflict=${onConflict}`, { body: rows, prefer: 'resolution=merge-duplicates,return=minimal' })) },
     /** Inserts a row that must be new. False when it already exists (409), true when inserted. */
