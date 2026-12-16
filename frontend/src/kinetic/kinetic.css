@@ -1,0 +1,146 @@
+@import './training.css';
+@import './progress.css';
+@import './explore.css';
+@import './utilities.css';
+@import './account.css';
+
+/* Scoped to the session, including sheet portals. Keep user accents and font scale. */
+body.iv-kinetic{
+  --iv-display:Rep,Impact,'Arial Narrow',sans-serif;
+  --iv-press:cubic-bezier(.2,.78,.18,1);
+  --iv-edge:rgba(194,210,196,.15);
+  --iv-sheen:rgba(225,245,229,.045);
+  --iv-shadow:0 14px 34px -22px rgba(0,0,0,.52);
+}
+@media (prefers-contrast:no-preference){
+  :root:not([data-theme="light"]) body.iv-kinetic{
+    --bg:#080a09;--bg-el:#101310;--surface:#171b18;--surface-2:#212622;
+    --surface-3:#343a35;--surface-raised:#2a302b;--label:#f4f5f2;
+    --label-2:#bdc4bc;--label-dim:#a9b3a9;--label-3:#8b958b;--sep:#394038;--sep-op:#2e352f;
+  }
+  :root[data-theme="light"] body.iv-kinetic{
+    --bg:#f1f3ed;--surface:#fff;--surface-2:#edf0ea;--surface-3:#dfe4da;
+    --label:#10140e;--label-2:#475041;--label-dim:#535e50;
+    --iv-edge:rgba(37,50,32,.15);--iv-shadow:0 14px 30px -24px rgba(40,60,32,.25)
+  }
+}
+:root[data-look="bold"] .iv-kinetic .hdr h1{
+  font:400 clamp(2rem,4.4vw,3.4rem)/1.14 var(--iv-display);letter-spacing:-.008em;
+  text-transform:uppercase;overflow-wrap:anywhere;
+}
+.iv-kinetic .card{
+  box-shadow:inset 0 0 0 1px var(--iv-edge),var(--iv-shadow);
+  border-color:var(--iv-edge)
+}
+.iv-kinetic .ironvane-lockup-name{
+  font:italic 900 1em/1 Arial,sans-serif;text-transform:uppercase;letter-spacing:-.045em
+}
+.iv-kinetic .ironvane-lockup-mark{fill:var(--acc-ink)}
+.iv-kinetic .ironvane-lockup-name span{color:var(--label)}
+.iv-kinetic .app-nav-trigger{background:var(--bg-el);border-color:var(--iv-edge)}
+.iv-kinetic .app-nav-trigger>.icn,.iv-kinetic .app-nav-icon{color:var(--acc-ink)}
+.iv-kinetic .app-nav-result:focus-visible{background:var(--acc-soft);outline-offset:-2px}
+/* Home. Keep the current session above the calendar and secondary decisions. */
+.iv-kinetic #app .iv-home>.iv-hero{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:144px;
+  margin-top:0;gap:0;border-radius:var(--r-card);
+  padding:clamp(16px,3vw,36px);
+  background:radial-gradient(ellipse 58% 130% at 88% 20%,#414b38 0%,transparent 76%),#11150f;
+  box-shadow:inset 0 0 0 1px #edffef20;color:#f4f5f2;
+}
+.iv-hero::before{
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:repeating-linear-gradient(118deg,transparent 0 10px,#fff1 10px 11px);
+  mask-image:linear-gradient(90deg,transparent 20%,#000 100%);
+}
+.iv-hero .iv-headline{max-width:57%;overflow-wrap:anywhere;display:grid;justify-items:start;gap:8px}
+.iv-hero .iv-date{
+  color:#c7ff38;font:700 var(--fs-caption)/1.4 var(--font-display);
+  letter-spacing:.085em;text-transform:uppercase
+}
+:root[data-look="bold"] .iv-kinetic .hdr.iv-hero h1{
+  font-size:clamp(2.75rem,7.35vw,6.5rem);line-height:1.09;letter-spacing:-.018em
+}
+.iv-kinetic #app .iv-hero>.iconbtn{
+  position:absolute;inset-block-start:8px;inset-inline-end:8px;
+  width:44px;height:44px;color:#f4f5f2;background:#080a09bd
+}
+.iv-kinetic #app .iv-hero .iv-weight{
+  display:block;position:absolute;z-index:-1;inset-inline-end:1%;width:46%;height:auto;max-width:480px;
+  filter:drop-shadow(0 12px 9px #0008);pointer-events:none
+}
+.iv-hero .iv-week-link{
+  color:#f4f5f2;min-height:44px;display:flex;align-items:center;text-align:start;gap:8px;
+  font-size:var(--fs-footnote);line-height:1.3;border-top:1px solid #fff3
+}
+.iv-hero .iv-week-link b{font-variant-numeric:tabular-nums;color:#c7ff38}
+.iv-hero .iv-week-link .icn{flex:none}
+.iv-kinetic .iv-home-training .today-row{margin:0;background:transparent;padding:4px 0 10px}
+.iv-kinetic .today-row .ttl{font:700 clamp(1.2rem,2.2vw,1.55rem)/1.15 var(--font-display);overflow-wrap:anywhere}
+.iv-kinetic .iv-home-training .lbl2,.iv-kinetic .iv-week-block .muted{
+  font:600 var(--fs-caption)/1.4 var(--font-display);text-transform:uppercase;letter-spacing:.07em
+}
+.iv-kinetic .iv-home-actions{justify-content:space-between;gap:6px}
+.iv-kinetic .iv-home-actions .btn{flex:1 1 max-content;min-width:0;padding-inline:9px;font-size:var(--fs-footnote)}
+.iv-kinetic .iv-home-actions .btn.ghost{color:var(--label);background:var(--surface-2)}
+.iv-kinetic .iv-home-actions a.btn{color:var(--acc-ink);background:var(--acc-soft)}
+.iv-week-block{margin-block-start:14px;border-block-start:1px solid var(--iv-edge);padding-block-start:8px}
+.iv-week-block>.row.between{margin-bottom:2px!important}
+.iv-week-block .iconbtn{min-height:44px;min-width:44px}
+.iv-kinetic .iv-home-training .week{margin-block:2px}
+.iv-kinetic .iv-welcome .btn:not(.primary){justify-content:flex-start;min-height:44px;color:var(--label);border-top:1px solid var(--iv-edge)}
+.iv-kinetic .iv-welcome .btn .icn{flex:none}
+@media (min-width:640px){
+  .iv-kinetic #app .iv-home>.iv-hero{min-height:clamp(205px,19vw,275px)}
+  .iv-kinetic #app .iv-hero .iv-weight{inset-inline-end:9%;width:39%}
+}
+@media (min-width:1240px){
+  .iv-kinetic #app .narrow.iv-home{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px}
+  .iv-kinetic .iv-home .iv-home-training,.iv-kinetic .iv-home .iv-welcome{align-self:stretch;padding:22px}
+}
+@media (min-width:2200px){
+  .iv-kinetic #app .narrow.iv-home{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:no-preference){
+  .iv-kinetic .iv-hero .iv-weight{animation:iv-rack-in .52s var(--iv-press) both}
+  .iv-kinetic .btn:active:not(:disabled){scale:.983;transition:scale 90ms var(--iv-press)}
+  @keyframes iv-rack-in{from{transform:translateY(10px) rotate(-4deg);opacity:.3}}
+}
+@media (forced-colors:active){
+  .iv-kinetic .iv-hero,.iv-kinetic .card,.iv-kinetic #tabbar button.on{border:1px solid CanvasText}
+  .iv-kinetic #app .iv-hero .iv-weight{display:none}
+  .iv-hero .iv-headline{max-width:calc(100% - 44px)}
+}
+.iv-kinetic .nutrition .nutrition-header>.iconbtn::before{inset:0}
+.iv-kinetic .nutrition .nutrition-header>.iconbtn{height:max(48px,2em);width:max(48px,2em);flex:none}
+.iv-kinetic .iv-hero .xm-lights{top:-7px}
+.iv-kinetic .iv-hero:has(.xm-lights) .iv-headline{padding-block-start:8px}
+.iv-kinetic .iv-stats .iv-stats-month-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
+.iv-kinetic .iv-stats-month-grid .tile.iv-consistency{display:flex;position:relative;align-items:flex-start}
+.iv-kinetic .iv-stats-month-grid .tile.iv-consistency svg{position:absolute;inset-inline-end:0;bottom:12px;width:1.45rem;height:1.45rem}
+.iv-kinetic .iv-stats-month-grid .tile.iv-consistency .v{padding-inline-end:1.45rem}
+.iv-kinetic .iv-stats .iv-stats-month{margin-top:12px}
+@media (min-width:640px){
+  .iv-kinetic .iv-stats .iv-stats-month{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 20px;align-items:center}
+  .iv-kinetic .iv-stats-month>.iv-stats-weeks{grid-area:1/2/3/3;margin:0;padding:0;border:none}
+  .iv-kinetic .iv-stats-month>h2{align-self:end}
+  .iv-kinetic .iv-stats-month>.iv-stats-month-grid{align-self:start}
+}
+/* Secondary workspaces keep the data and actions inside the reading column. */
+.iv-kinetic .ci-dots{gap:0;flex-wrap:wrap}
+.iv-kinetic .ci-dots button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r)}
+.iv-kinetic .ci-dot{width:12px;height:12px;background:var(--label-dim)}
+.iv-kinetic .ci-dot.on{width:24px;background:var(--acc-ink);border-radius:10px}
+.iv-kinetic .iv-lift-ratio>.iv-lift-track{height:6px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.iv-lift-track span{display:block;height:100%;transition:width 180ms var(--iv-press)}
+.iv-kinetic .iv-lift-ratio .v{font-variant-numeric:tabular-nums;max-width:42%;overflow-wrap:anywhere}
+.iv-kinetic .iv-conflict-index{display:flex;flex-wrap:wrap;gap:8px}
+.iv-conflict-index button{min-height:44px;min-width:44px;padding-inline:12px;background:var(--acc-soft);color:var(--acc-ink);border-radius:var(--r)}
+.iv-kinetic .page:is([data-path="/replacements"],[data-path="/structural-balance"]) .page-in{max-width:var(--iv-reading-max);margin-inline:auto}
+.iv-kinetic .com .com-hdr{flex-wrap:wrap;align-items:center}
+.iv-kinetic .com .com-hdr .grow{flex:1 1 14rem}
+.iv-kinetic .com .com-tabs button{min-height:44px}
+.iv-kinetic .com .com-tools{padding:12px;border-radius:var(--r-card);background:var(--surface)}
+@media (min-width:800px){
+  .iv-kinetic .com .com-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+}

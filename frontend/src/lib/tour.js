@@ -73,10 +73,10 @@ const BEGINNER = ['start-home', 'tick', 'rest', 'swap', 'finish', 'go-plan', 'le
 
 // Shared with the app-help index; the tour remains the source of its directions.
 export const NAVIGATION_COPY = {
-  'go-plan': () => [t('Off to Plan'), t('Your routines live behind this tab. Tap Plan.')],
-  'go-library': () => [t('The exercise library'), t('Every exercise is one tap away. Tap Library.')],
+  'go-plan': () => [t('Off to Plan'), t('Open {0}', t('Train'))],
+  'go-library': () => [t('The exercise library'), t('Open {0}', t('Explore'))],
   'go-stats': () => [t('Your progress'), t('Practice over. Progress is where the gains pile up. Tap it.')],
-  'go-home': () => [t('Settings are on Today'), t('Head back to Today first. Tap it.')],
+  'go-home': () => [t('Home'), t('Open {0}', t('Home'))],
   'go-settings': () => [t('The gear'), t('Everything you can tweak hides behind this little gear. Tap it.')],
 }
 

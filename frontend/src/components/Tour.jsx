@@ -60,7 +60,7 @@ const COPY = {
   done: () => [t('You’re set'), t('Want more? Each of these is a short guided run. You’ll find them again in Settings → About & updates.')],
 
   'p-intro': () => [t('Build your first plan'), t('This one is for real: we build a routine together and it lands in your plan when you tap Save. Bail before that and nothing stays behind.')],
-  'p-go': () => [t('Off to Plan'), t('Routines are made in Plan. Tap it.')],
+  'p-go': () => [t('Off to Plan'), t('Open {0}', t('Train'))],
   'p-views': () => [t('Routines'), t('New routines start on the Routines side. Tap Routines.')],
   'p-new': () => [t('A new routine'), t('Tap New routine. It stays a draft until you save it.')],
   'p-name': () => [t('Name it'), t('Push Day, Legs, Monday Misery. Tap the name and type your own.')],
@@ -75,7 +75,7 @@ const COPY = {
   'p-done': () => [t('That’s a plan'), t('Today shows it on its day and Start opens it. Change it any time right here.')],
 
   'c-intro': () => [t('Your own exercise'), t('Missing one? Make it. It works like any other: routines, workouts, records, the body map, backups and sync. Nothing is created until you tap Create.')],
-  'c-go': () => [t('The exercise library'), t('Custom exercises live with the rest. Tap Library.')],
+  'c-go': () => [t('The exercise library'), t('Open {0}', t('Explore'))],
   'c-new': () => [t('Create your own exercise'), t('It’s the first row of the list. Tap it.')],
   'c-name': () => [t('Name it'), t('Call it what you call it. Other names you add help the search find it.')],
   'c-bp': () => [t('Body part'), t('Pick one. Muscle groups are optional, but they feed the body map and muscle balance.')],
@@ -104,7 +104,7 @@ const COPY = {
 
   'b-intro': () => [t('Export & import'), t('Where your data goes in and out. We only point, nothing runs until you tap it yourself.')],
   'b-up': () => [t('Up one level'), t('Tap back to Settings.')],
-  'b-go-home': () => [t('Settings are on Today'), t('Head back to Today first. Tap it.')],
+  'b-go-home': () => [t('Home'), t('Open {0}', t('Home'))],
   'b-go-settings': () => [t('The gear'), t('Everything you can tweak hides behind this little gear. Tap it.')],
   'b-data': () => [t('Data & backup'), t('Tap it.')],
   'b-export': () => [t('Back it all up'), t('One file with everything. Keep it somewhere safe, Import backup brings it back.')],

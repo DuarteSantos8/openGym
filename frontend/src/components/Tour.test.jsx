@@ -277,7 +277,7 @@ describe('the ways between screens', () => {
   it('points at the real tab and waits for the tap, then goes on on the new screen', async () => {
     await run('go-plan')
     expect(where).toBe('/home')
-    expect(card().textContent).toContain('Tap Plan')
+    expect(card().textContent).toContain('Open Train')
     expect(btn('Next')).toBeUndefined()
     expect(btn('Show me')).toBeTruthy()
     // the hole lets the tap through: no pane over it

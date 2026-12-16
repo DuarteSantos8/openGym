@@ -76,6 +76,19 @@ afterEach(async () => {
 })
 
 describe('app navigator', () => {
+  it.each([['You', '/settings'], ['Explore', '/library'], ['Train', '/plan'], ['Plan', '/plan']])('opens the exact section for %s on Enter', async (query, path) => {
+    await open()
+    await search(query)
+    const field = dialog().querySelector('input[type="search"]')
+    const press = key => act(async () => field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+    await press('ArrowDown')
+    expect(document.activeElement).toBe(byRoute(path))
+    await act(async () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })))
+    expect(document.activeElement).toBe(field)
+    await press('Enter')
+    expect(mocks.nav).toHaveBeenCalledWith(path, {})
+  })
+
   it('opens a named modal with existing destinations and restores focus on Escape', async () => {
     expect(trigger().getAttribute('aria-haspopup')).toBe('dialog')
     await open()

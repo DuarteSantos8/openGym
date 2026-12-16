@@ -26,7 +26,7 @@ describe('Ironvane looks', () => {
 
 describe('Ironvane orange accent', () => {
   it('is what a new profile starts on, named and inked', () => {
-    expect(NEW_ACCENT).toBe('ironvane')
+    expect(NEW_ACCENT).toBe('kinetic')
     expect(ACCENTS.ironvane).toBe('#ff6b2c')
     expect(ACCENT_INK.ironvane).toBe('#000000')
     expect(ACCENT_NAMES.ironvane).toBe('Ironvane orange')
