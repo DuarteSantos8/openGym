@@ -1,11 +1,12 @@
-// Read-only Streamable HTTP MCP endpoint for the single-owner Cloudflare runtime.
+// Streamable HTTP MCP endpoint for the single-owner Cloudflare runtime.
 // The Cloudflare MCP Portal owns user-facing OAuth. The Worker trusts only its
 // separately provisioned, high-entropy upstream Bearer and never passes it to openGym.
-import { createMcpHandler } from 'agents/mcp/server'
-import { McpServer } from '@modelcontextprotocol/server'
-import { z } from 'zod'
-import { TOOLS } from '../../mcp/src/tools.js'
-import { withRemoteState } from '../../mcp/src/state.js'
+// The tool set is the shared one (mcp/src/server.js buildServer): reads from the owner's
+// ProfileDO, writes saved back to it in-process (no network hop, same baseRev/409 rules).
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import { buildServer } from '../../mcp/src/server.js'
+import { withProfile } from '../../mcp/src/state.js'
+import { createRemoteProfile } from '../../mcp/src/remote.js'
 
 const headers = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}
 const failure = (message, status) => new Response(JSON.stringify({error: message}), {
@@ -23,27 +24,24 @@ async function authorized(presented, secret) {
   return mismatch === 0
 }
 
-function server() {
-  const mcp = new McpServer({name:'opengym', title:'openGym', version:'0.1.0', description:'Read routines and training history from the connected openGym profile.'})
-  for (const t of TOOLS) {
-    mcp.registerTool(t.name, {
-      title: t.name.replaceAll('_', ' '),
-      description: t.description,
-      inputSchema: z.object(t.schema),
-      annotations: {readOnlyHint: true, destructiveHint: false, openWorldHint: false},
-    }, async params => {
-      try {
-        const result = await t.handler(params || {})
-        return {content:[{type:'text',text:JSON.stringify(result)}]}
-      } catch (err) {
-        return {isError:true, content:[{type:'text',text:`${err.code || 'ERROR'}: ${err.message}`}]}
-      }
-    })
+// The profile api the shared write tools expect, answered by the owner's ProfileDO. Nothing
+// else is routed and nothing reaches the network.
+const INTERNAL = 'https://profile.internal'
+function profileFetch(profile, id, requestUrl) {
+  return async (input, init = {}) => {
+    const url = new URL(typeof input === 'string' ? input : input.url)
+    const method = init.method || 'GET'
+    if (url.origin === INTERNAL) {
+      if (method === 'GET' && url.pathname === '/api/me') return Response.json({user: {id, name: ''}})
+      if ((method === 'GET' && (url.pathname === '/api/data' || url.pathname === '/api/data/rev')) ||
+          (method === 'PUT' && url.pathname === '/api/data'))
+        return profile.fetch(new Request(new URL(url.pathname, requestUrl), {
+          method, headers: init.body !== undefined ? {'content-type': 'application/json'} : {}, body: init.body}))
+    }
+    return Response.json({error: 'not found'}, {status: 404})
   }
-  return mcp
 }
 
-const handler = createMcpHandler(server)
 export async function handleMcp(request, env) {
   if (!(await authorized(request.headers.get('authorization'), env.MCP_UPSTREAM_TOKEN)))
     return failure('unauthorized', 401)
@@ -53,16 +51,32 @@ export async function handleMcp(request, env) {
     if (!identity.ok) return failure('MCP profile unavailable', 503)
     const {id} = await identity.json()
     if (typeof id !== 'string' || !id) return failure('MCP profile unavailable', 503)
-    const profile = await env.PROFILES.getByName('profile:' + id).fetch(new Request(new URL('/api/data', request.url)))
-    if (!profile.ok) return failure('MCP profile unavailable', 503)
-    const {state} = await profile.json()
-    if (!state || typeof state !== 'object') return failure('MCP profile unavailable', 503)
+    const profile = env.PROFILES.getByName('profile:' + id)
+    const fetchImpl = profileFetch(profile, id, request.url)
+    const remote = createRemoteProfile({base: INTERNAL, token: 'worker-owner'}, {fetchImpl})
+    // Fail closed if the profile is unreadable or has no synced state yet.
+    await remote.refresh()
+    if (!remote.snapshot().state) return failure('MCP profile unavailable', 503)
     // Internal DO route is unavailable on the public app hostname. Fail closed
     // if the live view cannot be read rather than returning an incomplete list.
-    const live = await env.PROFILES.getByName('profile:' + id).fetch(new Request(new URL('/_internal/mcp-live-workouts', request.url)))
+    const live = await profile.fetch(new Request(new URL('/_internal/mcp-live-workouts', request.url)))
     if (!live.ok) return failure('MCP live view unavailable', 503)
     const {workouts} = await live.json()
-    response = await withRemoteState({...state, _liveWorkouts:Array.isArray(workouts)?workouts:[]}, () => handler(request, env))
+    const liveWorkouts = Array.isArray(workouts) ? workouts : []
+    // Stateless, like mcp/src/http.js: a fresh server per request, JSON answers. Each tool call
+    // sees the profile as it is now (a write bumps the revision and drops the cached copy).
+    const server = buildServer({
+      scopes: null,
+      callOptions: {fetchImpl},
+      around: async fn => {
+        await remote.refresh()
+        const snap = remote.snapshot()
+        return withProfile({...snap, state: {...snap.state, _liveWorkouts: liveWorkouts}}, fn)
+      },
+    })
+    const transport = new WebStandardStreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true})
+    await server.connect(transport)
+    response = await transport.handleRequest(request)
   } catch (err) {
     console.error('MCP internal request failed:', err?.name || 'error')
     return failure('MCP unavailable', 503)

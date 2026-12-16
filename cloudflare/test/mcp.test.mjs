@@ -53,7 +53,7 @@ test('MCP remote state is request-local and restores local mode', async () => {
   ])
 })
 
-test('authenticated MCP exposes read-only tools backed by the profile Durable Object', async () => {
+test('authenticated MCP exposes the shared tools backed by the profile Durable Object', async () => {
   const uid = 'test-owner'
   const calls = []
   const env = {
@@ -94,7 +94,7 @@ test('authenticated MCP exposes read-only tools backed by the profile Durable Ob
   assert.match(output,/list_routines/)
   assert.match(output,/get_workout/)
   const listReply = JSON.parse(output.startsWith('event:') ? output.split('\n').find(x=>x.startsWith('data:')).slice(5).trim() : output)
-  assert.ok(!listReply.result.tools.some(tool => tool.name === 'log_workout'))
+  assert.ok(listReply.result.tools.some(tool => tool.name === 'log_workout'))
   const invocation = await worker.fetch(rpc(3,'tools/call',{name:'list_routines',arguments:{}}),env,{})
   assert.equal(invocation.status,200,'MCP tools/call should succeed: '+await invocation.clone().text())
   assert.match(await invocation.text(),/My routine/)

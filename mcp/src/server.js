@@ -47,8 +47,9 @@ export const INSTRUCTIONS = [
 ].join(' ')
 
 /** A McpServer with the tools `scopes` allow. `around(fn)` runs each call (the HTTP server puts
- *  the request's profile around it). */
-export function buildServer({ scopes = null, around = fn => fn() } = {}) {
+ *  the request's profile around it). `callOptions` is the handlers' second argument ({ env, fetchImpl }),
+ *  for a host that saves in-process instead of over the network (the Cloudflare Worker). */
+export function buildServer({ scopes = null, around = fn => fn(), callOptions } = {}) {
   // `name` is the id clients key tools by (mcp__opengym__…); `title` is what a client shows.
   const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: INSTRUCTIONS })
   for (const t of ALL_TOOLS) {
@@ -58,7 +59,7 @@ export function buildServer({ scopes = null, around = fn => fn() } = {}) {
       : { readOnlyHint: true, openWorldHint: false }
     server.tool(t.name, t.description, t.schema, annotations, async params => {
       try {
-        const result = await around(() => t.handler(params || {}))
+        const result = await around(() => t.handler(params || {}, callOptions))
         return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
       } catch (err) {
         return { isError: true, content: [{ type: 'text', text: `${err.code || 'ERROR'}: ${err.message}` }] }

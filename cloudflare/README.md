@@ -225,7 +225,7 @@ The source-repository [Issues](https://github.com/sphr2k/openGym/issues) and rel
 
 ## Personal production deployment and PWA
 
-The personal openGym PWA and its read-only MCP endpoint use the same
+The personal openGym PWA and its MCP endpoint use the same
 AccountDO, ProfileDO and R2 storage. They use distinct Worker deployments and hostnames:
 
 - `opengym.janwerner.de` serves the Access-protected PWA and API.
@@ -234,8 +234,22 @@ AccountDO, ProfileDO and R2 storage. They use distinct Worker deployments and ho
   `/mcp` requires the 32-byte random `MCP_UPSTREAM_TOKEN` secret. Cloudflare
   MCP Portal checks user OAuth/Access before sending that bearer to the Worker.
 
-The MCP endpoint is read-only; it exposes the ten existing MCP read tools, but
-never `log_workout`. It fails closed if there is not exactly one active profile.
+The MCP endpoint serves exactly what `buildServer()` in `mcp/src/server.js` serves: the
+same tools, annotations and instructions as the stdio and HTTP servers, including the write
+tools `create_routine`, `update_routine`, `delete_routine` and `log_workout`. The Worker
+holds no per-tool list of its own, so new shared tools reach the Portal after a deploy.
+The bearer means "the owner", so every tool is offered (no scoped tokens here).
+
+Writes save to the owner's ProfileDO in-process, with no network hop: the shared write
+tools call `GET /api/me`, `GET /api/data(/rev)` and `PUT /api/data` through a `fetchImpl`
+that `src/mcp.js` routes to the ProfileDO (anything else answers 404). They get the same
+optimistic concurrency a phone gets: `PUT` carries `baseRev` / `baseWid`, a 409 is merged
+and retried, and `expected_revision` turns a concurrent change into a `conflict` instead of
+a save. `dry_run` previews without writing, and `delete_routine` needs `confirm: true` plus
+`expected_revision`. The save rate limit (20 per hour) is counted per isolate in memory.
+The MCP transport is the SDK v1 stateless Streamable HTTP transport (JSON answers), the same
+SDK `mcp/` uses; `npm ci --prefix mcp` is needed to build. It fails closed if there is not
+exactly one active profile.
 The custom domain is attached as Cloudflare account configuration; avoid applying
 browser Access policies to this MCP hostname (the portal cannot complete those
 interactive Access challenges). Protect `/mcp` with its bearer instead.
@@ -244,7 +258,7 @@ For the initial migration, deploy the merged app once with
 `cd cloudflare && cf deploy --mode production --secrets-file /private/mcp-secret.json`
 (using an `MCP_UPSTREAM_TOKEN` key), and attach the Custom Domain to the
 existing production Worker. Rotate the Portal upstream's credential to match and
-synchronize MCP capabilities. Do not put the bearer in Git or a CLI argument.
+synchronize MCP capabilities (the Portal only lists the write tools after that). Do not put the bearer in Git or a CLI argument.
 
 **Automatic Builds:** the `opengym-mcp` Workers Builds project
 watches `main` on `sphr2k/openGym`, with repository root `/` and:

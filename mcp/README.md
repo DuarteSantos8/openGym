@@ -66,15 +66,18 @@ For Cursor and other MCP-compatible clients, see the client's MCP docs — the s
 Restart the client; you should see the openGym tools appear with "serving profile \<name\>" on
 the server's stderr.
 
-## Cloudflare Worker deployment (read-only)
+## Cloudflare Worker deployment
 
 The Cloudflare staging application serves Streamable HTTP MCP at `/mcp` on
-a dedicated hostname that routes to the **same Worker** as the app. It uses
-the same ten read-only tools and the existing Profile Durable Objects, no
-local files or separate data store. Requests are scoped with
-`AsyncLocalStorage`. The Portal enforces user OAuth; this route additionally
-requires a separate 32+ byte upstream bearer, and cannot reach app routes.
-`log_workout` is deliberately not exposed. See `../cloudflare/README.md`.
+a dedicated hostname that routes to the **same Worker** as the app. It serves the same tools
+as this server (`buildServer()` in `src/server.js`), reads and writes the existing Profile
+Durable Object and uses no local files or separate data store. The write tools
+(`create_routine`, `update_routine`, `delete_routine`, `log_workout`) save to the owner's
+profile in-process with the same `baseRev` / 409 rules as a device (`dry_run`,
+`expected_revision` and `confirm` behave as described below). Requests are scoped with
+`AsyncLocalStorage`. The Portal enforces user OAuth; this route additionally requires a
+separate 32+ byte upstream bearer, which means the owner (every tool), and cannot reach app
+routes. See `../cloudflare/README.md`.
 
 ## Tools
 
@@ -363,4 +366,4 @@ Both list_workouts and get_workout expose completed and running workouts. get_wo
 
 Live data includes updated_at, synced_at and stale. A snapshot is marked stale after five minutes and expires after 24 hours. It disappears on the next successful sync after the workout is finished or discarded. If a client goes offline or signs out, the server may retain a stale snapshot until expiry. Account deletion removes all snapshots.
 
-The MCP tools are read-only: they cannot modify an ongoing workout.
+The MCP tools cannot modify an ongoing workout: `log_workout` and the routine tools write to the saved profile only.

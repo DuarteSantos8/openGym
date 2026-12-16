@@ -15,7 +15,7 @@
     "check:node-loadable": "node scripts/check-node-loadable.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
