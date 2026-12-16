@@ -6080,6 +6080,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  "Add a muscle": "Додати м’яз",
+  "Neck exercises count towards Traps.": "Вправи для шиї зараховуються до трапецій.",
   // Progress-photo camera (#951, restored in #1315)
   "Flip camera": "Змінити камеру",
   "Opacity": "Непрозорість",

@@ -6093,6 +6093,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "È tua. Sceglila nell’app sul telefono: Impostazioni, Aspetto e Home, Icona dell’app.",
   "Yours. Settings, Look & Home, App icon.": "È tua. Impostazioni, Aspetto e Home, Icona dell’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ha una sorellina. Cibo, integratori e peso corporeo, sul tuo server come openGym, senza pubblicità e senza nessuno che legga. È in beta privata, e tu sei tra i primi.",
+  "Add a muscle": "Aggiungi un muscolo",
+  "Neck exercises count towards Traps.": "Gli esercizi per il collo contano per i trapezi.",
   // Progress-photo camera (#951, restored in #1315)
   "Flip camera": "Cambia fotocamera",
   "Opacity": "Opacità",
