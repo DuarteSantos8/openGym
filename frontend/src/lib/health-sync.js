@@ -16,10 +16,12 @@
 // not just the Apple Watch), and weigh-ins other apps saved there. Only while the app is open, only
 // the workouts of the last day and the weigh-ins since the last read (30 days the first time), so
 // no background or history permission is asked for. What it decides is in lib/health-read.js.
+// The vitals read (lib/vitals.js) stays in this file too, unless its second switch (keepVitals,
+// off by default, setKeepVitals) asks for a per-day copy in the log, which then syncs to the server.
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
-import { mergeVitals } from './vitals.js'
+import { mergeVitals, vitalsForServer, vitalsCleared } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
@@ -33,7 +35,7 @@ import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsRea
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, keepVitals: false, readSport: false, sCursor: 0 }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -356,14 +358,41 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   return { ok: true, reason: null, health: cached }
 }
 
-/** Turns a read off. What it already brought in stays in the log, as the user's data. */
+/** Turns a read off. What it already brought in stays in the log, as the user's data. The vitals
+ *  read takes the server copy's switch with it (keepVitals); the days already there stay. */
 export async function disableRead(kind) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const out = kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
+  if (kind === 'vitals') out.keepVitals = false
   if (!anyRead(out)) out.readError = null
   await saveHealth(out)
   told(out)
+  return out
+}
+
+/**
+ * The second vitals switch: keep the per-day summary on the profile's server as well (S.vitals,
+ * lib/vitals.js), off by default. On puts the days this phone has into the log at once; off stops
+ * that, and with `clear` also takes the days already there off the server (stamped empty entries,
+ * so the removal syncs). Resolves with the file's new content.
+ */
+export async function setKeepVitals(on, { clear = false, getState = null, apply = null, now = Date.now() } = {}) {
+  if (readRunning) await readRunning.catch(() => {})
+  const h = await loadHealth()
+  const out = { ...h, keepVitals: !!on && !!h.readVitals }
+  await saveHealth(out)
+  told(out)
+  const S = getState?.()
+  const fn = apply || applyRef
+  if (fn && S) {
+    if (out.keepVitals) {
+      const opts = { now, today: isoOf(new Date(now)) }
+      if (vitalsForServer(S.vitals, out.vitals, opts)) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts); if (next) s.vitals = next })
+    } else if (clear && vitalsCleared(S.vitals, now)) {
+      fn(s => { const next = vitalsCleared(s.vitals, now); if (next) s.vitals = next })
+    }
+  }
   return out
 }
 
@@ -468,6 +497,13 @@ async function readOnce(getState, force, now, applyFn) {
       lastVitalsRead = now
       h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
     } catch (e) { if (!error) fail(e) }
+  }
+  // The opt-in copy on the server (keepVitals, lib/vitals.js vitalsForServer): the days that changed
+  // go into the log, so they sync like any other change. Nothing changed, nothing is written.
+  if (h.readVitals && h.keepVitals && vitalsReadable(await healthCaps())) {
+    const opts = { now, today: isoOf(new Date(now)) }
+    apply(probe => !!vitalsForServer(probe.vitals, h.vitals, opts),
+      s => { const next = vitalsForServer(s.vitals, h.vitals, opts); if (next) s.vitals = next })
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),

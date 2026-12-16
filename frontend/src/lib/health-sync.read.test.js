@@ -315,6 +315,42 @@ describe('vitals (v1.4.5)', () => {
     expect(off.readVitals).toBe(false)
     expect(off.vitals.days['2026-10-15'].steps).toBe(6400)
   })
+  it('keeps them off the log until the second switch, then a day at a time, and can take them off again', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { rhr: [{ t: NOW - 3600e3 * 10, v: 54 }], steps: [{ d: '2026-10-15', n: 6400 }], hrvKind: 'rmssd' }
+    await hs.enableRead('vitals', getState, { apply })
+    expect(file().keepVitals).toBe(false)
+    expect(S.vitals).toBeUndefined()
+    // On: what this phone has goes into the log at once.
+    const on = await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(on.keepVitals).toBe(true)
+    expect(S.vitals).toEqual({ '2026-10-15': { rhr: 54, steps: 6400, _ts: NOW } })
+    // A read that brings nothing new changes nothing; a new step count restamps that day only.
+    const before = applied
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(applied).toBe(before)
+    h.vitals = { steps: [{ d: '2026-10-15', n: 8000 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    expect(S.vitals['2026-10-15']).toEqual({ rhr: 54, steps: 8000, _ts: NOW + 6 * 60e3 })
+    // Off, keeping what is there: the log keeps the days, no further ones arrive.
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 7 * 60e3 })
+    h.vitals = { steps: [{ d: '2026-10-15', n: 9000 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 10 * 60e3, apply })
+    expect(S.vitals['2026-10-15'].steps).toBe(8000)
+    // Off and removed: stamped empty days, so the removal syncs.
+    await hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 11 * 60e3 })
+    expect(S.vitals).toEqual({ '2026-10-15': { _ts: NOW + 11 * 60e3 } })
+  })
+  it('the vitals read off takes the server copy\'s switch with it, and it cannot go on without the read', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 6400 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const off = await hs.disableRead('vitals')
+    expect(off.keepVitals).toBe(false)
+    expect(S.vitals['2026-10-15'].steps).toBe(6400)   // what is there stays, as the user's data
+    expect((await hs.setKeepVitals(true, { getState, apply, now: NOW })).keepVitals).toBe(false)
+  })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')
