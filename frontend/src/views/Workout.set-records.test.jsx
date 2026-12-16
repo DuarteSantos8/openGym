@@ -55,6 +55,7 @@ describe('records on the set in the workout', () => {
     expect(rec.textContent).toContain('Heaviest yet')
     expect(rec.textContent).toContain('Best e1RM')
     expect(rec.textContent).toContain('Biggest set')
+    expect(container.querySelector('.training-record')?.textContent).toContain('Heaviest yet')
     expect(vibrate).toHaveBeenCalledWith([40, 60, 40, 60, 120])
     expect(vi.mocked(beep).mock.calls.some(c => c[1] === 1760)).toBe(true)
     // The hint moved to the next open set: 70 × 6, under the 8 reps done at 80.
@@ -65,6 +66,7 @@ describe('records on the set in the workout', () => {
     const tick = container.querySelectorAll('.setrow')[1].querySelector('[role="checkbox"], input[type="checkbox"], button.ck, .ck')
     act(() => { tick.click() })
     expect(container.querySelectorAll('.setrec, .setrec-hint')).toHaveLength(0)
+    expect(container.querySelector('.training-record')).toBeNull()
     expect(vibrate).not.toHaveBeenCalledWith([40, 60, 40, 60, 120])
   })
 })

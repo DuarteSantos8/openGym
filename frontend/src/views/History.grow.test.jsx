@@ -79,6 +79,19 @@ describe('History grows as it is scrolled', () => {
     expect(rows(host)).toBe(3 * PAGE)
   })
 
+  it('filters across pages by month, then restores the whole list', () => {
+    install(100)
+    const host = mount(History)
+    const choose = host.querySelector('.iv-history-month select')
+    expect(choose.options).toHaveLength(5)
+    const pick = value => act(() => { choose.value = value; choose.dispatchEvent(new Event('change', { bubbles: true })) })
+    pick('2025-02')
+    expect(rows(host)).toBe(28)
+    expect(host.querySelector('.list .item .tt').textContent).toBe('Push 58')
+    pick('')
+    expect(rows(host)).toBe(PAGE)
+  })
+
   it('a short history is whole, with nothing observed', async () => {
     install(12)
     const host = mount(History)

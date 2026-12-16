@@ -34,6 +34,25 @@ afterEach(() => {
 const mount = () => act(() => root.render(<RestTimer />))
 
 describe('RestTimer Ready and overtime display', () => {
+  it('plays one smooth countdown to the real deadline and stops it on pause', () => {
+    const cancel = vi.fn()
+    const animate = vi.fn(() => ({ cancel }))
+    const prior = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
+    try {
+      useUI.setState({ timer: { left: 15, total: 30, endsAt: Date.now() + 14_800 } })
+      mount()
+      expect(animate).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ duration: 14_800 }))
+      act(() => useUI.setState(s => ({ timer: { ...s.timer, left: 14 } })))
+      expect(animate).toHaveBeenCalledTimes(1)
+      act(() => useUI.getState().pauseRest())
+      expect(cancel).toHaveBeenCalledOnce()
+    } finally {
+      if (prior) Object.defineProperty(HTMLElement.prototype, 'animate', prior)
+      else delete HTMLElement.prototype.animate
+    }
+  })
+
   it('keeps Ready and its Dismiss action across a remount', () => {
     act(() => useUI.getState().startRest(1, 4))
     act(() => vi.advanceTimersByTime(1000))

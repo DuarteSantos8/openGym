@@ -255,8 +255,12 @@ export default function Replacements() {
     {usage.over && <div className="repl-over" role="status">
       {t('The conflict records are over their limit. Nothing was deleted, but older records may not fit in a sync.')}
     </div>}
+    {open.length > 1 && <div className="iv-conflict-index">{open.map((rec, index) =>
+      <button type="button" key={rec.target} onClick={() => {
+        document.getElementById('repl-' + index)?.focus()
+      }}>{t('{0} of {1}', String(index + 1), String(open.length))}</button>)}</div>}
     {records.length ? <>
-      {open.map(r => <ConflictCard key={r.target} rec={r} resolve={resolve} ctx={ctx} />)}
+      {open.map((r, i) => <div key={r.target} id={'repl-' + i} tabIndex={-1}><ConflictCard rec={r} resolve={resolve} ctx={ctx} /></div>)}
       {done.length > 0 && <div className="repl-done">{t('Kept')}</div>}
       {done.map(r => <ConflictCard key={r.target} rec={r} resolve={resolve} ctx={ctx} keptStands />)}
       <p className="repl-note">{t('The version you did not keep stays here until the records are cleared.')}</p>

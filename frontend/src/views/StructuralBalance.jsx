@@ -66,7 +66,7 @@ export default function StructuralBalance() {
         const actual = r.status === 'no-data' ? '–' : reps ? r.current.r : `${Math.round(r.actualPct)}%`
         const valueText = `${actual} / ${r.targetPct}${reps ? '' : '%'}`
         return (
-          <div key={r.roleId} className="mrow" data-role-id={r.roleId} data-status={r.status}
+          <div key={r.roleId} className="mrow iv-lift-ratio" data-role-id={r.roleId} data-status={r.status}
             style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6, paddingBlock: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               {/* `.mrow .nm` keeps to one line, and its ellipsis never reaches these block lines:
@@ -89,6 +89,10 @@ export default function StructuralBalance() {
                 <span className="dim small" style={{ display: 'block' }}>{valueText}</span>
               </span>
             </div>
+            {r.status !== 'no-data' && !r.needsAnchor && r.targetPct > 0 && <div className="iv-lift-track" aria-hidden="true">
+              <span style={{ width: Math.min(100, Math.max(0, (reps ? r.current.r : r.actualPct) / r.targetPct * 100)) + '%',
+                background: STATUS_COLOR[r.status] }} />
+            </div>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {/* One set of these per lift, so each says which lift it is for (P4). */}
               {r.needsBodyweight && <Button size="sm" variant="ghost" icon="plus" aria-label={nameIn(t(role.label), t('Log body weight'))} onClick={() => bwSheet()}>{t('Log body weight')}</Button>}

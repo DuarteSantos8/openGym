@@ -77,6 +77,8 @@ import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEn
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import FocusView from './FocusView.jsx'
+import { TrainingField } from '../kinetic/TrainingInput.jsx'
+import TrainingRecord from '../kinetic/TrainingRecord.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -500,6 +502,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const loadStep = mode === 'reps' ? weightIncrement(cfg, S.unit) : 2.5
   // The first work set not yet ticked: where the load finder writes the weight it found.
   const firstWork = entry.sets.findIndex(x => !x.done && !isWarmupRow(x))
+  const currentSet = editing ? -1 : entry.sets.findIndex(x => !x.done)
   // With the dumbbells you own listed (issue #376), + and − walk from bell to bell — 9, 11, 13 —
   // instead of along the increment's grid; an off-list weight goes to the nearest bell that way.
   // A machine's own stack (#688) is walked the same way: 5, 11.3, 18.1.
@@ -577,8 +580,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const cell = (s, i, col, cls) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
-        onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>
+      {mode === 'reps' && (col.f === 'w' || col.f === 'r') && !s.done && !editing
+        ? <TrainingField key={`${entry.id}:${entryIdx}:${rowCount}:${i}:${col.f}`} decimal={col.dec} value={valueOf(col, s) ?? ''} aria-label={inSet(s, i, col.hd)}
+          step={col.step} onStep={col.f === 'w' ? stepLoad : undefined} onChange={v => onField(i, col.f, v)} />
+        : <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
+          onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>}
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')))} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
   )
@@ -1168,7 +1174,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         const [spanStart, spanCount] = setSpanAt(entry.sets, i)
         const pairHead = spanCount === 2 && spanStart === i
         const pairTail = spanCount === 2 && spanStart !== i
-        return <div key={i}>
+        return <div key={i} data-training-next={i === currentSet || undefined}>
           {isFirstWarmup && <div className="setph">{t('Warm-up')}</div>}
           {!warm && warmBefore && <div className="setsep" />}
           {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}
@@ -1429,6 +1435,7 @@ function ActiveWorkout() {
   const timerKey = useUI(s => s.timer && `${s.timer.endsAt}:${s.timer.forIdx ?? ''}`)
   const readyRestEnds = useUI(s => (s.timer?.ready ? s.timer.endsAt : undefined))
   const A = S.active
+  const [record, setRecord] = useState(null)
   const editing = !!A.editingWorkoutId
   const paused = isPaused(A)
   // Paused here, by a reload of a paused workout or on another device (#976): the timers hold too.
@@ -1741,6 +1748,10 @@ function ActiveWorkout() {
   }
   const total = setUnitsTotal(A.entries)
   const done = setsDoneActive(A)
+  const progressBar = <div className="wprog" role="progressbar" aria-label={t('{0} sets', done + '/' + total)}
+    aria-valuenow={done} aria-valuemin={0} aria-valuemax={total || 1}>
+    <i style={{ width: (total ? done / total * 100 : 0) + '%' }} />
+  </div>
   // The volume so far (#774), in the header every layout shares. It shows from the first second
   // whenever the session holds something to weigh, so nothing moves when the first set is
   // ticked; runs, holds and bodyweight work alone have no tonnage to show.
@@ -2406,8 +2417,10 @@ function ActiveWorkout() {
     const e = st.active?.entries?.[idx]
     if (!e || !liveRecordsOn(st)) return
     const formula = formulaOf(st)
-    const kinds = entryRecords(e, recordBaseline(sessionHistory(st), e.id, { as: entryDbLoad(e), formula }), formula)[i] || []
+    const base = recordBaseline(sessionHistory(st), e.id, { as: entryDbLoad(e), formula })
+    const kinds = entryRecords(e, base, formula)[i] || []
     if (!kinds.length) return
+    setRecord({ kinds, assisted: base.assisted })
     cue('record', st)
     // Spoken cues (Settings → Timer alerts → Voice): the style's line for a record, or a clip.
     cues.record()
@@ -2451,6 +2464,7 @@ function ActiveWorkout() {
       }
     }, true)
     if (editing) return
+    if (record) setRecord(null)
     if (checked && !quiet) cheerRecord(idx, i)
     if (workoutDone) workoutCompleteSheet()
     else if (exJustDone && cardioEntry) useUI.getState().toast(t('Cardio logged'))
@@ -2771,6 +2785,7 @@ function ActiveWorkout() {
   }, [])
 
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
+    {record && <TrainingRecord record={record} onClear={setRecord} focus={focusMode} />}
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}
@@ -2797,9 +2812,9 @@ function ActiveWorkout() {
         so a growing number cannot reflow the header the way a third item in the line above did
         on a 320 px phone. */}
     {weighable
-      ? <div className="wprog-row"><div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
+      ? <div className="wprog-row">{progressBar}
         <span className="wvol" data-session-volume>{fmtVol(vol, S.unit)}</span></div>
-      : <div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>}
+      : progressBar}
     {/* In the list the chips ride in the pinned header, so any exercise is one tap away from
         anywhere in a long stack. */}
     {listMode && chipRow}
