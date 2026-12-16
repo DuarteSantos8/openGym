@@ -7,7 +7,7 @@ which was written before rounds 1 to 3 of the feature roadmap were built.
 | | |
 |---|---|
 | Written | 2026-12-09 |
-| Updated | 2026-12-15: sections 2.1, 2.7, 2.9, 2.11, 2.22 and 4a for the completion work (favourites and recipes, water in mL or US fl oz, a gear session counted once when a watch activity lies mostly inside a workout, the admin invite tests, recovery on Windows, the Settings screen). The code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and is not deployed; follow-up work is draft PR #290. The test counts in 2.21 and the appendix are from the original run and were not redone |
+| Updated | 2026-12-15: sections 2.1, 2.7, 2.9, 2.11, 2.22 and 4a for the completion work (favourites and recipes, water in mL or US fl oz, a gear session counted once when at least half of the shorter of a watch activity and a workout lies inside the other, the admin invite tests, recovery on Windows, the Settings screen). The code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b` and nothing is deployed; the results of the runs on it are in the [readiness record](acceptance/RELEASE-READINESS-2026-12-15.md). The test counts in 2.21 and the appendix are from the original run and were not redone |
 | Commit | `6f9895d3c` for the capability map; section 4 and the appendix updated after the two wrap-up rounds on the same branch (PR #244) |
 | Method | Every capability below was looked up in the code at that commit; the file named is where it lives. Counts come from commands run on that tree (listed in the appendix). Where a doc claims something the code does not show, section 6 says so. |
 | Not looked at | The hosted deployment, real phones, browsers other than Chromium, the exercise media themselves (they are never opened or fed to an AI tool). A headless Chromium check of the round 3 screens against a local API is in [next/evidence/2026-12-09-round3-browser-acceptance.md](next/evidence/2026-12-09-round3-browser-acceptance.md). |
@@ -542,13 +542,15 @@ Same rule: each confirmed in the code first, then fixed with a test that failed 
 #### Fixed in the completion work (2026-12-15)
 
 Each was read from the code and its commit first. The code changes reached `main` with PR #286
-(merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and are not deployed; follow-up work is
-draft PR #290. The integrated run on the current revision is pending.
+(merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and
+PR #291 (merge commit `bae13fe3b`, which holds the gear rule below), the last two merged on
+2026-12-16. `main` is at `bae13fe3b` and nothing is deployed. The results of the runs on it are in the
+[readiness record](acceptance/RELEASE-READINESS-2026-12-15.md).
 
 | What was wrong | What changed | Where |
 |---|---|---|
 | This list held an open item for gear life measured in hours (R13) | It was already built on 2026-12-11: an item's expected life can be in distance, in hours or both (`lifeKm`, `lifeMin`; the gear sheet shows hours). The line is gone from Still open | `lib/gear.js`, `components/Gear.jsx` |
-| A watch activity lying over a workout on the same gear counted that session twice | It counts once when at least half of the shorter of the two lies inside the other: it adds no session, and the gear gets the larger distance and the longer time of the two, so a timer started late or stopped early no longer cuts a run down. The same run from two sources counts once, and the parts of one run add up. An activity that only brushes a workout (a run that starts as a lift ends) is a session of its own with its full distance and time. The period goals keep their own rule, any overlap | `lib/gear-totals.js` (`sameSession`), MCP `list_gear` |
+| A watch activity lying over a workout on the same gear counted that session twice | It counts once when at least half of the shorter of the two lies inside the other: it adds no session, and the gear gets the larger distance and the longer time of the two, so a timer started late or stopped early no longer cuts a run down. Within one workout, copies of a run count once and the parts add up. A time-only record cannot combine two distances, and a missing duration cannot combine two times. An activity that only brushes a workout (a run that starts as a lift ends) is a session of its own with its full distance and time. The period goals keep their own rule, any overlap | `lib/gear-totals.js` (`sameSession`), MCP `list_gear` |
 | The food diary could not save a favourite or build a recipe | One optional synced collection, `nutritionFoods`. Favourites are saved from a diary row or a lookup; a recipe holds ingredient snapshots and logs as an ordinary diary entry. None of it reaches the Coach | `lib/nutrition/foods.js`, `components/nutrition/SavedFoods.jsx` |
 | Water could be shown and typed only in mL | A Water unit choice on the Water card, mL or US fl oz (`S.waterUnit`). Amounts and the goal stay whole mL | `lib/nutrition/hydration.js`, `components/nutrition/HydrationCard.jsx` |
 | A server one release behind lost the removals of a collection it did not know | The app and the server keep the deletion maps of collections they do not know (plain names, at most 64) | `lib/sync-merge.js`, `api/sync-stamps.js` |

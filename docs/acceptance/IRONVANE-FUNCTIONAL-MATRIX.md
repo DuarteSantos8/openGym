@@ -20,9 +20,10 @@ was added, because the routes `/settings` and `/settings/:page` had no capabilit
 `data.imports`, `nutrition.import`, `planning.share`, `stats.motivation` and `workout.pose`
 without changing the status of any of them. `account.recovery` rests on Windows runs of 2026-12-15
 and on the Linux api job of GitHub Actions run 49653467260 (commit `87621398f`, Node 26.13.1). The
-code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and is
-not deployed; follow-up work is draft PR #290. The integrated verification run on the current
-revision is pending.
+code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290
+(merge commit `9c8c98c9a`) and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16.
+`main` is at `bae13fe3b` and nothing is deployed. The results of the runs on it are in the
+[readiness record](RELEASE-READINESS-2026-12-15.md).
 
 **How the rows are built.** One row per group and status. "Capability ids" lists every
 capability in that group with that status. "Evidence" is the union of their `tests` fields.
