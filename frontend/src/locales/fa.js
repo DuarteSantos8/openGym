@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "علائم حیاتی روزانه",
+  "Keep my daily vitals on my server": "نگه داشتن علائم حیاتی روزانه‌ام روی سرور خودم",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "تا ابزارهای خودت، مثل توکن API یا MCP، بتوانند آن‌ها را بخوانند. خاموش: فقط روی همین گوشی می‌مانند.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "برای کارت فرم روز در آمار و ثبت حالت. خلاصه‌ای از هر روز هم، طبق تنظیم پایین، به سرور تو می‌رود.",
+  "Stop keeping your vitals on your server?": "دیگر علائم حیاتی روی سرورت نگه داشته نشود؟",
+  "The days already there can stay on your server, or be removed from it.": "روزهایی که الان آنجا هستند می‌توانند روی سرورت بمانند یا از آن حذف شوند.",
 }

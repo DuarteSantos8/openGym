@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "रोज़ के वाइटल्स",
+  "Keep my daily vitals on my server": "मेरे रोज़ के वाइटल्स मेरे सर्वर पर रखें",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "ताकि तुम्हारे अपने टूल, जैसे API टोकन या MCP, उन्हें पढ़ सकें। बंद: वे सिर्फ़ इसी फ़ोन पर रहते हैं।",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Stats में आज की फ़ॉर्म कार्ड और तुम्हारे चेक-इन के लिए। हर दिन का सार भी तुम्हारे सर्वर पर जाता है, जैसा नीचे सेट है।",
+  "Stop keeping your vitals on your server?": "अपने सर्वर पर वाइटल्स रखना बंद करें?",
+  "The days already there can stay on your server, or be removed from it.": "जो दिन पहले से वहाँ हैं, वे तुम्हारे सर्वर पर रह सकते हैं या वहाँ से हटाए जा सकते हैं।",
 }

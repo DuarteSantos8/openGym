@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Denní vitální údaje",
+  "Keep my daily vitals on my server": "Uchovávat mé denní vitální údaje na mém serveru",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Aby je mohly číst tvé vlastní nástroje, třeba API token nebo MCP. Vypnuto: zůstanou jen na tomto telefonu.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Pro kartu Denní forma ve Statistikách a tvůj check-in. Souhrn za každý den jde také na tvůj server, jak je nastaveno níže.",
+  "Stop keeping your vitals on your server?": "Přestat uchovávat vitální údaje na tvém serveru?",
+  "The days already there can stay on your server, or be removed from it.": "Dny, které už tam jsou, mohou na tvém serveru zůstat, nebo z něj být odstraněny.",
 }

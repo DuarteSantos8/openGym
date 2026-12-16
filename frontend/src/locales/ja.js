@@ -6104,4 +6104,11 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "毎日のバイタル",
+  "Keep my daily vitals on my server": "毎日のバイタルを自分のサーバーにも保存する",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "API トークンや MCP など、自分のツールから読めるようにします。オフ：このスマートフォンにだけ残ります。",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "統計の「日々のコンディション」カードとチェックインに使います。下の設定により、1日ごとの概要がサーバーにも送られます。",
+  "Stop keeping your vitals on your server?": "サーバーへのバイタルの保存をやめますか？",
+  "The days already there can stay on your server, or be removed from it.": "すでにある日の分は、サーバーに残すことも、削除することもできます。",
 }

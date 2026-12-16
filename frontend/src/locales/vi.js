@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Chỉ số sức khỏe hằng ngày",
+  "Keep my daily vitals on my server": "Giữ chỉ số sức khỏe hằng ngày trên máy chủ của tôi",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Để công cụ riêng của bạn, như token API hoặc MCP, có thể đọc. Tắt: chúng chỉ ở trên điện thoại này.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Cho thẻ Phong độ hôm nay trong Thống kê và check-in của bạn. Bản tóm tắt mỗi ngày cũng được gửi lên máy chủ của bạn, theo cài đặt bên dưới.",
+  "Stop keeping your vitals on your server?": "Ngừng giữ chỉ số sức khỏe trên máy chủ của bạn?",
+  "The days already there can stay on your server, or be removed from it.": "Những ngày đã có ở đó có thể giữ lại trên máy chủ của bạn hoặc xóa khỏi đó.",
 };

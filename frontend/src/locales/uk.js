@@ -6169,4 +6169,11 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Щоденні показники",
+  "Keep my daily vitals on my server": "Зберігати мої щоденні показники на моєму сервері",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Щоб твої власні інструменти, як-от API-токен або MCP, могли їх читати. Вимкнено: вони залишаються лише на цьому телефоні.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Для картки «Форма дня» у Статистиці та твоєї відмітки. Підсумок за кожен день також надходить на твій сервер, як налаштовано нижче.",
+  "Stop keeping your vitals on your server?": "Більше не зберігати показники на твоєму сервері?",
+  "The days already there can stay on your server, or be removed from it.": "Дні, які вже там є, можуть залишитися на твоєму сервері або бути видалені з нього.",
 }

@@ -6219,4 +6219,11 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Dagliga vitalvärden",
+  "Keep my daily vitals on my server": "Spara mina dagliga vitalvärden på min server",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Så att dina egna verktyg, som en API-token eller MCP, kan läsa dem. Av: de stannar bara på den här telefonen.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "För Dagsform-kortet i Statistik och din incheckning. En sammanfattning per dag går också till din server, som inställt nedan.",
+  "Stop keeping your vitals on your server?": "Sluta spara dina vitalvärden på din server?",
+  "The days already there can stay on your server, or be removed from it.": "Dagarna som redan finns där kan stanna på din server eller tas bort därifrån.",
 }

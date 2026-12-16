@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Günlük sağlık verileri",
+  "Keep my daily vitals on my server": "Günlük sağlık verilerimi sunucumda tut",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Böylece kendi araçların, örneğin bir API token’ı ya da MCP, bunları okuyabilir. Kapalı: yalnızca bu telefonda kalırlar.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "İstatistikler’deki Günün formu kartı ve yoklaman için. Günlük bir özet, aşağıdaki ayara göre sunucuna da gider.",
+  "Stop keeping your vitals on your server?": "Sağlık verilerin artık sunucunda tutulmasın mı?",
+  "The days already there can stay on your server, or be removed from it.": "Zaten orada olan günler sunucunda kalabilir ya da oradan kaldırılabilir.",
 }

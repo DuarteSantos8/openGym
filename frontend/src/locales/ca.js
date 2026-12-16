@@ -6201,4 +6201,11 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Constants diàries",
+  "Keep my daily vitals on my server": "Conservar les meves constants diàries al meu servidor",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Perquè les teves pròpies eines, com un testimoni d’API o MCP, les puguin llegir. Desactivat: es queden només en aquest telèfon.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Per a la targeta d’estat diari a Estadístiques i per al registre diari. També s’envia un resum per dia al teu servidor, tal com està ajustat a sota.",
+  "Stop keeping your vitals on your server?": "Vols deixar de conservar les constants al teu servidor?",
+  "The days already there can stay on your server, or be removed from it.": "Els dies que ja hi són poden quedar-se al teu servidor o eliminar-se’n.",
 }

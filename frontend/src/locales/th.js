@@ -6183,4 +6183,11 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "สัญญาณชีพรายวัน",
+  "Keep my daily vitals on my server": "เก็บสัญญาณชีพรายวันของฉันไว้บนเซิร์ฟเวอร์ของฉัน",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "เพื่อให้เครื่องมือของคุณเอง เช่น โทเค็น API หรือ MCP อ่านได้ ปิด: ข้อมูลจะอยู่บนโทรศัพท์เครื่องนี้เท่านั้น",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "สำหรับการ์ดฟอร์มวันนี้ในสถิติและเช็กอินของคุณ สรุปรายวันจะถูกส่งไปยังเซิร์ฟเวอร์ของคุณด้วย ตามที่ตั้งไว้ด้านล่าง",
+  "Stop keeping your vitals on your server?": "หยุดเก็บสัญญาณชีพไว้บนเซิร์ฟเวอร์ของคุณไหม",
+  "The days already there can stay on your server, or be removed from it.": "วันที่อยู่บนนั้นแล้วจะเก็บไว้บนเซิร์ฟเวอร์ของคุณต่อ หรือลบออกก็ได้",
 }

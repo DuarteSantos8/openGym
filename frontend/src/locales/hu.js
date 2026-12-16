@@ -6175,4 +6175,11 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Napi életjelek",
+  "Keep my daily vitals on my server": "A napi életjeleim megőrzése a saját szerveremen",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Hogy a saját eszközeid, például egy API-token vagy az MCP, olvashassák őket. Ki: csak ezen a telefonon maradnak.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "A Statisztika Napi forma kártyájához és a bejelentkezésedhez. Napi összesítés a szerveredre is kerül, ahogy lent beállítottad.",
+  "Stop keeping your vitals on your server?": "Leállítod az életjelek megőrzését a szervereden?",
+  "The days already there can stay on your server, or be removed from it.": "A már ott lévő napok maradhatnak a szervereden, vagy törölhetők onnan.",
 }

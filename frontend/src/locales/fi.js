@@ -6079,4 +6079,11 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Päivittäiset elintoiminnot",
+  "Keep my daily vitals on my server": "Säilytä päivittäiset elintoimintoni palvelimellani",
+  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Jotta omat työkalusi, kuten API-token tai MCP, voivat lukea ne. Pois: ne pysyvät vain tässä puhelimessa.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Tilastojen Päivän kunto -korttia ja tilannekatsaustasi varten. Päiväkohtainen yhteenveto menee myös palvelimellesi, kuten alla on asetettu.",
+  "Stop keeping your vitals on your server?": "Lopetetaanko elintoimintojen säilytys palvelimellasi?",
+  "The days already there can stay on your server, or be removed from it.": "Jo siellä olevat päivät voivat jäädä palvelimellesi tai ne voidaan poistaa sieltä.",
 }

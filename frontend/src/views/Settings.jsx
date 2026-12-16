@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setKeepVitals, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -2233,6 +2233,8 @@ function HealthConnectCard({ S, toast, android, page = false }) {
   // iOS 26+: AirPods that measure the heart rate fill each set's when no Apple Watch does (#818).
   const [airpods, setAirpods] = useState(false)
   const [zones, setZones] = useState(() => readWatchPrefs().show.zones)
+  // The vitals' server copy is offered only to a profile that has a server (not local-only, not the demo).
+  const onServer = useStore(s => !!s.user) && !DEMO
   useEffect(() => {
     let gone = false
     Promise.all([healthStatus(), loadHealth()]).then(([s, f]) => { if (!gone) { setSt(s); setH(f) } }).catch(() => {})
@@ -2293,6 +2295,22 @@ function HealthConnectCard({ S, toast, android, page = false }) {
     setBusy(false)
   }
   const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
+  // The vitals' copy on the server (lib/vitals.js, S.vitals): on at once, off asks what happens to
+  // the days already there, like the write switch above.
+  const keepVitals = (on, clear = false) => async () => {
+    setBusy(true)
+    try { setH(await setKeepVitals(on, { clear, getState, apply: fn => useStore.getState().update(fn) })) }
+    catch { toast(c.failed) }
+    setBusy(false)
+  }
+  const askKeepOff = () => menuSheet({
+    title: t('Stop keeping your vitals on your server?'),
+    subtitle: t('The days already there can stay on your server, or be removed from it.'),
+    items: [
+      { icon: 'check', label: t('Stop, keep what it wrote'), onClick: keepVitals(false) },
+      { icon: 'trash', label: t('Stop and remove what it wrote'), danger: true, onClick: keepVitals(false, true) },
+    ],
+  })
 
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
   const askOff = () => menuSheet({
@@ -2328,7 +2346,9 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {/* Vitals (v1.4.5, lib/vitals.js): what the Daily form card and the check-in use. Explained
           before the system's own dialog, which asks for each of the four on its own. */}
       {vitalsReadable(caps) && <Row icon="moon" iconTint="var(--indigo)" title={t('Sleep, resting heart rate, HRV and steps')}
-        subtitle={t('For the Daily form card in Stats and your check-in. Read on this phone only, never sent anywhere.')}>
+        subtitle={h.keepVitals && onServer
+          ? t('For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.')
+          : t('For the Daily form card in Stats and your check-in. Read on this phone only, never sent anywhere.')}>
         <Switch checked={!!h.readVitals} disabled={busy} onChange={v => (v
           ? confirmSheet({ title: t('Read your vitals?'),
             message: ios
@@ -2336,6 +2356,12 @@ function HealthConnectCard({ S, toast, android, page = false }) {
               : t('openGym asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. They stay on this phone, in openGym’s own file, and never go to a server.'),
             confirmText: t('Continue'), onConfirm: () => toggleRead('vitals')(true) })
           : toggleRead('vitals')(false))} />
+      </Row>}
+      {/* Off by default, and only with the read on and a server to keep them: the per-day summary in
+          the profile, for the person's own API tokens and MCP (the Daily vitals category). */}
+      {vitalsReadable(caps) && h.readVitals && onServer && <Row icon="cloud" iconTint="var(--indigo)" title={t('Keep my daily vitals on my server')}
+        subtitle={t('So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.')}>
+        <Switch aria-label={t('Keep my daily vitals on my server')} checked={!!h.keepVitals} disabled={busy} onChange={v => (v ? keepVitals(true)() : askKeepOff())} />
       </Row>}
       {/* Sport (v1.4.5, gm-hooks, lib/activities.js): runs, rides and matches other apps saved,
           as activities in the calendar and the recovery map. openGym's own workouts stay out. */}
