@@ -511,6 +511,16 @@ describe('supersets (#2082)', () => {
     expect(supersetUnits(entries)).toEqual([[0, 1], [2, 3, 4]])
   })
 
+  it('a cardio exercise joins a superset as a lift does: a run between the bench sets', () => {
+    const { entries } = build(profile(), { date: TODAY, exercises: [
+      { exercise: 'treadmill', superset: 'A', sets: [{ minutes: 5, speed: 10 }] },
+      { exercise: '0025', superset: 'A', sets: [{ reps: 8, weight: 60 }] },
+    ] }).workout
+    expect(entries[0].target.mode).toBe('cardio')
+    expect(entries[0].sg).toBeTruthy()
+    expect(entries[1].sg).toBe(entries[0].sg)
+  })
+
   it('one label on exercises that are not next to each other is a question, not two supersets', () => {
     // bench A, row A, side bend, curls a: the curls are not next to the pair they name.
     const input = paired()
