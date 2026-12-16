@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · Exercise visual engine
+
+Local pilot complete on `next/ironvane-visual-engine` above the Kinetic interaction branch. See [exercise media review and verification](EXERCISE-VISUAL-ENGINE.md) for the three HD defaults, movement studio, preflight and local checks. Keep video 1204 out of the one-arm exercise until the match is confirmed. Resolve the eight outstanding Commons reviews, verify rights and technique per source, and test seeking on physical devices before broadening coverage. Keep protected media out of captures, models and paid builds.
+
 ### 2026-12-16 (UTC) · Kinetic interaction refinement
 
 The [journey audit and verification report](KINETIC-UX.md) covers session priority, workout preparation, saved features, equipment and muscle discovery, plate loading, rest adjustment, goal feedback and Cloud membership. Changes are frontend-only. The billing contract follows #298 with default-edition gating and legacy responses retained. Payment verification stays with the backend owner in an approved synthetic test environment. Physical screen reader, camera and hosted checks remain open. The staging data restriction below still applies.
