@@ -511,6 +511,17 @@ describe('supersets (#2082)', () => {
     expect(supersetUnits(entries)).toEqual([[0, 1], [2, 3, 4]])
   })
 
+  it('the saved group is named by its place in the workout, never by the label, and the same on every build', () => {
+    // A label can say anything ("Rehab knee"); the workout goes to a trainer without its notes.
+    const input = paired('Rehab knee', 'Rehab knee')
+    input.exercises[2].superset = 'Finisher'
+    input.exercises.push({ exercise: '3841', superset: 'Finisher', sets: [{ reps: 15 }] })
+    const { workout } = build(profile(), input)
+    expect(JSON.stringify(workout)).not.toMatch(/rehab|finisher/i)
+    expect(workout.entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', 'sg-2', 'sg-2'])
+    expect(build(profile(), input).workout.entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', 'sg-2', 'sg-2'])
+  })
+
   it('a cardio exercise joins a superset as a lift does: a run between the bench sets', () => {
     const { entries } = build(profile(), { date: TODAY, exercises: [
       { exercise: 'treadmill', superset: 'A', sets: [{ minutes: 5, speed: 10 }] },

@@ -99,10 +99,10 @@ describe('log_workout writes through the server', () => {
     ] }
     expect(ignoredFields(logWorkout.schema, params)).toEqual([])
     const dry = await call({ ...params, dry_run: true })
-    expect(dry.would_log.exercises.map(e => e.superset_group)).toEqual(['sg-a', 'sg-a', null])
+    expect(dry.would_log.exercises.map(e => e.superset_group)).toEqual(['sg-0', 'sg-0', null])
     const r = await call(params)
-    expect(r.exercises.map(e => e.superset_group)).toEqual(['sg-a', 'sg-a', null])
-    expect(api.puts[0].state.workouts.at(-1).entries.map(e => e.sg)).toEqual(['sg-a', 'sg-a', undefined])
+    expect(r.exercises.map(e => e.superset_group)).toEqual(['sg-0', 'sg-0', null])
+    expect(api.puts[0].state.workouts.at(-1).entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', undefined])
   })
 
   test('dry_run builds the preview and writes nothing', async () => {

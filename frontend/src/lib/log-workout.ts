@@ -393,7 +393,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       const rows = cardioRows(sets, at, own || EXI[hit.id!], speedUnit, problems)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)
-      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}), ...groupOf(ex) })
+      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}) })
       resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode: 'cardio', ...(hit.created ? { created: true } : {}) })
       return
     }
@@ -428,11 +428,12 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
     const target: { id: string; mode?: string; dbLoad?: string } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
     const note = String(ex.note ?? '').trim().slice(0, 280)
-    entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}), ...groupOf(ex) })
+    entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
   checkSupersets(exercises.slice(0, LOG_LIMITS.maxExercises), problems)
   if (problems.length) return { problems }
+  numberSupersets(exercises, entries)
 
   const past = (date as string) < today
   // The minutes of cardio and holds are logged facts: a length nobody gave covers them, and a
@@ -510,11 +511,18 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
 
 const labelOf = (ex: LoggedExerciseInput | null | undefined): string => supersetLabel(ex?.superset)
 
-// The superset an exercise was done in, from its label: the label is the group, so the same call
-// names the same group on every attempt, the dry run included.
-function groupOf(ex: LoggedExerciseInput): { sg?: string } {
-  const label = labelOf(ex)
-  return label ? { sg: 'sg-' + label } : {}
+// Each superset named by where it starts ("sg-0", "sg-3"), not by its label: the label is the
+// caller's text, and a workout goes to a trainer who may not see the notes. Its place is the same
+// on every attempt, the dry run included. Runs only: checkSupersets has refused a label that comes
+// back, and an entry is made for every exercise, in order.
+function numberSupersets(exercises: LoggedExerciseInput[], entries: Entry[]): void {
+  const labels = exercises.map(labelOf)
+  let start = 0
+  labels.forEach((label, i) => {
+    if (!label) return
+    if (labels[i - 1] !== label) start = i
+    entries[i]!.sg = 'sg-' + start
+  })
 }
 
 // A label that comes back further down is a mistake to ask about, by the rule the routine tools
