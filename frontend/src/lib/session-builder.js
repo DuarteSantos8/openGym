@@ -25,10 +25,12 @@ import { musclesOf, MUSCLE_NAME } from './muscles.ts'
 import { shownMuscles } from './muscle-filter.js'
 import { activeProfile, exAvailable } from './equipment.js'
 import { fatigueOf, LB_TO_KG } from './recovery.ts'
+import { personalHalfLives } from './recovery-personal.ts'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.js'
 import { defaultConfig, lastBW } from './history.ts'
 import { activityStimuli } from './activities.js'
+import { countedS } from './counted-log.js'
 
 export const DURATIONS = [20, 40, 60]
 export const MAX_PICKS = 9
@@ -115,7 +117,8 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const bw = Array.isArray(S?.bodyweight) ? lastBW(S) : null
   const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
   let fatigue = {}
-  try { fatigue = fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {} } catch { fatigue = {} }
+  // The same history the Stats map and the muscle sheet read, which the personal times were learnt on.
+  try { fatigue = fatigueOf(countedS(S)?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now), halfLives: personalHalfLives(S) }) || {} } catch { fatigue = {} }
   const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigue)
   const profile = activeProfile(S)
   const out = { picks: [], minutes: 0, muscles, tired: allTired ? [] : tired, allTired, profileName: profile?.name || null }

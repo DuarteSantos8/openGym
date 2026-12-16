@@ -57,6 +57,25 @@ describe('production recovery view selectors', () => {
   })
 })
 
+describe('personal half-life in the forecast', () => {
+  it('uses an explicit half-life in fatigueRecoveryMs', () => {
+    const v = 0.6
+    const hl = 10 * 3600000
+    const expected = hl * Math.log2(-Math.log(1 - v) / -Math.log(1 - 0.25))
+    expect(fatigueRecoveryMs(v, 'chest', hl).toReadyMs).toBeCloseTo(expected, 6)
+    expect(fatigueRecoveryMs(v, 'chest').toReadyMs).toBe(fatigueRecoveryMs(v, 'chest', fatigueHalfLifeOf('chest')).toReadyMs)
+  })
+
+  it('recoveryEtas honours halfLives for the muscles named and only those', () => {
+    const f = { chest: 0.6, biceps: 0.6 }
+    const base = recoveryEtas(f, 0)
+    const mine = recoveryEtas(f, 0, { chest: 2 * 3600000 })
+    const ms = (list, slug) => list.find(e => e.slug === slug).ms
+    expect(ms(mine, 'chest')).toBeLessThan(ms(base, 'chest'))
+    expect(ms(mine, 'biceps')).toBe(ms(base, 'biceps'))
+  })
+})
+
 describe('fatigue recovery forecast', () => {
   it('returns nulls for a ready muscle and only toReady for a recovering one', () => {
     expect(fatigueRecoveryMs(0, 'chest')).toEqual({ toRecoveringMs: null, toReadyMs: null })

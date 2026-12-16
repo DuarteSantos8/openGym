@@ -840,3 +840,40 @@ describe('anchorsByWorkout and resolveSetRir', () => {
       .toBeNull()
   })
 })
+
+describe('personal half-lives (opts.halfLives)', () => {
+  const workouts = [doneWorkoutAt(SINGLE.id, NOW - 20 * HOUR, 8), doneWorkoutAt(WEIGHTED.id, NOW - 30 * HOUR, 8)]
+
+  it('changes nothing without halfLives, or with an empty map', () => {
+    const plain = fatigueOf(workouts, NOW)
+    expect(fatigueOf(workouts, NOW, { halfLives: {} })).toEqual(plain)
+    expect(fatigueOf(workouts, NOW, { halfLives: undefined })).toEqual(plain)
+  })
+
+  it('changes only the muscle that has one, to the closed form', () => {
+    const plain = fatigueOf(workouts, NOW)
+    const fast = fatigueOf(workouts, NOW, { halfLives: { [SINGLE_SLUG]: 6 * HOUR } })
+    for (const slug of MUSCLES) if (slug !== SINGLE_SLUG) expect(fast[slug]).toBe(plain[slug])
+    expect(fast[SINGLE_SLUG]).toBeLessThan(plain[SINGLE_SLUG])
+    // One full-unit session, gain 1, decayed 20 h with a 6 h half-life.
+    const sets = Math.min(8, FATIGUE_MAX_SETS_PER_SESSION) * (SINGLE_WEIGHTS[SINGLE_SLUG] || 1)
+    const gain = effGain(sets)
+    expect(fast[SINGLE_SLUG]).toBeCloseTo(1 - Math.exp(-(sets / FATIGUE_SETS_PER_UNIT) * gain * halfLifeDecay(20 * HOUR, 6 * HOUR)), 9)
+  })
+
+  it('ignores a broken override and keeps the default', () => {
+    const plain = fatigueOf(workouts, NOW)
+    expect(fatigueOf(workouts, NOW, { halfLives: { [SINGLE_SLUG]: 0 } })).toEqual(plain)
+    expect(fatigueOf(workouts, NOW, { halfLives: { [SINGLE_SLUG]: NaN } })).toEqual(plain)
+  })
+
+  it('still never increases fatigue with rest under an override', () => {
+    const halfLives = { [SINGLE_SLUG]: 9 * HOUR }
+    let last = Infinity
+    for (let h = 0; h <= 200; h += 7) {
+      const v = fatigueOf(workouts, NOW + h * HOUR, { halfLives })[SINGLE_SLUG]
+      expect(v).toBeLessThanOrEqual(last + 1e-12)
+      last = v
+    }
+  })
+})

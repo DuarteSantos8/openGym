@@ -49,6 +49,13 @@ describe('session builder', () => {
     for (const p of s.picks) expect(musclesOf(EXIDX[p.id]).chest || 0).toBeLessThan(1)
   })
 
+  it('reads fatigue from the counted log, like the Stats map: a set kept out of progression tires nothing', () => {
+    const S = { ...base(), workouts: [{ d: '2026-11-05', start: NOW - 86400000, entries: [{ id: '0025', noProg: true, sets: Array(10).fill({ w: 100, r: 8, done: true }) }] }] }
+    const s = buildSession(S, opts({ terms: ['chest', 'biceps'] }))
+    expect(s.tired).not.toContain('chest')
+    expect(s.picks.some(p => (musclesOf(EXIDX[p.id]).chest || 0) >= 1)).toBe(true)
+  })
+
   it('puts what you logged and your favourites first, with the reason', () => {
     const S = { ...base(), favEx: ['0047'], workouts: Array.from({ length: 4 }, (_, i) => ({ d: `2026-10-0${i + 1}`, entries: [{ id: '0289', sets: [{ w: 30, r: 8, done: true }] }] })) }
     const s = buildSession(S, opts({ terms: ['chest'] }))

@@ -138,6 +138,28 @@ export interface Routine {
   [key: string]: unknown
 }
 
+/** How a muscle felt, as a word (lib/recovery-personal.ts FEEL_WORDS). */
+export type RecoveryFeelWord = 'ready' | 'recovering' | 'fatigued'
+
+/** One answer in S.recoveryFeel: a word tap (`felt`) or a bar drag (`pct`, 0 to 100). */
+export interface RecoveryFeelEntry {
+  /** The muscle slug (lib/muscles.ts MUSCLES). */
+  m: string
+  /** When it was answered. */
+  at: Millis
+  kind: 'feel'
+  felt?: RecoveryFeelWord
+  pct?: number
+  /** The fatigue value the app showed when it was answered. */
+  model?: number
+  /** Hours until ready after one hard session, frozen when saved. */
+  T: number
+  _ts?: number
+}
+
+/** A muscle's "Use the default" in S.recoveryFeel (`reset-<slug>`): answers before `reset` stop counting. */
+export interface RecoveryFeelReset { m: string; reset: Millis; _ts?: number }
+
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -207,5 +229,7 @@ export interface State {
   warmupEffort?: boolean
   /** Count warm-ups in volume (#719). */
   volumeWarmups?: boolean
+  /** Personal muscle recovery (#1857, lib/recovery-personal.ts): answers by id and `reset-<slug>` cutoffs, stamped per key. */
+  recoveryFeel?: Record<string, RecoveryFeelEntry | RecoveryFeelReset | null | undefined>
   [key: string]: unknown
 }

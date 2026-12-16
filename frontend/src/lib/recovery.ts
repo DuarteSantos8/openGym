@@ -396,6 +396,10 @@ export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null
 // through their anchors and gains (adaptation is history-dependent by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
+export function fatigueEventsOf(workouts: Workout[] | null | undefined, current: number, opts: FatigueOpts = {}): Record<string, FatigueEvent[]> {
+  return fatigueStimuli(workouts, current, opts)
+}
+
 function fatigueStimuli(workouts: Workout[] | null | undefined, current: number, opts: FatigueOpts = {}): Record<string, FatigueEvent[]> {
   const scanCutoff = current - FATIGUE_SCAN_MS
   // The pool covers every window a scored session can read: its anchor reaches 90d
@@ -453,9 +457,14 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events: FatigueEvent[], now: number, slug: string): number {
+/**
+ * The accumulated stimulus of one muscle's events at `now`, before the saturation curve: each event
+ * decayed by its half-lives since then. An event dated after `now` (an import with a bad timezone)
+ * counts as if it happened now, never amplified. fatigueOf and the recovery sheet
+ * (lib/recovery-personal.ts) both read this, so the map and the sheet agree. Sorts `events`.
+ */
+export function fatigueVolume(events: FatigueEvent[], now: number, halfLife: number): number {
   if (!events.length) return 0
-  const halfLife = fatigueHalfLifeOf(slug)
   events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
@@ -465,7 +474,11 @@ function fatigueValue(events: FatigueEvent[], now: number, slug: string): number
     value += event.stimulus
     lastTimestamp = event.timestamp
   }
-  value *= halfLifeDecay(Math.max(0, now - lastTimestamp), halfLife)
+  return value * halfLifeDecay(Math.max(0, now - lastTimestamp), halfLife)
+}
+
+function fatigueValue(events: FatigueEvent[], now: number, halfLife: number): number {
+  const value = fatigueVolume(events, now, halfLife)
   // Normalise the accumulated stimulus to a saturating fatigue level: more sets start
   // higher but never pin, and the value fades asymptotically - no window-edge cliff.
   return 1 - Math.exp(-value)
@@ -492,7 +505,9 @@ function fatigueValue(events: FatigueEvent[], now: number, slug: string): number
  * @param {number} now Current time in milliseconds; injected to keep this function deterministic.
  * @param {{unit?: string, bodyweightKg?: number, activities?: Array}} options Profile unit for unstamped loads and the
  * profile bodyweight (kg) for bodyweight exercises; both are supplied at the UI boundary. `activities`
- * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use.
+ * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use. `halfLives`
+ * is an optional `{ [slug]: ms }` of personal half-lives (lib/recovery-personal.ts); a muscle not in it
+ * keeps fatigueHalfLifeOf(slug), so without it every number is unchanged.
  * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
  */
 export function fatigueOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): MuscleWeights {
@@ -500,7 +515,11 @@ export function fatigueOf(workouts: Workout[] | null | undefined, now: Millis, o
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
   const byMuscle = fatigueStimuli(workouts, current, opts)
-  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug]!, current, slug)
+  const halfLives = opts.halfLives || {}
+  for (const slug of MUSCLES) {
+    const own = Number(halfLives[slug])
+    result[slug] = fatigueValue(byMuscle[slug]!, current, own > 0 ? own : fatigueHalfLifeOf(slug))
+  }
   return result
 }
 

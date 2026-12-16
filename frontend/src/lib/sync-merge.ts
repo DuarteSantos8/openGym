@@ -87,6 +87,7 @@ import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 import { mergeGymLists, markRestored, ownTop } from './gym-marker.ts'
+import { isCleared } from './recovery-personal.ts'
 import type { Bag, CoachNs, DayEntry, Deletions, ExWeight, ExWeights, Item, LocalExtras, ResetIds, Stamps, SyncDoc, SyncEntry, SyncWorkout, UndoMark, UndoMarks } from '../types/sync.ts'
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o))
@@ -96,8 +97,9 @@ const list: { <T>(v: T[] | null | undefined): T[]; (v: unknown): Item[] } = (v: 
 // dayPhotos is a progress photo filed under a day (lib/day-photos.js), one entry per photo.
 // recoverySessions is a sauna or an ice bath (lib/recovery-sessions.js), one entry per session;
 // gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.js),
-// activities a run or a football match (lib/activities.js), one entry per session.
-export const STAMPED_MAPS: string[] = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities']
+// activities a run or a football match (lib/activities.js), one entry per session,
+// recoveryFeel a muscle's recovery answer or its reset (lib/recovery-personal.ts), one entry per visit.
+export const STAMPED_MAPS: string[] = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'recoveryFeel']
 
 /** The copy with the later `_ts`; on a tie the first argument (callers pass local first). */
 export const newerOf = <T extends { _ts?: number } | null | undefined>(a: T, b: T): T => ((b?._ts || 0) > (a?._ts || 0) ? b : a)
@@ -480,6 +482,28 @@ export function mergeStampedMap(newer: unknown, older: unknown, prefer?: unknown
   return out
 }
 
+/**
+ * A muscle's "Use the default" in recoveryFeel (`reset-<slug>`, lib/recovery-personal.ts) is a
+ * cutoff: answers before it no longer count. Two devices can each set one, and the edit stamp
+ * (`_ts`) need not follow the cutoff, so of the two the later cutoff is kept, never the later edit:
+ * an earlier cutoff would bring cleared answers back. Its stamp is the later of the two. The
+ * ordinary answers stay merged per key by mergeStampedMap. Not used on sign-in (`prefer`), where
+ * the preferred side's cutoff stays and the other side's alone is dropped. Mutates and returns `out`.
+ */
+export function keepLatestResets(out: Bag, newer: unknown, older: unknown): Bag {
+  const n = isMap(newer) ? newer : {}
+  const o = isMap(older) ? older : {}
+  const cutoff = (v: unknown): number => (isMap(v) ? Number(v.reset) || 0 : 0)
+  for (const k of Object.keys(o)) {
+    if (!k.startsWith('reset-') || !(k in n)) continue
+    const a = n[k], b = o[k]
+    if (!isMap(a) || !isMap(b) || cutoff(a) === cutoff(b)) continue
+    const ts = Math.max(stampOf(a), stampOf(b))
+    out[k] = { ...(cutoff(a) > cutoff(b) ? a : b), ...(ts ? { _ts: ts } : {}) }
+  }
+  return out
+}
+
 const unitOf = (S: SyncDoc | null | undefined): 'kg' | 'lb' => (S?.unit === 'lb' ? 'lb' : 'kg')
 const unitStamp = (S: SyncDoc | null | undefined): number => Number(S?.unitSet?.at) || 0
 
@@ -724,7 +748,7 @@ function applyDeletions(S: SyncDoc, deleted: Deletions | null): SyncWorkout[] {
 const OWN_MERGE = new Set<string>([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
-  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
+  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'recoveryFeel',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
 // (lib/programmes.js; the running one, `programme`, is a plain setting).
@@ -969,6 +993,20 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   // the other must not undo.
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
+  }
+  // Two devices' muscle resets keep the later cutoff. A sign-in keeps the preferred side's, as
+  // mergeStampedMap did: a later cutoff from the guest would hide the account's answers. So does
+  // a guest cutoff for a muscle the account never reset, which is dropped; the guest's answers stay,
+  // except those its own cutoff had cleared, which go first so dropping the cutoff can't revive them.
+  if (isMap(out.recoveryFeel)) {
+    if (!prefer) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
+    else {
+      const kept = isMap(n.recoveryFeel) ? n.recoveryFeel : {}
+      for (const k of Object.keys(out.recoveryFeel)) {
+        if (k in kept) continue
+        if (k.startsWith('reset-') || isCleared(o.recoveryFeel, out.recoveryFeel[k])) delete out.recoveryFeel[k]
+      }
+    }
   }
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.

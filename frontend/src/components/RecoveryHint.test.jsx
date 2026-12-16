@@ -39,6 +39,12 @@ describe('RecoveryHint', () => {
     expect(el.querySelector('.recovery-hint')).toBeNull()
   })
 
+  it('reads the counted log, like the Stats map: a workout kept out of progression does not tire the legs', () => {
+    const S = useStore.getState().S
+    useStore.setState({ S: { ...S, workouts: S.workouts.map(w => w.id === 'l1' ? { ...w, excludeFromProgression: true } : w) } })
+    expect(render().textContent).not.toContain('Your legs are still recovering from yesterday.')
+  })
+
   it('is not there when switched off', () => {
     useStore.setState({ S: { ...useStore.getState().S, recoveryHint: false } })
     expect(render().querySelector('.recovery-hint')).toBeNull()
