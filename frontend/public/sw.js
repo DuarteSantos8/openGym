@@ -118,6 +118,9 @@ const realMedia = res => {
   const type = (res.headers && res.headers.get('content-type')) || ''
   return res.ok && !res.redirected && !/text\/html/i.test(type)
 }
+const publicExtra = (res, type) => res.status === 200 && !res.redirected &&
+  (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase() === type &&
+  !/\b(?:no-store|private)\b/i.test(res.headers.get('cache-control') || '')
 
 async function adoptMedia(name) {
   const from = await caches.open(name)
@@ -174,7 +177,7 @@ async function slice(res, range) {
 
 // URLs written back this worker lifetime; see MEDIA above.
 const touched = new Set()
-function media(e) {
+function media(e, type) {
   const range = rangeOf(e.request)
   return caches.open(MEDIA).then(c => c.match(e.request).then(hit => {
     if (hit) {
@@ -193,6 +196,7 @@ function media(e) {
     }).then(res => {
       const whole = range ? res.status === 200 : true
       if (whole && realMedia(res)) {
+        if (type && !publicExtra(res, type)) return range ? slice(res, range) : res
         touched.add(e.request.url)
         const copy = res.clone()
         e.waitUntil(c.put(e.request.url, copy).then(() => { if (++mediaPuts >= MEDIA_TRIM_EVERY) { mediaPuts = 0; return trimMedia() } }).catch(() => {}))
@@ -299,6 +303,19 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
   if (isServerPath(url.pathname)) return
 
+  // Only public, same-origin extra files enter the bounded media cache. Let
+  // index.json follow the network-first path so newly reviewed entries appear.
+  const path = url.pathname.startsWith(BASE) ? url.pathname.slice(BASE.length) : ''
+  const extra = /^exercise-(demos|photos)\//.test(path)
+  if (extra) {
+    if (url.search || e.request.headers?.has?.('authorization')) return
+    const file = /^exercise-(demos|photos)\/files\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(mp4|webm|webp)$/.exec(path)
+    if (file && (file[1] === 'demos' || file[2] === 'webp')) {
+      e.respondWith(media(e, file[2] === 'webp' ? 'image/webp' : 'video/' + file[2]))
+      return
+    }
+    if (!/^exercise-(demos|photos)\/index\.json$/.test(path)) return
+  }
   if (isMediaPath(url.pathname)) {
     e.respondWith(media(e))
     return
@@ -326,7 +343,7 @@ self.addEventListener('fetch', e => {
     const slow = setTimeout(() => fromCache().then(hit => { if (hit) resolve(hit) }, () => {}), NET_WAIT_MS)
     fetch(e.request).then(res => {
       clearTimeout(slow)
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
+      if (res.ok && (!extra || publicExtra(res, 'application/json'))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
       resolve(res)
     }, () => {
       clearTimeout(slow)

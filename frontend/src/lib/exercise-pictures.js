@@ -18,37 +18,105 @@ export const LICENSE_INFO = {
   'PD-USGov': { name: 'Public domain', url: 'https://www.usa.gov/government-copyright' },
 }
 
-const loadOne = (base, fetchImpl) => Promise.resolve()
-  .then(() => fetchImpl(base + 'index.json'))
-  .then(r => (r && r.ok ? r.json() : {}))
-  .then(v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}))
-  .catch(() => ({}))
+// A missing optional folder or an SPA's HTML fallback should not be fetched on every
+// sheet. A network error, however, must not hide all demonstrations until a reload.
+const indexes = new Map()
+function loadOne(base, fetchImpl) {
+  const existing = indexes.get(base)
+  if (existing && existing.expires > Date.now()) return existing.promise
+  const entry = { expires: Infinity }
+  entry.promise = Promise.resolve().then(async () => {
+    try {
+      const response = await fetchImpl(base + 'index.json')
+      if (response?.ok) {
+        const index = await response.json()
+        if (index && typeof index === 'object' && !Array.isArray(index)) return index
+      } else if (response?.status !== 404 && response?.status !== 410) {
+        entry.expires = 0
+        return {}
+      }
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) { entry.expires = 0; return {} }
+    }
+    entry.expires = Date.now() + 60000
+    return {}
+  })
+  indexes.set(base, entry)
+  return entry.promise
+}
 
-let pending = null
+let merged
 /** Both indexes merged by exercise id; every entry remembers the folder it came from. */
 export function loadPictureIndex(fetchImpl = globalThis.fetch) {
-  if (!pending) {
-    pending = Promise.all([loadOne(DEMO_BASE, fetchImpl), loadOne(PICTURE_BASE, fetchImpl)]).then(parts => {
-      const out = {}
-      parts.forEach((idx, i) => {
-        const base = i === 0 ? DEMO_BASE : PICTURE_BASE
-        for (const [id, list] of Object.entries(idx)) {
-          if (!Array.isArray(list)) continue
-          out[id] = [...(out[id] || []), ...list.map(p => (p && typeof p === 'object' ? { ...p, base } : p))]
-        }
-      })
-      return out
+  const demos = loadOne(DEMO_BASE, fetchImpl)
+  const photos = loadOne(PICTURE_BASE, fetchImpl)
+  if (merged?.demos === demos && merged.photos === photos) return merged.promise
+  const promise = Promise.all([demos, photos]).then(parts => {
+    const out = Object.create(null)
+    parts.forEach((idx, i) => {
+      const base = i === 0 ? DEMO_BASE : PICTURE_BASE
+      for (const [id, list] of Object.entries(idx)) {
+        if (!Array.isArray(list)) continue
+        out[id] = [...(out[id] || []), ...list.map(p => ({ ...p, base }))]
+      }
     })
-  }
-  return pending
+    return out
+  })
+  merged = { demos, photos, promise }
+  return promise
 }
-export const resetPictureIndex = () => { pending = null }
+export const resetPictureIndex = () => { indexes.clear(); merged = null }
 
-const valid = p => p && typeof p.f === 'string' && LICENSE_INFO[p.license] &&
-  (p.kind !== 'video' || (/\.mp4$/.test(p.f) && (p.poster == null || typeof p.poster === 'string')))
+export const licenseOf = p => typeof p?.license === 'string' && Object.hasOwn(LICENSE_INFO, p.license) ? LICENSE_INFO[p.license] : null
+const webp = /^files\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.webp$/
+const videoFile = /^files\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(mp4|webm)$/
+const positive = n => Number.isSafeInteger(n) && n > 0
+const matchesId = (file, id) => {
+  // The importer names videos after the exercise. Drawing numbers, in contrast,
+  // are the artist's own IDs and are deliberately different from exercise IDs.
+  const sourceId = /^files\/video-(\d+)[._-]/.exec(file)?.[1]
+  return !sourceId || sourceId === id
+}
+
+function valid(p, id) {
+  if (!licenseOf(p) || typeof p.f !== 'string' || typeof p.author !== 'string' || !p.author.trim()) return false
+  if (p.base != null && p.base !== PICTURE_BASE && p.base !== DEMO_BASE) return false
+  if (p.caption != null && typeof p.caption !== 'string') return false
+  if (p.bytes != null && !positive(p.bytes)) return false
+  if (typeof p.source !== 'string' || !p.source.startsWith('https://')) return false
+  try { new URL(p.source) } catch { return false }
+  if (p.kind !== 'video') {
+    return (p.kind == null || p.kind === 'image') && webp.test(p.f) && matchesId(p.f, id) && p.poster == null &&
+      (p.pose == null || ['start', 'end', 'sequence'].includes(p.pose))
+  }
+  return videoFile.test(p.f) && matchesId(p.f, id) && p.pose == null && positive(p.w) && positive(p.h) &&
+    (p.poster == null || (typeof p.poster === 'string' && webp.test(p.poster) && matchesId(p.poster, id)))
+}
 
 /** Everything for one catalogue exercise; only entries with a known free licence and a file. */
-export const picturesFor = (index, id) => (id && Array.isArray(index?.[id]) ? index[id] : []).filter(valid)
+export const picturesFor = (index, id) => (id && Array.isArray(index?.[id]) ? index[id] : []).filter(p => valid(p, String(id)))
+
+const area = v => v.w * v.h
+const byQuality = (a, b) => area(b) - area(a) || (a.bytes ?? Infinity) - (b.bytes ?? Infinity) ||
+  (a.f < b.f ? -1 : a.f > b.f ? 1 : 0)
+
+// An alternative encoding is a complete credited record. Keep the existing MP4 path
+// when no format information is available. Try WebM only on a supporting device.
+export function videoChoices(media, options = {}) {
+  const variants = media?.videos || (media?.video ? [media.video] : [])
+  if (!variants.length) return []
+  const connection = globalThis.navigator?.connection
+  const limited = (options.saveData ?? connection?.saveData) ||
+    ['slow-2g', '2g', '3g'].includes(options.effectiveType ?? connection?.effectiveType)
+  const probe = !options.canPlayType && variants.some(v => v.f.endsWith('.webm')) && globalThis.document?.createElement('video')
+  const supports = options.canPlayType || (type => type === 'video/mp4' || probe?.canPlayType?.(type))
+  const playable = variants.filter(v => supports(v.f.endsWith('.webm') ? 'video/webm' : 'video/mp4'))
+  if (!limited) return playable.sort(byQuality)
+  // Only compare bytes if all encodes have a measured length. Otherwise pixel area
+  // is a consistent ordering across both the legacy and the extended manifests.
+  const cost = playable.every(v => positive(v.bytes)) ? v => v.bytes : area
+  return playable.sort((a, b) => cost(a) - cost(b) || byQuality(a, b))
+}
 
 /**
  * What the exercise sheet shows: the sharpest video (if any), photo sequences of the whole movement,
@@ -56,11 +124,12 @@ export const picturesFor = (index, id) => (id && Array.isArray(index?.[id]) ? in
  */
 export function mediaFor(index, id) {
   const all = picturesFor(index, id)
-  const videos = all.filter(p => p.kind === 'video').sort((a, b) => (b.h || 0) * (b.w || 0) - (a.h || 0) * (a.w || 0))
+  const videos = all.filter(p => p.kind === 'video').sort(byQuality)
   const images = all.filter(p => p.kind !== 'video')
   const ORDER = { start: 0, end: 2 }
   return {
     video: videos[0] || null,
+    ...(videos.length ? { videos } : {}),
     sequences: images.filter(p => p.pose === 'sequence'),
     steps: images.filter(p => p.pose !== 'sequence').map((p, i) => [p, i]).sort((a, b) => (ORDER[a[0].pose] ?? 1) - (ORDER[b[0].pose] ?? 1) || a[1] - b[1]).map(x => x[0]),
   }
@@ -68,4 +137,3 @@ export function mediaFor(index, id) {
 
 export const pictureSrc = p => (p.base || PICTURE_BASE) + p.f
 export const posterSrc = p => (p.poster ? (p.base || PICTURE_BASE) + p.poster : undefined)
-export const licenseOf = p => LICENSE_INFO[p?.license] || null
