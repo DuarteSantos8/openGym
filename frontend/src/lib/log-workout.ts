@@ -482,8 +482,9 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // Only what the caller sent goes in, never the start filled in from `now` or a converted weight.
   const id = importId('mw', JSON.stringify([
     date, input!.start ?? null, dur ?? null, input!.name ?? null, input!.note ?? null, input!.unit ?? null,
-    // A superset label joins the same way cardio's fields do, only when there is one.
-    exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null, ...[labelOf(ex)].filter(Boolean),
+    // Superset labels stay out: the same sets grouped another way are the same session, and an MCP
+    // from before labels names a retry of a labelled call as this one does.
+    exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
       ex.sets.map(s => {
         const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
         // Cardio's fields join only when there are any: every lifting description keeps the id it

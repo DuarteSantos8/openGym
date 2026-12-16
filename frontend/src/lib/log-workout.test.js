@@ -561,10 +561,11 @@ describe('supersets (#2082)', () => {
     expect(build(profile(), paired(null, null)).workout.id).toBe('mwozla7dax8u')
   })
 
-  it('the same sets as a superset are another request id, whichever case the label is in', () => {
-    const grouped = build(profile(), paired('A', 'A')).workout.id
-    expect(grouped).not.toBe(build(profile(), paired(null, null)).workout.id)
-    expect(build(profile(), paired('a', 'a')).workout.id).toBe(grouped)
+  it('labels are not in the request id: the same sets are the same request, grouped or not', () => {
+    // A retry keeps its id across an MCP that reads labels and one that does not.
+    const plain = build(profile(), paired(null, null)).workout.id
+    expect(build(profile(), paired('A', 'A')).workout.id).toBe(plain)
+    expect(build(profile(), paired('A', 'B')).workout.id).toBe(plain)
   })
 
   it('the same sets sent again as a superset are the session already logged, not a second one', () => {
