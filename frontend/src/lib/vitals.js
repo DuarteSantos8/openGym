@@ -13,8 +13,9 @@
 //   S.vitals = { '2026-12-15': { sleepMin, rhr, hrv, hrvKind, steps, _ts }, … }
 //
 // a stamped map (lib/sync-merge.js STAMPED_MAPS, api/sync-stamps.js), one entry per day, only the
-// last VITALS_KEEP_DAYS. Turning the switch off can take it off the server again: every day becomes
-// a stamped empty entry (vitalsCleared), so the removal syncs like any other.
+// last VITALS_KEEP_DAYS. Being in the log, it also rides in a backup export like the rest of it.
+// Turning the switch off can take it off the server again: every day becomes a stamped empty entry
+// (vitalsCleared), so the removal syncs like any other.
 //
 // The native side hands over what the store has from local midnight of `from` on (lib/health-sync.js):
 //
