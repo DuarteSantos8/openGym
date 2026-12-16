@@ -438,6 +438,38 @@ function keepPendingCompanions(target, prevWritten, { left = [], hrLeft = null, 
   }
 }
 
+function clonePendingCompanions(pending) {
+  const out = {}
+  for (const [id, v] of Object.entries(pending || {})) {
+    if (!v || (!v.hr && !v.totalKcal)) continue
+    out[id] = {
+      ...(v.hr ? { hr: true, ...(v.span ? { span: v.span } : {}) } : {}),
+      ...(v.totalKcal ? { totalKcal: true, ...(v.tkSpan ? { tkSpan: v.tkSpan } : {}) } : {}),
+    }
+  }
+  return out
+}
+
+function clearPendingCompanion(pending, id, field) {
+  const cur = pending?.[id]
+  if (!cur) return
+  if (field === 'hr') { delete cur.hr; delete cur.span }
+  else if (field === 'totalKcal') { delete cur.totalKcal; delete cur.tkSpan }
+  if (!cur.hr && !cur.totalKcal) delete pending[id]
+}
+
+function reconcileRemovedPending(pending, args, { left = [], hrLeft = null, totalKcalLeft = null } = {}) {
+  const leftSet = new Set(left)
+  const hrLeftSet = Array.isArray(hrLeft) ? new Set(hrLeft) : null
+  const totalKcalLeftSet = Array.isArray(totalKcalLeft) ? new Set(totalKcalLeft) : null
+  for (const id of args?.hr || []) {
+    if (!(hrLeftSet ? hrLeftSet.has(id) : leftSet.has(id))) clearPendingCompanion(pending, id, 'hr')
+  }
+  for (const id of args?.totalKcal || []) {
+    if (!(totalKcalLeftSet ? totalKcalLeftSet.has(id) : leftSet.has(id))) clearPendingCompanion(pending, id, 'totalKcal')
+  }
+}
+
 // Optional write permissions asked once for phones that turned Health on before they existed:
 // active energy (#724) on both platforms, total energy and heart rate (#1370) on Android Health Connect.
 async function writeAllowed(p, h) {
@@ -487,7 +519,7 @@ async function syncOnce(S, h) {
     kcal: allowed.kcal, totalKcal: allowed.totalKcal,
     segments: p.platform === 'android' && h.segments !== false,
     heartRate: allowed.hr, hrSamples: h.hrSamples,
-  }), h.written, gone)
+  }), h.written, gone, h.pendingCompanions)
   const removeHr = plan.remove.hr || []
   const removeTotalKcal = plan.remove.totalKcal || []
   const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length && !removeHr.length && !removeTotalKcal.length
@@ -506,10 +538,12 @@ async function syncOnce(S, h) {
     return cached
   }
   const patch = {}
+  const priorPending = clonePendingCompanions(h.pendingCompanions)
+  const nextPending = clonePendingCompanions(priorPending)
   try {
     let written = plan.written
     if (plan.sessions.length || plan.weights.length) {
-      const prePending = { ...(h.pendingCompanions || {}) }
+      const prePending = clonePendingCompanions(priorPending)
       let hasNewPending = false
       for (const s of plan.sessions) {
         const hasHr = Boolean(s.hr?.length)
@@ -559,54 +593,53 @@ async function syncOnce(S, h) {
       const totalKcalSkippedSet = new Set(totalKcalSkipped)
       const totalKcalFailedSet = new Set(totalKcalFailed)
       const sessionRefusedSet = new Set([...sessionSkipped, ...sessionFailed])
-      if (res?.hrDenied || res?.totalKcalDenied || hrWrittenSet || totalKcalWrittenSet
-          || hrSkippedSet.size || hrFailedSet.size || totalKcalSkippedSet.size || totalKcalFailedSet.size || sessionRefusedSet.size) {
-        for (const s of plan.sessions) {
-          const hasHr = Boolean(s.hr?.length)
-          const hasTotalKcal = Number(s.totalKcal) > 0
-          if (!hasHr && !hasTotalKcal) continue
-          const sessionRefused = sessionRefusedSet.has(s.id)
-          const hrOk = !hasHr || (hrWrittenSet
-            ? hrWrittenSet.has(s.id)
-            : (!res?.hrDenied && !hrSkippedSet.has(s.id) && !hrFailedSet.has(s.id) && !sessionRefused))
-          const totalKcalOk = !hasTotalKcal || (totalKcalWrittenSet
-            ? totalKcalWrittenSet.has(s.id)
-            : (!res?.totalKcalDenied && !totalKcalSkippedSet.has(s.id) && !totalKcalFailedSet.has(s.id) && !sessionRefused))
-          if (hrOk && totalKcalOk) continue
-          if (written === plan.written) written = { ...written }
-          const prev = h.written[s.id]
-          const fullHash = plan.written[s.id]?.h
-          let eff = s
-          if (!hrOk) eff = withoutHr(eff)
-          if (!totalKcalOk) eff = withoutTotalKcal(eff)
-          const effHash = recordKey(eff)
-          const effBase = eff.hr ? recordKey(withoutHr(eff)) : effHash
-          const hrMeta = hasHr && hrOk
-            ? { hr: true, ...(plan.written[s.id]?.hrReal ? { hrReal: true, b: effBase } : {}), span: `${s.start}-${s.end}` }
-            : prev?.hr
-              ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: effBase } : {}), ...(prev.span ? { span: prev.span } : {}) }
-              : {}
-          const totalKcalMeta = hasTotalKcal && totalKcalOk
-            ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` }
-            : (prev?.totalKcal && plan.written[s.id]?.totalKcal)
-              ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) }
-              : {}
-          if (sessionRefused) {
-            written[s.id] = {
-              k: 'session',
-              h: fullHash || effHash,
-              ...hrMeta,
-              ...totalKcalMeta,
-              ...(prev?.hr && fullHash ? { hrRefused: fullHash } : {}),
-            }
-          } else {
-            written[s.id] = {
-              k: 'session',
-              h: effHash,
-              ...hrMeta,
-              ...totalKcalMeta,
-              ...(!hrOk && hrSkippedSet.has(s.id) && totalKcalOk && fullHash ? { hrRefused: fullHash } : {}),
-            }
+      for (const s of plan.sessions) {
+        const hasHr = Boolean(s.hr?.length)
+        const hasTotalKcal = Number(s.totalKcal) > 0
+        if (!hasHr && !hasTotalKcal) continue
+        const sessionRefused = sessionRefusedSet.has(s.id)
+        const hrOk = !hasHr || (hrWrittenSet
+          ? hrWrittenSet.has(s.id)
+          : (!res?.hrDenied && !hrSkippedSet.has(s.id) && !hrFailedSet.has(s.id) && !sessionRefused))
+        const totalKcalOk = !hasTotalKcal || (totalKcalWrittenSet
+          ? totalKcalWrittenSet.has(s.id)
+          : (!res?.totalKcalDenied && !totalKcalSkippedSet.has(s.id) && !totalKcalFailedSet.has(s.id) && !sessionRefused))
+        if (hasHr && hrOk) clearPendingCompanion(nextPending, s.id, 'hr')
+        if (hasTotalKcal && totalKcalOk) clearPendingCompanion(nextPending, s.id, 'totalKcal')
+        if (hrOk && totalKcalOk) continue
+        if (written === plan.written) written = { ...written }
+        const prev = h.written[s.id]
+        const fullHash = plan.written[s.id]?.h
+        let eff = s
+        if (!hrOk) eff = withoutHr(eff)
+        if (!totalKcalOk) eff = withoutTotalKcal(eff)
+        const effHash = recordKey(eff)
+        const effBase = eff.hr ? recordKey(withoutHr(eff)) : effHash
+        const hrMeta = hasHr && hrOk
+          ? { hr: true, ...(plan.written[s.id]?.hrReal ? { hrReal: true, b: effBase } : {}), span: `${s.start}-${s.end}` }
+          : prev?.hr
+            ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: effBase } : {}), ...(prev.span ? { span: prev.span } : {}) }
+            : {}
+        const totalKcalMeta = hasTotalKcal && totalKcalOk
+          ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` }
+          : (prev?.totalKcal && plan.written[s.id]?.totalKcal)
+            ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) }
+            : {}
+        if (sessionRefused) {
+          written[s.id] = {
+            k: 'session',
+            h: fullHash || effHash,
+            ...hrMeta,
+            ...totalKcalMeta,
+            ...(prev?.hr && fullHash ? { hrRefused: fullHash } : {}),
+          }
+        } else {
+          written[s.id] = {
+            k: 'session',
+            h: effHash,
+            ...hrMeta,
+            ...totalKcalMeta,
+            ...(!hrOk && hrSkippedSet.has(s.id) && totalKcalOk && fullHash ? { hrRefused: fullHash } : {}),
           }
         }
       }
@@ -615,29 +648,31 @@ async function syncOnce(S, h) {
       patch.written = { ...kept, ...written }
       keepPendingHr(patch.written, removeHr, h.written)
       keepPendingTotalKcal(patch.written, removeTotalKcal, h.written)
+      patch.pendingCompanions = clonePendingCompanions(nextPending)
     }
     let permissionBlocked = false
     if (plan.remove.sessions.length || plan.remove.weights.length || removeHr.length || removeTotalKcal.length) {
       // Apple Health answers what it could not take out (`left`: one the watch saved that the
       // phone may not delete); Android Health Connect answers sessions whose companion records
       // could not be removed without write permission: kept as written, so the next sync tries again.
-      const args = removeArgs(plan.remove, h.written, h.pendingCompanions)
+      const args = removeArgs(plan.remove, h.written, nextPending)
       const res = await p.HC.remove(args)
-      const left = Array.isArray(res?.left) ? res.left : []
+      const hrLeft = Array.isArray(res?.hrLeft) ? res.hrLeft : null
+      const totalKcalLeft = Array.isArray(res?.totalKcalLeft) ? res.totalKcalLeft : null
+      const left = [...new Set([...(Array.isArray(res?.left) ? res.left : []), ...(hrLeft || []), ...(totalKcalLeft || [])])]
+      reconcileRemovedPending(nextPending, args, { left, hrLeft, totalKcalLeft })
       if (left.length) {
-        const hrLeft = Array.isArray(res?.hrLeft) ? res.hrLeft : null
-        const totalKcalLeft = Array.isArray(res?.totalKcalLeft) ? res.totalKcalLeft : null
         const pendingHr = new Set(args.hr || [])
         const pendingTotalKcal = new Set(args.totalKcal || [])
         if (p.platform === 'android' && left.some(id => pendingHr.has(id) || pendingTotalKcal.has(id))) {
           permissionBlocked = true
         }
         written = { ...written }
-        keepPendingCompanions(written, h.written, { left, hrLeft, totalKcalLeft, pendingHr, pendingTotalKcal, pendingCompanions: h.pendingCompanions })
+        keepPendingCompanions(written, h.written, { left, hrLeft, totalKcalLeft, pendingHr, pendingTotalKcal, pendingCompanions: nextPending })
       }
     }
     patch.written = written
-    patch.pendingCompanions = {}
+    patch.pendingCompanions = nextPending
     patch.at = Date.now()
     patch.error = permissionBlocked ? 'permission' : null
   } catch (e) {
@@ -648,6 +683,7 @@ async function syncOnce(S, h) {
       const partialHr = new Set((Array.isArray(e.data.hrWritten) ? e.data.hrWritten : []).filter(id => typeof id === 'string' && id))
       if (partialWritten.size || partialTotalKcal.size || partialHr.size) {
         const nextWritten = { ...h.written }
+        const catchPending = clonePendingCompanions(h.pendingCompanions)
         const sessionById = new Map(plan.sessions.map(s => [s.id, s]))
         for (const id of new Set([...partialWritten, ...partialTotalKcal, ...partialHr])) {
           const entry = plan.written[id]
@@ -672,12 +708,15 @@ async function syncOnce(S, h) {
                   : prev?.hr ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: partialWritten.has(id) ? effBase : prev.b } : {}), ...(prev.span ? { span: prev.span } : {}) } : {}),
                 ...(totalKcalOk ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` } : prev?.totalKcal ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) } : {}),
               }
+              if (hrOk && nextWritten[id]?.hr) clearPendingCompanion(catchPending, id, 'hr')
+              if (totalKcalOk && nextWritten[id]?.totalKcal) clearPendingCompanion(catchPending, id, 'totalKcal')
             }
           } else if (partialWritten.has(id)) {
             nextWritten[id] = entry
           }
         }
         patch.written = nextWritten
+        patch.pendingCompanions = catchPending
       }
     }
   }
@@ -821,18 +860,21 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
           told(cached)
           throw e
         }
-        const left = Array.isArray(res?.left) ? res.left.filter(id => h.written[id] || h.pendingCompanions?.[id]) : []
+        const hrLeft = Array.isArray(res?.hrLeft) ? res.hrLeft : null
+        const totalKcalLeft = Array.isArray(res?.totalKcalLeft) ? res.totalKcalLeft : null
+        const left = [...new Set([...(Array.isArray(res?.left) ? res.left : []), ...(hrLeft || []), ...(totalKcalLeft || [])])]
+          .filter(id => h.written[id] || h.pendingCompanions?.[id])
         if (left.length) {
-          const hrLeft = Array.isArray(res?.hrLeft) ? res.hrLeft : null
-          const totalKcalLeft = Array.isArray(res?.totalKcalLeft) ? res.totalKcalLeft : null
+          const nextPending = clonePendingCompanions(h.pendingCompanions)
+          reconcileRemovedPending(nextPending, args, { left, hrLeft, totalKcalLeft })
           const pendingHr = new Set(args.hr || [])
           const pendingTotalKcal = new Set(args.totalKcal || [])
           const companionBlocked = p.platform === 'android' && left.some(id => pendingHr.has(id) || pendingTotalKcal.has(id))
           const keptWritten = {}
-          keepPendingCompanions(keptWritten, h.written, { left, hrLeft, totalKcalLeft, pendingHr, pendingTotalKcal, pendingCompanions: h.pendingCompanions })
+          keepPendingCompanions(keptWritten, h.written, { left, hrLeft, totalKcalLeft, pendingHr, pendingTotalKcal, pendingCompanions: nextPending })
           await patchHealth({
             written: keptWritten,
-            pendingCompanions: {},
+            pendingCompanions: nextPending,
             removing: true,
             ...(persistRemovingReads ? { removingReads: true } : {}),
             ...(stopReads ? readsOffPatch : {}),
@@ -1060,7 +1102,7 @@ async function readOnce(getState, force, now, applyFn) {
     readPatch.hrTried = tried
   }
 
-  if (h.readWeight && (force ? now - lastWeightRead >= RESUME_EVERY_MS : now - lastWeightRead >= READ_EVERY_MS)) {
+  if (!stoppingReads && h.readWeight && (force ? now - lastWeightRead >= RESUME_EVERY_MS : now - lastWeightRead >= READ_EVERY_MS)) {
     const sinceFor = back => (h.wCursor > 0 ? Math.max(h.wCursor - WEIGHT_MARGIN_MS, now - back) : now - back)
     try {
       let res
@@ -1071,19 +1113,21 @@ async function readOnce(getState, force, now, applyFn) {
         if (!(h.wHistory && e?.code === 'permission')) throw e
         h.wHistory = false
         readPatch.wHistory = false
-        res = await p.HC.readWeights({ since: sinceFor(WEIGHT_FIRST_MS) })
+        if (!stoppingReads) res = await p.HC.readWeights({ since: sinceFor(WEIGHT_FIRST_MS) })
       }
-      lastWeightRead = now
-      const records = Array.isArray(res?.records) ? res.records : []
-      // The memo is filled in on the copy that decides; the store's update replays the same merge.
-      const seen = { ...(h.seen || {}) }
-      const before = { ...seen }
-      if (records.length) apply(probe => mergeWeighIns(probe, records, { src, seen }).length > 0,
-        s => { mergeWeighIns(s, records, { src, seen: { ...before } }) })
-      for (const [d, v] of Object.entries(seen)) if (now - Number(v?.t) > SEEN_KEEP_MS) delete seen[d]
-      readPatch.seen = seen
-      const newest = records.reduce((m, r) => Math.max(m, Number(r?.t) || 0), 0)
-      if (newest > h.wCursor) { h.wCursor = newest; readPatch.wCursor = newest }
+      if (!stoppingReads) {
+        lastWeightRead = now
+        const records = Array.isArray(res?.records) ? res.records : []
+        // The memo is filled in on the copy that decides; the store's update replays the same merge.
+        const seen = { ...(h.seen || {}) }
+        const before = { ...seen }
+        if (records.length) apply(probe => mergeWeighIns(probe, records, { src, seen }).length > 0,
+          s => { mergeWeighIns(s, records, { src, seen: { ...before } }) })
+        for (const [d, v] of Object.entries(seen)) if (now - Number(v?.t) > SEEN_KEEP_MS) delete seen[d]
+        readPatch.seen = seen
+        const newest = records.reduce((m, r) => Math.max(m, Number(r?.t) || 0), 0)
+        if (newest > h.wCursor) { h.wCursor = newest; readPatch.wCursor = newest }
+      }
     } catch (e) { fail(e) }
   }
 
@@ -1117,16 +1161,18 @@ async function readOnce(getState, force, now, applyFn) {
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
   // the last 30 days the first time. Into the log as activities (lib/activities.js), so they sync,
   // count for the streak when asked and show in the calendar; openGym's own are skipped there.
-  if (h.readSport && (force ? now - lastSportRead >= RESUME_EVERY_MS : now - lastSportRead >= READ_EVERY_MS)) {
+  if (!stoppingReads && h.readSport && (force ? now - lastSportRead >= RESUME_EVERY_MS : now - lastSportRead >= READ_EVERY_MS)) {
     try {
       const since = h.sCursor > 0 ? Math.max(h.sCursor - WEIGHT_MARGIN_MS, now - WEIGHT_FIRST_MS) : now - WEIGHT_FIRST_MS
       const res = await p.HC.readWorkouts({ since })
-      lastSportRead = now
-      const records = Array.isArray(res?.records) ? res.records : []
-      if (records.length) apply(probe => mergeHealthActivities(probe, records, { src, now }).length > 0,
-        s => { mergeHealthActivities(s, records, { src, now }) })
-      const newest = records.reduce((m, r) => Math.max(m, Number(r?.start) || 0), 0)
-      if (newest > h.sCursor) { h.sCursor = newest; readPatch.sCursor = newest }
+      if (!stoppingReads) {
+        lastSportRead = now
+        const records = Array.isArray(res?.records) ? res.records : []
+        if (records.length) apply(probe => mergeHealthActivities(probe, records, { src, now }).length > 0,
+          s => { mergeHealthActivities(s, records, { src, now }) })
+        const newest = records.reduce((m, r) => Math.max(m, Number(r?.start) || 0), 0)
+        if (newest > h.sCursor) { h.sCursor = newest; readPatch.sCursor = newest }
+      }
     } catch (e) { if (!error) fail(e) }
   }
 

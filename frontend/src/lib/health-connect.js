@@ -337,7 +337,7 @@ export function goneIds(S) {
  * remove: { sessions: [id], weights: [id], hr?: [id], totalKcal?: [id] }, written } — `written` being what the
  * phone has written once the sync went through.
  */
-export function planSync({ sessions, weights }, written = {}, gone = null) {
+export function planSync({ sessions, weights }, written = {}, gone = null, pendingCompanions = null) {
   const next = {}
   const out = { sessions: [], weights: [], remove: { sessions: [], weights: [] } }
   const removeHr = []
@@ -348,23 +348,26 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
       const h = keys.get(rec) ?? recordKey(rec)
       const was = written[rec.id]
       if (k === 'session') {
+        const pend = pendingCompanions?.[rec.id]
         const hasHr = Boolean(rec.hr?.length)
         const realHr = hasHr && realHrRecs.has(rec)
         const hasTotalKcal = Number(rec.totalKcal) > 0
         const span = `${rec.start}-${rec.end}`
         // The last confirmed total-calorie interval is `tkSpan`: once the interval moved and the new
         // record carries no total (permission off), the old companion is stale and goes alone.
-        const staleTk = Boolean(was?.totalKcal && was.tkSpan && was.tkSpan !== span && !hasTotalKcal)
+        const staleTk = Boolean(((was?.totalKcal && was.tkSpan && was.tkSpan !== span)
+          || (!was?.totalKcal && pend?.totalKcal && pend.tkSpan && pend.tkSpan !== span)) && !hasTotalKcal)
         const totalKcal = hasTotalKcal || (Boolean(was?.totalKcal) && !staleTk)
         const tk = totalKcal ? { totalKcal: true, ...((hasTotalKcal ? span : was?.tkSpan) ? { tkSpan: hasTotalKcal ? span : was.tkSpan } : {}) } : {}
         if (staleTk) removeTotalKcal.push(rec.id)
         const wasNext = () => {
-          if (!staleTk) return was
+          if (!staleTk || !was) return was
           const { totalKcal: _t, tkSpan: _s, ...rest } = was
           return rest
         }
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
         const boundsChanged = Boolean(was?.span && was.span !== span)
+        const pendingHrStale = Boolean(!hasHr && !was?.hr && pend?.hr && pend.span && pend.span !== span)
         if (hasHr && was?.hrRefused === h) {
           next[rec.id] = wasNext()
           continue
@@ -388,6 +391,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
           removeHr.push(rec.id)
           continue
         }
+        if (pendingHrStale) removeHr.push(rec.id)
         const hr = hasHr || Boolean(was?.hr)
         const nextSpan = hasHr ? span : was?.span
         next[rec.id] = realHr
@@ -407,6 +411,12 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
     if (gone && !isGone(gone, id)) { next[id] = was; continue }
     if (was?.k === 'session') out.remove.sessions.push(id)
     else if (was?.k === 'weight') out.remove.weights.push(id)
+  }
+  for (const [id, pend] of Object.entries(pendingCompanions || {})) {
+    if (!pend || (!pend.hr && !pend.totalKcal)) continue
+    if (next[id] || out.remove.sessions.includes(id)) continue
+    if (gone && !isGone(gone, id)) continue
+    out.remove.sessions.push(id)
   }
   if (removeHr.length) out.remove.hr = removeHr
   if (removeTotalKcal.length) out.remove.totalKcal = removeTotalKcal
