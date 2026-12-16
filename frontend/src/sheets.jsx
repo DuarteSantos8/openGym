@@ -4377,6 +4377,8 @@ function LogPastWorkout({ initial, close }) {
   const regCell = useRef(null)
   if (!regCell.current) regCell.current = { current: createRegistry() }
   const subRef = useRef(null)
+  // Keep only the chosen review snapshots, never a copy in saved history.
+  const reviewedTargets = useRef(new Map())
   if (!subRef.current) subRef.current = { decisions: {}, outcomes: {}, sameDay: {}, corrections: {}, saving: false, rows: null, sessions: null, finals: null, decisionFor: {}, outcomeFor: {}, sameDayFor: {}, stateFor: {}, revisedSaved: {}, pendingRegistry: null, pendingCorrections: null, pendingSameDay: null, pendingSameDayFor: null }
   const today = todayISO()
   const options = [
@@ -4623,12 +4625,14 @@ function LogPastWorkout({ initial, close }) {
       for (const r of sub.rows) {
         if (decisionOf(r.key)) carried[r.key] = sub.decisions[r.key]
       }
-      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={decided => {
+      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={(decided, labels) => {
         try {
           let next = sub.decisions
           for (const r of sub.rows) {
             if (decided[r.key]) {
               next = recordDecision(next, r.key, decided[r.key])
+              const id = decided[r.key].replaceId
+              if (id) reviewedTargets.current.set(r.key, { workout: r.candidates.find(w => w.id === id), label: labels.get(id) })
               sub.decisionFor[r.key] = r.session
               sub.stateFor[r.key] = stateOf(r)
             }
@@ -4669,8 +4673,9 @@ function LogPastWorkout({ initial, close }) {
         sub.pendingCorrections = null
         sub.pendingSameDay = null
         sub.pendingSameDayFor = null
-      }} onReplace={id => {
+      }} onReplace={(id, label) => {
         c()
+        reviewedTargets.current.set(key, { workout: existing.find(w => w.id === id), label })
         sub.pendingSameDay[key] = id
         sub.pendingSameDayFor[key] = sub.rows[i].session
         // The day this answer anchors is held back with the submission too, so a cancelled
@@ -4723,7 +4728,7 @@ function LogPastWorkout({ initial, close }) {
           toast(t('Two sessions would write to the same workout. Pick different targets.'))
           return
         }
-        const targets = new Set((S().workouts || []).map(w => w.id))
+        const targets = new Map((S().workouts || []).map(w => [w.id, w]))
         for (let i = 0; i < n; i++) {
           const key = rows[i].key
           if (decisionOf(key) && decisionOf(key).action === 'skip') continue
@@ -4731,9 +4736,17 @@ function LogPastWorkout({ initial, close }) {
           if (settled(rows[i], i)) continue
           if (onlyFailed && (!outcome || outcome.status !== 'failed')) continue
           const replaceId = (decisionOf(key) && decisionOf(key).action === 'replace' && decisionOf(key).replaceId) || sameDayOf(key) || null
-          if (replaceId && !targets.has(replaceId)) {
+          // Another tab can edit a record without changing its id. Compare
+          // the complete saved row, including any notes and attachments.
+          if (replaceId && (!targets.has(replaceId) ||
+            JSON.stringify(targets.get(replaceId)) !== JSON.stringify(reviewedTargets.current.get(key)?.workout))) {
+            delete sub.decisions[key]
+            delete sub.decisionFor[key]
+            dropSameDay(key)
+            reviewedTargets.current.delete(key)
             sub.saving = false
-            toast(t('A workout to replace no longer exists. Nothing was written.'))
+            toast(targets.has(replaceId) ? t('Workout updated') + ' · ' + t('Review the import')
+              : t('A workout to replace no longer exists. Nothing was written.'))
             return
           }
           const iso = finalIsoOf(i)
@@ -4786,7 +4799,6 @@ function LogPastWorkout({ initial, close }) {
           payloads.push({ id: r.id != null && !r.revised && !r.obsolete ? r.id : null, iso: finalIsoOf(i), name: s.name, note: s.note, items: s.items, replaceId })
         }
         if (payloads.length) {
-          const labels = payloads.some(p => p.replaceId) ? replacementLabels(S().workouts) : null
           const savedIds = Object.values(sub.outcomes).filter(o => o && o.status === 'saved').map(o => o.id)
           const out = saveLogTextSessions(S(), payloads, { time: startTime, durationMin: duration, replaceId: null }, { savedIds })
           // Everything the save changed, not only the workouts: finishing a session can refill a
@@ -4809,7 +4821,7 @@ function LogPastWorkout({ initial, close }) {
             }
             if (r.status === 'saved' || r.status === 'skipped') {
               sub.outcomes = markSaved(sub.outcomes, key, r.id)
-              if (payloads[k].replaceId) sub.outcomes[key].replacedLabel = labels.get(payloads[k].replaceId)
+              if (payloads[k].replaceId) sub.outcomes[key].replacedLabel = reviewedTargets.current.get(key)?.label
               if (rows[order[k]].revised) sub.revisedSaved[key] = finalIsoOf(order[k])
             } else sub.outcomes = markFailed(sub.outcomes, key, r.reason || 'save failed')
             sub.outcomeFor[key] = rows[order[k]].session
@@ -4907,7 +4919,16 @@ const decidedExName = id => {
 // The day, the name and the understood exercises of a saved workout or a reviewed
 // session, for the replace comparison. Only what would actually be logged is shown.
 const decidedLines = session => (session.items || []).filter(it => it && it.kind === 'exercise' && it.id).map(it => decidedExName(it.id))
-const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
+function ReplacementDetails({ workout }) {
+  const speed = speedUnitOf(S())
+  return <>
+    {(workout.entries || []).map((e, k) => <div key={k} className="small">
+      <bdi>{decidedExName(e.id)}</bdi>
+      <div className="dim">{(e.sets || []).filter(s => s.done).map(s => setLabel(e.id, s, e.target, speed)).join(' · ')}</div>
+    </div>)}
+    {typeof workout.note === 'string' && workout.note.trim() && <div className="small"><bdi>{workout.note}</bdi></div>}
+  </>
+}
 const replacementTitle = w => (typeof w.name === 'string' && w.name.trim()) || t('Freestyle')
 // Display only. The saved id remains the value of the native select. Keep the
 // common case short and only add a time/ordinal where labels would collide.
@@ -5000,7 +5021,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
             <div>
               <div className="small"><b>{t('Existing workout')}</b></div>
               <div className="small dim"><bdi>{labels.get(picked.id)}</bdi></div>
-              {decidedWorkoutLines(picked).map((name, k) => <div key={k} className="small">{name}</div>)}
+              <ReplacementDetails workout={picked} />
             </div>
             <div>
               <div className="small"><b>{t('Edited session')}</b></div>
@@ -5014,7 +5035,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
     })}
     {collides && <div className="small ltx-out" style={{ marginBottom: 8 }}>{t('Two sessions would write to the same workout. Pick different targets.')}</div>}
     {!done && <div className="small dim" style={{ marginBottom: 8 }}>{t('Decide for every workout to continue.')}</div>}
-    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local)}>{t('Import')}</Button>
+    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local, labels)}>{t('Import')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
   </div>
@@ -5033,8 +5054,11 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
       // Replacing re-logs the sets; the photos and videos move to the new record (completeBackfill).
       const n = workoutMediaOf(w, Infinity).length
       return <div key={w.id} style={{ marginBottom: 8 }}>
-        <div id={'replace-' + w.id} className="small dim" style={{ overflowWrap: 'anywhere' }}><bdi>{labels.get(w.id)}</bdi></div>
-        <button className="btn danger" aria-describedby={'replace-' + w.id} onClick={() => onReplace(w.id)}>{existing.length > 1 ? t('Replace') + ' · ' + replacementTitle(w) : t('Replace')}</button>
+        <div id={'replace-' + w.id} className="small dim" style={{ overflowWrap: 'anywhere' }}>
+          <bdi>{labels.get(w.id)}</bdi>
+          {existing.length > 1 && <ReplacementDetails workout={w} />}
+        </div>
+        <button className="btn danger" aria-describedby={'replace-' + w.id} onClick={() => onReplace(w.id, labels.get(w.id))}>{existing.length > 1 ? t('Replace') + ' · ' + replacementTitle(w) : t('Replace')}</button>
         {n > 0 && <div className="small dim samed-media" style={{ marginTop: 4 }}>{tn('Its photo or video moves to the new workout.', 'Its {0} photos or videos move to the new workout.', n)}</div>}
       </div>
     })}

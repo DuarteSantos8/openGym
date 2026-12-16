@@ -220,6 +220,42 @@ describe('explicit decisions for sessions the core reports', () => {
 })
 
 describe('replace decisions', () => {
+  it('asks again if a same-day target changes while the choice is open', () => {
+    const target = { id: 'old', name: 'Original', d: '2020-01-02', entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, workouts: [target] } }))
+    const { sheet } = openLogAll('2020-01-02', '2020-01-02\n\nSquat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const prompt = mountTopSheet()
+    const edited = { ...target, name: 'Updated' }
+    act(() => { useStore.setState(s => ({ S: { ...s.S, workouts: [edited] } })) })
+    act(() => { button(prompt, 'Replace').click() })
+    expect(saved()).toEqual([edited])
+    logAll(sheet)
+    expect(mountTopSheet().textContent).toContain('Updated')
+  })
+
+  it('shows differing set values and requires a new review after the target is edited in another tab', () => {
+    const record = (id, w) => ({ id, d: '2020-01-01', entries: [{ id: '0043', sets: [{ w, r: 5, done: true }] }] })
+    const original = [record('light', 60), record('heavy', 100)]
+    useStore.setState(s => ({ S: { ...s.S, workouts: original } }))
+    const { sheet } = openLogAll('2020-01-02', 'Squat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const review = mountTopSheet()
+    const [row] = decisionsOf(review)
+    decide(row, 'replace')
+    replacePick(row, 'heavy')
+    const preview = row.querySelector('[data-log-replace-compare]').firstElementChild.textContent
+    const edited = [original[0], record('heavy', 110)]
+    act(() => { useStore.setState(s => ({ S: { ...s.S, workouts: edited } })) })
+    act(() => { importButton(review).click() })
+    expect(saved()).toEqual(edited)
+    expect(preview).toContain('100')
+    logAll(sheet)
+    const next = mountTopSheet()
+    expect(importButton(next).disabled).toBe(true)
+    expect(next.querySelector('[data-log-replace-pick]')).toBeNull()
+  })
+
   it('discards the review if the account changed even when a target id still exists', () => {
     const user = useStore.getState().user
     const target = { id: 'target', d: '2020-01-01', entries: [] }
