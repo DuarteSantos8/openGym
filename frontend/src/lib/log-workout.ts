@@ -17,7 +17,7 @@ import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { supersetLabel, supersetUnits } from './history/supersets.ts'
+import { supersetLabel, supersetUnits, misplacedLabels } from './history/supersets.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -91,6 +91,8 @@ export interface LogProblem {
   problem: string
   exercise?: unknown
   candidates?: unknown[]
+  /** The value refused, when echoing it helps the caller find it (a misplaced superset label). */
+  input?: unknown
 }
 
 export interface ResolvedExercise {
@@ -514,17 +516,13 @@ function groupOf(ex: LoggedExerciseInput): { sg?: string } {
   return label ? { sg: 'sg-' + label } : {}
 }
 
-// A superset is the exercises next to each other that share a label, as in the routine tools
-// (routine-write.ts groupSupersets): a label that comes back further down is a mistake to ask about.
-// A label on one exercise alone is no superset, there as here: Finish drops it (cleanupSg).
+// A label that comes back further down is a mistake to ask about, by the rule the routine tools
+// use (misplacedLabels). A label on one exercise alone is no superset, there as here: Finish
+// drops it (cleanupSg).
 function checkSupersets(exercises: LoggedExerciseInput[], problems: LogProblem[]): void {
-  const last = new Map<string, number>()
-  exercises.forEach((ex, i) => {
-    const label = labelOf(ex)
-    if (!label) return
-    if (last.has(label) && last.get(label) !== i - 1) problems.push({ field: `exercises[${i}].superset`, problem: 'the exercises of one superset go next to each other' })
-    last.set(label, i)
-  })
+  for (const i of misplacedLabels(exercises.map(labelOf))) {
+    problems.push({ field: `exercises[${i}].superset`, input: exercises[i]!.superset, problem: 'the exercises of one superset go next to each other' })
+  }
 }
 
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>

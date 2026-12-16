@@ -528,7 +528,16 @@ describe('supersets (#2082)', () => {
     input.exercises[3].superset = 'a'
     const r = build(profile(), input)
     expect(r.workout).toBeUndefined()
-    expect(r.problems).toEqual([{ field: 'exercises[3].superset', problem: 'the exercises of one superset go next to each other' }])
+    expect(r.problems).toEqual([{ field: 'exercises[3].superset', input: 'a', problem: 'the exercises of one superset go next to each other' }])
+  })
+
+  it('every exercise past the split is named, as create_routine names them', () => {
+    // bench A, row A, side bend, curls A, bench A: the last two are both away from the pair.
+    const input = paired()
+    input.exercises.splice(2, 0, { exercise: '3841', sets: [{ reps: 15 }] })
+    input.exercises[3].superset = 'A'
+    input.exercises.push({ exercise: '0025', superset: 'A', sets: [{ reps: 5, weight: 40 }] })
+    expect(build(profile(), input).problems.map(p => p.field)).toEqual(['exercises[3].superset', 'exercises[4].superset'])
   })
 
   it('a label on one exercise alone is no superset, as in create_routine', () => {
