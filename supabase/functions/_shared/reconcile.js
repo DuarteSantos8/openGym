@@ -94,7 +94,7 @@ export async function syncSubscription(id, env, fetchImpl, db, hint = {}) {
 }
 
 // Explicit recovery, never invoked on a routine entitlement read. No ids from the browser.
-export async function reconcileCustomer(user, db, env, fetchImpl) {
+export function reconcileCustomer(user, db, env, fetchImpl) {
   return guardBilling(db, env, user, async operation => {
     const customer = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user)}`))[0]?.stripe_customer_id
     if (!customer) return 'no-customer'

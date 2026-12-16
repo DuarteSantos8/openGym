@@ -17,7 +17,7 @@ import { priceIds, customerOf, syncSubscription, reconcileCustomer } from './rec
 import { checkoutState, guardBilling, latestExpiredCheckout, liveBilling } from './billing-guard.js'
 import { signEntitlement, TOKEN_TTL_SEC } from './token.js'
 
-import { secretKey, cors, json, fail, database, q, enter } from './http.js'
+import { json, fail, database, q, enter } from './http.js'
 
 const priceAllowed = (env, id) => typeof id === 'string' && priceIds(env).includes(id)
 const appUrl = (env, hash) => String(env.APP_ORIGIN).replace(/\/+$/, '') + '/#' + hash

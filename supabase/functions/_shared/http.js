@@ -28,7 +28,7 @@ export function database(env, fetchImpl) {
     const res = await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     return res
   }
-  const must = async res => { if (!res.ok) throw new Error('database ' + res.status); return res }
+  const must = res => { if (!res.ok) throw new Error('database ' + res.status); return res }
   return {
     async applyStripe(user, operation, customer, rows) {
       await must(await call('POST', 'rpc/apply_stripe_snapshot', {
