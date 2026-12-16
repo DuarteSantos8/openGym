@@ -31,6 +31,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "אין מוט בתרגיל? השורה הזו מדולגת. תרגילים עם חימום משלהם שומרים עליו.",
   "Back to the built-in ramp": "חזרה למדרג המובנה",
   "Your warm-up ramp from Settings, scaled to the work weight.": "מדרג החימום שלך מההגדרות, מותאם למשקל העבודה.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "קלוריות שנשרפו",
+  "{0} of {1} workouts": "{0} מתוך {1} אימונים",
+  "at {0}": "במשקל {0}",
+  "{0} kcal": "{0} קק״ל",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "קלוריות שנשרפו הן אנרגיה פעילה: קריאת השעון במקום שנמדדה, ואחרת הערכה לפי הזמן, משקל הגוף וסוג התרגיל.",
   "≈ {0} kcal": "≈ {0} קק״ל",
   "≈ {0} kcal ({1})": "≈ {0} קק״ל ({1})",
   "Watches": "שעונים",

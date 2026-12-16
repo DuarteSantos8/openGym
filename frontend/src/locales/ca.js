@@ -5990,6 +5990,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "L'exercici no fa servir barra? Aquesta fila s'omet. Els exercicis amb escalfament propi el conserven.",
   "Back to the built-in ramp": "Torna a l'escala integrada",
   "Your warm-up ramp from Settings, scaled to the work weight.": "La teva escala d'escalfament de Configuració, adaptada al pes efectiu.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Calories cremades",
+  "{0} of {1} workouts": "{0} de {1} entrenaments",
+  "at {0}": "amb {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Les calories cremades són energia activa: la lectura del rellotge quan n'hi ha, o si no una estimació a partir del temps, el pes corporal i el tipus d'exercici.",
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
   "Pause animation": "Posa en pausa l'animació",
