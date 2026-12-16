@@ -515,6 +515,15 @@ describe('supersets (#2082)', () => {
     expect(supersetUnits(entries)).toEqual([[0], [1], [2]])
   })
 
+  it('a label is cleaned as create_routine cleans it: no control characters, 20 characters at most', () => {
+    const tidy = build(profile(), paired('A\u0001', 'a')).workout.entries
+    expect(tidy[0].sg).toBe(tidy[1].sg)
+    expect(tidy[0].sg).not.toMatch(/[\u0000-\u001f\u007f]/)
+    const long = build(profile(), paired('x'.repeat(25), 'x'.repeat(20))).workout.entries
+    expect(long[0].sg).toBeTruthy()
+    expect(long[1].sg).toBe(long[0].sg)
+  })
+
   it('a call without labels keeps the id it had before supersets, so a retry across versions finds its workout', () => {
     // The ids these descriptions got before log_workout took labels (1.4.7).
     expect(build(profile(), curls()).workout.id).toBe('mwe0qrmj72ea')

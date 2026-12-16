@@ -17,6 +17,7 @@ import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
+import { supersetLabel } from './history/supersets.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -504,7 +505,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   return { workout, past, customEx, resolved }
 }
 
-const labelOf = (ex: LoggedExerciseInput | null | undefined): string => String(ex?.superset ?? '').trim().toLowerCase()
+const labelOf = (ex: LoggedExerciseInput | null | undefined): string => supersetLabel(ex?.superset)
 
 // The superset an exercise was done in, from its label: the label is the group, so the same call
 // names the same group on every attempt, the dry run included.

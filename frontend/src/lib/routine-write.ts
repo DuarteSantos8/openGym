@@ -12,6 +12,7 @@
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
+import { supersetLabel } from './history/supersets.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -157,7 +158,6 @@ export const RANGE_POLICIES = ['double', 'steady', 'triple', 'accumulation']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).
 export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']
-const SG_LABEL_MAX = 20
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const clean = (v: unknown, n: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '')
@@ -551,7 +551,7 @@ function keepCleared(before: PlanSlot[], ex: PlanSlot[]): void {
 }
 
 function groupSupersets(list: (RoutineExerciseInput | null | undefined)[], slots: (PlanSlot | null)[], field: string, problems: RoutineProblem[]): void {
-  const labels = list.map(ex => (ex?.superset == null ? null : clean(String(ex.superset), SG_LABEL_MAX).toLowerCase()))
+  const labels = list.map(ex => (ex?.superset == null ? null : supersetLabel(ex.superset)))
   if (labels.every(l => l == null)) return
   const runs = new Map<string, number[]>()
   labels.forEach((l, i) => {
