@@ -1406,15 +1406,16 @@ private fun PulsePage() {
     val readings by WearStore.readingCount.collectAsState()   // every reading draws it again, even an equal bpm
     val dim = LocalAmbient.current
     val samples = remember(readings) { WearStore.heartSamples() }
+    val avg = remember(readings) { WearStore.heartAverage() }
+    val range = remember(readings) { WearStore.heartRange() }
     val round = LocalRound.current
     CapText { BoxWithConstraints(Modifier.fillMaxSize()) {
         val hero = ((maxHeight.value - 30f - (if (round) 26f else 12f)) * 0.3f).coerceIn(40f, 68f)  // below the 30 dp top padding, above the page dots, which a round screen's curve makes 26 dp
-        val range = Metrics.range(samples)
         val avail = maxWidth.value - (if (round) maxWidth.value * TopLine.ROUND_INSET else 10f) - 16f  // the column's inner width
         val pageW = maxWidth.value; val pageH = maxHeight.value
         Column(Modifier.fillMaxSize().padding(start = if (round) (maxWidth.value * TopLine.ROUND_INSET).dp else 10.dp, end = 16.dp, top = 30.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricRow(Metrics.average(samples)?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
+            MetricRow(avg?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
             if (range != null) {
                 val hi = "${range.last}"; val lo = "${range.first}"
                 val maxL = stringResource(R.string.max).uppercase(); val minL = stringResource(R.string.min).uppercase()

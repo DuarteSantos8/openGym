@@ -122,6 +122,8 @@ describe('the cards', () => {
   })
 
   it('on iPhone, connected Apple Health offers Disconnect, which asks what happens to what it wrote', async () => {
+    const { disableHealth } = await import('../lib/health-sync.js')
+    disableHealth.mockClear()
     mocks.MOBILE = true
     mocks.health = { status: 'available', platform: 'ios', on: true, at: Date.now() - 60000 }
     await mount({ ios: true })
@@ -132,6 +134,21 @@ describe('the cards', () => {
     act(() => sheetBtn('Disconnect').click())
     expect(mocks.menu.title).toBe('Disconnect Apple Health?')
     expect(mocks.menu.items.map(i => i.label)).toEqual(['Stop, keep what it wrote', 'Stop and remove what it wrote'])
+    await act(async () => { await mocks.menu.items[1].onClick() })
+    expect(disableHealth).toHaveBeenCalledWith({ removeWritten: true, stopReads: true })
+  })
+
+  it('on Android, failed Health Connect removal marks Needs attention and explains how to retry', async () => {
+    mocks.MOBILE = true
+    mocks.health = { status: 'available', platform: 'android', on: true, removing: true, error: 'failed', at: Date.now() - 60000 }
+    await mount({ android: true })
+    expect(pill('health-connect')).toBe('Needs attention')
+    act(() => card('health-connect').querySelector('.intg-open').click())
+    await showSheet()
+    expect(sheetHost.textContent).toContain('Could not remove it from Health Connect')
+    expect(sheetHost.textContent).toContain('Tap to try again')
+    act(() => sheetBtn('Retry').click())
+    expect(mocks.navs.at(-1)).toEqual(['/settings/health-connect'])
   })
 
   it('signed in on a server without webhooks: no card, unless you run the place', async () => {

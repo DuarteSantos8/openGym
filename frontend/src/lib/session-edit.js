@@ -118,9 +118,10 @@ export function editCompletedSession(state, ref) {
   }
   // Worked out again on Save, from the edited sets.
   for (const k of ['vol', 'prs', '_ts']) delete active[k]
-  // The workout's photos and videos are not the editor's: they stay on the saved record, which
-  // Save spreads under the edit, and the detail sheet adds or removes them there meanwhile.
+  // The workout's photos, videos and heart-rate summary are not the editor's: they stay on the
+  // saved record, which Save spreads under the edit while health/watch sync may update them there.
   delete active.media
+  delete active.hr
   state.active = active
   return active
 }
@@ -200,6 +201,8 @@ function draftRecord(active, current, key) {
     for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned']) if (!(k in entry)) delete merged[k]
     return merged
   })
+  // Session heart rate stays owned by history/sync rather than the set editor.
+  delete updated.hr
   const record = { ...current, ...updated, id: key, d: current.d, start: current.start, end: current.end }
   if (!('excludeFromProgression' in updated)) delete record.excludeFromProgression
   const base = active.editBase

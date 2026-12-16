@@ -3,7 +3,7 @@
 // watch's events applied once each through the workout screen's own actions, drained from the
 // native queue and acknowledged only when done.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.ts'
+import { buildSnapshot, buildReady, applyEvents, applyEventsAsync, phoneClock, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras, POISON_TRIES, STORAGE_RETRY_BASE_MS, ackedIds } from './watch-sync.ts'
 import { readWatchPrefs } from './watch-settings.js'
 
 const state = (over = {}) => ({
@@ -348,6 +348,547 @@ describe('the birth year for the watch zones', () => {
     // the stored prefs keep the switch, so the off reaches watchExtras
     const off = readWatchPrefs({ getItem: () => JSON.stringify({ show: { zones: false } }) }).show
     expect(watchExtras({ birthYear: y - 38 }, off)).not.toHaveProperty('birthYear')
+  })
+})
+
+describe('session heart rate from the watch (#1370)', () => {
+  it('phoneClock shifts workoutHr sample timestamps onto the phone clock', async () => {
+    const { phoneClock } = await import('./watch-sync.ts')
+    const shifted = phoneClock({ type: 'workoutHr', at: 5000, off: 1000, samples: [[2000, 120], [3000, 140]] })
+    expect(shifted.at).toBe(4000)
+    expect(shifted.samples).toEqual([[1000, 120], [2000, 140]])
+  })
+
+  it('applyEvents delivers workoutHr to appHandlers for active and saved workouts', () => {
+    const S = { active: null, workouts: [{ id: 'w-old', entries: [] }] }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    const ev = { id: 'whr1', type: 'workoutHr', wid: 'w-old', at: 5000, off: 1000, hr: { avg: 132, max: 160, n: 60 }, samples: [[2000, 125], [62000, 140], [70000, 5]] }
+    expect(applyEvents([ev], () => ({ S }))).toEqual(['whr1'])
+    expect(workoutHr).toHaveBeenCalledWith({
+      wid: 'w-old',
+      hr: { avg: 132, max: 160, src: 'watch', n: 60 },
+      samples: [[1000, 125], [61000, 140]],
+      n: 60,
+    })
+  })
+
+  it('patchWorkoutHrIn updates active or saved workout, beats hc, and keeps fuller watch HR', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.ts')
+    const stamp = vi.fn()
+    const s = {
+      active: { id: 'a1', entries: [] },
+      workouts: [{ id: 'w1', hr: { avg: 120, max: 130, src: 'hc', n: 50 }, entries: [] }],
+    }
+    expect(patchWorkoutHrIn(s, 'a1', { avg: 135, max: 162, n: 45 }, stamp)).toBe(true)
+    expect(s.active.hr).toEqual({ avg: 135, max: 162, src: 'watch', n: 45 })
+    expect(stamp).not.toHaveBeenCalled()
+    // Beats Health Connect on a saved workout and stamps it.
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 140, max: 170, n: 30 }, stamp)).toBe(true)
+    expect(s.workouts[0].hr).toEqual({ avg: 140, max: 170, src: 'watch', n: 30 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+    // Shorter or duplicate watch reading does not overwrite or re-stamp.
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 125, max: 150, n: 10 }, stamp)).toBe(false)
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 140, max: 170, n: 30 }, stamp)).toBe(false)
+    expect(s.workouts[0].hr.avg).toBe(140)
+    expect(stamp).toHaveBeenCalledTimes(1)
+  })
+
+  it('patchWorkoutHrIn recomputes saved workout HR from in-interval samples when late readings extend past w.end', async () => {
+    const { patchWorkoutHrIn, endedFor } = await import('./watch-sync.ts')
+    const stamp = vi.fn()
+    const t0 = 1_700_000_000_000
+    const end = t0 + 30 * 60e3
+    // 30 min at 150 bpm inside the workout, plus 10 min at 90 bpm after the phone saved it.
+    const samples = []
+    for (let s = 0; s < 30 * 60; s += 5) samples.push([t0 + s * 1000, 150])
+    for (let s = 30 * 60 + 5; s <= 40 * 60; s += 5) samples.push([t0 + s * 1000, 90])
+    const s = { active: null, workouts: [{ id: 'w1', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 135, max: 150, n: 2400 }, stamp, samples)).toBe(true)
+    expect(s.workouts[0].hr).toEqual({ avg: 150, max: 150, src: 'watch', n: 360 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+
+    // When all samples lie inside [start, end], the watch's exact raw aggregate is preserved.
+    const s2 = { active: null, workouts: [{ id: 'w2', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s2, 'w2', { avg: 148, max: 175, n: 1800 }, stamp, [[t0, 145], [end, 151]])).toBe(true)
+    expect(s2.workouts[0].hr).toEqual({ avg: 148, max: 175, src: 'watch', n: 1800 })
+
+    // Samples strictly outside [start, end] do not pollute w.hr.
+    const s3 = { active: null, workouts: [{ id: 'w3', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s3, 'w3', { avg: 90, max: 95, n: 60 }, stamp, [[end + 60e3, 90], [end + 120e3, 95]])).toBe(false)
+    expect(s3.workouts[0].hr).toBeUndefined()
+
+    // endedFor exposes the most recent saved workout end timestamps for snapshots.
+    const recent = Array.from({ length: 7 }, (_, i) => ({ id: 'w' + i, end: t0 + (i + 1) * 1000 }))
+    expect(endedFor({ workouts: recent })).toEqual({
+      w6: t0 + 7000, w5: t0 + 6000, w4: t0 + 5000, w3: t0 + 4000, w2: t0 + 3000,
+    })
+  })
+
+  it('patchWorkoutHrIn applies pausedAt boundary to active workout HR and preserves it on finish', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.ts')
+    const { buildCompletedWorkout } = await import('./finish-workout.ts')
+    const t0 = 1_700_000_000_000
+    const pausedAt = t0 + 30 * 60e3
+    const samples = []
+    for (let s = 0; s < 30 * 60; s += 5) samples.push([t0 + s * 1000, 150])
+    for (let s = 30 * 60 + 5; s <= 40 * 60; s += 5) samples.push([t0 + s * 1000, 90])
+
+    const active = { id: 'a1', d: '2026-10-13', name: 'Push', start: t0, pausedAt, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] }] }
+    const S = { active, workouts: [] }
+    expect(patchWorkoutHrIn(S, 'a1', { avg: 135, max: 150, n: 2400 }, null, samples)).toBe(true)
+    expect(S.active.hr).toEqual({ avg: 150, max: 150, src: 'watch', n: 360 })
+
+    const done = buildCompletedWorkout(S.active, { end: t0 + 40 * 60e3, prs: [] })
+    expect(done.end).toBe(pausedAt)
+    expect(done.hr).toEqual({ avg: 150, max: 150, src: 'watch', n: 360 })
+  })
+
+  it('patchWorkoutHrIn updates and stamps saved workout when active holds an editing draft', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.ts')
+    const stamp = vi.fn()
+    const saved = { id: 'w1', entries: [] }
+    const s = {
+      active: { id: 'w1', editingWorkoutId: 'w1', entries: [] },
+      workouts: [saved],
+    }
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 138, max: 164, n: 50 }, stamp)).toBe(true)
+    expect(s.active.hr).toBeUndefined()
+    expect(saved.hr).toEqual({ avg: 138, max: 164, src: 'watch', n: 50 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+  })
+
+  it('drainWatchEvents saves finish before persisting paired workoutHr and acknowledges only after persistence settles', async () => {
+    let S = state()
+    let testReady = false
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    const order = []
+    let queue = [
+      { id: 'whr1', type: 'workoutHr', wid: 'w-1', finishId: 'f1', at: 5000, hr: { avg: 132, max: 160, n: 2 }, samples: [[1000, 130], [6000, 134]] },
+      { id: 'f1', type: 'finish', wid: 'w-1', at: 6000 },
+    ]
+    const p = {
+      drain: vi.fn(async () => ({ events: queue })),
+      ack: vi.fn(async ({ ids }) => { queue = queue.filter(e => !ids.includes(e.id)); order.push(['ack', ...ids]) }),
+    }
+    _setWatchPluginForTest(p, () => ({ S, ready: testReady }))
+    bindWatchAppActions({
+      start: vi.fn(),
+      patchSet: vi.fn(),
+      workoutHr: async () => { order.push('startHr'); await gate; order.push('persistedHr') },
+    })
+    bindWatchActions({
+      setDone: vi.fn(),
+      finish: () => {
+        order.push('finish')
+        S = { ...S, active: null, workouts: [{ id: 'w-1', start: 1000, end: 6000, entries: [] }] }
+        return true
+      },
+    })
+    await drainWatchEvents()
+    await new Promise(r => setTimeout(r, 0))
+    testReady = true
+
+    const drainP = drainWatchEvents()
+    await new Promise(r => setTimeout(r, 10))
+    expect(order).toEqual(['finish', 'startHr'])
+    expect(p.ack).not.toHaveBeenCalled()
+    expect(ackedIds()).toEqual([])
+
+    release()
+    expect(await drainP).toEqual(['f1', 'whr1'])
+    expect(order).toEqual(['finish', 'startHr', 'persistedHr', ['ack', 'f1', 'whr1']])
+
+    // Rejected workoutHr persistence is never acknowledged, however often it is retried.
+    _resetWatchSync()
+    let failReady = false
+    const failing = { id: 'whr-fail', type: 'workoutHr', wid: 'w-1', at: 5000, hr: { avg: 132, max: 160, n: 1 }, samples: [[1000, 132]] }
+    let failQueue = [failing]
+    const pFail = {
+      drain: vi.fn(async () => ({ events: failQueue })),
+      ack: vi.fn(async ({ ids }) => { failQueue = failQueue.filter(e => !ids.includes(e.id)) }),
+    }
+    _setWatchPluginForTest(pFail, () => ({ S, ready: failReady }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: () => Promise.reject(new Error('disk full')) })
+    await drainWatchEvents()
+    failReady = true
+    for (let i = 0; i <= POISON_TRIES; i++) {
+      expect(await drainWatchEvents()).toEqual([])
+      expect(pFail.ack).not.toHaveBeenCalled()
+    }
+  })
+
+  it('patchWorkoutHrIn rejects series with zero in-window readings, keeps pure pause-boundary aggregates, and recomputes mixed-window series', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.ts')
+    const t0 = 1_700_000_000_000
+    const pausedAt = t0 + 30 * 60e3
+    // All samples are 2 s past pausedAt (inside 5 s slack, zero readings inside [start, pausedAt]).
+    const afterPause = [[pausedAt + 2000, 118], [pausedAt + 4000, 122]]
+    const sPast = { active: { id: 'a1', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sPast, 'a1', { avg: 120, max: 122, n: 2 }, null, afterPause)).toBe(false)
+    expect(sPast.active.hr).toBeUndefined()
+
+    // Pure exact pause-boundary series lies wholly in [start, pausedAt] and retains the supplied aggregate.
+    const boundaryOnly = [[pausedAt, 140]]
+    const sExact = { active: { id: 'a2', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sExact, 'a2', { avg: 142, max: 165, n: 300 }, null, boundaryOnly)).toBe(true)
+    expect(sExact.active.hr).toEqual({ avg: 142, max: 165, src: 'watch', n: 300 })
+
+    // Mixed series with any sample past pausedAt (even inside 5 s) recomputes strictly from in-window readings.
+    const mixed = [[pausedAt, 140], [pausedAt + 2000, 130]]
+    const sMixed = { active: { id: 'a3', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sMixed, 'a3', { avg: 142, max: 165, n: 300 }, null, mixed)).toBe(true)
+    expect(sMixed.active.hr).toEqual({ avg: 140, max: 140, src: 'watch', n: 1 })
+
+    // A bucket whose merged readings reach past the edge is omitted; one fully inside stays.
+    const ranged = [[pausedAt - 8000, 130, pausedAt - 10000, pausedAt - 6000], [pausedAt, 150, pausedAt - 2000, pausedAt + 2000]]
+    const sRanged = { active: { id: 'a4', start: t0, pausedAt, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sRanged, 'a4', { avg: 140, max: 150, n: 300 }, null, ranged)).toBe(true)
+    expect(sRanged.active.hr).toEqual({ avg: 130, max: 130, src: 'watch', n: 1 })
+  })
+
+  it('phoneClock preserves ranged bounds across clock offsets and applyEventsAsync uses the same filtered bounds for samples and summary', async () => {
+    const t0 = 1_700_000_000_000
+    const end = t0 + 30 * 60e3
+    const off = 5000
+    const ev = {
+      id: 'whr-off',
+      type: 'workoutHr',
+      wid: 'w-off',
+      at: end + off,
+      off,
+      hr: { avg: 140, max: 150, n: 300 },
+      samples: [
+        [end - 8000 + off, 130, end - 10_000 + off, end - 6000 + off],
+        [end + off, 150, end - 2000 + off, end + 2000 + off],
+      ],
+    }
+    expect(phoneClock(ev).samples).toEqual([
+      [end - 8000, 130, end - 10_000, end - 6000],
+      [end, 150, end - 2000, end + 2000],
+    ])
+    expect(phoneClock({ off, samples: [[end + off, 145]] }).samples).toEqual([[end, 145]])
+
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    const savedProfile = { unit: 'kg', active: null, workouts: [{ id: 'w-off', start: t0, end, entries: [] }] }
+    expect(await applyEventsAsync([ev], () => ({ S: savedProfile }), end + 10_000)).toEqual(['whr-off'])
+    expect(workoutHr).toHaveBeenCalledWith({
+      wid: 'w-off',
+      hr: { avg: 130, max: 130, src: 'watch', n: 1 },
+      samples: [[end - 8000, 130]],
+      n: 1,
+    })
+
+    // Plain points sitting directly on the start or end boundary remain valid.
+    workoutHr.mockClear()
+    const edgeEv = {
+      id: 'whr-edge',
+      type: 'workoutHr',
+      wid: 'w-off',
+      at: end + off,
+      off,
+      hr: { avg: 125, max: 140, n: 2 },
+      samples: [[t0 + off, 110], [end + off, 140]],
+    }
+    expect(await applyEventsAsync([edgeEv], () => ({ S: savedProfile }), end + 10_000)).toEqual(['whr-edge'])
+    expect(workoutHr).toHaveBeenCalledWith({
+      wid: 'w-off',
+      hr: { avg: 125, max: 140, src: 'watch', n: 2 },
+      samples: [[t0, 110], [end, 140]],
+      n: 2,
+    })
+  })
+
+  it('backs off repeated workoutHr storage failures without delaying unrelated events', async () => {
+    const T0 = 1_700_000_000_000
+    vi.useFakeTimers({ now: T0 })
+    try {
+      let S = {
+        unit: 'kg',
+        restSec: 90,
+        workouts: [],
+        routines: [],
+        active: {
+          id: 'w-1',
+          start: T0 - 60_000,
+          pausedAt: T0,
+          entries: [{ id: '0025', target: { sets: 2, reps: 8 }, sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] }],
+        },
+      }
+      let shouldFail = true
+      const hrAttempts = []
+      const setDone = vi.fn()
+      let queue = [{ id: 'whr-bo', type: 'workoutHr', wid: 'w-1', at: T0, hr: { avg: 132, max: 150, n: 1 }, samples: [[T0 - 5000, 132]] }]
+      const p = {
+        drain: vi.fn(async () => ({ events: queue })),
+        ack: vi.fn(async ({ ids }) => { queue = queue.filter(e => !ids.includes(e.id)) }),
+      }
+      _setWatchPluginForTest(p, () => ({ S, ready: true }))
+      bindWatchAppActions({
+        start: vi.fn(),
+        patchSet: vi.fn(),
+        workoutHr: async () => {
+          hrAttempts.push(Date.now())
+          if (shouldFail) throw new Error('disk full')
+        },
+      })
+      bindWatchActions({ setDone, finish: vi.fn() })
+
+      // 1st failure schedules base backoff (1000 ms), not a 250 ms hot loop.
+      expect(await drainWatchEvents()).toEqual([])
+      expect(hrAttempts).toEqual([T0])
+      expect(p.ack).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(250)
+      expect(hrAttempts).toEqual([T0])
+
+      // Unrelated event arriving during backoff runs and acknowledges immediately without invoking backed-off HR.
+      queue = [queue[0], { id: 'set-u1', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: T0 + 300 }]
+      await vi.advanceTimersByTimeAsync(50)
+      expect(await drainWatchEvents()).toEqual(['set-u1'])
+      expect(setDone).toHaveBeenCalledTimes(1)
+      expect(p.ack).toHaveBeenCalledWith({ ids: ['set-u1'] })
+      expect(hrAttempts).toEqual([T0])
+
+      // Backoff expires at T0 + 1000 -> 2nd failure doubles delay to 2000 ms (T0 + 3000).
+      await vi.advanceTimersByTimeAsync(STORAGE_RETRY_BASE_MS - 300)
+      expect(hrAttempts).toEqual([T0, T0 + 1000])
+      await vi.advanceTimersByTimeAsync(STORAGE_RETRY_BASE_MS)
+      expect(hrAttempts).toEqual([T0, T0 + 1000])
+
+      // At T0 + 3000 -> 3rd failure (at POISON_TRIES) doubles delay to 4000 ms (T0 + 7000) and still stays unacked.
+      await vi.advanceTimersByTimeAsync(STORAGE_RETRY_BASE_MS)
+      expect(hrAttempts).toEqual([T0, T0 + 1000, T0 + 3000])
+      expect(p.ack).toHaveBeenCalledTimes(1)
+
+      // Storage recovers at T0 + 5000; backoff fires at T0 + 7000, persists, and acknowledges `whr-bo`.
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(hrAttempts).toHaveLength(3)
+      shouldFail = false
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(hrAttempts).toEqual([T0, T0 + 1000, T0 + 3000, T0 + 7000])
+      expect(queue).toEqual([])
+      expect(p.ack).toHaveBeenLastCalledWith({ ids: ['whr-bo'] })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps finish acceptance pinned while a paired workoutHr event is pending persistence across many newer finishes', async () => {
+    const T0 = 1_700_000_000_000
+    let S = { unit: 'kg', restSec: 90, workouts: [], routines: [], active: { id: 'w-pin', start: T0 - 60_000, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }] }] } }
+    let failWrite = true
+    const hrCalls = []
+    let queue = [
+      { id: 'whr-pin', type: 'workoutHr', wid: 'w-pin', finishId: 'f-pin', at: T0, hr: { avg: 136, max: 158, n: 2 }, samples: [[T0 - 20_000, 130], [T0 - 5000, 142]] },
+      { id: 'f-pin', type: 'finish', wid: 'w-pin', at: T0 },
+    ]
+    const p = {
+      drain: vi.fn(async () => ({ events: queue })),
+      ack: vi.fn(async ({ ids }) => { queue = queue.filter(e => !ids.includes(e.id)) }),
+    }
+    _setWatchPluginForTest(p, () => ({ S, ready: true }))
+    bindWatchAppActions({
+      start: vi.fn(),
+      patchSet: vi.fn(),
+      workoutHr: async payload => {
+        hrCalls.push(payload)
+        if (failWrite) throw new Error('disk full')
+      },
+    })
+    bindWatchActions({
+      setDone: vi.fn(),
+      finish: () => {
+        S = { ...S, active: null, workouts: [{ id: 'w-pin', start: T0 - 60_000, end: T0, entries: [] }] }
+        return true
+      },
+    })
+
+    // Drain 1 accepts and acks finish `f-pin`, while `whr-pin` fails persistence and stays queued.
+    expect(await drainWatchEvents()).toEqual(['f-pin'])
+    expect(queue.map(e => e.id)).toEqual(['whr-pin'])
+    expect(ackedIds()).toContain('f-pin')
+
+    // Simulate >40 newer finishes evicting older entries from ACCEPTED_FINISHES_KEY while `f-pin` stays in applied.
+    localStorage.setItem('gym_watch_accepted_finishes', JSON.stringify(Array.from({ length: 50 }, (_, i) => `newer-${i}`)))
+
+    // Recovery persists and acks `whr-pin` cleanly instead of dropping it as an unaccepted orphan.
+    failWrite = false
+    const { applyEventsAsync: retryAsync } = await import('./watch-sync.ts')
+    expect(await retryAsync(queue, () => ({ S }), Date.now() + 10_000)).toEqual(['whr-pin'])
+    expect(hrCalls).toHaveLength(2)
+  })
+
+  it('computes storage backoff deadline from write failure time rather than drain start time', async () => {
+    const T0 = 1_700_000_000_000
+    vi.useFakeTimers({ now: T0 })
+    try {
+      const S = { unit: 'kg', active: null, workouts: [{ id: 'w-lat', start: T0 - 60_000, end: T0, entries: [] }] }
+      const attempts = []
+      bindWatchAppActions({
+        start: vi.fn(),
+        patchSet: vi.fn(),
+        workoutHr: () => new Promise((_, reject) => {
+          attempts.push(Date.now())
+          setTimeout(() => reject(new Error('slow disk full')), 1500)
+        }),
+      })
+      const ev = { id: 'whr-lat', type: 'workoutHr', wid: 'w-lat', at: T0, hr: { avg: 130, max: 145, n: 1 }, samples: [[T0 - 5000, 130]] }
+      const p = applyEventsAsync([ev], () => ({ S }), T0)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(await p).toEqual([])
+      expect(attempts).toEqual([T0])
+
+      // Failure happened at T0 + 1500, so deadline is T0 + 1500 + STORAGE_RETRY_BASE_MS (T0 + 2500),
+      // NOT T0 + 1000. At T0 + 2000 it must still be skipped.
+      expect(await applyEventsAsync([ev], () => ({ S }), T0 + 2000)).toEqual([])
+      expect(attempts).toEqual([T0])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('holds finish-paired workoutHr until finish validation and drops partial HR when finish is rejected', async () => {
+    const T = 1_700_000_000_000
+    const phoneTick = T + 10 * 60e3
+    const A = {
+      id: 'w-stale', d: '2026-10-13', name: 'Push', start: T,
+      entries: [{ id: '0025', target: { sets: 2, reps: 8 }, sets: [{ w: 60, r: 8, done: true, at: phoneTick }, { w: 60, r: 8, done: false }] }],
+    }
+    let S = { unit: 'kg', active: A, workouts: [] }
+    const workoutHr = vi.fn()
+    const finish = vi.fn()
+    const idleKept = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    bindWatchActions({ setDone: vi.fn(), finish, idleKept })
+
+    // 1. Same-batch stale idle finish + paired workoutHr: drops HR, keeps workout running, acks both.
+    const done1 = applyEvents([
+      { id: 'whr-s1', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-s1', at: T + 2 * 60e3, hr: { avg: 125, max: 140, n: 10 }, samples: [[T, 125]] },
+      { id: 'fin-s1', type: 'finish', wid: 'w-stale', at: T + 2 * 60e3, idle: true },
+    ], () => ({ S }), phoneTick + 60e3)
+    expect(done1).toEqual(['whr-s1', 'fin-s1'])
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(finish).not.toHaveBeenCalled()
+    expect(idleKept).toHaveBeenCalledTimes(1)
+
+    // Same-batch legacy workoutHr without finishId paired with stale finish is also suppressed.
+    const doneLegacy = applyEvents([
+      { id: 'whr-leg', type: 'workoutHr', wid: 'w-stale', at: T + 2 * 60e3, hr: { avg: 124, max: 138, n: 8 }, samples: [[T, 124]] },
+      { id: 'fin-leg', type: 'finish', wid: 'w-stale', at: T + 2 * 60e3, idle: true },
+    ], () => ({ S }), phoneTick + 60e3)
+    expect(doneLegacy).toEqual(expect.arrayContaining(['fin-leg', 'whr-leg']))
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    // 2. Late workoutHr carrying that rejected finishId after phone later saves the workout stays rejected.
+    S = { unit: 'kg', active: null, workouts: [{ id: 'w-stale', start: T, end: phoneTick + 120e3, entries: [{ id: '0025', sets: [{ done: true, at: phoneTick }] }] }] }
+    expect(applyEvents([
+      { id: 'whr-s1-late', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-s1', at: T + 2 * 60e3, hr: { avg: 125, max: 140, n: 10 }, samples: [[T, 125]] },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['whr-s1-late'])
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    // Valid matching finish/workoutHr pair arriving after phone already saved the workout validates against saved workout and clips out-of-window HR without re-finishing.
+    expect(applyEvents([
+      { id: 'whr-saved-ok', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-saved-ok', at: phoneTick + 120e3, hr: { avg: 145, max: 162, n: 20 }, samples: [[T, 140], [phoneTick + 120e3, 150], [phoneTick + 300e3, 80]] },
+      { id: 'fin-saved-ok', type: 'finish', wid: 'w-stale', at: phoneTick + 120e3 },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['fin-saved-ok', 'whr-saved-ok'])
+    expect(finish).not.toHaveBeenCalled()
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenLastCalledWith({
+      wid: 'w-stale',
+      hr: { avg: 145, max: 150, src: 'watch', n: 2 },
+      samples: [[T, 140], [phoneTick + 120e3, 150]],
+      n: 2,
+    })
+
+    // Stale idle finish + workoutHr arriving after phone already saved stays rejected and does not apply partial HR.
+    expect(applyEvents([
+      { id: 'whr-saved-stale', type: 'workoutHr', wid: 'w-stale', finishId: 'fin-saved-stale', at: T + 2 * 60e3, hr: { avg: 118, max: 122, n: 5 }, samples: [[T, 118]] },
+      { id: 'fin-saved-stale', type: 'finish', wid: 'w-stale', at: T + 2 * 60e3, idle: true },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['whr-saved-stale', 'fin-saved-stale'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+
+    // Delayed watch workoutHr without finishId after a normal phone finish is still accepted.
+    expect(applyEvents([
+      { id: 'whr-delay', type: 'workoutHr', wid: 'w-stale', at: phoneTick + 120e3, hr: { avg: 136, max: 162, n: 120 }, samples: [[T, 136]] },
+    ], () => ({ S }), phoneTick + 180e3)).toEqual(['whr-delay'])
+    expect(workoutHr).toHaveBeenCalledTimes(2)
+
+    // 3. Cross-batch workoutHr(finishId) waits until its finish arrives, saves first, and promotes staged HR against the saved workout.
+    _resetWatchSync()
+    const callOrder = []
+    const workoutHr2 = vi.fn(() => callOrder.push('workoutHr'))
+    const finish2 = vi.fn(() => {
+      callOrder.push('finish')
+      S2 = { unit: 'kg', active: null, workouts: [{ id: 'w-ok', start: T, end: T + 5 * 60e3, entries: [] }] }
+      return true
+    })
+    let S2 = { unit: 'kg', active: { id: 'w-ok', d: '2026-10-13', name: 'Push', start: T, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true, at: T + 60e3 }] }] }, workouts: [] }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHr2 })
+    bindWatchActions({ setDone: vi.fn(), finish: finish2 })
+    const whrCross = { id: 'whr-c1', type: 'workoutHr', wid: 'w-ok', finishId: 'fin-c1', at: T + 5 * 60e3, hr: { avg: 140, max: 165, n: 60 }, samples: [[T, 140]] }
+    expect(applyEvents([whrCross], () => ({ S: S2 }), T + 5 * 60e3)).toEqual([])
+    expect(workoutHr2).not.toHaveBeenCalled()
+    expect(applyEvents([whrCross, { id: 'fin-c1', type: 'finish', wid: 'w-ok', at: T + 5 * 60e3 }], () => ({ S: S2 }), T + 5 * 60e3)).toEqual(['fin-c1', 'whr-c1'])
+    expect(callOrder).toEqual(['finish', 'workoutHr'])
+  })
+
+  it('guards finish execution when workout is replaced, edited, or returns false, and drops staged HR', () => {
+    const T = 1_700_000_000_000
+    // 1. Async drain swaps active workout A -> B before finish event is reached: B stays untouched and A is not marked accepted.
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-A', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [{ id: 'w-prev', start: T - 3600e3, end: T - 1800e3, entries: [] }],
+    }
+    const finishSpy = vi.fn(() => true)
+    const workoutHr = vi.fn()
+    bindWatchAppActions({
+      start: vi.fn(),
+      patchSet: vi.fn(),
+      workoutHr: ({ wid }) => {
+        if (wid === 'w-prev') {
+          S = { ...S, active: { id: 'w-B', start: T + 120e3, entries: [{ id: '0025', sets: [] }] } }
+          return Promise.resolve()
+        }
+        workoutHr(wid)
+      },
+    })
+    bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
+    return (async () => {
+      const { applyEventsAsync } = await import('./watch-sync.ts')
+      const done = await applyEventsAsync([
+        { id: 'whr-prev', seq: 1, type: 'workoutHr', wid: 'w-prev', at: T - 1800e3, samples: [[T - 3000e3, 130]] },
+        { id: 'whr-A', seq: 2, type: 'workoutHr', wid: 'w-A', finishId: 'fin-A', at: T + 60e3, samples: [[T, 140]] },
+        { id: 'fin-A', seq: 3, type: 'finish', wid: 'w-A', at: T + 60e3 },
+      ], () => ({ S }), T + 90e3)
+      expect(done).toEqual(['whr-prev', 'whr-A', 'fin-A'])
+      expect(finishSpy).not.toHaveBeenCalled()
+      expect(S.active.id).toBe('w-B')
+      expect(workoutHr).not.toHaveBeenCalled()
+
+      // 2. Active workout present, but handlers.finish reports false (did not save): finish is NOT accepted and staged HR drops.
+      _resetWatchSync()
+      let S3 = { unit: 'kg', active: { id: 'w-no', start: T, entries: [{ id: '0025', sets: [] }] }, workouts: [] }
+      const workoutHr3 = vi.fn()
+      const finishFalse = vi.fn(() => false)
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHr3 })
+      bindWatchActions({ setDone: vi.fn(), finish: finishFalse })
+      expect(applyEvents([
+        { id: 'whr-no', type: 'workoutHr', wid: 'w-no', finishId: 'fin-no', at: T + 60e3, samples: [[T, 135]] },
+        { id: 'fin-no', type: 'finish', wid: 'w-no', at: T + 60e3 },
+      ], () => ({ S: S3 }), T + 90e3)).toEqual(['fin-no', 'whr-no'])
+      expect(finishFalse).toHaveBeenCalledTimes(1)
+      expect(workoutHr3).not.toHaveBeenCalled()
+      // Subsequent workoutHr carrying fin-no must not bypass the rejected/unsaved finish if workout is later saved.
+      S3 = { unit: 'kg', active: null, workouts: [{ id: 'w-no', start: T, end: T + 90e3, entries: [] }] }
+      expect(applyEvents([
+        { id: 'whr-no-late', type: 'workoutHr', wid: 'w-no', finishId: 'fin-no', at: T + 60e3, samples: [[T, 135]] },
+      ], () => ({ S: S3 }), T + 120e3)).toEqual(['whr-no-late'])
+      expect(workoutHr3).not.toHaveBeenCalled()
+    })()
   })
 })
 

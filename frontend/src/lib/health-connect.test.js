@@ -120,6 +120,38 @@ describe('sessionRecord', () => {
     expect(sessionRecord(workout([strength], { kcal: 30000 }), { unit: 'kg', nameOf, kg: 80 }).kcal).toBeUndefined()
     expect(sessionRecord(workout([strength], { end: at(18) + 2 * 86400e3, kcal: 312 }), { unit: 'kg', nameOf, kg: 80 })?.kcal).toBeUndefined()
   })
+  it('removes a stale total-calorie companion alone once the interval moves and no total is written', () => {
+    const rec = (over = {}) => ({ id: 'opengym-w-a', title: 'A', start: at(17), end: at(18), ...over })
+    const first = planSync({ sessions: [rec({ totalKcal: 300 })], weights: [] }, {})
+    expect(first.written['opengym-w-a']).toMatchObject({ totalKcal: true, tkSpan: `${at(17)}-${at(18)}` })
+    // Title-only edit keeps the companion.
+    const title = planSync({ sessions: [rec({ title: 'B' })], weights: [] }, first.written)
+    expect(title.remove.totalKcal).toBeUndefined()
+    expect(title.written['opengym-w-a'].totalKcal).toBe(true)
+    // Moved interval without a total: companion-only cleanup.
+    const moved = planSync({ sessions: [rec({ end: at(19) })], weights: [] }, first.written)
+    expect(moved.remove.totalKcal).toEqual(['opengym-w-a'])
+    expect(moved.written['opengym-w-a'].totalKcal).toBeUndefined()
+  })
+
+  it('writes totalKcal using the watch total or active estimate plus resting only when totalKcal is allowed', () => {
+    expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80 }).totalKcal).toBeUndefined()
+    expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })).toMatchObject({ kcal: 250, totalKcal: 330 })
+    const est = sessionRecord(workout([strength]), { unit: 'kg', nameOf, kg: 80, totalKcal: true })
+    expect(est.kcal).toBe(320)
+    expect(est.totalKcal).toBe(400)
+    // watch kcal below resting burn falls back to active estimate + resting
+    expect(sessionRecord(workout([strength], { kcal: 60 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })).toMatchObject({ kcal: 320, totalKcal: 400 })
+    // absurd watch kcal or forgotten workout (>24 h) omits both
+    const absurd = sessionRecord(workout([strength], { kcal: 30000 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })
+    expect(absurd.kcal).toBeUndefined()
+    expect(absurd.totalKcal).toBeUndefined()
+    expect(sessionRecord(workout([strength], { end: at(18) + 2 * 86400e3, kcal: 312 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })?.totalKcal).toBeUndefined()
+    // totalKcal alone without active kcal permission
+    const totalOnly = sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80, kcal: false, totalKcal: true })
+    expect(totalOnly.kcal).toBeUndefined()
+    expect(totalOnly.totalKcal).toBe(330)
+  })
   it('leaves out a workout without real times instead of inventing them', () => {
     expect(sessionRecord(workout([strength], { start: undefined }), { unit: 'kg', nameOf })).toBeNull()
     expect(sessionRecord(workout([strength], { end: at(18) }), { unit: 'kg', nameOf })).toBeNull()
@@ -243,6 +275,80 @@ describe('planSync', () => {
     const twice = { sessions: [...records().sessions, { ...records().sessions[0], title: 'Copy' }], weights: [] }
     expect(planSync(twice, {}).sessions.map(s => s.title)).toEqual(['Push'])
   })
+
+  it('plans removals for deleted and stale-bound sessions found only in pendingCompanions without removing merely-missing entries', () => {
+    const span = `${at(18)}-${at(19)}`
+    const movedSpan = `${at(18)}-${at(20)}`
+    const pendingCompanions = {
+      'opengym-w-del': { hr: true, span, totalKcal: true, tkSpan: span },
+      'opengym-w-miss': { hr: true, span },
+      'opengym-w-both': { totalKcal: true, tkSpan: span },
+      'opengym-w-moved': { hr: true, span, totalKcal: true, tkSpan: span },
+    }
+    const written = { 'opengym-w-both': { k: 'session', h: 'x', totalKcal: true } }
+    const movedRec = { id: 'opengym-w-moved', start: at(18), end: at(20), type: 'strength_training', title: 'Push', notes: '' }
+    const plan = planSync(
+      { sessions: [movedRec], weights: [] },
+      written,
+      new Set(['opengym-w-del', 'opengym-w-both']),
+      pendingCompanions,
+    )
+    expect(plan.remove.sessions).toEqual(['opengym-w-both', 'opengym-w-del'])
+    expect(plan.remove.hr).toEqual(['opengym-w-moved'])
+    expect(plan.remove.totalKcal).toEqual(['opengym-w-moved'])
+    expect(movedSpan).not.toBe(span)
+  })
+
+  it('reconciles measured-HR provenance from pendingCompanions at the same span before sending fallback HR', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const span = `${w.start}-${w.end}`
+    const recs = healthRecords(S, { nameOf, heartRate: true, hrSamples: {} })
+    expect(recs.sessions[0].hr.length).toBeGreaterThan(0)
+
+    // Pending checkpoint with hrReal: true at the same span suppresses fallback HR and preserves hrReal.
+    const withPendReal = planSync(recs, {}, null, { 'opengym-w-w1': { hr: true, hrReal: true, span } })
+    expect(withPendReal.sessions).toHaveLength(1)
+    expect(withPendReal.sessions[0]).not.toHaveProperty('hr')
+    expect(withPendReal.written['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, span })
+
+    // Pending checkpoint without hrReal (or absent) preserves fallback HR export.
+    const withPendFallback = planSync(recs, {}, null, { 'opengym-w-w1': { hr: true, span } })
+    expect(withPendFallback.sessions).toHaveLength(1)
+    expect(withPendFallback.sessions[0].hr.length).toBeGreaterThan(0)
+    expect(withPendFallback.written['opengym-w-w1'].hrReal).toBeUndefined()
+  })
+
+  it('reconciles conflicting pendingCompanions intervals against written even when written matches current span', () => {
+    const span = `${at(18)}-${at(19)}`
+    const otherSpan = `${at(19)}-${at(20)}`
+    const recBase = { id: 'opengym-w-w1', start: at(18), end: at(19), type: 'strength_training', title: 'Push', notes: '' }
+    const first = planSync({ sessions: [{ ...recBase, totalKcal: 300, hr: [[at(18), 130]] }], weights: [] }, {})
+    const written = first.written
+
+    // Title-only edit without conflicting checkpoint preserves companions.
+    const titleOnly = planSync({ sessions: [{ ...recBase, title: 'Pull' }], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span, totalKcal: true, tkSpan: span },
+    })
+    expect(titleOnly.remove.hr).toBeUndefined()
+    expect(titleOnly.remove.totalKcal).toBeUndefined()
+    expect(titleOnly.written['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+
+    // Conflicting pending checkpoint (e.g. a prior failed-ledger write at otherSpan) schedules removal when companions are absent.
+    const conflictAbsent = planSync({ sessions: [recBase], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span: otherSpan, totalKcal: true, tkSpan: otherSpan },
+    })
+    expect(conflictAbsent.remove.hr).toEqual(['opengym-w-w1'])
+    expect(conflictAbsent.remove.totalKcal).toEqual(['opengym-w-w1'])
+    expect(conflictAbsent.written['opengym-w-w1'].hr).toBeUndefined()
+    expect(conflictAbsent.written['opengym-w-w1'].totalKcal).toBeUndefined()
+
+    // Conflicting pending checkpoint when companions ARE present still queues a rewrite even if written.h matches.
+    const conflictPresent = planSync({ sessions: [{ ...recBase, totalKcal: 300, hr: [[at(18), 130]] }], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span: otherSpan, totalKcal: true, tkSpan: otherSpan },
+    })
+    expect(conflictPresent.sessions).toHaveLength(1)
+  })
 })
 
 describe('recordKey', () => {
@@ -291,6 +397,119 @@ describe('imported workouts and the health hub (#881)', async () => {
   })
 })
 
+describe('heart rate beside workouts (#1370)', () => {
+  it('attaches 5-second averaged hr samples only when heartRate is allowed and the workout has HR', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'hc', n: 60 } })
+    const raw = [[at(18, 0), 115], [at(18, 0) + 5e3, 134], [at(18, 0) + 10e3, 148]]
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: false, hrSamples: raw })).not.toHaveProperty('hr')
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: { src: 'watch', samples: raw } }).hrSrc).toBe('watch')
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: { src: 'hc', samples: raw } }).hrSrc).toBeUndefined()
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true }).hrSrc).toBeUndefined()
+    expect(sessionRecord(workout([strength]), { unit: 'kg', nameOf, heartRate: true })).not.toHaveProperty('hr')
+    const rec = sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: raw })
+    expect(rec.hr).toEqual(raw)
+    expect(recordKey(rec)).not.toBe(recordKey(sessionRecord(w, { unit: 'kg', nameOf, heartRate: false })))
+  })
+
+  it('healthRecords maps per-workout cached hrSamples and triggers rewrite when HR arrives', () => {
+    const S = { unit: 'kg', workouts: [workout([strength])], bodyweight: [] }
+    const first = healthRecords(S, { nameOf, heartRate: true })
+    expect(first.sessions[0]).not.toHaveProperty('hr')
+    const p1 = planSync(first, {})
+    const hrSamples = { w1: { src: 'watch', samples: [[at(18, 0), 120], [at(18, 1), 140]] } }
+    const second = healthRecords(S, { nameOf, heartRate: true, hrSamples })
+    expect(second.sessions[0].hr).toEqual([[at(18, 0), 120], [at(18, 1), 140]])
+    expect(planSync(second, p1.written).sessions.map(s => s.id)).toEqual(['opengym-w-w1'])
+  })
+
+  it('evicting cached hrSamples does not rewrite unchanged workouts or overwrite real HR on non-HR edits', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const real = [[at(18, 0), 118], [at(18, 0) + 5e3, 146], [at(18, 0) + 10e3, 158]]
+    const first = healthRecords(S, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } })
+    const p1 = planSync(first, {})
+    expect(p1.sessions[0].hr).toEqual(real)
+    expect(p1.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+
+    // Cache entry evicted: sessionRecord falls back to synthetic averages, but planSync skips rewriting.
+    const afterEvict = healthRecords(S, { nameOf, heartRate: true, hrSamples: {} })
+    expect(afterEvict.sessions[0].hr).not.toEqual(real)
+    const p2 = planSync(afterEvict, p1.written)
+    expect(p2.sessions).toEqual([])
+    expect(p2.written['opengym-w-w1']).toEqual(p1.written['opengym-w-w1'])
+
+    // Editing a non-HR field after eviction syncs the updated session WITHOUT synthetic hr.
+    const edited = { unit: 'kg', workouts: [{ ...w, name: 'Push (edited)' }], bodyweight: [] }
+    const p3 = planSync(healthRecords(edited, { nameOf, heartRate: true, hrSamples: {} }), p2.written)
+    expect(p3.sessions).toHaveLength(1)
+    expect(p3.sessions[0].title).toBe('Push (edited)')
+    expect(p3.sessions[0]).not.toHaveProperty('hr')
+    expect(p3.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+
+    // Next sync with unchanged edited workout is a no-op.
+    const p4 = planSync(healthRecords(edited, { nameOf, heartRate: true, hrSamples: {} }), p3.written)
+    expect(p4.sessions).toEqual([])
+
+    // Restoring the original title alongside the original real samples still queues a write.
+    const p5 = planSync(healthRecords(S, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), p4.written)
+    expect(p5.sessions).toHaveLength(1)
+    expect(p5.sessions[0].title).toBe('Push')
+    expect(p5.sessions[0].hr).toEqual(real)
+  })
+
+  it('reconciles stale -hr companion when workout bounds change after sample eviction', () => {
+    const start = at(18, 0)
+    const end60 = at(19, 0)
+    const end30 = start + 30 * 60e3
+    const real = [[start, 120], [start + 45 * 60e3, 145]]
+    const w60 = { ...workout([strength]), start, end: end60 }
+    const p1 = planSync(healthRecords({ unit: 'kg', workouts: [w60], bodyweight: [] }, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), {})
+    expect(p1.written['opengym-w-w1'].span).toBe(`${start}-${end60}`)
+
+    // Shortening a workout from 60 to 30 min after sample cache eviction with fallback HR replaces `-hr`.
+    const w30WithFallback = { ...workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } }), start, end: end30 }
+    const pWithFallback = planSync(healthRecords({ unit: 'kg', workouts: [w30WithFallback], bodyweight: [] }, { nameOf, heartRate: true, hrSamples: {} }), p1.written)
+    expect(pWithFallback.sessions).toHaveLength(1)
+    expect(pWithFallback.sessions[0].hr.length).toBeGreaterThan(0)
+    expect(pWithFallback.sessions[0].hr.every(([t]) => t <= end30)).toBe(true)
+    expect(pWithFallback.remove).toEqual({ sessions: [], weights: [] })
+    expect(pWithFallback.written['opengym-w-w1'].span).toBe(`${start}-${end30}`)
+    expect(pWithFallback.written['opengym-w-w1'].hrReal).toBeUndefined()
+
+    // Shortening after cache eviction with no replacement HR (e.g. WRITE_HEART_RATE off or no fallback)
+    // updates the session AND schedules companion `-hr` removal without touching live real HR on name-only edits.
+    const w30NoHr = { ...workout([strength]), start, end: end30 }
+    const pNoHr = planSync(healthRecords({ unit: 'kg', workouts: [w30NoHr], bodyweight: [] }, { nameOf, heartRate: false, hrSamples: {} }), p1.written)
+    expect(pNoHr.sessions).toHaveLength(1)
+    expect(pNoHr.sessions[0]).not.toHaveProperty('hr')
+    expect(pNoHr.remove).toEqual({ sessions: [], weights: [], hr: ['opengym-w-w1'] })
+    expect(pNoHr.written['opengym-w-w1'].hr).toBeUndefined()
+    expect(pNoHr.written['opengym-w-w1'].span).toBeUndefined()
+  })
+
+  it('AndroidManifest declares WRITE_HEART_RATE and WRITE_TOTAL_CALORIES_BURNED', () => {
+    const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+    expect(manifest).toMatch(/android\.permission\.health\.WRITE_HEART_RATE/)
+    expect(manifest).toMatch(/android\.permission\.health\.WRITE_TOTAL_CALORIES_BURNED/)
+  })
+
+  it('toggling segments off after real-HR eviction rewrites the session without segments or synthetic HR', () => {
+    const stamped = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: at(18, 5) }] }
+    const w = workout([stamped], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const real = [[at(18, 0), 118], [at(18, 0) + 5e3, 146]]
+    const p1 = planSync(healthRecords(S, { nameOf, segments: true, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), {})
+    expect(p1.sessions[0].segments).toHaveLength(1)
+    expect(p1.sessions[0].hr).toEqual(real)
+
+    const p2 = planSync(healthRecords(S, { nameOf, segments: false, heartRate: true, hrSamples: {} }), p1.written)
+    expect(p2.sessions).toHaveLength(1)
+    expect(p2.sessions[0]).not.toHaveProperty('segments')
+    expect(p2.sessions[0]).not.toHaveProperty('hr')
+    expect(p2.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+  })
+})
+
 // A set tick changes S.active only; every finished workout stays the same object (store/useStore.js
 // draftOf), so its record is kept and rebuilt only once something it is made from changes.
 describe('the record of a finished workout is kept between saves', async () => {
@@ -309,6 +528,32 @@ describe('the record of a finished workout is kept between saves', async () => {
     const rec = healthRecords({ ...S, workouts: [{ ...S.workouts[0], name: 'Pull' }] }, opts).sessions[0]
     expect(rec).not.toBe(was)
     expect(rec.title).toBe('Pull')
+  })
+  it('changing totalKcal or segments builds the session again', () => {
+    const stamped = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: at(18, 5) }] }
+    const S2 = { ...S, workouts: [workout([stamped])] }
+    const base = healthRecords(S2, opts).sessions[0]
+    expect(base.segments).toHaveLength(1)
+    expect(base.totalKcal).toBeUndefined()
+
+    const withTotal = healthRecords(S2, { ...opts, totalKcal: true }).sessions[0]
+    expect(withTotal).not.toBe(base)
+    expect(withTotal.totalKcal).toBeGreaterThan(withTotal.kcal)
+
+    const noSegs = healthRecords(S2, { ...opts, totalKcal: true, segments: false }).sessions[0]
+    expect(noSegs).not.toBe(withTotal)
+    expect(noSegs.segments).toBeUndefined()
+    expect(noSegs.totalKcal).toBe(withTotal.totalKcal)
+  })
+  it('new cached hrSamples for a workout builds it again, reusing it once unchanged', () => {
+    const hrSamples = { w1: { src: 'watch', samples: [[at(18, 0), 125], [at(18, 1), 140]] } }
+    const withHr = healthRecords(S, { ...opts, heartRate: true, hrSamples }).sessions[0]
+    expect(withHr.hr).toEqual([[at(18, 0), 125], [at(18, 1), 140]])
+    expect(healthRecords({ ...S, active: {} }, { ...opts, heartRate: true, hrSamples }).sessions[0]).toBe(withHr)
+    const fuller = { w1: { src: 'watch', samples: [[at(18, 0), 125], [at(18, 1), 140], [at(18, 2), 150]] } }
+    const rebuilt = healthRecords(S, { ...opts, heartRate: true, hrSamples: fuller }).sessions[0]
+    expect(rebuilt).not.toBe(withHr)
+    expect(rebuilt.hr).toHaveLength(3)
   })
   it('a language switch builds it again', () => {
     const was = first()

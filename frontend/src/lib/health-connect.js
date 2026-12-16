@@ -10,8 +10,9 @@ import { modeForEntry, hasCompletedWork } from './workout-model.ts'
 import { isoOf, weightDecimals } from './format.ts'
 import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.ts'
-import { activeKcal, bodyKgFor } from './active-energy.js'
+import { activeKcal, bodyKgFor, MAX_HOURS } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
+import { bucketHrSamples, workoutHrSamples } from './heart-rate.js'
 import { getVersion } from './i18n-core.ts'
 
 const LB_PER_KG = 2.2046226218
@@ -137,7 +138,7 @@ function sessionNotes(w, opts) {
  * its start) is left out rather than given made-up times: Health Connect needs both. So is one the
  * stores would refuse (see EPOCH_MS above): before 2001, ahead of the clock, longer than a week.
  */
-export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments = false, customEx = [], now = Date.now() }) {
+export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, kcal = kg != null, totalKcal = false, segments = false, heartRate = false, hrSamples = null, customEx = [], now = Date.now() }) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS) return null
   const long = end - start > ENERGY_SPAN_MS
@@ -148,18 +149,47 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
     title: clip(String(w.name || '').trim()),
     notes: sessionNotes(w, { unit, nameOf, speedUnit }),
   }
-  // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
-  // A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
-  // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
-  // (lib/active-energy.js). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
-  const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
-  const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
-  if (Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
+  // Active and total calories, only when the hub lets openGym write them: `kg` is then the body
+  // weight. A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn
+  // comes off for ActiveCaloriesBurnedRecord (1 kcal per kg per hour, the 1 MET the estimate leaves
+  // out too) while TotalCaloriesBurnedRecord (#1370, Samsung Health) keeps the total (watch `w.kcal`,
+  // or active estimate + resting). None left over resting, the estimate (lib/active-energy.js).
+  // A workout longer than a day: no calories (nor segments or heart rate), see ENERGY_SPAN_MS.
+  if (Number.isFinite(kg) && kg > 0 && !long && (kcal || totalKcal)) {
+    const raw = Number(w.kcal)
+    const measured = Math.round(raw - kg * (end - start) / 3600e3)
+    const est = activeKcal(w, kg)
+    if (kcal) {
+      const active = measured > 0 ? measured : est
+      if (Number.isFinite(active) && active > 0 && active <= MAX_KCAL) rec.kcal = active
+    }
+    if (totalKcal) {
+      const resting = kg * Math.min(MAX_HOURS, (end - start) / 3600e3)
+      const total = measured > 0 ? Math.round(raw) : (est > 0 ? Math.round(est + resting) : null)
+      if (Number.isFinite(total) && total > 0 && total <= MAX_KCAL) rec.totalKcal = total
+    }
+  }
   // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.js).
   // Only there: Apple Health has no such thing, and an iPhone's records stay as they were written.
   if (segments && !long && rec.type === 'strength_training') {
     const seg = workoutSegments(w, customEx)
     if (seg.length) rec.segments = seg
+  }
+  // Health Connect (Android, #1370): 5-second averaged heart rate over the session's exact start
+  // and end, written as a HeartRateRecord beside the session so other apps (Samsung Health,
+  // Vitality...) see heart rate linked to the workout. Only when WRITE_HEART_RATE is granted, and
+  // not over 24 h.
+  if (heartRate && !long) {
+    const rawList = Array.isArray(hrSamples) ? hrSamples : Array.isArray(hrSamples?.samples) ? hrSamples.samples : null
+    const real = rawList?.length ? bucketHrSamples(rawList, start, end) : []
+    const hr = real.length ? real : workoutHrSamples(w, null)
+    if (hr.length) {
+      rec.hr = hr
+      if (real.length) {
+        realHrRecs.add(rec)
+        if (hrSamples?.src === 'watch') rec.hrSrc = 'watch'
+      }
+    }
   }
   return rec
 }
@@ -201,13 +231,15 @@ function localMorning(iso) {
 export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
-export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, now = Date.now() }) {
+export function healthRecords(S, { nameOf, speedUnit, kcal = false, totalKcal = false, segments = false, heartRate = false, hrSamples = null, now = Date.now() }) {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
-  // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
-  // permission changes the records, so the next sync writes them all again, with or without.
-  const o = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  // `kcal`: the hub allows active energy, so every session carries its estimate. `totalKcal`:
+  // Health Connect allows writing total energy burned. A change of those permissions changes the
+  // records, so the next sync writes them all again, with or without.
+  // `heartRate`: Health Connect allows writing heart rate, so sessions with readings carry them.
+  const o = { unit, nameOf, speedUnit, kcal, totalKcal, segments, heartRate, customEx: S?.customEx, bw: (kcal || totalKcal) ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
-    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
+    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, hrSamples?.[w.id] || null, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
     // Every weigh-in of a day with several (lib/weigh-ins.js), each at its own time.
     weights: (S?.bodyweight || []).flatMap(b => (Array.isArray(b?.ins)
@@ -220,17 +252,34 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
 // draftOf) keeps every finished workout the same object, so its record and fingerprint are kept
 // here, and built again once anything they are made from changes: the workout, the unit, the
 // names and the language (i18n's version), the weight decimals (Settings), the body weight log
-// the calories come from. Nothing changes a record once built (the plugin gets a copy), so its
-// fingerprint holds as long as it does.
+// the calories come from, or its cached heart-rate samples. Nothing changes a record once built
+// (the plugin gets a copy), so its fingerprint holds as long as it does.
 const kept = new WeakMap()
 const keys = new WeakMap()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'i18n', 'dec']
-function keptSession(S, w, o, now) {
+const baseKeys = new WeakMap()
+const realHrRecs = new WeakSet()
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'totalKcal', 'segments', 'heartRate', 'customEx', 'bw', 'i18n', 'dec']
+export const withoutHr = rec => {
+  if (!rec || (!('hr' in rec) && !('hrSrc' in rec))) return rec
+  const { hr: _hr, hrSrc: _hrSrc, ...plain } = rec
+  return plain
+}
+export const withoutTotalKcal = rec => {
+  if (!rec || !('totalKcal' in rec)) return rec
+  const { totalKcal: _tk, ...plain } = rec
+  return plain
+}
+function keptSession(S, w, o, hrSample, now) {
   const was = kept.get(w)
-  if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
-  const rec = sessionRecord(w, { ...o, kg: o.kcal ? bodyKgFor(S, w) : null, now })
+  if (was && was.hrSample === hrSample && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
+  const rec = sessionRecord(w, { ...o, kg: (o.kcal || o.totalKcal) ? bodyKgFor(S, w) : null, hrSamples: hrSample, now })
   // One left out may be ahead of the clock, and written once its time comes: never kept.
-  if (rec) { kept.set(w, { rec, o }); keys.set(rec, recordKey(rec)) }
+  if (rec) {
+    kept.set(w, { rec, o, hrSample })
+    const h = recordKey(rec)
+    keys.set(rec, h)
+    baseKeys.set(rec, rec.hr ? recordKey(withoutHr(rec)) : h)
+  }
   return rec
 }
 
@@ -285,18 +334,78 @@ export function goneIds(S) {
  * records that are gone from openGym (a deleted workout, a removed weigh-in) are removed.
  * With `gone` (goneIds), only a record on record as deleted is removed; one that is merely
  * missing stays written, and goes once its deletion arrives. Returns { sessions, weights,
- * remove: { sessions: [id], weights: [id] }, written } — `written` being what the phone has
- * written once the sync went through.
+ * remove: { sessions: [id], weights: [id], hr?: [id], totalKcal?: [id] }, written } — `written` being what the
+ * phone has written once the sync went through.
  */
-export function planSync({ sessions, weights }, written = {}, gone = null) {
+export function planSync({ sessions, weights }, written = {}, gone = null, pendingCompanions = null) {
   const next = {}
   const out = { sessions: [], weights: [], remove: { sessions: [], weights: [] } }
+  const removeHr = []
+  const removeTotalKcal = []
   const take = (list, k, into) => {
     for (const rec of list) {
       if (next[rec.id]) continue   // two workouts with one id: the first is the one written
       const h = keys.get(rec) ?? recordKey(rec)
+      const was = written[rec.id]
+      if (k === 'session') {
+        const pend = pendingCompanions?.[rec.id]
+        const hasHr = Boolean(rec.hr?.length)
+        const realHr = hasHr && realHrRecs.has(rec)
+        const hasTotalKcal = Number(rec.totalKcal) > 0
+        const span = `${rec.start}-${rec.end}`
+        const pendTkSpan = pend?.totalKcal ? pend.tkSpan : null
+        const pendHrSpan = pend?.hr ? pend.span : null
+        // The last confirmed total-calorie interval is `tkSpan`: once the interval moved and the new
+        // record carries no total (permission off), the old companion is stale and goes alone.
+        const staleTk = Boolean(((was?.totalKcal && was.tkSpan && was.tkSpan !== span)
+          || (pendTkSpan && pendTkSpan !== span)) && !hasTotalKcal)
+        const totalKcal = hasTotalKcal || (Boolean(was?.totalKcal) && !staleTk)
+        const tk = totalKcal ? { totalKcal: true, ...((hasTotalKcal ? span : was?.tkSpan) ? { tkSpan: hasTotalKcal ? span : was.tkSpan } : {}) } : {}
+        if (staleTk) removeTotalKcal.push(rec.id)
+        const wasNext = () => {
+          if (!staleTk || !was) return was
+          const { totalKcal: _t, tkSpan: _s, ...rest } = was
+          return rest
+        }
+        const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
+        const boundsChanged = Boolean((was?.span && was.span !== span) || (pendHrSpan && pendHrSpan !== span))
+        const tkBoundsChanged = Boolean((was?.tkSpan && was.tkSpan !== span) || (pendTkSpan && pendTkSpan !== span))
+        const pendingHrStale = Boolean(!hasHr && !was?.hr && pendHrSpan && pendHrSpan !== span)
+        const pendHrRealSameSpan = Boolean(!was?.hrReal && pend?.hr && pend.hrReal && pendHrSpan === span && !(was?.span && was.span !== span))
+        if (hasHr && was?.hrRefused === h) {
+          next[rec.id] = wasNext()
+          continue
+        }
+        if ((was?.hrReal && !realHr && !boundsChanged) || (!realHr && pendHrRealSameSpan)) {
+          // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
+          // permission is off), while the session interval is unchanged: preserve exported real HR.
+          if (was?.hrReal && was.b === b && !(hasTotalKcal && tkBoundsChanged)) {
+            next[rec.id] = wasNext()
+          } else {
+            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, span, ...tk }
+            into.push(withoutHr(rec))
+          }
+          continue
+        }
+        if (was?.hr && !hasHr && boundsChanged) {
+          // Exported companion HR is now stale for the edited [start, end] interval and cannot be
+          // replaced in this pass (permission off, >24 h, or no fallback HR): remove the `-hr` record.
+          next[rec.id] = { k, h: b, ...tk }
+          if ((was.b ?? was.h) !== b || (hasTotalKcal && tkBoundsChanged)) into.push(rec)
+          removeHr.push(rec.id)
+          continue
+        }
+        if (pendingHrStale) removeHr.push(rec.id)
+        const hr = hasHr || Boolean(was?.hr)
+        const nextSpan = hasHr ? span : was?.span
+        next[rec.id] = realHr
+          ? { k, h, hr: true, hrReal: true, b, span, ...tk }
+          : hr ? { k, h, hr: true, ...(nextSpan ? { span: nextSpan } : {}), ...tk } : { k, h, ...tk }
+        if (was?.h !== h || (hasHr && boundsChanged) || (hasTotalKcal && tkBoundsChanged)) into.push(rec)
+        continue
+      }
       next[rec.id] = { k, h }
-      if (written[rec.id]?.h !== h) into.push(rec)
+      if (was?.h !== h) into.push(rec)
     }
   }
   take(sessions, 'session', out.sessions)
@@ -307,6 +416,14 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
     if (was?.k === 'session') out.remove.sessions.push(id)
     else if (was?.k === 'weight') out.remove.weights.push(id)
   }
+  for (const [id, pend] of Object.entries(pendingCompanions || {})) {
+    if (!pend || (!pend.hr && !pend.totalKcal)) continue
+    if (next[id] || out.remove.sessions.includes(id)) continue
+    if (gone && !isGone(gone, id)) continue
+    out.remove.sessions.push(id)
+  }
+  if (removeHr.length) out.remove.hr = removeHr
+  if (removeTotalKcal.length) out.remove.totalKcal = removeTotalKcal
   out.written = next
   return out
 }

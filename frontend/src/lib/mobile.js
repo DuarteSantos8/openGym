@@ -107,7 +107,7 @@ export async function readJsonFile(name) {
     return typeof Filesystem.rename === 'function' ? await read(nextOf(name)) : null
   } catch (e) { return null }
 }
-export async function writeJsonFile(name, data) {
+export async function writeJsonFile(name, data, { strict = false } = {}) {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const text = JSON.stringify(data)
@@ -115,11 +115,16 @@ export async function writeJsonFile(name, data) {
       try {
         await Filesystem.writeFile({ path: nextOf(name), directory: Directory.Data, data: text, encoding: Encoding.UTF8 })
         await Filesystem.rename({ from: nextOf(name), to: name, directory: Directory.Data, toDirectory: Directory.Data })
-        return
+        return true
       } catch { /* the plain write below */ }
     }
     await Filesystem.writeFile({ path: name, directory: Directory.Data, data: text, encoding: Encoding.UTF8 })
-  } catch (e) { /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */ }
+    return true
+  } catch (e) {
+    if (strict) throw e
+    return false
+    /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */
+  }
 }
 
 // Where the pairing lives. It holds the session token, so on iOS it stays out of iCloud and

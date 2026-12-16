@@ -2362,6 +2362,8 @@ export default {
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Cài đặt Health Connect để chia sẻ các buổi tập và số đo cân nặng với những ứng dụng khác.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Cập nhật Health Connect để chia sẻ các buổi tập và số đo cân nặng với những ứng dụng khác.',
   'Permission withdrawn. Tap to allow again': 'Quyền truy cập đã bị thu hồi. Nhấn để cấp quyền lại',
+  "Send sets as segments": "Gửi các hiệp dưới dạng phân đoạn",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "Bài tập và số lần lặp của từng hiệp sẽ được gửi cùng buổi tập sức mạnh. Hãy tắt cho Samsung Health vì ứng dụng này bỏ qua các buổi tập có phân đoạn.",
   'Health Connect permission not granted': 'Chưa cấp quyền truy cập Health Connect',
   'Could not write to Health Connect': 'Không thể ghi dữ liệu vào Health Connect',
   'Writing to Health Connect': 'Đang ghi vào Health Connect',
