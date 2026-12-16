@@ -96,21 +96,31 @@ describe('Find my plan', () => {
     expect(container.querySelector('.iv-quiz-plan').textContent).toContain('12 reps')
   })
 
-  it('keeps a quick Use this plan action when the glossary history traversal is still pending', () => {
+  it.each([false, true])('keeps a quick Use this plan action during glossary rewind (occupied Monday %s)', occupied => {
     const rewind = vi.spyOn(history, 'go').mockImplementation(() => {})
     const original = history.state
     const push = vi.spyOn(history, 'pushState').mockImplementation(state => history.replaceState(state, ''))
     try {
-      mount({}, true)
+      const monday = { id: 'mine', name: 'My Monday', ex: [{ id: '0025', sets: 3, reps: 8, weight: 0 }] }
+      mount(occupied ? { routines: [monday], week: { ...clone(DEF).week, 1: ['mine'] } } : {}, true)
       answerAll({ goal: 'mobility', equipment: 'dumbbells' })
       act(() => container.querySelector('.iv-term').click())
       act(() => button('Got it').click())
       expect(rewind).toHaveBeenCalledWith(-1)
       act(() => button('Use this plan').click())
-      expect(useStore.getState().S.routines.map(r => r.name)).toEqual(['Dumbbells A', 'Dumbbells B'])
+      if (occupied) {
+        expect(useUI.getState().sheets).toHaveLength(0)
+        expect(useStore.getState().S.week[1]).toEqual(['mine'])
+      }
       expect(where).toBe('/start')
       history.replaceState(original, '')
       act(() => window.dispatchEvent(new Event('popstate')))
+      if (occupied) {
+        expect(where).toBe('/start')
+        act(() => button('Load plan').click())
+      }
+      expect(useStore.getState().S.routines.map(r => r.name)).toEqual(
+        occupied ? ['My Monday', 'Dumbbells A', 'Dumbbells B'] : ['Dumbbells A', 'Dumbbells B'])
       expect(where).toBe('/home')
     } finally {
       history.replaceState(original, '')
