@@ -113,8 +113,7 @@ body.iv-kinetic{
 }
 .iv-kinetic .nutrition .nutrition-header>.iconbtn::before{inset:0}
 .iv-kinetic .nutrition .nutrition-header>.iconbtn{height:max(48px,2em);width:max(48px,2em);flex:none}
-.iv-kinetic .iv-hero .xm-lights{top:-7px}
-.iv-kinetic .iv-hero:has(.xm-lights) .iv-headline{padding-block-start:8px}
+.iv-kinetic .iv-hero .xm-lights{top:-11px}
 .iv-kinetic .iv-stats .iv-stats-month-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
 .iv-kinetic .iv-stats-month-grid .tile.iv-consistency{display:flex;position:relative;align-items:flex-start}
 .iv-kinetic .iv-stats-month-grid .tile.iv-consistency svg{position:absolute;inset-inline-end:0;bottom:12px;width:1.45rem;height:1.45rem}
@@ -122,6 +121,7 @@ body.iv-kinetic{
 .iv-kinetic .iv-stats .iv-stats-month{margin-top:12px}
 @media (min-width:640px){
   .iv-kinetic .iv-stats .iv-stats-month{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 20px;align-items:center}
+  .iv-kinetic .iv-stats-month>.stats-shortcuts{grid-column:1/-1}
   .iv-kinetic .iv-stats-month>.iv-stats-weeks{grid-area:1/2/3/3;margin:0;padding:0;border:none}
   .iv-kinetic .iv-stats-month>h2{align-self:end}
   .iv-kinetic .iv-stats-month>.iv-stats-month-grid{align-self:start}

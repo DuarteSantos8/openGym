@@ -31,6 +31,7 @@ import Icon from '../components/Icon.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import ConsistencyCard from '../components/ConsistencyCard.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
+import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import { wrappedYears } from '../lib/wrapped.js'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
@@ -1068,24 +1069,23 @@ export default function Stats() {
           </svg>
         </div>
       </div>
+      <nav className="stats-shortcuts" aria-label={t('Records & history')}>
+        {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
+        {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
+        <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
+        <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
+        <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
+        {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
+        {/* Open in place like the Home card. WrappedLayer still handles incoming deep links. */}
+        {storyMonth && <Button onClick={() => openMonthStory(storyMonth)}>
+          {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
+        </Button>}
+        {wrapped.map(y => <Button key={y} onClick={() => openWrapped(y)}>
+          {t('Your year')} · {y === thisYear ? t('So far') : y}
+        </Button>)}
+      </nav>
       <WeekChart weeks={weeks} />
     </section>
-
-    <nav className="stats-shortcuts" aria-label={t('Records & history')}>
-      {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
-      {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
-      <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
-      <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
-      <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
-      {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
-      {/* WrappedLayer consumes these existing links and replaces them with /stats. */}
-      {storyMonth && <Button onClick={() => nav(`/stats?month=${storyMonth}`, { replace: true })}>
-        {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
-      </Button>}
-      {wrapped.map(y => <Button key={y} onClick={() => nav(`/stats?wrapped=${y}`, { replace: true })}>
-        {t('Your year')} · {y === thisYear ? t('So far') : y}
-      </Button>)}
-    </nav>
 
     <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
