@@ -499,6 +499,18 @@ describe('supersets (#2082)', () => {
     expect(supersetUnits(entries)).toEqual([[0, 1], [2]])
   })
 
+  it('two labels are two supersets, and three neighbours with one label are a tri-set', () => {
+    const input = paired('A', 'A')
+    input.exercises.push({ exercise: '3841', superset: 'B', sets: [{ reps: 15 }] })
+    input.exercises[2].superset = 'B'
+    input.exercises.push({ exercise: '0025', superset: 'B', sets: [{ reps: 5, weight: 40 }] })
+    const { entries } = build(profile(), input).workout
+    expect(entries[0].sg).not.toBe(entries[2].sg)
+    expect(entries[3].sg).toBe(entries[2].sg)
+    expect(entries[4].sg).toBe(entries[2].sg)
+    expect(supersetUnits(entries)).toEqual([[0, 1], [2, 3, 4]])
+  })
+
   it('one label on exercises that are not next to each other is a question, not two supersets', () => {
     // bench A, row A, side bend, curls a: the curls are not next to the pair they name.
     const input = paired()
