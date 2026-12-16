@@ -150,9 +150,12 @@ body.iv-kinetic{
 }
 /* Keep the fixed starts within reach but give today's card the strongest contrast. */
 .iv-kinetic nav#tabbar[data-home] button.start:not(.rec),.iv-kinetic nav#tabbar[data-home] button.start-picker{
-  background:var(--acc-soft);color:var(--acc-ink)
+  background:var(--surface-2);background:color-mix(in srgb,var(--acc) 15%,var(--surface));color:var(--acc-ink)
 }
 .iv-kinetic nav#tabbar[data-home] button.start-picker:focus-visible{outline-color:var(--acc-ink)}
+.iv-kinetic .conn-bar.quiet .conn{min-width:0;flex-wrap:wrap}
+.iv-kinetic .conn-bar.quiet .conn-t{flex:1 1 7em;overflow-wrap:anywhere}
+.iv-kinetic .conn-bar.quiet .conn-a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .iv-kinetic .iv-app-toolbar{flex-wrap:wrap}
 .iv-kinetic .iv-app-toolbar .app-nav-trigger{flex-wrap:wrap;overflow-wrap:anywhere;max-width:100%;margin-inline-start:auto}
 .iv-kinetic .iv-toolbar-brand{font-size:min(1.125rem,5vw)!important}
