@@ -274,3 +274,18 @@ test('revocable finds a connector row by its refresh token, and never a plain AP
   assert.equal(oauth.revocable(db, 'ogt_x', () => ({ id: 'plain' })), null);
   assert.equal(oauth.revocable(db, 'ogt_x', () => row), row);
 });
+
+test('approve keeps the pending request when makeToken fails so the user can retry', () => {
+  const db = {};
+  const id = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE] }).body.client_id;
+  const pending = new Map(), codes = new Map();
+  const { v, c } = pkce();
+  const a = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 'retry1' }), pending);
+  assert.throws(() => oauth.approve(pending, codes, a.request.id, {}, () => { throw new Error('too-many'); }), /too-many/);
+  assert.ok(oauth.describeRequest(pending, a.request.id), 'pending request survived failed makeToken');
+  const ok = oauth.approve(pending, codes, a.request.id, { scopes: { workouts: 'view' }, days: 30 }, () => ({ value: 'ogt_retry', scopes: { workouts: 'view' }, expiresIn: 3600 }));
+  assert.equal(ok.ok, true);
+  assert.equal(oauth.describeRequest(pending, a.request.id), null, 'deleted once approved');
+  const code = new URL(ok.redirect).searchParams.get('code');
+  assert.equal(oauth.exchange(codes, q({ grant_type: 'authorization_code', code, code_verifier: v, client_id: id, redirect_uri: CLAUDE }), db).body.access_token, 'ogt_retry');
+});

@@ -4,9 +4,9 @@
 // step is not a 0.25 lb one), and stands in for the per-lift default (exercises.js
 // defaultIncrement: 2.5 kg, 5 for the legs). An exercise's own Step (`inc`) still wins, and
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
-import { setProfileSteps } from './exercises.js'
-import { modeOf } from './history.js'
-import { fmtPlate } from './format.js'
+import { setProfileSteps } from './exercises.ts'
+import { modeOf } from './history.ts'
+import { fmtPlate } from './format.ts'
 
 export const STEPS = {
   kg: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5],

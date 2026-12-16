@@ -18,7 +18,7 @@
  * offline comes back after the merge. One tap removes it again; a wanted entry dropped by a wrong
  * guess would be gone.
  */
-import { stampEdits } from './sync-merge.js'
+import { stampEdits } from './sync-merge.ts'
 
 // v1.3.9's fingerprint left these out of `s` (lib/sync-changes.js at v1.3.9).
 const NOT_CONTENT_139 = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])

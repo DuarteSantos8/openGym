@@ -7,6 +7,9 @@ msgstr "رمز الربط"
 msgid "how"
 msgstr "في openGym افتح الإعدادات، ثم ساعة Zepp OS، ثم ربط ساعة، واكتب هنا العنوان والرمز الظاهرين."
 
+msgid "cf_how"
+msgstr "فقط إذا كان خادمك خلف Cloudflare Access: رمز الخدمة الذي يرسله هذا الهاتف مع كل طلب."
+
 msgid "pair"
 msgstr "ربط"
 

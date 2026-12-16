@@ -6,7 +6,7 @@ import {
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
 } from './circuit.js'
 import { setSupersetMeta } from './superset-meta.js'
-import { cleanupSg } from './history.js'
+import { cleanupSg } from './history.ts'
 
 const S = (id, mode = 'reps', extra = {}) => ({ idx: Number(id), id: String(id), mode, reps: 10, w: 0, sec: 0, ...extra })
 const steps = (cfg, st) => Array.from({ length: Math.min(60, stepCount(cfg, st.length, st)) }, (_, i) => stepAt(cfg, st, i))

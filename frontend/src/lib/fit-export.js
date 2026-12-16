@@ -15,9 +15,9 @@
 // started is estimated from how long it lasts: its minutes or seconds when it has them, a few
 // seconds a rep when it does not. Workouts from before the tick was kept spread their sets over
 // the session. No heart rate, no calories: openGym never had them.
-import { exOr } from './exercises.js'
-import { modeOf, workoutAt } from './history.js'
-import { isSideSet, dropsOf } from './workout-model.js'
+import { exOr } from './exercises.ts'
+import { modeOf, workoutAt } from './history.ts'
+import { isSideSet, dropsOf } from './workout-model.ts'
 
 /* ------------------------------------------------------------- the container -- */
 

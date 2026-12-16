@@ -4,7 +4,7 @@
 // the watch's events come down and go through the same actions, acknowledged once applied.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { relayBridge, relayChanged, relayPairCode, relayUnlink, relayLinks } from './watch-relay.js'
-import { startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.js'
+import { startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 afterEach(() => { _resetWatchSync(); vi.useRealTimers() })

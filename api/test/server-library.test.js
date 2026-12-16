@@ -437,3 +437,39 @@ test('budgets: the 21st share in an hour is 429 with Retry-After', async t => {
   assert.equal(r.body.code, 'rate-limited');
   assert.ok(+r.headers.get('retry-after') > 0);
 });
+
+test('editing a shared item over half the quota keeps its own file from double-counting', async t => {
+  const h = await start(t, { SHARE_QUOTA_MB: String(20000 / 1048576) });
+  const pic1 = cleanJpeg(12000);
+  const pic2 = cleanJpeg(11000);
+  const pic3 = cleanJpeg(9500);
+  for (const b of [pic1, pic2, pic3]) assert.equal((await h.put('u_anna', b, 'image/jpeg')).status, 201);
+  const created = await h.share('u_anna', { type: 'exercise', payload: { ex: { n: 'Big still' }, media: ref(pic1, 'image/jpeg', 'image') } });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const same = await h.call('u_anna', 'PATCH', `/api/shared/${created.body.id}`, {
+    rev: created.body.item.rev,
+    payload: { ex: { n: 'Big still v2' }, media: ref(pic1, 'image/jpeg', 'image') },
+  });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+  const smaller = await h.call('u_anna', 'PATCH', `/api/shared/${created.body.id}`, {
+    rev: same.body.rev,
+    payload: { ex: { n: 'Big still v3' }, media: ref(pic2, 'image/jpeg', 'image') },
+  });
+  assert.equal(smaller.status, 200, JSON.stringify(smaller.body));
+  const over = await h.call('u_anna', 'PATCH', `/api/shared/${created.body.id}`, {
+    rev: smaller.body.rev,
+    payload: { ex: { n: 'Two stills' }, media: ref(pic2, 'image/jpeg', 'image', { poster: ref(pic3, 'image/jpeg', 'image') }) },
+  });
+  assert.equal(over.status, 413);
+  assert.equal(over.body.code, 'quota');
+});
+
+test('sharing a 22-byte truncated WAV returns 422 media-metadata, never 500', async t => {
+  const h = await start(t);
+  const tiny = Buffer.concat([Buffer.from('RIFF', 'latin1'), Buffer.from([14, 0, 0, 0]), Buffer.from('WAVEfmt ', 'latin1'), Buffer.from([16, 0, 0, 0, 1, 0])]);
+  assert.equal(tiny.length, 22);
+  assert.equal((await h.put('u_anna', tiny, 'audio/wav')).status, 201);
+  const res = await h.share('u_anna', { type: 'sound', payload: { name: 'Truncated', m: ref(tiny, 'audio/wav', 'audio', { width: 1, height: 1 }) } });
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'media-metadata');
+});

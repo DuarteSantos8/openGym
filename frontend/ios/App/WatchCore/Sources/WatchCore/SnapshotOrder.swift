@@ -32,4 +32,10 @@ enum SnapshotOrder {
         if let i = payload["at"] as? Int { return Double(i) }
         return nil
     }
+
+    /// Whether a snapshot payload arrived fresh as a live message (safe for ClockOffset), never a
+    /// cached application context replayed on reachability change.
+    static func isLive(_ payload: [String: Any], viaMessage: Bool) -> Bool {
+        viaMessage && (payload["cached"] as? Bool != true)
+    }
 }

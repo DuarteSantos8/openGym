@@ -7,10 +7,10 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { EXIDX, registerCustom } from './lib/exercises.js'
+import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.jsx'
 import { customExSheet } from './sheets.jsx'
 
@@ -77,8 +77,8 @@ describe('custom exercise target (QA C10)', () => {
     customExSheet(null)
     const form = renderTop()
     act(() => type(form.querySelector('input.input'), 'QA Hip Thrust Pull'))
-    click(form, '.chip', 'upper legs')
-    click(form, '.chip', 'barbell')
+    click(form, '.chip', 'Upper legs')
+    click(form, '.chip', 'Barbell')
     pickMuscles(form, 'Primary muscle groups', ['Hamstrings', 'Glutes', 'Traps'])
     click(form, 'button', 'Create exercise')
     const c = S().customEx.find(x => x.n === 'QA Hip Thrust Pull')

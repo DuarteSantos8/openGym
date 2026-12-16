@@ -14,8 +14,8 @@
 // it. Nothing here does more than the weigh-in sheet would.
 import { addWeighIn, readingsOf, timeOf } from './weigh-ins.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { effectiveRoutines } from './history.js'
-import { isoOf, todayISO, fmtNum } from './format.js'
+import { effectiveRoutines } from './history.ts'
+import { isoOf, todayISO, fmtNum } from './format.ts'
 import { t } from './i18n.js'
 
 export const LB_PER_KG = 2.2046226218

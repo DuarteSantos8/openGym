@@ -46,7 +46,7 @@ vi.mock('@capacitor/core', () => {
 import Media from './Media.jsx'
 import { AnimationQualityRow, AnimationQualitySheet, AnimOfferSheet } from './Animations.jsx'
 import * as packs from '../lib/anim-packs.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 let host, root
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)))

@@ -2,7 +2,7 @@
 // the fallback to text. No real media file is read here: fetch, the store and the decode are
 // stand-ins, and the bytes are a few placeholder bytes.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import {
   printPictureSource, loadPrintPictures, printedExerciseIds, isPrintPicture, PLACEHOLDER_PICTURE,
   PRINT_PICTURE_MAX_PX, readPrintPictures, writePrintPictures, PRINT_PICTURES_KEY,
@@ -42,7 +42,7 @@ describe('printPictureSource', () => {
     vi.stubEnv('VITE_CLIP_EXT', 'webp')
     vi.doMock('./mobile.js', async orig => ({ ...await orig(), MOBILE: true }))
     const pics = await import('./print-pictures.js')
-    const { gifSrc, EXIDX: idx } = await import('./exercises.js')
+    const { gifSrc, EXIDX: idx } = await import('./exercises.ts')
     const src = pics.printPictureSource(S, '0025', idx)
     expect(src.url).toMatch(/^exercise-media\/still\//)
     expect(gifSrc(idx['0025'])).toMatch(/clip\/.*\.webp$/)   // the animation path the app shows is another file

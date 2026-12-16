@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch screen's icon (Theme.OpenGymWear.Starting): the launcher icon itself, the dark circle with
+     the green mark, at the 48 dp Wear App Quality asks for ("Branded launch", WO-V15). Its size per
+     Wear OS version is in values/dimens.xml and values-v31/dimens.xml. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="@dimen/splash_icon_size"
+        android:height="@dimen/splash_icon_size"
+        android:drawable="@mipmap/ic_launcher"
+        android:gravity="center" />
+</layer-list>

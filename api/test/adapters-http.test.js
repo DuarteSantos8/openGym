@@ -292,6 +292,20 @@ test('compatible: MiniMax refusing a union type in the schema is retried once in
   assert.deepEqual(f.calls[1].body.response_format, { type: 'json_object' });
 });
 
+// openrouter/auto can land on a provider that caps a strict schema's optional fields (Discord,
+// 12-2026): "too many optional parameters (26), limit 24". The Coach then answers in JSON mode.
+test('compatible: a cap on optional schema parameters is retried in plain JSON mode', async () => {
+  const f = fakeFetch(n => n === 1
+    ? { status: 400, body: { error: { message: 'too many optional parameters (26), limit 24' } } }
+    : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
+  const schema = { type: 'object', properties: { a: { type: 'string' } } };
+  const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', schema, env: {}, model: 'openrouter/auto-optional', fetch: f });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls[0].body.response_format.type, 'json_schema');
+  assert.deepEqual(f.calls[1].body.response_format, { type: 'json_object' });
+});
+
 test('compatible: an "invalid params" 400 that is not a type mismatch keeps the JSON mode', async () => {
   const f = fakeFetch(n => n === 1
     ? { status: 400, body: { error: { message: 'invalid params, temperature out of range' } } }
@@ -948,4 +962,79 @@ test('a connection dropped before any answer is asked again; a setup error is no
   const refused = fakeFetch(() => Object.assign(new Error('ECONNREFUSED'), { name: 'TypeError' }));
   await compatible.invoke({ cfg: cfgCompat, prompt: 'P', env: {}, model: 'm', fetch: refused, retryDelayMs: 0 });
   assert.equal(refused.calls.length, 1);
+});
+
+test('a stream that stalls or dribbles keep-alives after 200 headers still hits timeoutMs and cancels cleanly', async () => {
+  let cancelled = false;
+  let iv;
+  const dripping = async (_url, init) => {
+    assert.ok(init.signal && !init.signal.aborted);
+    const body = new ReadableStream({
+      start(controller) {
+        const ping = new TextEncoder().encode(': keep-alive\n\n');
+        controller.enqueue(ping);
+        iv = setInterval(() => {
+          try { controller.enqueue(ping); } catch { clearInterval(iv); }
+        }, 15);
+      },
+      cancel() {
+        cancelled = true;
+        clearInterval(iv);
+      }
+    });
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  try {
+    const r = await openai.invoke({ cfg: {}, prompt: 'P', env, model: 'gpt-x', timeoutMs: 45, fetch: dripping });
+    assert.equal(r.code, -1);
+    assert.equal(r.timedOut, true);
+    assert.equal(r.stderr, 'timed out');
+    assert.equal(cancelled, true);
+
+    const cls = await attemptOnce({ adapter: openai, cfg: {}, kind: 'review', payload: { plan: { routines: [], week: {} } }, timeoutMs: 45, invokeOpts: { env, fetch: dripping } }, null);
+    assert.equal(cls.errorClass, 'timeout');
+  } finally {
+    clearInterval(iv);
+  }
+});
+
+test('an outer AbortSignal aborts an active stream read after response headers arrive and cleans up listeners', async () => {
+  let cancelled = false;
+  let firstChunkSent;
+  const ready = new Promise(resolve => { firstChunkSent = resolve; });
+  const ac = new AbortController();
+  const streamFetch = async () => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"{\\"coach_contract\\":1"}}]}\n\n'));
+        firstChunkSent();
+      },
+      cancel() { cancelled = true; }
+    });
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const p = openai.invoke({ cfg: {}, prompt: 'P', env, model: 'gpt-x', timeoutMs: 10000, signal: ac.signal, fetch: streamFetch });
+  await ready;
+  await new Promise(r => setTimeout(r, 15));
+  ac.abort();
+  const r = await p;
+  assert.equal(r.code, -1);
+  assert.equal(r.timedOut, true);
+  assert.equal(cancelled, true);
+
+  const okAc = new AbortController();
+  let activeListeners = 0;
+  const add = okAc.signal.addEventListener.bind(okAc.signal);
+  const rem = okAc.signal.removeEventListener.bind(okAc.signal);
+  okAc.signal.addEventListener = (...a) => { activeListeners++; return add(...a); };
+  okAc.signal.removeEventListener = (...a) => { activeListeners--; return rem(...a); };
+  const okRes = await openai.invoke({ cfg: {}, prompt: 'P', env, model: 'gpt-x', signal: okAc.signal, fetch: fakeFetch([ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] })]) });
+  assert.equal(okRes.code, 0);
+  assert.equal(activeListeners, 0);
+
+  const stalledModels = await openai.models({}, env, {
+    timeoutMs: 30,
+    fetch: async () => ({ ok: true, status: 200, text: () => new Promise(() => {}) })
+  });
+  assert.deepEqual(stalledModels, { ok: false, error: 'timed out', models: [] });
 });

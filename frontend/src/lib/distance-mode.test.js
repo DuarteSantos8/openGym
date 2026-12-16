@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.js'
-import { modeForSet } from './workout-model.js'
+import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.ts'
+import { modeForSet } from './workout-model.ts'
 import { workoutsCSV } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'
 import { exerciseHistory } from './exercise-history.js'
-import { buildSnapshot } from './watch-sync.js'
+import { buildSnapshot } from './watch-sync.ts'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.
 const SLED = '4428' // power sled push
