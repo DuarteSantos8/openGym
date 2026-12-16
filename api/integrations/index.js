@@ -68,7 +68,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
         const rec = store.get(job.uid, job.conn);
         if (!p || !rec) return { ok: false, retry: false, code: 'gone', msg: 'Disconnected.' };
         if (rec.paused) return { defer: 3600_000 };
-        return p.deliver(job, name => store.reveal(job.uid, rec, name), extras(job.uid, rec));
+        return p.deliver(job, revealer(job.uid, rec), extras(job.uid, rec));
       },
       rateOf: job => {
         const p = providers[job.provider];
@@ -82,6 +82,9 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
 
   // What a provider may do besides reading its secrets: store refreshed ones (an OAuth token that
   // was renewed), and read the connection's own settings.
+  // A delivery's secrets, read from the record as it is now: one that refreshes its token
+  // (reseal) and then makes another request reads the new one, not the copy it started with.
+  const revealer = (uid, rec) => name => store.reveal(uid, store.get(uid, rec.id) || rec, name);
   const extras = (uid, rec, info = JSON.stringify(rec.info || {})) => ({
     info: { ...rec.info },
     // Whether the connection is still there, unpaused and set as it was when the delivery began:
@@ -204,7 +207,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       userLimit(uid, 'test');
       const ev = EVENTS.includes(type) ? type : rec.events[0] || 'workout.finished';
       const job = { id: newId('evt'), uid, conn: id, provider: rec.provider, ev: 'test', payload: envelope({ id: newId('evt'), type: ev, data: testData(ev, now()), at: now(), test: true }) };
-      const res = await providers[rec.provider].deliver(job, name => store.reveal(uid, rec, name), extras(uid, rec));
+      const res = await providers[rec.provider].deliver(job, revealer(uid, rec), extras(uid, rec));
       settle(uid, id, 'test', res, !res.ok && !res.retry);
       return { ok: !!res.ok, status: res.status ?? null, ms: res.ms ?? null, msg: res.ok ? null : res.msg, connection: view(uid, store.get(uid, id)) };
     },

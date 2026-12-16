@@ -22,7 +22,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-strava-'));
 // A pretend Strava: the token endpoint, the activity endpoint and the uploads (a .fit file taken,
 // then processed by the first poll), with switches for refusals.
 function strava() {
-  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200, noId: false, onPoll: null };
+  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200, noId: false, onPoll: null, now: () => Date.now() };
   s.fetchFn = async (url, { method, headers, body }) => {
     const multipart = body instanceof FormData;
     const form = multipart ? Object.fromEntries([...body].filter(([, v]) => typeof v === 'string')) : Object.fromEntries(new URLSearchParams(body || ''));
@@ -33,13 +33,13 @@ function strava() {
       if (form.grant_type === 'authorization_code') {
         if (!s.codes.has(form.code)) return reply(400, { message: 'Bad code' });
         const a = 'a' + (++s.n); s.access.add(a);
-        return reply(200, { access_token: a, refresh_token: s.codes.get(form.code), expires_at: Math.floor(Date.now() / 1000) + 21600, athlete: { id: 7, firstname: 'Ana', lastname: 'Lift' } });
+        return reply(200, { access_token: a, refresh_token: s.codes.get(form.code), expires_at: Math.floor(s.now() / 1000) + 21600, athlete: { id: 7, firstname: 'Ana', lastname: 'Lift' } });
       }
       if (form.grant_type === 'refresh_token') {
         if (!s.refresh.get(form.refresh_token)) return reply(400, { message: 'Bad refresh' });
         s.onToken?.();
         const a = 'a' + (++s.n); s.access.add(a);
-        return reply(200, { access_token: a, refresh_token: form.refresh_token, expires_at: Math.floor(Date.now() / 1000) + 21600 });
+        return reply(200, { access_token: a, refresh_token: form.refresh_token, expires_at: Math.floor(s.now() / 1000) + 21600 });
       }
     }
     if (url === ACTIVITY_URL) {
@@ -387,4 +387,18 @@ test('the fallback asks again after a token refresh: settings changed meanwhile,
   await h._outbox().run();
   assert.ok(s.calls.some(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token'), 'the token was renewed');
   assert.equal(s.activities.length, 0, 'no activity once strength was off');
+});
+
+test('a delivery that renews its token uses the new one for the rest: one refresh, not one per request', async () => {
+  let clock = Date.now();
+  const s = strava();
+  s.now = () => clock;
+  const { h } = hub(ENV, s, () => clock);
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  clock += 21600_000 - 60_000;   // a minute before the token runs out
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.uploads.at(-1).polls, 1);
+  assert.equal(s.calls.filter(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token').length, 1);
 });
