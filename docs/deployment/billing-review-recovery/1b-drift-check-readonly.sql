@@ -1,10 +1,20 @@
--- 1b. DRIFT CHECK, read-only. Run it after 1-export-before.sql and immediately before billing_review is applied (right before
--- the sync), never after. It compares the export with the live rows. Every "must be 0" number must be 0. If one is not, the
--- export is stale (most often a Stripe webhook changed a planned account): run `drop schema ops_backup cascade;`, then
--- 1-export-before.sql and this file again. A grant changed in this gap may be listed instead of restored, and one the
--- migration overwrites afterwards cannot be told apart from a clean one later.
+-- 1b. Check the snapshot immediately before billing_review with billing writes paused.
+-- If any required count is nonzero, stop. Retain the export and investigate the drift.
+-- Never discard the recovery snapshots on the strength of these counts.
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f 1b-drift-check-readonly.sql
-begin read only;
+begin isolation level repeatable read read only;
+
+-- Both pre-migration scripts stand alone. Refuse a partial rollout or a saved after-export too.
+do $phase$
+begin
+  if exists (select 1 from pg_catalog.pg_attribute
+              where attrelid = 'public.subscriptions'::regclass and attname = 'cancel_at' and not attisdropped)
+     or to_regclass('public.billing_deletion_intents') is not null
+     or to_regclass('ops_backup.entitlements_post_billing_review') is not null then
+    raise exception 'billing_review: pre-migration only. Stop and preserve all snapshots.'
+      using errcode = '55000';
+  end if;
+end $phase$;
 
 with subs as (
   select user_id, source, status, current_period_end,
