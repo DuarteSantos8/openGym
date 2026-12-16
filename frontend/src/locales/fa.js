@@ -6295,4 +6295,5 @@ export default {
   "Favourite removed": "از موارد دلخواه حذف شد",
   "Water unit": "واحد آب",
   "US fl oz": "اونس مایع آمریکایی (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "روتین‌هایی که قبلاً از Hevy وارد شده‌اند با نسخه Hevy جایگزین می‌شوند. تغییرات اعمال‌شده روی آن‌ها از بین می‌رود.",
 }

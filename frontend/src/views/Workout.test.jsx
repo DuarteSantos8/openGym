@@ -164,6 +164,8 @@ function workout(entries, cur = 0, overrides = {}) {
 const frames = []
 
 function installDom() {
+  // Replacing a mounted root leaves its Elapsed interval running past the end of the test.
+  if (root) throw new Error('Unmount the previous Workout before replacing its DOM')
   const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
   dom = parsed.window
   globalThis.window = dom
@@ -1803,6 +1805,7 @@ describe('workout focus view', () => {
     await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'focus' }, effort: 'none' })
     expect(buttonNamed('RPE')).toBeNull()
     expect(buttonNamed('RIR')).toBeNull()
+    await unmount()
 
     await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'focus' }, effort: 'rir' })
     await click(buttonNamed('RIR'))
@@ -3724,6 +3727,7 @@ describe('the reference line: last time or best set', () => {
       // weight×reps a left-to-right run inside it
       expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['auto', `\u2068${ar.L} \u206615×8\u2069 · ${ar.R} \u206615×7\u2069\u2069`]])
     } finally { _setLangState('en', null, null, null) }
+    await unmount()
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
     expect([...line().querySelectorAll('bdi')].map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', 'L 15×8 · R 15×7']])
   })

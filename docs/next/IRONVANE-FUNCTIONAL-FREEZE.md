@@ -5,6 +5,15 @@ supersedes this record's nutrition parity, Coach schedule-preview, bundle headro
 source-string and Firefox offline-test gaps. Its verification receipt and current release
 gates are separate from the dated results retained below.
 
+**Superseded 2026-12-15 (completion work).** Three items this record puts out of scope or
+defers are now built or tested: favourite foods and recipes, hydration units other than mL, and
+the admin invite endpoints. The Settings routes now have a capability, and `recover.js` states its
+Windows contract. The original text of sections 3 and 8 stays as written, with a dated note after
+each place. The current status of every capability is in the manifest and in section 3 of
+[IRONVANE-FRONTEND-HANDOFF.md](IRONVANE-FRONTEND-HANDOFF.md). The built work reached `main` with
+PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and is not deployed; follow-up
+work is draft PR #290. The integrated verification run on the current revision is pending.
+
 **What this is.** The record of the IronVane functional freeze: what it set out to do, what was
 merged on the branch, what an independent review found, what was verified and what is still open.
 **Who reads it.** The owner deciding what happens next, and the frontend team that will redesign
@@ -61,6 +70,9 @@ tracked.
 - Favourite foods, recipes, hydration units other than mL and volume-to-mass conversion are out of
   this freeze. They need a new synced collection or a density source. They are recorded as
   `PARTIAL`, not hidden (section 8).
+  *Superseded 2026-12-15:* favourite foods and recipes (the optional synced collection
+  `S.nutritionFoods`) and water shown in mL or US fl oz (the setting `S.waterUnit`; amounts stay
+  whole mL) are built. Volume-to-mass conversion is still out of scope.
 - A server-side refusal of stale Coach resolves was built and then reverted. The client applies a
   plan change before it resolves the pending proposal, so the server can still hold the old plan
   when the resolve arrives and would refuse a valid accept. Stale protection stays on the client
@@ -208,6 +220,24 @@ Each item is real, known and left open on purpose. None is hidden in the UI.
 | Firefox e2e failures (opt-in project) | Run at `045389011`: 4 fail, 3 Firefox-only offline-reload errors (`NS_ERROR_OFFLINE`) and one boot timing budget missed by 103 ms | Firefox is opt-in. The same specs pass on chromium, webkit and pixel |
 | `account.invites` has no endpoint test | Manifest: `IMPLEMENTED_UNVERIFIED` | No test calls the three admin invite endpoints (list, new, revoke); the one listed test only checks that the route table and the OpenAPI spec agree |
 | `account.recovery` is verified only on Linux CI | Manifest: `IMPLEMENTED_UNVERIFIED` | 2 cases of `api/test/server-recovery.test.js` cannot pass on Windows (`recover.js` against the running server, and the private admin socket, which the server does not start on win32) |
+
+**Superseded 2026-12-15.** The rows above stay as they were written on 2026-12-13. Since then:
+
+- *Nutrition favourites and recipes* and *Hydration units other than mL* are built (see section 3).
+  `nutrition.hydration` is `VERIFIED_LOCAL` with a gate, the owner phone and desktop check, which
+  is still owed. `nutrition.diary` is `VERIFIED_LOCAL` too; the parity gap in its `/nutrition`
+  row was already superseded by the 2026-12-14 audit remediation. *Volume-to-mass conversion* is
+  still deferred.
+- *`account.invites` has no endpoint test* no longer holds. `api/test/server-invites.test.js` calls
+  the three admin endpoints and both sign-up routes, revoke now reads a code the way sign-up does
+  (trimmed, any case), and the capability is `VERIFIED_LOCAL`.
+- *`account.recovery` is verified only on Linux CI* is narrower. A server run directly on Windows
+  opens no admin socket, by design, and `recover.js` now says so; the two platform cases assert the
+  contract of the platform they run on. All 7 cases passed on Windows on 2026-12-15 (Node 24.23.0
+  and 26.12.1), and the Linux api job of
+  [GitHub Actions run 49653467260](https://github.com/sorensadrgit-art/openGym/actions/runs/49653467260)
+  (commit `87621398f`, 2026-12-15, Node 26.13.1, 0 skipped) passed too, including the case where
+  `recover.js` asks the running server for the owner's code. The capability is `VERIFIED_LOCAL`.
 
 ## 8a. Hosted inventory (read-only, 2026-12-13)
 

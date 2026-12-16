@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "已从收藏中移除",
   "Water unit": "饮水单位",
   "US fl oz": "美制液量盎司 (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "之前已从 Hevy 导入的训练计划，会被 Hevy 的版本替换。你对它们所做的修改将会丢失。",
 }

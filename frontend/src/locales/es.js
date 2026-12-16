@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "Quitado de favoritos",
   "Water unit": "Unidad del agua",
   "US fl oz": "Onza líquida estadounidense (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Las rutinas que ya importaste de Hevy se reemplazan por la versión de Hevy. Los cambios que hiciste en ellas se pierden.",
 }

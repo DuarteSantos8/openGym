@@ -6329,4 +6329,5 @@ export default {
   "Favourite removed": "Favorilerden kaldırıldı",
   "Water unit": "Su birimi",
   "US fl oz": "ABD sıvı onsu (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Daha önce Hevy’den içe aktarılan rutinler, Hevy’deki sürümle değiştirilir. Bunlarda yapılan değişiklikler kaybolur.",
 }

@@ -6408,4 +6408,5 @@ export default {
   "Favourite removed": "প্রিয় থেকে সরানো হয়েছে",
   "Water unit": "জলের ইউনিট",
   "US fl oz": "মার্কিন ফ্লুইড আউন্স (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "আগে Hevy থেকে ইমপোর্ট করা রুটিনগুলো Hevy-র সংস্করণ দিয়ে বদলে যাবে। সেগুলোতে আপনার করা পরিবর্তন হারিয়ে যাবে।",
 }

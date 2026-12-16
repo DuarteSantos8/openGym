@@ -15,6 +15,7 @@ import ErrorState from '../ErrorState.jsx'
 import { nutrientLabels } from './DiarySummary.jsx'
 import { mealLabels } from './EntrySheet.jsx'
 import { portionText, recipeProblem } from './RecipeSheet.jsx'
+import { useReturnFocus } from './useReturnFocus.js'
 
 export default function RecipeLogSheet({ id, day, owner, close }) {
   const currentOwner = useStore(s => s.user?.id || null)
@@ -22,6 +23,7 @@ export default function RecipeLogSheet({ id, day, owner, close }) {
   const live = useStore(s => visibleRecipes(s.S).find(r => r.id === id) || null)
   const allowed = enabled && currentOwner === owner
   useEffect(() => { if (!allowed) close() }, [allowed, close])
+  useReturnFocus()
   const [count, setCount] = useState('1')
   const [logDay, setLogDay] = useState(day)
   const [meal, setMeal] = useState('snack')
@@ -56,7 +58,7 @@ export default function RecipeLogSheet({ id, day, owner, close }) {
       <label className="nutrition-field"><span>{t('Servings to log')}</span>
         <input name="count" type="number" inputMode="decimal" min="0" max="100" step="any" value={count} required autoFocus
           aria-invalid={!preview} onChange={e => { setCount(e.target.value); setError(false) }} /></label>
-      <div className="nutrition-pair">
+      <div className="nutrition-datepair">
         <DateField value={logDay} onChange={v => { setLogDay(v); setError(false) }} label={t('Date')} />
         <label className="nutrition-field"><span>{t('Meal')}</span><select name="meal" value={meal} onChange={e => setMeal(e.target.value)}>
           {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}

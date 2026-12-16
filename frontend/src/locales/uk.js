@@ -6326,4 +6326,5 @@ export default {
   "Favourite removed": "Видалено з обраного",
   "Water unit": "Одиниця води",
   "US fl oz": "Американська рідка унція (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Програми, які вже були імпортовані з Hevy, замінюються версією з Hevy. Внесені в них зміни втрачаються.",
 }

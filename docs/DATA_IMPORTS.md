@@ -246,9 +246,13 @@ With **Hevy Pro** you can skip the CSV:
    import only and isn't saved.
 3. Choose workouts, routines, weigh-ins or any mix, then confirm.
 
-Routines always arrive as new plans; nothing you already have is overwritten. A workout's
-description becomes its note and an exercise's notes the entry's note. A routine keeps each
-exercise's rest timer, and a rep range ("8 to 12") becomes a double-progression range (#815).
+Routines arrive as new plans, with one exception: a routine you imported from Hevy before is
+replaced in place with Hevy's current version. Its name and exercises are read again from Hevy and
+any edit you made to them since is lost; its place in your week and its other settings stay. The
+summary says so before you confirm, and turning routines off leaves it as it is. Nothing else you
+already have is overwritten. A workout's description becomes its note and an exercise's notes the
+entry's note. A routine keeps each exercise's rest timer, and a rep range ("8 to 12") becomes a
+double-progression range (#815).
 
 ## Check and choose before you import
 
@@ -267,8 +271,8 @@ steer an import the same way. An openGym export names exercises by id, so it has
 
 In the Health app on your iPhone, tap your profile picture, then **Export All Health Data**. Unzip
 the result and pick `export.xml` under **Import from another app**. The file is often hundreds of
-megabytes; openGym reads only the body-weight records from it, in whatever unit each one was saved
-in, and keeps every one with its time, so a morning and an evening weigh-in are both there (#859).
+megabytes; openGym reads only the body-weight records and the workouts (as activities) from it. It takes each
+weight in whatever unit it was saved in, and keeps every one with its time, so a morning and an evening weigh-in are both there (#859).
 A record at a time the day already has is skipped, so importing the same file twice adds nothing.
 Charts and the trend use one value per day, the one **Settings → Units & language → Daily weigh-in
 value** picks: the morning (first) one, which is the default, the day's average, or the last one.

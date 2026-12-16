@@ -6294,4 +6294,5 @@ export default {
   "Favourite removed": "Dihapus dari favorit",
   "Water unit": "Satuan air",
   "US fl oz": "Ons cairan AS (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Rutinitas yang sudah diimpor dari Hevy akan diganti dengan versi dari Hevy. Perubahan yang dibuat pada rutinitas itu akan hilang.",
 };

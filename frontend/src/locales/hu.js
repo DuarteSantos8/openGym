@@ -6332,4 +6332,5 @@ export default {
   "Favourite removed": "Eltávolítva a kedvencek közül",
   "Water unit": "Víz mértékegysége",
   "US fl oz": "Amerikai folyadékuncia (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "A korábban a Hevyből importált edzéstervek a Hevy változatára cserélődnek. A rajtuk végzett módosítások elvesznek.",
 }

@@ -8,7 +8,7 @@ import { fmtDate, fmtDateRange } from '../lib/format.js'
 import { effortOf } from '../lib/history.js'
 import { mergeImport, importHasWeighIn } from '../lib/import-csv.js'
 import { parseImportFile, mergeImportedRoutines, freshRoutines } from '../lib/import-apps.js'
-import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from '../lib/import-hevy.js'
+import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevyRoutinesHere, hevySummaryCounts } from '../lib/import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, rememberPicks } from '../lib/import-choices.js'
 import ImportChoices, { freshChoices, choicesChanged } from './ImportChoices.jsx'
 import { Button, Switch, TextField } from './ui.jsx'
@@ -211,7 +211,8 @@ function showImport(read, onDone, owner) {
   if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
   if (parsed.error === 'opengym') { toast(t('That’s an openGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
   if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
-  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
+  // An Apple Health export with runs and no weigh-in is a body-weight read with activities: still something to import.
+  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length && !parsed.activities?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
     toast(t('Nothing to import from that file')); return
   }
   ui().openSheet(close => <ImportSummary parsed={parsed} read={read} close={close} owner={owner} />)
@@ -306,9 +307,10 @@ function HevyImportSheet({ close, owner }) {
         parts.push(tn('{0} workout imported', '{0} workouts imported', res.added))
       }
       if (wantRoutines && payload.routines.routines.length) {
+        // A routine imported from Hevy before is replaced, not added (the sheet said so): it counts as imported.
         const res = mergeHevyRoutines(s, payload.routines)
-        addedR = res.added
-        parts.push(tn('{0} routine imported', '{0} routines imported', res.added))
+        addedR = res.added + res.updated
+        parts.push(tn('{0} routine imported', '{0} routines imported', addedR))
       }
       if (wantBody && payload.bodyweight.bodyweight.length) {
         const res = mergeImport(s, payload.bodyweight)
@@ -360,9 +362,11 @@ function HevyImportSheet({ close, owner }) {
   const freshW = w.workouts.length - haveW
   const haveB = b.bodyweight.filter(x => importHasWeighIn(st, x)).length
   const freshB = b.bodyweight.length - haveB
-  // Routines are always added as new copies (same as plan import).
-  const freshR = r.routines.length
-  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && freshR > 0) || (wantBody && freshB > 0)
+  // Routines are added as new copies (same as plan import), except one imported from Hevy before:
+  // that one is replaced with Hevy's version (mergeHevyRoutines), and the row below says so.
+  const totalR = r.routines.length
+  const replacedR = hevyRoutinesHere(st, r)
+  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && totalR > 0) || (wantBody && freshB > 0)
   const unmatched = [...new Set([
     ...(wantWorkouts ? w.unmatchedNames : []),
     ...(wantRoutines ? r.unmatchedNames : []),
@@ -393,7 +397,12 @@ function HevyImportSheet({ close, owner }) {
     {r.routines.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
       <div>
         <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import routines')}</div>
-        <div className="small dim">{t('{0} routines · {1} exercises, added as new plans', freshR, r.exerciseCount)}</div>
+        <div className="small dim">{replacedR > 0
+          ? <>{t('{0} new of {1}', totalR - replacedR, totalR)} · {tn('{0} exercise', '{0} exercises', r.exerciseCount)}</>
+          : t('{0} routines · {1} exercises, added as new plans', totalR, r.exerciseCount)}</div>
+        {wantRoutines && replacedR > 0 && <div className="small" style={{ color: 'var(--gold-ink)' }}>
+          {t('Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.')}
+        </div>}
       </div>
       <Switch checked={wantRoutines} onChange={setWantRoutines} />
     </div>}

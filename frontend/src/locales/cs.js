@@ -6295,4 +6295,5 @@ export default {
   "Favourite removed": "Odebráno z oblíbených",
   "Water unit": "Jednotka vody",
   "US fl oz": "Americká tekutá unce (fl oz)",
+  "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Sestavy, které už byly importovány z Hevy, se nahradí verzí z Hevy. Změny v nich provedené se ztratí.",
 }

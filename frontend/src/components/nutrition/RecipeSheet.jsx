@@ -16,6 +16,7 @@ import {
 } from '../../lib/nutrition/foods.js'
 import ErrorState from '../ErrorState.jsx'
 import { nutrientLabels } from './DiarySummary.jsx'
+import { useReturnFocus } from './useReturnFocus.js'
 
 // How a portion reads: "1.5 × bowl (40 g)", "250 mL", or unknown.
 export function portionText(x) {
@@ -31,8 +32,9 @@ const row = ingredient => ({ key: ++rowSeq, base: ingredient, current: ingredien
 const blankHand = { label: '', amount: '', unit: 'g', ...Object.fromEntries(NUTRIENTS.map(k => [k, ''])) }
 
 // What to tell the person when a recipe cannot be saved or logged, by the reason foods.js gives.
-export function recipeProblem(error) {
+export function recipeProblem(error, ingredients) {
   const why = error?.message
+  if (why === 'ingredients' && ingredients === 0) return t('Add at least one ingredient.')
   if (why === 'servings') return t('Servings must be from {0} to {1}.', formatNutrition(LIMITS.minServings), formatNutrition(LIMITS.servings))
   if (why === 'too-large') return t('One serving of this recipe is more than one diary entry can hold. Make more servings or check the amounts.')
   if (why === 'too-small' || why === 'tiny') return t('One serving of this recipe is too small to have an amount. Make fewer servings or check the amounts.')
@@ -56,6 +58,7 @@ export default function RecipeSheet({ recipe, owner, close }) {
   const S = useStore(s => s.S)
   const allowed = enabled && currentOwner === owner
   useEffect(() => { if (!allowed) close() }, [allowed, close])
+  useReturnFocus()
   const [name, setName] = useState(recipe?.label || '')
   const [servings, setServings] = useState(recipe ? String(recipe.servings) : '1')
   const [rows, setRows] = useState(() => (recipe?.ingredients || []).map(row))
@@ -183,7 +186,7 @@ export default function RecipeSheet({ recipe, owner, close }) {
       </div>
     </fieldset>
     {draft && <section aria-live="polite"><h3>{t('Per serving')}</h3><PerServing recipe={draft} /></section>}
-    {error && <ErrorState title={t('Could not save recipe')} text={recipeProblem(error)} />}
+    {error && <ErrorState title={t('Could not save recipe')} text={recipeProblem(error, rows.length)} />}
     <div className="nutrition-pair"><button className="btn" type="button" onClick={close}>{t('Cancel')}</button><button className="btn primary" type="submit">{t('Save')}</button></div>
   </form>
 }
