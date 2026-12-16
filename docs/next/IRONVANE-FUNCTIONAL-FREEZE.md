@@ -11,8 +11,10 @@ the admin invite endpoints. The Settings routes now have a capability, and `reco
 Windows contract. The original text of sections 3 and 8 stays as written, with a dated note after
 each place. The current status of every capability is in the manifest and in section 3 of
 [IRONVANE-FRONTEND-HANDOFF.md](IRONVANE-FRONTEND-HANDOFF.md). The built work reached `main` with
-PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and is not deployed; follow-up
-work is draft PR #290. The integrated verification run on the current revision is pending.
+PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`)
+and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b`
+and nothing is deployed. The results of the runs on it are in the
+[readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md).
 
 **What this is.** The record of the IronVane functional freeze: what it set out to do, what was
 merged on the branch, what an independent review found, what was verified and what is still open.

@@ -5,6 +5,18 @@
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f 1-export-before.sql
 begin isolation level repeatable read;
 
+-- Both pre-migration scripts stand alone. Refuse a partial rollout or a saved after-export too.
+do $phase$
+begin
+  if exists (select 1 from pg_catalog.pg_attribute
+              where attrelid = 'public.subscriptions'::regclass and attname = 'cancel_at' and not attisdropped)
+     or to_regclass('public.billing_deletion_intents') is not null
+     or to_regclass('ops_backup.entitlements_post_billing_review') is not null then
+    raise exception 'billing_review: pre-migration only. Stop and preserve all snapshots.'
+      using errcode = '55000';
+  end if;
+end $phase$;
+
 create schema if not exists ops_backup;
 revoke all on schema ops_backup from public, anon, authenticated;
 
