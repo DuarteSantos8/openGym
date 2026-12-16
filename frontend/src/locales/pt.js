@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Ir para o início de sessão",
+  "Drag up to lift": "Arrasta para cima para levantar",
+  "Press Space or tap to lift": "Prime a barra de espaços ou toca para levantar",
+  "Rep complete": "Repetição concluída",
+  "Lift progress": "Progresso da elevação",
+  "Lift to sign in": "Levanta o peso para iniciar sessão",
   "Open KineLab Motion": "Abrir KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Acompanhe os ângulos das articulações e reveja as sessões. As gravações ficam neste navegador. O vídeo é opcional.",
   ...billingCopy('pt'),

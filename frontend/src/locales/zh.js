@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "直接前往登录",
+  "Drag up to lift": "向上拖动以举起哑铃",
+  "Press Space or tap to lift": "按空格键或轻点即可举起",
+  "Rep complete": "已完成一次",
+  "Lift progress": "举起进度",
+  "Lift to sign in": "举起哑铃以登录",
   "Open KineLab Motion": "打开 KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "追踪关节角度并回放训练。记录保留在此浏览器中，视频录制可选。",
   ...billingCopy('zh'),

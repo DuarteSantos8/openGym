@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Перейти ко входу",
+  "Drag up to lift": "Потяните вверх, чтобы поднять",
+  "Press Space or tap to lift": "Нажмите пробел или коснитесь гантели, чтобы поднять её",
+  "Rep complete": "Повторение выполнено",
+  "Lift progress": "Ход подъёма",
+  "Lift to sign in": "Поднимите гантель, чтобы войти",
   "Open KineLab Motion": "Открыть KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Следите за углами в суставах и пересматривайте занятия. Записи хранятся в этом браузере. Видеозапись необязательна.",
   ...billingCopy('ru'),

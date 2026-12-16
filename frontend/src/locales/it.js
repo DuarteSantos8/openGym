@@ -4,6 +4,12 @@ export const metadata = { description: 'Diario personale di allenamento e peso c
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Vai all’accesso",
+  "Drag up to lift": "Trascina in alto per sollevare",
+  "Press Space or tap to lift": "Premi la barra spaziatrice o tocca per sollevare",
+  "Rep complete": "Ripetizione completata",
+  "Lift progress": "Avanzamento del sollevamento",
+  "Lift to sign in": "Solleva il peso per accedere",
   "Open KineLab Motion": "Apri KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Segui gli angoli articolari e rivedi le sessioni. Le registrazioni restano in questo browser. Il video è facoltativo.",
   ...billingCopy('it'),

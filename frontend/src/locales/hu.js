@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Ugrás a bejelentkezéshez",
+  "Drag up to lift": "Húzd felfelé a súlyt",
+  "Press Space or tap to lift": "Az emeléshez nyomd meg a szóközt vagy koppints",
+  "Rep complete": "Ismétlés kész",
+  "Lift progress": "Az emelés állása",
+  "Lift to sign in": "Emeld fel a súlyt a belépéshez",
   "Open KineLab Motion": "KineLab Motion megnyitása",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Kövesd az ízületi szögeket és játszd vissza az edzéseket. A felvételek ebben a böngészőben maradnak. A videó választható.",
   ...billingCopy('hu'),

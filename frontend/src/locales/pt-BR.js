@@ -5,6 +5,12 @@ import pt from './pt.js'
 import { billingCopy } from '../lib/billing-copy.js'
 
 export const PT_BR_OVERRIDES = {
+  "Skip to sign in": "Ir direto para o login",
+  "Drag up to lift": "Arraste para cima para levantar",
+  "Press Space or tap to lift": "Pressione a barra de espaço ou toque para levantar",
+  "Rep complete": "Repetição concluída",
+  "Lift progress": "Progresso da elevação",
+  "Lift to sign in": "Levante o peso para entrar",
   "Open KineLab Motion": "Abrir KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Acompanhe os ângulos das articulações e reveja as sessões. As gravações ficam neste navegador. O vídeo é opcional.",
   ...billingCopy('pt-BR'),

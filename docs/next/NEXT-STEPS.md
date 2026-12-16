@@ -2,6 +2,12 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · The First Rep
+
+Implemented [the optional lift entrance](FIRST-REP.md) for signed-out visitors.
+The existing sign-in form stays mounted. No provider, database or deployment changes.
+Real-device GPU and hosted identity-provider checks remain outside the local browser run.
+
 ### 2026-12-16 (UTC) · KineLab Motion in Movement lab
 
 [The studio](KINELAB-MOTION.md) adds optional motion recording, local video and

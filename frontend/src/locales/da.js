@@ -3,6 +3,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Gå direkte til login",
+  "Drag up to lift": "Træk op for at løfte",
+  "Press Space or tap to lift": "Tryk på mellemrumstasten eller skærmen for at løfte",
+  "Rep complete": "Gentagelse fuldført",
+  "Lift progress": "Løftets forløb",
+  "Lift to sign in": "Løft for at logge ind",
   "Open KineLab Motion": "Åbn KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Følg ledvinkler og genafspil træningspas. Optagelser bliver i denne browser. Video er valgfrit.",
   ...billingCopy('da'),

@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Přejít k přihlášení",
+  "Drag up to lift": "Zvedni činku tahem nahoru",
+  "Press Space or tap to lift": "Zvedni činku mezerníkem nebo klepnutím",
+  "Rep complete": "Opakování hotovo",
+  "Lift progress": "Průběh zdvihu",
+  "Lift to sign in": "Pro přihlášení zvedni činku",
   "Open KineLab Motion": "Otevřít KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Sledujte úhly kloubů a přehrávejte si cvičení. Záznamy zůstávají v tomto prohlížeči. Video je volitelné.",
   ...billingCopy('cs'),
