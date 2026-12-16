@@ -34,6 +34,10 @@ const { default: Programmes, ProgrammeEdit } = await import('./Programmes.jsx')
 // the EU clock change, where a UTC date would still say Sunday.
 beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 9, 26, 0, 30)) })
 afterAll(() => { vi.useRealTimers() })
+// That day is in Halloween's weeks, and the empty list would start loading the theme's decoration,
+// which these tests neither look at nor wait for. The season clock's QA hook keeps them out of season.
+beforeAll(() => localStorage.setItem('og_season_clock', '2026-06-15'))
+afterAll(() => localStorage.removeItem('og_season_clock'))
 
 let host, root
 beforeEach(() => {

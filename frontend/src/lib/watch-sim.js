@@ -648,6 +648,25 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
   W.watch = W.addWatch({ protocol })
   W.link = W.watch.link
 
+  /**
+   * How many 100 ms steps of W.run can go by in one leap: one while a timer is set, since its
+   * callback may change anything; otherwise every step before the one on which a link in reach
+   * delivers or the phone's rest runs out.
+   */
+  async function quietSteps () {
+    if (vi.getTimerCount() > 0) return 1
+    // What this step just delivered may still be on its way to setting a timer.
+    await vi.advanceTimersByTimeAsync(0)
+    if (vi.getTimerCount() > 0) return 1
+    const t = phone.timer
+    const due = [
+      ...watches.filter(w => w.reachable).flatMap(w => [w.link.transfers[0]?.readyAt, w.link.context?.readyAt]),
+      t && !t.ready && !t.paused ? t.endsAt : null,
+    ].filter(at => at != null)
+    if (!due.length) return Infinity
+    return Math.max(1, Math.ceil((Math.min(...due) - Date.now()) / 100))
+  }
+
   Object.assign(W, {
     /** In reach of each other or not (Bluetooth off, the phone in the locker, airplane mode). */
     setNear (v) {
@@ -661,12 +680,18 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
       watch.away = v
       if (!v) { watch.link.pump(); watch.reachabilityChanged() }
     },
-    /** Time passes: timers run, transfers and the context arrive, the phone's rest runs out. */
+    /**
+     * Time passes: timers run, transfers and the context arrive, the phone's rest runs out, each
+     * at the first 100 ms step on or after it is due. Steps where none of that can happen go by
+     * in one leap, so hours cost no more than seconds.
+     */
     async run (ms = 1000) {
-      for (let left = ms; left > 0; left -= 100) {
+      for (let left = ms; left > 0;) {
         for (const w of watches) w.link.pump()
         restTick()
-        await vi.advanceTimersByTimeAsync(Math.min(100, left))
+        const step = Math.min(await quietSteps() * 100, left)
+        await vi.advanceTimersByTimeAsync(step)
+        left -= step
       }
       for (const w of watches) w.link.pump()
       restTick()

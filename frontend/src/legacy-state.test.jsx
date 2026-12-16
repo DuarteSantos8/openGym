@@ -99,14 +99,30 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
     expect(ids('2026-07-16')).toEqual([])       // the day set to rest
   })
 
-  it('draws History, Stats and the plan without throwing, with the old workouts in them', () => {
-    const { History, Stats, Plan } = views
-    const host = render(<History />)
-    expect(host.textContent).toContain('Push day')
-    expect(host.textContent).toContain('Legs')
-    expect(render(<Stats />).textContent.length).toBeGreaterThan(0)
-    expect(render(<Plan />).textContent).toContain('Push day')
-  })
+  // Out of season and in it, whatever today is: in December, Stats and the plan wear Christmas.
+  const DAYS = { 'in June': ['2026-06-15', false], 'in December': ['2026-12-14', true] }
+  for (const [season, [day, dressed]] of Object.entries(DAYS)) {
+    it(`draws History, Stats and the plan without throwing, with the old workouts in them, ${season}`, async () => {
+      localStorage.setItem('og_season_clock', day)
+      try {
+        const { History, Stats, Plan } = views
+        const host = render(<History />)
+        expect(host.textContent).toContain('Push day')
+        expect(host.textContent).toContain('Legs')
+        const stats = render(<Stats />)
+        expect(stats.textContent.length).toBeGreaterThan(0)
+        const plan = render(<Plan />)
+        expect(plan.textContent).toContain('Push day')
+        // In season the theme's module loads after the first draw. Waiting for it here means
+        // nothing is still loading when the test ends.
+        if (dressed) await act(() => import('./seasonal/christmas.jsx'))
+        expect(!!stats.querySelector('[data-snowman]')).toBe(dressed)
+        expect(!!plan.querySelector('.xm-plandeco')).toBe(dressed)
+      } finally {
+        localStorage.removeItem('og_season_clock')
+      }
+    })
+  }
 
   // Last: it saves a change.
   it('keeps all of it through the next save, a sync with a server and a backup', async () => {
