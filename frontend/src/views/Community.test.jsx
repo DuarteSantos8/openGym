@@ -60,6 +60,16 @@ const sheet = async () => { const h = document.createElement('div'); document.bo
 const btn = (el, text) => [...el.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 
 describe('Community', () => {
+  it('moves through sharing categories with the keyboard', async () => {
+    await mount()
+    const tabs = host.querySelectorAll('[role="tab"]')
+    expect(tabs.length).toBeGreaterThan(1)
+    await act(async () => tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    await act(async () => tabs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })))
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  })
+
   it('a guest or a phone on its own gets a line, not a dead button', async () => {
     mocks.user = null
     await mount()

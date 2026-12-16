@@ -6,7 +6,7 @@ import { exOr } from '../lib/exercises.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import Icon from '../components/Icon.jsx'
-import { Segmented, Stepper, TextField } from '../components/ui.jsx'
+import { Button, Segmented, Stepper, TextField } from '../components/ui.jsx'
 import { exercisePicker } from '../sheets.jsx'
 import { best1RM, formulaOf } from '../lib/onerm.js'
 import { lastBW, modeOf } from '../lib/history.js'
@@ -57,10 +57,23 @@ export default function Tools() {
   const bwNow = Number(bwEntry?.w) > 0 ? Math.round(Number(bwEntry.w) * 10) / 10 : null
   const latest = key => { for (let i = (S.measurements || []).length - 1; i >= 0; i--) { const v = Number(S.measurements[i]?.[key]); if (v > 0) return v } return null }
 
-  return <>
+  // A hash link would leave this route. Move focus within the page, keeping all inputs mounted.
+  const jump = id => {
+    const heading = document.getElementById(id)
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView?.({ block: 'start' })
+  }
+  return <div className="iv-tools narrow">
     <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Tools')}</h1>
         <div className="sub">{t('Calculators, already filled in from your log.')}</div></div></div>
+    <div className="iv-tools-jump" role="group" aria-label={t('Tools')}>
+      <Button icon="calculator" onClick={() => jump('tools-pct')}>{t('% of your 1RM')}</Button>
+      <Button icon="gauge" onClick={() => jump('tools-rpe')}>{t('Load for reps at an RPE')}</Button>
+      <Button icon="trophy" onClick={() => jump('tools-scores')}>{t('Strength scores')}</Button>
+      <Button icon="figureStrength" onClick={() => jump('tools-body')}>{t('Body')}</Button>
+      <Button icon="figureRun" onClick={() => jump('tools-pace')}>{t('Pace')}</Button>
+    </div>
     <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />
     <RpeCard S={S} lifts={lifts} unit={unit} />
     <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} />
@@ -68,7 +81,7 @@ export default function Tools() {
       neck={latest('neck')} waist={latest('waist')} hips={latest('hips')} bodyFat={latest('bodyFat')} />
     <PaceCard S={S} />
     <div className="small dim tools-foot">{t('Estimates, not a lab. Good for planning, not for arguing.')}</div>
-  </>
+  </div>
 }
 
 function LiftChips({ lifts, value, onPick, onOther }) {
@@ -95,7 +108,7 @@ function PercentCard({ S, lifts, unit, formula }) {
   const L = useLift(S, lifts)
   const rows = percentTable(L.oneRm, { grid: L.grid, formula })
   return <section className="card tools-card" aria-labelledby="tools-pct">
-    <h2 id="tools-pct" className="tools-h"><Icon name="calculator" />{t('% of your 1RM')}</h2>
+    <h2 id="tools-pct" className="tools-h" tabIndex={-1}><Icon name="calculator" />{t('% of your 1RM')}</h2>
     <LiftChips lifts={lifts} value={L.id} onPick={L.pick} onOther={L.other} />
     <div className="row cfgrow" style={{ marginBottom: 6 }}>
       <Stepper label={t('1RM ({0})', unit)} value={Math.round(L.oneRm * 10) / 10} step={unit === 'lb' ? 5 : 2.5} onChange={L.setOneRm} />
@@ -120,7 +133,7 @@ function RpeCard({ S, lifts, unit }) {
   const [rpe, setRpe] = useState(8)
   const res = rpeLoad(L.oneRm, reps, rpe, L.grid)
   return <section className="card tools-card" aria-labelledby="tools-rpe">
-    <h2 id="tools-rpe" className="tools-h"><Icon name="gauge" />{t('Load for reps at an RPE')}</h2>
+    <h2 id="tools-rpe" className="tools-h" tabIndex={-1}><Icon name="gauge" />{t('Load for reps at an RPE')}</h2>
     <LiftChips lifts={lifts} value={L.id} onPick={L.pick} onOther={L.other} />
     <div className="row cfgrow" style={{ marginBottom: 8 }}>
       <Stepper label={t('1RM ({0})', unit)} value={Math.round(L.oneRm * 10) / 10} step={unit === 'lb' ? 5 : 2.5} onChange={L.setOneRm} />
@@ -167,7 +180,7 @@ function ScoresCard({ S, unit, toKg, bwNow, formula }) {
   ]
   const pickEvent = v => { setEvent(v); setTotal(null) }
   return <section className="card tools-card" aria-labelledby="tools-scores">
-    <h2 id="tools-scores" className="tools-h"><Icon name="trophy" />{t('Strength scores')}</h2>
+    <h2 id="tools-scores" className="tools-h" tabIndex={-1}><Icon name="trophy" />{t('Strength scores')}</h2>
     <Segmented className="seg-inline tools-event" value={event} onChange={pickEvent}
       options={[{ value: 'full', label: t('Full power') }, { value: 'bench', label: t('Bench only') }]} />
     <div className="row cfgrow" style={{ margin: '8px 0' }}>
@@ -205,7 +218,7 @@ function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, w
   const step = lenUnit === 'in' ? 0.5 : 1
   const setLen = key => v => setTape(t0 => ({ ...t0, [key]: toCm(v) }))
   return <section className="card tools-card" aria-labelledby="tools-body">
-    <h2 id="tools-body" className="tools-h"><Icon name="figureStrength" />{t('Body')}</h2>
+    <h2 id="tools-body" className="tools-h" tabIndex={-1}><Icon name="figureStrength" />{t('Body')}</h2>
     <div className="row cfgrow" style={{ marginBottom: 8 }}>
       <Stepper label={t('Height ({0})', lenUnit)} value={h ? fromCm(h) : 0} step={step} onChange={v => update(s => { if (v > 0) s.heightCm = Math.round(toCm(v) * 10) / 10; else delete s.heightCm })} />
       <Stepper label={t('Body weight ({0})', unit)} value={body} step={0.5} onChange={setBw} />
@@ -243,7 +256,7 @@ function PaceCard({ S }) {
   const p = pace(dist, sec)
   const perKm = p ? (du === 'mi' ? p.secPer / MI_KM : p.secPer) : null
   return <section className="card tools-card" aria-labelledby="tools-pace">
-    <h2 id="tools-pace" className="tools-h"><Icon name="figureRun" />{t('Pace')}</h2>
+    <h2 id="tools-pace" className="tools-h" tabIndex={-1}><Icon name="figureRun" />{t('Pace')}</h2>
     <div className="row cfgrow" style={{ marginBottom: 8, alignItems: 'flex-end' }}>
       <Stepper label={t('Distance ({0})', distLabel(du))} value={dist} step={du === 'mi' ? 0.1 : 0.5} onChange={setDist} />
       <label className="tools-time"><span className="stp-l">{t('Time')}</span>

@@ -235,8 +235,10 @@ export default function CoachChat({ starter = '' }) {
       <div className="chat-av"><Icon name="sparkles" /></div>
       <div className="grow">
         <h1>{t('Coach')}</h1>
-        <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
+        <div className={'chat-st' + (job ? ' live' : '')} role="status">{status}</div>
       </div>
+      {!!coach.log?.length && <button type="button" className="iconbtn" onClick={showHistory}
+        aria-label={t('Everything the Coach proposed')} aria-haspopup="dialog"><Icon name="history" /></button>}
       <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
     </div>
 

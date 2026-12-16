@@ -140,6 +140,12 @@ describe('CoachIntake — a cold start', () => {
 })
 
 describe('CoachIntake — the consent screen', () => {
+  it('announces the current question only after consent', () => {
+    mount()
+    expect(host.querySelector('[role="progressbar"]')).toBeNull()
+    tap('button', 'I understand')
+    expect(host.querySelector('[role="progressbar"]').getAttribute('aria-valuetext')).toBe('Question 1 of 7')
+  })
   it('is the first screen on a fresh profile, and is not one of the progress dots', () => {
     mount()
     expect(eyebrow()).toBe('Before we start')

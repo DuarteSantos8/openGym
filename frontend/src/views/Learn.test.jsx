@@ -28,6 +28,17 @@ const type = (input, value) => act(() => {
 })
 
 describe('Learn', () => {
+  it('opens the session picker or focuses search without starting a workout', () => {
+    mount(<Learn />, '/learn?q=rep')
+    const active = useStore.getState().S.active
+    const shortcut = text => [...container.querySelectorAll('.iv-learn-jump button')].find(b => b.textContent === text)
+    act(() => shortcut('Session').click())
+    expect(document.activeElement).toBe(container.querySelector('[data-guide="warm-up"] select'))
+    expect(useStore.getState().S.active).toBe(active)
+    act(() => shortcut('Glossary').click())
+    expect(document.activeElement).toBe(container.querySelector('input'))
+    expect(document.activeElement.value).toBe('rep')
+  })
   it('offers a playable warm-up from the open guide', () => {
     mount(<Learn />, '/learn?g=warm-up')
     const action = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Start this session')

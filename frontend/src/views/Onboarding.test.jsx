@@ -45,6 +45,20 @@ const answerAll = ({ goal = 'general', days = 3, minutes = 45, equipment = 'gym'
 }
 
 describe('Find my plan', () => {
+  it('can adjust a single scheduling answer or cancel without saving the draft plan', () => {
+    mount()
+    answerAll()
+    const before = clone(useStore.getState().S)
+    act(() => container.querySelector('[data-revise="days"]').click())
+    expect(q()).toBe('How many days a week can you train?')
+    pick(2)
+    expect(container.querySelector('.iv-quiz-plan').textContent).toContain('2 days per week')
+    act(() => container.querySelector('[data-revise="minutes"]').click())
+    expect(q()).toBe('How long can one session be?')
+    act(() => container.querySelector('[data-back]').click())
+    expect(container.querySelector('.iv-quiz-plan').textContent).toContain('2 days per week')
+    expect(useStore.getState().S).toEqual(before)
+  })
   it('asks one question at a time and says how far along it is', () => {
     mount()
     expect(q()).toBe('What do you want most?')

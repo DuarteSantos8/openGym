@@ -76,6 +76,17 @@ const type = (input, v) => act(() => {
 })
 
 describe('the cards', () => {
+  it('narrows the visible directory locally and keeps setup restrictions', async () => {
+    await mount()
+    const choose = label => act(() => [...host.querySelectorAll('[aria-pressed]')].find(b => b.textContent === label).click())
+    choose('Automation')
+    expect(card('hevy')).toBeNull()
+    expect(pill('webhook')).toBe('Needs your server')
+    expect(action('webhook')).toBeNull()
+    choose('All')
+    expect(card('hevy')).toBeTruthy()
+    expect(mocks.calls).toEqual([])
+  })
   it('keeps More ways to train reachable from Integrations', async () => {
     await mount()
     const label = [...host.querySelectorAll('button .lrow-t')].find(el => el.textContent === 'More ways to train')

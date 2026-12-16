@@ -84,7 +84,7 @@ export function optionalTotals(S, day, meal = null) {
 export function mealTotals(S, day, meal) {
   return nutritionTotals(rowsOn(S, day).filter(row => row.meal === meal))
 }
-const addDays = (iso, n) => {
+export const addDays = (iso, n) => {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() + n)
   return isoOf(d)

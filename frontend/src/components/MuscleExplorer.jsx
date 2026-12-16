@@ -20,7 +20,7 @@ const FAV = '☆'
 
 // One explorer for the Library and every catalogue picker. Supplying `onPick` turns
 // a result into a selection; without it the explorer behaves like the normal Library.
-export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null, initialMatch = 'all' }) {
+export default function MuscleExplorer({ renderMap, onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null, initialMatch = 'all' }) {
   const S = useStore(s => s.S)
   // The filter (#885, #900, lib/muscle-filter.js): muscles and groups, AND by default. A group
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
@@ -94,31 +94,34 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
     </div>}
-    <div className="card">
-      <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
-      <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
-        {MUSCLE_GROUPS.map(g => {
-          const single = g.muscles.length === 1
-          const on = single ? terms.includes(g.muscles[0]) : terms.includes(groupTerm(g.id))
-          return <button key={g.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-            aria-expanded={single ? undefined : openGroup === g.id} onClick={() => pickGroup(g)}>
-            {t(g.name)}{!single && <Icon name={openGroup === g.id ? 'chevronUp' : 'chevronDown'} className="mx-chev" />}
-          </button>
-        })}
+    <div className={renderMap ? 'card iv-mx-stage' : 'card'}>
+      {renderMap ? renderMap({ body: S.body, selected: lit, onMuscle: pick }) :
+        <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />}
+      <div className="iv-mx-controls">
+        <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
+          {MUSCLE_GROUPS.map(g => {
+            const single = g.muscles.length === 1
+            const on = single ? terms.includes(g.muscles[0]) : terms.includes(groupTerm(g.id))
+            return <button key={g.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+              aria-expanded={single ? undefined : openGroup === g.id} onClick={() => pickGroup(g)}>
+              {t(g.name)}{!single && <Icon name={openGroup === g.id ? 'chevronUp' : 'chevronDown'} className="mx-chev" />}
+            </button>
+          })}
+        </div>
+        <div className="chips mx-targets" style={{ marginTop: 8 }}>
+          {(MUSCLE_GROUPS.find(g => g.id === openGroup)?.muscles || MUSCLES).map(m => <button key={m} className={'chip' + (terms.includes(m) ? ' on' : '')}
+            aria-pressed={terms.includes(m)} onClick={() => pick(m)}>
+            {t(MUSCLE_NAME[m])} <span className="dim">{counts[m]}</span>
+          </button>)}
+        </div>
+        {terms.length > 1 && <div style={{ marginTop: 10 }}>
+          <Segmented value={match} onChange={v => { setMatch(v); setShown(40) }}
+            options={[{ value: 'all', label: t('All of them') }, { value: 'any', label: t('Any of them') }]} />
+        </div>}
+        {/* Tap muscles, get a session (components/SessionBuilder.jsx), on the Library's explorer only. */}
+        {onBuild && selected && <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
+          {t('Build a session')}</Button>}
       </div>
-      <div className="chips" style={{ marginTop: 8 }}>
-        {(MUSCLE_GROUPS.find(g => g.id === openGroup)?.muscles || MUSCLES).map(m => <button key={m} className={'chip' + (terms.includes(m) ? ' on' : '')}
-          aria-pressed={terms.includes(m)} onClick={() => pick(m)}>
-          {t(MUSCLE_NAME[m])} <span className="dim">{counts[m]}</span>
-        </button>)}
-      </div>
-      {terms.length > 1 && <div style={{ marginTop: 10 }}>
-        <Segmented value={match} onChange={v => { setMatch(v); setShown(40) }}
-          options={[{ value: 'all', label: t('All of them') }, { value: 'any', label: t('Any of them') }]} />
-      </div>}
-      {/* Tap muscles, get a session (components/SessionBuilder.jsx), on the Library's explorer only. */}
-      {onBuild && selected && <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
-        {t('Build a session')}</Button>}
     </div>
 
     {!selected && onPick && <div className="empty"><div className="ico"><Icon name="figureStrength" /></div>{t('Choose a muscle to see exercises that train it.')}</div>}

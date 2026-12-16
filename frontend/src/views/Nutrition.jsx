@@ -6,7 +6,8 @@ import { t, tn } from '../lib/i18n.js'
 import { formatNutrition, formatTotal } from '../lib/nutrition/format.js'
 import { isOn } from '../lib/modules.js'
 import { MEALS, NUTRIENTS, localDay } from '../lib/nutrition/entry.js'
-import { nutritionDays, deleteEntry, undoEntry, foodSuggestions, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
+import { addDays, nutritionDays, deleteEntry, undoEntry, foodSuggestions, mealTotals, optionalTotals, weekTotals } from '../lib/nutrition/diary.js'
+import Icon from '../components/Icon.jsx'
 import { removeFood, restoreFood } from '../lib/nutrition-diary.js'
 import DateField from '../components/DateField.jsx'
 import Skeleton from '../components/Skeleton.jsx'
@@ -78,13 +79,21 @@ export default function Nutrition() {
     setRemoved(null)
   }
   return <div className="narrow nutrition">
-    <header className="nutrition-header"><button className="btn" onClick={() => nav('/home')}>{t('Back')}</button><h1>{t('Nutrition diary')}</h1></header>
-    <div className="nutrition-header"><DateField label={t('Date')} value={day} onChange={setDay} /><button className="btn primary" onClick={() => open()}>{t('Add food')}</button></div>
+    <header className="nutrition-header hdr">
+      <button type="button" className="iconbtn" data-back="/home" aria-label={t('Back')} onClick={() => nav('/home')}><Icon name="chevronLeft" /></button>
+      <h1>{t('Nutrition diary')}</h1>
+      <button type="button" className="btn primary" onClick={() => open()}>{t('Add food')}</button>
+    </header>
+    <div className="iv-nutrition-day">
+      <DateField label={t('Date')} value={day} onChange={setDay} />
+      <div role="group" aria-label={t('Date')}>
+        <button type="button" className="btn" aria-label={t('Previous day')} onClick={() => setDay(addDays(day, -1))}><Icon name="chevronLeft" /></button>
+        <button type="button" className="btn tinted" onClick={() => setDay(localDay())}>{t('Today')}</button>
+        <button type="button" className="btn" aria-label={t('Next day')} onClick={() => setDay(addDays(day, 1))}><Icon name="chevronRight" /></button>
+      </div>
+    </div>
     <DiarySummary S={S} day={day} />
     {week.loggedDays > 0 && <p className="card ss nutrition-week-totals">{t('This week')}: {t('Days logged')} {week.loggedDays} · {t('Weekly average')}: {totalsLine(week.averages, {}, weekEntries)}</p>}
-    <FoodTargets />
-    <HydrationCard day={day} />
-    <FoodLookup key={day} day={day} />
     {removed && removed.owner === owner && <div role="status" className="nutrition-header card"><span>{t('Food deleted')}</span><button className="btn" onClick={undo}>{t('Undo')}</button></div>}
     {!rows.length && <p className="card muted">{t('No food logged for this day.')}</p>}
     {[...MEALS, 'undated'].map(meal => {
@@ -108,7 +117,9 @@ export default function Nutrition() {
         })}
       </ul></section>
     })}
-    <OntImport key={owner ?? 'guest'} owner={owner} />
+    <HydrationCard day={day} />
+    <FoodLookup key={day} day={day} />
+    <FoodTargets />
     <section className="card"><h2>{t('Your foods')}</h2><p className="ss">{t('Choose an earlier entry to prefill a new one.')}</p>
       <label className="nutrition-field"><span>{t('Search your foods')}</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <label className="nutrition-field"><span>{t('Order')}</span><select value={order} onChange={e => setOrder(e.target.value)}><option value="recent">{t('Recent')}</option><option value="frequent">{t('Frequent')}</option></select></label>
@@ -116,5 +127,6 @@ export default function Nutrition() {
     </section>
     <Favourites owner={owner} onUse={f => open(null, f)} />
     <Recipes owner={owner} day={day} />
+    <OntImport key={owner ?? 'guest'} owner={owner} />
   </div>
 }

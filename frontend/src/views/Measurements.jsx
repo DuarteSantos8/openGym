@@ -330,36 +330,40 @@ export default function Measurements() {
     onConfirm: () => { update(state => { state.measurements = state.measurements.filter(e => e.d !== entry.d) }); toast(t('Measurements deleted')) },
   })
 
-  return <div className="narrow">
+  return <div className="narrow iv-measurements">
     <div className="hdr">
       <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Body measurements')}</h1><div className="sub">{t('Circumference & composition')}</div></div>
       <button className="iconbtn" onClick={manageMeasurementsSheet} aria-label={t('Choose measurements')}><Icon name="gear" /></button>
     </div>
 
-    <div className="card">
+    <Button size="sm" variant="ghost" className="iv-checkin-link" icon="image" trailingIcon="chevronRight" onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>
+    <div className="card measure-latest">
       <div className="row between" style={{ marginBottom: 10 }}>
         <div>
           <div className="muted small">{field ? t(field.label) : t('Body measurements')}</div>
           <div className="big" style={{ marginTop: 3 }}>{latest ? <>{latestBp ? bpText(latestBp) : fmtNum(latest.y)} <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>{unit}</span></> : '–'}</div>
+          {latest && <time className="small dim" dateTime={latest.d}>{fmtDate(latest.d, true)}</time>}
           {latestBp?.pulse != null && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{t('Pulse {0} bpm', latestBp.pulse)}</div>}
           {delta != null && delta !== 0 && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{delta > 0 ? '+' : ''}{withUnit(delta, unit)} {t('since previous')}</div>}
         </div>
-        <Button size="sm" icon="plus" onClick={() => measurementLogSheet()}>{t('Log')}</Button>
+        <Button size="sm" variant="primary" icon="plus" onClick={() => measurementLogSheet()}>{t('Log')}</Button>
       </div>
       {available.length > 0 && <div className="sect-b measure-select"><SelectRow
         title={t('Measurement')} sheetTitle={t('Choose measurement')} value={key} onChange={setSelected}
         options={available.map(f => ({ value: f.key, label: t(f.label) }))} />
       </div>}
-      <Segmented className="seg-range" value={range} onChange={setRange}
-        options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
-      <div className="chart">{isBp
-        ? <LineChart points={bpLines.sys} h={170} unit={unit} series={[{ points: bpLines.sys, color: 'var(--red)' }, { points: bpLines.dia, color: 'var(--blue)' }]} />
-        : <LineChart points={points} h={170} unit={unit} color="var(--teal)" />}</div>
-      {isBp && <div className="cal-legend" style={{ justifyContent: 'center' }}>
-        <span><i style={{ background: 'var(--red)' }} />{t('Systolic')}</span>
-        <span><i style={{ background: 'var(--blue)' }} />{t('Diastolic')}</span>
-      </div>}
+      {latest && <>
+        <Segmented className="seg-range" value={range} onChange={setRange}
+          options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+        <div className="chart">{isBp
+          ? <LineChart points={bpLines.sys} h={170} unit={unit} series={[{ points: bpLines.sys, color: 'var(--red)' }, { points: bpLines.dia, color: 'var(--blue)' }]} />
+          : <LineChart points={points} h={170} unit={unit} color="var(--teal)" />}</div>
+        {isBp && <div className="cal-legend" style={{ justifyContent: 'center' }}>
+          <span><i style={{ background: 'var(--red)' }} />{t('Systolic')}</span>
+          <span><i style={{ background: 'var(--blue)' }} />{t('Diastolic')}</span>
+        </div>}
+      </>}
     </div>
 
     {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}

@@ -156,7 +156,9 @@ export default function CoachIntake({ starter }) {
   return <div className="narrow ob">
     <div className="ob-top">
       <button className="iconbtn" data-back={step ? '' : editing ? '/coach' : '/plan'} onClick={back} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      {key !== 'consent' && <div className="ob-dots">
+      {key !== 'consent' && <div className="ob-dots" role="progressbar" aria-label={t('Coach')}
+        aria-valuemin={1} aria-valuemax={dots.length} aria-valuenow={dotIndex + 1}
+        aria-valuetext={t('Question {0} of {1}', dotIndex + 1, dots.length)}>
         {dots.map((s, i) => <span key={s} className={'ob-dot' + (i === dotIndex ? ' on' : i < dotIndex ? ' done' : '')} />)}
       </div>}
       {optional && !last ? <button className="ob-skip" onClick={next}>{t('Skip')}</button> : <span style={{ width: 36 }} />}
