@@ -204,7 +204,11 @@ export function phoneClock<E extends { off?: unknown, [key: string]: unknown }> 
     out.samples = out.samples.map((p: unknown) => {
       if (!Array.isArray(p)) return p
       const t = num(p[0])
-      return t && t > 0 ? [t - off, p[1]] : p
+      if (!(t && t > 0)) return p
+      const lo = num(p[2]), hi = num(p[3])
+      return lo != null && lo > 0 && hi != null && hi > 0 && lo <= hi && lo - off > 0
+        ? [t - off, p[1], lo - off, hi - off]
+        : [t - off, p[1]]
     })
   }
   return out as E
@@ -289,7 +293,7 @@ const SEEN_KEY = 'gym_watch_wids'
 const SEEN_MAX = 60
 const ACCEPTED_FINISHES_KEY = 'gym_watch_accepted_finishes'
 const REJECTED_FINISHES_KEY = 'gym_watch_rejected_finishes'
-const FINISH_OUTCOMES_MAX = 40
+const FINISH_OUTCOMES_MAX = APPLIED_MAX
 // How many of the applied ids the snapshot carries back to the watch (its outbox lets go of them).
 export const ACKED_MAX = 80
 // How long an event of a watch-started workout waits for that workout's start to arrive.
@@ -640,9 +644,13 @@ export function clipsFor (S: WatchProfile | null | undefined, packs: Record<stri
 // A run that stopped for something that settles by itself in a moment (an action that threw
 // because its screen was between two workouts): drainWatchEvents drains once more shortly (RERUN_MS).
 let rerunSoon = false
+let rerunDelayMs: number | null = null
 export const RERUN_MS = 250
+export const STORAGE_RETRY_BASE_MS = 1000
+export const STORAGE_RETRY_MAX_MS = 60_000
 // How often an event's action threw (this run of the page).
 const failedTries = new Map<string, number>()
+const storageRetry = new Map<string, { tries: number; nextAt: number }>()
 export const POISON_TRIES = 3
 let handlers: WatchScreenActions | null = null      // the workout screen's: setDone, finish, discard
 let appHandlers: WatchAppActions | null = null   // the app's: start
@@ -654,6 +662,40 @@ const noteList = (key: string, id: string | null | undefined, max: number): void
 }
 const readAcceptedFinishes = () => readList(ACCEPTED_FINISHES_KEY)
 const readRejectedFinishes = () => readList(REJECTED_FINISHES_KEY)
+const PENDING_HR_FINISHES_KEY = 'gym_watch_pending_hr_finishes'
+const pendingHrFinishesMem = new Map<string, string>()
+const readPendingHrFinishes = (): Record<string, string> => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(PENDING_HR_FINISHES_KEY) as string)
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+    const out: Record<string, string> = {}
+    for (const [k, fid] of Object.entries(v)) if (typeof fid === 'string' && fid) out[k] = fid
+    return out
+  } catch { return {} }
+}
+const notePendingHrFinish = (hrId: string | null | undefined, finishId: string | null | undefined): void => {
+  if (!hrId || !finishId) return
+  pendingHrFinishesMem.set(hrId, finishId)
+  const next = { ...readPendingHrFinishes(), [hrId]: finishId }
+  try { localStorage.setItem(PENDING_HR_FINISHES_KEY, JSON.stringify(next)) } catch { /* in-memory pin still holds */ }
+}
+const hasPendingHrFinish = (hrId: string | null | undefined, finishId: string | null | undefined): boolean => {
+  if (!hrId || !finishId) return false
+  return pendingHrFinishesMem.get(hrId) === finishId || readPendingHrFinishes()[hrId] === finishId
+}
+const clearPendingHrFinish = (hrId: string | null | undefined): void => {
+  if (!hrId) return
+  pendingHrFinishesMem.delete(hrId)
+  const cur = readPendingHrFinishes()
+  if (!Object.prototype.hasOwnProperty.call(cur, hrId)) return
+  delete cur[hrId]
+  try {
+    if (Object.keys(cur).length) localStorage.setItem(PENDING_HR_FINISHES_KEY, JSON.stringify(cur))
+    else localStorage.removeItem(PENDING_HR_FINISHES_KEY)
+  } catch { /* best-effort */ }
+}
+const pendingFinishIdOf = (ev: WatchEvent, fallbackId?: string | null): string | null =>
+  (typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : fallbackId || null)
 const readApplied = () => readList(APPLIED_KEY)
 const writeApplied = (ids: string[]): void => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 const readSeen = () => readList(SEEN_KEY)
@@ -823,6 +865,8 @@ type RunOutcome =
 
 function finishEvent (ev: WatchEvent, applied: string[], done: string[], now: number): void {
   // Applied, or meaningless now (another workout, a set that is gone): either way it is done.
+  storageRetry.delete(ev.id)
+  clearPendingHrFinish(ev.id)
   applied.push(ev.id)
   done.push(ev.id)
   // The watch was heard from then (Settings → Apple Watch / Wear OS watch: "Last heard", #1151).
@@ -838,9 +882,20 @@ function handleEventError (ev: WatchEvent, applied: string[], done: string[], no
 }
 
 // A valid HR event whose samples did not persist (temporary storage failure) stays unacknowledged
-// and is retried on the next pass; unrelated events carry on, and it never counts toward POISON_TRIES.
-function holdEventForRetry (): void {
-  rerunSoon = true
+// and backs off retries on the next pass; unrelated events carry on, and it never counts toward POISON_TRIES.
+function isStorageBackedOff (ev: WatchEvent, now: number): boolean {
+  const retry = storageRetry.get(ev.id)
+  if (!retry || now >= retry.nextAt) return false
+  const rem = Math.max(1, retry.nextAt - now)
+  rerunDelayMs = rerunDelayMs == null ? rem : Math.min(rerunDelayMs, rem)
+  return true
+}
+
+function holdEventForRetry (ev: WatchEvent, now: number): void {
+  const tries = (storageRetry.get(ev.id)?.tries || 0) + 1
+  const delay = Math.min(STORAGE_RETRY_BASE_MS * Math.pow(2, tries - 1), STORAGE_RETRY_MAX_MS)
+  storageRetry.set(ev.id, { tries, nextAt: now + delay })
+  rerunDelayMs = rerunDelayMs == null ? delay : Math.min(rerunDelayMs, delay)
 }
 
 function targetWorkoutForHr (S: WatchProfile | null | undefined, wid: string | null | undefined): LiveWorkout | null {
@@ -873,18 +928,18 @@ function invokeFinish (
 function applyWorkoutHrEvent (ev: WatchEvent, target: LiveWorkout | null = null): RunOutcome {
   const wid = typeof ev.wid === 'string' && ev.wid ? ev.wid : null
   const hr = sanitizeHr(ev.hr) as { avg: number; max: number } | null
-  const rawSamples = cleanSamples(ev.samples) as [number, number][]
+  const ranged = rangedSamples(ev.samples)
   const rawHr = ev.hr && typeof ev.hr === 'object' ? ev.hr as { n?: unknown } : null
   const start = num(target?.start)
   const pausedAt = num(target?.pausedAt)
   const end = num(target?.end) ?? (pausedAt != null && pausedAt > 0 ? pausedAt : null)
   const hasWindow = start != null && start > 0 && end != null && end >= start
-  let samples = rawSamples
+  let samples: [number, number][] = ranged.map(([t, bpm]) => [t, bpm])
   let nextHr: { avg: number; max: number; src: 'watch'; n: number } | null = null
-  if (hasWindow && rawSamples.length) {
-    samples = samplesInWindow(rangedSamples(ev.samples), start!, end!)
+  if (hasWindow && ranged.length) {
+    samples = samplesInWindow(ranged, start!, end!)
     if (!samples.length) return { kind: 'done', ev }
-    const agg = hrInWindow(target, ev.hr, rawSamples)
+    const agg = hrAggregateFrom(ranged, samples, ev.hr)
     if (agg) {
       const n = Math.max(agg.n || 0, samples.length)
       nextHr = { avg: agg.avg, max: agg.max, src: 'watch', n }
@@ -1063,7 +1118,9 @@ function runEvent (
       const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
       if (finishId) {
         if (readRejectedFinishes().includes(finishId)) return { kind: 'done', ev }
-        if (readAcceptedFinishes().includes(finishId)) return applyWorkoutHrEvent(ev, target)
+        if (readAcceptedFinishes().includes(finishId) || hasPendingHrFinish(ev.id, finishId)) {
+          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : applyWorkoutHrEvent(ev, target)
+        }
       }
       const pairedFinish = finishId
         ? batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))
@@ -1079,6 +1136,7 @@ function runEvent (
         if (num(ev.at) == null || now - num(ev.at)! < DEFER_MAX_MS) return { kind: 'skip' }
         return { kind: 'done', ev }
       }
+      if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
       return applyWorkoutHrEvent(ev, target)
     } else if (ev.type === 'finish') {
       const deferred = pendingFinishHr.get(ev.id)
@@ -1147,7 +1205,7 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
     if (res.kind === 'skip') continue
     if (res.kind === 'already') { applied.splice(applied.indexOf(res.id), 1); applied.push(res.id); done.push(res.id); continue }
     if (res.kind === 'break') break
-    if (res.kind === 'pending') { void res.promise.catch(() => {}); rerunSoon = true; break }
+    if (res.kind === 'pending') { if (res.ev.type === 'workoutHr') notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev)); void res.promise.catch(() => {}); rerunSoon = true; break }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
     if (res.kind === 'finishWithHr') {
       let stopped = false
@@ -1174,10 +1232,11 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
           applyingWatch = true
           const target = targetWorkoutForHr(getState()?.S, res.targetWid)
           for (const hrEv of res.hrEvents) {
+            if (isStorageBackedOff(hrEv, now)) continue
             let hrRes: RunOutcome
             try { hrRes = target ? applyWorkoutHrEvent(hrEv, target) : { kind: 'done', ev: hrEv } } catch { hrRes = { kind: 'error', ev: hrEv } }
             if (hrRes.kind === 'break') { stopped = true; break }
-            if (hrRes.kind === 'pending') { void hrRes.promise.catch(() => {}); rerunSoon = true; stopped = true; break }
+            if (hrRes.kind === 'pending') { notePendingHrFinish(hrEv.id, pendingFinishIdOf(hrEv, res.ev.id)); void hrRes.promise.catch(() => {}); rerunSoon = true; stopped = true; break }
             if (hrRes.kind === 'error') {
               applyingWatch = false
               if (handleEventError(hrEv, applied, done, now)) { stopped = true; break }
@@ -1220,11 +1279,12 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
     if (res.kind === 'break') break
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
     if (res.kind === 'pending') {
+      if (res.ev.type === 'workoutHr') notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev))
       try {
         await res.promise
         finishEvent(res.ev, applied, done, now)
       } catch {
-        holdEventForRetry()
+        holdEventForRetry(res.ev, now)
       }
       continue
     }
@@ -1253,6 +1313,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
           applyingWatch = true
           const target = targetWorkoutForHr(getState()?.S, res.targetWid)
           for (const hrEv of res.hrEvents) {
+            if (isStorageBackedOff(hrEv, now)) continue
             let hrRes: RunOutcome
             try { hrRes = target ? applyWorkoutHrEvent(hrEv, target) : { kind: 'done', ev: hrEv } } catch { hrRes = { kind: 'error', ev: hrEv } }
             if (hrRes.kind === 'break') { stopped = true; break }
@@ -1263,12 +1324,13 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
               continue
             }
             if (hrRes.kind === 'pending') {
+              notePendingHrFinish(hrEv.id, pendingFinishIdOf(hrEv, res.ev.id))
               applyingWatch = false
               try {
                 await hrRes.promise
                 finishEvent(hrEv, applied, done, now)
               } catch {
-                holdEventForRetry()
+                holdEventForRetry(hrEv, now)
               }
               applyingWatch = true
               continue
@@ -1382,8 +1444,9 @@ export function drainWatchEvents (): Promise<string[]> {
     } catch { return [] } finally {
       if (draining === run) {
         draining = null
-        if (drainAgain) { drainAgain = false; rerunSoon = false; Promise.resolve().then(() => drainWatchEvents()) }
-        else if (rerunSoon) { rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = setTimeout(() => { drainWatchEvents() }, RERUN_MS) }
+        if (drainAgain) { drainAgain = false; rerunSoon = false; rerunDelayMs = null; Promise.resolve().then(() => drainWatchEvents()) }
+        else if (rerunSoon) { rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = setTimeout(() => { drainWatchEvents() }, RERUN_MS) }
+        else if (rerunDelayMs != null) { const delay = rerunDelayMs; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = setTimeout(() => { drainWatchEvents() }, delay) }
       }
     }
   })()
@@ -1875,7 +1938,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
 
 // Test seams.
 export function _setWatchPluginForTest (plugin: WatchBridgeLink | null | undefined, getState?: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null): void { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY) } catch { /* test env */ } }
+export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); storageRetry.clear(); pendingHrFinishesMem.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY); localStorage.removeItem(PENDING_HR_FINISHES_KEY) } catch { /* test env */ } }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in
@@ -1957,36 +2020,44 @@ function rangedSamples (samples: unknown): RangedSample[] {
     if (!pair) continue
     const lo = Array.isArray(x) ? num(x[2]) : null
     const hi = Array.isArray(x) ? num(x[3]) : null
-    out.push(lo != null && hi != null && lo <= hi ? [pair[0], pair[1], lo, hi] : [pair[0], pair[1], null, null])
+    out.push(lo != null && lo > 0 && hi != null && hi > 0 && lo <= hi ? [pair[0], pair[1], lo, hi] : [pair[0], pair[1], null, null])
   }
   return out.sort((a, b) => a[0] - b[0])
 }
 
 // Readings known to lie inside [start, end]. A bucket whose merged readings cross either edge cannot
-// be split without the originals, so it is left out; readings exactly on an edge stay.
+// be split without the originals, so it is left out; plain readings exactly on an edge stay.
 function samplesInWindow (list: RangedSample[], start: number, end: number): [number, number][] {
   return list
-    .filter(([t, , lo, hi]) => (lo != null && hi != null ? lo >= start && hi <= end : t >= start && t <= end))
+    .filter(([t, , lo, hi]) => (lo != null && hi != null
+      ? lo >= start && hi <= end && t >= start && t <= end
+      : t >= start && t <= end))
     .map(([t, bpm]) => [t, bpm] as [number, number])
 }
-function hrInWindow (w: LiveWorkout | null | undefined, hr: unknown, samples: unknown): HrAggregate | null {
+function hrAggregateFrom (list: RangedSample[], inside: [number, number][], hr: unknown): HrAggregate | null {
+  if (!inside.length) return null
   const clean = sanitizeHr(hr) as { avg: number; max: number } | null
+  // Retain the supplied aggregate only when every sample lies within the exact [start, end]
+  // interval; if any sample falls outside, compute strictly from the in-window readings.
+  if (inside.length < list.length || !clean) {
+    let sum = 0, max = 0
+    for (const [, bpm] of inside) { sum += bpm; if (bpm > max) max = bpm }
+    const derived = sanitizeHr({ avg: sum / inside.length, max }) as { avg: number; max: number } | null
+    return derived ? { ...derived, n: inside.length } : null
+  }
+  const rawHr = hr && typeof hr === 'object' ? hr as { n?: unknown } : null
+  const n = Math.max(0, Math.round(Number(rawHr?.n) || 0))
+  return { ...clean, ...(n > 0 ? { n } : {}) }
+}
+function hrInWindow (w: LiveWorkout | null | undefined, hr: unknown, samples: unknown): HrAggregate | null {
   const start = num(w?.start)
   const pausedAt = num(w?.pausedAt)
   const end = num(w?.end) ?? (pausedAt != null && pausedAt > 0 ? pausedAt : null)
   const list = rangedSamples(samples)
   if (list.length && start != null && start > 0 && end != null && end >= start) {
-    const inside = samplesInWindow(list, start, end)
-    if (!inside.length) return null
-    // Retain the supplied aggregate only when every sample lies within the exact [start, end]
-    // interval; if any sample falls outside, compute strictly from the in-window readings.
-    if (inside.length < list.length || !clean) {
-      let sum = 0, max = 0
-      for (const [, bpm] of inside) { sum += bpm; if (bpm > max) max = bpm }
-      const derived = sanitizeHr({ avg: sum / inside.length, max }) as { avg: number; max: number } | null
-      return derived ? { ...derived, n: inside.length } : null
-    }
+    return hrAggregateFrom(list, samplesInWindow(list, start, end), hr)
   }
+  const clean = sanitizeHr(hr) as { avg: number; max: number } | null
   if (!clean) return null
   const rawHr = hr && typeof hr === 'object' ? hr as { n?: unknown } : null
   const n = Math.max(0, Math.round(Number(rawHr?.n) || 0))

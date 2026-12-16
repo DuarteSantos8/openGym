@@ -323,12 +323,21 @@ public class HealthConnectPlugin extends Plugin {
                 Set<String> hrFailed = new HashSet<>();
                 for (int[] range : HealthWrite.chunks(batch.records, CHUNK, HealthWrite.CHUNK_HR_SAMPLES)) {
                     int from = range[0], to = range[1];
-                    List<Record> part = batch.records.subList(from, to);
+                    List<Record> part = new ArrayList<>(to - from);
+                    List<String> partOwners = new ArrayList<>(to - from);
+                    for (int i = from; i < to; i++) {
+                        Record rec = batch.records.get(i);
+                        String owner = batch.owners.get(i);
+                        if (!(rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) && failed.contains(owner)) continue;
+                        part.add(rec);
+                        partOwners.add(owner);
+                    }
+                    if (part.isEmpty()) continue;
                     try {
                         insert(part);
-                        for (int i = from; i < to; i++) {
-                            Record rec = batch.records.get(i);
-                            String owner = batch.owners.get(i);
+                        for (int i = 0; i < part.size(); i++) {
+                            Record rec = part.get(i);
+                            String owner = partOwners.get(i);
                             if (rec instanceof HeartRateRecord) hrWritten.add(owner);
                             else if (rec instanceof TotalCaloriesBurnedRecord) totalKcalWritten.add(owner);
                             else if (rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) written.add(owner);
@@ -337,9 +346,9 @@ public class HealthConnectPlugin extends Plugin {
                         throw e;
                     } catch (Exception e) {
                         // One of them refused at insert time: each on its own, so the rest go in.
-                        for (int i = from; i < to; i++) {
-                            Record rec = batch.records.get(i);
-                            String owner = batch.owners.get(i);
+                        for (int i = 0; i < part.size(); i++) {
+                            Record rec = part.get(i);
+                            String owner = partOwners.get(i);
                             if (!(rec instanceof ExerciseSessionRecord || rec instanceof WeightRecord) && !written.contains(owner)) continue;
                             try {
                                 insert(Collections.singletonList(rec));

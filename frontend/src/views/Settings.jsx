@@ -2276,7 +2276,10 @@ function HealthConnectCard({ S, toast, android, page = false }) {
   const turnOff = removeWritten => async () => {
     setBusy(true)
     try { setH(await disableHealth({ removeWritten })) }
-    catch { toast(c.removeFailed) }
+    catch {
+      try { setH(await loadHealth()) } catch {}
+      toast(c.removeFailed)
+    }
     setBusy(false)
   }
   // Reading back (v1.4.3): heart rate during workouts and weigh-ins from other apps, each its own
@@ -2317,8 +2320,10 @@ function HealthConnectCard({ S, toast, android, page = false }) {
         subtitle={t('Finished workouts and weigh-ins, from this phone only.')}>
         <Switch checked={!!h.on} disabled={busy} onChange={v => (v ? turnOn() : askOff())} />
       </Row>
-      {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
+      {(h.on || h.removing) && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
+      {h.removing && h.error !== 'permission' && <Row icon="warning" iconTint="var(--orange)"
+        title={c.removeFailed} subtitle={t('Tap to try again')} accessory="chevron" onClick={busy ? undefined : turnOff(true)} />}
       {!ios && <Row icon="dumbbell" iconTint="var(--orange)" title={t('Send sets as segments')}
         subtitle={t('Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.')}>
         <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy} onChange={toggleSegments} />

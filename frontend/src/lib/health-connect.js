@@ -355,17 +355,22 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
         const totalKcal = hasTotalKcal || (Boolean(was?.totalKcal) && !staleTk)
         const tk = totalKcal ? { totalKcal: true, ...((hasTotalKcal ? span : was?.tkSpan) ? { tkSpan: hasTotalKcal ? span : was.tkSpan } : {}) } : {}
         if (staleTk) removeTotalKcal.push(rec.id)
+        const wasNext = () => {
+          if (!staleTk) return was
+          const { totalKcal: _t, tkSpan: _s, ...rest } = was
+          return rest
+        }
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
         const boundsChanged = Boolean(was?.span && was.span !== span)
         if (hasHr && was?.hrRefused === h) {
-          next[rec.id] = was
+          next[rec.id] = wasNext()
           continue
         }
         if (was?.hrReal && !realHr && !boundsChanged) {
           // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
           // permission is off), while the session interval is unchanged: preserve exported real HR.
           if (was.b === b) {
-            next[rec.id] = was
+            next[rec.id] = wasNext()
           } else {
             next[rec.id] = { k, h: b, hr: true, hrReal: true, b, ...(was.span ? { span: was.span } : {}), ...tk }
             into.push(withoutHr(rec))

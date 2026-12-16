@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
   })
   state.enableHealth = vi.fn(async () => { state.health = { ...state.health, on: true }; return { ok: true, health: state.health } })
-  state.disableHealth = vi.fn(async ({ removeWritten }) => { state.health = { ...state.health, on: false, written: removeWritten ? {} : state.health.written }; return state.health })
+  state.disableHealth = vi.fn(async ({ removeWritten }) => { state.health = { ...state.health, on: false, removing: false, error: null, written: removeWritten ? {} : state.health.written }; return state.health })
   state.openHealthConnect = vi.fn(async () => {})
   state.readGrant = true
   state.enableRead = vi.fn(async kind => {
@@ -142,6 +142,32 @@ describe('Settings — Health Connect', () => {
     await mount()
     await act(async () => { row('Permission withdrawn').click() })
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an explicit removal retry row after failed removal (including after restart) and retries removal when tapped', async () => {
+    mocks.health = { on: true, written: { 'opengym-w-w1': { k: 'session', h: 'x' } }, error: null }
+    await mount()
+    act(() => { writeSwitch().click() })
+    const items = mocks.menuSheet.mock.calls[0][0].items
+    mocks.disableHealth.mockImplementationOnce(async () => {
+      mocks.health = { ...mocks.health, removing: true, error: 'failed' }
+      throw new Error('refused')
+    })
+    await act(async () => { await items[1].onClick() })
+    expect(mocks.toast).toHaveBeenCalledWith('Could not remove it from Health Connect')
+    expect(row('Could not remove it from Health Connect')).toBeTruthy()
+    expect(row('Tap to try again')).toBeTruthy()
+
+    // Remounting (simulated restart with persisted removing + error) keeps the retry row visible.
+    act(() => { root.unmount() })
+    root = createRoot(host)
+    await mount()
+    expect(row('Could not remove it from Health Connect')).toBeTruthy()
+
+    await act(async () => { row('Could not remove it from Health Connect').click() })
+    expect(mocks.disableHealth).toHaveBeenLastCalledWith({ removeWritten: true })
+    expect(writeSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(row('Could not remove it from Health Connect')).toBeUndefined()
   })
 
   it('points to installing Health Connect where it is an app of its own', async () => {

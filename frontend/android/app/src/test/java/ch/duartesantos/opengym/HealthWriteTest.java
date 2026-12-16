@@ -208,7 +208,8 @@ public class HealthWriteTest {
         assertEquals(2, one.records.size());
         assertEquals(HealthWrite.MAX_HR_SAMPLES, ((HeartRateRecord) one.records.get(1)).getSamples().size());
 
-        // Three sessions with 2000 samples each (6000 total) split across chunks under a 4000-sample budget.
+        // Three sessions with 2000 samples each (6000 total) split across chunks under a 4000-sample budget,
+        // keeping each session together with its companion HeartRateRecord.
         JSONArray hr2k = new JSONArray();
         for (int i = 0; i < 2000; i++) hr2k.put(new JSONArray().put(s0 + i * 5_000L).put(130));
         HealthWrite.Batch three = build(false, true,
@@ -218,9 +219,21 @@ public class HealthWriteTest {
         java.util.List<int[]> ranges = HealthWrite.chunks(three.records, 500, HealthWrite.CHUNK_HR_SAMPLES);
         assertEquals(2, ranges.size());
         assertEquals(0, ranges.get(0)[0]);
-        assertEquals(5, ranges.get(0)[1]); // a(ex+hr=2000), b(ex+hr=4000), c(ex=0)
-        assertEquals(5, ranges.get(1)[0]);
-        assertEquals(6, ranges.get(1)[1]); // c(hr=2000)
+        assertEquals(4, ranges.get(0)[1]); // a(ex+hr=2000), b(ex+hr=4000)
+        assertEquals(4, ranges.get(1)[0]);
+        assertEquals(6, ranges.get(1)[1]); // c(ex+hr=2000)
+
+        // maxRecords boundary also keeps each session with all of its companions (kcal, totalKcal, hr).
+        JSONArray hr1 = new JSONArray().put(new JSONArray().put(s0 + 5_000L).put(130));
+        HealthWrite.Batch withCompanions = build(true, true, true,
+                session("x", s0, s1).put("kcal", 250).put("totalKcal", 320).put("hr", hr1),
+                session("y", s0, s1).put("kcal", 250).put("totalKcal", 320).put("hr", hr1));
+        java.util.List<int[]> capped = HealthWrite.chunks(withCompanions.records, 5, HealthWrite.CHUNK_HR_SAMPLES);
+        assertEquals(2, capped.size());
+        assertEquals(0, capped.get(0)[0]);
+        assertEquals(4, capped.get(0)[1]);
+        assertEquals(4, capped.get(1)[0]);
+        assertEquals(8, capped.get(1)[1]);
     }
 
     @Test

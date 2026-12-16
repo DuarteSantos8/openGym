@@ -59,7 +59,7 @@ final class HealthWrite {
     /** Total HR samples per insertRecords() IPC call, keeping Binder parcels well under 1 MB. */
     static final int CHUNK_HR_SAMPLES = 4000;
 
-    /** Splits `records` into `[from, to)` slices capped by both record count and HR sample count. */
+    /** Splits `records` into `[from, to)` slices capped by both record count and HR sample count, keeping each session with its companions. */
     static List<int[]> chunks(List<Record> records, int maxRecords, int maxSamples) {
         List<int[]> out = new ArrayList<>();
         if (records == null || records.isEmpty()) return out;
@@ -69,11 +69,21 @@ final class HealthWrite {
             int to = from;
             int samples = 0;
             while (to < n) {
-                Record r = records.get(to);
-                int add = r instanceof HeartRateRecord ? ((HeartRateRecord) r).getSamples().size() : 0;
-                if (to > from && (to - from >= maxRecords || samples + add > maxSamples)) break;
-                samples += add;
-                to++;
+                int groupEnd = to + 1;
+                if (records.get(to) instanceof ExerciseSessionRecord) {
+                    while (groupEnd < n && !(records.get(groupEnd) instanceof ExerciseSessionRecord)
+                            && !(records.get(groupEnd) instanceof WeightRecord)) {
+                        groupEnd++;
+                    }
+                }
+                int groupSamples = 0;
+                for (int j = to; j < groupEnd; j++) {
+                    Record r = records.get(j);
+                    if (r instanceof HeartRateRecord) groupSamples += ((HeartRateRecord) r).getSamples().size();
+                }
+                if (to > from && (groupEnd - from > maxRecords || samples + groupSamples > maxSamples)) break;
+                samples += groupSamples;
+                to = groupEnd;
             }
             out.add(new int[] { from, to });
             from = to;

@@ -11,7 +11,7 @@ import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
 import { platformNow } from '../lib/platform-now.js'
 import { coachAvailable } from '../lib/coach.js'
-import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, onHealthChange, disableHealth } from '../lib/health-sync.js'
 import { directory, cardState, CARD, PILL, WORKS_WITH, WEBHOOK_EVENTS, webhookUrlProblem, normalizeWebhookUrl } from '../lib/integrations.js'
 import { importFromApp, importFromHevy, confirmSheet, menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
@@ -230,9 +230,7 @@ function disconnectHealth(card, toast) {
 }
 async function offAll(removeWritten, toast) {
   try {
-    await disableHealth({ removeWritten })
-    // Every read, not just the first two: body composition and vitals kept reading after a disconnect.
-    for (const kind of ['hr', 'weight', 'body', 'vitals', 'sport']) await disableRead(kind)
+    await disableHealth({ removeWritten, stopReads: true })
   } catch { toast?.(t('Something went wrong')) }
 }
 
@@ -304,7 +302,11 @@ function detailSheet(card, { act, health, onDisconnect, retry }) {
       </Section>
       {health && <Section>
         <Row icon="clock" iconTint="var(--blue)" title={t('Last sync')} value={health.at ? fmtAgo(health.at) : t('Not yet')} />
-        {trouble && <Row icon="warning" iconTint="var(--orange)" title={t('Permission withdrawn')} subtitle={t('openGym can no longer reach it.')}>
+        {trouble && <Row icon="warning" iconTint="var(--orange)"
+          title={health.removing && health.error !== 'permission'
+            ? (card.id === 'apple-health' ? t('Could not remove it from Apple Health') : t('Could not remove it from Health Connect'))
+            : t('Permission withdrawn')}
+          subtitle={health.removing && health.error !== 'permission' ? t('Tap to try again') : t('openGym can no longer reach it.')}>
           <button className="btn xs tinted" onClick={go(retry)}>{t('Retry')}</button>
         </Row>}
       </Section>}
