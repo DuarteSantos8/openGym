@@ -461,7 +461,7 @@ const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
  * The accumulated stimulus of one muscle's events at `now`, before the saturation curve: each event
  * decayed by its half-lives since then. An event dated after `now` (an import with a bad timezone)
  * counts as if it happened now, never amplified. fatigueOf and the recovery sheet
- * (lib/recovery-personal.js) both read this, so the map and the sheet agree. Sorts `events`.
+ * (lib/recovery-personal.ts) both read this, so the map and the sheet agree. Sorts `events`.
  */
 export function fatigueVolume(events: FatigueEvent[], now: number, halfLife: number): number {
   if (!events.length) return 0
@@ -506,7 +506,7 @@ function fatigueValue(events: FatigueEvent[], now: number, halfLife: number): nu
  * @param {{unit?: string, bodyweightKg?: number, activities?: Array}} options Profile unit for unstamped loads and the
  * profile bodyweight (kg) for bodyweight exercises; both are supplied at the UI boundary. `activities`
  * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use. `halfLives`
- * is an optional `{ [slug]: ms }` of personal half-lives (lib/recovery-personal.js); a muscle not in it
+ * is an optional `{ [slug]: ms }` of personal half-lives (lib/recovery-personal.ts); a muscle not in it
  * keeps fatigueHalfLifeOf(slug), so without it every number is unchanged.
  * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
  */

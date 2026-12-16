@@ -97,7 +97,7 @@ const list: { <T>(v: T[] | null | undefined): T[]; (v: unknown): Item[] } = (v: 
 // recoverySessions is a sauna or an ice bath (lib/recovery-sessions.js), one entry per session;
 // gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.js),
 // activities a run or a football match (lib/activities.js), one entry per session,
-// recoveryFeel a muscle's recovery answer or its reset (lib/recovery-personal.js), one entry per visit.
+// recoveryFeel a muscle's recovery answer or its reset (lib/recovery-personal.ts), one entry per visit.
 export const STAMPED_MAPS: string[] = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'recoveryFeel']
 
 /** The copy with the later `_ts`; on a tie the first argument (callers pass local first). */
@@ -482,7 +482,7 @@ export function mergeStampedMap(newer: unknown, older: unknown, prefer?: unknown
 }
 
 /**
- * A muscle's "Use the default" in recoveryFeel (`reset-<slug>`, lib/recovery-personal.js) is a
+ * A muscle's "Use the default" in recoveryFeel (`reset-<slug>`, lib/recovery-personal.ts) is a
  * cutoff: answers before it no longer count. Two devices can each set one, and the edit stamp
  * (`_ts`) need not follow the cutoff, so of the two the later cutoff is kept, never the later edit:
  * an earlier cutoff would bring cleared answers back. Its stamp is the later of the two. The

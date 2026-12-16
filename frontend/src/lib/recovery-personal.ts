@@ -21,9 +21,23 @@
 import { MUSCLES } from './muscles.ts'
 import { fatigueHalfLifeOf, fatigueVolume, FATIGUE_STATES } from './recovery.ts'
 import { FATIGUE_READY_BELOW, fatigueStateOf } from './recovery-view.js'
+import type { FatigueEvent } from '../types/library.ts'
+import type { Millis, RecoveryFeelWord, State } from '../types/model.ts'
+
+/** A word tap (`felt`) or a bar drag (`pct`, 0 to 100). */
+export interface FeelAnswer { felt?: string; pct?: number }
+/** One answer read back from S.recoveryFeel (readEntry). */
+export interface ReadEntry { m: string; at: Millis; T: number; felt?: RecoveryFeelWord; pct?: number; model?: number }
+/** A counting answer with its key (entriesOf). */
+export interface CountedEntry extends ReadEntry { id: string }
+/** A muscle's learnt recovery time (personalInfo). */
+export interface PersonalInfo { avgHours: number; entries: CountedEntry[] }
+/** Anything holding a recoveryFeel map: the state, or a draft view of it. */
+type FeelSource = Pick<State, 'recoveryFeel'> | null | undefined
+type Bag = Record<string, unknown>
 
 const HOUR = 3600000
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v)
 const SLUGS = new Set(MUSCLES)
 
 /** Hours until ready after a hard session, per hour of half-life: log2(1 / -ln(1 - 0.25)). */
@@ -37,33 +51,33 @@ export const ENTRY_MAX_H = 168
 export const FEEL_MIN_X = 0.5
 export const FEEL_MAX_X = 3
 // The bands fatigueStateOf draws, shrunk by 0.03 so the answer lands clearly inside its word.
-export const FEEL_BANDS = Object.freeze({
+export const FEEL_BANDS: Readonly<Record<RecoveryFeelWord, readonly [number, number]>> = Object.freeze({
   [FATIGUE_STATES.READY]: [0, 0.22],
   [FATIGUE_STATES.RECOVERING]: [0.28, 0.47],
   [FATIGUE_STATES.FATIGUED]: [0.53, 0.97],
 })
-export const FEEL_WORDS = Object.freeze(Object.keys(FEEL_BANDS))
+export const FEEL_WORDS = Object.freeze(Object.keys(FEEL_BANDS)) as readonly RecoveryFeelWord[]
 /** The shown value a bar drag may name. */
 const BAR_MIN = 0.01
 const BAR_MAX = 0.97
 // The least a word tap has to be able to move the bar before the check-in is offered.
 const INFORMATIVE_SPAN = 0.05
 
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x))
 
 /** The app's own ready time after a hard session for `slug`, in hours (24 h half-life → 43 h). */
-export function defaultReadyHours(slug) {
+export function defaultReadyHours(slug: string): number {
   return READY_FACTOR * fatigueHalfLifeOf(slug) / HOUR
 }
 
 // Accumulated stimulus v(H) at `at` for one muscle's events, half-life in ms: fatigueOf's own sum,
 // so a workout dated after `at` counts here as it does on the map.
-function volumeAt(events, at, halfLifeMs) {
+function volumeAt(events: FatigueEvent[] | null | undefined, at: number, halfLifeMs: number): number {
   return events?.length ? fatigueVolume(events, at, halfLifeMs) : 0
 }
 
 /** The fatigue value shown at `at` for these events with this half-life (ms). Same curve as fatigueOf. */
-export function modelValueAt(events, at, halfLifeMs) {
+export function modelValueAt(events: FatigueEvent[] | null | undefined, at: number, halfLifeMs: number): number {
   return 1 - Math.exp(-volumeAt(events, at, halfLifeMs))
 }
 
@@ -72,7 +86,7 @@ export function modelValueAt(events, at, halfLifeMs) {
  * differ by at least 0.05 between the fastest and the slowest half-life a tap may pick. A muscle with
  * no recent sets (or sets so old they are gone) is not informative.
  */
-export function isInformative(events, at, defaultHalfLifeMs) {
+export function isInformative(events: FatigueEvent[] | null | undefined, at: number, defaultHalfLifeMs: number): boolean {
   const lo = modelValueAt(events, at, FEEL_MIN_X * defaultHalfLifeMs)
   const hi = modelValueAt(events, at, FEEL_MAX_X * defaultHalfLifeMs)
   return hi - lo >= INFORMATIVE_SPAN
@@ -80,7 +94,7 @@ export function isInformative(events, at, defaultHalfLifeMs) {
 
 // The half-life in [loMs, hiMs] whose value at `at` is `target`, by bisection on ln H (v rises with H
 // whenever a stimulus is older than `at`). Outside the range the nearer bound.
-function solveHalfLife(events, at, target, loMs, hiMs) {
+function solveHalfLife(events: FatigueEvent[] | null | undefined, at: number, target: number, loMs: number, hiMs: number): number {
   const want = -Math.log(1 - target)
   if (volumeAt(events, at, loMs) >= want) return loMs
   if (volumeAt(events, at, hiMs) <= want) return hiMs
@@ -108,7 +122,7 @@ function solveHalfLife(events, at, target, loMs, hiMs) {
  * @param {number} inUseHl Half-life shown right now, ms (personal or default).
  * @param {number} defaultHl The default half-life, ms.
  */
-export function feelEntryHours(events, at, answer, inUseHl, defaultHl) {
+export function feelEntryHours(events: FatigueEvent[] | null | undefined, at: number, answer: FeelAnswer | null | undefined, inUseHl: number, defaultHl: number): number | null {
   if (!(inUseHl > 0) || !(defaultHl > 0)) return null
   if (volumeAt(events, at, inUseHl) <= 0) return null
   if (answer && answer.pct != null) {
@@ -118,11 +132,12 @@ export function feelEntryHours(events, at, answer, inUseHl, defaultHl) {
     const hl = solveHalfLife(events, at, target, ENTRY_MIN_H * HOUR / READY_FACTOR, ENTRY_MAX_H * HOUR / READY_FACTOR)
     return READY_FACTOR * hl / HOUR
   }
-  const band = FEEL_BANDS[answer?.felt]
+  const felt = answer?.felt
+  const band = felt != null && Object.hasOwn(FEEL_BANDS, felt) ? FEEL_BANDS[felt as RecoveryFeelWord] : undefined
   if (!band || !isInformative(events, at, defaultHl)) return null
   const shown = modelValueAt(events, at, inUseHl)
   // The word already says what the bar says: the entry repeats the half-life in use.
-  if (fatigueStateOf(shown) === answer.felt) return READY_FACTOR * inUseHl / HOUR
+  if (fatigueStateOf(shown) === felt) return READY_FACTOR * inUseHl / HOUR
   const target = clamp(shown, band[0], band[1])
   // 0.5x to 3x of the default, but never outside the times an entry may hold (2 h to 7 d), or the
   // saved answer would be read back as broken and count for nothing.
@@ -133,15 +148,15 @@ export function feelEntryHours(events, at, answer, inUseHl, defaultHl) {
 }
 
 /** One stored entry read back as `{ m, at, T, felt?, pct?, model? }`, or null for a broken one. */
-export function readEntry(entry) {
-  if (!isMap(entry) || !SLUGS.has(entry.m) || entry.kind !== 'feel') return null
+export function readEntry(entry: unknown): ReadEntry | null {
+  if (!isMap(entry) || typeof entry.m !== 'string' || !SLUGS.has(entry.m) || entry.kind !== 'feel') return null
   const at = Number(entry.at)
   const T = Number(entry.T)
   if (!Number.isFinite(at) || at <= 0 || !Number.isFinite(T) || T < ENTRY_MIN_H || T > ENTRY_MAX_H) return null
-  const out = { m: entry.m, at, T }
+  const out: ReadEntry = { m: entry.m, at, T }
   if (entry.felt != null) {
-    if (!FEEL_WORDS.includes(entry.felt)) return null
-    out.felt = entry.felt
+    if (!(FEEL_WORDS as readonly unknown[]).includes(entry.felt)) return null
+    out.felt = entry.felt as RecoveryFeelWord
   } else {
     const pct = Number(entry.pct)
     if (entry.pct == null || !Number.isFinite(pct) || pct < 0 || pct > 100) return null
@@ -153,7 +168,7 @@ export function readEntry(entry) {
 }
 
 /** The time of the latest "Use the default" for a muscle, or 0. */
-export function resetAtOf(map, slug) {
+export function resetAtOf(map: unknown, slug: string): number {
   if (!isMap(map)) return 0
   const r = map[`reset-${slug}`]
   const t = isMap(r) && r.m === slug ? Number(r.reset) : 0
@@ -161,10 +176,10 @@ export function resetAtOf(map, slug) {
 }
 
 /** A muscle's counting entries, newest first, at most KEEP, after its latest reset: `{ id, m, at, T, ... }`. */
-export function entriesOf(S, slug) {
+export function entriesOf(S: FeelSource, slug: string): CountedEntry[] {
   const map = isMap(S?.recoveryFeel) ? S.recoveryFeel : {}
   const reset = resetAtOf(map, slug)
-  const out = []
+  const out: CountedEntry[] = []
   for (const [id, e] of Object.entries(map)) {
     const r = readEntry(e)
     if (r && r.m === slug && r.at > reset) out.push({ id, ...r })
@@ -173,18 +188,18 @@ export function entriesOf(S, slug) {
 }
 
 /** The half-life in ms for hours-until-ready `avgHours`. */
-export const halfLifeOfHours = avgHours => avgHours / READY_FACTOR * HOUR
+export const halfLifeOfHours = (avgHours: number): number => avgHours / READY_FACTOR * HOUR
 
 /** `{ avgHours, entries }` for a muscle with entries, else null. avgHours is the plain mean of the newest KEEP. */
-export function personalInfo(S, slug) {
+export function personalInfo(S: FeelSource, slug: string): PersonalInfo | null {
   const entries = entriesOf(S, slug)
   if (!entries.length) return null
   return { avgHours: entries.reduce((a, e) => a + e.T, 0) / entries.length, entries }
 }
 
 /** `{ [slug]: halfLifeMs }` for the muscles that have entries; every other muscle keeps its default. */
-export function personalHalfLives(S) {
-  const out = {}
+export function personalHalfLives(S: FeelSource): Record<string, number> {
+  const out: Record<string, number> = {}
   if (!isMap(S?.recoveryFeel)) return out
   for (const slug of MUSCLES) {
     const info = personalInfo(S, slug)
@@ -194,7 +209,7 @@ export function personalHalfLives(S) {
 }
 
 /** S.recoveryFeel with entry `id` set (a new id adds, the same id overwrites), stamped `now`. */
-export function withEntry(map, id, entry, now = Date.now()) {
+export function withEntry(map: unknown, id: string, entry: Bag, now: number = Date.now()): Bag {
   return { ...(isMap(map) ? map : {}), [id]: { ...entry, _ts: now } }
 }
 
@@ -203,7 +218,7 @@ export function withEntry(map, id, entry, now = Date.now()) {
  * already in the map (from another device) is kept as it is, so an older draft never brings back
  * the entries between the two.
  */
-export function withReset(map, slug, at, now = Date.now()) {
+export function withReset(map: unknown, slug: string, at: number, now: number = Date.now()): Bag {
   if (resetAtOf(map, slug) >= at) return isMap(map) ? { ...map } : {}
   return { ...(isMap(map) ? map : {}), [`reset-${slug}`]: { m: slug, reset: at, _ts: now } }
 }

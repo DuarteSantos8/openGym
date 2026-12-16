@@ -203,7 +203,7 @@ export interface FatigueOpts {
   bodyweightUnit?: string
   /** Sport outside the gym (lib/activities.js activityStimuli): hard-set equivalents per muscle. */
   activities?: ({ timestamp?: unknown; sets?: Record<string, number> } | null | undefined)[]
-  /** Personal half-lives in ms per muscle slug (lib/recovery-personal.js personalHalfLives). */
+  /** Personal half-lives in ms per muscle slug (lib/recovery-personal.ts personalHalfLives). */
   halfLives?: Record<string, number>
   [key: string]: unknown
 }

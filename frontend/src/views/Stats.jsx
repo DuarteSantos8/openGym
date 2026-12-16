@@ -41,7 +41,7 @@ import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES,
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
-import { personalHalfLives } from '../lib/recovery-personal.js'
+import { personalHalfLives } from '../lib/recovery-personal.ts'
 import { muscleRecoverySheet } from '../components/MuscleRecoverySheet.jsx'
 import { e1rmSeries, best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
@@ -193,7 +193,7 @@ function MusclesCard({ S, planFocus = false }) {
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
-  // A muscle with entries of its own (lib/recovery-personal.js) decays with that time; the rest keep the default.
+  // A muscle with entries of its own (lib/recovery-personal.ts) decays with that time; the rest keep the default.
   const halfLives = useMemo(() => personalHalfLives(S), [S.recoveryFeel]) // eslint-disable-line react-hooks/exhaustive-deps
   const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now), halfLives }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery, halfLives]) // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }), [workouts, now, bodyweightKg, S.unit])

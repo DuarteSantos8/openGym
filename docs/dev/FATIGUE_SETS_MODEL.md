@@ -150,7 +150,7 @@ exactly as trained: heavy top sets plus light ramp volume.
 A person can correct one muscle's fatigue in Stats → Lifts → Muscles → Fatigue (tap the muscle on the
 map or a "Ready again" row) and the app learns a recovery time of its own for it. A muscle with no
 entries keeps `fatigueHalfLifeOf(slug)` exactly: `fatigueOf` reads an optional `opts.halfLives`
-(`{ [slug]: ms }`) and nothing else changes. The helpers are in `frontend/src/lib/recovery-personal.js`.
+(`{ [slug]: ms }`) and nothing else changes. The helpers are in `frontend/src/lib/recovery-personal.ts`.
 
 **What an entry stores.** T, the hours until the muscle is ready again after one hard session: a full
 raw unit of stimulus (`FATIGUE_SETS_PER_UNIT` sets) on a fresh muscle. With `f = 1 - exp(-v)` and the

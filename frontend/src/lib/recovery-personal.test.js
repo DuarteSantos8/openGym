@@ -4,7 +4,7 @@ import { fatigueStateOf } from './recovery-view.js'
 import {
   READY_FACTOR, KEEP, FEEL_BANDS, defaultReadyHours, feelEntryHours, isInformative, modelValueAt,
   entriesOf, personalInfo, personalHalfLives, readEntry, withEntry, withReset, halfLifeOfHours, resetAtOf,
-} from './recovery-personal.js'
+} from './recovery-personal.ts'
 
 const HOUR = 3600000
 const NOW = Date.UTC(2026, 11, 8, 12)

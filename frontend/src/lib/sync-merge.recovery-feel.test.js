@@ -1,8 +1,8 @@
-// A muscle's own recovery time (#1857, lib/recovery-personal.js): entries from two devices on
+// A muscle's own recovery time (#1857, lib/recovery-personal.ts): entries from two devices on
 // different muscles are both kept, and a "Use the default" beats an older entry from the other device.
 import { describe, expect, it } from 'vitest'
 import { stampChange, mergeStates, STAMPED_MAPS } from './sync-merge.ts'
-import { personalHalfLives, withEntry, withReset, entriesOf } from './recovery-personal.js'
+import { personalHalfLives, withEntry, withReset, entriesOf } from './recovery-personal.ts'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 function edit(S, fn, wall) {

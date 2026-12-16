@@ -13,12 +13,12 @@ import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, fmtReadyAt } from '..
 import {
   FEEL_WORDS, defaultReadyHours, feelEntryHours, isInformative, modelValueAt,
   personalInfo, personalHalfLives, resetAtOf, withEntry, withReset,
-} from '../lib/recovery-personal.js'
+} from '../lib/recovery-personal.ts'
 import { Button } from './ui.jsx'
 
 // One muscle's recovery, opened from the Fatigue map and its Ready again rows (#1857). Say how tired
 // the muscle really is, by dragging the bar or by tapping a word, and the app learns a recovery time
-// of its own for it (lib/recovery-personal.js). Nothing to save: the first change of a visit makes
+// of its own for it (lib/recovery-personal.ts). Nothing to save: the first change of a visit makes
 // one entry and every later change in the visit overwrites it, so closing never adds a second.
 
 function fatigueLabel(value) {
