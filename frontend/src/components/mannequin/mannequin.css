@@ -1,16 +1,55 @@
-/* The movement demo on the exercise sheet (components/mannequin/). The rig and the still picture
-   are drawn from the same skeleton, so they use the same colours: the accent for the body, the
-   plain label colour for the limbs, and a quieter one for the far side of the figure. */
-.mm-demo{margin-top:16px}
+/* The studio is a self-contained dark surface even in the light app theme. */
+.mm-demo{margin-block:16px;min-width:0}
 .mm-demo .sec{margin:0 0 8px}
-.mm-rig{width:100%;height:min(46vh,340px);min-height:240px;border-radius:var(--r-md,14px);overflow:hidden;background:var(--bg-el)}
-.mm-still{display:block;width:100%;max-width:250px;height:auto;max-height:min(46vh,340px);margin:0 auto}
-.mm-still path,.mm-still line{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.mm-still-body{stroke:var(--acc-ink);stroke-width:.075}
-.mm-still-near path{stroke:var(--label);stroke-width:.07}
-.mm-still-far path{stroke:var(--label-3);stroke-width:.055}
-.mm-still .mm-still-head{fill:var(--acc-ink);stroke:none}
-.mm-still-floor{stroke:var(--label-4);stroke-width:.018}
+.mm-stage{
+  color-scheme:dark;color:#f4f7f3;background:#121715;
+  border-radius:var(--r-md,14px);overflow:hidden;border:1px solid #35413a;
+}
+.mm-rig,.mm-still{
+  display:block;width:100%;height:clamp(240px,46vh,420px);overflow:hidden;
+  background:
+    radial-gradient(ellipse 25% 3% at var(--mm-contact,50% 94%),#030704f5,transparent 99%),
+    radial-gradient(ellipse 90% 13% at var(--mm-contact,50% 94%),#3b4740,transparent 95%),
+    radial-gradient(ellipse 80% 80% at 18% 0%,#acd94a18,transparent),
+    radial-gradient(ellipse at 51% 37%,#303d3c,#161d1c 60%,#0c1110);
+}
+.mm-demo[data-mm-pattern="core"] :is(.mm-rig,.mm-still){
+  aspect-ratio:1.55;height:auto;min-height:172px;max-height:360px;--mm-contact:50% 72%
+}
+.mm-rig{position:relative}
+.mm-rig canvas{display:block;position:absolute;inset:0}
+.mm-still{box-sizing:border-box;padding:14px}
+.mm-still path,.mm-still line{stroke-linecap:round;stroke-linejoin:round}
+.mm-still-body{stroke:#c3ef65;fill:#c3ef65;stroke-width:.059}
+.mm-still-near path{stroke:#dce8e6;fill:#dce8e6;stroke-width:.035}
+.mm-still-far path{stroke:#839494;fill:#839494;stroke-width:.03}
+.mm-still path.mm-sole{stroke-width:.055}
+.mm-still .mm-still-head{fill:#c3ef65;stroke:none}
+.mm-still-floor{stroke:#85938d;stroke-width:.012}
+.mm-controls,.mm-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px}
+.mm-controls{border-block-start:1px solid #303a35}
+.mm-options{padding-block-start:0}
+.mm-stage .mm-demo-play,.mm-step,.mm-options select{
+  flex:1 1 auto;min-width:0;max-width:100%;min-height:44px;border-radius:var(--r-md,12px);
+  font-size:var(--fs-subhead);line-height:1.25;font-weight:600;
+}
+.mm-stage .mm-demo-play{width:auto;background:#c7ff38;color:#101508;overflow-wrap:anywhere}
+.mm-step{
+  display:flex;align-items:center;justify-content:space-between;
+  color:#f1f6f2;background:#26302c;font-variant-numeric:tabular-nums;
+}
+.mm-step span{text-align:center;overflow-wrap:anywhere}
+.mm-step button{display:grid;place-items:center;min-width:44px;min-height:44px;color:inherit}
+.mm-options select{
+  appearance:auto;flex-basis:8em;padding-inline:9px 2px;
+  color:#e6eeea;background:#1f2825;border:1px solid #38443e;font:inherit;font-size:var(--fs-footnote)
+}
+.mm-stage :is(button,select):focus-visible{outline:2px solid #c7ff38;outline-offset:2px}
+.mm-stage button:active{filter:brightness(.87)}
 .mm-demo-text{margin:10px 0 0;font-size:var(--fs-body);line-height:var(--lh-body)}
 .mm-demo-note{margin:8px 0 0;font-size:var(--fs-footnote);line-height:var(--lh-footnote,1.4);color:var(--label-2)}
-.mm-demo-play{margin-top:12px}
+@media(forced-colors:active){
+  .mm-stage :is(button,select){border:1px solid ButtonText}
+  .mm-stage :is(button,select):focus-visible{outline-color:Highlight}
+  .mm-still{forced-color-adjust:none}
+}
