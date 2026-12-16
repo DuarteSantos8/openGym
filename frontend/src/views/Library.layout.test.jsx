@@ -62,6 +62,75 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('approved Library layout', () => {
+  it('lifts exact catalogue filters from the rack, keeping focus, the demo and any picks', () => {
+    const host = render()
+    const rack = host.querySelector('.iv-rack[role="group"][aria-label="Equipment"]')
+    expect(rack).toBeTruthy()
+    const labels = ['dumbbell', 'barbell', 'cable', 'kettlebell', 'body weight', 'leverage machine']
+    const slots = [...rack.querySelectorAll('button')]
+    expect(slots.map(el => el.textContent)).toEqual(labels)
+    act(() => select(rows(host)[0]).click())
+    slots.forEach((slot, i) => {
+      slot.focus()
+      act(() => slot.click())
+      expect(document.activeElement).toBe(slot)
+      expect(slot.getAttribute('aria-pressed')).toBe('true')
+      expect(rack.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1)
+      expect(primary(host)).toBeTruthy()
+      expect(rows(host).length).toBeGreaterThan(0)
+      expect(rows(host).every(row => row.querySelector('.ss').textContent.endsWith(labels[i]))).toBe(true)
+      act(() => rows(host)[0].querySelector('.item-open').click())
+      expect(exerciseDetailSheet.mock.calls.at(-1)[0].eq).toBe(labels[i])
+    })
+    act(() => slots.at(-1).click())
+    expect(rack.querySelector('[aria-pressed="true"]')).toBeNull()
+    expect(host.querySelector('.lib-fn')).toBeNull()
+  })
+
+  it('offers only objects left by the gym profile and search, retaining the full filter sheet', () => {
+    Object.assign(mocks.S, {
+      activeEquipId: 'home', equipFilterOn: true,
+      equipProfiles: [{ id: 'home', name: 'Home', equipment: ['kettlebell'] }],
+    })
+    const host = render(<MemoryRouter><Library searchRequest={{ query: 'kettlebell' }} /></MemoryRouter>)
+    expect([...host.querySelectorAll('.iv-rack button')].map(el => el.textContent)).toEqual(['kettlebell'])
+    expect(host.querySelector('.lib-fbtn').getAttribute('aria-haspopup')).toBe('dialog')
+  })
+
+  it('reveals an offscreen object to the left in a right-to-left rack without moving the page', () => {
+    const host = render()
+    const rack = host.querySelector('.iv-rack')
+    const last = rack.querySelector('button:last-child')
+    rack.dir = 'rtl'
+    rack.getBoundingClientRect = () => ({ left: 16, right: 304, width: 288 })
+    last.getBoundingClientRect = () => ({ left: -180, right: -60, width: 120 })
+    rack.scrollBy = vi.fn()
+    act(() => last.click())
+    expect(rack.scrollBy).toHaveBeenCalledWith({ left: -196 })
+  })
+
+  it('stars the named exercise in place without opening details, moving focus or picking it', () => {
+    const page = () => <MemoryRouter><Library /></MemoryRouter>
+    const host = render(page())
+    const row = rows(host)[3]
+    const star = row.querySelector('.iv-lib-star')
+    expect(star).toBeTruthy()
+    expect(star.getAttribute('aria-label')).toBe(capWords(row.querySelector('.tt').textContent) + ': Add to favourites')
+    expect(star.getAttribute('aria-pressed')).toBe('false')
+    star.focus()
+    act(() => star.click())
+    expect(mocks.S.favEx).toHaveLength(1)
+    expect(star.getAttribute('aria-pressed')).toBe('true')
+    expect(rows(host)[3]).toBe(row)
+    expect(document.activeElement).toBe(star)
+    expect(exerciseDetailSheet).not.toHaveBeenCalled()
+    expect(primary(host)).toBeNull()
+    act(() => star.click())
+    act(() => mounted.at(-1).render(page()))
+    expect(mocks.S.favEx).toEqual([])
+    expect(star.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('continues a directory query and keeps selected exercises when another query arrives', () => {
     const page = searchRequest => <MemoryRouter><Library searchRequest={searchRequest} /></MemoryRouter>
     const host = render(page({ query: 'bench press' }))
