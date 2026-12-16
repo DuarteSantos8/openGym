@@ -2,4 +2,14 @@
 // supabase/tests/handlers.test.mjs for every path it takes.
 import { createCheckoutSession } from '../_shared/handlers.js'
 
-Deno.serve(req => createCheckoutSession(req, Deno.env.toObject(), fetch))
+import { edgeResponse } from '../_shared/observability.js'
+import Stripe from 'npm:stripe@23.3.0'
+import { hostedStripe } from '../_shared/hosted-stripe.js'
+
+Deno.serve(req => {
+  const env = Deno.env.toObject()
+  return edgeResponse('checkout', env, () => {
+    const sdk = hostedStripe(Stripe, env.STRIPE_SECRET_KEY)
+    return createCheckoutSession(req, env, fetch, Date.now(), sdk)
+  })
+})
