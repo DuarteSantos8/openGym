@@ -772,10 +772,10 @@ h4.sec{
 #tabbar button.start.rec .cir{background:var(--orange);color:#000;box-shadow:0 6px 18px -4px var(--orange);box-shadow:0 6px 18px -4px color-mix(in srgb,var(--orange) 55%,transparent)}
 #tabbar button.start.rec span{color:var(--orange-ink)}   /* the running clock is read: #ff9500 was 2.1:1 on the light bar */
 #tabbar button.start.rec .cir::after{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid var(--orange);animation:ping 1.9s var(--ease) infinite;
+  /* The bar remounts on each return from Workout. Keep the cue steady. */
+  content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
+  border:2px solid var(--orange);
 }
-@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
 
 /* NOTE on every backdrop-filter pair in this file: the -webkit- line comes first and the
    standard property last, which is the order a prefixed/standard pair wants — whichever is
@@ -1816,6 +1816,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    in the faded colours instead, so the set-vs-last arrow and the failure mark on it stay readable
    (at .45 the light theme's arrow was 2:1). The look is the same as the old row opacity. */
 .setrow.done>*:not(.n){opacity:.6}
+/* The field wrappers have no box in the wide layout. Fade each control
+   exactly once in either layout, keeping the set number at full strength. */
+.setrow.done .set-fields{opacity:1}
+.setrow.done .set-field>*{opacity:.6}
 /* .45 left the text at 1.8 to 3.1:1. At .6 the --label text holds 5.7:1 (light) and the units and
    empty cells, which are --label-2 and would fade to ~2.5:1, take --label so they land the same. */
 .setrow.done .stp .val i,.setrow.done .effcell.is-empty{color:var(--label)}
@@ -3265,6 +3269,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
+.today-row .tag.active-session{color:var(--orange-ink);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+/* Light tinted controls need darker ink than the same accent on white. */
+:root[data-theme="light"] .today-row .tag.active-session{color:#914600;background:#efdec9}
+:root[data-theme="light"] .bf-tools .btn.tinted{
+  color:var(--label);
+  color:color-mix(in srgb,var(--acc-ink) 82%,black);
+}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
@@ -4710,13 +4721,37 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Last time's set, lined up with the row it is for. The card measures itself: below 300 px of
    row width the steppers need the room, so the column steps aside (the "Last time" line above
    the card still says it). */
-.setcard.roomy{container-type:inline-size}
+.setcard.roomy,.setcard.stepped{container-type:inline-size}
 .setrow .last,.sethead .last-sp{display:none;flex:none;width:44px;text-align:center;font-size:var(--fs-footnote);
   color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sethead .last-sp{font-size:var(--fs-caption)}
 /* Shown only where the card reports its width: a WebView without container queries (iOS 15)
    keeps the column hidden instead of squeezing the row. */
-@container (min-width: 300px){.setrow .last,.sethead .last-sp{display:block}}
+@container (min-width: 332px){.setrow .last,.sethead .last-sp{display:block}}
+/* Each field keeps its number and two real touch targets. Stack inside the
+   number and Done columns when the card runs out of room, including split
+   views and the extra insets of per-side sets in a superset. */
+.set-fields,.set-field{display:var(--set-layout,contents)}
+.set-fields{flex:1;min-width:0;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))}
+.set-field{min-width:0;gap:2px;align-content:end}
+.set-field:first-child,.set-field:last-child:nth-child(2){grid-column:1/-1}
+.set-field>span{display:var(--field-caption,none);font-size:var(--fs-caption);color:var(--label-2);text-align:center;overflow-wrap:anywhere}
+.setcard.stepped .setrow .set-field .stp>button:not(.val){min-width:24px}
+.setcard.stepped .setrow .set-field .stp:not(.effcell-stp){min-width:calc(var(--num) + 48px)}
+.setcard.stepped .setrow .set-field .effcell-stp{min-width:80px}
+.setcard.stepped:not(.has-swap) .sethead{display:var(--column-heading,flex)}
+.setcard.has-swap .sethead>span:not(.r-sp),.setcard.has-swap .sethead>.inc-sp{display:var(--column-heading,block)}
+@container (max-width:291px){
+  .stepped .setrow,.stepped .sethead{--set-layout:grid;--field-caption:block;--column-heading:none}
+}
+@container (max-width:379px){
+  .stepped.extra-controls .setrow,.stepped.extra-controls .sethead{--set-layout:grid;--field-caption:block;--column-heading:none}
+}
+/* Safari 15.5 cannot query the card. Allow for the page and card padding. */
+@supports not (container-type:inline-size){
+  @media (max-width:375px){.setcard.stepped{--set-layout:grid;--field-caption:block;--column-heading:none}}
+  @media (max-width:479px){.setcard.stepped.extra-controls{--set-layout:grid;--field-caption:block;--column-heading:none}}
+}
 /* Done, on the Cards page: a square on the thumb side, filled when ticked; the tap area stays
    44 px (::before). It grows to 36 px only in the plain two-column rows, where the room is: an
    effort, per-side or timed row keeps the 30 px its tuned widths count on. */

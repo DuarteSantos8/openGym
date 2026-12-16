@@ -935,15 +935,24 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       </div>
     )
   }
+  // Keep the same inputs and focus order as the card changes width. When the
+  // columns stack, each control gets its own visible copy of the heading.
+  const setFields = (first, second, third) => (
+    <div className="set-fields">
+      <div className="set-field"><span aria-hidden="true">{col1.hd}</span>{first}</div>
+      {second && <div className="set-field"><span aria-hidden="true">{col2.hd}</span>{second}</div>}
+      {third && <div className="set-field"><span aria-hidden="true">{col3.hd}</span>{third}</div>}
+    </div>
+  )
   // One side's row: the L or R badge, then the same weight/reps/effort controls as a straight
   // row but bound to that side, and the side's own done tick.
   const sideRow = (s, i, side, col1, col2, col3) => {
     const sd = (s.sides && s.sides[side]) || { w: 0, r: 0, done: false }
     return <div className={'setrow side' + (sd.done ? ' done' : '') + (col3 ? ' eff3' : '')}>
       <span className="sidetag" aria-hidden="true">{side === 'L' ? t('L') : t('R')}</span>
-      {sideCell(s, sd, i, side, col1, 'w')}
-      {col2 && sideCell(s, sd, i, side, col2, 'r')}
-      {col3 && sideEffortCell(s, sd, i, side, col3)}
+      {setFields(sideCell(s, sd, i, side, col1, 'w'),
+        col2 && sideCell(s, sd, i, side, col2, 'r'),
+        col3 && sideEffortCell(s, sd, i, side, col3))}
       <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />
     </div>
   }
@@ -1000,9 +1009,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {/* Said by the "Last time" line above the card; the column is for the eye. */}
       {/* Its own left-to-right island, as on the "Last time" line: in Arabic 60×8 must not read 8×60. */}
       {showLast && <span className="last" aria-hidden="true"><bdi dir="ltr">{lastAt(i)}</bdi></span>}
-      {cell(s, i, col1, 'w')}
-      {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
-      {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
+      {setFields(cell(s, i, col1, 'w'),
+        col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r'),
+        col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc')))}
       {/* A timed set is started, not typed: the timer counts the hold down and checks the
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
       {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
@@ -1138,7 +1147,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <span className="howto-s">{t('Video, steps and form cues')}</span></span>
       <Icon name="chevronRight" className="howto-c" />
     </button>}
-    <div className={'card setcard' + (roomy ? ' roomy' : '')} style={{ marginTop: 12, marginBottom: 0 }}>
+    <div className={'card setcard' + (roomy ? ' roomy' : '') + (wc.steppers ? ' stepped' : '') +
+      (col3 || perSide || timed ? ' extra-controls' : '') + (cardio && !editing ? ' has-swap' : '')}
+      style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" />{showLast && <span className="last-sp">{t('Last')}</span>}<span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
