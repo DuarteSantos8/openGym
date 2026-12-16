@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · Kinetic interaction refinement
+
+The [journey audit and verification report](KINETIC-UX.md) covers session priority, workout preparation, saved features, equipment and muscle discovery, plate loading, rest adjustment, goal feedback and Cloud membership. Changes are frontend-only. The billing contract follows #298 with default-edition gating and legacy responses retained. Payment verification stays with the backend owner in an approved synthetic test environment. Physical screen reader, camera and hosted checks remain open. The staging data restriction below still applies.
+
 ### 2026-12-16 (UTC) · IronVane 2.0
 
 The [Kinetic frontend implementation](KINETIC.md) is complete for local review.
