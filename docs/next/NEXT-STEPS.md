@@ -48,6 +48,19 @@ connections cannot access Soren-Staging, so active service SHAs, storage
 provenance, hosted lifecycle/sync/MCP and recovery still require verification there. Physical
 devices and human review remain distinct gates. Only the owner merges or promotes.
 
+### 2026-12-15 — History, workout controls and Home
+
+The [UI repair batch](../acceptance/IRONVANE-UI-REPAIRS-2026-12-15.md) is implemented
+on `fix/ironvane-ui-repairs` for owner review. It covers text-import replacement safety,
+narrow set controls, light Home contrast, the active workout indicator and starter
+confirmations. Keep the optional weigh-in setting unchanged.
+
+[PR #292](https://github.com/sorensadrgit-art/openGym/pull/292) landed on main
+during verification. Check the draft's current Tests and Windows web acceptance
+runs before merging. Review the local API failures and WebKit timeout in the receipt.
+Recheck guest entry and shared sheets if #285 or #287 changes those paths.
+Hosted acceptance and real-device checks remain separate. Only the owner merges.
+
 ### 2026-12-14: IronVane audit remediation
 
 Owner-authorized implementation on `fix/ironvane-audit-remediation-20261214`, based on
