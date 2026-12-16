@@ -124,7 +124,10 @@ export function videoChoices(media, options = {}) {
  */
 export function mediaFor(index, id) {
   const all = picturesFor(index, id)
-  const videos = all.filter(p => p.kind === 'video').sort(byQuality)
+  // The side-on bar pulldown does not establish one-arm technique. Preserve
+  // the source record for review but never teach it as this specific variant.
+  const videos = all.filter(p => p.kind === 'video' &&
+    !(id === '1204' && p.f === 'files/video-1204.mp4')).sort(byQuality)
   const images = all.filter(p => p.kind !== 'video')
   const ORDER = { start: 0, end: 2 }
   return {

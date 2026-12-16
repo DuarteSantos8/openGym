@@ -26,6 +26,7 @@ import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
 import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
+import { hasPilot, pilotClip } from './lib/visual-pilot.js'
 import ExercisePictures, { useDemoMedia } from './components/ExercisePictures.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
@@ -1363,12 +1364,20 @@ function lastTopSet(exId, last, st) {
 // under each file. Animation / Yours is the same choice the flip on the picture made, and is kept
 // (setExMediaShow); Video / Steps hold for the session, so the next sheet opens on them too.
 let demoPick = null
+const undefinedMedia = { sequences: [], steps: [] }
 function ExerciseMediaSwitch({ ex }) {
   const entry = useStore(s => (ex && !isCustomEx(ex) ? s.S.exMedia?.[ex.id] : undefined))
   const own = !isCustomEx(ex) && entry ? exMediaOf({ exMedia: { [ex.id]: entry } }, ex.id) : null
-  const demo = useDemoMedia(ex)
-  const hasSteps = !!demo && (demo.sequences.length > 0 || demo.steps.length > 0)
+  const demo = useDemoMedia(ex, undefined, undefinedMedia)
   const [pick, setPick] = useState(demoPick)
+  const [waited, setWaited] = useState(false)
+  const waiting = demo === undefinedMedia && !own && hasPilot(ex.id)
+  useEffect(() => {
+    if (!waiting) return
+    const timeout = setTimeout(() => { setWaited(true); setPick(null) }, 1200)
+    return () => clearTimeout(timeout)
+  }, [waiting])
+  const hasSteps = !!demo && (demo.sequences.length > 0 || demo.steps.length > 0)
   const segs = [
     demo?.video && { value: 'video', label: t('Video') },
     hasSteps && { value: 'steps', label: t('Steps') },
@@ -1376,17 +1385,20 @@ function ExerciseMediaSwitch({ ex }) {
     own && { value: 'own', label: t('Yours') },
   ].filter(Boolean)
   const picture = own && (own.show === 'own' || !ex.gif) ? 'own' : 'stock'
-  const showing = segs.some(sg => sg.value === pick) ? pick : picture
+  const preferred = !own && !waited && pilotClip(ex.id, demo?.video) ? 'video' : picture
+  const showing = segs.some(sg => sg.value === pick) && !(own && pick === 'stock') ? pick
+    : segs.some(sg => sg.value === preferred) ? preferred : segs[0]?.value
   const choose = v => {
     if (v === 'video' || v === 'steps') { demoPick = v; setPick(v); return }
-    demoPick = null; setPick(null)
+    demoPick = null; setPick(own || v === 'own' ? null : v)
     update(s => { setExMediaShow(s, ex.id, v) })
   }
   return <>
     {segs.length > 1 && <Segmented className="ex-media-seg" options={segs} value={showing} onChange={choose} />}
-    {showing === 'video' || showing === 'steps'
+    {waiting && !waited ? <div role="status" className="iv-film-wait">{t('Loading…')}</div>
+      : showing === 'video' || showing === 'steps'
       ? <ExercisePictures ex={ex} only={showing} media={demo} />
-      : <Media ex={ex} noFlip />}
+      : <Media ex={ex} noFlip detail />}
   </>
 }
 
@@ -1453,7 +1465,7 @@ function ExerciseDetail({ ex, close }) {
         return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
       })}
     </div>
-    <ExerciseMediaSwitch ex={ex} />
+    <ExerciseMediaSwitch key={ex.id} ex={ex} />
     {/* Your numbers, one tile each. Last opens the history; the estimated 1RM opens the
         calculator for a set you have not done (issue #18), so it is there before any history.
         Each button's name starts with the words on it and then says where it leads, so someone

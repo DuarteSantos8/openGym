@@ -85,7 +85,7 @@ describe('how-to media on the exercise sheet (free licences, credited)', () => {
   })
 
   it('picturesFor and mediaFor ignore malformed entries', () => {
-    expect(picturesFor({ a: [null, { f: 1, license: 'CC0-1.0' }, { f: 'x', license: 'CC0-1.0' }] }, 'a')).toHaveLength(1)
+    expect(picturesFor({ a: [null, { f: 1, license: 'CC0-1.0' }, { f: 'x', license: 'CC0-1.0' }, ...INDEX['0662']] }, 'a')).toEqual(INDEX['0662'])
     expect(picturesFor({ a: 'nope' }, 'a')).toEqual([])
     expect(picturesFor(null, 'a')).toEqual([])
     expect(mediaFor({ a: [{ kind: 'video', f: 'x.webm', license: 'CC0-1.0' }] }, 'a')).toEqual({ video: null, sequences: [], steps: [] })

@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); resetPictureIndex() })
 // Demonstration media for the bench press only (catalogue/demos/index.json's shape).
 const DEMOS = { [BENCH]: [
-  { kind: 'video', f: 'files/video-0025.mp4', poster: 'files/video-0025.webp', w: 720, h: 1280, license: 'CC-BY-SA-4.0', author: 'Your Move', source: 'https://example.org/v' },
+  { kind: 'video', f: 'files/video-0025.mp4', poster: 'files/video-0025.webp', w: 720, h: 1280, license: 'CC-BY-SA-4.0', author: 'Your Move', source: 'https://commons.wikimedia.org/wiki/File:Barbell_bench_press_exercise_demonstration.webm' },
   { kind: 'image', pose: 'sequence', f: 'files/atp-14-6.webp', caption: 'Figure 14-6', license: 'PD-USGov', author: 'U.S. Army (ATP 7-22.02)', source: 'https://example.org/atp' },
 ] }
 const withDemos = () => vi.stubGlobal('fetch', vi.fn(async url => ({ ok: true, json: async () => (String(url).startsWith(DEMO_BASE) ? DEMOS : {}) })))
@@ -122,6 +122,29 @@ describe('the exercise sheet (redesign step 4)', () => {
     act(() => [...seg.querySelectorAll('button')][0].click())
     expect(useStore.getState().S.exMedia[BENCH].show).toBe('stock')
   })
+  it('reflects changes made under Setup after switching back from a personal clip', async () => {
+    withDemos()
+    const media = show => ({ exMedia: { [BENCH]: { m: clip, show, _ts: 1 } } })
+    patch(media('own'))
+    open(BENCH)
+    await settle()
+    act(() => btn('Animation').click())
+    expect(host.querySelector('.iv-film.stock')).toBeTruthy()
+    act(() => patch(media('own')))
+    expect(host.querySelector('.iv-film.stock')).toBeNull()
+    expect(btn('Yours').getAttribute('aria-pressed')).toBe('true')
+  })
+  it('prefers a vetted HD pilot without starting the stock loop, and honors a manual switch', async () => {
+    withDemos()
+    open(BENCH)
+    expect(host.querySelector('.catvid')).toBeNull()
+    await settle()
+    expect(host.querySelector('.expics-video video')).toBeTruthy()
+    act(() => host.querySelector('.ex-media-seg button:last-child').click())
+    expect(host.querySelector('.expics-video')).toBeNull()
+    expect(host.querySelector('.iv-film')).toBeTruthy()
+  })
+
   it('offers Video and Steps when the exercise has demonstrations, credited under each', async () => {
     withDemos()
     open(BENCH)
