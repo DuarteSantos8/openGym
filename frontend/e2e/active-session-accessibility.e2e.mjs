@@ -5,26 +5,33 @@ import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
 
 test.use({ ...mediaSafeOptions, reducedMotion: 'reduce' })
 
-test.beforeEach(async ({ page }) => {
-  await seedOnNextLoad(page, ({ logged, ex }) => {
+async function openSession(page, extra = false) {
+  await seedOnNextLoad(page, ({ logged, ex, extra }) => {
     localStorage.setItem('gym_guest', '1')
     localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
     const target = { id: ex, sets: 3, reps: 8 }
     const sets = Array.from({ length: 3 }, () => ({ w: 227.5, r: 100, done: false }))
+    if (extra) {
+      sets[0].rir = 2
+      sets[1].type = 'dropset'
+      sets[1].drops = [{ w: 200, r: 12 }]
+    }
     localStorage.setItem('gym_state_v1', JSON.stringify({
       lang: 'en', langAuto: false, theme: 'light', accent: 'lime', gifSize: 'off',
+      effort: extra ? 'rir' : 'none',
       seasonal: { halloween: 'off', christmas: 'off' },
       workouts: [logged], routines: [{ id: 'r', name: 'Legs', ex: [target] }],
       active: { id: 'live', d: logged.d, name: 'Legs', start: Date.now() - 120_000,
         cur: 0, routineId: 'r', routineIds: ['r'], workoutView: 'cards',
         entries: [{ id: ex, rid: 'r', target, sets }] },
     }))
-  }, { logged: workout(1, EX.squat, 3), ex: EX.squat })
+  }, { logged: workout(1, EX.squat, 3), ex: EX.squat, extra })
   await page.goto('/#/home')
   await expect(page.locator('#tabbar button.start.rec')).toBeVisible()
-})
+}
 
 test('light Home keeps the active session and photo actions legible', async ({ page }) => {
+  await openSession(page)
   const tag = '.today-row > .tag'
   const photo = '.bf-tools .btn.tinted'
   await expect(page.locator(tag)).toHaveText('Resume')
@@ -36,6 +43,7 @@ test('light Home keeps the active session and photo actions legible', async ({ p
 })
 
 test('Resume remains still with either reduced-motion preference and never loops', async ({ page }) => {
+  await openSession(page)
   const ring = page.locator('#tabbar button.start.rec .cir')
   const animation = () => ring.evaluate(el => {
     const style = getComputedStyle(el, '::after')
@@ -52,6 +60,7 @@ test('Resume remains still with either reduced-motion preference and never loops
 })
 
 test('narrow set steppers are hittable and preserve the full value and Done across resize', async ({ page }) => {
+  await openSession(page)
   await page.setViewportSize({ width: 320, height: 640 })
   await openRoute(page, '/workout')
   const row = page.locator('.setrow').first()
@@ -72,7 +81,28 @@ test('narrow set steppers are hittable and preserve the full value and Done acro
   await controls.last().click()
   await expect(reps).toHaveValue('101')
   await expect(row.locator('.stp.w input')).toHaveValue('227.5')
+  const weight = row.locator('.stp.w input')
+  await weight.fill('227.')
+  const editing = await weight.elementHandle()
   await page.setViewportSize({ width: 768, height: 1024 })
+  expect(await editing.evaluate(el => el.isConnected && el === document.activeElement)).toBe(true)
+  await expect(weight).toHaveValue('227.')
   await expect(reps).toHaveValue('101')
   await expect(row.getByRole('checkbox')).not.toBeChecked()
+})
+
+test('populated effort and drop sets leave both buttons fully reachable', async ({ page }) => {
+  await openSession(page, true)
+  await openRoute(page, '/workout')
+  const extras = page.locator('.effcell-stp > button:not(.val), .subrow .mini > button')
+  await expect(extras).toHaveCount(6)
+  for (const width of [452, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const clipped = await extras.evaluateAll(buttons => buttons.filter(el => {
+      const r = el.getBoundingClientRect(), box = el.parentElement.getBoundingClientRect()
+      const visible = Math.min(r.right, box.right) - Math.max(r.left, box.left)
+      return visible < 24 || r.height < 44 || box.right > innerWidth || box.left < 0
+    }).map(el => el.getAttribute('aria-label')))
+    expect.soft(clipped, width + ' px').toEqual([])
+  }
 })

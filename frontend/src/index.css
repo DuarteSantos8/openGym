@@ -1998,7 +1998,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .focus-cardio-eff{display:flex;justify-content:center;margin-top:10px}
 .focus-cardio-eff .cardio-eff{height:34px;padding:0 14px 0 12px;font-size:var(--fs-subhead)}
 @media (prefers-reduced-motion:reduce){.cardio-eff{transition:none}}
-.subrow{display:flex;align-items:center;gap:6px;padding-block:3px;padding-inline:32px 0}
+.subrow{display:var(--mini-layout,flex);align-items:center;gap:6px;padding-block:3px;padding-inline:32px 0;
+  grid-template-columns:46px minmax(0,1fr) 26px}
+.subrow .subn{grid-area:1/1}
+.subrow .iconbtn{grid-area:1/3}
+.subrow .dim{grid-area:2/1}
 /* A done set's drops and bursts are done with it (Discord, dark._.ninja): greyed like the row. */
 .subrow.done>*{opacity:.6}
 /* Under an L/R row the set number already sits outside the .side-rows box, so the indent that
@@ -2006,11 +2010,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    fields of a per-side drop collapsed to 0 px (QA C3). The label starts under the badge instead. */
 .setrow-side .side-rows .subrow{padding-inline-start:0}
 .subrow .subn{font-size:var(--fs-caption2);color:var(--label-3);flex:none;width:46px}
-/* the number outranks the buttons here as in the row above: room for "227.5" (a drop's weight)
-   or "100" (the second mini is always reps) at 13 px, and the buttons shrink to 16 px first */
-.subrow .stp.mini{flex:1;--num:38px;min-width:calc(var(--num) + 32px)}
+/* Keep the number and both controls intact. Narrow cards stack the two
+   steppers in the middle column, with Remove against the outer edge. */
+.subrow .stp.mini{flex:1;grid-column:2;--num:38px;min-width:calc(var(--num) + 48px)}
 .subrow .stp.mini+.stp.mini{--num:28px}
-.subrow .stp.mini button{width:26px;height:30px;flex:0 1 auto;min-width:16px}
+.subrow .stp.mini button{width:32px;height:44px;flex:0 1 auto;min-width:24px}
 .subrow .stp.mini .val{min-width:var(--num)}
 .subrow .stp.mini .num{font-size:var(--fs-footnote);min-height:30px}
 .subrow .iconbtn{width:26px;height:26px;font-size:var(--fs-caption2);flex:none}
@@ -3269,12 +3273,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
-.today-row .tag.active-session{color:var(--orange-ink);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.today-row [data-active-session]{background:rgba(255,149,0,.16);background:color-mix(in srgb,var(--orange) 16%,transparent)}
 /* Light tinted controls need darker ink than the same accent on white. */
-:root[data-theme="light"] .today-row .tag.active-session{color:#914600;background:#efdec9}
-:root[data-theme="light"] .bf-tools .btn.tinted{
-  color:var(--label);
-  color:color-mix(in srgb,var(--acc-ink) 82%,black);
+:root[data-theme="light"] .today-row [data-active-session]{--orange-ink:#914600;background:#efdec9}
+:root[data-theme="light"] .bf-tools .btn.tinted{color:color-mix(in srgb,var(--acc-ink) 82%,black)}
+@supports not (color:color-mix(in srgb,red,blue)){
+  :root[data-theme="light"] .bf-tools .btn.tinted{color:var(--label)}
 }
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
@@ -4721,7 +4725,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Last time's set, lined up with the row it is for. The card measures itself: below 300 px of
    row width the steppers need the room, so the column steps aside (the "Last time" line above
    the card still says it). */
-.setcard.roomy,.setcard.stepped{container-type:inline-size}
+.setcard{container-type:inline-size}
 .setrow .last,.sethead .last-sp{display:none;flex:none;width:44px;text-align:center;font-size:var(--fs-footnote);
   color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sethead .last-sp{font-size:var(--fs-caption)}
@@ -4739,6 +4743,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .setcard.stepped .setrow .set-field .stp>button:not(.val){min-width:24px}
 .setcard.stepped .setrow .set-field .stp:not(.effcell-stp){min-width:calc(var(--num) + 48px)}
 .setcard.stepped .setrow .set-field .effcell-stp{min-width:80px}
+.setcard.stepped .effcell-stp>button:not(.val){flex:0 1 32px}
 .setcard.stepped:not(.has-swap) .sethead{display:var(--column-heading,flex)}
 .setcard.has-swap .sethead>span:not(.r-sp),.setcard.has-swap .sethead>.inc-sp{display:var(--column-heading,block)}
 @container (max-width:291px){
@@ -4747,8 +4752,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @container (max-width:379px){
   .stepped.extra-controls .setrow,.stepped.extra-controls .sethead{--set-layout:grid;--field-caption:block;--column-heading:none}
 }
+@container (max-width:322px){.subrow{--mini-layout:grid}}
 /* Safari 15.5 cannot query the card. Allow for the page and card padding. */
 @supports not (container-type:inline-size){
+  @media (max-width:429px){.subrow{--mini-layout:grid}}
   @media (max-width:375px){.setcard.stepped{--set-layout:grid;--field-caption:block;--column-heading:none}}
   @media (max-width:479px){.setcard.stepped.extra-controls{--set-layout:grid;--field-caption:block;--column-heading:none}}
 }
