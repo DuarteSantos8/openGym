@@ -90,6 +90,7 @@ Thirteen read-only tools, and six that write:
 | `update_routine` | *Writes.* Rename, replace or append exercises, move to another folder (`folder`, `""` takes it out) or to other weekdays; every slot keeps the settings you did not mention (its superset too). The same `policy`, `reps_min`, training-max fields, `back_off_percent`, `back_off_reps`, `sets_to_failure`, `superset`, `bands`, `side`, `bodyweight`, `increment` and `warmups` as `create_routine`; `note` replaces the routine's note (`""` clears it). `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `log_bodyweight` | *Writes.* "I weighed 78.4 this morning" → a weigh-in on that day at its time (several a day, as in the app; the same time again corrects it), in the unit you said it in. A weight more than 15% off the last one is asked about first (`confirmed: true`). Needs Body weight: Change directly. |
+| `log_measurements` | *Writes.* "Waist 82, body fat 18.5% this morning" or a smart scale's history → the day's body-measurement check-ins, up to 100 days in one save. Built-in keys (`bodyFat`, `bpSys`/`bpDia`/`pulse`, lengths in `length_unit`) or your custom fields by name; `new_fields` adds one with its unit (muscle mass in kg, a visceral fat score with `none`). A day keeps what you leave out. Needs Measurements: Change directly. |
 | `create_exercise` | *Writes.* "Add Tindeq half crimp pull to my exercises" → one of your own exercises (name up to 80 characters, body part, optional equipment, description and muscles), with no session logged and no routine. A name the library already has, or one that means several, is refused with the ids to use. `create_routine` and `update_routine` can also make one on the spot with `create_custom` (not for cardio), listed under `new_custom_exercises`. Needs Plans: Change directly. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
@@ -251,7 +252,7 @@ a laptop and fails under `CI`). The workout it builds is tested in
   `state-<uid>.json` directly: the api is the one writer of that file, and its sync stamps are
   what keep a write from being undone by the next phone that merges.
   - **Done:** `log_workout`, on the paired-session token (`scripts/pair.mjs`).
-  - **Done:** routines (`create_routine`, `update_routine`, `delete_routine`), `create_exercise`, `log_bodyweight`.
+  - **Done:** routines (`create_routine`, `update_routine`, `delete_routine`), `create_exercise`, `log_bodyweight`, `log_measurements`.
   - Next: `assign_weekday`, `override_day`, log corrections.
 - **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
   tool implementations, second transport — the MCP SDK supports both behind one tool registration.

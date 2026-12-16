@@ -1,0 +1,114 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
+import { logMeasurements, addMeasurements } from '../src/measurement-tools.js'
+import { _resetWriteWindow } from '../src/write-tools.js'
+import { toolAllowed } from '../src/server.js'
+import { measurementValue } from '../../frontend/src/lib/measurements.js'
+
+const NOW = new Date('2026-12-12T08:00:00').getTime()
+
+function stub(doc) {
+  const s = { doc: structuredClone(doc), rev: 7, puts: [] }
+  const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+  const fetchImpl = async (url, opts = {}) => {
+    const path = new URL(url).pathname
+    if (path === '/api/me') return json(200, { user: { id: 'u1' } })
+    if (opts.method === 'PUT') { const b = JSON.parse(opts.body); s.puts.push(b); s.doc = b.state; s.rev++; return json(200, { ok: true, rev: s.rev }) }
+    return json(200, { state: s.doc, rev: s.rev })
+  }
+  return { s, env: { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }, fetchImpl }
+}
+const custom = (S, name) => S.customMeasurements.find(c => c.name === name)
+
+describe('log_measurements (#1426)', () => {
+  beforeEach(() => { _resetWriteWindow(); vi.useFakeTimers({ now: NOW, toFake: ['Date'] }) })
+  afterEach(() => vi.useRealTimers())
+
+  test('a scale\'s history in one save: body fat on, new fields made with their units', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [] })
+    const r = await logMeasurements.handler({
+      new_fields: [{ name: 'Muscle mass', unit: 'kg' }, { name: 'Skeletal muscle', unit: '%' }],
+      days: [
+        { date: '2026-12-05', values: { bodyFat: 19.5, 'Muscle mass': 53.2, 'skeletal muscle': 45.5 } },
+        { date: '2026-12-12', values: { bodyfat: 19.4, 'Muscle mass': 53.4, 'Skeletal muscle': 45.6 }, note: 'Fitdays' },
+      ],
+    }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: true, revision: 8, switched_on: ['bodyFat'] })
+    expect(r.created_fields).toEqual([{ name: 'Muscle mass', unit: 'kg' }, { name: 'Skeletal muscle', unit: '%' }])
+    expect(r.days.map(d => d.action)).toEqual(['added', 'added'])
+    expect(r.days[1].values).toMatchObject({ bodyFat: { value: 19.4, unit: '%' }, 'Muscle mass': { value: 53.4, unit: 'kg' } })
+    expect(s.puts).toHaveLength(1)
+    expect(s.puts[0].baseRev).toBe(7)
+    const S = s.doc
+    expect(S.measurements).toHaveLength(2)
+    expect(S.measurementEnabled).toContain('bodyFat')
+    expect(measurementValue(S.measurements[1], 'other:' + custom(S, 'Skeletal muscle').id)).toBe(45.6)
+    expect(S.measurements[1].note).toBe('Fitdays')
+    expect(S.measurements[1].t).toBe(NOW)
+  })
+
+  test('a day keeps what it is not given; a given value replaces the day\'s; the same again saves nothing', async () => {
+    const { s, env, fetchImpl } = stub({
+      unit: 'kg', measurementEnabled: ['waist', 'bodyFat'],
+      customMeasurements: [{ id: 'mm', name: 'Muscle mass', unit: 'kg' }],
+      measurements: [{ d: '2026-12-05', t: 1, waist: 84, bodyFat: 20, other: [{ id: 'mm', value: 53, unit: 'kg' }] }],
+    })
+    const r = await logMeasurements.handler({ days: [{ date: '2026-12-05', values: { bodyFat: 19.5 } }] }, { env, fetchImpl })
+    expect(r.days[0].action).toBe('updated')
+    expect(r.switched_on).toBeUndefined()
+    const e = s.doc.measurements[0]
+    expect(e).toMatchObject({ waist: 84, bodyFat: 19.5 })
+    expect(measurementValue(e, 'other:mm')).toBe(53)
+    const again = await logMeasurements.handler({ days: [{ date: '2026-12-05', values: { bodyFat: 19.5 } }] }, { env, fetchImpl })
+    expect(again.saved).toBe(false)
+    expect(again.problems[0].problem).toMatch(/already logged/)
+    expect(s.puts).toHaveLength(1)
+  })
+
+  test('lengths in the unit given, stored in cm; a pound field converted', () => {
+    const S = { unit: 'lb', customMeasurements: [{ id: 'lm', name: 'Lean mass', unit: 'lb' }], measurements: [] }
+    const out = addMeasurements(S, { length_unit: 'in', days: [{ date: '2026-12-10', values: { waist: 33, 'Lean mass': 125 } }] }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(S.measurements[0].waist).toBe(83.8)
+    expect(measurementValue(S.measurements[0], 'other:lm')).toBeCloseTo(56.699, 2)
+  })
+
+  test('refused with nothing saved: an unknown field, a future day, a day twice, an impossible value, half a blood pressure', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [] })
+    const unknown = await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { 'Visceral fat': 4 } }] }, { env, fetchImpl })
+    expect(unknown.problems[0].problem).toMatch(/new_fields/)
+    expect((await logMeasurements.handler({ days: [{ date: '2026-12-13', values: { bodyFat: 19 } }] }, { env, fetchImpl })).problems[0].field).toBe('date')
+    expect((await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { bodyFat: 19 } }, { date: '2026-12-10', values: { waist: 80 } }] }, { env, fetchImpl })).problems[0].problem).toMatch(/twice/)
+    expect((await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { bodyFat: 140 } }] }, { env, fetchImpl })).problems[0].field).toBe('values')
+    expect((await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { bpSys: 128 } }] }, { env, fetchImpl })).problems[0].problem).toMatch(/blood pressure/)
+    expect((await logMeasurements.handler({ new_fields: [{ name: 'bodyFat', unit: '%' }], days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }, { env, fetchImpl })).problems[0].field).toBe('new_fields')
+    expect(s.puts).toHaveLength(0)
+  })
+
+  test('a unitless score through new_fields; an existing field of another unit is not remade', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'mm', name: 'Muscle mass', unit: 'kg' }] })
+    const clash = await logMeasurements.handler({ new_fields: [{ name: 'muscle mass', unit: '%' }], days: [{ date: '2026-12-10', values: { 'Muscle mass': 53 } }] }, { env, fetchImpl })
+    expect(clash.problems[0].problem).toMatch(/already exists in kg/)
+    const r = await logMeasurements.handler({ new_fields: [{ name: 'Visceral fat', unit: 'none' }, { name: 'Muscle mass', unit: 'kg' }], days: [{ date: '2026-12-10', values: { 'Visceral fat': 4, 'Muscle mass': 53 } }] }, { env, fetchImpl })
+    expect(r.created_fields).toEqual([{ name: 'Visceral fat', unit: 'none' }])
+    expect(r.days[0].values['Visceral fat']).toEqual({ value: 4, unit: null })
+    expect(s.doc.customMeasurements).toHaveLength(2)
+  })
+
+  test('dry run shows the days and saves nothing; only the measurement keys change', async () => {
+    const doc = { unit: 'kg', bodyweight: [{ d: '2026-12-10', w: 71, t: 1 }], workouts: [{ id: 'w1', d: '2026-12-09' }], measurements: [], customMeasurements: [] }
+    const { s, env, fetchImpl } = stub(doc)
+    const dry = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }, { env, fetchImpl })
+    expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { days: [{ date: '2026-12-10', action: 'added' }] } })
+    expect(s.puts).toHaveLength(0)
+    await logMeasurements.handler({ days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }, { env, fetchImpl })
+    const { measurements, customMeasurements, measurementEnabled, ...rest } = s.puts[0].state
+    const { measurements: m0, customMeasurements: c0, ...rest0 } = doc
+    expect(rest).toEqual(rest0)
+  })
+
+  test('offered to a token with Measurements at Change directly, not at See', () => {
+    expect(toolAllowed('log_measurements', { measurements: 'apply' })).toBe(true)
+    expect(toolAllowed('log_measurements', { measurements: 'view' })).toBe(false)
+    expect(toolAllowed('log_measurements', { bodyweight: 'apply' })).toBe(false)
+  })
+})
