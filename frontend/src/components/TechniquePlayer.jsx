@@ -135,8 +135,14 @@ export default function TechniquePlayer({ ex, src, poster, w, h, fps, stock = fa
           onDurationChange={({ currentTarget: el }) => setDuration(Number.isFinite(el.duration) ? el.duration : 0)}
           onTimeUpdate={({ currentTarget: el }) => setTime(el.currentTime)}
           onWaiting={() => { if (player.current && !player.current.paused) setPending(true) }}
-          onPlaying={() => { setPlaying(true); setPending(false); setBlocked(false) }}
-          onPause={() => { setPlaying(false); setPending(false) }} />
+          onPlaying={({ currentTarget: el }) => {
+            if (el.paused) return
+            setPlaying(true); setPending(false); setBlocked(false)
+          }}
+          onPause={({ currentTarget: el }) => {
+            if (!el.paused) return
+            setPlaying(false); setPending(false)
+          }} />
         <button type="button" className="iv-film-hit" onClick={toggle} aria-label={action + ' · ' + label}>
           {!playing && !time && <span><Icon name={pending ? 'pause' : 'play'} /></span>}
         </button>

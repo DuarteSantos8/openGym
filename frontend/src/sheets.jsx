@@ -1362,19 +1362,20 @@ function lastTopSet(exId, last, st) {
 // Only what the exercise has is offered; with one there is no switch. Video and Steps come from
 // catalogue/demos and catalogue/photos (components/ExercisePictures.jsx), free licences, credited
 // under each file. Animation / Yours is the same choice the flip on the picture made, and is kept
-// (setExMediaShow); Video / Steps hold for the session, so the next sheet opens on them too.
-let demoPick = null
+// (setExMediaShow); Video / Steps hold for the session per exercise, so reopening the same sheet
+// keeps them without carrying a pick onto a different exercise's personal media.
+const demoPicks = Object.create(null)
 const undefinedMedia = { sequences: [], steps: [] }
 function ExerciseMediaSwitch({ ex }) {
   const entry = useStore(s => (ex && !isCustomEx(ex) ? s.S.exMedia?.[ex.id] : undefined))
   const own = !isCustomEx(ex) && entry ? exMediaOf({ exMedia: { [ex.id]: entry } }, ex.id) : null
   const demo = useDemoMedia(ex, undefined, undefinedMedia)
-  const [pick, setPick] = useState(demoPick)
+  const [pick, setPick] = useState(() => demoPicks[ex.id] ?? null)
   const [waited, setWaited] = useState(false)
   const waiting = demo === undefinedMedia && !own && hasPilot(ex.id)
   useEffect(() => {
     if (!waiting) return
-    const timeout = setTimeout(() => { setWaited(true); setPick(null) }, 1200)
+    const timeout = setTimeout(() => { setWaited(true) }, 1200)
     return () => clearTimeout(timeout)
   }, [waiting])
   const hasSteps = !!demo && (demo.sequences.length > 0 || demo.steps.length > 0)
@@ -1385,12 +1386,14 @@ function ExerciseMediaSwitch({ ex }) {
     own && { value: 'own', label: t('Yours') },
   ].filter(Boolean)
   const picture = own && (own.show === 'own' || !ex.gif) ? 'own' : 'stock'
-  const preferred = !own && !waited && pilotClip(ex.id, demo?.video) ? 'video' : picture
-  const showing = segs.some(sg => sg.value === pick) && !(own && pick === 'stock') ? pick
+  // A late-loaded pilot still becomes the default when the user has not chosen a tab.
+  const preferred = !own && pick == null && pilotClip(ex.id, demo?.video) ? 'video' : picture
+  const showing = own && own.show === 'own' && pick !== 'video' && pick !== 'steps' ? 'own'
+    : segs.some(sg => sg.value === pick) && !(own && pick === 'stock') ? pick
     : segs.some(sg => sg.value === preferred) ? preferred : segs[0]?.value
   const choose = v => {
-    if (v === 'video' || v === 'steps') { demoPick = v; setPick(v); return }
-    demoPick = null; setPick(own || v === 'own' ? null : v)
+    if (v === 'video' || v === 'steps') { demoPicks[ex.id] = v; setPick(v); return }
+    demoPicks[ex.id] = null; setPick(own || v === 'own' ? null : v)
     update(s => { setExMediaShow(s, ex.id, v) })
   }
   return <>

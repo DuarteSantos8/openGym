@@ -94,9 +94,9 @@ describe('selecting licensed exercise demonstrations', () => {
     const invalid = [
       { f: '../files/video-0025.mp4' }, { f: 'https://example.org/video.mp4' }, { f: 'files/%2e%2e/video.mp4' },
       { f: 'files/video-0027.mp4' }, { f: 'files/video-0025.webp' }, { poster: 'files/video-0027.webp' },
-      { poster: 'files/poster.svg' }, { base: 'https://example.org/' }, { license: 'constructor' },
-      { license: 'proprietary' }, { author: '' }, { source: 'javascript:void(0)' }, { kind: 'other' },
-      { w: 0 }, { h: '720' }, { bytes: -1 }, { caption: {} }, { pose: [] },
+      { poster: 'files/poster.svg' }, { poster: null }, { poster: undefined }, { base: 'https://example.org/' },
+      { license: 'constructor' }, { license: 'proprietary' }, { author: '' }, { source: 'javascript:void(0)' },
+      { kind: 'other' }, { w: 0 }, { h: '720' }, { bytes: -1 }, { caption: {} }, { pose: [] },
     ]
     for (const patch of invalid) expect(media({ ...hd, ...patch }), JSON.stringify(patch)).toEqual({
       video: null, sequences: [], steps: [],
@@ -134,6 +134,21 @@ describe('selecting licensed exercise demonstrations', () => {
     vi.advanceTimersByTime(61000)
     await loadPictureIndex(get)
     expect(get).toHaveBeenCalledTimes(4)
+  })
+
+  it('expires a stalled index fetch so a later sheet can retry', async () => {
+    vi.useFakeTimers()
+    let resolveFetch
+    const get = vi.fn(() => new Promise(resolve => { resolveFetch = resolve }))
+    const pending = loadPictureIndex(get)
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(await pending).toEqual({})
+    expect(get).toHaveBeenCalledTimes(2)
+    resolveFetch?.({ ok: true, json: async () => ({ '0025': [hd] }) })
+    get.mockImplementation(async () => ({ ok: true, json: async () => ({ '0025': [hd] }) }))
+    const retry = await loadPictureIndex(get)
+    expect(get).toHaveBeenCalledTimes(4)
+    expect(mediaFor(retry, '0025').video).toMatchObject({ f: hd.f, base: DEMO_BASE })
   })
 })
 

@@ -160,6 +160,6 @@ function Movement({ pattern, exerciseId, createScene }) {
     {why === 'motion' && <p className="mm-demo-note">{t('Motion is off on this device, so the key position is shown instead.')}</p>}
     {why === 'webgl' && <p className="mm-demo-note">{t('This device cannot show the 3D movement, so the key position is shown instead.')}</p>}
     <p className="mm-demo-text" aria-live={playing ? 'off' : 'polite'}>{t(frame.note)}</p>
-    {pattern === 'squat' && exerciseId !== '1197' && <p className="mm-demo-note">{t('Movement pattern example')} · {t('No equipment')}</p>}
+    {pattern === 'squat' && exerciseId === '1197' && <p className="mm-demo-note">{t('Movement pattern example')} · {t('No equipment')}</p>}
   </section>
 }

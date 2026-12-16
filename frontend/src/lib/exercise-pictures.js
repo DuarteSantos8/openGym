@@ -21,13 +21,21 @@ export const LICENSE_INFO = {
 // A missing optional folder or an SPA's HTML fallback should not be fetched on every
 // sheet. A network error, however, must not hide all demonstrations until a reload.
 const indexes = new Map()
+const INDEX_TIMEOUT_MS = 8000
 function loadOne(base, fetchImpl) {
   const existing = indexes.get(base)
   if (existing && existing.expires > Date.now()) return existing.promise
   const entry = { expires: Infinity }
   entry.promise = Promise.resolve().then(async () => {
+    let timedOut = false
     try {
-      const response = await fetchImpl(base + 'index.json')
+      const response = await Promise.race([
+        fetchImpl(base + 'index.json'),
+        new Promise((_, reject) => setTimeout(() => {
+          timedOut = true
+          reject(Object.assign(new Error('index timeout'), { name: 'TimeoutError' }))
+        }, INDEX_TIMEOUT_MS)),
+      ])
       if (response?.ok) {
         const index = await response.json()
         if (index && typeof index === 'object' && !Array.isArray(index)) return index
@@ -36,7 +44,10 @@ function loadOne(base, fetchImpl) {
         return {}
       }
     } catch (e) {
-      if (!(e instanceof SyntaxError)) { entry.expires = 0; return {} }
+      if (timedOut || e?.name === 'TimeoutError' || !(e instanceof SyntaxError)) {
+        entry.expires = 0
+        return {}
+      }
     }
     entry.expires = Date.now() + 60000
     return {}
@@ -90,7 +101,7 @@ function valid(p, id) {
       (p.pose == null || ['start', 'end', 'sequence'].includes(p.pose))
   }
   return videoFile.test(p.f) && matchesId(p.f, id) && p.pose == null && positive(p.w) && positive(p.h) &&
-    (p.poster == null || (typeof p.poster === 'string' && webp.test(p.poster) && matchesId(p.poster, id)))
+    typeof p.poster === 'string' && webp.test(p.poster) && matchesId(p.poster, id)
 }
 
 /** Everything for one catalogue exercise; only entries with a known free licence and a file. */

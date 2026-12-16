@@ -66,6 +66,16 @@ describe('MannequinDemo', () => {
     expect(c.querySelector('canvas,.mm-demo-play')).toBeNull()
   })
 
+  it('labels only the bodyweight squat example as unequipped', () => {
+    withReducedMotion(true)
+    const bodyweight = mount(<MannequinDemo pattern="squat" exerciseId="1197" />)
+    expect(bodyweight.textContent).toContain('No equipment')
+    for (const id of ['0043', '1760', '1004']) {
+      const equipped = mount(<MannequinDemo pattern="squat" exerciseId={id} />)
+      expect(equipped.textContent, id).not.toContain('No equipment')
+    }
+  })
+
   it('applies view, speed and manual frame controls without recreating a scene', async () => {
     withWebGL(true)
     const scene = { ...fakeScene(), view: vi.fn(), speed: vi.fn(), seek: vi.fn() }

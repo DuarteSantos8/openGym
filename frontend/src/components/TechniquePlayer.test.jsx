@@ -78,12 +78,18 @@ it('pauses when hidden and keeps the comparison link local with no training data
 
 it('can retry a refused play and escape a denied fullscreen request without closing the sheet', async () => {
   mount()
-  find('video').play.mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'))
+  const v = find('video')
+  v.play.mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'))
   await act(async () => find('.iv-film-play').click())
   expect(find('[role=status] button').textContent).toContain('Retry')
+  v.play.mockImplementation(async function () {
+    Object.defineProperty(this, 'paused', { configurable: true, get: () => false })
+    this.dispatchEvent(new Event('playing', { bubbles: true }))
+  })
   await act(async () => find('[role=status] button').click())
-  expect(find('video').play).toHaveBeenCalledTimes(2)
+  expect(v.play).toHaveBeenCalledTimes(2)
   expect(find('[role=status] button')).toBeNull()
+  expect(find('.iv-film-play').getAttribute('aria-label')).toMatch(/^Pause/)
   find('.iv-film').requestFullscreen = async () => { throw new Error('Unavailable') }
   await act(async () => find('.iv-film-expand').click())
   expect(find('.expanded')).toBeTruthy()

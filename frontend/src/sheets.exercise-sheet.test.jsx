@@ -144,6 +144,38 @@ describe('the exercise sheet (redesign step 4)', () => {
     expect(host.querySelector('.expics-video')).toBeNull()
     expect(host.querySelector('.iv-film')).toBeTruthy()
   })
+  it('keeps personal media ahead of a Video pick carried from another exercise', async () => {
+    withDemos()
+    open(BENCH)
+    await settle()
+    act(() => btn('Video').click())
+    expect(host.querySelector('.expics-video')).toBeTruthy()
+    patch({ exMedia: { [SQUAT]: { m: clip, show: 'own', _ts: 1 } } })
+    open(SQUAT)
+    expect(btn('Yours').getAttribute('aria-pressed')).toBe('true')
+    expect(host.querySelector('.expics-video')).toBeNull()
+  })
+  it('still defaults to a late-arriving pilot after the loading wait', async () => {
+    let resolveDemos
+    const pending = new Promise(resolve => { resolveDemos = resolve })
+    vi.stubGlobal('fetch', vi.fn(async url => {
+      if (!String(url).startsWith(DEMO_BASE)) return { ok: true, json: async () => ({}) }
+      await pending
+      return { ok: true, json: async () => DEMOS }
+    }))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      open(BENCH)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1200) })
+      expect(host.querySelector('.iv-film-wait')).toBeNull()
+      expect(host.querySelector('.expics-video')).toBeNull()
+      await act(async () => { resolveDemos(); await Promise.resolve() })
+      await settle()
+      expect(host.querySelector('.expics-video video')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it('offers Video and Steps when the exercise has demonstrations, credited under each', async () => {
     withDemos()

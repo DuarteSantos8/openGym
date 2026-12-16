@@ -46,9 +46,11 @@ export default function Media(p) {
 // future workouts (issue #12). Settings can also turn workout media off entirely
 // (gifSize 'off') — then nothing renders here and the exercise card closes up, exactly like
 // an exercise without media. Any other/legacy value behaves as 'full'.
+const prefersStill = () => !!(document.documentElement.classList.contains('reduce-motion') ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || navigator.connection?.saveData)
+
 function BuiltinMedia({ ex, id, compact, minimizable, sayAs, detail }) {
-  const [playing, setPlaying] = useState(() => !(document.documentElement.classList.contains('reduce-motion') ||
-    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || navigator.connection?.saveData))
+  const [playing, setPlaying] = useState(() => !prefersStill())
   // 'gif' → the animation failed, the still is showing; 'all' → the still failed too. Media is
   // fetched from wherever the build points (a mount, a CDN): a dropped connection, an expired
   // session on a gated instance or a CDN hiccup used to leave the browser's broken-image glyph
@@ -63,6 +65,22 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, detail }) {
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const tile = useRef(null)
   const [near, setNear] = useState(() => !minimizable || typeof IntersectionObserver !== 'function')
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const connection = navigator.connection
+    const pauseIfStill = () => { if (prefersStill()) setPlaying(false) }
+    media?.addEventListener?.('change', pauseIfStill)
+    connection?.addEventListener?.('change', pauseIfStill)
+    // The app's own reduce-motion toggle flips a class without firing matchMedia.
+    const root = document.documentElement
+    const mo = typeof MutationObserver === 'function' && new MutationObserver(pauseIfStill)
+    mo?.observe(root, { attributes: true, attributeFilter: ['class'] })
+    return () => {
+      media?.removeEventListener?.('change', pauseIfStill)
+      connection?.removeEventListener?.('change', pauseIfStill)
+      mo?.disconnect()
+    }
+  }, [])
   useEffect(() => {
     const target = tile.current
     if (!target || !minimizable || typeof IntersectionObserver !== 'function') return
