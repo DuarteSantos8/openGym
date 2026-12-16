@@ -13,6 +13,7 @@ const { createIntegrations, OAUTH_STATE_MS } = await import('../integrations/ind
 const { activityFor, sportOf, localTime, fitFor, fitMessagesFor, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL, UPLOAD_URL } = await import('../integrations/providers/strava.js');
 const { MSG, CATEGORY } = await import('../integrations/fit.js');
 const { workoutPayload } = await import('../integrations/events.js');
+const { LIB_BY_ID } = await import('../coach/core/library.js');
 
 const SECRET = 'b'.repeat(64);
 const ENV = { INTEGRATIONS: 'strava', STRAVA_CLIENT_ID: '4242', STRAVA_CLIENT_SECRET: 'shh' };
@@ -21,7 +22,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-strava-'));
 // A pretend Strava: the token endpoint, the activity endpoint and the uploads (a .fit file taken,
 // then processed by the first poll), with switches for refusals.
 function strava() {
-  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadError: null };
+  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200 };
   s.fetchFn = async (url, { method, headers, body }) => {
     const multipart = body instanceof FormData;
     const form = multipart ? Object.fromEntries([...body].filter(([, v]) => typeof v === 'string')) : Object.fromEntries(new URLSearchParams(body || ''));
@@ -54,11 +55,13 @@ function strava() {
         const u = s.uploads[Number(url.slice(UPLOAD_URL.length + 1)) - 1];
         if (!u) return reply(404, {});
         u.polls += 1;
+        if (s.pollStatus !== 200) return reply(s.pollStatus, {});
+        if (s.processing) return reply(200, { id: u.n, id_str: String(u.n), error: null, status: 'Your activity is still being processed.', activity_id: null });
         return reply(200, s.uploadError
           ? { id: u.n, id_str: String(u.n), error: s.uploadError, status: 'There was an error processing your activity.', activity_id: null }
           : { id: u.n, id_str: String(u.n), error: null, status: 'Your activity is ready.', activity_id: 9000 + u.n });
       }
-      if (s.uploadStatus !== 201) return reply(s.uploadStatus, {});
+      if (s.uploadStatus !== 201) return reply(s.uploadStatus, s.uploadBody);
       const file = body.get('file');
       const u = { n: s.uploads.length + 1, form, bytes: new Uint8Array(await file.arrayBuffer()), polls: 0 };
       s.uploads.push(u);
@@ -281,4 +284,48 @@ test('the start is the wall clock of the device that finished it, without an off
   assert.equal(activityFor(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, doc)).start_date_local, '2026-11-27T09:07:46');
   const old = activityFor(workoutPayload(w, doc)).start_date_local;
   assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
+});
+
+test('a duplicate refused at upload (400) is done; one still processing or a failed poll is tried again', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.uploadStatus = 400;
+  s.uploadBody = { id: null, error: 'activity.fit duplicate of <a href="/activities/9001">activity 9001</a>', status: 'There was an error processing your activity.' };
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 0, 'not posted a second time');
+  assert.equal(h.describe('u1').connections[0].lastError, null);
+
+  s.uploadStatus = 201;
+  s.processing = true;
+  const second = { ...lifting, id: 'w6' };
+  h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, second] });
+  await h._outbox().run();
+  const u = s.uploads.at(-1);
+  assert.equal(u.polls, 8, 'polled up to the limit');
+  assert.equal(s.activities.length, 0);
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /still processing/, 'left to try again, not marked done');
+
+  s.processing = false;
+  s.pollStatus = 403;
+  const third = { ...lifting, id: 'w7' };
+  h.onStateWrite('u1', { workouts: [lifting, second] }, { ...doc, workouts: [lifting, second, third] });
+  await h._outbox().run();
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /Reconnect Strava/, 'a refused poll asks to reconnect');
+});
+
+test('the .fit file: sets read off what was logged, and a day with no clock starts at noon where it was logged', () => {
+  // mountain climber is cardio in the catalogue; logged in reps it still has its sets
+  const lib = [...LIB_BY_ID.values()].find(e => e.bp === 'cardio' && e.n === 'mountain climber');
+  assert.ok(lib, 'catalogue has mountain climber');
+  const w = workoutPayload({ id: 'w9', d: '2026-12-14', tz: 'America/New_York', entries: [{ id: lib.id, sets: [{ r: 20, done: true }, { r: 20, done: true }] }] }, doc);
+  const msgs = fitMessagesFor(w);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const active = msgs.filter(m => m.global === MSG.set && field(m, 5) === 1);
+  assert.deepEqual(active.map(m => field(m, 3)), [20, 20]);
+  const session = msgs.find(m => m.global === MSG.session);
+  const startUtc = (field(session, 2) + 631065600) * 1000;
+  assert.equal(new Date(startUtc).toISOString(), '2026-12-14T17:00:00.000Z', 'noon in New York');
+  assert.equal(activityFor(w, { strength: true }).start_date_local, '2026-12-14T12:00:00');
 });

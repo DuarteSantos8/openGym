@@ -468,7 +468,8 @@ build:api-check:
       allow_failure: true
 
 # The web image is built from the repository root, and the frontend imports the Coach core from
-# api/coach/core — a path the Dockerfile has to copy by hand. Nothing in test:frontend or the
+# api/coach/core and the .fit writer from api/integrations/fit.js — paths the Dockerfile has to
+# copy by hand. Nothing in test:frontend or the
 # Pages build goes through that Dockerfile, so an MR could pass everything and still ship an
 # image that does not build (v1.2.15 did). Built here, never pushed.
 build:web-check:
@@ -498,6 +499,7 @@ build:web-check:
           - "frontend/**/*"
           - "web/**/*"
           - "api/coach/core/**/*"
+          - "api/integrations/fit.js"
           - ".gitlab-ci.yml"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
@@ -827,6 +829,7 @@ pages:
         paths:
           - "frontend/**/*"
           - "api/coach/core/**/*"
+          - "api/integrations/fit.js"
           - ".gitlab-ci.yml"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual

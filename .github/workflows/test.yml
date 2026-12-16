@@ -102,6 +102,7 @@ jobs:
               - 'api/package*.json'
               - 'api/*.js'
               - 'api/coach/**'
+              - 'api/integrations/fit.js'
               - 'web/**'
               - 'frontend/package*.json'
               - 'frontend/vite.config.js'

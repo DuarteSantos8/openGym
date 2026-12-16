@@ -153,7 +153,9 @@ export function fitMessagesFor(w, { version = '' } = {}) {
     const lib = LIB_BY_ID.get(String(e.id));
     // The catalogue's English name says what the movement is; one of their own, its own name.
     const ex = { n: lib?.n || e.name, tg: lib?.tg, bp: lib?.bp, eq: lib?.eq };
-    const mode = lib?.bp === 'cardio' ? 'cardio' : modeOfSets(sets);
+    // Read off the sets, not the catalogue: a cardio-catalogue exercise (mountain climber, bear
+    // crawl) can be logged in reps, and as "cardio" those sets would have no minutes and vanish.
+    const mode = modeOfSets(sets);
     for (const s of sets) {
       for (const p of partsOf(s)) {
         const item = fitItem(rowOf(p), { ex, mode });
@@ -162,12 +164,19 @@ export function fitMessagesFor(w, { version = '' } = {}) {
     }
   }
   if (!items.length) return null;
-  const startMs = w.startedAt ? Date.parse(w.startedAt) : w.date ? Date.parse(w.date + 'T12:00:00Z') : NaN;
+  const zone = w.timeZone || SERVER_ZONE;
+  let startMs = w.startedAt ? Date.parse(w.startedAt) : NaN;
+  if (!Number.isFinite(startMs) && w.date) {
+    // A workout with a day and no clock starts at noon where it was logged, as activityFor's
+    // start_date_local says, not at noon UTC.
+    const noon = Date.parse(w.date + 'T12:00:00Z');
+    startMs = noon - offsetMin(zone, noon) * 60_000;
+  }
   if (!Number.isFinite(startMs)) return null;
   const endMs = w.endedAt ? Date.parse(w.endedAt) : null;
   return activityFitMessages(items, {
     startMs, endMs, unit: w.unit === 'lb' ? 'lb' : 'kg', version, serial: fitSerial(w.id ?? startMs),
-    utcOffsetSec: offsetMin(w.timeZone || SERVER_ZONE, startMs) * 60,
+    utcOffsetSec: offsetMin(zone, startMs) * 60,
   });
 }
 
@@ -340,26 +349,36 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
         const sent = await send(UPLOAD_URL, body);
         if (sent.error) return { done: sent.error };
         let r = sent.res;
+        // Strava's verdict on the file, from the upload (a 400) or from a poll: the error text,
+        // which may carry HTML. A duplicate is on Strava already (sent before, or imported by
+        // hand), so there is nothing more to do; anything else goes up as an activity.
+        const verdict = (res, t) => {
+          const err = typeof res.data?.error === 'string' ? res.data.error.replace(/<[^>]*>/g, '').trim() : '';
+          if (!err) return null;
+          if (/duplicate/i.test(err)) return { done: { ok: true, status: 200, ms: t, msg: 'Already on Strava.' } };
+          return { note: `Strava could not read the .fit file (${err.slice(0, 120)}), sent as an activity instead.` };
+        };
         if (r.status !== 201 && r.status !== 200) {
           const no = refused(r);
-          return no ? { done: no } : { note: `Strava did not take the .fit file (${r.status}), sent as an activity instead.` };
+          if (no) return { done: no };
+          return verdict(r, r.ms || 0) || { note: `Strava did not take the .fit file (${r.status}), sent as an activity instead.` };
         }
         const t0 = r.ms || 0;
+        // Not done yet. Trying again later uploads the file again: Strava then calls it a
+        // duplicate if the first one went through, or turns it down the same way if it did not.
+        const later = msg => ({ done: { ok: false, retry: true, retryAfterMs: 5 * 60_000, status: 202, code: 'processing', msg } });
         for (let i = 0; ; i++) {
-          const u = r.data || {};
-          const err = typeof u.error === 'string' ? u.error.replace(/<[^>]*>/g, '').trim() : '';
-          if (err) {
-            // Already on Strava (sent before, or imported by hand): nothing more to do.
-            if (/duplicate/i.test(err)) return { done: { ok: true, status: 200, ms: t0, msg: 'Already on Strava.' } };
-            return { note: `Strava could not read the .fit file (${err.slice(0, 120)}), sent as an activity instead.` };
-          }
-          if (u.activity_id) return { done: { ok: true, status: 201, ms: t0 } };
-          const id = u.id_str || (u.id != null ? String(u.id) : '');
-          // Taken, still processing: Strava finishes it on its own.
-          if (!id || i >= POLL_TRIES) return { done: { ok: true, status: 201, ms: t0, msg: 'Uploaded; Strava is still processing it.' } };
+          const v = verdict(r, t0);
+          if (v) return v;
+          if (r.data?.activity_id) return { done: { ok: true, status: 201, ms: t0 } };
+          const id = r.data?.id_str || (r.data?.id != null ? String(r.data.id) : '');
+          if (!id) return { done: { ok: true, status: 201, ms: t0, msg: 'Uploaded; Strava is still processing it.' } };
+          if (i >= POLL_TRIES) return later('Strava is still processing the upload, checking again later.');
           await sleep(POLL_MS);
           const p = await send(`${UPLOAD_URL}/${encodeURIComponent(id)}`, null, 'GET');
-          if (p.error || p.res.status !== 200) return { done: { ok: true, status: 201, ms: t0, msg: 'Uploaded; Strava is still processing it.' } };
+          // A poll that fails says what it means like any call (reconnect, slow down, try again).
+          if (p.error) return { done: p.error };
+          if (p.res.status !== 200) return { done: refused(p.res) || later(`Strava answered ${p.res.status} while processing the upload.`) };
           r = p.res;
         }
       };
