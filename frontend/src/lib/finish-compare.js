@@ -6,6 +6,7 @@ import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf } from './history.ts'
 import { setBandsOf } from './bands.js'
+import { isAssisted } from './exercises.ts'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -39,11 +40,17 @@ export function holdTrendOf(today, last) {
 
 const top = sets => sets.reduce((m, s) => Math.max(m, s.w), 0)
 const reps = sets => sets.reduce((n, s) => n + s.r, 0)
+// On an assisted machine the kg is help, so the hardest set is the one with the least of it
+// (#2066), the way set-trend.js and betterWeight read it.
+const refW = (sets, assisted) => (assisted ? sets.reduce((m, s) => Math.min(m, s.w), Infinity) : top(sets))
 
-/** -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. */
-export function trendOf(today, last) {
+/**
+ * -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. On an
+ * assisted exercise less help is the step up.
+ */
+export function trendOf(today, last, assisted = false) {
   if (!last?.length) return null
-  const dw = top(today) - top(last)
+  const dw = (refW(today, assisted) - refW(last, assisted)) * (assisted ? -1 : 1)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
   const dr = reps(today) - reps(last)
   return dr ? Math.sign(dr) : 0
@@ -68,6 +75,7 @@ export function finishCompare(st, w) {
     const holds = holdSets(entry)
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
+    const assisted = isAssisted(entry)
     let last = null, lastHolds = null
     for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
       const prev = (workouts[i].entries || []).find(e => e?.id === entry.id)
@@ -135,6 +143,9 @@ export function finishCompare(st, w) {
         const bandUp = nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+')
         if (nw != null || nr != null) {
           const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
+          // Less help next time is the harder step on an assisted machine (#2066).
+          const harder = nw != null && (assisted ? nw < refW(today, true) - 1e-9 : nw > top(today) + 1e-9)
+          const easier = nw != null && (assisted ? nw > refW(today, true) + 1e-9 : nw < top(today) - 1e-9)
           // Today's weight was your own call, not the plan's (a heavier top set, then back-offs,
           // #1964): opening at that weight for more reps than you got there is a step up, not
           // "same again". A planned weight you just fell short on stays "same again".
@@ -145,8 +156,8 @@ export function finishCompare(st, w) {
           const kind = built.plan?.kind === 'deload' || tmDeload ? 'deload'
             : tmTop && built.plan?.kind === 'up' ? 'up'
             : bandUp ? 'up'
-              : nw != null && nw > top(today) + 1e-9 ? 'up'
-                : nw != null && nw < top(today) - 1e-9 ? 'down'
+              : harder ? 'up'
+                : easier ? 'down'
                   : nw == null && nr != null && nr > topR ? 'up'
                     : nw == null && nr != null && nr < topR ? 'down'
                       // The same weight for more reps, where the rule itself moved up (accumulation
@@ -160,7 +171,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
+    const trend = today.length && (last || !holds.length) ? trendOf(today, last, assisted) : holdTrendOf(holds, lastHolds)
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows
