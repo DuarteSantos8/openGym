@@ -225,8 +225,16 @@ as both of them expect.
 Finished workouts go up to Strava as activities, from your server, whichever device you logged
 them on: cardio as what it was (a treadmill or outdoor run, a ride, a row, the elliptical, the
 stairs), with its time and distance, and, if you switch on **Strength workouts too**, strength
-sessions as *Weight Training* with every exercise and set in the description. Upload only:
-nothing is read back from Strava. Idea by @workhardbekind (#478).
+sessions as *Weight Training*. Upload only: nothing is read back from Strava. Idea by
+@workhardbekind (#478).
+
+A strength session goes up as a .fit file, the same one *Export as .fit file* writes, so Strava
+fills its Workout Log (exercises, sets, reps, weight, the muscle map) as it does for that file
+imported by hand (#1517). The exercises are Garmin's FIT categories (bench press, row, curl and
+so on), which Strava maps to its own. The sets share the session evenly, since the server does
+not see when each was ticked. If Strava cannot read the file, the session goes up as before, an
+activity with every exercise and set in the description. One Strava already has (the same file
+imported by hand first) is not sent again.
 
 An activity starts at the wall clock time of the device that finished the workout. A workout
 from an older app, which does not say its zone, starts at the server's (`TZ`, UTC when unset).
