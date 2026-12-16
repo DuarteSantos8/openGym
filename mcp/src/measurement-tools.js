@@ -60,7 +60,10 @@ export function addMeasurements(S, p, now) {
     if (BUILTIN.has(name.toLowerCase())) { problems.push({ field: 'new_fields', problem: `"${name}" is a built-in measurement: log it under that key, no new field needed` }); continue }
     const have = byName.get(name.toLowerCase())
     if (have) {
-      if ((have.unit || 'cm') !== f.unit) problems.push({ field: 'new_fields', problem: `"${have.name}" already exists in ${have.unit || 'cm'}, not ${f.unit}: log its values in ${have.unit || 'cm'}, or pick another name` })
+      // An older field with no unit of its own reads in the profile's length unit, so compare
+      // with the unit its values will actually be read in.
+      const haveUnit = measurementUnit(lengthUnit, have)
+      if (haveUnit !== f.unit) problems.push({ field: 'new_fields', problem: `"${have.name}" already exists in ${haveUnit}, not ${f.unit}: log its values in ${haveUnit}, or pick another name` })
       continue
     }
     const field = { id: uid(), name, enabled: true, unit: f.unit }
@@ -163,7 +166,8 @@ function inputUnits(S, lengthUnit) {
   return out
 }
 
-/** One day as the answer shows it: each field's name, value and unit, as the screen shows them. */
+/** One day as the answer shows it: each field's value and unit as the screen shows them; custom
+    fields under other:<id> with their name. */
 function dayView(S, d, lengthUnit) {
   const e = S.measurements.find(x => x.d === d)
   const out = {}
@@ -173,10 +177,9 @@ function dayView(S, d, lengthUnit) {
   }
   for (const c of S.customMeasurements) {
     const v = measurementValue(e, 'other:' + c.id)
-    // A custom field named like a built-in key (or like another listed field) is shown under
-    // other:<id>, so neither hides the other.
-    const key = BUILTIN.has(c.name.toLowerCase()) || c.name in out ? 'other:' + c.id : c.name
-    if (v != null) out[key] = { value: toMeasurementDisplay(v, lengthUnit, c), unit: measurementUnitLabel(measurementUnit(lengthUnit, c)) || null }
+    // Custom fields are keyed by other:<id>, as get_measurements reports them, with the name
+    // beside the value: a name can match a built-in key, another field or another id.
+    if (v != null) out['other:' + c.id] = { name: c.name, value: toMeasurementDisplay(v, lengthUnit, c), unit: measurementUnitLabel(measurementUnit(lengthUnit, c)) || null }
   }
   return { date: d, values: out, ...(e?.note ? { note: e.note } : {}) }
 }
@@ -187,7 +190,7 @@ export const logMeasurements = {
     'Log body measurements into the user\'s openGym check-ins (Stats → Body measurements): what they tell you ("waist 82, body fat 18.5% this morning") or what a smart scale exported. It syncs to all their devices.',
     'One call takes up to 100 days and saves them at once, so send a scale\'s whole history in one call rather than a call per day.',
     '`values` per day: built-in keys (bodyFat in %, bpSys and bpDia in mmHg together with optional pulse in bpm, lengths such as waist, chest, hips, neck, upperArmLeft, thighRight in `length_unit`) or a custom field by its name or other:<id>, in that field\'s own unit.',
-    'Values are read in the unit the screen shows, which is not always the unit get_measurements reports (it reports what is stored: cm, kg). The answer\'s input_units lists every field and the unit its values are read in.',
+    'Values are read in the unit the screen shows, which is not always the unit get_measurements reports (it reports what is stored: cm, kg). The answer\'s input_units lists every field and the unit its values are read in; the answer shows custom fields under other:<id> with their name.',
     'A field the profile lacks (muscle mass in kg, skeletal muscle in %, a visceral fat score with unit "none") is created through `new_fields` with its unit, in the same call. Ask the user before creating fields they did not name.',
     'A day keeps the values you leave out; a value you give replaces that day\'s. Body weight is not a measurement here: log it with log_bodyweight. Call with dry_run: true first when you had to interpret numbers or create fields, check input_units, and once the user agrees save with expected_revision set to the dry run\'s revision.',
   ].join(' '),

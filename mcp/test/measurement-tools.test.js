@@ -35,7 +35,7 @@ describe('log_measurements (#1426)', () => {
     expect(r).toMatchObject({ saved: true, revision: 8, switched_on: ['bodyFat'] })
     expect(r.created_fields).toEqual([{ name: 'Muscle mass', unit: 'kg' }, { name: 'Skeletal muscle', unit: '%' }])
     expect(r.days.map(d => d.action)).toEqual(['added', 'added'])
-    expect(r.days[1].values).toMatchObject({ bodyFat: { value: 19.4, unit: '%' }, 'Muscle mass': { value: 53.4, unit: 'kg' } })
+    expect(r.days[1].values).toMatchObject({ bodyFat: { value: 19.4, unit: '%' }, ['other:' + custom(s.doc, 'Muscle mass').id]: { name: 'Muscle mass', value: 53.4, unit: 'kg' } })
     expect(s.puts).toHaveLength(1)
     expect(s.puts[0].baseRev).toBe(7)
     const S = s.doc
@@ -90,7 +90,7 @@ describe('log_measurements (#1426)', () => {
     expect(clash.problems[0].problem).toMatch(/already exists in kg/)
     const r = await logMeasurements.handler({ new_fields: [{ name: 'Visceral fat', unit: 'none' }, { name: 'Muscle mass', unit: 'kg' }], days: [{ date: '2026-12-10', values: { 'Visceral fat': 4, 'Muscle mass': 53 } }] }, { env, fetchImpl })
     expect(r.created_fields).toEqual([{ name: 'Visceral fat', unit: 'none' }])
-    expect(r.days[0].values['Visceral fat']).toEqual({ value: 4, unit: null })
+    expect(r.days[0].values['other:' + custom(s.doc, 'Visceral fat').id]).toEqual({ name: 'Visceral fat', value: 4, unit: null })
     expect(s.doc.customMeasurements).toHaveLength(2)
   })
 
@@ -117,10 +117,14 @@ describe('log_measurements (#1426)', () => {
     expect(bad.problems[0].problem).toMatch(/no measurement "other:nope".*bodyFat \(other:c1, %\)/)
   })
 
-  test('the answer lists a custom field named like a built-in key under other:<id>', async () => {
-    const { env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'c1', name: 'BodyFat', enabled: true, unit: '%' }] })
-    const r = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { 'other:c1': 21.5, bodyFat: 19.4 } }] }, { env, fetchImpl })
-    expect(r.would_save.days[0].values).toMatchObject({ bodyFat: { value: 19.4, unit: '%' }, 'other:c1': { value: 21.5, unit: '%' } })
+  test('the answer lists custom fields under other:<id>, so no name hides another reading', async () => {
+    const { env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'c2', name: 'other:c1', enabled: true, unit: 'none' }, { id: 'c1', name: 'BodyFat', enabled: true, unit: '%' }] })
+    const r = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { 'other:c1': 21.5, 'other:c2': 3, bodyFat: 19.4 } }] }, { env, fetchImpl })
+    expect(r.would_save.days[0].values).toEqual({
+      bodyFat: { value: 19.4, unit: '%' },
+      'other:c1': { name: 'BodyFat', value: 21.5, unit: '%' },
+      'other:c2': { name: 'other:c1', value: 3, unit: null },
+    })
   })
 
   test('an edit is stamped after the row it replaces, even when that row is ahead of this clock', () => {
@@ -165,7 +169,17 @@ describe('log_measurements (#1426)', () => {
     const { env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'lm', name: 'Lean mass', enabled: true, unit: 'lb' }], measurementEnabled: ['waist'] })
     const r = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { 'other:lm': 125 } }] }, { env, fetchImpl })
     expect(r.would_save.input_units).toMatchObject({ waist: 'cm', 'other:lm': { name: 'Lean mass', unit: 'lb' } })
-    expect(r.would_save.days[0].values['Lean mass']).toEqual({ value: 125, unit: 'lb' })
+    expect(r.would_save.days[0].values['other:lm']).toEqual({ name: 'Lean mass', value: 125, unit: 'lb' })
+  })
+
+  test('an older custom field with no unit is checked in the unit its values are read in', () => {
+    const S = { unit: 'kg', measureUnit: 'in', measurements: [], customMeasurements: [{ id: 'cp', name: 'Caliper', enabled: true }] }
+    const clash = addMeasurements(structuredClone(S), { new_fields: [{ name: 'Caliper', unit: 'cm' }], days: [{ date: '2026-12-10', values: { Caliper: 10 } }] }, NOW)
+    expect(clash.problems[0]).toMatchObject({ field: 'new_fields' })
+    expect(clash.problems[0].problem).toMatch(/already exists in in, not cm/)
+    const out = addMeasurements(S, { new_fields: [{ name: 'Caliper', unit: 'in' }], days: [{ date: '2026-12-10', values: { Caliper: 10 } }] }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(measurementValue(S.measurements[0], 'other:cp')).toBe(25.4)
   })
 
   test('expected_revision: saved over the revision the dry run read, refused once the profile moved', async () => {
