@@ -14,7 +14,8 @@ async function openSession(page, extra = false) {
     if (extra) {
       sets[0].rir = 2
       sets[1].type = 'dropset'
-      sets[1].drops = [{ w: 200, r: 12 }]
+      sets[1].drops = [{ w: 125.5, r: 100 }]
+      localStorage.setItem('gym_display', JSON.stringify({ text: 'largest' }))
     }
     localStorage.setItem('gym_state_v1', JSON.stringify({
       lang: 'en', langAuto: false, theme: 'light', accent: 'lime', gifSize: 'off',
@@ -66,15 +67,19 @@ test('narrow set steppers are hittable and preserve the full value and Done acro
   const row = page.locator('.setrow').first()
   const reps = row.locator('.stp.r input')
   await expect(reps).toHaveValue('100')
-  await row.scrollIntoViewIfNeeded()
   await page.evaluate(() => document.fonts.ready)
   const controls = row.locator('.stp.w > button, .stp.r > button')
   await expect(controls).toHaveCount(4)
-  const geometry = await controls.evaluateAll(buttons => buttons.map(b => {
-    const r = b.getBoundingClientRect()
-    return r.width >= 24 && r.height >= 44 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-  }))
-  expect(geometry).toEqual([true, true, true, true])
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 640 })
+    await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const geometry = await controls.evaluateAll(buttons => buttons.map(b => {
+      const r = b.getBoundingClientRect()
+      return r.width >= 24 && r.height >= 44 && [1.5, r.width / 2, r.width - 1.5].every(x =>
+        b.contains(document.elementFromPoint(r.x + x, r.y + r.height / 2)))
+    }))
+    expect(geometry, width + ' px').toEqual([true, true, true, true])
+  }
   expect(await row.locator('input').evaluateAll(inputs => inputs.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true)
   const scan = await new AxeBuilder({ page }).include('.setrow').withRules(['target-size']).analyze()
   expect(scan.violations).toEqual([])
@@ -96,7 +101,7 @@ test('populated effort and drop sets leave both buttons fully reachable', async 
   await openRoute(page, '/workout')
   const extras = page.locator('.effcell-stp > button:not(.val), .subrow .mini > button')
   await expect(extras).toHaveCount(6)
-  for (const width of [452, 320]) {
+  for (const width of [452, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     const clipped = await extras.evaluateAll(buttons => buttons.filter(el => {
       const r = el.getBoundingClientRect(), box = el.parentElement.getBoundingClientRect()
@@ -104,5 +109,8 @@ test('populated effort and drop sets leave both buttons fully reachable', async 
       return visible < 24 || r.height < 44 || box.right > innerWidth || box.left < 0
     }).map(el => el.getAttribute('aria-label')))
     expect.soft(clipped, width + ' px').toEqual([])
+    const drop = page.locator('.subrow .mini input')
+    await expect(drop).toHaveCount(2)
+    expect.soft(await drop.evaluateAll(inputs => inputs.every(el => el.scrollWidth <= el.clientWidth + 1)), width + ' px').toBe(true)
   }
 })

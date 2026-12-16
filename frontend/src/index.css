@@ -2012,8 +2012,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .subrow .subn{font-size:var(--fs-caption2);color:var(--label-3);flex:none;width:46px}
 /* Keep the number and both controls intact. Narrow cards stack the two
    steppers in the middle column, with Remove against the outer edge. */
-.subrow .stp.mini{flex:1;grid-column:2;--num:38px;min-width:calc(var(--num) + 48px)}
-.subrow .stp.mini+.stp.mini{--num:28px}
+.subrow .stp.mini{flex:1;grid-column:2;--num:calc(40px * max(1,var(--text-k,1)));min-width:calc(var(--num) + 48px)}
+.subrow .stp.mini+.stp.mini{--num:calc(30px * max(1,var(--text-k,1)))}
 .subrow .stp.mini button{width:32px;height:44px;flex:0 1 auto;min-width:24px}
 .subrow .stp.mini .val{min-width:var(--num)}
 .subrow .stp.mini .num{font-size:var(--fs-footnote);min-height:30px}
@@ -4731,11 +4731,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sethead .last-sp{font-size:var(--fs-caption)}
 /* Shown only where the card reports its width: a WebView without container queries (iOS 15)
    keeps the column hidden instead of squeezing the row. */
-@container (min-width: 332px){.setrow .last,.sethead .last-sp{display:block}}
+@container (min-width: 342px){.setrow .last,.sethead .last-sp{display:block}}
 /* Each field keeps its number and two real touch targets. Stack inside the
    number and Done columns when the card runs out of room, including split
    views and the extra insets of per-side sets in a superset. */
 .set-fields,.set-field{display:var(--set-layout,contents)}
+/* The set menu reaches 10px past its disc and the check reaches 7px.
+   Leave that space clear on both sides of the steppers in either direction. */
+.setcard.stepped .setrow:not(.side),.setcard.stepped .sethead:not(.per-side){column-gap:10px}
+.setcard.stepped .setrow-side .setrow.side,.setcard.stepped .sethead.per-side{column-gap:8px}
 .set-fields{flex:1;min-width:0;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))}
 .set-field{min-width:0;gap:2px;align-content:end}
 .set-field:first-child,.set-field:last-child:nth-child(2){grid-column:1/-1}
