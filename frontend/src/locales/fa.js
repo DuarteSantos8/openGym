@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "مستقیم به صفحهٔ ورود بروید",
+  "Drag up to lift": "برای بلند کردن به بالا بکشید",
+  "Press Space or tap to lift": "برای بلند کردن کلید فاصله را فشار دهید یا ضربه بزنید",
+  "Rep complete": "یک تکرار انجام شد",
+  "Lift progress": "روند بلند کردن وزنه",
+  "Lift to sign in": "برای ورود وزنه را بلند کنید",
   "Open KineLab Motion": "باز کردن KineLab Motion",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "زاویه‌های مفاصل را دنبال کنید و جلسه‌ها را بازپخش کنید. ضبط‌ها در همین مرورگر می‌مانند. ویدیو اختیاری است.",
   ...billingCopy('fa'),

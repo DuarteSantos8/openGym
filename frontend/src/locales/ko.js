@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "바로 로그인하기",
+  "Drag up to lift": "위로 끌어 올리세요",
+  "Press Space or tap to lift": "스페이스바를 누르거나 탭하여 들어 올리세요",
+  "Rep complete": "1회 완료",
+  "Lift progress": "들어 올리기 진행률",
+  "Lift to sign in": "덤벨을 들어 올려 로그인하기",
   "Open KineLab Motion": "KineLab Motion 열기",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "관절 각도를 추적하고 세션을 다시 재생하세요. 기록은 이 브라우저에만 저장됩니다. 동영상 녹화는 선택 사항입니다.",
   ...billingCopy('ko'),

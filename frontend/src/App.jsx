@@ -50,6 +50,7 @@ import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
+import FirstRep from './first-rep/FirstRep.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
@@ -135,6 +136,12 @@ function applyPrefs(theme, accent) {
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
+  // Boot consumes the callback query and Login clears its one-shot message.
+  // Keep that first arrival direct across both changes.
+  const [hasProviderReturn] = useState(() => {
+    const query = new URLSearchParams(window.location.search)
+    return !!oidcArrival() || query.has('oidc-error') || query.has('oidc')
+  })
   const navType = useNavigationType()
   const { S, user, ready } = useStore()
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
@@ -399,7 +406,11 @@ function Shell() {
   // In the Cloud edition the account screen is reachable before this app has a session of its
   // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
-  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : (
+  // Deep links, sign-in callbacks, the demo and restored sessions keep their normal route.
+  const entrance = !authed && !DEMO && !loc.search && ['/', '/home'].includes(loc.pathname) && !hasProviderReturn
+  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (
+    entrance ? <FirstRep><Login /></FirstRep> : <Login />
+  ) : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
@@ -458,7 +469,7 @@ function Shell() {
           is under way the page it goes back to sits underneath (Page `under`), and as the swipe
           lands it simply stays: same key, same parent, so React keeps it instead of mounting
           the route again. */}
-      <div id="app">
+      <div id="app" className={entrance ? 'rep-entry' : undefined}>
         {(hasToolbar(loc.pathname) || (showPreview && hasToolbar(preview))) && <AppToolbar measureOnly={!hasToolbar(loc.pathname)} />}
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under toolbar={hasToolbar(preview)} scrollY={scrollPositions.get(preview) || 0} />}

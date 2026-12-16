@@ -18,8 +18,10 @@
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {
+    "@fontsource/anton": "5.3.1",
     "@mediapipe/tasks-vision": "1.2.3",
     "echarts": "^6.1.0",
+    "gsap": "3.15.1",
     "jsqr": "^1.4.0",
     "lean-qr": "^2.7.4",
     "motion": "^14.13.0",

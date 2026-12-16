@@ -12,6 +12,14 @@ with the AGPL, provided the corresponding source code remains available under th
 the project repository. This permission applies to the distribution channel only and does
 not otherwise limit the license.
 
+## The First Rep
+
+The optional sign-in scene uses GSAP 3.15.1 from GreenSock under the
+[GSAP Standard License](https://gsap.com/standard-license/).
+Anton is copyright 2020 The Anton Project Authors. The Latin webfont is bundled
+from @fontsource/anton under the [SIL Open Font License 1.1](frontend/public/anton-license.txt).
+The procedural dumbbell, surface maps and studio environment are original to this project.
+
 ## Body diagram geometry
 
 The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.js`) are derived

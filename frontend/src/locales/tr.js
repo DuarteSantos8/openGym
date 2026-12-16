@@ -2,6 +2,12 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Skip to sign in": "Doğrudan girişe geç",
+  "Drag up to lift": "Kaldırmak için yukarı sürükle",
+  "Press Space or tap to lift": "Kaldırmak için boşluk tuşuna bas veya dokun",
+  "Rep complete": "Tekrar tamamlandı",
+  "Lift progress": "Kaldırma ilerlemesi",
+  "Lift to sign in": "Giriş yapmak için ağırlığı kaldır",
   "Open KineLab Motion": "KineLab Motion’ı aç",
   "Track joint angles and replay sessions. Recordings stay in this browser. Video is optional.": "Eklem açılarını takip edin ve seansları tekrar oynatın. Kayıtlar bu tarayıcıda kalır. Video isteğe bağlıdır.",
   ...billingCopy('tr'),
