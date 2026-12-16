@@ -138,6 +138,13 @@ describe('list_gear, the same run from two sources, and a run in two parts', () 
     only({ a: run(20, 4, 0), b: run(20, 4, 25) }, [logged('w', 45, 7, 0)])
     expect(row('road')).toMatchObject({ distance_km: 108, time_min: 645, sessions: 1 })
   })
+  test('an hour with no distance does not merge two 5 km runs into one distance', () => {
+    const hour = { ...run(60, 0, 0), sport: 'other' }
+    delete hour.km
+    only({ hour, first: run(30, 5, 0), second: run(30, 5, 30, 'import') },
+      [{ ...logged('w', 60, 0, 0), entries: [] }])
+    expect(row('road')).toMatchObject({ distance_km: 110, time_min: 660, sessions: 1 })
+  })
   test('with no workout over them, two sources stay two sessions, as before', () => {
     only({ a: run(40, 8, 0), b: run(40, 8, 0, 'import') }, [])
     expect(row('road')).toMatchObject({ distance_km: 116, time_min: 680, sessions: 2 })

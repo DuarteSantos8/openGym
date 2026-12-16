@@ -338,6 +338,34 @@ describe('several records of one session', () => {
       counts(A, S, { km: 9.5, min: 60, n: 2 })
     })
   })
+
+  // A record with none of a count joins nothing for that count. It would otherwise chain records that
+  // are not the same session into one run or one group, and only the largest of them would count.
+  describe('a record with no distance, or no time, joins nothing for that count', () => {
+    const copy = (min, km, h, m, src = 'import') => act(min, km, 'road', h, m, { src })
+    it('a 60 minute lift, a 60 minute activity with no distance and two 30 minute, 5 km runs are 10 km', () => {
+      const A = { a0: act(60, 0, 'road', 7, 0, { sport: 'other' }), a1: act(30, 5, 'road', 7, 0), a2: copy(30, 5, 7, 30) }
+      counts(A, [wo('w1', lift(), 60, 'road')], { km: 10, min: 60, n: 1 })
+    })
+    it('a 5 km treadmill run, a later lift with a 4 km run, and a 90 minute activity with no distance over both are 9 km', () => {
+      // 7:00 to 7:30 on the treadmill, the lift 8:00 to 9:00 with the run 8:00 to 8:30, the activity 7:15 to 8:45.
+      const S = [wo('w1', treadmill(30, 5), 30, 'road'), wo('w2', lift(), 60, 'road', 8, 0)]
+      const A = { a0: act(90, 0, 'road', 7, 15, { sport: 'other' }), a1: act(30, 4, 'road', 8, 0) }
+      counts(A, S, { km: 9, min: 90, n: 2 })
+    })
+    it('a workout whose timer was left running has no time, so it does not join the runs inside it for the time', () => {
+      // The lift from 7:00 left running for seven hours, a lift 8:00 to 9:00 with a run 8:00 to 8:30, and a
+      // run 10:00 to 10:30 that is in no other workout: 60 minutes and 30 minutes.
+      const S = [wo('w0', lift(), 420, 'road'), wo('w2', lift(), 60, 'road', 8, 0)]
+      counts({ a1: act(30, 3, 'road', 8, 0), a2: act(30, 4, 'road', 10, 0) }, S, { km: 7, min: 90, n: 2 })
+      // The same run from two sources inside it is still one run.
+      counts({ a1: act(30, 4, 'road', 10, 0), a2: copy(30, 4, 10, 0) }, [S[0]], { km: 4, min: 30, n: 1 })
+    })
+    it('a record over both that has a distance of its own still counts it, when it is the larger', () => {
+      const S = [wo('w1', treadmill(30, 5), 30, 'road'), wo('w2', lift(), 60, 'road', 8, 0)]
+      counts({ a0: act(90, 10, 'road', 7, 15), a1: act(30, 4, 'road', 8, 0) }, S, { km: 10, min: 90, n: 2 })
+    })
+  })
 })
 
 // The records of any layout, in any order: the same sums, never more than every record counted once and
@@ -359,13 +387,21 @@ describe('records in any order: nothing counted twice, nothing dropped', () => {
   }
   const BASE = at(DAY, 6, 0)
   // One to three workouts and one to three activities, starting on a five minute grid inside two
-  // hours, 10 to 90 minutes long, distances in halves of a kilometre (a lift one time in three), so
-  // every sum is exact and no record has an odd span.
+  // hours, 10 to 90 minutes long, distances in halves of a kilometre (a lift one time in three, an
+  // activity with no distance one time in four), so every sum is exact and no record has an odd span.
+  // One workout in eight is a timer left running for seven hours: it counts no time (`min`).
   const layout = seed => {
     const r = rng(seed)
     const span = () => ({ from: pick(r, 24) * 5, mins: (2 + pick(r, 17)) * 5 })
-    const ws = Array.from({ length: 1 + pick(r, 3) }, (_, i) => ({ id: `w${i}`, ...span(), km: pick(r, 3) ? pick(r, 20) / 2 : 0 }))
-    const as = Array.from({ length: 1 + pick(r, 3) }, (_, i) => ({ id: `a${i}`, ...span(), km: pick(r, 30) / 2 }))
+    const ws = Array.from({ length: 1 + pick(r, 3) }, (_, i) => {
+      const w = { id: `w${i}`, ...span(), km: pick(r, 3) ? pick(r, 20) / 2 : 0 }
+      if (!pick(r, 8)) w.mins = 420
+      return { ...w, min: w.mins > 360 ? 0 : w.mins }
+    })
+    const as = Array.from({ length: 1 + pick(r, 3) }, (_, i) => {
+      const a = { id: `a${i}`, ...span(), km: pick(r, 4) ? pick(r, 30) / 2 : 0 }
+      return { ...a, min: a.mins }
+    })
     return { ws, as }
   }
   const workoutOf = w => ({ id: w.id, d: DAY, start: BASE + w.from * 60000, end: BASE + (w.from + w.mins) * 60000, entries: w.km ? treadmill(w.mins, w.km) : lift(), gear: 'road' })
@@ -387,28 +423,43 @@ describe('records in any order: nothing counted twice, nothing dropped', () => {
     }
     return [...seen]
   }
+  // Walks `items` into groups: each record with the ones it is linked to, through each other.
+  const groupsOf = (items, linked) => {
+    const left = new Set(items), out = []
+    while (left.size) {
+      const g = walk([...left][0], items, linked)
+      g.forEach(x => left.delete(x))
+      out.push(g)
+    }
+    return out
+  }
   // The sums worked out from the plain words of the rule, by walking the records instead of the sets
-  // the code keeps: a workout and an activity over each other are walked into a group; in a group the
-  // workouts add up, the activities over each other are one run, the runs add up, and the larger of
-  // the two totals counts. An activity in no group with a workout is a run of its own.
+  // the code keeps: a workout and an activity over each other are walked into a group, one session per
+  // workout in it (one when it has none). Then each count on its own, distance and time, over only the
+  // records that have some of it: a workout and an activity over each other are linked, and so are two
+  // activities over each other in one group; the activities linked to each other are one run; in each
+  // set of linked records the workouts add up, the runs add up at their largest figure, and the larger
+  // of the two totals counts. An activity in no group with a workout is a run of its own.
   const expected = (ws, as) => {
     const items = [...ws.map(w => ({ ...w, work: true })), ...as.map(a => ({ ...a, work: false }))]
-    const left = new Set(items)
-    let km = 0, min = 0, n = 0
-    while (left.size) {
-      const group = walk([...left][0], items, (x, y) => x.work !== y.work && joined(x, y))
-      group.forEach(x => left.delete(x))
-      const works = group.filter(x => x.work), acts = group.filter(x => !x.work)
-      const runs = []
-      for (const a of acts) if (!runs.some(run => run.includes(a))) runs.push(walk(a, acts, joined))
-      const total = key => Math.max(sum(works, key), runs.reduce((s, run) => s + Math.max(...run.map(x => x[key])), 0))
-      km += total('km'); min += total('mins'); n += works.length || 1
+    const groups = groupsOf(items, (x, y) => x.work !== y.work && joined(x, y))
+    const groupOf = x => groups.find(g => g.includes(x))
+    const n = groups.reduce((s, g) => s + (g.filter(x => x.work).length || 1), 0)
+    const total = key => {
+      const linked = (x, y) => joined(x, y) && (x.work !== y.work || (!x.work && groupOf(x) === groupOf(y)))
+      let t = 0
+      for (const set of groupsOf(items.filter(x => x[key] > 0), linked)) {
+        const acts = set.filter(x => !x.work)
+        const runs = groupsOf(acts, linked)
+        t += Math.max(sum(set.filter(x => x.work), key), runs.reduce((s, run) => s + Math.max(...run.map(x => x[key])), 0))
+      }
+      return t
     }
-    return { km, min, n }
+    return { km: total('km'), min: total('min'), n }
   }
 
   it('keeps every sum the same in any order, between the largest record and all of them, and counts the sessions once', () => {
-    let pairs = 0, groups = 0, bridged = 0, split = 0, runs = 0
+    let pairs = 0, groups = 0, bridged = 0, split = 0, runs = 0, chained = 0
     for (let seed = 1; seed <= 400; seed++) {
       const { ws, as } = layout(seed)
       const got = gearTotals(build(ws, as)).road
@@ -425,9 +476,9 @@ describe('records in any order: nothing counted twice, nothing dropped', () => {
       // Never more than every record counted once, never less than the largest single record.
       const all = [...ws, ...as]
       expect(got.km, why).toBeLessThanOrEqual(sum(all, 'km'))
-      expect(got.min, why).toBeLessThanOrEqual(sum(all, 'mins'))
+      expect(got.min, why).toBeLessThanOrEqual(sum(all, 'min'))
       expect(got.km, why).toBeGreaterThanOrEqual(Math.max(...all.map(x => x.km)))
-      expect(got.min, why).toBeGreaterThanOrEqual(Math.max(...all.map(x => x.mins)))
+      expect(got.min, why).toBeGreaterThanOrEqual(Math.max(...all.map(x => x.min)))
 
       // The sessions: every workout, and each activity that lies over none of them.
       const loose = as.filter(a => !ws.some(w => joined(w, a)))
@@ -435,15 +486,18 @@ describe('records in any order: nothing counted twice, nothing dropped', () => {
 
       // With no activity over a workout nothing is merged: every record counts in full.
       const touching = as.filter(a => ws.some(w => joined(w, a)))
-      if (!touching.length) expect(got, why).toEqual({ km: sum(all, 'km'), min: sum(all, 'mins'), n: all.length })
+      if (!touching.length) expect(got, why).toEqual({ km: sum(all, 'km'), min: sum(all, 'min'), n: all.length })
       else groups++
       if (as.some(a => ws.filter(w => joined(w, a)).length > 1)) bridged++   // one activity over several workouts
       if (ws.some(w => as.filter(a => joined(w, a)).length > 1)) split++     // several activities over one workout
+      // A record with no distance, or no time, over two or more others.
+      if (as.some(a => !a.km && [...ws, ...as].filter(x => x !== a && joined(x, a)).length > 1) ||
+          ws.some(w => !w.min && as.filter(a => joined(w, a)).length > 1)) chained++
 
       // One workout and one activity over each other and nothing else: the larger of the two, each count on its own.
       if (ws.length === 1 && as.length === 1 && joined(ws[0], as[0])) {
         pairs++
-        expect(got, why).toEqual({ km: Math.max(ws[0].km, as[0].km), min: Math.max(ws[0].mins, as[0].mins), n: 1 })
+        expect(got, why).toEqual({ km: Math.max(ws[0].km, as[0].km), min: Math.max(ws[0].min, as[0].min), n: 1 })
       }
     }
     // The generator has to reach what it is there to check, the two shapes of several records included.
@@ -452,6 +506,7 @@ describe('records in any order: nothing counted twice, nothing dropped', () => {
     expect(bridged).toBeGreaterThan(20)
     expect(split).toBeGreaterThan(20)
     expect(runs).toBeGreaterThan(20)
+    expect(chained).toBeGreaterThan(20)
   })
 })
 
