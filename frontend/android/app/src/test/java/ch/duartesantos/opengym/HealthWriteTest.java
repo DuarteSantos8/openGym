@@ -149,6 +149,7 @@ public class HealthWriteTest {
         assertEquals(ex.getStartTime(), rec.getStartTime());
         assertEquals(ex.getEndTime(), rec.getEndTime());
         assertEquals("opengym-w-1-hr", rec.getMetadata().getClientRecordId());
+        assertEquals(1L, rec.getMetadata().getClientRecordVersion());
         assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, rec.getMetadata().getRecordingMethod());
         assertEquals(Device.TYPE_WATCH, rec.getMetadata().getDevice().getType());
         assertEquals(4, rec.getSamples().size());
@@ -161,7 +162,16 @@ public class HealthWriteTest {
         assertTrue(b.skipped.isEmpty());
 
         HeartRateRecord derived = (HeartRateRecord) build(false, true, session("opengym-w-2", s0, s1).put("hr", hr)).records.get(1);
-        assertEquals(Device.TYPE_PHONE, derived.getMetadata().getDevice().getType());
+        assertEquals("opengym-w-2-hr", derived.getMetadata().getClientRecordId());
+        assertEquals(1L, derived.getMetadata().getClientRecordVersion());
+        assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, derived.getMetadata().getRecordingMethod());
+        assertNull(derived.getMetadata().getDevice());
+
+        HeartRateRecord nonWatch = (HeartRateRecord) build(false, true, session("opengym-w-3", s0, s1).put("hr", hr).put("hrSrc", "hc")).records.get(1);
+        assertEquals("opengym-w-3-hr", nonWatch.getMetadata().getClientRecordId());
+        assertEquals(1L, nonWatch.getMetadata().getClientRecordVersion());
+        assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, nonWatch.getMetadata().getRecordingMethod());
+        assertNull(nonWatch.getMetadata().getDevice());
     }
 
     @Test

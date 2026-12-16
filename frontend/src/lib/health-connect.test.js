@@ -275,6 +275,29 @@ describe('planSync', () => {
     const twice = { sessions: [...records().sessions, { ...records().sessions[0], title: 'Copy' }], weights: [] }
     expect(planSync(twice, {}).sessions.map(s => s.title)).toEqual(['Push'])
   })
+
+  it('plans removals for deleted and stale-bound sessions found only in pendingCompanions without removing merely-missing entries', () => {
+    const span = `${at(18)}-${at(19)}`
+    const movedSpan = `${at(18)}-${at(20)}`
+    const pendingCompanions = {
+      'opengym-w-del': { hr: true, span, totalKcal: true, tkSpan: span },
+      'opengym-w-miss': { hr: true, span },
+      'opengym-w-both': { totalKcal: true, tkSpan: span },
+      'opengym-w-moved': { hr: true, span, totalKcal: true, tkSpan: span },
+    }
+    const written = { 'opengym-w-both': { k: 'session', h: 'x', totalKcal: true } }
+    const movedRec = { id: 'opengym-w-moved', start: at(18), end: at(20), type: 'strength_training', title: 'Push', notes: '' }
+    const plan = planSync(
+      { sessions: [movedRec], weights: [] },
+      written,
+      new Set(['opengym-w-del', 'opengym-w-both']),
+      pendingCompanions,
+    )
+    expect(plan.remove.sessions).toEqual(['opengym-w-both', 'opengym-w-del'])
+    expect(plan.remove.hr).toEqual(['opengym-w-moved'])
+    expect(plan.remove.totalKcal).toEqual(['opengym-w-moved'])
+    expect(movedSpan).not.toBe(span)
+  })
 })
 
 describe('recordKey', () => {

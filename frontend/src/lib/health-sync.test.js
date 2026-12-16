@@ -51,7 +51,7 @@ vi.mock('@capacitor/core', () => ({
       h.calls.push(['remove', arg])
       if (h.onRemove) await h.onRemove(arg)
       if (h.removeFail) throw Object.assign(new Error('refused'), { code: h.removeFail })
-      return h.left ? { left: h.left } : undefined
+      return h.removeAnswer || (h.left ? { left: h.left } : undefined)
     },
     openSettings: async () => {},
     setEnabled: async ({ on }) => { h.calls.push(['setEnabled', on]) },
@@ -69,7 +69,7 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs
 beforeEach(async () => {
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.grantKcal = undefined; h.grantTotalKcal = undefined; h.grantHr = undefined; h.fail = null; h.failData = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.onWrite = null; h.onRemove = null; h.onStatus = null; h.left = null; h.writeAnswer = null; h.fileWriteFail = false; h.platform = 'android'; h.plugins = []; h.appListeners = []
+  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.grantKcal = undefined; h.grantTotalKcal = undefined; h.grantHr = undefined; h.fail = null; h.failData = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.onWrite = null; h.onRemove = null; h.onStatus = null; h.left = null; h.removeAnswer = null; h.writeAnswer = null; h.fileWriteFail = false; h.platform = 'android'; h.plugins = []; h.appListeners = []
   hs = await import('./health-sync.js')
 })
 
@@ -1315,16 +1315,88 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     await hs.syncHealth(state([w1Hr]))
     expect(file().pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
 
-    // After restart with revoked HR permission, disableHealth still sees the pending companion and leaves it in written for retry.
+    // After restart with HR-only revoked permission, disableHealth receives typed hrLeft/totalKcalLeft:
+    // keeps only HR pending in both written and pendingCompanions, and reconciles total calories as removed.
     vi.resetModules()
     h.onWrite = null
     h.fileWriteFail = false
-    h.left = ['opengym-w-w1']
+    h.removeAnswer = { left: ['opengym-w-w1'], hrLeft: ['opengym-w-w1'], totalKcalLeft: [] }
     hs = await import('./health-sync.js')
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('incomplete')
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [], hr: ['opengym-w-w1'], totalKcal: ['opengym-w-w1'] }])
     expect(file()).toMatchObject({ on: true, removing: true, error: 'permission' })
-    expect(file().written['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+    expect(file().written['opengym-w-w1']).toMatchObject({ hr: true })
+    expect(file().written['opengym-w-w1'].totalKcal).toBeUndefined()
+    expect(file().written['opengym-w-w1'].tkSpan).toBeUndefined()
+    expect(file().pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true })
+    expect(file().pendingCompanions['opengym-w-w1'].totalKcal).toBeUndefined()
+    expect(file().pendingCompanions['opengym-w-w1'].tkSpan).toBeUndefined()
+  })
+
+  it('reconciles pendingCompanions per workout and per companion and removes deleted workouts found only in pendingCompanions', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    const w1 = workout('w1', 17)
+    const w2 = workout('w2', 18)
+    const w1Hr = { ...w1, hr: { avg: 132, max: 155, n: 10, src: 'watch' } }
+    h.files.set('opengym-health.json', JSON.stringify({
+      on: true,
+      kcalAsked: true,
+      totalKcalAsked: true,
+      hrAsked: true,
+      written: {},
+      pendingCompanions: {
+        'opengym-w-w0': { hr: true, span: `${at(16, 18)}-${at(16, 19)}`, totalKcal: true, tkSpan: `${at(16, 18)}-${at(16, 19)}` },
+      },
+      hrSamples: { w1: { src: 'watch', n: 2, samples: [[at(17, 18), 130], [at(17, 18) + 5e3, 134]], at: at(17, 19) } },
+    }))
+    await hs.loadHealth()
+
+    // Post-write ledger failure leaves w1 alongside pre-existing w0 in pendingCompanions.
+    h.onWrite = () => { h.fileWriteFail = true }
+    await hs.syncHealth(state([w1Hr]))
+    expect(file().pendingCompanions['opengym-w-w0']).toMatchObject({ hr: true, totalKcal: true })
+    expect(file().pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+
+    // Restart with HR permission off: syncing w1 + w2 clears only confirmed totalKcal on w1,
+    // keeps w1's unconfirmed hr pending, and preserves unrelated w0 in pendingCompanions.
+    vi.resetModules()
+    h.onWrite = null
+    h.fileWriteFail = false
+    h.status.heartRate = false
+    h.writeAnswer = {
+      skipped: [], failed: [],
+      hrDenied: true, hrWritten: [], hrSkipped: [], hrFailed: [],
+      totalKcalDenied: false, totalKcalWritten: ['opengym-w-w1', 'opengym-w-w2'], totalKcalSkipped: [], totalKcalFailed: [],
+    }
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    await hs.syncHealth(state([w1Hr, w2]))
+    expect(file().pendingCompanions['opengym-w-w0']).toMatchObject({ hr: true, totalKcal: true })
+    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, span: `${w1.start}-${w1.end}` })
+    expect(file().pendingCompanions['opengym-w-w2']).toBeUndefined()
+
+    // Deleting w0 (present ONLY in pendingCompanions, never in written) runs HC.remove and reconciles typed left responses.
+    h.calls = []
+    h.writeAnswer = null
+    h.removeAnswer = { left: ['opengym-w-w0'], hrLeft: ['opengym-w-w0'], totalKcalLeft: [] }
+    await hs.syncHealth({ ...state([w1Hr, w2]), deleted: { workouts: { w0: at(20, 9) } } })
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w0'], weights: [], hr: ['opengym-w-w0'], totalKcal: ['opengym-w-w0'] }])
+    expect(file().error).toBe('permission')
+    expect(file().written['opengym-w-w0']).toMatchObject({ hr: true })
+    expect(file().written['opengym-w-w0'].totalKcal).toBeUndefined()
+    expect(file().pendingCompanions['opengym-w-w0']).toEqual({ hr: true, span: `${at(16, 18)}-${at(16, 19)}` })
+    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, span: `${w1.start}-${w1.end}` })
+
+    // Once HR permission is restored, retrying removal only asks to remove HR and clears w0 completely.
+    h.calls = []
+    h.status.heartRate = true
+    h.removeAnswer = { left: [], hrLeft: [], totalKcalLeft: [] }
+    await hs.syncHealth({ ...state([w1Hr, w2]), deleted: { workouts: { w0: at(20, 9) } } })
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w0'], weights: [], hr: ['opengym-w-w0'] }])
+    expect(file().error).toBeNull()
+    expect(file().written['opengym-w-w0']).toBeUndefined()
+    expect(file().pendingCompanions['opengym-w-w0']).toBeUndefined()
+    expect(file().pendingCompanions['opengym-w-w1']).toBeUndefined()
   })
 
   it('waits for store readiness before running pending HR discard retries and runs after boot', async () => {
