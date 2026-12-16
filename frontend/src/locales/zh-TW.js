@@ -6334,4 +6334,8 @@ export default {
   "Water unit": "飲水單位",
   "US fl oz": "美制液量盎司 (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "先前已從 Hevy 匯入的訓練課表，會以 Hevy 的版本取代。你對它們所做的修改會遺失。",
+  "Sign in to {0}": "登入 {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "每個網站都會在新分頁開啟。登入這些網站不會分享你的訓練資料。",
+  "Connectors are off on this server.": "此伺服器已停用連接器。",
+  "Sign in to openGym to connect a supported assistant.": "登入 openGym 即可連結支援的助理。",
 }

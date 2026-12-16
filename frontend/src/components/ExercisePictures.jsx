@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { isCustomEx } from '../lib/exercises.js'
-import { loadPictureIndex, mediaFor, pictureSrc, posterSrc, licenseOf } from '../lib/exercise-pictures.js'
+import { loadPictureIndex, mediaFor, pictureSrc, posterSrc, licenseOf, videoChoices } from '../lib/exercise-pictures.js'
+import { pilotClip } from '../lib/visual-pilot.js'
+import TechniquePlayer from './TechniquePlayer.jsx'
+import Icon from './Icon.jsx'
 import './exercise-pictures.css'
 
 // "How to do it" under the animation on the exercise sheet: the best demonstration video when there
@@ -21,16 +24,47 @@ function Credit({ p }) {
 // The exercise's demonstration media, or null while it loads or when it has none. The exercise
 // sheet's picture switch (sheets.jsx, ExerciseMediaSwitch) asks for it to know which of Video and
 // Steps to offer.
-export function useDemoMedia(ex, load = loadPictureIndex) {
+export function useDemoMedia(ex, load = loadPictureIndex, pending = null) {
   const id = ex && !isCustomEx(ex) ? ex.id : null
-  const [media, setMedia] = useState(null)
+  const [result, setResult] = useState(null)
   useEffect(() => {
     let live = true
-    if (!id) { setMedia(null); return undefined }
-    load().then(index => { if (live) setMedia(mediaFor(index, id)) })
+    if (!id) return undefined
+    const finish = media => { if (live) setResult({ id, media }) }
+    load().then(index => finish(mediaFor(index, id)), () => finish(null))
     return () => { live = false }
   }, [id, load])
+  if (!id) return null
+  if (result?.id !== id) return pending
+  const media = result.media
   return media && (media.video || media.sequences.length || media.steps.length) ? media : null
+}
+
+function Demonstration({ ex, media }) {
+  const choices = useMemo(() => videoChoices(media), [media])
+  const [attempt, setAttempt] = useState(0)
+  const [restoreFocus, setRestoreFocus] = useState(false)
+  const clip = choices[attempt]
+  const current = clip || choices.at(-1) || media.video
+  const pilot = pilotClip(ex.id, current)
+  return <figure className="expics-video">
+    {attempt > 0 && clip && <div className="small" role="status">{t('Could not load')} · {t('Play')} · {clip.w} × {clip.h}</div>}
+    {clip ? <TechniquePlayer key={pictureSrc(clip)} ex={ex} src={pictureSrc(clip)} poster={posterSrc(clip)}
+      w={clip.w} h={clip.h} fps={pilot ? 30 : undefined} restoreFocus={restoreFocus}
+      onError={focused => { setRestoreFocus(focused); setAttempt(attempt + 1) }} />
+      : <div className="iv-film-error">
+        {current.poster && <img loading="lazy" src={posterSrc(current)} alt={exerciseNameFor(ex)}
+          onError={event => { event.currentTarget.hidden = true }} />}
+        <span role="status">{t('Could not load')}</span>
+        {choices.length > 0 && <button type="button" className="btn sm" aria-label={t('Retry')} autoFocus={restoreFocus} onClick={() => { setRestoreFocus(true); setAttempt(0) }}>
+          <Icon name="reset" />{t('Retry')}</button>}
+      </div>}
+    <figcaption>
+      <span><strong>{t('Video')}{pilot && ' · HD'}</strong><Credit p={current} /></span>
+      {pilot && <a className="iv-film-lab" href="./kinelab/index.html#home" target="_blank" rel="noopener noreferrer"
+        aria-label={t('Open KineLab Motion')}><Icon name="camera" />KineLab Motion</a>}
+    </figcaption>
+  </figure>
 }
 
 // `only`: 'video' or 'steps' shows that part alone, without the heading (the sheet's switch names
@@ -46,11 +80,7 @@ export default function ExercisePictures({ ex, load = loadPictureIndex, only = n
   if (!video && !sequences.length && !steps.length) return null
   return <section className={'expics' + (only ? ' expics-' + only : '')} aria-label={only ? (only === 'video' ? t('Video') : t('Steps')) : t('How to do it')}>
     {!only && <h4 className="expics-title">{t('How to do it')}</h4>}
-    {video && <figure className="expics-video">
-      <video src={pictureSrc(video)} poster={posterSrc(video)} width={video.w} height={video.h}
-        controls muted loop playsInline preload="none" aria-label={`${name}, ${t('video')}`} />
-      <figcaption><strong>{t('Video')}</strong><Credit p={video} /></figcaption>
-    </figure>}
+    {video && <Demonstration key={ex.id} ex={ex} media={media} />}
     {sequences.map(p => <figure key={p.f} className="expics-seq">
       <img src={pictureSrc(p)} alt={`${name}, ${t('the whole movement, step by step')}`} loading="lazy" decoding="async" />
       <figcaption><strong>{t('Step by step')}</strong>{p.caption && <span className="expics-cap">{p.caption}</span>}<Credit p={p} /></figcaption>

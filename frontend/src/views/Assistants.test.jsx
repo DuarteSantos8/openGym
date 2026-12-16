@@ -105,18 +105,42 @@ describe('Use your subscription', () => {
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
   })
 
-  it('is honest when there is no server: in-app options instead, nothing to copy', async () => {
+  it.each(['guest', 'disabled', 'connected'])('links to official sign-ins without claiming profile access (%s)', async state => {
+    if (state === 'guest') mocks.user = null
+    if (state === 'disabled') mocks.config.mcp = false
+    await render(<Assistants />)
+    const links = [...host.querySelectorAll('.as-signins a')]
+    expect(links.map(a => a.href)).toEqual([
+      'https://chatgpt.com/auth/login', 'https://claude.ai/login', 'https://grok.com/sign-in',
+    ])
+    for (const [i, name] of ['ChatGPT', 'Claude', 'Grok'].entries()) {
+      expect(links[i].textContent).toContain('Sign in to ' + name)
+      expect(links[i].target).toBe('_blank')
+      expect(links[i].relList.contains('noopener')).toBe(true)
+      expect(links[i].relList.contains('noreferrer')).toBe(true)
+    }
+    expect(host.textContent).not.toMatch(/A model on your network|Run your own|Ollama|LM Studio|Docker/)
+    expect(host.querySelector('.as-status')).toBeNull()
+    expect(host.querySelector('.as-ok')).toBeNull()
+    if (state !== 'connected') expect(mocks.calls).toEqual([])
+  })
+
+  it('keeps local account sign-in separate and retains Coach alternatives', async () => {
     mocks.user = null
     await render(<Assistants />)
     expect(host.querySelector('.as-addr')).toBe(null)
-    expect(host.textContent).toContain('What works right now')
-    expect(host.textContent).toContain('Got Claude Max?')
+    await click(byText(host, 'Sign in or create account'))
+    expect(mocks.navs).toEqual(['/settings/account'])
+    await click(byText(host, 'Sign in with OpenRouter'))
+    await click(byText(host, 'Use an API key'))
+    expect(mocks.navs.slice(-2)).toEqual(['/coach', '/coach'])
     expect(mocks.calls).toEqual([])
   })
 
-  it('names the switch when the server has connectors off', async () => {
+  it('shows the disabled state without asking signed-in people to sign in again', async () => {
     mocks.config = { api_tokens: true }
     await render(<Assistants />)
-    expect(host.textContent).toContain('MCP=on')
+    expect(host.textContent).toContain('Connectors are off on this server.')
+    expect(byText(host, 'Sign in or create account')).toBeUndefined()
   })
 })

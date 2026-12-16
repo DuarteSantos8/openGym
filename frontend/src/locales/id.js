@@ -6306,4 +6306,8 @@ export default {
   "Water unit": "Satuan air",
   "US fl oz": "Ons cairan AS (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Rutinitas yang sudah diimpor dari Hevy akan diganti dengan versi dari Hevy. Perubahan yang dibuat pada rutinitas itu akan hilang.",
+  "Sign in to {0}": "Masuk ke {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Setiap situs terbuka di tab baru. Masuk di sana tidak membagikan data latihanmu.",
+  "Connectors are off on this server.": "Konektor dinonaktifkan di server ini.",
+  "Sign in to openGym to connect a supported assistant.": "Masuk ke openGym untuk menghubungkan asisten yang didukung.",
 };

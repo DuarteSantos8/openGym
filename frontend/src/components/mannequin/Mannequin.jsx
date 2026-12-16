@@ -5,23 +5,31 @@ import { useEffect, useRef } from 'react'
 
 const loadScene = async (...args) => (await import('./scene.js')).createMannequinScene(...args)
 
-export default function Mannequin({ pattern, playing, createScene = loadScene, onFrame, onError }) {
+export default function Mannequin({ pattern, exerciseId, playing, view, speed, step, createScene = loadScene, onFrame, onError }) {
   const host = useRef(null)
   const scene = useRef(null)
-  const want = useRef(playing)
-  want.current = playing
+  const want = useRef(null)
+  want.current = { playing, view, speed, step }
 
   useEffect(() => {
     let alive = true
-    createScene(host.current, { pattern, onFrame, onError })
+    createScene(host.current, { pattern, exerciseId, onFrame, onError })
       .then(s => {
         if (!alive) { s.dispose(); return }
         scene.current = s
-        if (want.current) s.play()
+        const latest = want.current
+        s.view?.(latest.view)
+        s.speed?.(latest.speed)
+        if (latest.step) s.seek?.(latest.step.at)
+        if (latest.playing) s.play()
       })
       .catch(() => { if (alive) onError?.() })
     return () => { alive = false; scene.current?.dispose(); scene.current = null }
-  }, [pattern, createScene])
+  }, [pattern, exerciseId, createScene])
+
+  useEffect(() => { scene.current?.view?.(view) }, [view])
+  useEffect(() => { scene.current?.speed?.(speed) }, [speed])
+  useEffect(() => { if (step) scene.current?.seek?.(step.at) }, [step])
 
   useEffect(() => {
     const s = scene.current

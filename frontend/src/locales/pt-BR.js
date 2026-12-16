@@ -4775,5 +4775,9 @@ export const PT_BR_OVERRIDES = {
   "Totals for this amount. Leave unknown values blank.": "Totais desta quantidade. Deixe em branco os valores desconhecidos.",
   "Cooked total (optional)": "Total depois de cozido (opcional)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "As rotinas que você já importou do Hevy são substituídas pela versão do Hevy. As alterações que você fez nelas são perdidas.",
+  "Sign in to {0}": "Entrar no {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Cada site abre em uma nova aba. Entrar nesses sites não compartilha seus treinos.",
+  "Connectors are off on this server.": "Os conectores estão desativados neste servidor.",
+  "Sign in to openGym to connect a supported assistant.": "Entre no openGym para conectar um assistente compatível.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }
