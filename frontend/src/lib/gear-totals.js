@@ -15,14 +15,11 @@
 // distance, a runaway timer no time) the other supplies. Half, not any overlap: a run that starts in
 // the last ten minutes of a lift is a session of its own. (lib/activities.js overlapsWorkout, the
 // any-overlap rule the importer and the period goals keep, is only the first test.)
-// Records that lie over each other form a group. Its workouts add up. Its activities that are the
-// same session as each other are one run (the same run from two sources) and count at their larger
-// figures; the runs add up (a run saved in two parts). The gear gets the larger of the two totals,
-// the distance and the time each on its own. Only workouts are sessions: an activity in a group adds
-// none. An activity over no workout counts in full, even over another activity, and one with no
-// start time cannot be placed over anything.
-// Distance and time are two separate counts. Neither is ever made from the other: a swim has
-// minutes and no distance, a runaway timer has distance and no time.
+// Workouts in a group add up. Overlapping copies of a run in that group count once, at their
+// largest value. Separate parts add up. Compare those sums separately for distance and time.
+// A record missing one measurement must never link two others for that measurement. For example,
+// an hour without distance may cover two half-hour runs, but both runs still contribute kilometres.
+// An activity outside any workout counts in full, even if another activity overlaps it.
 // The wear is the wear: an exercise left out of statistics (lib/stats-exclude.js) still counts.
 import { activitiesOf, overlapsWorkout } from './activities.js'
 import { entryCardio } from './cardio-goals.js'
@@ -60,6 +57,44 @@ function sets(n) {
   return { find, join: (i, j) => { up[find(i)] = find(j) } }
 }
 
+// Count a run from several sources once within its session. For each measurement, only
+// records with positive values can link runs to one another or to a workout.
+function measure(works, acts, inGroup, links, key) {
+  const nw = works.length
+  const run = sets(acts.length)
+  for (const js of inGroup.values()) {
+    for (let p = 0; p < js.length; p++) {
+      const a = js[p]
+      if (!(acts[a][key] > 0)) continue
+      for (let q = p + 1; q < js.length; q++) {
+        const b = js[q]
+        if (acts[b][key] > 0 && sameRun(acts[a], acts[b])) {
+          run.join(a, b)
+          links.join(nw + a, nw + b)
+        }
+      }
+    }
+  }
+  // What a group counts: its workouts added up against its runs added up, the larger of the two.
+  const sums = new Map()
+  const sumOf = i => {
+    const g = links.find(i)
+    if (!sums.has(g)) sums.set(g, { w: 0, a: 0 })
+    return sums.get(g)
+  }
+  works.forEach((x, i) => { sumOf(i).w += x[key] })
+  const runs = new Map()   // a run counts its largest figure, once
+  acts.forEach((a, j) => {
+    if (!(a[key] > 0)) return
+    const r = run.find(j)
+    runs.set(r, { g: sumOf(nw + j), v: Math.max(runs.get(r)?.v || 0, a[key]) })
+  })
+  for (const { g, v } of runs.values()) g.a += v
+  let total = 0
+  for (const g of sums.values()) total += Math.max(g.w, g.a)
+  return total
+}
+
 /** `{ [gearId]: { km, min, n } }` over the linked sessions, without the distance gear came with. */
 export function gearTotals(S) {
   // Per gear: its workouts, each with the distance and the time it counts, and its activities.
@@ -79,49 +114,35 @@ export function gearTotals(S) {
   }
   const out = {}
   for (const [id, { works, acts }] of Object.entries(by)) {
-    // The records that lie over each other form groups: the workouts are 0..nw - 1, the activities follow.
-    const nw = works.length
-    const group = sets(nw + acts.length)
+    // Keep the original session count. Each workout counts, plus each unmatched activity.
+    // Join records as we go so even a long timer needs no stored list of matching pairs.
+    const nw = works.length, size = nw + acts.length
+    const group = sets(size), distance = sets(size), time = sets(size)
+    let n = size
     acts.forEach((a, j) => {
       if (!(a.at > 0)) return
       const end = a.at + a.min * 60000
-      works.forEach((x, i) => { if (sameSession(x.w, a.at, end)) group.join(nw + j, i) })
+      let matched = false
+      works.forEach((x, i) => {
+        if (!sameSession(x.w, a.at, end)) return
+        matched = true
+        group.join(nw + j, i)
+        if (a.km > 0 && x.km > 0) distance.join(nw + j, i)
+        if (a.min > 0 && x.min > 0) time.join(nw + j, i)
+      })
+      if (matched) n--
     })
-    // Inside a group, the activities that are the same session as each other are one run.
-    const run = sets(acts.length), inGroup = new Map()
+    const inGroup = new Map()
     acts.forEach((a, j) => {
       const g = group.find(nw + j)
       if (!inGroup.has(g)) inGroup.set(g, [])
       inGroup.get(g).push(j)
     })
-    for (const js of inGroup.values()) {
-      for (let p = 0; p < js.length; p++) {
-        for (let q = p + 1; q < js.length; q++) if (sameRun(acts[js[p]], acts[js[q]])) run.join(js[p], js[q])
-      }
+    out[id] = {
+      km: round3(measure(works, acts, inGroup, distance, 'km')),
+      min: measure(works, acts, inGroup, time, 'min'),
+      n,
     }
-    // What a group counts: its workouts added up against its runs added up, the larger of each.
-    const groups = new Map()
-    const groupOf = i => {
-      const g = group.find(i)
-      if (!groups.has(g)) groups.set(g, { wKm: 0, wMin: 0, workouts: 0, aKm: 0, aMin: 0 })
-      return groups.get(g)
-    }
-    works.forEach((x, i) => { const g = groupOf(i); g.wKm += x.km; g.wMin += x.min; g.workouts++ })
-    const runs = new Map()   // a run counts its larger distance and its longer time, once
-    acts.forEach((a, j) => {
-      const r = run.find(j)
-      if (!runs.has(r)) runs.set(r, { g: groupOf(nw + j), km: 0, min: 0 })
-      const best = runs.get(r)
-      best.km = Math.max(best.km, a.km || 0); best.min = Math.max(best.min, a.min)
-    })
-    for (const { g, km, min } of runs.values()) { g.aKm += km; g.aMin += min }
-    const o = out[id] = { km: 0, min: 0, n: 0 }
-    for (const g of groups.values()) {
-      o.km += Math.max(g.wKm, g.aKm)
-      o.min += Math.max(g.wMin, g.aMin)
-      o.n += g.workouts || 1   // a group with no workout is one activity on its own
-    }
-    o.km = round3(o.km)
   }
   return out
 }

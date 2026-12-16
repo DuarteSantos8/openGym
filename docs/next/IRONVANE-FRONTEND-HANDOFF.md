@@ -14,15 +14,18 @@ read contract, Coach schedule preview, deferred sheets and semantic motion token
 supersede the corresponding descriptions in the original freeze record.
 
 Updated 2026-12-15 for the completion work: favourite foods and recipes (`S.nutritionFoods`),
-water shown in mL or US fl oz (`S.waterUnit`), a gear session counted once when a watch activity
-lies mostly inside a workout (at least half of its time), the admin invite tests, the
+water shown in mL or US fl oz (`S.waterUnit`), a gear session counted once when at least half of the
+shorter of a watch activity and a workout lies inside the other, the admin invite tests, the
 Windows contract of `recover.js`, and the Settings routes in the manifest. Sections 2, 3, 4.2,
 4.3, 5, 6, 7 and 11 carry the changes. The built work reached `main` with PR #286 (merged
-2026-12-15 at 21:45:55Z, merge commit `821425d6e`) and is not deployed; follow-up work is
-draft PR #290. The integrated verification run on the current revision is pending, so the
-totals in section 3 are the manifest's, not a dated run's.
+2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and PR #291
+(merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b` and nothing is
+deployed. The totals in section 3 are the manifest's, not a dated run's; the results of the runs on
+`main` are in the [readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md).
 
 ---
+
+For gear, group time and distance independently. A record with no distance cannot merge two runs for mileage. A timer longer than six hours cannot merge their recorded minutes.
 
 ## 1. Purpose and non-goals
 

@@ -21,13 +21,16 @@ The regression test below uses synthetic data only. No hosted project is needed.
 Before you start:
 
 - If one sync applies both migrations, there is no pause between them. Run files 0, 1 and 1b first.
-- Pause billing writes before file 1 and through the migration. If an edit happens before the
-  migration overwrites it, the first snapshot may be stale. Reconcile that grant manually.
-- Run `1b-drift-check-readonly.sql` immediately before the migration. It proves the pause held: no
-  planned grant, no planned account's subscriptions and no part of the plan changed since file 1.
-  If a "must be 0" column is not 0, run `drop schema ops_backup cascade;`, then file 1 and file 1b
-  again. A grant changed in that gap and then capped again by the migration looks verified to
-  file 2, so only this check can catch it.
+- Pause billing writes before file 1 and keep them paused through file 2. Run file 1b
+  immediately before the migration. It compares the plan, grants and subscriptions at the
+  snapshot time. It cannot detect a write after the check or recover an edit the migration
+  later overwrote.
+- Files 1 and 1b stop if the migration column, deletion table or after-export exists. If either
+  script fails or any required count is nonzero, **stop and keep the backups**. Check the
+  migration history and live schema before taking any action. Never replace the original
+  snapshots once the migration has started. If it has definitely not started, reconcile
+  the changes, verify the archived copies and retain the old schema under a unique name
+  before repeating files 1 and 1b. If the phase is uncertain, investigate before continuing.
 - Run file 2 on the same database immediately after the migration. It checks that the grant and
   the new `subscriptions.cancel_at` column were written by the same transaction (`xmin`), that
   the trigger timestamp falls inside the export window, and that the expiry matches the planned
@@ -46,15 +49,20 @@ Before you start:
   change stays.
 - This restores entitlement values only. It does not replace the checksummed backup in
   [HOSTED-RELEASE-OPERATIONS.md](../../next/HOSTED-RELEASE-OPERATIONS.md).
-- Delete `ops_backup` and any CSV copies once the release is settled: they hold account ids and
-  billing state. Never commit the CSV files.
+- Restrict access to every snapshot and its CSV copies. They contain account IDs and billing
+  state. Follow the approved retention policy after recovery is signed off. Never commit them.
 
 This kit is kept outside `supabase/` on purpose. The Supabase GitHub integration watches that folder,
 and a merge to `main` that changes it can start a production sync with the pending migrations.
 
 ## Rehearse locally
 
-Run `psql -X -v ON_ERROR_STOP=1 -d ironvane_recovery_test -f test/restore.sql` from this directory
-against a new, empty, disposable local database. The test creates synthetic accounts and runs the
-repository migrations. It expects three unverified grants, five restored grants, five skipped
-grants and zero further restores after reloading the snapshots. Discard the test database afterward.
+From this directory, run `bash test/check.sh ironvane_recovery_test` with PostgreSQL tools on
+the path and a **new, empty, disposable local database** of that name. The test uses the real
+migration and recovery files with 17 synthetic accounts. It deliberately proceeds after
+detecting drift to test the restore. Never continue past that warning in a rollout.
+
+Of ten planned grants, the test protects three intervening edits, a changed subscription,
+a later edit and two deletions. Three grants restore, seven are skipped and the second restore
+changes nothing. It also verifies that both pre-migration scripts reject the migrated database.
+Discard the test database afterward.

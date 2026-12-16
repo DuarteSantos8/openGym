@@ -1,26 +1,88 @@
-# openGym Next: next development steps (as of 2026-12-15)
+# openGym Next: next development steps (as of 2026-12-16)
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-15 — [PR #290](https://github.com/sorensadrgit-art/openGym/pull/290) follow-up
+### 2026-12-16 (UTC) · Gear totals and billing recovery after PR #291
 
-PR #286 landed on `main`. Actions is running again. Check `tests-ok` and Windows web
-acceptance on the latest revision of #290. The workout tests now unmount both replaced
-screens, and the Hevy preview distinguishes new routines from replacements.
+Read the [release-readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md) first. It holds the
+status lines, the evidence, the promotion order, the rollback steps and the owner actions.
+[RELEASE_BLOCKERS.md](../acceptance/RELEASE_BLOCKERS.md) lists what blocks promotion, and
+[IRONVANE-COMPLETION.md](IRONVANE-COMPLETION.md) says what each slice holds.
 
-The [billing recovery kit](../deployment/billing-review-recovery/README.md) now checks which
-transaction wrote each grant. Its synthetic rehearsal covers edits on either side of the
-second export, deletion and a repeated restore. Use the new post-export CSV format.
-Keep the kit outside `supabase/`. When the owner approves #290, use squash merge to avoid
-bringing the intermediate `supabase/` changes into production history. Deploy the API before
-or with the web client. Hosted verification and device checks remain separate release steps.
+- [PR #290](https://github.com/sorensadrgit-art/openGym/pull/290) merged to `main` at 00:03:25Z as a
+  merge commit, `9c8c98c9a` (head `a283c4361`, 17 commits). It was not squashed. The owner's account
+  merged it and auto-merge was off. Its last three commits were `87b56043c` (the workout tests unmount
+  both replaced screens), `591bdafe4` (the Hevy preview tells new routines from replacements) and
+  `a283c4361` (the billing recovery kit checks which transaction wrote each grant).
+- [PR #291](https://github.com/sorensadrgit-art/openGym/pull/291) (`fix/gear-once-recovery-drift`)
+  merged to `main` at 00:47:03Z as a merge commit, `bae13fe3b` (head `000dc99aa`, three commits). The
+  owner's account merged it and auto-merge was off. `main` at `bae13fe3b` has the same tree as
+  `000dc99aa`. `b6a3eac30` fixes the gear double count: a watch activity and a workout on the same
+  gear count once when at least half of the shorter one lies inside the other. `2e947725f` makes the
+  recovery kit restore skip accounts whose subscription changed, lists grants deleted before the
+  second export and adds a read-only drift check, file 1b. `000dc99aa` rebuilds the capability
+  manifest. It changes nothing under `supabase/`.
+- Review `fix/gear-distance-recovery-guard` based on `bae13fe3b`. Commit `7689a128c` keeps
+  time-only records from merging separate distances and ignores missing times when adding
+  minutes. Commit `a58e6dd8b` makes both pre-migration scripts refuse a late run. On drift,
+  preserve the original exports. Never refresh a backup after a migration has started.
+- The [billing recovery kit](../deployment/billing-review-recovery/README.md) passed on local
+  PostgreSQL 17.12. Three grants were restored, seven protected, and a repeated restore changed
+  nothing. Use the four current CSV files, including the verified migration timestamp.
+- GitHub Actions works again. Both workflows passed after PR #291 merged. The current PR
+  needs its own successful `tests-ok` on the exact head.
+- Nothing is deployed. A read-only check after the PR #291 merge found Supabase production unchanged
+  (the four original migrations; the Supabase check on the merge was skipped), the Cloudflare Worker
+  `ironvane-preview` still on its deployment of 2026-12-11, and Render `ironvane-api` and
+  `ironvane-mcp` still on their deploys of 2026-12-06. The check after the PR #290 merge also found
+  `delete-account` v4 and `export-account` v3.
+- **Look at what a PR does to `supabase/` before merging it.** The Supabase GitHub integration is
+  connected to production and skips a PR that has no change there. The next merge that changes
+  `supabase/` can start a production sync that applies both pending billing migrations. The recovery
+  kit stays outside `supabase/` for this reason.
+- **Check auto-merge before any push.** [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286)
+  merged by itself on 2026-12-15 at 21:45:55Z (merge `821425d6e`): auto-merge had been enabled earlier,
+  and a push of `87621398f` turned `tests-ok` green. It was not a separately approved merge.
+  [PR #289](https://github.com/sorensadrgit-art/openGym/pull/289) merged at 21:47:10Z (`5370994b2`). See
+  the [merge and push rules](HOSTED-RELEASE-OPERATIONS.md#merge-and-push-rules).
+- **Deploy the API first, or together with the web app.** With an older API a deleted favourite or
+  recipe comes back.
+- An independent review of `e6b729a79..84e53027d` found no blocker and two should-fix items, both
+  fixed and on `main`: the gear double count (PR #291, `b6a3eac30`) and a gap in the recovery kit
+  (`a283c4361` in PR #290, `2e947725f` in PR #291). One minor item is open: sharing a large picture
+  on an old iPhone may encode it twice. It needs a measurement on a Safari 15.5 device; the check is
+  in [devices.md](devices.md#large-picture-share-on-safari-155).
+- The weekly audit passed on `2e4153192` (run `49668888329`, all five jobs). Why the `six weeks ahead`
+  job stopped on `87621398f` is still not known.
+- Hosted acceptance is BLOCKED: the connected Railway and Supabase accounts have no access to the
+  staging projects. Human acceptance is BLOCKED: it needs the owner, real files and devices.
+- PR #285 (age policy) and PR #287 (Remove the AI Coach) conflict with `main`. #287 contradicts the
+  instruction to keep the Coach. Both are owner decisions.
 
-### 2026-12-15 — Release-readiness closure
+**Genuinely open (agent-executable, updated 2026-12-16; replaces the 2026-12-05 list in section 0b):**
+1. Check the release branch with the commands in the
+   [continuation checkpoint](IRONVANE-COMPLETION.md#resume-verification). Confirm the CI revision
+   and leave merging to the owner.
+2. When the owner gives access to the staging projects, run the staging steps in
+   [HOSTED-RELEASE-OPERATIONS.md](HOSTED-RELEASE-OPERATIONS.md#stage-a-release) and the
+   [hosted acceptance plan](HOSTED-ACCEPTANCE-PLAN.md).
+3. When the owner provides real files, run the importers on them: a Flex `graphs.csv`, a Garmin
+   strength `.fit`, a Health Connect export and a Gadgetbridge database.
+
+**Owner-gated:** the owner actions in the readiness record, in priority order. They are staging
+access for Railway and Supabase, the auto-merge check, the decision on the email address and Cloudflare
+account id in [INFRASTRUCTURE-INVENTORY.md](INFRASTRUCTURE-INVENTORY.md), the decisions on PR #287 and
+PR #285, review of the follow-up PR, the phone and desktop check of water units, real files, real phones
+(with a large picture shared on a Safari 15.5 device), the 56 draft exercise guides, and written
+approval of one final commit. Any production deployment stays separately approval-gated. Only the
+owner merges or promotes.
+
+### 2026-12-15, earlier: release-readiness closure (superseded)
 
 The owner requested resolution of the remaining issues and preparation for publication, continuing
 [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). The
-[release-readiness receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records the review fixes,
-validation boundaries, current hosted inventory and remaining access requirements.
+[release-readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md) keeps the review fixes,
+validation numbers and hosted inventory of that time under its History and Hosted state headings.
 
 - Fixed the legacy nutrition Undo races, including pending saves from another tab and changes
   of account ownership; conditional restores use an opt-in guarded store update.
@@ -32,21 +94,18 @@ validation boundaries, current hosted inventory and remaining access requirement
 - Corrected deployment/device instructions, including full-SHA `APP_BUILD` labeling and the
   two pending production migrations before revised functions/frontend.
 
-Final source verification passed 11,727 frontend tests, 1,659 API tests (three additional
+Source verification at `eac7fc00e` passed 11,727 frontend tests, 1,659 API tests (three additional
 permission cases passed unprivileged), 210 MCP tests, 60 selected browser cases across three
 engines and all six database migrations with 59 additional SQL assertions. The
-[receipt](../acceptance/RELEASE-READINESS-2026-12-15.md) records exact source identities.
+[record](../acceptance/RELEASE-READINESS-2026-12-15.md) keeps exact source identities.
 
-Both GitHub workflow dispatches still failed on December 15 with HTTP 422: `Actions has been
-disabled for this repository.` Actions permissions and workflow states are enabled/active, but
-no run exists. GitHub's documented provider-controlled disabled state requires Support review;
-the receipt includes an owner request. Keep `tests-ok` required and rerun both workflows on the
-then-current PR head after execution is restored.
+Earlier that day both GitHub workflow dispatches failed with HTTP 422 (`Actions has been disabled
+for this repository`). That is resolved: Actions works again, and `tests-ok` stayed required.
 
-Staging routing is healthy but serves an older candidate. The current Railway and Supabase
-connections cannot access Soren-Staging, so active service SHAs, storage
-provenance, hosted lifecycle/sync/MCP and recovery still require verification there. Physical
-devices and human review remain distinct gates. Only the owner merges or promotes.
+Staging routing is healthy but serves an older build. The connected Railway and Supabase accounts
+still cannot read the staging projects, so active service SHAs, storage provenance, hosted
+lifecycle/sync/MCP and recovery still require verification there. Physical devices and human review
+remain distinct gates. Only the owner merges or promotes.
 
 ### 2026-12-15 — History, workout controls and Home
 
@@ -84,10 +143,10 @@ The branch is a draft-review candidate. Exact-head CI, isolated hosted acceptanc
 devices and owner release sign-off remain separate gates; see the remediation record and
 [release blockers](../acceptance/RELEASE_BLOCKERS.md). Only the owner merges.
 
-Draft review: [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286). Repository-level
-GitHub Actions is disabled: both Tests and Windows web acceptance dispatches returned HTTP 422
-(`Actions has been disabled for this repository.`). The workflow definitions themselves are
-active. No Actions run was created, so the required `tests-ok` check is not established.
+Draft review: [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286), merged 2026-12-15 (see
+above). At that time repository-level GitHub Actions was disabled: both Tests and Windows web
+acceptance dispatches returned HTTP 422 (`Actions has been disabled for this repository.`). That is
+resolved: Actions works again.
 
 ### 2026-12-13: IronVane functional freeze
 
@@ -196,6 +255,12 @@ release and people tasks. The round 3 browser check is
   2026-12-12 in [RELEASE_BLOCKERS.md](../acceptance/RELEASE_BLOCKERS.md#takeover-release-gate-2026-12-12)
   is newer than this line. The functional freeze re-read hosted state read-only on 2026-12-13
   (freeze record section 8a) and deployed nothing.
+  *Clarified 2026-12-15, repeated 2026-12-16:* a read-only check after PR #286 and PR #289 merged, and
+  again after PR #290 and after PR #291 merged, found Render `ironvane-api` and `ironvane-mcp` still on their deploys of
+  2026-12-06 and Supabase production unchanged. The Cloudflare Worker `ironvane-preview` is on a
+  deployment of 2026-12-11, which is newer than the web app line above; the commit it holds is not
+  recorded here. See
+  [the readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md#hosted-state).
 
 **Remaining, agent-executable:** none on the roadmap; the small gaps left after the wrap-up are in
 [CAPABILITIES.md](../CAPABILITIES.md) section 4a. Round 3's R11 (common mistakes) waits for D19.
@@ -339,7 +404,7 @@ the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/act
 
 **Recorded baseline and deployment context:** PR #183 merged the acceptance baseline at c43489acdbee9cf9c694a88ebbdc397037ea1732; [Linux run 47392499545](https://github.com/sorensadrgit-art/openGym/actions/runs/47392499545) passed substantive suites. PR #184 advanced main to 40fe0df64d3437b83c696439a1b874d6dbca6258 with the Windows workflow. The previously recorded Vercel candidate was ready while the production alias still referenced deployment 593a7a4. That deployment observation was not rechecked during this publication task; no production promotion is implied.
 
-**Genuinely open (agent-executable, updated 2026-12-05):**
+**Genuinely open (agent-executable, updated 2026-12-05; superseded by the 2026-12-16 list at the top of section 0):**
 1. Review next/ironvane-web-acceptance-final against main, then the stacked next/ironvane-web-ux-final. Both local full gates exited 0. The [final record](../acceptance/FINAL-PUBLICATION-2026-12-05.md) includes exact sources, failed attempts/corrections, independent review and nine-message privacy cleanup. Owners review and merge; agents do not merge PRs.
 2. Read each draft's Linux and Windows checks and record their actual checkouts (Linux PR merge result; Windows PR head). Current-main Windows run [47555170577](https://github.com/sorensadrgit-art/openGym/actions/runs/47555170577) passed 26 cases; this is baseline evidence. Both final local gates include both Cloud browser engines.
 3. Establish isolated hosted QA and execute two-account email/OIDC, workout/sync, persistence, backup/restore, scoped MCP and real-provider Coach journeys. Default/production resources do not establish isolation.
@@ -383,7 +448,7 @@ Hosted acceptance, physical Safari and phone/desktop sync, native-language revie
 
 - **Hydration logging (`next/hydration-logging`, prepared).** Water events (mL positive integers, stable ids, local-day keys) in a new registered optional collection `hydrationEntries`, beside the food diary, not a second nutrition subsystem. Quick-add/custom amounts, daily total, the person's own optional goal, delete/undo; sync/merge/reset/isolation via the existing contract. Module + API contract + component tests; 4 new strings in all 25 packs (machine-translated, native review pending). No fluid targets or medical advice. Review follow-ups: water joins the diary in every account transition (data presence, the adoption question, the pending-adoption split) and offline water deletes and undos count as owed without changing saved fingerprints for older collections (`useStore.hydration.test.jsx`); unreadable or undated rows render as unsupported/undated instead of as quantities; out-of-range input is refused with the field's own validity message. **Tier A (store/sync): blocked on the owner's manual phone + desktop journey.**
 - **FIT/GPX/TCX activity import (`next/fit-activity-import`, prepared).** The on-device activity preview now offers an explicit Add to history: a cardio activity is saved into `S.activities` through the existing `mergeImportedActivities` path (ADR 0001/0002), never `S.workouts`, never a parallel store. The file fingerprint fixes the identity even when a TCX timestamp lacks an offset and two devices interpret it differently, so re-import never duplicates across days or time zones; a removed activity is not revived; unknown sport is 'other', shown honestly. The file never uploads. Module + UI tests; 4 new strings in all 25 packs (native review pending). Strength sets/reps are not converted. Review follow-ups: start and sport come from sports-lib's `startDate`/`type` properties (asserted against the real GPX importer); a multi-activity file says only the first is added (one new string, 25 packs, native review pending).
-- **Push teardown rejection (`next/push-flush-catch`, prepared).** A push whose failure handling threw mid-teardown (WebKit cancelling the PUT on navigation) leaked an unhandled rejection through the dropped push promises (pagehide flush, debounce timer, the follow-up in `.finally`). The push boundary now keeps its never-throws contract; the copy stays owed. Found by the cloud-webkit guest-10 E2E during the 2026-11-30 baseline acceptance on `d06537760`; regression `useStore.push-teardown.test.jsx` (the queued follow-up PUT also throws in its failure handling and must settle), and that E2E passes with the change under Playwright WebKit emulation. Review hardening: the regression now also pins the `setSync` guard through the `online` revision check (the one caller with no boundary catch) and the `pushState` boundary catch (a throw before `doPush`'s own handling), each verified to fail with its line reverted; the web navigation regression verifies that a pending edit is saved and marked owed without starting a PUT during teardown. Web visibility loss also persists the owed marker before iOS can suspend the app without `pagehide`; hidden tabs keep the normal debounce, navigation cancels it, and native background flushes remain immediate. If iOS suspends before the PUT runs, server-side reminders may still use the previous schedule until reconnection; physical Safari and phone/desktop verification remain required. **Tier A, blocked on the owner's manual journey:** Soren's phone and desktop sync check (START-HERE evidence tiers) is not done yet; emulation does not count for it.
+- **Push teardown rejection (`next/push-flush-catch`, prepared).** A push whose failure handling threw mid-teardown (WebKit cancelling the PUT on navigation) leaked an unhandled rejection through the dropped push promises (pagehide flush, debounce timer, the follow-up in `.finally`). The push boundary now keeps its never-throws contract; the copy stays owed. Found by the cloud-webkit guest-10 E2E during the 2026-11-30 baseline acceptance on `d06537760`; regression `useStore.push-teardown.test.jsx` (the queued follow-up PUT also throws in its failure handling and must settle), and that E2E passes with the change under Playwright WebKit emulation. Review hardening: the regression now also pins the `setSync` guard through the `online` revision check (the one caller with no boundary catch) and the `pushState` boundary catch (a throw before `doPush`'s own handling), each verified to fail with its line reverted; the web navigation regression verifies that a pending edit is saved and marked owed without starting a PUT during teardown. Web visibility loss also persists the owed marker before iOS can suspend the app without `pagehide`; hidden tabs keep the normal debounce, navigation cancels it, and native background flushes remain immediate. If iOS suspends before the PUT runs, server-side reminders may still use the previous schedule until reconnection; physical Safari and phone/desktop verification remain required. **Tier A, blocked on the owner's manual journey:** the owner's phone and desktop sync check (START-HERE evidence tiers) is not done yet; emulation does not count for it.
 - **Advent calendar search (`next/advent-search-entry`, prepared).** The themes page shows an Advent calendar row all December, but the settings search had no entry for it, so the row-to-search test (`settings-pages.test.jsx`) failed every December (surfaced by CI on 2026-11-30/12-01). The Settings search result follows the row: December only, with Christmas active and the calendar openable. The regression types into Settings search with the date fixed at 1 December and checks that disabling Christmas or forcing Halloween hides the result. Fixes the date-triggered CI failure on the fork's open PRs.
 
 - **Web image startup (prepared).** The nginx entrypoint can run outside Railway when its environment marker is unset. The ordinary Docker image smoke test covers this case.
@@ -453,8 +518,8 @@ All openGym Next work so far is on `main` (44f837f23). CI is green there: the `T
 | PR | Content | Status |
 |---|---|---|
 | #18 | Fork merged onto upstream 1.4.5 | merged |
-| #19, #24 | Plan v2, ADRs 0001–0005, NEXT-STEPS, AGENTS.md | merged |
-| #20–#23, #25 | EP13, EP09, EP10, EP12 (#25 = all of them, with conflicts resolved) | merged |
+| #19, #24 | Plan v2, ADRs 0001 to 0005, NEXT-STEPS, AGENTS.md | merged |
+| #20 to #23, #25 | EP13, EP09, EP10, EP12 (#25 = all of them, with conflicts resolved) | merged |
 | #26, #27 | EP16 (E2E + axe in CI, a11y fixes, rollback, ADR 0007). #27 also restored the add-ons page wiring that the #22 "Update branch" merge had dropped | merged |
 
 Lesson from #22 and #26: pressing "Update branch" can re-resolve a conflict badly, and a PR whose base branch has already been merged goes nowhere. Merge each PR into `main` directly, and keep both sides in `Addons.jsx` / `addons.css` conflicts.
@@ -466,7 +531,7 @@ Epic status:
   - EP08 and EP11: NO-GO after the spikes.
 - **Done (2026-11-15):** emulated devices (WebKit/Chromium phone profiles in CI) and the EP14 real-model run.
 - **Merged (2026-11-21, #52, #53):** Today's body picker (module `bodyfocus`, branch `next/today-body-focus`): tap the drawn body or your own photo, see the exercises for those areas. Photos stay in the browser; Reset everything and sign-out delete them. Still open: (1) try it on a real phone with your own photo, front and back; (2) the native apps: decide whether to keep the WebView's IndexedDB out of Android Auto Backup (`backup_rules.xml`, `data_extraction_rules.xml`) and iCloud, checked on a device; (3) add its 20 strings to the translation review (task 7); (4) iOS 15.x: if the bundled MediaPipe WASM needs SIMD (Safari 16.4+), photos there get the "can't look for the body" message and the drawn body.
-- **In review (2026-11-21):** the web boot waits at most about 5 s for a server that does not answer, for someone signed out (branch `next/boot-server-wait`, Tier A: store). Before, a server held open behind the Vercel `/api` rewrite left new visitors on "Ironvane is taking too long to start" for 40 s. Needs Soren's manual journey: open the live site in a private window while the API is up, sign in, sign out.
+- **In review (2026-11-21):** the web boot waits at most about 5 s for a server that does not answer, for someone signed out (branch `next/boot-server-wait`, Tier A: store). Before, a server held open behind the Vercel `/api` rewrite left new visitors on "Ironvane is taking too long to start" for 40 s. Needs the owner's manual journey: open the live site in a private window while the API is up, sign in, sign out.
 - **Merged 2026-11-22 (#56, #57, #58): the beginner-first and Cloud edition groundwork, EP17 to EP27.** The plan, every task's status and the order from here are in `BEGINNER-CLOUD-PLAN.md`; the decisions are ADR 0008 to 0012. In `main`: experience levels, Find my plan (`/start`), Learn (`/learn`), First wins; the edition flag, the Supabase schema with RLS, the four Stripe functions and the API's token verifier. **Nothing of the Cloud edition has run against a real Supabase project or Stripe.**
 - **Merged (#59):** Form guidance on the exercise sheet for the 45 exercises the starter plans use (cues, common mistakes, where to feel it, breathing, easier and harder), How to do it first in a Beginner's exercise menu, Find my plan at the top of the starter chooser, and a rest day that says why. Every guide is a `draft` until someone named has read it.
 - **Merged (#60):** "Find my weight" on an exercise never logged (up to three test sets, the weight found fills the open sets), and a Beginner's Library opens on the exercises that have a form guide. Tier A: `Workout.jsx`, `Library.jsx`.
@@ -538,7 +603,12 @@ With no routines or with a proposed plan open, a message uses the plan builder i
 
 - **Target:** every PR targets `main`.
 - **Merge method:** "Create a merge commit", not squash, so each change stays one revert point (`rollback.md`).
-- **Before merging:** wait for `Tests / tests-ok` to be green.
+  PR #290 (`9c8c98c9a`) and PR #291 (`bae13fe3b`) merged that way on 2026-12-16.
+- **Before merging:** wait for `Tests / tests-ok` to be green, and look at what the PR does to
+  `supabase/`. The Supabase GitHub integration is connected to production and skips a PR that has no
+  change there (see the [merge and push rules](HOSTED-RELEASE-OPERATIONS.md#merge-and-push-rules)).
+- **Before any push to a branch with an open PR:** check that auto-merge is off. PR #286 merged by
+  itself on 2026-12-15 because auto-merge was on and a push turned `tests-ok` green.
 
 ## 3. Next tasks, in order
 
@@ -548,13 +618,13 @@ With no routines or with a proposed plan open, a message uses the plan builder i
 |---|---|---|---|
 | 1 | ~~Enable Actions; confirm `Tests / tests-ok` (with `e2e`) is green~~ **Done 2026-11-15**: run 43719512582 on `main`, all jobs green | owner | ✅ |
 | 2 | **EP16-T03 devices.** **Emulated: done** (WebKit iPhone 13 + Pixel 7 projects in CI, `devices.md`). Still open: real phones, using the checklist in `devices.md` | owner | Real-phone table in `devices.md` filled |
-| 3 | ~~EP14 real-model run~~ **Done 2026-11-15**: qwen2.5:7b on the RTX 4070. Test ok, review validated in 8 s, ask in 2.8 s; reasoning quality weak (`devices.md`) | — | ✅ |
+| 3 | ~~EP14 real-model run~~ **Done 2026-11-15**: qwen2.5:7b on the RTX 4070. Test ok, review validated in 8 s, ask in 2.8 s; reasoning quality weak (`devices.md`) | none | ✅ |
 | 4 | **EP10-T04 second movement** (hinge or lunge). Record 3 short clips on a phone first, then tune thresholds against them. | agent, after clips exist | Rep count within ±1 on the 3 clips |
 | 5 | Report the upstream a11y baseline (`a11y.md`: label-in-name on /home, /plan, /stats) to DuarteSantos8/openGym. Drop each baseline entry once fixed upstream. | owner | Upstream issue linked in `a11y.md` |
 | 6 | Manual a11y: VoiceOver/TalkBack, 200 % text, keyboard through the 3D map list | owner | Notes in `a11y.md` |
 | 7 | Native-speaker review of the machine-translated strings (cs, da, fa, id, lt, vi + EP13 labels, the twelve EP24-T03 strings in all packs, and all 49 glossary entries in each pack including the derived Swiss German text) | reviewer | Reviewer named in a PR |
-| 8 | EP09-T03 (apply a progression rule to a routine). Only if users ask for it. | — | — |
-| 9 | EP15: start only after a licensed PT reviewer is named in writing | — | — |
+| 8 | EP09-T03 (apply a progression rule to a routine). Only if users ask for it. | none | none |
+| 9 | EP15: start only after a licensed PT reviewer is named in writing | none | none |
 | 10 | **Read the 56 draft exercise guides** in `frontend/src/content/exercise-guides.js`; correct them or set `review: 'reviewed'` with a name and date (ADR 0012). Then the 36 remaining distinct routine exercises (EP23-T03) | owner, then agent | No guide is `draft` that the owner has read; `lib/exercise-guide.test.js` passes |
 | 11 | Named review of the eight EP24-T03 Learn sessions prepared on `next/EP24-learn-sessions`, EP24-T01 (the glossary on more screens), the remaining exercises of EP23-T03 | agent | Per the plan's acceptance column |
 | 12 | Cloud, owner's dashboard steps (`supabase/README.md`, "What only the owner can switch on"): leaked-password protection, custom SMTP, the email templates' links, the OAuth server for ADR 0013, `APP_ORIGIN`, and the cloud build's three variables in Vercel | owner | Sign-up and reset emails arrive; the API's "Sign in with Ironvane" completes on a preview |
