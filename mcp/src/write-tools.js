@@ -219,11 +219,17 @@ export const logWorkout = {
       const added = withCustomsIndexed({ customEx: [...(S.customEx || []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true }))
       if (!added.added) {
-        // The same sets, grouped another way, are the session on file being corrected: logging it
-        // again would count it twice, and log_workout cannot edit (the app's History can).
+        // Grouped another way than the one on file: log_workout cannot edit, the app's History can.
+        // The same request (its id: labels are not in it) is that session, so logging it again
+        // would count it twice. Another request with the same sets on the same day may be a second
+        // session, so it keeps both ways out. Nothing is said about the sets: the session on file
+        // may have been edited since.
+        const DUP = 'This session is already in the history; nothing was added.'
         const message = sameSupersets(added.workout.entries, built.workout.entries)
-          ? 'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.'
-          : 'This session is already in the history with the same sets; only its supersets differ. Nothing was added. Change its supersets in the app\'s History rather than logging it again.'
+          ? `${DUP} If it really was a second session, call again with allow_duplicate: true and a different start or name.`
+          : added.workout.id === built.workout.id
+            ? `${DUP} Its supersets there differ from this call's: change them in the app's History rather than logging it again.`
+            : 'A session with the same sets is already in the history that day, grouped into other supersets; nothing was added. If this is that session, change its supersets in the app\'s History; if it really was a second session, call again with allow_duplicate: true and a different start or name.'
         return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message }
       }
       const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })

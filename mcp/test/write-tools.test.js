@@ -127,17 +127,32 @@ describe('log_workout writes through the server', () => {
     expect(api.doc.workouts).toHaveLength(1)
   })
 
-  test('the same sets sent again as a superset: refused, with no hint to log them twice (#2082)', async () => {
-    const lifts = label => ({ exercises: [
+  describe('a session on file grouped another way (#2082)', () => {
+    const lifts = (label, over = {}) => ({ ...over, exercises: [
       { exercise: '0025', superset: label, sets: [{ reps: 8, weight: 60 }] },
       { exercise: '0027', superset: label, sets: [{ reps: 10, weight: 50 }] },
     ] })
-    expect((await call(lifts(undefined))).logged).toBe(true)
-    const again = await call(lifts('A'))
-    expect(again).toMatchObject({ logged: false, duplicate: true })
-    expect(again.message).toMatch(/only its supersets differ/)
-    expect(again.message).not.toMatch(/allow_duplicate/)
-    expect(api.puts).toHaveLength(1)
+
+    test('the same call regrouped is that session: change it in History, no hint to log it twice', async () => {
+      expect((await call(lifts(undefined))).logged).toBe(true)
+      const again = await call(lifts('A'))
+      expect(again).toMatchObject({ logged: false, duplicate: true })
+      expect(again.message).toMatch(/supersets/)
+      expect(again.message).toMatch(/History/)
+      expect(again.message).not.toMatch(/allow_duplicate/)
+      // The one on file may have been edited in History since: nothing is claimed about its sets.
+      expect(again.message).not.toMatch(/same sets/)
+      expect(api.puts).toHaveLength(1)
+    })
+
+    test('another call with the same sets may be another session: both ways out are offered', async () => {
+      expect((await call(lifts(undefined))).logged).toBe(true)
+      const other = await call(lifts('A', { name: 'Push' }))
+      expect(other).toMatchObject({ logged: false, duplicate: true })
+      expect(other.message).toMatch(/History/)
+      expect(other.message).toMatch(/allow_duplicate: true/)
+      expect(api.puts).toHaveLength(1)
+    })
   })
 
   test('a 409 is merged on the document it carries and written again, once', async () => {
