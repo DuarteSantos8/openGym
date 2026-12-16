@@ -12,7 +12,7 @@
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
-import { supersetLabel } from './history/supersets.ts'
+import { supersetLabel, misplacedLabels } from './history/supersets.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -553,14 +553,13 @@ function keepCleared(before: PlanSlot[], ex: PlanSlot[]): void {
 function groupSupersets(list: (RoutineExerciseInput | null | undefined)[], slots: (PlanSlot | null)[], field: string, problems: RoutineProblem[]): void {
   const labels = list.map(ex => (ex?.superset == null ? null : supersetLabel(ex.superset)))
   if (labels.every(l => l == null)) return
-  const runs = new Map<string, number[]>()
-  labels.forEach((l, i) => {
-    if (!l) return
-    const run = runs.get(l)
-    if (run && run[run.length - 1] !== i - 1) { problems.push({ field: `${field}[${i}].superset`, input: list[i]!.superset, problem: 'the exercises of one superset go next to each other' }); return }
-    if (run) run.push(i); else runs.set(l, [i])
-  })
+  for (const i of misplacedLabels(labels)) {
+    problems.push({ field: `${field}[${i}].superset`, input: list[i]!.superset, problem: 'the exercises of one superset go next to each other' })
+  }
   if (problems.length) return
+  // (no label misplaced: each one's exercises are a single run)
+  const runs = new Map<string, number[]>()
+  labels.forEach((l, i) => { if (l) runs.set(l, [...(runs.get(l) || []), i]) })
   const taken = new Set(slots.map(s => s?.sg).filter(Boolean))
   labels.forEach((l, i) => {
     if (l === '' && slots[i]) clearGroupMeta(slots[i])
