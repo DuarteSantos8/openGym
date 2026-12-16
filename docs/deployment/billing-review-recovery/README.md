@@ -12,16 +12,22 @@ The regression test below uses synthetic data only. No hosted project is needed.
 |---|---|---|
 | `0-preview-readonly.sql` | Any time | Counts and lists the grants the migration would change. Writes nothing. |
 | `1-export-before.sql` | Before `billing_review`, with or without `billing_operation_guard` applied | Saves entitlements, subscriptions and the planned changes in the `ops_backup` schema. |
+| `1b-drift-check-readonly.sql` | Immediately before `billing_review` | Compares the export with the live rows. Its three "must be 0" columns must be 0. Writes nothing. |
 | `2-export-after.sql` | Right after the migration, before the functions are deployed | Saves the result and prints a receipt. Its four "must be 0" columns must be 0. |
-| `3-restore.sql` | Only to undo the data change | Puts back rows that are still exactly as the migration left them. Reports the others and leaves them alone. Rolls back if its own checks fail. |
-| `4-csv-prep.sql` | Only if `ops_backup` is gone | Recreates the backup tables so the CSV copies can be loaded. |
+| `3-restore.sql` | Only to undo the data change | Puts back rows that are still exactly as the migration left them. Skips accounts whose subscription rows changed since file 1. Reports the others and leaves them alone. Rolls back if its own checks fail. |
+| `4-csv-prep.sql` | Only if `ops_backup` is gone | Recreates the backup tables so the CSV copies (three entitlement files and the subscriptions file) can be loaded. |
 | `5-down-billing-review.sql`, `6-down-billing-operation-guard.sql` | Only to remove the schema too, in this order | Drops the added tables and columns. The second loses every `paid_through` value. |
 
 Before you start:
 
-- If one sync applies both migrations, there is no pause between them. Run files 0 and 1 first.
+- If one sync applies both migrations, there is no pause between them. Run files 0, 1 and 1b first.
 - Pause billing writes before file 1 and through the migration. If an edit happens before the
   migration overwrites it, the first snapshot may be stale. Reconcile that grant manually.
+- Run `1b-drift-check-readonly.sql` immediately before the migration. It proves the pause held: no
+  planned grant, no planned account's subscriptions and no part of the plan changed since file 1.
+  If a "must be 0" column is not 0, run `drop schema ops_backup cascade;`, then file 1 and file 1b
+  again. A grant changed in that gap and then capped again by the migration looks verified to
+  file 2, so only this check can catch it.
 - Run file 2 on the same database immediately after the migration. It checks that the grant and
   the new `subscriptions.cancel_at` column were written by the same transaction (`xmin`), that
   the trigger timestamp falls inside the export window, and that the expiry matches the planned

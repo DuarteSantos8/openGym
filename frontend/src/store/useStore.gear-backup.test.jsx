@@ -22,7 +22,8 @@ const seed = () => set(s => {
     old: { name: 'Old shoes', kind: 'shoes', startKm: 20, lifeKm: 500, retired: true, _ts: 1 },
   }
   s.activities = {
-    // The watch's copy of the treadmill run below, a few minutes into it: one session, not two.
+    // The watch's copy of the treadmill run below, a few minutes into it: one session, not two, at the
+    // larger distance (4.1 km against the workout's 4).
     a1: { d: '2026-11-06', sport: 'run', min: 35, km: 4.1, at: at(7, 2), gear: 'road', src: 'import', _ts: 1 },
     a2: { d: '2026-11-06', sport: 'ride', min: 50, km: 10, at: at(9), gear: 'road', src: 'manual', _ts: 1 },
     a3: { d: '2026-11-07', sport: 'swim', min: 45, gear: 'belt', src: 'manual', _ts: 1 },
@@ -41,7 +42,7 @@ for (const zip of [false, true]) {
   test(`a ${how} backup keeps both lives of a piece, its links and its sums, each session once`, async () => {
     seed()
     const before = gearSummary(S())
-    expect(before.find(g => g.id === 'road')).toMatchObject({ km: 114, min: 685, n: 2, startKm: 100, startMin: 600, lifeKm: 700, lifeMin: 6000 })
+    expect(before.find(g => g.id === 'road')).toMatchObject({ km: 114.1, min: 685, n: 2, startKm: 100, startMin: 600, lifeKm: 700, lifeMin: 6000 })
     const backup = await through(clone(S()))
     useStore.setState({ S: clone(DEF) })
     expect(gearOf(S())).toEqual([])
@@ -65,6 +66,6 @@ for (const zip of [false, true]) {
     const after = gearSummary(S())
     expect(after).toEqual(before)
     expect(without(gearOf(S()), 'id').every(g => !('startMin' in g) && !('lifeMin' in g))).toBe(true)
-    expect(after.find(g => g.id === 'road')).toMatchObject({ km: 114, min: 85, n: 2, lifeKm: 700 })
+    expect(after.find(g => g.id === 'road')).toMatchObject({ km: 114.1, min: 85, n: 2, lifeKm: 700 })
   })
 }

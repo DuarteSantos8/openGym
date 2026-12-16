@@ -7,12 +7,32 @@ set local lock_timeout = '5s';          -- fail cleanly instead of queueing behi
 set local statement_timeout = '60s';
 lock table public.entitlements in share row exclusive mode;     -- no concurrent writers while we compare and update
 
+-- A Stripe webhook sync rewrites the account's subscription rows before it writes the grant. If they differ from export 1,
+-- something wrote the account after the export, possibly before the migration capped the grant again: do not restore it.
+create temp table restore_subs on commit drop as
+with pre as (
+  select user_id, jsonb_agg(jsonb_build_object('id', id, 'status', status, 'price_id', price_id, 'current_period_end', current_period_end,
+           'cancel_at_period_end', cancel_at_period_end, 'source', source, 'updated_at', updated_at,
+           'paid_through', (to_jsonb(s) ->> 'paid_through')::timestamptz) order by id) as subs
+    from ops_backup.subscriptions_pre_billing_review s group by user_id
+), live as (
+  select user_id, jsonb_agg(jsonb_build_object('id', id, 'status', status, 'price_id', price_id, 'current_period_end', current_period_end,
+           'cancel_at_period_end', cancel_at_period_end, 'source', source, 'updated_at', updated_at,
+           'paid_through', (to_jsonb(s) ->> 'paid_through')::timestamptz) order by id) as subs
+    from public.subscriptions s
+   where s.user_id in (select user_id from ops_backup.entitlements_plan_billing_review) group by user_id
+)
+select u.user_id, (pre.subs is not null and pre.subs is not distinct from live.subs) as unchanged
+  from (select distinct user_id from ops_backup.entitlements_plan_billing_review) u
+  left join pre using (user_id) left join live using (user_id);
+
 create temp table restore_set on commit drop as
 select pre.user_id, pre.feature, pre.source, pre.expires_at as pre_expires_at, pre.updated_at as pre_updated_at
   from ops_backup.entitlements_plan_billing_review plan
   join ops_backup.entitlements_pre_billing_review  pre  using (user_id, feature, source)
   join ops_backup.entitlements_post_billing_review post using (user_id, feature, source)
   join public.entitlements live using (user_id, feature, source)
+  join restore_subs subs on subs.user_id = pre.user_id and subs.unchanged
  where (pre.expires_at, pre.updated_at) is not distinct from (plan.old_expires_at, plan.old_updated_at)
    and post.migration_at between pre.captured_at and post.captured_at
    and post.updated_at = post.migration_at
@@ -20,20 +40,23 @@ select pre.user_id, pre.feature, pre.source, pre.expires_at as pre_expires_at, p
    and post.expires_at < coalesce(pre.expires_at, 'infinity'::timestamptz)
    and (live.expires_at, live.updated_at) is not distinct from (post.expires_at, post.updated_at);
 
--- Different between the two exports but not put back: reported, never touched.
+-- Different between the two exports (or deleted) but not put back: reported, never touched.
 create temp table restore_skipped on commit drop as
 select pre.user_id, pre.feature, pre.source,
-       case when live.user_id is null then 'row no longer exists'
+       case when post.user_id is null then 'deleted before the second export'
+            when live.user_id is null then 'row no longer exists'
             when not exists (select 1 from ops_backup.entitlements_plan_billing_review p
                               where (p.user_id, p.feature, p.source) = (pre.user_id, pre.feature, pre.source))
               then 'changed between the exports but not in the migration plan'
             when (live.expires_at, live.updated_at) is distinct from (post.expires_at, post.updated_at)
               then 'changed after the second export'
+            when exists (select 1 from restore_subs s where s.user_id = pre.user_id and not s.unchanged)
+              then 'subscriptions changed since the first export'
             else 'could not verify the migration write' end as why
   from ops_backup.entitlements_pre_billing_review pre
-  join ops_backup.entitlements_post_billing_review post using (user_id, feature, source)
+  left join ops_backup.entitlements_post_billing_review post using (user_id, feature, source)
   left join public.entitlements live using (user_id, feature, source)
- where (post.expires_at, post.updated_at) is distinct from (pre.expires_at, pre.updated_at)
+ where (post.user_id is null or (post.expires_at, post.updated_at) is distinct from (pre.expires_at, pre.updated_at))
    and not exists (select 1 from restore_set r where (r.user_id, r.feature, r.source) = (pre.user_id, pre.feature, pre.source))
    and not (live.user_id is not null and (live.expires_at, live.updated_at) is not distinct from (pre.expires_at, pre.updated_at));  -- already restored
 

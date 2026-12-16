@@ -54,11 +54,12 @@ end $$;
 \ir ../3-restore.sql
 select pg_temp.check_recovery();
 
--- Reload the three snapshots in CSV column order. A second restore must be a no-op.
+-- Reload the four snapshots in CSV column order. A second restore must be a no-op.
 alter schema ops_backup rename to exported;
 \ir ../4-csv-prep.sql
 insert into ops_backup.entitlements_pre_billing_review select * from exported.entitlements_pre_billing_review;
 insert into ops_backup.entitlements_post_billing_review select * from exported.entitlements_post_billing_review;
 insert into ops_backup.entitlements_plan_billing_review select * from exported.entitlements_plan_billing_review;
+insert into ops_backup.subscriptions_pre_billing_review select * from exported.subscriptions_pre_billing_review;
 \ir ../3-restore.sql
 select pg_temp.check_recovery();
