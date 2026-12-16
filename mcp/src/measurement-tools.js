@@ -31,7 +31,8 @@ function fieldFor(name, byName, byId) {
   const k = raw.toLowerCase()
   if (k.startsWith('other:')) {
     const c = byId.get(raw.slice(6).trim())
-    return c ? { custom: c } : null
+    if (c) return { custom: c }
+    // No field with that id: a custom field may be named "other:…", so look it up by name.
   }
   const b = BUILTIN.get(k)
   if (b) return { builtin: b }
@@ -77,8 +78,9 @@ export function addMeasurements(S, p, now) {
     for (const [name, raw] of Object.entries(day.values || {})) {
       const f = fieldFor(name, byName, byId)
       if (!f) {
-        const known = [...MEASUREMENT_FIELDS.map(x => x.key), ...[...byName.values()].map(c => c.name)].join(', ')
-        problems.push({ field: 'values', problem: `${day.date}: no measurement "${name}". Use one of: ${known}; other:<id> as get_measurements reports it; or add it under new_fields with its unit` })
+        const unitOfField = f => measurementUnitLabel(measurementUnit(lengthUnit, f)) || 'no unit'
+        const known = [...MEASUREMENT_FIELDS.map(x => `${x.key} (${unitOfField(x)})`), ...[...byName.values()].map(c => `${c.name} (other:${c.id}, ${unitOfField(c)})`)].join(', ')
+        problems.push({ field: 'values', problem: `${day.date}: no measurement "${name}". Use one of: ${known}; or add it under new_fields with its unit` })
         continue
       }
       const def = f.builtin || f.custom
@@ -151,6 +153,16 @@ export function addMeasurements(S, p, now) {
 }
 
 
+/** Every field the profile has, with the unit log_measurements reads its values in: what the
+    screen shows, not always what get_measurements reports (that is the stored unit, cm and kg). */
+function inputUnits(S, lengthUnit) {
+  const out = {}
+  const on = new Set(enabledMeasurementKeys(S))
+  for (const f of MEASUREMENT_FIELDS) if (on.has(f.key)) out[f.key] = measurementUnitLabel(measurementUnit(lengthUnit, f)) || 'none'
+  for (const c of S.customMeasurements) out['other:' + c.id] = { name: c.name, unit: measurementUnitLabel(measurementUnit(lengthUnit, c)) || 'none' }
+  return out
+}
+
 /** One day as the answer shows it: each field's name, value and unit, as the screen shows them. */
 function dayView(S, d, lengthUnit) {
   const e = S.measurements.find(x => x.d === d)
@@ -174,9 +186,10 @@ export const logMeasurements = {
   description: [
     'Log body measurements into the user\'s openGym check-ins (Stats → Body measurements): what they tell you ("waist 82, body fat 18.5% this morning") or what a smart scale exported. It syncs to all their devices.',
     'One call takes up to 100 days and saves them at once, so send a scale\'s whole history in one call rather than a call per day.',
-    '`values` per day: built-in keys (bodyFat in %, bpSys and bpDia in mmHg together with optional pulse in bpm, lengths such as waist, chest, hips, neck, upperArmLeft, thighRight in `length_unit`) or a custom field by its name, in that field\'s own unit (get_measurements lists the custom fields and units).',
+    '`values` per day: built-in keys (bodyFat in %, bpSys and bpDia in mmHg together with optional pulse in bpm, lengths such as waist, chest, hips, neck, upperArmLeft, thighRight in `length_unit`) or a custom field by its name or other:<id>, in that field\'s own unit.',
+    'Values are read in the unit the screen shows, which is not always the unit get_measurements reports (it reports what is stored: cm, kg). The answer\'s input_units lists every field and the unit its values are read in.',
     'A field the profile lacks (muscle mass in kg, skeletal muscle in %, a visceral fat score with unit "none") is created through `new_fields` with its unit, in the same call. Ask the user before creating fields they did not name.',
-    'A day keeps the values you leave out; a value you give replaces that day\'s. Body weight is not a measurement here: log it with log_bodyweight. Call with dry_run: true first when you had to interpret numbers or create fields.',
+    'A day keeps the values you leave out; a value you give replaces that day\'s. Body weight is not a measurement here: log it with log_bodyweight. Call with dry_run: true first when you had to interpret numbers or create fields, check input_units, and once the user agrees save with expected_revision set to the dry run\'s revision.',
   ].join(' '),
   schema: {
     days: z.array(z.object({
@@ -190,16 +203,19 @@ export const logMeasurements = {
       unit: z.enum(CUSTOM_MEASUREMENT_UNITS).describe('cm, in, %, kg, lb, or none for a score or count.'),
     })).max(20).optional().describe('Custom fields to create first, if the profile has none of that name.'),
     dry_run: z.boolean().optional(),
+    expected_revision: z.number().int().min(0).optional().describe('The revision a dry run answered. Given, the save lands on exactly that revision or not at all, so what is saved is what the user saw.'),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
     const now = Date.now()
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true,
+      exact: Number.isInteger(p.expected_revision) ? p.expected_revision : null,
       change: S => addMeasurements(S, p, now),
       view: (S, out) => ({
         days: out.days.map(x => ({ ...dayView(S, x.d, out.lengthUnit), action: x.action })),
         ...(out.created.length ? { created_fields: out.created.map(c => ({ name: c.name, unit: c.unit })) } : {}),
         ...(out.switchedOn.length ? { switched_on: out.switchedOn } : {}),
+        input_units: inputUnits(S, out.lengthUnit),
       }),
     })
   },

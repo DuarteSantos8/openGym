@@ -114,7 +114,7 @@ describe('log_measurements (#1426)', () => {
     expect(e.bodyFat).toBe(19.4)
     expect(e.other).toEqual([expect.objectContaining({ id: 'c1', value: 21.5 })])
     const bad = addMeasurements(structuredClone(S), { days: [{ date: '2026-12-11', values: { 'other:nope': 1 } }] }, NOW)
-    expect(bad.problems[0].problem).toMatch(/no measurement "other:nope".*other:<id>/)
+    expect(bad.problems[0].problem).toMatch(/no measurement "other:nope".*bodyFat \(other:c1, %\)/)
   })
 
   test('the answer lists a custom field named like a built-in key under other:<id>', async () => {
@@ -152,6 +152,33 @@ describe('log_measurements (#1426)', () => {
     expect(r.days[0].action).toBe('unchanged')
     expect(s.puts[0].state.measurementEnabled).toContain('bodyFat')
     expect(custom(s.puts[0].state, 'Muscle').enabled).toBe(true)
+  })
+
+  test('other:<id> with no such id falls back to a custom field of that name, made in the same call', () => {
+    const S = { unit: 'kg', measurements: [], customMeasurements: [] }
+    const out = addMeasurements(S, { new_fields: [{ name: 'other:Score', unit: 'none' }], days: [{ date: '2026-12-10', values: { 'other:Score': 4 } }] }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(measurementValue(S.measurements[0], 'other:' + custom(S, 'other:Score').id)).toBe(4)
+  })
+
+  test('the answer lists the unit each field is read in; a pound field is read in pounds', async () => {
+    const { env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [{ id: 'lm', name: 'Lean mass', enabled: true, unit: 'lb' }], measurementEnabled: ['waist'] })
+    const r = await logMeasurements.handler({ dry_run: true, days: [{ date: '2026-12-10', values: { 'other:lm': 125 } }] }, { env, fetchImpl })
+    expect(r.would_save.input_units).toMatchObject({ waist: 'cm', 'other:lm': { name: 'Lean mass', unit: 'lb' } })
+    expect(r.would_save.days[0].values['Lean mass']).toEqual({ value: 125, unit: 'lb' })
+  })
+
+  test('expected_revision: saved over the revision the dry run read, refused once the profile moved', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [] })
+    const call = { days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }
+    const dry = await logMeasurements.handler({ ...call, dry_run: true }, { env, fetchImpl })
+    expect(dry.revision).toBe(7)
+    s.rev = 8
+    const stale = await logMeasurements.handler({ ...call, expected_revision: dry.revision }, { env, fetchImpl })
+    expect(stale).toMatchObject({ saved: false, conflict: true, revision: 8 })
+    expect(s.puts).toHaveLength(0)
+    const ok = await logMeasurements.handler({ ...call, expected_revision: 8 }, { env, fetchImpl })
+    expect(ok).toMatchObject({ saved: true, revision: 9 })
   })
 
   test('offered to a token with Measurements at Change directly, not at See', () => {
