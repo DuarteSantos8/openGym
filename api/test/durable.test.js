@@ -49,6 +49,40 @@ test('the mode observer follows the actual temporary file, including a non-priva
   assert.equal(fs.readFileSync(file, 'utf8'), 'b');
 });
 
+test('a temporary Windows rename conflict keeps the previous save until replacement succeeds', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'save-busy-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'state.json');
+  fs.writeFileSync(file, 'old');
+  t.mock.property(process, 'platform', 'win32');
+  const rename = fs.renameSync;
+  let attempts = 0;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    assert.equal(fs.readFileSync(file, 'utf8'), 'old');
+    assert.equal(fs.readFileSync(from, 'utf8'), 'new');
+    if (++attempts < 3) throw Object.assign(new Error('busy'), { code: 'EPERM' });
+    return rename(from, to);
+  });
+  atomicWrite(file, 'new', 0o600);
+  assert.equal(attempts, 3);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'new');
+});
+
+for (const [platform, code, attempts] of [['win32', 'EPERM', 5], ['win32', 'EIO', 1], ['linux', 'EPERM', 1]]) {
+  test(`a persistent ${platform} ${code} on rename preserves the last save and propagates the error`, t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'save-denied-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'state.json');
+    fs.writeFileSync(file, 'old');
+    t.mock.property(process, 'platform', platform);
+    const error = Object.assign(new Error('cannot replace file'), { code });
+    const rename = t.mock.method(fs, 'renameSync', () => { throw error; });
+    assert.throws(() => atomicWrite(file, 'new', 0o600), e => e === error);
+    assert.equal(rename.mock.callCount(), attempts);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'old');
+  });
+}
+
 test('atomicWrite: ENOSPC partway through a write leaves the previous revision readable and can be retried', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-full-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

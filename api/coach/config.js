@@ -25,6 +25,7 @@
    use, and shared by every profile on the instance under the daily caps. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { replaceTempFile } from '../durable.js';
 import path from 'node:path';
 import { HTTP_PROVIDERS, baseUrlFor } from './core/providers.js';
 import { on as chatgptPlanOn } from './chatgpt-plan.js';
@@ -149,7 +150,7 @@ let cache = null;
 function atomicWrite(file, content, mode) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, content, mode ? { mode } : undefined);
-  fs.renameSync(tmp, file);
+  replaceTempFile(tmp, file);
 }
 export function load() {
   if (cache) return cache;
