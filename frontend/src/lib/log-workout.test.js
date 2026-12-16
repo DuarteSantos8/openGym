@@ -552,9 +552,18 @@ describe('supersets (#2082)', () => {
     expect(build(profile(), paired(null, null)).workout.id).toBe('mwozla7dax8u')
   })
 
-  it('the same sets as a superset are another call, whichever case the label is in', () => {
+  it('the same sets as a superset are another request id, whichever case the label is in', () => {
     const grouped = build(profile(), paired('A', 'A')).workout.id
     expect(grouped).not.toBe(build(profile(), paired(null, null)).workout.id)
     expect(build(profile(), paired('a', 'a')).workout.id).toBe(grouped)
+  })
+
+  it('the same sets sent again as a superset are the session already logged, not a second one', () => {
+    const S = profile()
+    appendLoggedWorkout(S, build(S, paired(null, null)), { now: NOW })
+    const r = appendLoggedWorkout(S, build(S, paired('A', 'A'), NOW + 60000), { now: NOW + 60000 })
+    expect(r).toMatchObject({ added: false, reason: 'duplicate' })
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0].entries.map(e => e.sg)).toEqual([undefined, undefined, undefined])
   })
 })
