@@ -45,6 +45,20 @@ const setS = (over = {}) => useStore.setState(s => ({
 const mount = () => act(() => root.render(<Home />))
 const door = () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Choose a different workout'))
 
+describe('Home — KineLab Motion shortcut', () => {
+  it.each([
+    ['before a plan is set up', { routines: [], week: {} }],
+    ['on a planned day', {}],
+    ['during a workout', { active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } }],
+  ])('opens the studio directly %s', (_, state) => {
+    setS(state); mount()
+    const link = host.querySelector('.iv-home-training a[aria-label="Open KineLab Motion"]')
+    expect(link).toBeTruthy()
+    expect(link.textContent).toContain('KineLab Motion')
+    expect(link.getAttribute('href')).toBe('./kinelab/index.html#home')
+  })
+})
+
 describe('Home — the way to the Start screen when a plan already owns today', () => {
   it('offers the door on a planned day, where the Start button would start the plan', () => {
     setS(); mount()

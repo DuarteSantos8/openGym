@@ -2,7 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
-### 2026-12-16 (UTC) · KineLab Motion in Movement lab
+### 2026-12-16 (UTC) · KineLab Motion on Today and in Movement lab
+
+The Today training card now opens KineLab Motion directly, including during a workout.
+The studio returns to Today from this shortcut and to More ways to train from Movement lab.
 
 [The studio](KINELAB-MOTION.md) adds optional motion recording, local video and
 synchronized replay beside the quick counter. [Acceptance notes](../acceptance/KINELAB-DEVICE-CHECKS.md)
