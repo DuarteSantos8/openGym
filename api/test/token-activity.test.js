@@ -229,3 +229,28 @@ test('remove: the account goes, its log with it; an odd uid never reaches outsid
   log.record('../evil', { ev: 'write', token: tok });
   assert.ok(fs.existsSync(path.join(dir, 'evil.json')));
 });
+
+// Codex review on #287: the deferred fold timer called save() with no catch; mkdirSync / atomicWrite
+// throwing there would kill the API process. Catch and keep serving from memory.
+test('a deferred activity-log save that cannot write does not throw out of the timer', async t => {
+  let clock = 1000;
+  const dir = tmp(t);
+  const log = createTokenActivity({ dir, saveMs: 30, now: () => clock });
+  log.record('u1', { ev: 'write', token: tok, keys: ['restSec'] });
+  clock += 1000;
+  log.record('u1', { ev: 'refused', token: tok, code: 'scope', key: 'unit' });
+  // Fold again inside the defer window so the timer (not an immediate save) owns the next write.
+  clock += 5;
+  log.record('u1', { ev: 'refused', token: tok, code: 'bad-setting', key: 'theme' });
+  assert.equal(log.list('u1').entries.find(e => e.ev === 'refused').n, 2);
+  // Make the folder unwritable after the first save so the timer's mkdir/atomicWrite fail.
+  fs.chmodSync(dir, 0o500);
+  try {
+    await new Promise(r => setTimeout(r, 80));
+    // Still listable from memory; the process did not die on the timer.
+    assert.equal(log.list('u1').entries.find(e => e.ev === 'refused').n, 2);
+    assert.equal(log.list('u1').entries.find(e => e.ev === 'write').keys[0], 'restSec');
+  } finally {
+    fs.chmodSync(dir, 0o700);
+  }
+});

@@ -286,6 +286,25 @@ test('the length unit for measurements is read with any category and changed onl
   assert.throws(() => mergeScoped(S, { measureUnit: 'ft' }, { settings: 'apply' }), e => e.status === 400 && e.code === 'bad-setting' && e.key === 'measureUnit');
 });
 
+// Codex review on #287: Plans/Workouts without Settings kept bandEx but dropped bands; preview_session
+// then could not climb bands (bandClimbReps / seedBands need S.bands) and predicted one rep more.
+test('the resistance-band inventory is read with any category and never written through a token', () => {
+  assert.equal(classify('bands'), 'display');
+  assert.ok(DISPLAY.has('bands'));
+  const bands = [{ id: 'r', name: 'Red', color: '#eb5757', kg: 10 }, { id: 'g', name: 'Green', color: '#27ae60', kg: 15 }];
+  const S = { ...doc(), theme: 'dark', bandEx: { '0005': true }, bands };
+  for (const scopes of [{ workouts: 'view' }, { plans: 'view' }, { workouts: 'view', plans: 'view' }]) {
+    const read = scopedState(S, scopes);
+    assert.deepEqual(read.bands, bands, JSON.stringify(scopes));
+    assert.deepEqual(read.bandEx, { '0005': true });
+    assert.equal('theme' in read, false, 'other settings still need settings:view');
+  }
+  assert.equal('bands' in scopedState(S, {}), false, 'nothing without a grant');
+  // Inventory is edited in the app; a token with settings:apply still may not change it.
+  assert.throws(() => mergeScoped(S, { bands: [] }, { settings: 'apply' }), e => e.status === 400 && e.code === 'bad-setting' && e.key === 'bands');
+  assert.throws(() => mergeScoped(S, { bands: [] }, { workouts: 'apply', plans: 'apply' }), e => e.status === 403 && e.code === 'scope');
+});
+
 test('settings are written with settings:apply, checked against the schema first', () => {
   const S = { ...doc(), theme: 'dark', restSec: 90, gymCards: [] };
   const apply = { settings: 'apply' };

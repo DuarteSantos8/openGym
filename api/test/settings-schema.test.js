@@ -13,7 +13,7 @@ test('writable and read-only are apart, and every writable key has a label and a
     assert.equal(Object.hasOwn(READ_ONLY_SETTINGS, k), false, k);
     assert.ok(s.label && s.group && s.type, k);
   }
-  for (const k of ['unit', 'activeEquipId', 'equipProfiles', 'vitalsLocal', 'gymCards', 'plates', 'favEx']) {
+  for (const k of ['unit', 'activeEquipId', 'equipProfiles', 'vitalsLocal', 'gymCards', 'plates', 'bands', 'favEx']) {
     assert.equal(isWritableSetting(k), false, k);
     assert.match(no(k, null), /^read-only/);
   }

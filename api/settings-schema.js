@@ -150,6 +150,7 @@ export const READ_ONLY_SETTINGS = {
   loadKind: 'Per-exercise equipment, stamped entry by entry.',
   dbLoad: 'Per-exercise equipment, stamped entry by entry.',
   dumbbells: 'A gym\'s dumbbell inventory, stamped per unit.',
+  bands: 'A gym\'s resistance-band inventory (names, colours, kg), edited in the app.',
   stackWeights: 'Per-exercise machine stacks, stamped entry by entry.',
   stacks: 'Named machine stacks, stamped entry by entry.',
   exUnit: 'Per-exercise units, stamped entry by entry.',

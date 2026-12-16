@@ -47,13 +47,14 @@ const keyList = keys => (Array.isArray(keys) ? keys.map(activityKey) : []);
 const CODES_MAX = 5;
 
 export function createTokenActivity({ dir, maxEntries = ACTIVITY_MAX, refusedMax = ACTIVITY_REFUSED_MAX, keepDays = ACTIVITY_DAYS,
-  cacheMax = ACTIVITY_CACHE_MAX, now = Date.now } = {}) {
+  cacheMax = ACTIVITY_CACHE_MAX, saveMs = SAVE_MS, now = Date.now } = {}) {
   const file = uid => path.join(dir, safe(uid) + '.json');
   // Most recently used last; a profile that has to leave is saved first if it holds a count not yet saved.
   const cache = new Map();
   const savedAt = new Map();    // uid → when its file was last written (by `now`)
   const pending = new Map();    // uid → the timer that saves a folded count
   const cut = (t = now()) => (keepDays > 0 ? t - keepDays * DAY : -Infinity);
+  const deferMs = Math.max(1, Number(saveMs) || SAVE_MS);
 
   function remember(k, doc) {
     cache.delete(k);
@@ -96,15 +97,20 @@ export function createTokenActivity({ dir, maxEntries = ACTIVITY_MAX, refusedMax
     savedAt.set(k, t);
   }
   // A folded count: saved now if the last save is a minute old, else once the minute is up.
+  // The deferred timer must catch: mkdirSync and atomicWrite can throw (disk full, unwritable
+  // dir), and an uncaught timer exception would take down the whole API process. Synchronous
+  // record() paths are already wrapped by noteTokenActivity() in server.js.
   function saveSoon(k, doc, t) {
     const last = savedAt.get(k);
-    if (last == null || t - last >= SAVE_MS) return save(k, doc, t);
+    if (last == null || t - last >= deferMs) return save(k, doc, t);
     if (pending.has(k)) return;
     const timer = setTimeout(() => {
       pending.delete(k);
       const d = cache.get(k);
-      if (d) save(k, d, now());
-    }, SAVE_MS);
+      if (!d) return;
+      try { save(k, d, now()); }
+      catch (e) { console.error('token activity', e.message); }
+    }, deferMs);
     timer.unref?.();
     pending.set(k, timer);
   }

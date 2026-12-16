@@ -84,7 +84,9 @@ export const READ_ONLY_DATA = { replaceLineage: ['workouts'], replaceConflicts: 
 export const DISPLAY = new Set([
   'unit', 'measureUnit', 'speedUnit', 'weekStart', 'reminder', 'progDefault', 'startFrom', 'lastFrom', 'warmupAuto',
   'plates', 'dumbbells', 'barWeights', 'barDefaults', 'dbLoad', 'loadKind', 'stackWeights', 'stacks', 'exUnit',
-  'exGym', 'bandEx', 'deloadCycle', 'modules', 'exStatsOff', 'bwDaily', 'activityStreak', 'recoveryStreak',
+  // `bands` is the resistance-band inventory (lib/bands.js): preview_session and the session
+  // builder need it with bandEx to climb bands and restart reps (bandClimbReps / seedBands).
+  'exGym', 'bandEx', 'bands', 'deloadCycle', 'modules', 'exStatsOff', 'bwDaily', 'activityStreak', 'recoveryStreak',
   'streakExcuse', 'streakRule', 'bench', 'equipFilterOn', 'muscleTargets', 'exMerged', 'activityRecovery',
   'equipProfiles', 'activeEquipId', 'newExDefaults',
 ]);
