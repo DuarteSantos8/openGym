@@ -37,6 +37,7 @@ function strava() {
       }
       if (form.grant_type === 'refresh_token') {
         if (!s.refresh.get(form.refresh_token)) return reply(400, { message: 'Bad refresh' });
+        s.onToken?.();
         const a = 'a' + (++s.n); s.access.add(a);
         return reply(200, { access_token: a, refresh_token: form.refresh_token, expires_at: Math.floor(Date.now() / 1000) + 21600 });
       }
@@ -361,4 +362,29 @@ test('an upload Strava takes without an id is not counted as done; nothing more 
   h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, next] });
   await h._outbox().run();
   assert.equal(s.activities.length, 0, 'no activity after strength was turned off');
+});
+
+test('a poll Strava answers 404 is tried again later, not failed', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.pollStatus = 404;
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  const c = h.describe('u1').connections[0];
+  assert.match(c.lastError?.msg || '', /answered 404 while processing/);
+  assert.deepEqual(h._outbox().counts('u1', connection.id), { queued: 1, failed: 0 }, 'still queued, not failed');
+});
+
+test('the fallback asks again after a token refresh: settings changed meanwhile, nothing is posted', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.uploadError = 'Improperly formatted data.';
+  // The access token is refused at the fallback; strength is turned off while it is renewed.
+  s.onPoll = () => { s.access.clear(); s.onToken = () => h.update('u1', connection.id, { strength: false }); };
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.ok(s.calls.some(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token'), 'the token was renewed');
+  assert.equal(s.activities.length, 0, 'no activity once strength was off');
 });

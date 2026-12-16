@@ -316,13 +316,16 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       // One request with the athlete's token, renewed first when it is about to run out and
       // once more when Strava refuses it. → { res } or { error } (a delivery result).
       let token = reveal('access');
-      const send = async (url, body, method) => {
+      // `guard`, when given, is asked right before each request goes out (a token refresh can
+      // take a while): false stops it with `{ defer }`, and nothing is written.
+      const send = async (url, body, method, guard = null) => {
         const exp = Number(reveal('expires')) || 0;
         if (!token || exp - now() < 120_000) {
           const r = await refresh(reveal, reseal);
           if (r.error) return { error: r.error };
           token = r.access;
         }
+        if (guard && !guard()) return { error: { defer: 60_000 } };
         let res;
         try { res = await authed(fetchFn, url, token, body, method); }
         catch { return { error: { ok: false, retry: true, code: 'network', msg: 'Could not reach Strava.' } }; }
@@ -330,6 +333,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
           const r = await refresh(reveal, reseal);
           if (r.error) return { error: r.error };
           token = r.access;
+          if (guard && !guard()) return { error: { defer: 60_000 } };
           try { res = await authed(fetchFn, url, token, body, method); }
           catch { return { error: { ok: false, retry: true, code: 'network', msg: 'Could not reach Strava.' } }; }
         }
@@ -388,7 +392,10 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
           const p = await send(`${UPLOAD_URL}/${encodeURIComponent(id)}`, null, 'GET');
           // A poll that fails says what it means like any call (reconnect, slow down, try again).
           if (p.error) return { done: p.error };
-          if (p.res.status !== 200) return { done: refused(p.res) || later(`Strava answered ${p.res.status} while processing the upload.`) };
+          if (p.res.status !== 200) {
+            const no = refused(p.res);
+            return no ? { done: no } : later(`Strava answered ${p.res.status} while processing the upload.`);
+          }
           r = p.res;
         }
       };
@@ -406,7 +413,8 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
           if (!live()) return { defer: 60_000 };
         }
       }
-      const { res, error } = await send(ACTIVITY_URL, act);
+      // After a .fit file Strava turned down, the fallback asks again right before it posts.
+      const { res, error } = await send(ACTIVITY_URL, act, 'POST', note ? live : null);
       if (error) return error;
       if (res.status === 201 || res.status === 200) return { ok: true, status: res.status, ms: res.ms, ...(note ? { msg: note } : {}) };
       return refused(res) || { ok: false, retry: false, status: res.status, code: 'http', msg: `Strava refused the activity (${res.status}).` };
