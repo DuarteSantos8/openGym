@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { privateFileCheck } from './file-modes.mjs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -52,7 +53,8 @@ test('the signature verifies, and refuses another body, secret or an old timesta
 
 /* ---------- the store ---------- */
 
-test('connections are capped on the way in and the log keeps the newest 50', () => {
+test('connections are capped on the way in and the log keeps the newest 50', t => {
+  const checkPrivate = privateFileCheck(t);
   const dir = tmp();
   const store = createStore({ dir, key: deriveKey(SECRET) });
   const r = store.add('u1', { id: 'c1', provider: 'webhook', label: 'x'.repeat(500), events: Array(40).fill('e').map((e, i) => e + i), info: { url: 'y'.repeat(5000) }, secrets: { url: 'z'.repeat(9000) }, extra: 'dropped' });
@@ -67,7 +69,7 @@ test('connections are capped on the way in and the log keeps the newest 50', () 
   assert.ok(back.log.every(e => e.msg.length <= 160));
   // Read back from disk the same way, with the mode a secret-holding file gets.
   const file = path.join(dir, 'u-u1.json');
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  checkPrivate(file);
   const again = createStore({ dir, key: deriveKey(SECRET) }).get('u1', 'c1');
   assert.equal(again.log.length, LOG_MAX);
   store.removeUser('u1');

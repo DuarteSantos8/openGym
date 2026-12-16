@@ -14,9 +14,16 @@ import { boundPort, softPasskey } from './helpers.mjs';
 
 const ORIGIN = 'http://localhost:8080';
 
+const windows = process.platform === 'win32';
+function requestStop(child) {
+  if (windows) assert.equal(child.send('SIGTERM'), true);
+  else assert.equal(child.kill('SIGTERM'), true);
+}
+
 async function start(t, root, dataDir) {
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
+  const args = windows ? ['--import', './test/windows-sigterm.mjs', 'server.js'] : ['server.js'];
+  const child = spawn(process.execPath, args, {
+    cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe', ...(windows ? ['ipc'] : [])],
     env: { PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', ADMIN_SOCKET_DIR: path.join(root, 'admin') }
   });
   const exited = once(child, 'exit');
@@ -70,7 +77,7 @@ async function listenerClosed(port) {
 }
 
 async function stop(server) {
-  assert.equal(server.child.kill('SIGTERM'), true);
+  requestStop(server.child);
   const outcome = await Promise.race([server.exited, delay(5000, null, { ref: false })]);
   assert.deepEqual(outcome, [0, null], `the server exits cleanly after SIGTERM:\n${server.log()}`);
 }
@@ -119,7 +126,7 @@ test('ops drill: a pending rest timer does not block a clean SIGTERM exit', { ti
     assert.deepEqual(result, { ok: true });
     // Observe the exit status even on the broken path, where the server hits its 8 s cutoff.
     const closed = once(server.child, 'close');
-    assert.equal(server.child.kill('SIGTERM'), true);
+    requestStop(server.child);
     assert.deepEqual(await closed, [0, null], `an idle API must exit cleanly with a pending rest timer:\n${server.log()}`);
   } finally {
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
