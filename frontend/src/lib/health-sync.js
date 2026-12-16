@@ -59,6 +59,8 @@ async function mirrorOn(on) {
 // once at launch after an app update used to leave it off for good (#1694).
 let cached = null
 let durable = null
+let ledgerDirty = false
+let pendingCompanionsFlush = null
 let loading = null
 let saving = Promise.resolve()
 export async function loadHealth() {
@@ -75,7 +77,7 @@ export async function loadHealth() {
   }).finally(() => { loading = null })
   return loading
 }
-const saveHealth = (hOrPatch, { strict = false, patch = false, commitOnSuccess = false } = {}) => {
+const saveHealth = (hOrPatch, { strict = false, patch = false, commitOnSuccess = false, retainPendingOnFail = false } = {}) => {
   const run = saving.catch(() => {}).then(async () => {
     const base = cached || OFF
     const raw = typeof hOrPatch === 'function' ? hOrPatch(base) : hOrPatch
@@ -85,8 +87,20 @@ const saveHealth = (hOrPatch, { strict = false, patch = false, commitOnSuccess =
     const ok = await writeJsonFile(HEALTH_FILE, next, { strict: strict || commitOnSuccess })
     if (commitOnSuccess && ok === false) throw new Error('save failed')
     if (commitOnSuccess) cached = next
-    if (ok !== false) durable = next
-    return next
+    if (ok !== false) {
+      durable = next
+      if (retainPendingOnFail) {
+        ledgerDirty = false
+        pendingCompanionsFlush = null
+      }
+    } else if (retainPendingOnFail) {
+      ledgerDirty = true
+      if (raw && Object.prototype.hasOwnProperty.call(raw, 'pendingCompanions')) {
+        pendingCompanionsFlush = raw.pendingCompanions
+        cached = { ...next, pendingCompanions: base.pendingCompanions }
+      }
+    }
+    return cached
   })
   saving = run.catch(() => {})
   return (strict || commitOnSuccess) ? run : saving
@@ -417,19 +431,20 @@ function keepPendingCompanions(target, prevWritten, { left = [], hrLeft = null, 
     const hadTotalKcal = Boolean(prev?.totalKcal || pend?.totalKcal)
     const keepHr = Array.isArray(hrLeft) ? hrLeft.includes(id) : Boolean(hadHr && (!pendingHr || pendingHr.has(id)))
     const keepTotalKcal = Array.isArray(totalKcalLeft) ? totalKcalLeft.includes(id) : Boolean(hadTotalKcal && (!pendingTotalKcal || pendingTotalKcal.has(id)))
-    const span = prev?.span || pend?.span
-    const tkSpan = prev?.tkSpan || pend?.tkSpan
+    const span = pend?.span || prev?.span
+    const tkSpan = pend?.tkSpan || prev?.tkSpan
+    const hrReal = Boolean(prev?.hrReal || pend?.hrReal)
     if (target[id]) {
       target[id] = {
         ...target[id],
-        ...(keepHr ? { hr: true, ...(prev?.hrReal ? { hrReal: true, b: target[id].h } : {}), ...(span ? { span } : {}) } : {}),
+        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: target[id].h } : {}), ...(span ? { span } : {}) } : {}),
         ...(keepTotalKcal ? { totalKcal: true, ...(tkSpan ? { tkSpan } : {}) } : {}),
       }
     } else if (keepHr || keepTotalKcal) {
       target[id] = {
         k: prev?.k || 'session',
         h: prev?.h || '',
-        ...(keepHr ? { hr: true, ...(prev?.hrReal ? { hrReal: true, b: prev.b } : {}), ...(span ? { span } : {}) } : {}),
+        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: prev?.b ?? '' } : {}), ...(span ? { span } : {}) } : {}),
         ...(keepTotalKcal ? { totalKcal: true, ...(tkSpan ? { tkSpan } : {}) } : {}),
       }
     } else if (prev) {
@@ -443,7 +458,7 @@ function clonePendingCompanions(pending) {
   for (const [id, v] of Object.entries(pending || {})) {
     if (!v || (!v.hr && !v.totalKcal)) continue
     out[id] = {
-      ...(v.hr ? { hr: true, ...(v.span ? { span: v.span } : {}) } : {}),
+      ...(v.hr ? { hr: true, ...(v.hrReal ? { hrReal: true } : {}), ...(v.span ? { span: v.span } : {}) } : {}),
       ...(v.totalKcal ? { totalKcal: true, ...(v.tkSpan ? { tkSpan: v.tkSpan } : {}) } : {}),
     }
   }
@@ -453,7 +468,7 @@ function clonePendingCompanions(pending) {
 function clearPendingCompanion(pending, id, field) {
   const cur = pending?.[id]
   if (!cur) return
-  if (field === 'hr') { delete cur.hr; delete cur.span }
+  if (field === 'hr') { delete cur.hr; delete cur.hrReal; delete cur.span }
   else if (field === 'totalKcal') { delete cur.totalKcal; delete cur.tkSpan }
   if (!cur.hr && !cur.totalKcal) delete pending[id]
 }
@@ -524,11 +539,17 @@ async function syncOnce(S, h) {
   const removeTotalKcal = plan.remove.totalKcal || []
   const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length && !removeHr.length && !removeTotalKcal.length
   if (nothing) {
+    const needFlush = ledgerDirty
     await patchHealth(base => {
       const prunedHr = pruneHrSamples(base?.hrSamples, sampleGoneIds(S))
-      return prunedHr ? { hrSamples: prunedHr } : null
-    }, { commitOnSuccess: true }).catch(() => {})
+      if (!needFlush && !prunedHr) return null
+      return {
+        ...(pendingCompanionsFlush !== null ? { pendingCompanions: pendingCompanionsFlush } : {}),
+        ...(prunedHr ? { hrSamples: prunedHr } : {}),
+      }
+    }, { retainPendingOnFail: needFlush }).catch(() => {})
     await retryHrDrops(() => S).catch(() => {})
+    if (needFlush && !ledgerDirty) told(cached)
     if (!h.error) return cached || h
     // Nothing to write, but the last attempt failed: clear it once Health Connect says yes again.
     const st = await p.HC.status().catch(() => null)
@@ -550,11 +571,16 @@ async function syncOnce(S, h) {
         const hasTotalKcal = Number(s.totalKcal) > 0
         if (!hasHr && !hasTotalKcal) continue
         const prevP = prePending[s.id] || {}
-        prePending[s.id] = {
+        const nextP = {
           ...prevP,
           ...(hasHr ? { hr: true, span: `${s.start}-${s.end}` } : {}),
           ...(hasTotalKcal ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` } : {}),
         }
+        if (hasHr) {
+          if (plan.written[s.id]?.hrReal) nextP.hrReal = true
+          else delete nextP.hrReal
+        }
+        prePending[s.id] = nextP
         hasNewPending = true
       }
       if (hasNewPending) {
@@ -723,7 +749,7 @@ async function syncOnce(S, h) {
   await patchHealth(base => {
     const prunedHr = pruneHrSamples(base?.hrSamples, sampleGoneIds(S))
     return prunedHr ? { ...patch, hrSamples: prunedHr } : patch
-  })
+  }, { retainPendingOnFail: true })
   told(cached)
   return cached
 }
@@ -893,6 +919,10 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
       ...(wantStopReads ? readsOffPatch : {}),
       ...(removeWritten ? { written: {}, pendingCompanions: {} } : {}),
     }, { strict: true, commitOnSuccess: true })
+    if (removeWritten) {
+      ledgerDirty = false
+      pendingCompanionsFlush = null
+    }
     await mirrorOn(false)
     told(cached)
     return cached

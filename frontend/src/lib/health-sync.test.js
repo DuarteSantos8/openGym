@@ -1372,7 +1372,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     await hs.loadHealth()
     await hs.syncHealth(state([w1Hr, w2]))
     expect(file().pendingCompanions['opengym-w-w0']).toMatchObject({ hr: true, totalKcal: true })
-    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, span: `${w1.start}-${w1.end}` })
+    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, hrReal: true, span: `${w1.start}-${w1.end}` })
     expect(file().pendingCompanions['opengym-w-w2']).toBeUndefined()
 
     // Deleting w0 (present ONLY in pendingCompanions, never in written) runs HC.remove and reconciles typed left responses.
@@ -1385,7 +1385,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(file().written['opengym-w-w0']).toMatchObject({ hr: true })
     expect(file().written['opengym-w-w0'].totalKcal).toBeUndefined()
     expect(file().pendingCompanions['opengym-w-w0']).toEqual({ hr: true, span: `${at(16, 18)}-${at(16, 19)}` })
-    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, span: `${w1.start}-${w1.end}` })
+    expect(file().pendingCompanions['opengym-w-w1']).toEqual({ hr: true, hrReal: true, span: `${w1.start}-${w1.end}` })
 
     // Once HR permission is restored, retrying removal only asks to remove HR and clears w0 completely.
     h.calls = []
@@ -1397,6 +1397,45 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(file().written['opengym-w-w0']).toBeUndefined()
     expect(file().pendingCompanions['opengym-w-w0']).toBeUndefined()
     expect(file().pendingCompanions['opengym-w-w1']).toBeUndefined()
+  })
+
+  it('retains pendingCompanions when final non-strict ledger save fails and flushes on unchanged subsequent sync without repeating HC.write', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    const w1 = workout('w1', 17)
+    const w1Hr = { ...w1, hr: { avg: 132, max: 155, n: 10, src: 'watch' } }
+    h.files.set('opengym-health.json', JSON.stringify({
+      on: true,
+      kcalAsked: true,
+      totalKcalAsked: true,
+      hrAsked: true,
+      written: {},
+      hrSamples: { w1: { src: 'watch', n: 2, samples: [[at(17, 18), 130], [at(17, 18) + 5e3, 134]], at: at(17, 19) } },
+    }))
+    await hs.loadHealth()
+
+    // Post-write non-strict save fails: disk keeps prePending, in-memory cached also retains pendingCompanions.
+    h.onWrite = () => { h.fileWriteFail = true }
+    const afterFail = await hs.syncHealth(state([w1Hr]))
+    expect(writes()).toHaveLength(1)
+    expect(afterFail.pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, totalKcal: true })
+    expect(file().pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, totalKcal: true })
+    expect(file().written['opengym-w-w1']).toBeUndefined()
+
+    // Unchanged subsequent sync while write still fails does NOT repeat HC.write and keeps pendingCompanions.
+    h.onWrite = null
+    h.calls = []
+    const stillFail = await hs.syncHealth(state([w1Hr]))
+    expect(writes()).toEqual([])
+    expect(stillFail.pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, totalKcal: true })
+    expect(file().written['opengym-w-w1']).toBeUndefined()
+
+    // Once storage recovers, unchanged subsequent sync flushes the dirty ledger and clears pendingCompanions without repeating HC.write.
+    h.fileWriteFail = false
+    const recovered = await hs.syncHealth(state([w1Hr]))
+    expect(writes()).toEqual([])
+    expect(recovered.pendingCompanions).toEqual({})
+    expect(file().pendingCompanions).toEqual({})
+    expect(file().written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true, totalKcal: true })
   })
 
   it('waits for store readiness before running pending HR discard retries and runs after boot', async () => {

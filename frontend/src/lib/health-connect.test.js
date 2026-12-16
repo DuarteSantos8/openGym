@@ -298,6 +298,57 @@ describe('planSync', () => {
     expect(plan.remove.totalKcal).toEqual(['opengym-w-moved'])
     expect(movedSpan).not.toBe(span)
   })
+
+  it('reconciles measured-HR provenance from pendingCompanions at the same span before sending fallback HR', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const span = `${w.start}-${w.end}`
+    const recs = healthRecords(S, { nameOf, heartRate: true, hrSamples: {} })
+    expect(recs.sessions[0].hr.length).toBeGreaterThan(0)
+
+    // Pending checkpoint with hrReal: true at the same span suppresses fallback HR and preserves hrReal.
+    const withPendReal = planSync(recs, {}, null, { 'opengym-w-w1': { hr: true, hrReal: true, span } })
+    expect(withPendReal.sessions).toHaveLength(1)
+    expect(withPendReal.sessions[0]).not.toHaveProperty('hr')
+    expect(withPendReal.written['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, span })
+
+    // Pending checkpoint without hrReal (or absent) preserves fallback HR export.
+    const withPendFallback = planSync(recs, {}, null, { 'opengym-w-w1': { hr: true, span } })
+    expect(withPendFallback.sessions).toHaveLength(1)
+    expect(withPendFallback.sessions[0].hr.length).toBeGreaterThan(0)
+    expect(withPendFallback.written['opengym-w-w1'].hrReal).toBeUndefined()
+  })
+
+  it('reconciles conflicting pendingCompanions intervals against written even when written matches current span', () => {
+    const span = `${at(18)}-${at(19)}`
+    const otherSpan = `${at(19)}-${at(20)}`
+    const recBase = { id: 'opengym-w-w1', start: at(18), end: at(19), type: 'strength_training', title: 'Push', notes: '' }
+    const first = planSync({ sessions: [{ ...recBase, totalKcal: 300, hr: [[at(18), 130]] }], weights: [] }, {})
+    const written = first.written
+
+    // Title-only edit without conflicting checkpoint preserves companions.
+    const titleOnly = planSync({ sessions: [{ ...recBase, title: 'Pull' }], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span, totalKcal: true, tkSpan: span },
+    })
+    expect(titleOnly.remove.hr).toBeUndefined()
+    expect(titleOnly.remove.totalKcal).toBeUndefined()
+    expect(titleOnly.written['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+
+    // Conflicting pending checkpoint (e.g. a prior failed-ledger write at otherSpan) schedules removal when companions are absent.
+    const conflictAbsent = planSync({ sessions: [recBase], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span: otherSpan, totalKcal: true, tkSpan: otherSpan },
+    })
+    expect(conflictAbsent.remove.hr).toEqual(['opengym-w-w1'])
+    expect(conflictAbsent.remove.totalKcal).toEqual(['opengym-w-w1'])
+    expect(conflictAbsent.written['opengym-w-w1'].hr).toBeUndefined()
+    expect(conflictAbsent.written['opengym-w-w1'].totalKcal).toBeUndefined()
+
+    // Conflicting pending checkpoint when companions ARE present still queues a rewrite even if written.h matches.
+    const conflictPresent = planSync({ sessions: [{ ...recBase, totalKcal: 300, hr: [[at(18), 130]] }], weights: [] }, written, null, {
+      'opengym-w-w1': { hr: true, span: otherSpan, totalKcal: true, tkSpan: otherSpan },
+    })
+    expect(conflictPresent.sessions).toHaveLength(1)
+  })
 })
 
 describe('recordKey', () => {
