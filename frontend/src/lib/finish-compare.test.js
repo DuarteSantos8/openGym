@@ -205,3 +205,25 @@ describe('next time under a training-max rule', () => {
     expect(seen).not.toContain('down')
   })
 })
+
+// #2066: on an assisted machine the kg is help, so less of it is the step up.
+describe('assisted exercises on the finish summary', () => {
+  const cfg = { id: '0017', sets: 1, reps: 10, weight: 30, inc: 5, mode: 'reps' }
+  const r = { id: 'r1', name: 'A', prog: 'linear', ex: [cfg] }
+  const at = (id, d, w) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'),
+    entries: [{ id: '0017', rid: 'r1', target: { ...cfg, weight: w }, sets: [set(w, 10)] }] })
+  it('less assistance for the same reps is progress, more is a step back', () => {
+    expect(trendOf([set(25, 10)], [set(30, 10)], true)).toBe(1)
+    expect(trendOf([set(30, 10)], [set(25, 10)], true)).toBe(-1)
+    expect(trendOf([set(25, 10)], [set(25, 8)], true)).toBe(1)
+  })
+  it('30 kg then 25 kg of help: the arrow is up and 20 kg next time is the step up', () => {
+    const prev = at('w1', '2026-10-01', 30)
+    const now = at('w2', '2026-10-03', 25)
+    const st = { unit: 'kg', routines: [{ ...r, ex: [{ ...cfg, weight: 25 }] }], workouts: [prev, now], exWeights: {} }
+    const [row] = finishCompare(st, now)
+    expect(row.trend).toBe(1)
+    expect(row.next.w).toBeLessThan(25)
+    expect(row.next.kind).toBe('up')
+  })
+})
