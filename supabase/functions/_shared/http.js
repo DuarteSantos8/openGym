@@ -19,14 +19,26 @@ export const cors = env => ({
 export const json = (env, status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(env) } })
 export const fail = (env, status, code) => json(env, status, { error: code })
 
+// Each Edge request receives a fresh env object. Keep local measurements
+// out of the environment strings and out of provider requests.
+export const dbTiming = Symbol('dbTiming')
+
 /* A small PostgREST client for the secret key. Every call names its table and filter outright. */
 export function database(env, fetchImpl) {
   const key = secretKey(env)
   const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/'
   const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
   const call = async (method, path, { body, prefer } = {}) => {
-    const res = await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
-    return res
+    const timing = env[dbTiming]
+    const started = performance.now()
+    try {
+      return await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+    } finally {
+      if (timing) {
+        timing.calls++
+        timing.ms += performance.now() - started
+      }
+    }
   }
   const must = res => { if (!res.ok) throw new Error('database ' + res.status); return res }
   return {

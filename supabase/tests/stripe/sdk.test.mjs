@@ -68,3 +68,28 @@ test('sandbox configuration requires explicit opt-in, test-only credentials and 
   assert.throws(() => sandboxConfig({ ...env, STRIPE_PRICE_IDS: '' }))
   assert.deepEqual(sandboxConfig(env).ids, ['price_A', 'price_B'])
 })
+
+test('SDK delivery reconciles an invoice once and reports bounded database measurements', async () => {
+  const user = crypto.randomUUID()
+  const secret = randomBytes(24).toString('hex')
+  const w = makeWorld({ env: { STRIPE_WEBHOOK_SECRET: secret } })
+  const sdk = hostedStripe(Stripe, w.env.STRIPE_SECRET_KEY)
+  const now = Math.floor(Date.now() / 1000)
+  w.stripe.subscriptions.sub_paid = {
+    id: 'sub_paid', customer: 'cus_synthetic', status: 'active', metadata: { supabase_user_id: user },
+    latest_invoice: { status: 'paid' }, items: { data: [{ current_period_end: now + 3600, price: { id: 'price_month' } }] },
+  }
+  const payload = JSON.stringify({ id: 'evt_paid', type: 'invoice.paid', livemode: false, object: 'event',
+    data: { object: { customer: 'cus_synthetic', parent: { subscription_details: { subscription: 'sub_paid' } } } } })
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret })
+  const logs = []
+  const send = () => edgeResponse('webhook', w.env, () => stripeWebhook(
+    post('hook', { body: payload, headers: { 'stripe-signature': signature } }), w.env, w.fetchImpl, now, sdk.verify
+  ), item => logs.push(item))
+  assert.equal((await send()).status, 200)
+  assert.equal((await send()).status, 200)
+  assert.equal(w.table('entitlements').length, 1)
+  assert.deepEqual(logs.map(l => l.result), ['synced', 'duplicate'])
+  assert.ok(logs[0].dbCalls > 0 && logs[0].dbMs >= 0 && logs[1].dbCalls === 2)
+  assert.ok(!JSON.stringify(logs).includes(user))
+})
