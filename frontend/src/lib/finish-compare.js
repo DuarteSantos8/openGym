@@ -161,7 +161,8 @@ export function finishCompare(st, w) {
           if (nr != null && isPerSide(cfg)) {
             const src = tmTop || (built.plan?.kind === 'off' ? ref : firstWork)
             const L = Math.round(Number(src?.sides?.L?.r)), R = Math.round(Number(src?.sides?.R?.r))
-            sides = L > 0 && R > 0 && L + R === nr ? { L, R } : { L: sideReps(nr), R: sideReps(nr) }
+            // A side at 0 (a 10/0 row carried from your last session) is kept as it is.
+            sides = L >= 0 && R >= 0 && L + R === nr ? { L, R } : { L: sideReps(nr), R: sideReps(nr) }
           }
           // `amrap`: the top set of a 5/3/1 week is as many reps as you can, "95 kg × 1+".
           next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(sides ? { sides } : {}), ...(nb.length ? { bands: nb } : {}), ...(tmTop && isFailureSet(tmTop) ? { amrap: true } : {}) }
