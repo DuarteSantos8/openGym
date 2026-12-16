@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // #930: Start can pick which workout, today's first; #976: a planned session can open on a preview
-// with Start at its foot. Neither starts anything on its own.
+// with Start before the exercise list. Neither starts anything on its own.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -136,4 +136,30 @@ describe('the exercises you didn’t get to (#985)', () => {
     click('Start with the 2 exercises you didn’t get to')
     expect(started).toEqual([{ ids: ['push'], lead: ['0029', '0031'] }])
   })
+})
+
+it('offers immediate start above the optional kit and exercise check', () => {
+  startOrPreview(['push'], { preview: true })
+  expect(started).toEqual([])
+  renderTop()
+  expect(host.textContent).toContain('min')
+  expect(host.querySelector('.iv-prep').textContent).toContain('Rest timer')
+  expect(host.querySelector('button').textContent).toContain('Start Push')
+  click('Start Push')
+  expect(started).toEqual([['push']])
+})
+
+it('never starts an empty plan on an explicit preview request', () => {
+  startOrPreview([], { preview: true })
+  expect(started).toEqual([])
+})
+
+it('estimates a timed pair once per set', () => {
+  useStore.getState().update(s => {
+    s.restSec = 90
+    s.routines[0].ex = [{ id: '4837', mode: 'time', side: true, sets: 2, sec: 30 }]
+  })
+  startOrPreview(['push'], { preview: true })
+  renderTop()
+  expect(host.textContent).toContain('About 5 min')
 })

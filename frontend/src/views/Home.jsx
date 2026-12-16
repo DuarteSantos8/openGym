@@ -196,6 +196,9 @@ export default function Home() {
   // its own Start and its own Done. Only while nothing runs; a running one is the row above.
   const apartSessions = S.active ? [] : daySessionsStatus(S, todayISO()).filter(x => x.routines.length)
   const splitDay = apartSessions.length > 1
+  const openDay = !S.active && !splitDay && (!routine || doneToday)
+  const suggestPlan = !S.active && !S.routines.length
+  const canPrep = !S.active && !splitDay && routine && !doneToday && !S.previewStart
 
   return <div className="narrow iv-home">
     <TrainingHeader name={user?.name} date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -236,7 +239,8 @@ export default function Home() {
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
               : routine ? todayName : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
-            {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
+            {S.active?.entries?.length > 0 && !editingSaved && <div className="ss">{tn('{0} set', '{0} sets', setsDoneActive(S.active))}</div>}
+            {!S.active && next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
             {/* A Beginner's rest day says why it is one (EP25): the plan is working, not paused. */}
             {restForBeginner && <div className="ss">{t('Rest is when you get stronger. A walk today helps.')}</div>}
           </div>
@@ -261,7 +265,13 @@ export default function Home() {
           and your other routines) is only reachable on a day with nothing planned. The one other
           way in, "Choose a different workout" on the weigh-in sheet, does not exist when the
           weigh-in is switched off. This is that door, and it starts nothing on its own. */}
+      {openDay && !restForBeginner && <Button variant="primary" icon="play" data-quick-log onClick={() => startOrPreview([])}>
+        {t('Freestyle workout (pick as you go)')}
+      </Button>}
       <div className="iv-home-actions">
+        {canPrep && <Button size="sm" variant="ghost" icon="clipboard" data-prep
+          onClick={() => startOrPreview(effectiveRoutineIds(S, todayISO()), { preview: true })}>{t('Preview')}</Button>}
+        {suggestPlan && <Button size="sm" variant="ghost" icon="sparkles" data-start="quiz" onClick={() => nav('/start')}>{t('Find my plan')}</Button>}
         {!S.active && <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={startPickerSheet}>
           {t('Choose a different workout')}
         </Button>}
@@ -296,13 +306,10 @@ export default function Home() {
 
     {isOn(S, 'nutrition') && <NutritionHomeCard S={S} nav={nav} />}
 
-    {/* A profile with no plan yet meets the way to get one first, before anything else on Home (EP22). */}
-    {!S.routines.length && !S.active && (
+    {/* The quiz is in the session card. Other ways to build a plan follow the training essentials. */}
+    {suggestPlan && (
       <div className="card iv-welcome">
-        <CardHead icon="calendar" title={t('Welcome!')} sub={t('Answer six questions for a plan that fits you, or pick one yourself.')} />
-        {/* Find my plan (EP22, views/Onboarding.jsx): the way in for someone who does not know
-            what a split is. The starter plans and the empty plan stay one tap away. */}
-        <Button variant="primary" icon="sparkles" data-start="quiz" onClick={() => nav('/start')}>{t('Find my plan')}</Button>
+        <CardHead icon="calendar" title={t('Plan & schedule')} />
         <div style={{ height: 8 }} /><Button icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
         <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
         <div style={{ height: 8 }} /><Button variant="ghost" icon="lightbulb" onClick={() => nav('/learn')}>{t('Learn the basics')}</Button>

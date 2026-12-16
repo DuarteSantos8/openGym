@@ -1,6 +1,8 @@
 @import './training.css';
+@import './loading.css';
 @import './progress.css';
 @import './explore.css';
+@import './rack.css';
 @import './utilities.css';
 @import './account.css';
 
@@ -42,9 +44,9 @@ body.iv-kinetic{
 .iv-kinetic .app-nav-result:focus-visible{background:var(--acc-soft);outline-offset:-2px}
 /* Home. Keep the current session above the calendar and secondary decisions. */
 .iv-kinetic #app .iv-home>.iv-hero{
-  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:144px;
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:94px;
   margin-top:0;gap:0;border-radius:var(--r-card);
-  padding:clamp(16px,3vw,36px);
+  padding:10px clamp(16px,2.5vw,30px);
   background:radial-gradient(ellipse 58% 130% at 88% 20%,#414b38 0%,transparent 76%),#11150f;
   box-shadow:inset 0 0 0 1px #edffef20;color:#f4f5f2;
 }
@@ -53,13 +55,13 @@ body.iv-kinetic{
   background:repeating-linear-gradient(118deg,transparent 0 10px,#fff1 10px 11px);
   mask-image:linear-gradient(90deg,transparent 20%,#000 100%);
 }
-.iv-hero .iv-headline{max-width:57%;overflow-wrap:anywhere;display:grid;justify-items:start;gap:8px}
+.iv-hero .iv-headline{max-width:57%;overflow-wrap:anywhere;display:grid;justify-items:start;gap:2px}
 .iv-hero .iv-date{
   color:#c7ff38;font:700 var(--fs-caption)/1.4 var(--font-display);
   letter-spacing:.085em;text-transform:uppercase
 }
 :root[data-look="bold"] .iv-kinetic .hdr.iv-hero h1{
-  font-size:clamp(2.75rem,7.35vw,6.5rem);line-height:1.09;letter-spacing:-.018em
+  font-size:clamp(2.1rem,5.3vw,4.2rem);line-height:1.09;letter-spacing:-.018em
 }
 .iv-kinetic #app .iv-hero>.iconbtn{
   position:absolute;inset-block-start:8px;inset-inline-end:8px;
@@ -91,12 +93,14 @@ body.iv-kinetic{
 .iv-kinetic .iv-welcome .btn:not(.primary){justify-content:flex-start;min-height:44px;color:var(--label);border-top:1px solid var(--iv-edge)}
 .iv-kinetic .iv-welcome .btn .icn{flex:none}
 @media (min-width:640px){
-  .iv-kinetic #app .iv-home>.iv-hero{min-height:clamp(205px,19vw,275px)}
-  .iv-kinetic #app .iv-hero .iv-weight{inset-inline-end:9%;width:39%}
+  .iv-kinetic #app .iv-home>.iv-hero{min-height:clamp(135px,12vw,162px)}
+  .iv-kinetic #app .iv-hero .iv-weight{inset-inline-end:9%;width:min(39%,330px)}
 }
 @media (min-width:1240px){
   .iv-kinetic #app .narrow.iv-home{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px}
-  .iv-kinetic .iv-home .iv-home-training,.iv-kinetic .iv-home .iv-welcome{align-self:stretch;padding:22px}
+  .iv-kinetic .iv-home .iv-home-training,.iv-kinetic .iv-home .iv-welcome{padding:22px}
+  .iv-kinetic .iv-home .iv-home-training{grid-row:span 2}
+  .iv-kinetic #app .iv-hero .iv-weight{width:min(36%,265px)}
 }
 @media (min-width:2200px){
   .iv-kinetic #app .narrow.iv-home{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -143,4 +147,34 @@ body.iv-kinetic{
 .iv-kinetic .com .com-tools{padding:12px;border-radius:var(--r-card);background:var(--surface)}
 @media (min-width:800px){
   .iv-kinetic .com .com-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+}
+/* Keep the fixed starts within reach but give today's card the strongest contrast. */
+.iv-kinetic nav#tabbar[data-home] button.start:not(.rec),.iv-kinetic nav#tabbar[data-home] button.start-picker{
+  background:var(--acc-soft);color:var(--acc-ink)
+}
+.iv-kinetic nav#tabbar[data-home] button.start-picker:focus-visible{outline-color:var(--acc-ink)}
+.iv-kinetic .iv-app-toolbar{flex-wrap:wrap}
+.iv-kinetic .iv-app-toolbar .app-nav-trigger{flex-wrap:wrap;overflow-wrap:anywhere;max-width:100%;margin-inline-start:auto}
+.iv-kinetic .iv-toolbar-brand{font-size:min(1.125rem,5vw)!important}
+.iv-kinetic .iv-toolbar-brand .ironvane-lockup-name span{color:var(--label)}
+.iv-kinetic .iv-home-training [data-quick-log]{margin-block:2px 6px;min-height:48px}
+.iv-kinetic .iv-home-actions .btn{white-space:normal;line-height:1.25;min-height:46px}
+.iv-kinetic .iv-home-actions .btn .icn{flex:none}
+.iv-kinetic .iv-home-training .today-row .tag.acc,
+.iv-kinetic .iv-home-training [data-active-session]{padding:10px 15px;border-radius:var(--r)}
+.iv-kinetic .iv-home-training [data-active-session]{background:var(--acc);color:var(--on-acc)!important}
+.iv-prep{display:grid;gap:8px;border-inline-start:2px solid var(--acc-ink);margin:16px 0;padding-inline:10px;overflow-wrap:anywhere}
+.iv-prep>div{display:flex;align-items:center;gap:8px}
+.iv-prep .icn{flex:none;color:var(--acc-ink)}
+.iv-nav-entry{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;background:var(--surface);border-radius:var(--r)}
+.iv-nav-entry .app-nav-result{padding-inline-end:4px}
+.iv-nav-entry .app-nav-chevron{display:none}
+.iv-nav-entry .iconbtn,.iv-nav-section .iconbtn{width:44px;height:44px;color:var(--label-2)}
+.iv-nav-entry [aria-pressed="true"]{color:var(--acc-ink);background:var(--acc-soft)}
+.iv-nav-section{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.iv-nav-section h3{margin:0}
+@media(prefers-reduced-motion:no-preference){
+  .iv-kinetic .iv-prep{animation:iv-kit .25s var(--iv-press) both}
+  .iv-nav-entry [aria-pressed="true"] .icn{animation:iv-kit .17s var(--iv-press) both}
+  @keyframes iv-kit{from{transform:translateY(4px);opacity:.65}}
 }
