@@ -84,5 +84,22 @@ describe('recoveryFeel across two devices', () => {
       expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([48])
       expect(entriesOf(m, 'quadriceps').map(e => e.T)).toEqual([90])
     })
+
+    it(`on sign-in leaves out a guest answer the guest had cleared, and keeps the rest (prefer ${prefer})`, () => {
+      // The guest answered chest at 3000, then chose "Use the default" at 4000, and answered
+      // quadriceps at 4100. The account answered chest at 3500 and never cleared it. Dropping the
+      // guest cutoff must not bring the cleared chest answer back.
+      const account = edit(base(), s => { s.recoveryFeel = withEntry(s.recoveryFeel, 'acc', feel('chest', 48, 3500), 3500) }, 3500)
+      const guest = edit(base(), s => {
+        s.recoveryFeel = withEntry(s.recoveryFeel, 'gOld', feel('chest', 100, 3000), 3000)
+        s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 4000, 4000)
+        s.recoveryFeel = withEntry(s.recoveryFeel, 'g1', feel('quadriceps', 90, 4100), 4100)
+      }, 4100)
+      const m = prefer === 'a' ? mergeStates(account, guest, { prefer: 'a' }) : mergeStates(guest, account, { prefer: 'b' })
+      expect(m.recoveryFeel.gOld).toBeUndefined()
+      expect(m.recoveryFeel['reset-chest']).toBeUndefined()
+      expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([48])
+      expect(entriesOf(m, 'quadriceps').map(e => e.T)).toEqual([90])
+    })
   }
 })

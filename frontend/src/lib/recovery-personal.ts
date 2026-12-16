@@ -175,14 +175,19 @@ export function resetAtOf(map: unknown, slug: string): number {
   return Number.isFinite(t) ? t : 0
 }
 
+/** True for an answer in `map` that its muscle's "Use the default" there has cleared (at or before the cutoff). */
+export function isCleared(map: unknown, entry: unknown): boolean {
+  const r = readEntry(entry)
+  return !!r && r.at <= resetAtOf(map, r.m)
+}
+
 /** A muscle's counting entries, newest first, at most KEEP, after its latest reset: `{ id, m, at, T, ... }`. */
 export function entriesOf(S: FeelSource, slug: string): CountedEntry[] {
   const map = isMap(S?.recoveryFeel) ? S.recoveryFeel : {}
-  const reset = resetAtOf(map, slug)
   const out: CountedEntry[] = []
   for (const [id, e] of Object.entries(map)) {
     const r = readEntry(e)
-    if (r && r.m === slug && r.at > reset) out.push({ id, ...r })
+    if (r && r.m === slug && !isCleared(map, e)) out.push({ id, ...r })
   }
   return out.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1)).slice(0, KEEP)
 }

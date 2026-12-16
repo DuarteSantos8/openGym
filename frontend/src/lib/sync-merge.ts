@@ -87,6 +87,7 @@ import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 import { mergeGymLists, markRestored, ownTop } from './gym-marker.ts'
+import { isCleared } from './recovery-personal.ts'
 import type { Bag, CoachNs, DayEntry, Deletions, ExWeight, ExWeights, Item, LocalExtras, ResetIds, Stamps, SyncDoc, SyncEntry, SyncWorkout, UndoMark, UndoMarks } from '../types/sync.ts'
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o))
@@ -995,12 +996,16 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   }
   // Two devices' muscle resets keep the later cutoff. A sign-in keeps the preferred side's, as
   // mergeStampedMap did: a later cutoff from the guest would hide the account's answers. So does
-  // a guest cutoff for a muscle the account never reset, which is dropped; the guest's answers stay.
+  // a guest cutoff for a muscle the account never reset, which is dropped; the guest's answers stay,
+  // except those its own cutoff had cleared, which go first so dropping the cutoff can't revive them.
   if (isMap(out.recoveryFeel)) {
     if (!prefer) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
     else {
       const kept = isMap(n.recoveryFeel) ? n.recoveryFeel : {}
-      for (const k of Object.keys(out.recoveryFeel)) if (k.startsWith('reset-') && !(k in kept)) delete out.recoveryFeel[k]
+      for (const k of Object.keys(out.recoveryFeel)) {
+        if (k in kept) continue
+        if (k.startsWith('reset-') || isCleared(o.recoveryFeel, out.recoveryFeel[k])) delete out.recoveryFeel[k]
+      }
     }
   }
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
