@@ -4,6 +4,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import Modals from '../components/Modals.jsx'
 import Onboarding, { forgetQuizDraft } from './Onboarding.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -20,7 +21,7 @@ afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root
 
 function Where() { where = useLocation().pathname; return null }
 
-function mount(patch = {}) {
+function mount(patch = {}, withModals = false) {
   const S = clone(DEF)
   Object.assign(S, patch)
   useStore.setState({ S, user: null })
@@ -29,6 +30,7 @@ function mount(patch = {}) {
   root = createRoot(container)
   act(() => root.render(<MemoryRouter initialEntries={['/start']}>
     <Where />
+    {withModals && <Modals />}
     <Routes><Route path="/start" element={<Onboarding />} /><Route path="*" element={<div data-elsewhere />} /></Routes>
   </MemoryRouter>))
 }
@@ -92,6 +94,29 @@ describe('Find my plan', () => {
     expect(container.querySelector('.iv-quiz-ask').textContent).toContain('check with a doctor or physiotherapist')
     expect([...container.querySelectorAll('[data-why]')].map(x => x.dataset.why)).toContain('caution')
     expect(container.querySelector('.iv-quiz-plan').textContent).toContain('12 reps')
+  })
+
+  it('keeps a quick Use this plan action when the glossary history traversal is still pending', () => {
+    const rewind = vi.spyOn(history, 'go').mockImplementation(() => {})
+    const original = history.state
+    const push = vi.spyOn(history, 'pushState').mockImplementation(state => history.replaceState(state, ''))
+    try {
+      mount({}, true)
+      answerAll({ goal: 'mobility', equipment: 'dumbbells' })
+      act(() => container.querySelector('.iv-term').click())
+      act(() => button('Got it').click())
+      expect(rewind).toHaveBeenCalledWith(-1)
+      act(() => button('Use this plan').click())
+      expect(useStore.getState().S.routines.map(r => r.name)).toEqual(['Dumbbells A', 'Dumbbells B'])
+      expect(where).toBe('/start')
+      history.replaceState(original, '')
+      act(() => window.dispatchEvent(new Event('popstate')))
+      expect(where).toBe('/home')
+    } finally {
+      history.replaceState(original, '')
+      push.mockRestore()
+      rewind.mockRestore()
+    }
   })
 
   it('loads the plan, sets the level and goes Home', () => {

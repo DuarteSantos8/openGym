@@ -26,6 +26,7 @@ import { starterPlanName, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import CardHead from '../components/CardHead.jsx'
 import Term from '../components/Term.jsx'
+import { afterSheetRewind } from '../components/Modals.jsx'
 import { Button } from '../components/ui.jsx'
 import './onboarding.css'
 
@@ -111,6 +112,8 @@ function Options({ name, value, options, onPick }) {
 
 export default function Onboarding() {
   const nav = useNavigate()
+  const cancelHome = useRef()
+  useEffect(() => () => cancelHome.current?.(), [])
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Answers from the last time, so "Change my answers" months later starts from what was said.
@@ -152,7 +155,8 @@ export default function Onboarding() {
       })
       forgetQuizDraft()
       useUI.getState().toast(t('{0} loaded', name))
-      nav('/home', { replace: true })
+      cancelHome.current?.()
+      cancelHome.current = afterSheetRewind(() => nav('/home', { replace: true }))
     }
     const taken = day => [].concat(S.week?.[day] || []).some(id => S.routines.some(r => r.id === id))
     if (!plan.weekdays.some(taken)) { load(); return }
