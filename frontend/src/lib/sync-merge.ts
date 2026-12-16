@@ -486,7 +486,8 @@ export function mergeStampedMap(newer: unknown, older: unknown, prefer?: unknown
  * cutoff: answers before it no longer count. Two devices can each set one, and the edit stamp
  * (`_ts`) need not follow the cutoff, so of the two the later cutoff is kept, never the later edit:
  * an earlier cutoff would bring cleared answers back. Its stamp is the later of the two. The
- * ordinary answers stay merged per key by mergeStampedMap. Mutates and returns `out`.
+ * ordinary answers stay merged per key by mergeStampedMap. Not used on sign-in (`prefer`), where
+ * the preferred side's cutoff stays. Mutates and returns `out`.
  */
 export function keepLatestResets(out: Bag, newer: unknown, older: unknown): Bag {
   const n = isMap(newer) ? newer : {}
@@ -992,7 +993,9 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
-  if (isMap(out.recoveryFeel)) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
+  // Two devices' muscle resets keep the later cutoff. A sign-in keeps the preferred side's, as
+  // mergeStampedMap did: a later cutoff from the guest would hide the account's answers.
+  if (!prefer && isMap(out.recoveryFeel)) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {

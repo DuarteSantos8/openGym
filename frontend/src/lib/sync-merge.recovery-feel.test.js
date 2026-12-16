@@ -56,4 +56,17 @@ describe('recoveryFeel across two devices', () => {
       expect(m.recoveryFeel.mid).toBeTruthy()
     }
   })
+
+  it('on sign-in keeps the account cutoff, not a later one from the guest', () => {
+    // The account cleared chest at 2000 and answered at 3500. A guest copy cleared chest at 4000:
+    // signing in (prefer 'a') must not hide the account's answer behind the guest's cutoff.
+    const account = edit(base(), s => {
+      s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 2000, 2000)
+      s.recoveryFeel = withEntry(s.recoveryFeel, 'acc', feel('chest', 48, 3500), 3500)
+    }, 3500)
+    const guest = edit(base(), s => { s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 4000, 4000) }, 4000)
+    const m = mergeStates(account, guest, { prefer: 'a' })
+    expect(m.recoveryFeel['reset-chest']).toMatchObject({ reset: 2000 })
+    expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([48])
+  })
 })
