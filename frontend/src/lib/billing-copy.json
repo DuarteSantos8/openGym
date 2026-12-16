@@ -1,5 +1,11 @@
 {
   "ar": {
+    "Continue to IronVane": "المتابعة إلى IronVane",
+    "Change plan in Stripe": "تغيير الخطة في Stripe",
+    "Switch to {0}": "التبديل إلى {0}",
+    "Resume checkout · {0}": "متابعة الدفع · {0}",
+    "Sign in to view plans and manage your subscription.": "سجّل الدخول لعرض الخطط وإدارة اشتراكك.",
+    "Check your subscription in Stripe before making changes.": "تحقّق من اشتراكك في Stripe قبل إجراء أي تغييرات.",
     "{0} per {1}": "{0} لكل {1}",
     "{0} every {1} {2}": "{0} كل {1} {2}",
     "Subscription": "الاشتراك",
@@ -49,6 +55,12 @@
     "Pro plans are currently unavailable.": "الخطط الاحترافية غير متوفرة حاليًا."
   },
   "bn": {
+    "Continue to IronVane": "IronVane-এ যান",
+    "Change plan in Stripe": "Stripe-এ প্ল্যান বদলান",
+    "Switch to {0}": "{0} প্ল্যানে যান",
+    "Resume checkout · {0}": "চেকআউট চালিয়ে যান · {0}",
+    "Sign in to view plans and manage your subscription.": "প্ল্যান দেখতে ও সাবস্ক্রিপশন পরিচালনা করতে সাইন ইন করুন।",
+    "Check your subscription in Stripe before making changes.": "পরিবর্তন করার আগে Stripe-এ আপনার সাবস্ক্রিপশন যাচাই করুন।",
     "{0} per {1}": "{0} প্রতি {1}",
     "{0} every {1} {2}": "{0} প্রতি {1} {2}",
     "Subscription": "সাবস্ক্রিপশন",
@@ -98,6 +110,12 @@
     "Pro plans are currently unavailable.": "প্রো প্ল্যানগুলি বর্তমানে অনুপলব্ধ৷"
   },
   "cs": {
+    "Continue to IronVane": "Pokračovat do IronVane",
+    "Change plan in Stripe": "Změnit tarif ve Stripe",
+    "Switch to {0}": "Přejít na {0}",
+    "Resume checkout · {0}": "Pokračovat v platbě · {0}",
+    "Sign in to view plans and manage your subscription.": "Přihlaste se a prohlédněte si tarify nebo spravujte své předplatné.",
+    "Check your subscription in Stripe before making changes.": "Před změnami zkontrolujte své předplatné ve Stripe.",
     "{0} per {1}": "{0} za {1}",
     "{0} every {1} {2}": "{0} každých {1} {2}",
     "Subscription": "Předplatné",
@@ -147,6 +165,12 @@
     "Pro plans are currently unavailable.": "Pro plány jsou momentálně nedostupné."
   },
   "da": {
+    "Continue to IronVane": "Fortsæt til IronVane",
+    "Change plan in Stripe": "Skift abonnement i Stripe",
+    "Switch to {0}": "Skift til {0}",
+    "Resume checkout · {0}": "Fortsæt betaling · {0}",
+    "Sign in to view plans and manage your subscription.": "Log ind for at se mulighederne og administrere dit abonnement.",
+    "Check your subscription in Stripe before making changes.": "Tjek dit abonnement i Stripe, før du foretager ændringer.",
     "{0} per {1}": "{0} pr. {1}",
     "{0} every {1} {2}": "{0} hver {1} {2}",
     "Subscription": "Abonnement",
@@ -196,6 +220,12 @@
     "Pro plans are currently unavailable.": "Pro-planer er i øjeblikket ikke tilgængelige."
   },
   "de": {
+    "Continue to IronVane": "Weiter zu IronVane",
+    "Change plan in Stripe": "Tarif bei Stripe ändern",
+    "Switch to {0}": "Zu {0} wechseln",
+    "Resume checkout · {0}": "Zahlung fortsetzen · {0}",
+    "Sign in to view plans and manage your subscription.": "Melde dich an, um Tarife zu sehen und dein Abo zu verwalten.",
+    "Check your subscription in Stripe before making changes.": "Prüfe dein Abo bei Stripe, bevor du Änderungen vornimmst.",
     "{0} per {1}": "{0} pro {1}",
     "{0} every {1} {2}": "{0} alle {1} {2}",
     "Subscription": "Abonnement",
@@ -245,6 +275,12 @@
     "Pro plans are currently unavailable.": "Pro-Pläne sind derzeit nicht verfügbar."
   },
   "es": {
+    "Continue to IronVane": "Continuar a IronVane",
+    "Change plan in Stripe": "Cambiar de plan en Stripe",
+    "Switch to {0}": "Cambiar a {0}",
+    "Resume checkout · {0}": "Continuar con el pago · {0}",
+    "Sign in to view plans and manage your subscription.": "Inicia sesión para ver los planes y gestionar tu suscripción.",
+    "Check your subscription in Stripe before making changes.": "Revisa tu suscripción en Stripe antes de hacer cambios.",
     "{0} per {1}": "{0} por {1}",
     "{0} every {1} {2}": "{0} cada {1} {2}",
     "Subscription": "Suscripción",
@@ -294,6 +330,12 @@
     "Pro plans are currently unavailable.": "Los planes Pro no están disponibles actualmente."
   },
   "fa": {
+    "Continue to IronVane": "ادامه به IronVane",
+    "Change plan in Stripe": "تغییر طرح در Stripe",
+    "Switch to {0}": "تغییر به {0}",
+    "Resume checkout · {0}": "ادامه پرداخت · {0}",
+    "Sign in to view plans and manage your subscription.": "برای مشاهده طرح‌ها و مدیریت اشتراکتان وارد شوید.",
+    "Check your subscription in Stripe before making changes.": "پیش از اعمال تغییرات، اشتراکتان را در Stripe بررسی کنید.",
     "{0} per {1}": "{0} در هر {1}",
     "{0} every {1} {2}": "{0} هر {1} {2}",
     "Subscription": "اشتراک",
@@ -343,6 +385,12 @@
     "Pro plans are currently unavailable.": "طرح های حرفه ای در حال حاضر در دسترس نیستند."
   },
   "fr": {
+    "Continue to IronVane": "Accéder à IronVane",
+    "Change plan in Stripe": "Changer de formule dans Stripe",
+    "Switch to {0}": "Passer à {0}",
+    "Resume checkout · {0}": "Reprendre le paiement · {0}",
+    "Sign in to view plans and manage your subscription.": "Connectez-vous pour voir les formules et gérer votre abonnement.",
+    "Check your subscription in Stripe before making changes.": "Vérifiez votre abonnement dans Stripe avant toute modification.",
     "{0} per {1}": "{0} pour {1}",
     "{0} every {1} {2}": "{0} tous les {1} {2}",
     "Subscription": "Abonnement",
@@ -392,6 +440,12 @@
     "Pro plans are currently unavailable.": "Les forfaits Pro ne sont actuellement pas disponibles."
   },
   "hi": {
+    "Continue to IronVane": "IronVane पर जाएँ",
+    "Change plan in Stripe": "Stripe में प्लान बदलें",
+    "Switch to {0}": "{0} पर जाएँ",
+    "Resume checkout · {0}": "भुगतान जारी रखें · {0}",
+    "Sign in to view plans and manage your subscription.": "प्लान देखने और अपनी सदस्यता का प्रबंधन करने के लिए साइन इन करें।",
+    "Check your subscription in Stripe before making changes.": "बदलाव करने से पहले Stripe में अपनी सदस्यता जाँचें।",
     "{0} per {1}": "{0} प्रति {1}",
     "{0} every {1} {2}": "{0} प्रत्येक {1} {2}",
     "Subscription": "सदस्यता",
@@ -441,6 +495,12 @@
     "Pro plans are currently unavailable.": "प्रो प्लान फिलहाल उपलब्ध नहीं हैं."
   },
   "hu": {
+    "Continue to IronVane": "Tovább az IronVane-be",
+    "Change plan in Stripe": "Csomagváltás a Stripe felületén",
+    "Switch to {0}": "Váltás erre: {0}",
+    "Resume checkout · {0}": "Fizetés folytatása · {0}",
+    "Sign in to view plans and manage your subscription.": "Jelentkezz be a csomagok megtekintéséhez és az előfizetésed kezeléséhez.",
+    "Check your subscription in Stripe before making changes.": "Módosítás előtt ellenőrizd az előfizetésed a Stripe felületén.",
     "{0} per {1}": "{0}/{1}",
     "{0} every {1} {2}": "{0} minden {1} {2}",
     "Subscription": "Előfizetés",
@@ -490,6 +550,12 @@
     "Pro plans are currently unavailable.": "A Pro-csomagok jelenleg nem érhetők el."
   },
   "id": {
+    "Continue to IronVane": "Lanjutkan ke IronVane",
+    "Change plan in Stripe": "Ubah paket di Stripe",
+    "Switch to {0}": "Beralih ke {0}",
+    "Resume checkout · {0}": "Lanjutkan pembayaran · {0}",
+    "Sign in to view plans and manage your subscription.": "Masuk untuk melihat paket dan mengelola langganan Anda.",
+    "Check your subscription in Stripe before making changes.": "Periksa langganan Anda di Stripe sebelum melakukan perubahan.",
     "{0} per {1}": "{0} untuk {1}",
     "{0} every {1} {2}": "{0} setiap {1} {2}",
     "Subscription": "Berlangganan",
@@ -539,6 +605,12 @@
     "Pro plans are currently unavailable.": "Paket Pro saat ini tidak tersedia."
   },
   "it": {
+    "Continue to IronVane": "Vai a IronVane",
+    "Change plan in Stripe": "Cambia piano su Stripe",
+    "Switch to {0}": "Passa a {0}",
+    "Resume checkout · {0}": "Riprendi il pagamento · {0}",
+    "Sign in to view plans and manage your subscription.": "Accedi per vedere i piani e gestire il tuo abbonamento.",
+    "Check your subscription in Stripe before making changes.": "Verifica il tuo abbonamento su Stripe prima di apportare modifiche.",
     "{0} per {1}": "{0} ogni {1}",
     "{0} every {1} {2}": "{0} ogni {1} {2}",
     "Subscription": "Abbonamento",
@@ -588,6 +660,12 @@
     "Pro plans are currently unavailable.": "I piani Pro non sono al momento disponibili."
   },
   "ko": {
+    "Continue to IronVane": "IronVane으로 이동",
+    "Change plan in Stripe": "Stripe에서 요금제 변경",
+    "Switch to {0}": "{0} 요금제로 변경",
+    "Resume checkout · {0}": "결제 계속하기 · {0}",
+    "Sign in to view plans and manage your subscription.": "로그인하여 요금제를 확인하고 구독을 관리하세요.",
+    "Check your subscription in Stripe before making changes.": "변경하기 전에 Stripe에서 구독을 확인하세요.",
     "{0} per {1}": "{1}당 {0}",
     "{0} every {1} {2}": "{0} 매 {1} {2}",
     "Subscription": "구독",
@@ -637,6 +715,12 @@
     "Pro plans are currently unavailable.": "현재 프로 플랜을 사용할 수 없습니다."
   },
   "lt": {
+    "Continue to IronVane": "Eiti į „IronVane“",
+    "Change plan in Stripe": "Keisti planą „Stripe“ sistemoje",
+    "Switch to {0}": "Pereiti prie {0}",
+    "Resume checkout · {0}": "Tęsti mokėjimą · {0}",
+    "Sign in to view plans and manage your subscription.": "Prisijunkite, kad peržiūrėtumėte planus ir tvarkytumėte prenumeratą.",
+    "Check your subscription in Stripe before making changes.": "Prieš ką nors keisdami patikrinkite prenumeratą „Stripe“ sistemoje.",
     "{0} per {1}": "{0} už {1}",
     "{0} every {1} {2}": "{0} kas {1} {2}",
     "Subscription": "Prenumerata",
@@ -686,6 +770,12 @@
     "Pro plans are currently unavailable.": "Pro planai šiuo metu nepasiekiami."
   },
   "pl": {
+    "Continue to IronVane": "Przejdź do IronVane",
+    "Change plan in Stripe": "Zmień plan w Stripe",
+    "Switch to {0}": "Zmień na {0}",
+    "Resume checkout · {0}": "Wznów płatność · {0}",
+    "Sign in to view plans and manage your subscription.": "Zaloguj się, aby zobaczyć plany i zarządzać subskrypcją.",
+    "Check your subscription in Stripe before making changes.": "Przed wprowadzeniem zmian sprawdź swoją subskrypcję w Stripe.",
     "{0} per {1}": "{0} za {1}",
     "{0} every {1} {2}": "{0} co {1} {2}",
     "Subscription": "Subskrypcja",
@@ -735,6 +825,12 @@
     "Pro plans are currently unavailable.": "Plany Pro są obecnie niedostępne."
   },
   "pt": {
+    "Continue to IronVane": "Continuar para o IronVane",
+    "Change plan in Stripe": "Alterar plano no Stripe",
+    "Switch to {0}": "Mudar para {0}",
+    "Resume checkout · {0}": "Retomar pagamento · {0}",
+    "Sign in to view plans and manage your subscription.": "Inicia sessão para ver os planos e gerir a tua subscrição.",
+    "Check your subscription in Stripe before making changes.": "Verifica a tua subscrição no Stripe antes de fazer alterações.",
     "{0} per {1}": "{0} por {1}",
     "{0} every {1} {2}": "{0} a cada {1} {2}",
     "Subscription": "Assinatura",
@@ -784,6 +880,12 @@
     "Pro plans are currently unavailable.": "Os planos Pro não estão disponíveis no momento."
   },
   "ru": {
+    "Continue to IronVane": "Перейти в IronVane",
+    "Change plan in Stripe": "Сменить тариф в Stripe",
+    "Switch to {0}": "Перейти на {0}",
+    "Resume checkout · {0}": "Продолжить оплату · {0}",
+    "Sign in to view plans and manage your subscription.": "Войдите, чтобы посмотреть тарифы и управлять подпиской.",
+    "Check your subscription in Stripe before making changes.": "Перед внесением изменений проверьте подписку в Stripe.",
     "{0} per {1}": "{0} за {1}",
     "{0} every {1} {2}": "{0} каждые {1} {2}",
     "Subscription": "Подписка",
@@ -833,6 +935,12 @@
     "Pro plans are currently unavailable.": "Планы Pro в настоящее время недоступны."
   },
   "sv": {
+    "Continue to IronVane": "Fortsätt till IronVane",
+    "Change plan in Stripe": "Byt abonnemang i Stripe",
+    "Switch to {0}": "Byt till {0}",
+    "Resume checkout · {0}": "Fortsätt betalningen · {0}",
+    "Sign in to view plans and manage your subscription.": "Logga in för att se alternativen och hantera din prenumeration.",
+    "Check your subscription in Stripe before making changes.": "Kontrollera din prenumeration i Stripe innan du gör ändringar.",
     "{0} per {1}": "{0} per {1}",
     "{0} every {1} {2}": "{0} varje {1} {2}",
     "Subscription": "Prenumeration",
@@ -882,6 +990,12 @@
     "Pro plans are currently unavailable.": "Pro-planer är för närvarande inte tillgängliga."
   },
   "th": {
+    "Continue to IronVane": "ไปยัง IronVane",
+    "Change plan in Stripe": "เปลี่ยนแพ็กเกจใน Stripe",
+    "Switch to {0}": "เปลี่ยนเป็น {0}",
+    "Resume checkout · {0}": "ชำระเงินต่อ · {0}",
+    "Sign in to view plans and manage your subscription.": "ลงชื่อเข้าใช้เพื่อดูแพ็กเกจและจัดการการสมัครสมาชิก",
+    "Check your subscription in Stripe before making changes.": "ตรวจสอบการสมัครสมาชิกใน Stripe ก่อนทำการเปลี่ยนแปลง",
     "{0} per {1}": "{0} ต่อ {1}",
     "{0} every {1} {2}": "{0} ทุก {1} {2}",
     "Subscription": "สมัครสมาชิก",
@@ -931,6 +1045,12 @@
     "Pro plans are currently unavailable.": "แผน Pro ไม่สามารถใช้งานได้ในขณะนี้"
   },
   "tr": {
+    "Continue to IronVane": "IronVane’e devam et",
+    "Change plan in Stripe": "Stripe’ta planı değiştir",
+    "Switch to {0}": "{0} planına geç",
+    "Resume checkout · {0}": "Ödemeye devam et · {0}",
+    "Sign in to view plans and manage your subscription.": "Planları görmek ve aboneliğini yönetmek için giriş yap.",
+    "Check your subscription in Stripe before making changes.": "Değişiklik yapmadan önce Stripe’ta aboneliğini kontrol et.",
     "{0} per {1}": "{1} başına {0}",
     "{0} every {1} {2}": "{0} her {1} {2}",
     "Subscription": "Abonelik",
@@ -980,6 +1100,12 @@
     "Pro plans are currently unavailable.": "Profesyonel planlar şu anda kullanılamıyor."
   },
   "uk": {
+    "Continue to IronVane": "Перейти до IronVane",
+    "Change plan in Stripe": "Змінити тариф у Stripe",
+    "Switch to {0}": "Перейти на {0}",
+    "Resume checkout · {0}": "Продовжити оплату · {0}",
+    "Sign in to view plans and manage your subscription.": "Увійдіть, щоб переглянути тарифи та керувати підпискою.",
+    "Check your subscription in Stripe before making changes.": "Перевірте підписку в Stripe, перш ніж вносити зміни.",
     "{0} per {1}": "{0} за {1}",
     "{0} every {1} {2}": "{0} кожні {1} {2}",
     "Subscription": "Підписка",
@@ -1029,6 +1155,12 @@
     "Pro plans are currently unavailable.": "Професійні плани наразі недоступні."
   },
   "vi": {
+    "Continue to IronVane": "Tiếp tục đến IronVane",
+    "Change plan in Stripe": "Đổi gói trên Stripe",
+    "Switch to {0}": "Chuyển sang {0}",
+    "Resume checkout · {0}": "Tiếp tục thanh toán · {0}",
+    "Sign in to view plans and manage your subscription.": "Đăng nhập để xem các gói và quản lý gói đăng ký của bạn.",
+    "Check your subscription in Stripe before making changes.": "Kiểm tra gói đăng ký trên Stripe trước khi thay đổi.",
     "{0} per {1}": "{0} mỗi {1}",
     "{0} every {1} {2}": "{0} mọi {1} {2}",
     "Subscription": "Đăng ký",
@@ -1078,6 +1210,12 @@
     "Pro plans are currently unavailable.": "Các gói chuyên nghiệp hiện không có sẵn."
   },
   "zh-TW": {
+    "Continue to IronVane": "前往 IronVane",
+    "Change plan in Stripe": "在 Stripe 變更方案",
+    "Switch to {0}": "改為 {0}",
+    "Resume checkout · {0}": "繼續結帳 · {0}",
+    "Sign in to view plans and manage your subscription.": "登入以檢視方案及管理訂閱。",
+    "Check your subscription in Stripe before making changes.": "變更前，請先在 Stripe 確認訂閱狀態。",
     "{0} per {1}": "每 {1} {0}",
     "{0} every {1} {2}": "{0}每{1} {2}",
     "Subscription": "訂閱",
@@ -1127,6 +1265,12 @@
     "Pro plans are currently unavailable.": "專業計劃目前無法使用。"
   },
   "zh": {
+    "Continue to IronVane": "前往 IronVane",
+    "Change plan in Stripe": "在 Stripe 更改方案",
+    "Switch to {0}": "切换到 {0}",
+    "Resume checkout · {0}": "继续结账 · {0}",
+    "Sign in to view plans and manage your subscription.": "登录以查看方案并管理订阅。",
+    "Check your subscription in Stripe before making changes.": "更改前，请先在 Stripe 确认订阅状态。",
     "{0} per {1}": "每 {1} {0}",
     "{0} every {1} {2}": "{0}每{1} {2}",
     "Subscription": "订阅",
@@ -1176,6 +1320,12 @@
     "Pro plans are currently unavailable.": "专业计划目前不可用。"
   },
   "pt-BR": {
+    "Continue to IronVane": "Continuar para o IronVane",
+    "Change plan in Stripe": "Alterar plano no Stripe",
+    "Switch to {0}": "Mudar para {0}",
+    "Resume checkout · {0}": "Retomar pagamento · {0}",
+    "Sign in to view plans and manage your subscription.": "Entre para ver os planos e gerenciar sua assinatura.",
+    "Check your subscription in Stripe before making changes.": "Confira sua assinatura no Stripe antes de fazer alterações.",
     "{0} per {1}": "{0} por {1}",
     "{0} every {1} {2}": "{0} a cada {1} {2}",
     "Subscription": "Assinatura",
