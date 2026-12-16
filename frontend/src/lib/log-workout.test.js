@@ -3,6 +3,7 @@ import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate
 import { setLabel, workoutVolume, setsDone } from './history.ts'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
+import { supersetUnits } from './history/supersets.ts'
 
 // Pinned to an evening, local time, so "today" and "now" mean the same thing on every machine.
 const NOW = new Date('2026-10-20T19:30:00').getTime()
@@ -476,5 +477,114 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
     const S = profile({ customEx: [{ ...custom, n: 'Frob row' }] })
     const r = createCustomExercise(S, { name: 'Frobnicator', body_part: 'back' })
     expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
+  })
+})
+
+describe('supersets (#2082)', () => {
+  // Bench (0025) and row (0027) as a superset, then curls (0294) on their own.
+  const paired = (bench = 'A', row = 'A') => ({
+    date: TODAY,
+    exercises: [
+      { exercise: '0025', superset: bench, sets: [{ reps: 8, weight: 60 }, { reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: row, sets: [{ reps: 10, weight: 50 }, { reps: 10, weight: 50 }] },
+      { exercise: '0294', sets: [{ reps: 12, weight: 12 }] },
+    ],
+  })
+
+  it('neighbours with the same label are saved as one superset, which the history shows as a pair', () => {
+    const { entries } = build(profile(), paired()).workout
+    expect(entries[0].sg).toBeTruthy()
+    expect(entries[1].sg).toBe(entries[0].sg)
+    expect(entries[2].sg).toBeUndefined()
+    expect(supersetUnits(entries)).toEqual([[0, 1], [2]])
+  })
+
+  it('two labels are two supersets, and three neighbours with one label are a tri-set', () => {
+    const input = paired('A', 'A')
+    input.exercises.push({ exercise: '3841', superset: 'B', sets: [{ reps: 15 }] })
+    input.exercises[2].superset = 'B'
+    input.exercises.push({ exercise: '0025', superset: 'B', sets: [{ reps: 5, weight: 40 }] })
+    const { entries } = build(profile(), input).workout
+    expect(entries[0].sg).not.toBe(entries[2].sg)
+    expect(entries[3].sg).toBe(entries[2].sg)
+    expect(entries[4].sg).toBe(entries[2].sg)
+    expect(supersetUnits(entries)).toEqual([[0, 1], [2, 3, 4]])
+  })
+
+  it('the saved group is named by its place in the workout, never by the label, and the same on every build', () => {
+    // A label can say anything ("Rehab knee"); the workout goes to a trainer without its notes.
+    const input = paired('Rehab knee', 'Rehab knee')
+    input.exercises[2].superset = 'Finisher'
+    input.exercises.push({ exercise: '3841', superset: 'Finisher', sets: [{ reps: 15 }] })
+    const { workout } = build(profile(), input)
+    expect(JSON.stringify(workout)).not.toMatch(/rehab|finisher/i)
+    expect(workout.entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', 'sg-2', 'sg-2'])
+    expect(build(profile(), input).workout.entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', 'sg-2', 'sg-2'])
+  })
+
+  it('a cardio exercise joins a superset as a lift does: a run between the bench sets', () => {
+    const { entries } = build(profile(), { date: TODAY, exercises: [
+      { exercise: 'treadmill', superset: 'A', sets: [{ minutes: 5, speed: 10 }] },
+      { exercise: '0025', superset: 'A', sets: [{ reps: 8, weight: 60 }] },
+    ] }).workout
+    expect(entries[0].target.mode).toBe('cardio')
+    expect(entries[0].sg).toBeTruthy()
+    expect(entries[1].sg).toBe(entries[0].sg)
+  })
+
+  it('one label on exercises that are not next to each other is a question, not two supersets', () => {
+    // bench A, row A, side bend, curls a: the curls are not next to the pair they name.
+    const input = paired()
+    input.exercises.splice(2, 0, { exercise: '3841', sets: [{ reps: 15 }] })
+    input.exercises[3].superset = 'a'
+    const r = build(profile(), input)
+    expect(r.workout).toBeUndefined()
+    expect(r.problems).toEqual([{ field: 'exercises[3].superset', input: 'a', problem: 'the exercises of one superset go next to each other' }])
+  })
+
+  it('every exercise past the split is named, as create_routine names them', () => {
+    // bench A, row A, side bend, curls A, bench A: the last two are both away from the pair.
+    const input = paired()
+    input.exercises.splice(2, 0, { exercise: '3841', sets: [{ reps: 15 }] })
+    input.exercises[3].superset = 'A'
+    input.exercises.push({ exercise: '0025', superset: 'A', sets: [{ reps: 5, weight: 40 }] })
+    expect(build(profile(), input).problems.map(p => p.field)).toEqual(['exercises[3].superset', 'exercises[4].superset'])
+  })
+
+  it('a label on one exercise alone is no superset, as in create_routine', () => {
+    const { entries } = build(profile(), paired('A', 'B')).workout
+    expect(entries.map(e => e.sg)).toEqual([undefined, undefined, undefined])
+    expect(supersetUnits(entries)).toEqual([[0], [1], [2]])
+  })
+
+  it('a label is cleaned as create_routine cleans it: no control characters, 20 characters at most', () => {
+    const tidy = build(profile(), paired('A\u0001', 'a')).workout.entries
+    expect(tidy[0].sg).toBe(tidy[1].sg)
+    expect(tidy[0].sg).not.toMatch(/[\u0000-\u001f\u007f]/)
+    const long = build(profile(), paired('x'.repeat(25), 'x'.repeat(20))).workout.entries
+    expect(long[0].sg).toBeTruthy()
+    expect(long[1].sg).toBe(long[0].sg)
+  })
+
+  it('a call without labels keeps the id it had before supersets, so a retry across versions finds its workout', () => {
+    // The ids these descriptions got before log_workout took labels (1.4.7).
+    expect(build(profile(), curls()).workout.id).toBe('mwe0qrmj72ea')
+    expect(build(profile(), paired(null, null)).workout.id).toBe('mwozla7dax8u')
+  })
+
+  it('labels are not in the request id: the same sets are the same request, grouped or not', () => {
+    // A retry keeps its id across an MCP that reads labels and one that does not.
+    const plain = build(profile(), paired(null, null)).workout.id
+    expect(build(profile(), paired('A', 'A')).workout.id).toBe(plain)
+    expect(build(profile(), paired('A', 'B')).workout.id).toBe(plain)
+  })
+
+  it('the same sets sent again as a superset are the session already logged, not a second one', () => {
+    const S = profile()
+    appendLoggedWorkout(S, build(S, paired(null, null)), { now: NOW })
+    const r = appendLoggedWorkout(S, build(S, paired('A', 'A'), NOW + 60000), { now: NOW + 60000 })
+    expect(r).toMatchObject({ added: false, reason: 'duplicate' })
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0].entries.map(e => e.sg)).toEqual([undefined, undefined, undefined])
   })
 })

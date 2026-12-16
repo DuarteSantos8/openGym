@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { isoDate, entryView, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, sameSupersets, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
 import { friendlyDuration } from './labels.js'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.js'
 
@@ -56,6 +56,7 @@ const inputOf = p => ({
     createCustom: ex.create_custom,
     bodyPart: ex.body_part,
     note: ex.note,
+    superset: ex.superset,
     sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
   })),
 })
@@ -103,6 +104,7 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
           ...(row.rir != null ? { rir: row.rir } : {}),
           ...(row.rpe != null ? { rpe: row.rpe } : {}),
         })),
+        superset_group: v.superset_group,
         ...(e.note ? { note: e.note } : {}),
       }
     }),
@@ -133,7 +135,8 @@ export const logWorkout = {
     'Only set create_custom for an exercise the user confirms is not in the library.',
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
-    'Calling again with the same description does not log it twice. Supersets are not supported here.',
+    'Supersets: give the exercises done as one superset (a pair, a tri-set, a circuit) the same `superset` label, next to each other in the list, e.g. bench and rows alternated are {exercise: "bench press", superset: "A", ...}, {exercise: "barbell row", superset: "A", ...}.',
+    'Calling again with the same description does not log it twice.',
   ].join(' '),
   schema: {
     date: isoDate().optional().describe('YYYY-MM-DD the session was done; defaults to today. Not in the future.'),
@@ -148,6 +151,7 @@ export const logWorkout = {
       create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
       body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
       note: z.string().max(280).optional().describe('A note on this exercise today.'),
+      superset: z.string().max(20).optional().describe('A superset label ("A", "B"). Exercises next to each other with the same label were done as one superset (a pair, a tri-set, a circuit). A label on one exercise alone is no superset; the same label on exercises apart comes back as a problem.'),
       sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
     })).min(1).max(LOG_LIMITS.maxExercises),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
@@ -215,7 +219,18 @@ export const logWorkout = {
       const added = withCustomsIndexed({ customEx: [...(S.customEx || []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true }))
       if (!added.added) {
-        return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message: 'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.' }
+        // Grouped another way than the one on file: log_workout cannot edit, the app's History can.
+        // The same request (its id: labels are not in it) is that session, so logging it again
+        // would count it twice. Another request with the same sets on the same day may be a second
+        // session, so it keeps both ways out. Nothing is said about the sets: the session on file
+        // may have been edited since.
+        const DUP = 'This session is already in the history; nothing was added.'
+        const message = sameSupersets(added.workout.entries, built.workout.entries)
+          ? `${DUP} If it really was a second session, call again with allow_duplicate: true and a different start or name.`
+          : added.workout.id === built.workout.id
+            ? `${DUP} Its supersets there differ from this call's: change them in the app's History rather than logging it again.`
+            : 'A session with the same sets is already in the history that day, grouped into other supersets; nothing was added. If this is that session, change its supersets in the app\'s History; if it really was a second session, call again with allow_duplicate: true and a different start or name.'
+        return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message }
       }
       const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
       if (put.status !== 409) {

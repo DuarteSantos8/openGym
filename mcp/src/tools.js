@@ -107,6 +107,9 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // implausible the way the app's own label drops it (heart-rate.js sanitizeHr).
       ...(sanitizeHr(s.hr) ? { hr: sanitizeHr(s.hr) } : {})
     })),
+    // The superset it was done in (#2082): exercises next to each other with the same id, as
+    // get_routine reports a slot's.
+    superset_group: e.sg || null,
     // The note written on the exercise that day ("swapped for the plate-loaded row"), and
     // whether it is pinned: a pinned note shows again the next time the exercise comes up.
     ...(noteOf(e.note) ? { note: noteOf(e.note), ...(e.notePin ? { note_pinned: true } : {}) } : {}),

@@ -6,6 +6,7 @@ import http from 'node:http'
 import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.js'
 import { apiBase, apiConfig } from '../src/api-client.js'
 import { _seedStateForTests } from '../src/state.js'
+import { ignoredFields } from '../src/ignored-fields.js'
 
 const TOKEN = 'tok.secret-value'
 const UID = 'u1'
@@ -90,6 +91,20 @@ describe('log_workout writes through the server', () => {
     expect(saved.prs).toEqual([])
   })
 
+  test('supersets: a label groups the exercises in the dry run, the save and the answer (#2082)', async () => {
+    const params = { exercises: [
+      { exercise: '0025', superset: 'A', sets: [{ reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: 'A', sets: [{ reps: 10, weight: 50 }] },
+      { exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }] },
+    ] }
+    expect(ignoredFields(logWorkout.schema, params)).toEqual([])
+    const dry = await call({ ...params, dry_run: true })
+    expect(dry.would_log.exercises.map(e => e.superset_group)).toEqual(['sg-0', 'sg-0', null])
+    const r = await call(params)
+    expect(r.exercises.map(e => e.superset_group)).toEqual(['sg-0', 'sg-0', null])
+    expect(api.puts[0].state.workouts.at(-1).entries.map(e => e.sg)).toEqual(['sg-0', 'sg-0', undefined])
+  })
+
   test('dry_run builds the preview and writes nothing', async () => {
     const r = await call({ ...CURLS, dry_run: true })
     expect(r).toMatchObject({ logged: false, dry_run: true })
@@ -110,6 +125,34 @@ describe('log_workout writes through the server', () => {
     expect(again).toMatchObject({ logged: false, duplicate: true })
     expect(api.puts).toHaveLength(1)
     expect(api.doc.workouts).toHaveLength(1)
+  })
+
+  describe('a session on file grouped another way (#2082)', () => {
+    const lifts = (label, over = {}) => ({ ...over, exercises: [
+      { exercise: '0025', superset: label, sets: [{ reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: label, sets: [{ reps: 10, weight: 50 }] },
+    ] })
+
+    test('the same call regrouped is that session: change it in History, no hint to log it twice', async () => {
+      expect((await call(lifts(undefined))).logged).toBe(true)
+      const again = await call(lifts('A'))
+      expect(again).toMatchObject({ logged: false, duplicate: true })
+      expect(again.message).toMatch(/supersets/)
+      expect(again.message).toMatch(/History/)
+      expect(again.message).not.toMatch(/allow_duplicate/)
+      // The one on file may have been edited in History since: nothing is claimed about its sets.
+      expect(again.message).not.toMatch(/same sets/)
+      expect(api.puts).toHaveLength(1)
+    })
+
+    test('another call with the same sets may be another session: both ways out are offered', async () => {
+      expect((await call(lifts(undefined))).logged).toBe(true)
+      const other = await call(lifts('A', { name: 'Push' }))
+      expect(other).toMatchObject({ logged: false, duplicate: true })
+      expect(other.message).toMatch(/History/)
+      expect(other.message).toMatch(/allow_duplicate: true/)
+      expect(api.puts).toHaveLength(1)
+    })
   })
 
   test('a 409 is merged on the document it carries and written again, once', async () => {

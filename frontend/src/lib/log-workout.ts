@@ -17,6 +17,7 @@ import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
+import { supersetLabel, supersetUnits, misplacedLabels } from './history/supersets.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -68,6 +69,8 @@ export interface LoggedExerciseInput {
   createCustom?: boolean
   bodyPart?: string | null
   note?: string | null
+  /** A superset label ("A"): neighbours with the same one were done as one superset. */
+  superset?: string | null
   sets: LoggedSetInput[]
 }
 
@@ -88,6 +91,8 @@ export interface LogProblem {
   problem: string
   exercise?: unknown
   candidates?: unknown[]
+  /** The value refused, when echoing it helps the caller find it (a misplaced superset label). */
+  input?: unknown
 }
 
 export interface ResolvedExercise {
@@ -426,7 +431,9 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
+  checkSupersets(exercises.slice(0, LOG_LIMITS.maxExercises), problems)
   if (problems.length) return { problems }
+  numberSupersets(exercises, entries)
 
   const past = (date as string) < today
   // The minutes of cardio and holds are logged facts: a length nobody gave covers them, and a
@@ -476,6 +483,8 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // Only what the caller sent goes in, never the start filled in from `now` or a converted weight.
   const id = importId('mw', JSON.stringify([
     date, input!.start ?? null, dur ?? null, input!.name ?? null, input!.note ?? null, input!.unit ?? null,
+    // Superset labels stay out: the same sets grouped another way are the same session, and an MCP
+    // from before labels names a retry of a labelled call as this one does.
     exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
       ex.sets.map(s => {
         const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
@@ -500,8 +509,37 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   return { workout, past, customEx, resolved }
 }
 
+const labelOf = (ex: LoggedExerciseInput | null | undefined): string => supersetLabel(ex?.superset)
+
+// Each superset named by where it starts ("sg-0", "sg-3"), not by its label: the label is the
+// caller's text, and a workout goes to a trainer who may not see the notes. Its place is the same
+// on every attempt, the dry run included. Runs only: checkSupersets has refused a label that comes
+// back, and an entry is made for every exercise, in order.
+function numberSupersets(exercises: LoggedExerciseInput[], entries: Entry[]): void {
+  const labels = exercises.map(labelOf)
+  let start = 0
+  labels.forEach((label, i) => {
+    if (!label) return
+    if (labels[i - 1] !== label) start = i
+    entries[i]!.sg = 'sg-' + start
+  })
+}
+
+// A label that comes back further down is a mistake to ask about, by the rule the routine tools
+// use (misplacedLabels). A label on one exercise alone is no superset, there as here: Finish
+// drops it (cleanupSg).
+function checkSupersets(exercises: LoggedExerciseInput[], problems: LogProblem[]): void {
+  for (const i of misplacedLabels(exercises.map(labelOf))) {
+    problems.push({ field: `exercises[${i}].superset`, input: exercises[i]!.superset, problem: 'the exercises of one superset go next to each other' })
+  }
+}
+
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
   JSON.stringify((a || []).map(e => [e.id, e.sets])) === JSON.stringify((b || []).map(e => [e.id, e.sets]))
+
+/** Whether two sessions group their exercises into the same supersets, whatever the ids are called. */
+export const sameSupersets = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
+  JSON.stringify(supersetUnits(a || [])) === JSON.stringify(supersetUnits(b || []))
 
 /**
  * The workout already in `S` this one repeats: the same request (its id) first, else the same day

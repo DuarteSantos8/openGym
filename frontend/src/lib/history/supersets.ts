@@ -12,6 +12,27 @@ export interface Grouped {
   [key: string]: unknown
 }
 
+// A superset label as the routine and logging tools take it ("A", "b"): control characters out,
+// 20 characters at most, one case, so "A" and "a" name the same superset.
+export const SUPERSET_LABEL_MAX = 20
+export const supersetLabel = (v: unknown): string =>
+  String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, SUPERSET_LABEL_MAX).toLowerCase()
+
+// One label is one superset: the exercises next to each other that carry it. The indexes whose
+// label comes back after its run has ended, each of them a mistake for the tools to ask about.
+// An empty or missing label is no superset and never misplaced.
+export function misplacedLabels(labels: (string | null | undefined)[]): number[] {
+  const runEnd = new Map<string, number>()
+  const misplaced: number[] = []
+  labels.forEach((l, i) => {
+    if (!l) return
+    const end = runEnd.get(l)
+    if (end != null && end !== i - 1) misplaced.push(i)
+    else runEnd.set(l, i)
+  })
+  return misplaced
+}
+
 // Drop superset ids that no longer have an adjacent partner (after unlink/reorder/remove).
 export function cleanupSg(ex: Grouped[]): void {
   ex.forEach((e, i) => {
