@@ -22,15 +22,15 @@ test('a token is shown once and stored only as its SHA-256', () => {
   assert.ok(!JSON.stringify(db).includes(token.slice(4)), 'db.json never holds the token');
   assert.match(row.h, /^[0-9a-f]{64}$/);
   assert.equal(row.hint, token.slice(4, 10));
-  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' });
+  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off', vitals: 'off' });
   const listed = listTokens(db, user());
   assert.equal(listed.length, 1);
   assert.equal(listed[0].h, undefined, 'the list carries no hash');
 });
 
 test('scopes are capped and a token that sees nothing is refused', () => {
-  assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply' }),
-    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view' });
+  assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply', vitals: 'apply' }),
+    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view', vitals: 'view' });
   assert.throws(() => createToken({}, user(), { scopes: {} }), e => e instanceof ScopeError && e.code === 'nothing-granted');
   assert.throws(() => createToken({}, user(), { scopes: { workouts: 'view' }, days: 5 }), e => e.code === 'bad-days');
   const db = {};
@@ -215,4 +215,26 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
   const bw = scopedState(S, { bodyweight: 'view' });
   assert.equal('loadKind' in bw, false);
   assert.equal('barWeights' in bw, false);
+});
+
+// The opt-in server copy of the phone's vitals (frontend lib/vitals.js): health data, so only a
+// token that holds Daily vitals reads it, never as a setting riding along, and no token writes it.
+test('scopedState: vitals only with the vitals category, and never writable', () => {
+  const S = { ...doc(), vitals: { '2026-12-14': { steps: 9000, sleepMin: 420, _ts: 5 } } };
+  const all = { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' };
+  for (const scopes of [{ workouts: 'view' }, { measurements: 'view' }, all]) {
+    assert.equal('vitals' in scopedState(S, scopes), false, JSON.stringify(scopes));
+  }
+  const v = scopedState(S, { vitals: 'view' });
+  assert.deepEqual(v.vitals, S.vitals);
+  assert.equal(v.unit, 'kg', 'settings ride along with a vitals-only token');
+  assert.equal('workouts' in v, false);
+  assert.deepEqual(readCategories({ vitals: 'view' }), ['vitals']);
+  const sent = scopedState(S, { ...all, vitals: 'view' });
+  assert.doesNotThrow(() => mergeScoped(S, sent, { ...all, vitals: 'view' }), 'sent back as read: ignored');
+  sent.vitals = { '2026-12-14': { steps: 1, _ts: 6 } };
+  assert.throws(() => mergeScoped(S, sent, { ...all, vitals: 'view' }), e => e instanceof ScopeError && e.status === 403);
+  assert.throws(() => mergeScoped(S, { vitals: {} }, all), e => e instanceof ScopeError && e.status === 403);
+  // A level above view is capped: a token can never write vitals.
+  assert.equal(cleanTokenScopes({ vitals: 'apply' }).vitals, 'view');
 });

@@ -19,10 +19,14 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
+| Daily vitals | sleep, resting heart rate, HRV and steps per day (`vitals`), only there if you turned on **Keep my daily vitals on my server** in the phone app | See |
 
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable.
-Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
+Daily vitals are health data, so they never ride along: only a token with that category ticked
+reads them, and none can change them. By default they never reach the server at all; the phone
+keeps them to itself unless you switch the copy on (Settings → Integrations → Apple Health or
+Health Connect). Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
 Coach's conversation, the workout in progress, linked services and the server's sync
 bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
 session.

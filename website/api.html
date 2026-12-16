@@ -7715,7 +7715,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <summary>
     <span class="sch-name"><code>TokenScopes</code></span>
     <span class="ep-chev" aria-hidden="true"></span>
-    <span class="ep-sum">Per category <code>off</code>, <code>view</code> or <code>apply</code> (notes at most <code>view</code>).</span>
+    <span class="ep-sum">Per category <code>off</code>, <code>view</code> or <code>apply</code> (notes and vitals at most <code>view</code>).</span>
   </summary>
   <div class="ep-body">
 <p>Missing is <code>off</code>.</p>
@@ -7744,6 +7744,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">notes</span>
     <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">vitals</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
+    <span class="p-desc">Daily sleep, resting heart rate, HRV and steps (<code>vitals</code> in the document), there only when a phone was asked to keep them on the server.</span>
   </div>
 </div>
   </div>
