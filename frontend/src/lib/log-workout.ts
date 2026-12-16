@@ -17,7 +17,7 @@ import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { supersetLabel } from './history/supersets.ts'
+import { supersetLabel, supersetUnits } from './history/supersets.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -529,6 +529,10 @@ function checkSupersets(exercises: LoggedExerciseInput[], problems: LogProblem[]
 
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
   JSON.stringify((a || []).map(e => [e.id, e.sets])) === JSON.stringify((b || []).map(e => [e.id, e.sets]))
+
+/** Whether two sessions group their exercises into the same supersets, whatever the ids are called. */
+export const sameSupersets = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
+  JSON.stringify(supersetUnits(a || [])) === JSON.stringify(supersetUnits(b || []))
 
 /**
  * The workout already in `S` this one repeats: the same request (its id) first, else the same day

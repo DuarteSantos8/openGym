@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { isoDate, entryView, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, sameSupersets, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
 import { friendlyDuration } from './labels.js'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.js'
 
@@ -219,7 +219,12 @@ export const logWorkout = {
       const added = withCustomsIndexed({ customEx: [...(S.customEx || []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true }))
       if (!added.added) {
-        return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message: 'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.' }
+        // The same sets, grouped another way, are the session on file being corrected: logging it
+        // again would count it twice, and log_workout cannot edit (the app's History can).
+        const message = sameSupersets(added.workout.entries, built.workout.entries)
+          ? 'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.'
+          : 'This session is already in the history with the same sets; only its supersets differ. Nothing was added. Change its supersets in the app\'s History rather than logging it again.'
+        return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message }
       }
       const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
       if (put.status !== 409) {

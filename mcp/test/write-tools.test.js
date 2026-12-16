@@ -127,6 +127,19 @@ describe('log_workout writes through the server', () => {
     expect(api.doc.workouts).toHaveLength(1)
   })
 
+  test('the same sets sent again as a superset: refused, with no hint to log them twice (#2082)', async () => {
+    const lifts = label => ({ exercises: [
+      { exercise: '0025', superset: label, sets: [{ reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: label, sets: [{ reps: 10, weight: 50 }] },
+    ] })
+    expect((await call(lifts(undefined))).logged).toBe(true)
+    const again = await call(lifts('A'))
+    expect(again).toMatchObject({ logged: false, duplicate: true })
+    expect(again.message).toMatch(/only its supersets differ/)
+    expect(again.message).not.toMatch(/allow_duplicate/)
+    expect(api.puts).toHaveLength(1)
+  })
+
   test('a 409 is merged on the document it carries and written again, once', async () => {
     // a phone pushes between the MCP's read and its write
     api.script.put = [(send, s) => {
