@@ -508,4 +508,13 @@ describe('supersets (#2082)', () => {
     expect(r.workout).toBeUndefined()
     expect(r.problems).toEqual([{ field: 'exercises[3].superset', problem: 'the exercises of one superset go next to each other' }])
   })
+
+  it('a label on one exercise alone is a question, not a label quietly dropped', () => {
+    const r = build(profile(), paired('A', 'B'))
+    expect(r.workout).toBeUndefined()
+    expect(r.problems).toEqual([
+      { field: 'exercises[0].superset', problem: 'a superset is two or more exercises next to each other with the same label' },
+      { field: 'exercises[1].superset', problem: 'a superset is two or more exercises next to each other with the same label' },
+    ])
+  })
 })

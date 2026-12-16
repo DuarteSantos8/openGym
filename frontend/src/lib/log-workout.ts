@@ -514,12 +514,14 @@ function groupOf(ex: LoggedExerciseInput): { sg?: string } {
 
 // A superset is the exercises next to each other that share a label, as in the routine tools
 // (routine-write.ts groupSupersets): a label that comes back further down is a mistake to ask about.
+// So is a label on one exercise alone, which Finish would drop without a word (cleanupSg).
 function checkSupersets(exercises: LoggedExerciseInput[], problems: LogProblem[]): void {
+  const labels = exercises.map(labelOf)
   const last = new Map<string, number>()
-  exercises.forEach((ex, i) => {
-    const label = labelOf(ex)
+  labels.forEach((label, i) => {
     if (!label) return
-    if (last.has(label) && last.get(label) !== i - 1) problems.push({ field: `exercises[${i}].superset`, problem: 'the exercises of one superset go next to each other' })
+    if (labels.filter(l => l === label).length < 2) problems.push({ field: `exercises[${i}].superset`, problem: 'a superset is two or more exercises next to each other with the same label' })
+    else if (last.has(label) && last.get(label) !== i - 1) problems.push({ field: `exercises[${i}].superset`, problem: 'the exercises of one superset go next to each other' })
     last.set(label, i)
   })
 }
