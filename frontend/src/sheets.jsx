@@ -4414,6 +4414,7 @@ function LogPastWorkout({ initial, close }) {
   // unit; a day already holding a workout asks per session what to do.
   const fromText = () => {
     if (!valid()) return
+    const owner = useStore.getState().user?.id
     const picked = date
     const startTime = time
     const duration = Math.max(1, dur)
@@ -4684,6 +4685,13 @@ function LogPastWorkout({ initial, close }) {
       }} />, { kind: 'center', locked: true })
     }
     const doSave = (closeText, onlyFailed) => {
+      // An account change can leave a review of the previous history on screen.
+      // Even matching workout ids do not authorize carrying that review across.
+      if (useStore.getState().user?.id !== owner) {
+        sub.saving = false
+        ui().closeAll()
+        return
+      }
       try {
         const rows = sub.rows
         const n = rows.length
@@ -4777,6 +4785,7 @@ function LogPastWorkout({ initial, close }) {
           payloads.push({ id: r.id != null && !r.revised && !r.obsolete ? r.id : null, iso: finalIsoOf(i), name: s.name, note: s.note, items: s.items, replaceId })
         }
         if (payloads.length) {
+          const labels = payloads.some(p => p.replaceId) ? replacementLabels(S().workouts) : null
           const savedIds = Object.values(sub.outcomes).filter(o => o && o.status === 'saved').map(o => o.id)
           const out = saveLogTextSessions(S(), payloads, { time: startTime, durationMin: duration, replaceId: null }, { savedIds })
           // Everything the save changed, not only the workouts: finishing a session can refill a
@@ -4799,6 +4808,7 @@ function LogPastWorkout({ initial, close }) {
             }
             if (r.status === 'saved' || r.status === 'skipped') {
               sub.outcomes = markSaved(sub.outcomes, key, r.id)
+              if (payloads[k].replaceId) sub.outcomes[key].replacedLabel = labels.get(payloads[k].replaceId)
               if (rows[order[k]].revised) sub.revisedSaved[key] = finalIsoOf(order[k])
             } else sub.outcomes = markFailed(sub.outcomes, key, r.reason || 'save failed')
             sub.outcomeFor[key] = rows[order[k]].session
@@ -4822,7 +4832,7 @@ function LogPastWorkout({ initial, close }) {
         if (decision && decision.action === 'skip') return { index: i, id: r.id, status: 'skipped' }
         if (outcome && outcome.status === 'saved') {
           const replaceId = (decision && decision.action === 'replace' && decision.replaceId) || sameDayOf(key) || null
-          return { index: i, id: outcome.id, status: 'saved', kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
+          return { index: i, id: outcome.id, status: 'saved', replacedLabel: outcome.replacedLabel, kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
         }
         if (outcome && outcome.status === 'failed') return { index: i, id: r.id, status: 'failed', reason: outcome.reason }
         return { index: i, id: r.id, status: 'skipped' }
@@ -4897,6 +4907,34 @@ const decidedExName = id => {
 // session, for the replace comparison. Only what would actually be logged is shown.
 const decidedLines = session => (session.items || []).filter(it => it && it.kind === 'exercise' && it.id).map(it => decidedExName(it.id))
 const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
+const replacementTitle = w => (typeof w.name === 'string' && w.name.trim()) || t('Freestyle')
+// Display only. The saved id remains the value of the native select. Keep the
+// common case short and only add a time/ordinal where labels would collide.
+function replacementLabels(workouts) {
+  const labels = new Map()
+  const groups = new Map()
+  for (const w of workouts) {
+    const title = replacementTitle(w)
+    const first = w.entries?.find(e => e?.id)
+    const sets = w.entries?.every(e => Array.isArray(e?.sets)) ? setsDone(w) : null
+    const label = [title, fmtDate(w.d, true, true), first && decidedExName(first.id),
+      sets != null && tn('{0} set', '{0} sets', sets)].filter(Boolean).join(' · ')
+    if (!groups.has(label)) groups.set(label, [])
+    groups.get(label).push(w)
+  }
+  for (const [base, group] of groups) {
+    const twins = new Map()
+    for (const w of group) {
+      const label = group.length > 1 && w.start > 0 ? base + ' · ' + fmtClock(w.start) : base
+      if (!twins.has(label)) twins.set(label, [])
+      twins.get(label).push(w.id)
+    }
+    for (const [label, ids] of twins) {
+      ids.sort().forEach((id, i) => labels.set(id, ids.length === 1 ? label : label + ' · #' + (i + 1)))
+    }
+  }
+  return labels
+}
 // The explicit review before Log all writes anything: every reconciled row the core
 // reports as unmatched or ambiguous gets its decision here (new, replace a saved
 // workout, or skip), with the existing workout and the edited session side by side for
@@ -4910,6 +4948,10 @@ const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
 function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   const list = Array.isArray(rows) ? rows : []
   const [local, setLocal] = useState(decisions || {})
+  // All rows were reconciled against the same history snapshot.
+  const candidates = list[0]?.candidates
+  const replacing = Object.values(local).some(d => d.action === 'replace')
+  const labels = useMemo(() => replacing && replacementLabels(candidates || []), [candidates, replacing])
   const dayOf = i => (Array.isArray(days) && days[i] != null ? days[i] : (list[i] && list[i].session && list[i].session.iso) || null)
   const needs = r => r.status === 'unmatched' || r.status === 'ambiguous' || r.revised === true || r.obsolete === true
   const complete = r => {
@@ -4927,7 +4969,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   })
   const setReplace = (key, replaceId) => setLocal(u => ({ ...u, [key]: { action: 'replace', ...(replaceId ? { replaceId } : {}) } }))
   const radio = (r, value, label, hint) => <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 6 }}>
-    <input type="radio" name={'ltd-' + r.key} value={value} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
+    <input type="radio" name={'ltd-' + r.key} value={value} disabled={value === 'replace' && !candidates?.length} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
     <span><b>{label}</b> <span className="dim">{hint}</span></span>
   </label>
   return <div data-log-decisions style={{ padding: '4px 0' }}>
@@ -4943,23 +4985,23 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
       return <fieldset key={r.key} data-log-decision style={{ marginBottom: 12 }}>
         <legend className="small"><b>{title}</b>{sub ? ` ${sub}` : ''}</legend>
         {radio(r, 'new', t('New workout'), t('Import it as a separate workout.'))}
-        {radio(r, 'replace', t('Replace existing workout'), t('Pick the saved workout it replaces.'))}
+        {radio(r, 'replace', t('Replace existing workout'), candidates?.length ? t('Pick the saved workout it replaces.') : t('No workouts yet. Your first one will land here.'))}
         {d.action === 'replace' && <>
           <div className="small dim" style={{ marginBottom: 6 }}>{t('Replacing re-logs the sets. The replaced workout’s photos, videos and note move onto the new record.')}</div>
-          <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+          <label className="small" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, marginBottom: 6 }}>
             <span>{t('Workout to replace')}</span>
             <select data-log-replace-pick value={d.replaceId || ''} onChange={e => setReplace(r.key, e.target.value)}>
               <option value="">{t('Choose a workout')}</option>
-              {(r.candidates || []).map(w => <option key={w.id} value={w.id}>{`${fmtDate(w.d, true)} · ${w.name}`}</option>)}
+              {(r.candidates || []).map(w => <option key={w.id} value={w.id} dir="auto">{labels.get(w.id)}</option>)}
             </select>
           </label>
-          {picked && <div data-log-replace-compare style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
-            <div style={{ flex: '1 1 140px' }}>
+          {picked && <div data-log-replace-compare>
+            <div>
               <div className="small"><b>{t('Existing workout')}</b></div>
-              <div className="small dim">{`${fmtDate(picked.d, true, true)} · ${picked.name}`}</div>
+              <div className="small dim"><bdi>{labels.get(picked.id)}</bdi></div>
               {decidedWorkoutLines(picked).map((name, k) => <div key={k} className="small">{name}</div>)}
             </div>
-            <div style={{ flex: '1 1 140px' }}>
+            <div>
               <div className="small"><b>{t('Edited session')}</b></div>
               <div className="small dim">{`${iso ? fmtDate(iso, true, true) : ''} · ${session.name || t('Freestyle')}`}</div>
               {decidedLines(session).map((name, k) => <div key={k} className="small">{name}</div>)}
@@ -4981,6 +5023,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
 // they come along. `label` names which reviewed session the question is for (Log all); without
 // it the prompt reads exactly as the single-session one does.
 function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
+  const labels = replacementLabels(existing)
   return <div style={{ textAlign: 'center', padding: '4px 0' }}>
     {label && <div className="muted small" style={{ marginBottom: 4 }}>{label}</div>}
     <h3 style={{ marginBottom: 8 }}>{fmtDate(iso, true)}</h3>
@@ -4989,7 +5032,8 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
       // Replacing re-logs the sets; the photos and videos move to the new record (completeBackfill).
       const n = workoutMediaOf(w, Infinity).length
       return <div key={w.id} style={{ marginBottom: 8 }}>
-        <button className="btn danger" onClick={() => onReplace(w.id)}>{existing.length > 1 ? t('Replace') + ' · ' + w.name : t('Replace')}</button>
+        <div id={'replace-' + w.id} className="small dim" style={{ overflowWrap: 'anywhere' }}><bdi>{labels.get(w.id)}</bdi></div>
+        <button className="btn danger" aria-describedby={'replace-' + w.id} onClick={() => onReplace(w.id)}>{existing.length > 1 ? t('Replace') + ' · ' + replacementTitle(w) : t('Replace')}</button>
         {n > 0 && <div className="small dim samed-media" style={{ marginTop: 4 }}>{tn('Its photo or video moves to the new workout.', 'Its {0} photos or videos move to the new workout.', n)}</div>}
       </div>
     })}
@@ -5035,7 +5079,7 @@ function LogTextSummary({ results, total, onRetry, onDone }) {
     </div>}
     {replaced.length > 0 && <div style={{ marginBottom: 12 }}>
       {replaced.map(r => <div key={r.index} className="small" data-log-all-replaced style={{ marginBottom: 4 }}>
-        {nameOf(r)}: {t('Replaced')}
+        {nameOf(r)}: {t('Replaced')}{r.replacedLabel && <> · <bdi>{r.replacedLabel}</bdi></>}
       </div>)}
     </div>}
     {unchanged.length > 0 && <div style={{ marginBottom: 12 }}>

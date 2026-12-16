@@ -4659,6 +4659,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ltx-ex b{min-width:0;overflow-wrap:anywhere}
 .ltx-sets{overflow-wrap:anywhere}
 .ltx-out{color:var(--orange)}
+[data-log-decision],[data-log-replace-compare]>div,[data-log-all-replaced]{min-width:0;overflow-wrap:anywhere}
+[data-log-replace-pick]{width:100%;min-width:0;min-height:44px}
+[data-log-replace-compare]{display:grid;gap:12px;margin-top:8px}
+@media (min-width:768px){[data-log-replace-compare]{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}}
 .ltx-pick{flex:none}
 
 /* ------------------------------------------------------------ Ironvane looks --
