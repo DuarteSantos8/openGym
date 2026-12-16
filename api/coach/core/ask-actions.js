@@ -129,7 +129,9 @@ export function sortActions(data, payload, answer, ctx = {}) {
       }
     });
     if (errors.length) return { ok: false, errors };
-    const v = validateReview({ summary: answer, changes }, plan, ctx);
+    // The answer is prose, not a review summary: it may mention weekdays the schedule actions
+    // do not touch, so the summary/change coherence check is for reviews only.
+    const v = validateReview({ summary: answer, changes }, plan, { ...ctx, answerProse: true });
     if (!v.ok) return v;
     // Everything asked for is already so: the answer stands on its own.
     if (v.nochange) return { ok: true, kind: 'ask', actions: [] };
