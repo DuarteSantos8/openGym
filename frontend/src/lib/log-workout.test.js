@@ -517,4 +517,16 @@ describe('supersets (#2082)', () => {
       { field: 'exercises[1].superset', problem: 'a superset is two or more exercises next to each other with the same label' },
     ])
   })
+
+  it('a call without labels keeps the id it had before supersets, so a retry across versions finds its workout', () => {
+    // The ids these descriptions got before log_workout took labels (1.4.7).
+    expect(build(profile(), curls()).workout.id).toBe('mwe0qrmj72ea')
+    expect(build(profile(), paired(null, null)).workout.id).toBe('mwozla7dax8u')
+  })
+
+  it('the same sets as a superset are another call, whichever case the label is in', () => {
+    const grouped = build(profile(), paired('A', 'A')).workout.id
+    expect(grouped).not.toBe(build(profile(), paired(null, null)).workout.id)
+    expect(build(profile(), paired('a', 'a')).workout.id).toBe(grouped)
+  })
 })
