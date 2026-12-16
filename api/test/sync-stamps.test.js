@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
-import { highestStamp, stampPut } from '../sync-stamps.js';
+import { highestStamp, stampPut, STAMPED_MAPS } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
@@ -460,4 +460,19 @@ test('bandEx is stamped per exercise and stale unstamped values revert per key',
 test('highestStamp reads bodyweight and measurements entry timestamps', () => {
   assert.equal(highestStamp({ bodyweight: [{ d: '2026-10-01', w: 80, t: 15 }] }), 15);
   assert.equal(highestStamp({ measurements: [{ d: '2026-10-02', waist: 80, t: 22 }] }), 22);
+});
+
+// The opt-in server copy of the phone's vitals (frontend lib/vitals.js): a stamped map like dayForm,
+// merged per day by the app, so an older app or a planner that pushes never stamps it as a setting.
+test('vitals is a stamped map: its days carry their own stamps and are never a setting', () => {
+  assert.ok(STAMPED_MAPS.includes('vitals'));
+  const cur = stored();
+  cur.vitals = { '2026-10-01': { steps: 9000, _ts: NOW - 200 } };
+  assert.equal(highestStamp(cur), NOW - 200);
+  const next = clone(cur);
+  delete next.edited; delete next._rev;
+  next.vitals = { '2026-10-01': { _ts: NOW - 100 } };      // cleared on the phone
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.edited?.vitals, undefined);
+  assert.deepEqual(next.vitals, { '2026-10-01': { _ts: NOW - 100 } });
 });

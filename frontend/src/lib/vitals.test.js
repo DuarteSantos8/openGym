@@ -1,7 +1,8 @@
 // Vitals from the phone's health store (lib/vitals.js): sleep merged as time, never summed; a day
 // a read covered is rewritten, older ones kept; the card's summary against your own usual.
 import { describe, it, expect } from 'vitest'
-import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.js'
+import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS, vitalsForServer, vitalsCleared, serverVitalsDays } from './vitals.js'
+import { mergeStampedMap } from './sync-merge.ts'
 
 const at = (iso, h, m = 0) => new Date(`${iso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
 
@@ -67,5 +68,66 @@ describe('the card’s summary', () => {
   })
   it('says nothing about a reading more than a week old', () => {
     expect(vitalsSummary({ days: { '2026-10-01': { steps: 9000 } } }, '2026-11-06').steps).toBeNull()
+  })
+})
+
+// The opt-in copy on the server (S.vitals): stamped per day, only what changed, bounded, removable.
+describe('the server copy (opt-in)', () => {
+  const today = '2026-12-15'
+  const store = {
+    days: {
+      '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, steps: 9120 },
+      '2026-12-15': { steps: 2300.4 },
+      '2026-12-16': { steps: 10 },                       // after today: a clock that is off
+      '2026-07-01': { steps: 4000 },                     // older than the window
+      '2026-12-13': { sleepMin: 0, hrv: null },          // nothing worth keeping
+    },
+    hrvKind: 'sdnn',
+  }
+  it('puts each day with numbers in, stamped, with the HRV kind next to an HRV', () => {
+    const out = vitalsForServer(undefined, store, { now: 100, today })
+    expect(out).toEqual({
+      '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120, _ts: 100 },
+      '2026-12-15': { steps: 2300, _ts: 100 },
+    })
+  })
+  it('changes nothing when a read brought nothing new, and restamps only the day that moved', () => {
+    const first = vitalsForServer({}, store, { now: 100, today })
+    expect(vitalsForServer(first, store, { now: 200, today })).toBeNull()
+    const later = { ...store, days: { ...store.days, '2026-12-15': { steps: 5400 } } }
+    const out = vitalsForServer(first, later, { now: 300, today })
+    expect(out['2026-12-14']._ts).toBe(100)
+    expect(out['2026-12-15']).toEqual({ steps: 5400, _ts: 300 })
+  })
+  it('drops days, removals included, once they are older than the window', () => {
+    const old = '2026-08-01'
+    const out = vitalsForServer({ [old]: { steps: 1, _ts: 1 }, '2026-12-01': { _ts: 5 } }, { days: {} }, { now: 9, today })
+    expect(out).toEqual({ '2026-12-01': { _ts: 5 } })
+    expect(Object.keys(vitalsForServer({}, { days: { [old]: { steps: 1 } } }, { today }) || {})).toEqual([])
+    expect(VITALS_KEEP_DAYS).toBeGreaterThan(30)
+  })
+  it('clears with stamped empty entries, so the removal wins the merge with the server’s copy', () => {
+    const server = vitalsForServer({}, store, { now: 100, today })
+    const cleared = vitalsCleared(server, 500)
+    expect(cleared).toEqual({ '2026-12-14': { _ts: 500 }, '2026-12-15': { _ts: 500 } })
+    expect(vitalsCleared(cleared, 600)).toBeNull()
+    expect(vitalsCleared(undefined)).toBeNull()
+    // Either way round, the later empty entry wins over the copy that still has numbers.
+    expect(mergeStampedMap(cleared, server)).toEqual(cleared)
+    expect(mergeStampedMap(server, cleared)).toEqual(cleared)
+    expect(serverVitalsDays(mergeStampedMap(server, cleared))).toEqual([])
+    // Turned on again later, the days come back with a newer stamp.
+    const again = vitalsForServer(cleared, store, { now: 700, today })
+    expect(again['2026-12-14']).toMatchObject({ steps: 9120, _ts: 700 })
+  })
+  it('reads back the days with numbers, oldest first, within a window', () => {
+    const map = { ...vitalsForServer({}, store, { now: 100, today }), '2026-12-10': { _ts: 4 }, junk: { steps: 3 } }
+    expect(serverVitalsDays(map)).toEqual([
+      { d: '2026-12-14', sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120 },
+      { d: '2026-12-15', steps: 2300 },
+    ])
+    expect(serverVitalsDays(map, { from: '2026-12-15' }).map(x => x.d)).toEqual(['2026-12-15'])
+    expect(serverVitalsDays(map, { to: '2026-12-14' }).map(x => x.d)).toEqual(['2026-12-14'])
+    expect(serverVitalsDays(null)).toEqual([])
   })
 })

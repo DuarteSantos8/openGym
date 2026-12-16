@@ -1,10 +1,20 @@
 // Vitals from the phone's health store (v1.4.5, gm-insights): last night's sleep, the resting heart
-// rate, the heart rate variability and the steps, a day at a time. Read-only and on this phone only:
-// lib/health-sync.js reads them behind their own switch (Settings → Integrations → Health Connect or
-// Apple Health) and keeps them in the phone's health file, never in the log, so they do not sync,
-// do not ride in a backup and never reach a server. The Daily form card in Stats shows them, the
-// check-in fills its sleep from them, and the insights (lib/form-insights.js) compare them with
-// how the workouts went.
+// rate, the heart rate variability and the steps, a day at a time. Read-only, and by default on this
+// phone only: lib/health-sync.js reads them behind their own switch (Settings → Integrations →
+// Health Connect or Apple Health) and keeps them in the phone's health file, never in the log, so
+// they do not sync, do not ride in a backup and never reach a server. The Daily form card in Stats
+// shows them, the check-in fills its sleep from them, and the insights (lib/form-insights.js)
+// compare them with how the workouts went.
+//
+// A second switch under that one, off by default and offered only to a profile on a server, keeps a
+// copy of the per-day summary in the log as well (vitalsForServer below), so the person's own tools
+// can read it: an API token or the MCP server granted "Daily vitals" (api/tokens.js). That copy is
+//
+//   S.vitals = { '2026-12-15': { sleepMin, rhr, hrv, hrvKind, steps, _ts }, … }
+//
+// a stamped map (lib/sync-merge.js STAMPED_MAPS, api/sync-stamps.js), one entry per day, only the
+// last VITALS_KEEP_DAYS. Turning the switch off can take it off the server again: every day becomes
+// a stamped empty entry (vitalsCleared), so the removal syncs like any other.
 //
 // The native side hands over what the store has from local midnight of `from` on (lib/health-sync.js):
 //
@@ -160,4 +170,80 @@ export function vitalsSummary(store, today = isoOf(new Date())) {
 export const sleepHoursOn = (store, iso) => {
   const m = Number(store?.days?.[iso]?.sleepMin)
   return m > 0 ? Math.round((m / 60) * 10) / 10 : null
+}
+
+/* ------------------------------------------------------- the opt-in server copy (S.vitals) -- */
+
+export const VITAL_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps']
+const keepFromOf = today => back(today, VITALS_KEEP_DAYS)
+
+// One day of the phone's store as the server copy keeps it: the four numbers it has, and with an
+// HRV which kind it is (RMSSD and SDNN are not the same number). Null for a day with none of them.
+function serverDay(v, hrvKind) {
+  if (!isMap(v)) return null
+  const out = {}
+  for (const k of VITAL_FIELDS) {
+    const n = Math.round(Number(v[k]))
+    if (n > 0) out[k] = n
+  }
+  if (!Object.keys(out).length) return null
+  if (out.hrv && (hrvKind === 'rmssd' || hrvKind === 'sdnn')) out.hrvKind = hrvKind
+  return out
+}
+const sameDay = (a, b) => {
+  if (!isMap(a) || !isMap(b)) return false
+  const ka = Object.keys(a).filter(k => k !== '_ts'), kb = Object.keys(b).filter(k => k !== '_ts')
+  return ka.length === kb.length && ka.every(k => a[k] === b[k])
+}
+
+/**
+ * S.vitals with the phone's store (`store`, as mergeVitals keeps it) put in: a day whose numbers
+ * changed is stamped `now`, one that did not keeps its entry and stamp, so a read that brought
+ * nothing new changes nothing. Days older than VITALS_KEEP_DAYS before `today` go, removals too.
+ * Returns the new map, or null when it would be the same as `cur`.
+ */
+export function vitalsForServer(cur, store, { now = Date.now(), today = isoOf(new Date()) } = {}) {
+  const map = isMap(cur) ? cur : {}
+  const days = isMap(store?.days) ? store.days : {}
+  const keepFrom = keepFromOf(today)
+  const out = {}
+  let changed = false
+  for (const [d, v] of Object.entries(map)) {
+    if (ISO.test(d) && d >= keepFrom) out[d] = v
+    else changed = true
+  }
+  for (const [d, v] of Object.entries(days)) {
+    if (!ISO.test(d) || d < keepFrom || d > today) continue
+    const day = serverDay(v, store?.hrvKind)
+    if (!day || sameDay(out[d], day)) continue
+    out[d] = { ...day, _ts: now }
+    changed = true
+  }
+  return changed ? out : null
+}
+
+/**
+ * S.vitals emptied: every day with numbers becomes a stamped empty entry, so the removal wins over
+ * the server's copy and every other device's (a missing key would just come back in a merge).
+ * Returns the new map, or null when there is nothing to remove.
+ */
+export function vitalsCleared(cur, now = Date.now()) {
+  const map = isMap(cur) ? cur : {}
+  const out = { ...map }
+  let changed = false
+  for (const [d, v] of Object.entries(map)) {
+    if (isMap(v) && VITAL_FIELDS.some(k => k in v)) { out[d] = { _ts: now }; changed = true }
+  }
+  return changed ? out : null
+}
+
+/** The days S.vitals holds numbers for, oldest first: [{ d, sleepMin?, rhr?, hrv?, hrvKind?, steps? }]. */
+export function serverVitalsDays(map, { from = null, to = null } = {}) {
+  const out = []
+  for (const d of Object.keys(isMap(map) ? map : {}).filter(x => ISO.test(x)).sort()) {
+    if ((from && d < from) || (to && d > to)) continue
+    const day = serverDay(map[d], map[d]?.hrvKind)
+    if (day) out.push({ d, ...day })
+  }
+  return out
 }
