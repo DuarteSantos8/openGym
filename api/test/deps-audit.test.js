@@ -24,8 +24,13 @@ function runAudit(prod = response(report()), all = prod) {
     import childProcess from 'node:child_process';
     import { syncBuiltinESMExports } from 'node:module';
     const fixtures = ${JSON.stringify({ prod, all })};
-    childProcess.execFileSync = (command, args) => {
-      if (command !== 'npm' || args[0] !== 'audit') throw new Error('Unexpected command');
+    childProcess.execFileSync = (command, args, options) => {
+      const prefix = process.platform === 'win32' ? ['cmd.exe', '/d', '/c', 'npm.cmd'] : ['npm'];
+      const expected = [...prefix, 'audit', '--json'];
+      if (args.includes('--omit=dev')) expected.push('--omit=dev');
+      if (JSON.stringify([command, ...args]) !== JSON.stringify(expected) || options.cwd !== 'fixture') {
+        throw new Error('Unexpected command');
+      }
       const r = fixtures[args.includes('--omit=dev') ? 'prod' : 'all'];
       if (r.status || r.signal || r.code) {
         const e = new Error('Fixture npm failure');
