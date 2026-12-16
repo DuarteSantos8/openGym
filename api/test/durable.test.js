@@ -11,7 +11,6 @@ import path from 'node:path';
 import { atomicWrite } from '../durable.js';
 
 test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
-  const checkPrivate = privateFileCheck(t);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'state-u1.json');
@@ -24,6 +23,14 @@ test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
   atomicWrite(file, '{"_rev":1}', 0o600);
   assert.deepEqual(calls, [['fsync', file + '.tmp'], ['rename', file], ['fsync', dir]]);
   assert.equal(fs.readFileSync(file, 'utf8'), '{"_rev":1}');
+});
+
+test('atomicWrite: private mode on the saved file', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-mode-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'state.json');
+  const checkPrivate = privateFileCheck(t);
+  atomicWrite(file, '{}', 0o600);
   checkPrivate(file);
 });
 
@@ -33,10 +40,12 @@ test('the mode observer follows the actual temporary file, including a non-priva
   const modes = observeModes(t.mock);
   const file = path.join(dir, 'example');
   atomicWrite(file, 'a', 0o644);
-  assert.equal(modes.get(file), 0o644);
+  assert.deepEqual(modes.get(file), { created: 0o644, changed: 0o644 });
   assert.equal(modes.has(file + '.tmp'), false);
   atomicWrite(file, 'b', 0o600);
-  assert.equal(modes.get(file), 0o600);
+  assert.deepEqual(modes.get(file), { created: 0o600, changed: 0o600 });
+  fs.chmodSync(file, 0o644);
+  assert.deepEqual(modes.get(file), { created: 0o600, changed: 0o644 });
   assert.equal(fs.readFileSync(file, 'utf8'), 'b');
 });
 

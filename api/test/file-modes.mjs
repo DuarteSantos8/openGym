@@ -16,10 +16,14 @@ export function observeModes(mock, saved = () => {}) {
     });
   }
   watch('openSync', (file, flags, mode) => {
-    if (flags === 'w') modes.set(file, mode);
+    if (flags === 'w') modes.set(file, { created: mode });
   });
-  watch('mkdirSync', (dir, options) => modes.set(dir, options?.mode));
-  watch('createWriteStream', (file, options) => modes.set(file, options?.mode));
+  watch('mkdirSync', (dir, options) => modes.set(dir, { created: options?.mode }));
+  watch('createWriteStream', (file, options) => modes.set(file, { created: options?.mode }));
+  watch('chmodSync', (file, mode) => {
+    const request = modes.get(file);
+    if (request) request.changed = mode;
+  });
   watch('renameSync', (from, to) => {
     if (!modes.has(from)) return;
     modes.set(to, modes.get(from));
@@ -34,7 +38,9 @@ function check(file, expected, modes) {
   assert.equal(stat.isDirectory(), expected === 0o700);
   if (process.platform !== 'win32') assert.equal(stat.mode & 0o777, expected);
   if (modes) {
-    assert.equal(modes.get(file), expected, 'mode requested for ' + path.basename(file));
+    const request = modes.get(file);
+    assert.equal(request?.created, expected, 'creation mode for ' + path.basename(file));
+    if (request.changed != null) assert.equal(request.changed, expected, 'chmod for ' + path.basename(file));
     fs.accessSync(file, fs.constants.R_OK | fs.constants.W_OK);
   }
 }
