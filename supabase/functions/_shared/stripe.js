@@ -1,5 +1,5 @@
-// Stripe, without an SDK: one signature check and one request helper, on web-standard APIs only
-// (fetch, crypto.subtle), so the same file runs in a Supabase Edge Function and under `node --test`.
+// REST transport for Stripe reads and idempotent operations. The plain Node
+// fixtures use this verifier. Edge entry points use the pinned Stripe SDK.
 //
 // The signature scheme is Stripe's documented one: the `Stripe-Signature` header carries a
 // timestamp `t` and one or more `v1` HMAC-SHA256 signatures of `${t}.${rawBody}` under the
@@ -60,7 +60,7 @@ export function formEncode(params) {
 }
 
 export class StripeApiError extends Error {
-  constructor(status, body) { super(body?.error?.message || 'Stripe request failed'); this.status = status; this.type = body?.error?.type || null }
+  constructor(status, body) { super('Stripe request failed'); this.status = status; this.type = body?.error?.type || null }
 }
 
 /**

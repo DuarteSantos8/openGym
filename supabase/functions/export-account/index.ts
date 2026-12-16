@@ -2,4 +2,11 @@
 // supabase/tests/handlers.test.mjs for every path it takes.
 import { exportAccount } from '../_shared/account.js'
 
-Deno.serve(req => exportAccount(req, Deno.env.toObject(), fetch))
+import { edgeResponse } from '../_shared/observability.js'
+
+Deno.serve(req => {
+  const env = Deno.env.toObject()
+  return edgeResponse('export', env, () => {
+    return exportAccount(req, env, fetch)
+  })
+})
