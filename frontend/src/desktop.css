@@ -80,7 +80,7 @@
   html.desktop-layout #tabbar button.start .cir .icn{font-size:1.25rem}
 }
 
-/* Plan and Home, from xl. Plan: Schedule and Routines side by side as two columns, in place of the switch between
+/* Plan, Home and Stats, from xl. Plan: Schedule and Routines side by side as two columns, in place of the switch between
    them (Plan.jsx; lib/desktop-layout.ts splitPage asks the same width). Each column keeps the
    phone's single list. */
 @media (min-width:1200px) and (min-height:540px){
@@ -92,6 +92,12 @@
   html.desktop-layout .home.home-split{max-width:none}
   html.desktop-layout .home-cols{column-count:2;column-gap:24px}
   html.desktop-layout .home-cols>*,html.desktop-layout .home-cols .arr>*{break-inside:avoid}
+  /* Stats: each part's cards flow down two columns, in their Customize order. The part's heading,
+     the headline numbers and the year's heatmap keep the full width, and lists are one column. */
+  html.desktop-layout .stats-sect{column-count:2;column-gap:24px}
+  html.desktop-layout .stats-sect>*,html.desktop-layout .stats-sect .arr>*{break-inside:avoid}
+  html.desktop-layout .stats-sect-h,html.desktop-layout .stats-sect .kpis,html.desktop-layout .stats-sect .stats-wide{column-span:all}
+  html.desktop-layout #app .stats-sect .list{display:flex;flex-direction:column}
 }
 
 /* xxl: a 1080px page left wide margins on a 1920px screen. */
