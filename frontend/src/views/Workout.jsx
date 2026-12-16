@@ -297,7 +297,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const addBurstRow = i => mutSet(i, row => {
     const kind = entry.target?.intensifier?.type
     const restSec = kind === 'restpause' || kind === 'cluster' ? entry.target.intensifier.restSec : (S.restPauseSec || 15)
-    if (isSideSet(row)) return addSideCluster(row, restSec)   // per side, each keeps its own r in step
+    if (isSideSet(row)) return addSideCluster(row, restSec, isClusterSet(row) ? entry.target?.intensifier?.size : undefined)   // per side, each keeps its own r in step
     const clusters = clustersOf(row)
     const base = clusters.length ? clusters[clusters.length - 1].r : (row.r || 0)
     // One more mini-set of a cluster set is another chunk of the same size; a burst halves.
