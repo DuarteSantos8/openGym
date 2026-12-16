@@ -353,10 +353,12 @@ export function planSync({ sessions, weights }, written = {}, gone = null, pendi
         const realHr = hasHr && realHrRecs.has(rec)
         const hasTotalKcal = Number(rec.totalKcal) > 0
         const span = `${rec.start}-${rec.end}`
+        const pendTkSpan = pend?.totalKcal ? pend.tkSpan : null
+        const pendHrSpan = pend?.hr ? pend.span : null
         // The last confirmed total-calorie interval is `tkSpan`: once the interval moved and the new
         // record carries no total (permission off), the old companion is stale and goes alone.
         const staleTk = Boolean(((was?.totalKcal && was.tkSpan && was.tkSpan !== span)
-          || (!was?.totalKcal && pend?.totalKcal && pend.tkSpan && pend.tkSpan !== span)) && !hasTotalKcal)
+          || (pendTkSpan && pendTkSpan !== span)) && !hasTotalKcal)
         const totalKcal = hasTotalKcal || (Boolean(was?.totalKcal) && !staleTk)
         const tk = totalKcal ? { totalKcal: true, ...((hasTotalKcal ? span : was?.tkSpan) ? { tkSpan: hasTotalKcal ? span : was.tkSpan } : {}) } : {}
         if (staleTk) removeTotalKcal.push(rec.id)
@@ -366,19 +368,21 @@ export function planSync({ sessions, weights }, written = {}, gone = null, pendi
           return rest
         }
         const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
-        const boundsChanged = Boolean(was?.span && was.span !== span)
-        const pendingHrStale = Boolean(!hasHr && !was?.hr && pend?.hr && pend.span && pend.span !== span)
+        const boundsChanged = Boolean((was?.span && was.span !== span) || (pendHrSpan && pendHrSpan !== span))
+        const tkBoundsChanged = Boolean((was?.tkSpan && was.tkSpan !== span) || (pendTkSpan && pendTkSpan !== span))
+        const pendingHrStale = Boolean(!hasHr && !was?.hr && pendHrSpan && pendHrSpan !== span)
+        const pendHrRealSameSpan = Boolean(!was?.hrReal && pend?.hr && pend.hrReal && pendHrSpan === span && !(was?.span && was.span !== span))
         if (hasHr && was?.hrRefused === h) {
           next[rec.id] = wasNext()
           continue
         }
-        if (was?.hrReal && !realHr && !boundsChanged) {
+        if ((was?.hrReal && !realHr && !boundsChanged) || (!realHr && pendHrRealSameSpan)) {
           // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
           // permission is off), while the session interval is unchanged: preserve exported real HR.
-          if (was.b === b) {
+          if (was?.hrReal && was.b === b && !(hasTotalKcal && tkBoundsChanged)) {
             next[rec.id] = wasNext()
           } else {
-            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, ...(was.span ? { span: was.span } : {}), ...tk }
+            next[rec.id] = { k, h: b, hr: true, hrReal: true, b, span, ...tk }
             into.push(withoutHr(rec))
           }
           continue
@@ -387,7 +391,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null, pendi
           // Exported companion HR is now stale for the edited [start, end] interval and cannot be
           // replaced in this pass (permission off, >24 h, or no fallback HR): remove the `-hr` record.
           next[rec.id] = { k, h: b, ...tk }
-          if ((was.b ?? was.h) !== b) into.push(rec)
+          if ((was.b ?? was.h) !== b || (hasTotalKcal && tkBoundsChanged)) into.push(rec)
           removeHr.push(rec.id)
           continue
         }
@@ -397,7 +401,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null, pendi
         next[rec.id] = realHr
           ? { k, h, hr: true, hrReal: true, b, span, ...tk }
           : hr ? { k, h, hr: true, ...(nextSpan ? { span: nextSpan } : {}), ...tk } : { k, h, ...tk }
-        if (was?.h !== h || (hasHr && boundsChanged)) into.push(rec)
+        if (was?.h !== h || (hasHr && boundsChanged) || (hasTotalKcal && tkBoundsChanged)) into.push(rec)
         continue
       }
       next[rec.id] = { k, h }
