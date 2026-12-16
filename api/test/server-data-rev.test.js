@@ -209,3 +209,29 @@ test('PUT /api/data refuses an empty object, which would wipe the profile and ke
   assert.equal((await put({ state: { _rev: 99, _ts: 1, routines: [] }, baseRev: 1, stamped: true })).status, 200);
   assert.equal(await rev(), 2);
 });
+
+test('bookkeeping-only writes and new duplicate ids cannot replace the last good snapshot', async t => {
+  const h = await startServer(t);
+  const auth = headers('u_rev_1');
+  const write = body => request(h, '/api/data', auth, { stamped: true, ...body });
+  const state = { workouts: [{ id: 'day', entries: [] }], routines: [{ id: 'plan', ex: [] }],
+    favourites: ['0010'], programmes: [{ id: 'cycle' }], unit: 'kg', active: { id: 'local' } };
+  assert.equal((await write({ state, baseRev: 0 })).status, 200);
+  const saved = await request(h, '/api/data', auth);
+  assert.equal(saved.body.state.active, undefined);
+  assert.deepEqual(saved.body.state.programmes, state.programmes);
+  for (const patch of [{ _wid: 'a', _wids: [], _ts: 1 }, { active: {} }, { _rev: 1, _wid: 'a' },
+    { ...state, workouts: [...state.workouts, { id: 'day', entries: [{ id: '0010' }] }] },
+    { ...state, routines: [...state.routines, ...state.routines] }]) {
+    assert.equal((await write({ state: patch, baseRev: 1 })).status, 400);
+    assert.deepEqual(await request(h, '/api/data', auth), saved);
+  }
+  const update = { ...state, workouts: [{ id: 'day', name: 'Edited' }] };
+  assert.equal((await write({ state: update, baseRev: 1 })).status, 200);
+  assert.equal((await write({ state: update, baseRev: 1 })).status, 409);
+  assert.equal((await write({ state: { ...update, workouts: [] }, baseRev: 2 })).status, 200);
+  const final = await request(h, '/api/data', auth);
+  assert.deepEqual(final.body.state.workouts, []);
+  assert.deepEqual(final.body.state.favourites, state.favourites);
+  assert.deepEqual(final.body.state.routines, state.routines);
+});

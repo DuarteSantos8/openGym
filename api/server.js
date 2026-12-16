@@ -310,6 +310,26 @@ function forClient(S) {
 const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const records = v => (Array.isArray(v) ? v.filter(record) : []);
 
+// Compare multiplicities only if an id actually repeats. Old imports containing
+// duplicates can still sync, be edited or be repaired without a data migration.
+function addsDuplicateIds(next, previous) {
+  if (!next?.length) return false;
+  const seen = new Map();
+  let existing;
+  for (const { id } of next) {
+    if (typeof id !== 'string' || !id) continue;
+    const count = (seen.get(id) || 0) + 1;
+    seen.set(id, count);
+    if (count === 1) continue;
+    if (!existing) {
+      existing = new Map();
+      for (const row of records(previous)) existing.set(row.id, (existing.get(row.id) || 0) + 1);
+    }
+    if (count > (existing.get(id) || 0)) return true;
+  }
+  return false;
+}
+
 /* ---------- push notifications (Web Push / VAPID) ---------- */
 const vapidFile = path.join(DATA, 'vapid.json');
 let vapid;
@@ -3087,6 +3107,8 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
+    // A slow upload may have outlived its session. Recheck before committing.
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
     // An object with nothing of the profile in it empties the document with the counter left
     // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and
@@ -3096,7 +3118,7 @@ const routes = {
     // shipped sends either: the web and mobile clients push a state built on DEF
     // (frontend/src/store/useStore.js), which always carries its keys. An array is a document
     // loss of its own and is left to the `invalid state` check below, which already refuses it.
-    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => k !== '_rev' && k !== '_ts')) {
+    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => !['_rev', '_ts', '_wid', '_wids', 'active'].includes(k))) {
       return json(res, 400, { error: 'state required' });
     }
     // The reminder tick and the admin routes iterate these two on the server's side, so a truthy
@@ -3129,6 +3151,9 @@ const routes = {
     if ((body.baseRev != null && body.baseRev !== curRev) ||
         (body.baseRev != null && typeof body.baseWid === 'string' && cur?._wid && body.baseWid !== cur._wid)) {
       return json(res, 409, { error: 'conflict', rev: curRev, state: forClient(cur) });
+    }
+    if (addsDuplicateIds(body.state.workouts, cur?.workouts) || addsDuplicateIds(body.state.routines, cur?.routines)) {
+      return json(res, 400, { error: 'invalid state' });
     }
     const done = commitState(user.id, cur, body.state, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });
     json(res, done.status, done.body);
