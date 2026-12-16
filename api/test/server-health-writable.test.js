@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { blockWrite } from './write-block.mjs';
 import webpush from 'web-push';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +43,7 @@ async function startServer(t, dataDir) {
     child.stderr.on('data', d => { log += d; });
     child.on('exit', c => { clearTimeout(give); reject(new Error(`server exited (${c}):\n${log}`)); });
   });
-  return { api: `http://127.0.0.1:${port}`, log: () => log };
+  return { pid: child.pid, api: `http://127.0.0.1:${port}`, log: () => log };
 }
 
 test('a writable data directory answers 200, and says so', async t => {
@@ -72,15 +73,11 @@ test('the public health answer does not say how many accounts exist', async t =>
 });
 
 test('a data directory the server cannot write to is 503, not healthy', async t => {
-  if (typeof process.getuid === 'function' && process.getuid() === 0) {
-    t.skip('running as root: a mode that denies writes does not deny them to root');
-    return;
-  }
   const dir = seedDir();
   const h = await startServer(t, dir);
 
   // Denied before the first poll, so nothing has been probed — or cached — yet.
-  fs.chmodSync(dir, 0o500);                       // r-x: the mount came back read-only
+  const restore = blockWrite(dir, path.join(dir, '.health-' + h.pid));
   const r = await fetch(`${h.api}/api/health`);
   assert.equal(r.status, 503, 'wget --spider reads this as unhealthy, which is the point');
   assert.deepEqual(await r.json(), { ok: false, writable: false });
@@ -92,7 +89,7 @@ test('a data directory the server cannot write to is 503, not healthy', async t 
   // The probe is cached for five seconds, so the very next poll answers from it even though the
   // directory is writable again — two polls, one probe, which is what keeps an unauthenticated
   // route from being a disk write on demand.
-  fs.chmodSync(dir, 0o700);
+  restore();
   assert.equal((await fetch(`${h.api}/api/health`)).status, 503, 'the second poll did not probe again');
 
   // A window, not a latch: past it, it recovers on its own with no restart.

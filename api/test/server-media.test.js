@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkServerMode, modeProbe } from './file-modes.mjs';
 import { boundPort } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
@@ -31,7 +32,7 @@ const refState = (...hashes) => ({
   customEx: hashes.map((h, i) => ({ id: 'cx' + i, n: 'Sandbag ' + i, bp: 'back', custom: true, media: { kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 } }))
 });
 
-async function start(t, env = {}) {
+async function start(t, env = {}, preload = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-media-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -42,7 +43,7 @@ async function start(t, env = {}) {
     ],
     creds: [], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, [...preload, 'server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', MEDIA_MIN_FREE_MB: '1', ...env }
   });
@@ -395,16 +396,15 @@ test('PUT /api/data still answers 200 when the media bookkeeping fails', async t
 });
 
 test('folders are 0700 and files 0600, and an admin deleting the profile removes its folder', async t => {
-  const h = await start(t);
+  const h = await start(t, {}, modeProbe);
   const a = M.jpeg();
   await h.put(a);
   await h.put(M.jpeg(), { uid: U2 });
-  const mode = p => fs.statSync(p).mode & 0o777;
-  assert.equal(mode(h.uploads), 0o700);
-  assert.equal(mode(path.join(h.uploads, U1)), 0o700);
-  assert.equal(mode(path.join(h.uploads, U1, '.tmp')), 0o700);
-  assert.equal(mode(path.join(h.uploads, U1, `${M.sha(a)}.jpg`)), 0o600);
-  assert.equal(mode(path.join(h.uploads, U1, '.gc.json')), 0o600);
+  checkServerMode(h.dataDir, h.uploads, 0o700);
+  checkServerMode(h.dataDir, path.join(h.uploads, U1), 0o700);
+  checkServerMode(h.dataDir, path.join(h.uploads, U1, '.tmp'), 0o700);
+  checkServerMode(h.dataDir, path.join(h.uploads, U1, `${M.sha(a)}.jpg`), 0o600);
+  checkServerMode(h.dataDir, path.join(h.uploads, U1, '.gc.json'), 0o600);
 
   const del = await fetch(`${h.api}/api/admin/user/delete`, { method: 'POST', headers: { ...cookie(ADMIN), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: U1 }) });
   assert.equal(del.status, 200);

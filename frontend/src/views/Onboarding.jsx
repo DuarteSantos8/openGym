@@ -26,6 +26,7 @@ import { starterPlanName, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import CardHead from '../components/CardHead.jsx'
 import Term from '../components/Term.jsx'
+import { afterSheetRewind } from '../components/Modals.jsx'
 import { Button } from '../components/ui.jsx'
 import './onboarding.css'
 
@@ -111,6 +112,12 @@ function Options({ name, value, options, onPick }) {
 
 export default function Onboarding() {
   const nav = useNavigate()
+  const cancelPending = useRef()
+  useEffect(() => () => cancelPending.current?.(), [])
+  const afterGlossary = action => {
+    cancelPending.current?.()
+    cancelPending.current = afterSheetRewind(action)
+  }
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Answers from the last time, so "Change my answers" months later starts from what was said.
@@ -152,17 +159,19 @@ export default function Onboarding() {
       })
       forgetQuizDraft()
       useUI.getState().toast(t('{0} loaded', name))
-      nav('/home', { replace: true })
+      afterGlossary(() => nav('/home', { replace: true }))
     }
     const taken = day => [].concat(S.week?.[day] || []).some(id => S.routines.some(r => r.id === id))
     if (!plan.weekdays.some(taken)) { load(); return }
     const days = new Intl.ListFormat(dateLocale()).format(plan.weekdays.map(d => t(DAYN[d])))
-    confirmSheet({
+    // Opening a confirmation before the glossary pops would stack a new sheet
+    // on an entry that is already on its way out.
+    afterGlossary(() => confirmSheet({
       title: t('Load {0}?', name),
       message: t('The new plan goes on {0}. Your existing routines stay; only those days of the weekly plan change.', days),
       confirmText: t('Load plan'),
       onConfirm: load,
-    })
+    }))
   }
 
   const header = <div className="hdr">

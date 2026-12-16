@@ -33,7 +33,9 @@ export default function Library({ searchRequest }) {
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
   const requestQuery = typeof searchRequest?.query === 'string' ? searchRequest.query.trim().slice(0, 160) : null
   const requestId = typeof searchRequest?.id === 'string' ? searchRequest.id : null
-  const appliedSearch = useRef(null)
+  // The state initializer already applies this request. Reapplying it in the
+  // first passive effect can overwrite an edit made just after paint.
+  const appliedSearch = useRef({ id: requestId, query: requestQuery })
   const [q, setQ] = useState(() => requestQuery ?? '')
   const [bp, setBp] = useState('')
   const [eq, setEq] = useState('')

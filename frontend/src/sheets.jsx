@@ -6,6 +6,7 @@ import { Fragment, Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef,
 import { useStore } from './store/useStore.js'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight, storedWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
+import { openStartSheet } from './components/openStartSheet.jsx'
 import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf, byCategory, smOf, searchExercises, similarExercises, exOr, isAssisted, beatsWeight, isCustomEx, staplesFirst } from './lib/exercises.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
@@ -328,8 +329,8 @@ export function loadStarterPlan(planId, profile) {
     })
     plan.schedule.forEach(({ day, routineId }) => { st.week[day] = [idOf[routineId]] })
   })
-  if (plan.fit) toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped))
-  else toast(t('{0} loaded', PLAN_COPY[planId]().name))
+  if (plan.fit) ui().toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped), { starterPlan: 'fitted' })
+  else ui().toast(t('{0} loaded', PLAN_COPY[planId]().name), { starterPlan: 'loaded' })
   return true
 }
 
@@ -520,8 +521,8 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   </>
 }
 export function bwSheet(opts = {}) {
-  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
-  return h
+  const open = opts.required ? openStartSheet : ui().openSheet
+  return open(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
 }
 
 // One weigh-in with its delete button, in the log sheet's recent three and in the full list.
@@ -4244,7 +4245,7 @@ function VariantPick({ routines, onStart, close }) {
 }
 function variantPickSheet(routineIds, opts) {
   const routines = variantRoutines(S(), routineIds)
-  ui().openSheet(close => <VariantPick routines={routines} close={close}
+  openStartSheet(close => <VariantPick routines={routines} close={close}
     onStart={picked => startFlow(routineIds, { ...opts, variants: picked })} />)
 }
 function dailyCheckinSheet(routineIds, opts) {
@@ -4256,7 +4257,7 @@ function dailyCheckinSheet(routineIds, opts) {
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js).
   const sleep = null
   const go = more => startFlow(routineIds, { ...opts, checked: true, ...more })
-  ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
+  openStartSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
       if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })
@@ -4376,6 +4377,8 @@ function LogPastWorkout({ initial, close }) {
   const regCell = useRef(null)
   if (!regCell.current) regCell.current = { current: createRegistry() }
   const subRef = useRef(null)
+  // Keep only the chosen review snapshots, never a copy in saved history.
+  const reviewedTargets = useRef(new Map())
   if (!subRef.current) subRef.current = { decisions: {}, outcomes: {}, sameDay: {}, corrections: {}, saving: false, rows: null, sessions: null, finals: null, decisionFor: {}, outcomeFor: {}, sameDayFor: {}, stateFor: {}, revisedSaved: {}, pendingRegistry: null, pendingCorrections: null, pendingSameDay: null, pendingSameDayFor: null }
   const today = todayISO()
   const options = [
@@ -4414,6 +4417,7 @@ function LogPastWorkout({ initial, close }) {
   // unit; a day already holding a workout asks per session what to do.
   const fromText = () => {
     if (!valid()) return
+    const owner = useStore.getState().user?.id
     const picked = date
     const startTime = time
     const duration = Math.max(1, dur)
@@ -4621,12 +4625,14 @@ function LogPastWorkout({ initial, close }) {
       for (const r of sub.rows) {
         if (decisionOf(r.key)) carried[r.key] = sub.decisions[r.key]
       }
-      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={decided => {
+      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={(decided, labels) => {
         try {
           let next = sub.decisions
           for (const r of sub.rows) {
             if (decided[r.key]) {
               next = recordDecision(next, r.key, decided[r.key])
+              const id = decided[r.key].replaceId
+              if (id) reviewedTargets.current.set(r.key, { workout: r.candidates.find(w => w.id === id), label: labels.get(id) })
               sub.decisionFor[r.key] = r.session
               sub.stateFor[r.key] = stateOf(r)
             }
@@ -4667,8 +4673,9 @@ function LogPastWorkout({ initial, close }) {
         sub.pendingCorrections = null
         sub.pendingSameDay = null
         sub.pendingSameDayFor = null
-      }} onReplace={id => {
+      }} onReplace={(id, label) => {
         c()
+        reviewedTargets.current.set(key, { workout: existing.find(w => w.id === id), label })
         sub.pendingSameDay[key] = id
         sub.pendingSameDayFor[key] = sub.rows[i].session
         // The day this answer anchors is held back with the submission too, so a cancelled
@@ -4684,6 +4691,13 @@ function LogPastWorkout({ initial, close }) {
       }} />, { kind: 'center', locked: true })
     }
     const doSave = (closeText, onlyFailed) => {
+      // An account change can leave a review of the previous history on screen.
+      // Even matching workout ids do not authorize carrying that review across.
+      if (useStore.getState().user?.id !== owner) {
+        sub.saving = false
+        ui().closeAll()
+        return
+      }
       try {
         const rows = sub.rows
         const n = rows.length
@@ -4714,7 +4728,7 @@ function LogPastWorkout({ initial, close }) {
           toast(t('Two sessions would write to the same workout. Pick different targets.'))
           return
         }
-        const targets = new Set((S().workouts || []).map(w => w.id))
+        const targets = new Map((S().workouts || []).map(w => [w.id, w]))
         for (let i = 0; i < n; i++) {
           const key = rows[i].key
           if (decisionOf(key) && decisionOf(key).action === 'skip') continue
@@ -4722,9 +4736,17 @@ function LogPastWorkout({ initial, close }) {
           if (settled(rows[i], i)) continue
           if (onlyFailed && (!outcome || outcome.status !== 'failed')) continue
           const replaceId = (decisionOf(key) && decisionOf(key).action === 'replace' && decisionOf(key).replaceId) || sameDayOf(key) || null
-          if (replaceId && !targets.has(replaceId)) {
+          // Another tab can edit a record without changing its id. Compare
+          // the complete saved row, including any notes and attachments.
+          if (replaceId && (!targets.has(replaceId) ||
+            JSON.stringify(targets.get(replaceId)) !== JSON.stringify(reviewedTargets.current.get(key)?.workout))) {
+            delete sub.decisions[key]
+            delete sub.decisionFor[key]
+            dropSameDay(key)
+            reviewedTargets.current.delete(key)
             sub.saving = false
-            toast(t('A workout to replace no longer exists. Nothing was written.'))
+            toast(targets.has(replaceId) ? t('Workout updated') + ' · ' + t('Review the import')
+              : t('A workout to replace no longer exists. Nothing was written.'))
             return
           }
           const iso = finalIsoOf(i)
@@ -4799,6 +4821,7 @@ function LogPastWorkout({ initial, close }) {
             }
             if (r.status === 'saved' || r.status === 'skipped') {
               sub.outcomes = markSaved(sub.outcomes, key, r.id)
+              if (payloads[k].replaceId) sub.outcomes[key].replacedLabel = reviewedTargets.current.get(key)?.label
               if (rows[order[k]].revised) sub.revisedSaved[key] = finalIsoOf(order[k])
             } else sub.outcomes = markFailed(sub.outcomes, key, r.reason || 'save failed')
             sub.outcomeFor[key] = rows[order[k]].session
@@ -4822,7 +4845,7 @@ function LogPastWorkout({ initial, close }) {
         if (decision && decision.action === 'skip') return { index: i, id: r.id, status: 'skipped' }
         if (outcome && outcome.status === 'saved') {
           const replaceId = (decision && decision.action === 'replace' && decision.replaceId) || sameDayOf(key) || null
-          return { index: i, id: outcome.id, status: 'saved', kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
+          return { index: i, id: outcome.id, status: 'saved', replacedLabel: outcome.replacedLabel, kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
         }
         if (outcome && outcome.status === 'failed') return { index: i, id: r.id, status: 'failed', reason: outcome.reason }
         return { index: i, id: r.id, status: 'skipped' }
@@ -4896,7 +4919,44 @@ const decidedExName = id => {
 // The day, the name and the understood exercises of a saved workout or a reviewed
 // session, for the replace comparison. Only what would actually be logged is shown.
 const decidedLines = session => (session.items || []).filter(it => it && it.kind === 'exercise' && it.id).map(it => decidedExName(it.id))
-const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
+function ReplacementDetails({ workout }) {
+  const speed = speedUnitOf(S())
+  return <>
+    {(workout.entries || []).map((e, k) => <div key={k} className="small">
+      <bdi>{decidedExName(e.id)}</bdi>
+      <div className="dim">{(e.sets || []).filter(s => s.done).map(s => setLabel(e.id, s, e.target, speed)).join(' · ')}</div>
+    </div>)}
+    {typeof workout.note === 'string' && workout.note.trim() && <div className="small"><bdi>{workout.note}</bdi></div>}
+  </>
+}
+const replacementTitle = w => (typeof w.name === 'string' && w.name.trim()) || t('Freestyle')
+// Display only. The saved id remains the value of the native select. Keep the
+// common case short and only add a time/ordinal where labels would collide.
+function replacementLabels(workouts) {
+  const labels = new Map()
+  const groups = new Map()
+  for (const w of workouts) {
+    const title = replacementTitle(w)
+    const first = w.entries?.find(e => e?.id)
+    const sets = w.entries?.every(e => Array.isArray(e?.sets)) ? setsDone(w) : null
+    const label = [title, fmtDate(w.d, true, true), first && decidedExName(first.id),
+      sets != null && tn('{0} set', '{0} sets', sets)].filter(Boolean).join(' · ')
+    if (!groups.has(label)) groups.set(label, [])
+    groups.get(label).push(w)
+  }
+  for (const [base, group] of groups) {
+    const twins = new Map()
+    for (const w of group) {
+      const label = group.length > 1 && w.start > 0 ? base + ' · ' + fmtClock(w.start) : base
+      if (!twins.has(label)) twins.set(label, [])
+      twins.get(label).push(w.id)
+    }
+    for (const [label, ids] of twins) {
+      ids.sort().forEach((id, i) => labels.set(id, ids.length === 1 ? label : label + ' · #' + (i + 1)))
+    }
+  }
+  return labels
+}
 // The explicit review before Log all writes anything: every reconciled row the core
 // reports as unmatched or ambiguous gets its decision here (new, replace a saved
 // workout, or skip), with the existing workout and the edited session side by side for
@@ -4910,6 +4970,10 @@ const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
 function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   const list = Array.isArray(rows) ? rows : []
   const [local, setLocal] = useState(decisions || {})
+  // All rows were reconciled against the same history snapshot.
+  const candidates = list[0]?.candidates
+  const replacing = Object.values(local).some(d => d.action === 'replace')
+  const labels = useMemo(() => replacing && replacementLabels(candidates || []), [candidates, replacing])
   const dayOf = i => (Array.isArray(days) && days[i] != null ? days[i] : (list[i] && list[i].session && list[i].session.iso) || null)
   const needs = r => r.status === 'unmatched' || r.status === 'ambiguous' || r.revised === true || r.obsolete === true
   const complete = r => {
@@ -4927,7 +4991,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   })
   const setReplace = (key, replaceId) => setLocal(u => ({ ...u, [key]: { action: 'replace', ...(replaceId ? { replaceId } : {}) } }))
   const radio = (r, value, label, hint) => <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 6 }}>
-    <input type="radio" name={'ltd-' + r.key} value={value} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
+    <input type="radio" name={'ltd-' + r.key} value={value} disabled={value === 'replace' && !candidates?.length} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
     <span><b>{label}</b> <span className="dim">{hint}</span></span>
   </label>
   return <div data-log-decisions style={{ padding: '4px 0' }}>
@@ -4943,23 +5007,23 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
       return <fieldset key={r.key} data-log-decision style={{ marginBottom: 12 }}>
         <legend className="small"><b>{title}</b>{sub ? ` ${sub}` : ''}</legend>
         {radio(r, 'new', t('New workout'), t('Import it as a separate workout.'))}
-        {radio(r, 'replace', t('Replace existing workout'), t('Pick the saved workout it replaces.'))}
+        {radio(r, 'replace', t('Replace existing workout'), candidates?.length ? t('Pick the saved workout it replaces.') : t('No workouts yet. Your first one will land here.'))}
         {d.action === 'replace' && <>
           <div className="small dim" style={{ marginBottom: 6 }}>{t('Replacing re-logs the sets. The replaced workout’s photos, videos and note move onto the new record.')}</div>
-          <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+          <label className="small" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, marginBottom: 6 }}>
             <span>{t('Workout to replace')}</span>
             <select data-log-replace-pick value={d.replaceId || ''} onChange={e => setReplace(r.key, e.target.value)}>
               <option value="">{t('Choose a workout')}</option>
-              {(r.candidates || []).map(w => <option key={w.id} value={w.id}>{`${fmtDate(w.d, true)} · ${w.name}`}</option>)}
+              {(r.candidates || []).map(w => <option key={w.id} value={w.id} dir="auto">{labels.get(w.id)}</option>)}
             </select>
           </label>
-          {picked && <div data-log-replace-compare style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
-            <div style={{ flex: '1 1 140px' }}>
+          {picked && <div data-log-replace-compare>
+            <div>
               <div className="small"><b>{t('Existing workout')}</b></div>
-              <div className="small dim">{`${fmtDate(picked.d, true, true)} · ${picked.name}`}</div>
-              {decidedWorkoutLines(picked).map((name, k) => <div key={k} className="small">{name}</div>)}
+              <div className="small dim"><bdi>{labels.get(picked.id)}</bdi></div>
+              <ReplacementDetails workout={picked} />
             </div>
-            <div style={{ flex: '1 1 140px' }}>
+            <div>
               <div className="small"><b>{t('Edited session')}</b></div>
               <div className="small dim">{`${iso ? fmtDate(iso, true, true) : ''} · ${session.name || t('Freestyle')}`}</div>
               {decidedLines(session).map((name, k) => <div key={k} className="small">{name}</div>)}
@@ -4971,7 +5035,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
     })}
     {collides && <div className="small ltx-out" style={{ marginBottom: 8 }}>{t('Two sessions would write to the same workout. Pick different targets.')}</div>}
     {!done && <div className="small dim" style={{ marginBottom: 8 }}>{t('Decide for every workout to continue.')}</div>}
-    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local)}>{t('Import')}</Button>
+    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local, labels)}>{t('Import')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
   </div>
@@ -4981,6 +5045,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
 // they come along. `label` names which reviewed session the question is for (Log all); without
 // it the prompt reads exactly as the single-session one does.
 function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
+  const labels = replacementLabels(existing)
   return <div style={{ textAlign: 'center', padding: '4px 0' }}>
     {label && <div className="muted small" style={{ marginBottom: 4 }}>{label}</div>}
     <h3 style={{ marginBottom: 8 }}>{fmtDate(iso, true)}</h3>
@@ -4989,7 +5054,11 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
       // Replacing re-logs the sets; the photos and videos move to the new record (completeBackfill).
       const n = workoutMediaOf(w, Infinity).length
       return <div key={w.id} style={{ marginBottom: 8 }}>
-        <button className="btn danger" onClick={() => onReplace(w.id)}>{existing.length > 1 ? t('Replace') + ' · ' + w.name : t('Replace')}</button>
+        <div id={'replace-' + w.id} className="small dim" style={{ overflowWrap: 'anywhere' }}>
+          <bdi>{labels.get(w.id)}</bdi>
+          {existing.length > 1 && <ReplacementDetails workout={w} />}
+        </div>
+        <button className="btn danger" aria-describedby={'replace-' + w.id} onClick={() => onReplace(w.id, labels.get(w.id))}>{existing.length > 1 ? t('Replace') + ' · ' + replacementTitle(w) : t('Replace')}</button>
         {n > 0 && <div className="small dim samed-media" style={{ marginTop: 4 }}>{tn('Its photo or video moves to the new workout.', 'Its {0} photos or videos move to the new workout.', n)}</div>}
       </div>
     })}
@@ -5035,7 +5104,7 @@ function LogTextSummary({ results, total, onRetry, onDone }) {
     </div>}
     {replaced.length > 0 && <div style={{ marginBottom: 12 }}>
       {replaced.map(r => <div key={r.index} className="small" data-log-all-replaced style={{ marginBottom: 4 }}>
-        {nameOf(r)}: {t('Replaced')}
+        {nameOf(r)}: {t('Replaced')}{r.replacedLabel && <> · <bdi>{r.replacedLabel}</bdi></>}
       </div>)}
     </div>}
     {unchanged.length > 0 && <div style={{ marginBottom: 12 }}>

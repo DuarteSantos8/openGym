@@ -16,10 +16,13 @@ const validReport = r => object(r) && !Object.hasOwn(r, 'error') && object(r.vul
   object(r.metadata?.vulnerabilities) && [...SEV, 'total'].every(s => Number.isInteger(r.metadata.vulnerabilities[s]) && r.metadata.vulnerabilities[s] >= 0) &&
   Object.values(r.vulnerabilities).every(v => object(v) && SEV.includes(v.severity) && Array.isArray(v.via) &&
     v.via.every(x => typeof x === 'string' || (object(x) && typeof x.title === 'string' && typeof x.url === 'string')))
+// Windows distributes npm as a .cmd file, which execFileSync cannot start
+// directly. Only fixed arguments reach cmd. The directory stays in cwd.
+const [program, ...prefix] = process.platform === 'win32' ? ['cmd.exe', '/d', '/c', 'npm.cmd'] : ['npm']
 const audit = (dir, omitDev) => {
   let out
   try {
-    out = execFileSync('npm', ['audit', '--json', ...(omitDev ? ['--omit=dev'] : [])], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    out = execFileSync(program, [...prefix, 'audit', '--json', ...(omitDev ? ['--omit=dev'] : [])], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   } catch (e) {
     // Exit 1 is normal for findings, but only with a complete, valid report below. A signal,
     // missing executable or another failure cannot be rescued by partial stdout.

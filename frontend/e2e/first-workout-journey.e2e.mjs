@@ -2,10 +2,42 @@
 // guest onboarding -> Tour (dismiss once, complete once) -> starter plan -> active workout
 // (log sets with reps & weight, rest timer, pause/resume, substitute exercise, finish) ->
 // History & Progress verification -> reload persistence -> edit workout -> delete workout.
-import { expect, click } from './fixtures.mjs'
+import { expect, click, seedOnNextLoad } from './fixtures.mjs'
 import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
 
 test.use({ ...mediaSafeOptions, reducedMotion: 'reduce' })
+
+test('a fast starter choice leaves the optional weigh-in unobscured', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  // Opt into check-in and keep the fresh guest's thumbnail setting. A partial saved
+  // profile without gifSize would select the legacy full-size player on WebKit.
+  await seedOnNextLoad(page, () => localStorage.setItem('gym_state_v1', JSON.stringify({ weighIn: true, gifSize: 'mini' })))
+  await page.goto('/')
+  const button = name => page.getByRole('button', { name, exact: true })
+  await button('Continue without account').click()
+  await button('Skip').click()
+  await button('Load starter plan').click()
+  await page.locator('[data-plan="5x5"]').click()
+  const toast = page.locator('#toast')
+  await expect(toast).toContainText('loaded')
+  await button('Choose a different workout').click()
+  await page.locator('.sheet').getByText('5×5 A', { exact: true }).click()
+  const skip = button('Start without weighing in')
+  await expect(skip).toBeVisible()
+  // Sample immediately. Waiting for the toast to expire would mask the obstruction.
+  expect(await skip.evaluate(el => {
+    const toast = document.querySelector('#toast')
+    const a = el.getBoundingClientRect(), b = toast.getBoundingClientRect()
+    return getComputedStyle(toast).opacity === '0' || b.bottom <= a.top || b.top >= a.bottom
+  })).toBe(true)
+  await skip.click()
+  await expect(page.locator('.whdr-name')).toHaveText('5×5 A')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active.bw)).toBeNull()
+  // Let the intercepted starter thumbnail finish loading before the media guard runs.
+  const thumbnail = page.locator('.wthumb img').first()
+  await expect(thumbnail).toBeVisible()
+  await thumbnail.evaluate(img => img.decode())
+})
 
 test('fresh guest completes full first-workout lifecycle with AI off', async ({ page }) => {
   // 1. First visit -> Continue without account

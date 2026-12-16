@@ -74,6 +74,20 @@ describe('approved Library layout', () => {
     expect(addToRoutineSheet.mock.calls[0][0].n).toBe(selected)
   })
 
+  it('does not replay the initial directory query over an edit made before passive effects', () => {
+    function EditImmediately() {
+      React.useLayoutEffect(() => {
+        const field = document.querySelector('#iv-library-search')
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+        set.call(field, 'cable row')
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }, [])
+      return <Library searchRequest={{ id: 'quick', query: 'bench press' }} />
+    }
+    const host = render(<MemoryRouter><EditImmediately /></MemoryRouter>)
+    expect(host.querySelector('#iv-library-search').value).toBe('cable row')
+  })
+
   it('preserves edited search text when the same handoff is restored, but accepts a new handoff of the same query', () => {
     const page = searchRequest => <MemoryRouter><Library searchRequest={searchRequest} /></MemoryRouter>
     const original = { id: 'request-1', query: 'bench press' }
