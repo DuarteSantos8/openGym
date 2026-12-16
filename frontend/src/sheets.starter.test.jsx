@@ -7,6 +7,8 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { loadStarterPlan, starterPlanSheet } from './sheets.jsx'
+import { startPickerSheet } from './components/StartSheets.jsx'
+import Toast from './components/Toast.jsx'
 import { setNav } from './lib/nav.js'
 
 const mounted = []
@@ -141,6 +143,31 @@ describe('starter plan chooser, fitted to equipment', () => {
     expect(chip(host, 'As written').className).toContain('on')
     act(() => { rowFor(host, 'Push / Pull / Legs').click() })
     expect(exIds()).toContain('0025')   // the barbell bench press
+  })
+
+  it('moves a fit summary into the picker while preserving a single polite announcement', () => {
+    loadStarterPlan('ppl', home)
+    const message = useUI.getState().toastMsg
+    expect(message).toMatch(/swapped/)
+    startPickerSheet()
+    const picker = renderTop()
+    expect(picker.textContent).toContain(message)
+    const host = document.createElement('div')
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(<Toast />))
+    expect(host.querySelector('[role="status"]').textContent).toBe(message)
+    expect(host.querySelector('#toast.show')).toBeNull()
+  })
+
+  it('does not consume a newer Undo action when opening the picker', () => {
+    loadStarterPlan('ppl')
+    let undone = 0
+    useUI.getState().toast('Removed', { action: 'Undo', onAction: () => { undone++ } })
+    startPickerSheet()
+    expect(useUI.getState().toastMsg).toBe('Removed')
+    useUI.getState().runToastAction()
+    expect(undone).toBe(1)
   })
 
   it('starts on the profile the library is filtered by, and fits the plan to it', () => {

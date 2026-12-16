@@ -6,6 +6,7 @@ import { Fragment, Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef,
 import { useStore } from './store/useStore.js'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight, storedWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
+import { openStartSheet } from './components/openStartSheet.jsx'
 import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf, byCategory, smOf, searchExercises, similarExercises, exOr, isAssisted, beatsWeight, isCustomEx, staplesFirst } from './lib/exercises.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
@@ -328,8 +329,8 @@ export function loadStarterPlan(planId, profile) {
     })
     plan.schedule.forEach(({ day, routineId }) => { st.week[day] = [idOf[routineId]] })
   })
-  if (plan.fit) toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped))
-  else toast(t('{0} loaded', PLAN_COPY[planId]().name))
+  if (plan.fit) ui().toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped), { starterPlan: 'fitted' })
+  else ui().toast(t('{0} loaded', PLAN_COPY[planId]().name), { starterPlan: 'loaded' })
   return true
 }
 
@@ -520,8 +521,8 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   </>
 }
 export function bwSheet(opts = {}) {
-  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
-  return h
+  const open = opts.required ? openStartSheet : ui().openSheet
+  return open(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
 }
 
 // One weigh-in with its delete button, in the log sheet's recent three and in the full list.
@@ -4244,7 +4245,7 @@ function VariantPick({ routines, onStart, close }) {
 }
 function variantPickSheet(routineIds, opts) {
   const routines = variantRoutines(S(), routineIds)
-  ui().openSheet(close => <VariantPick routines={routines} close={close}
+  openStartSheet(close => <VariantPick routines={routines} close={close}
     onStart={picked => startFlow(routineIds, { ...opts, variants: picked })} />)
 }
 function dailyCheckinSheet(routineIds, opts) {
@@ -4256,7 +4257,7 @@ function dailyCheckinSheet(routineIds, opts) {
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js).
   const sleep = null
   const go = more => startFlow(routineIds, { ...opts, checked: true, ...more })
-  ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
+  openStartSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
       if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })

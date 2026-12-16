@@ -9,9 +9,11 @@ import { t } from '../lib/i18n.js'
 export default function Toast() {
   const msg = useUI(s => s.toastMsg)
   const action = useUI(s => s.toastAction)
+  const retired = useUI(s => s.starterToast?.retired)
   const { pauseToast, resumeToast, runToastAction, dismissToast } = useUI.getState()
   const live = !!(msg && action)
-  return <div id="toast" role="status" className={(msg ? 'show' : '') + (live ? ' has-action' : '')}
+  return <div id="toast" role="status" className={(msg && !retired ? 'show' : '') + (live ? ' has-action' : '')}
+    style={retired ? { transition: 'none' } : undefined}
     onPointerEnter={live ? pauseToast : undefined} onPointerDown={live ? pauseToast : undefined}
     onPointerLeave={live ? resumeToast : undefined} onPointerCancel={live ? resumeToast : undefined}
     onPointerUp={live ? (e => { if (e.pointerType !== 'mouse') resumeToast() }) : undefined}>

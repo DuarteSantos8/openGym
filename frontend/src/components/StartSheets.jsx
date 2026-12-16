@@ -2,8 +2,8 @@ import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.js'
 import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
+import { openStartSheet } from './openStartSheet.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
 import { setLabel } from '../lib/history.js'
@@ -17,7 +17,6 @@ import { leftoversBefore } from '../lib/leftovers.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 
-const ui = () => useUI.getState()
 const S = () => useStore.getState().S
 
 // Settings → Workout → "Preview before starting" (#976): a planned session opens on what it
@@ -101,7 +100,7 @@ function StartPicker({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
-export const startPickerSheet = () => ui().openSheet(close => <StartPicker close={close} />)
+export const startPickerSheet = () => openStartSheet(close => <StartPicker close={close} />)
 
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.js), so
@@ -150,4 +149,4 @@ function Preview({ ids, close }) {
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = ids => ui().openSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
+export const previewSheet = ids => openStartSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
