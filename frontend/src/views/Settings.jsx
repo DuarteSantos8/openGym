@@ -782,6 +782,8 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
       {/* Cloud edition only (lib/edition.js): the hosted account. Nothing in a default build. */}
       {isCloud() && <Section>
         <Row icon="person" iconTint="var(--acc)" title={t('Account')} subtitle={cloudWho ? t('Signed in as {0}', whoIs(cloudWho)) : undefined} accessory="chevron" onClick={() => nav('/account')} />
+        {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Row icon="star" iconTint="var(--acc)" title={t('Subscription')}
+          accessory="chevron" onClick={() => nav('/account?billing=plans')} />}
       </Section>}
     </>,
 

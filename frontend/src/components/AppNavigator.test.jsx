@@ -47,6 +47,8 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
+  sessionStorage.clear()
+  localStorage.clear()
   original = useStore.getState()
   originalUI = useUI.getState()
   closeTour()
@@ -76,6 +78,40 @@ afterEach(async () => {
 })
 
 describe('app navigator', () => {
+  it('keeps a star in place during selection, promotes it on reopen, and records no search terms', async () => {
+    await open()
+    const star = dialog().querySelector('[data-nav-star="tools"]')
+    expect(star).toBeTruthy()
+    star.focus()
+    await act(async () => star.click())
+    expect(document.activeElement).toBe(star)
+    expect(star.getAttribute('aria-pressed')).toBe('true')
+    await search('anatomy')
+    await act(async () => byRoute('/muscles').click())
+    await open()
+    expect(buttons().slice(0, 2).map(b => b.dataset.navigationRoute)).toEqual(['/tools', '/muscles'])
+    expect(JSON.stringify(sessionStorage)).not.toContain('anatomy')
+    expect(dialog().querySelectorAll('[data-navigation-route="/tools"]')).toHaveLength(1)
+    await act(async () => dialog().querySelector('[data-nav-star="tools"]').click())
+    await key({ key: 'Escape', ctrlKey: false })
+    await open()
+    expect(buttons()[0]).toBe(byRoute('/muscles'))
+  })
+
+  it('hides saved features when disabled and keeps profiles separate', async () => {
+    await act(async () => useStore.setState(s => ({ S: { ...s.S, modules: { nutrition: true } }, user: { id: 42 } })))
+    await open()
+    await act(async () => dialog().querySelector('[data-nav-star="nutrition"]').click())
+    await key({ key: 'Escape', ctrlKey: false })
+    await act(async () => useStore.setState(s => ({ S: { ...s.S, modules: { nutrition: false } } })))
+    await open()
+    expect(byRoute('/nutrition')).toBeUndefined()
+    await key({ key: 'Escape', ctrlKey: false })
+    await act(async () => useStore.setState(s => ({ S: { ...s.S, modules: { nutrition: true } }, user: { id: 8 } })))
+    await open()
+    expect(dialog().querySelector('[data-nav-star="nutrition"]').getAttribute('aria-pressed')).toBe('false')
+  })
+
   it.each([['You', '/settings'], ['Explore', '/library'], ['Train', '/plan'], ['Plan', '/plan']])('opens the exact section for %s on Enter', async (query, path) => {
     await open()
     await search(query)

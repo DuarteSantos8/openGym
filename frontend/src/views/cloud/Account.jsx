@@ -292,11 +292,19 @@ export default function Account({ client = cloud(), go = url => { location.assig
     if (!server.user()) { setMode('signin'); setPassword(''); return run(() => client.auth.signOut()) }
     return run(async () => { await endServer(); note.ended(); setMode('signin'); setPassword(''); await client.auth.signOut() })
   }
+  const returnState = params.get('billing')
+  const billingEnabled = Boolean(import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK)
+  const billingFirst = billingEnabled && ['plans', 'done', 'cancelled', 'portal'].includes(returnState)
+  const membership = billingEnabled && session && <Billing key={session.user.id} client={client} go={go}
+    userId={session.user.id} returnState={returnState} />
   if (session) return frame(savedName || session.user.email, null, <>
     <p className="iv-acct-who">{t('Signed in as {0}', session.user.email)}</p>
     {!lasting && <p className="iv-acct-hint" data-not-kept="">{t('This browser is not keeping you signed in (private browsing, or its storage is full). What you log here may not be kept either.')}</p>}
+    {billingFirst && membership}
     <div className="iv-acct-actions">
-      <Button variant="primary" disabled={busy || leaving} aria-busy={leaving || undefined} type="button" data-continue="" onClick={onward}>{t('Continue')}</Button>
+      <Button variant={billingFirst ? 'plain' : 'primary'} disabled={busy || leaving} aria-busy={leaving || undefined} type="button" data-continue="" onClick={onward}>
+        {billingFirst ? t('Continue to IronVane') : t('Continue')}
+      </Button>
     </div>
     <form className="iv-acct-form iv-acct-block" onSubmit={e => { e.preventDefault(); if (!ready || !dirty) return; run(async () => {
       const me = session.user, typed = edits.current
@@ -320,8 +328,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
       {/* Always in the page, so that a screen reader hears it fill in. */}
       <p className="iv-acct-ok" role="status" data-saved="">{saved && !dirty ? t('Saved') : ''}</p>
     </form>
-    {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Billing key={session.user.id} client={client}
-      userId={session.user.id} returnState={params.get('billing')} />}
+    {!billingFirst && membership}
     <div className="iv-acct-list">
       <button type="button" className="iv-acct-row" disabled={busy} data-change="" onClick={() => { setError(''); setPassword(''); setMode('newpass') }}><span>{t('Change password')}</span><Icon name="chevronRight" /></button>
       <button type="button" className="iv-acct-row" disabled={busy} data-export="" onClick={() => run(async () => {
@@ -371,7 +378,9 @@ export default function Account({ client = cloud(), go = url => { location.assig
   // one there is nothing of the app's to go back to (a link, a bookmark), so go to the app.
   const leave = () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/home', { replace: true }) }
   const signup = mode === 'signup'
-  return frame(signup ? t('Create account') : t('Sign in'), t('One account for your plan and purchases. Your training stays where it is.'), <>
+  return frame(signup ? t('Create account') : t('Sign in'), billingFirst && !signup
+    ? t('Sign in to view plans and manage your subscription.')
+    : t('One account for your plan and purchases. Your training stays where it is.'), <>
     <form className="iv-acct-form" onSubmit={e => { e.preventDefault(); run(async () => {
       if (!signup) { await client.auth.signIn(email, password); setPassword(''); return }
       const out = await client.auth.signUp(email, password, { redirectTo: here() })

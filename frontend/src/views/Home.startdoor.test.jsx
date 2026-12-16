@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
-import { startPickerSheet } from '../components/StartSheets.jsx'
+import { startPickerSheet, startOrPreview } from '../components/StartSheets.jsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
@@ -26,7 +26,7 @@ const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '0025' }] }]
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  nav.mockClear(); startFlow.mockClear()
+  startOrPreview.mockClear(); nav.mockClear(); startFlow.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -99,5 +99,28 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     const row = host.querySelector('.today-row')
     expect(row.querySelector('.ttl').textContent).toBe('Push (in progress)')
     expect(row.querySelector('.tag').textContent).toBe('Resume')
+  })
+})
+
+describe('Home session priority', () => {
+  it('opens freestyle immediately, leaving plan discovery beside it', () => {
+    setS({ routines: [], week: {} }); mount()
+    expect(host.querySelector('.iv-home-training [data-start="quiz"]')).toBeTruthy()
+    act(() => host.querySelector('[data-quick-log]').click())
+    expect(startOrPreview).toHaveBeenCalledWith([])
+  })
+  it('previews once without changing the direct start preference', () => {
+    setS({ previewStart: false }); mount()
+    act(() => host.querySelector('[data-prep]').click())
+    expect(startOrPreview).toHaveBeenCalledWith(['r1'], { preview: true })
+    expect(useStore.getState().S.previewStart).toBe(false)
+    expect(host.querySelector('[data-quick-log]')).toBeNull()
+  })
+  it('only resumes when already running', () => {
+    setS({ active: { id: 'a', name: 'Push', cur: 0, entries: [{ id: '0025', sets: [{ done: true }] }] } }); mount()
+    expect(host.querySelector('[data-quick-log],[data-prep]')).toBeNull()
+    expect(host.querySelector('.today-row').textContent).toContain('1 set')
+    act(() => host.querySelector('.today-row').click())
+    expect(nav).toHaveBeenCalledWith('/workout')
   })
 })

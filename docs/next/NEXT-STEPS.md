@@ -2,6 +2,20 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · Assistant sign-in shortcuts
+
+Implemented on `next/ironvane-assistants`, based on the exercise visual engine. The Assistants screen opens ChatGPT, Claude and Grok sign-in pages separately. Only the existing connector consent flow grants access to IronVane training data. Grok is an external link only. The network model and server setup rows are gone from this screen. Account sign-in, OpenRouter and the API key option remain separate.
+
+The local production build, bundle checks, translated copy and narrow-screen keyboard and contrast tests passed. External logins and hosted connector authorization were not exercised.
+
+### 2026-12-16 (UTC) · Exercise visual engine
+
+Local pilot complete on `next/ironvane-visual-engine` above the Kinetic interaction branch. See [exercise media review and verification](EXERCISE-VISUAL-ENGINE.md) for the three HD defaults, movement studio, preflight and local checks. Keep video 1204 out of the one-arm exercise until the match is confirmed. Resolve the eight outstanding Commons reviews, verify rights and technique per source, and test seeking on physical devices before broadening coverage. Keep protected media out of captures, models and paid builds.
+
+### 2026-12-16 (UTC) · Kinetic interaction refinement
+
+The [journey audit and verification report](KINETIC-UX.md) covers session priority, workout preparation, saved features, equipment and muscle discovery, plate loading, rest adjustment, goal feedback and Cloud membership. Changes are frontend-only. The billing contract follows #298 with default-edition gating and legacy responses retained. Payment verification stays with the backend owner in an approved synthetic test environment. Physical screen reader, camera and hosted checks remain open. The staging data restriction below still applies.
+
 ### 2026-12-16 (UTC) · IronVane 2.0
 
 The [Kinetic frontend implementation](KINETIC.md) is complete for local review.

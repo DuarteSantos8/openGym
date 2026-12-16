@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { BODYPARTS, allExercises, equipmentOf, searchExercises } from '../lib/exercises.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
@@ -64,8 +64,10 @@ export default function MuscleExplorer({ renderMap, onPick, onDetail, onPlan, on
   }
   const clearAll = () => { setTerms([]); setOpenGroup(null); reset() }
   const selected = terms.length > 0
+  const results = useRef(null)
   const lit = shownMuscles(terms)
   const termName = term => { const g = groupOfTerm(term); return g ? t(g.name) : t(MUSCLE_NAME[term]) }
+  const selection = terms.map(termName).join(match === 'all' ? ' + ' : ' / ')
   const targeted = useMemo(() => {
     if (!terms.length) return []
     const hits = catalog.filter(e => matchesTerms(musclesOf(e), terms, match))
@@ -98,6 +100,14 @@ export default function MuscleExplorer({ renderMap, onPick, onDetail, onPlan, on
       {renderMap ? renderMap({ body: S.body, selected: lit, onMuscle: pick }) :
         <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />}
       <div className="iv-mx-controls">
+        {renderMap && selected && <button type="button" className="iv-mx-jump" onClick={() => {
+          results.current?.focus({ preventScroll: true })
+          results.current?.scrollIntoView?.({ block: 'start' })
+        }}>
+          <span>{exCount(exercises.length)}</span>
+          <span>{selection}</span>
+          <Icon name="chevronDown" />
+        </button>}
         <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
           {MUSCLE_GROUPS.map(g => {
             const single = g.muscles.length === 1
@@ -128,11 +138,11 @@ export default function MuscleExplorer({ renderMap, onPick, onDetail, onPlan, on
 
     {selected && <>
       <div className="row between" style={{ margin: '2px 0 10px' }}>
-        <h4 className="sec" style={{ margin: 0 }}>{t('Exercises for {0}', terms.map(termName).join(match === 'all' ? ' + ' : ' / '))}</h4>
+        <h4 ref={results} tabIndex={renderMap ? -1 : undefined} className="sec iv-mx-results" style={{ margin: 0 }}>{t('Exercises for {0}', selection)}</h4>
         <Button size="sm" variant="ghost" onClick={clearAll}>{t('Clear selection')}</Button>
       </div>
       <div className="search-row" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-        <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
+        <input className="input" aria-label={t('Search')} placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
         {narrowed && <span className="search-count" role="status" aria-label={exCount(exercises.length)}>{fmtNum(exercises.length)}</span>}
         {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}
       </div><ExerciseViewToggle /></div>
@@ -146,8 +156,8 @@ export default function MuscleExplorer({ renderMap, onPick, onDetail, onPlan, on
         {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} aria-label={nameIn(t('Body part'), t(b))} onClick={() => { setBp(b); setShown(40) }}>{t(b)}</button>)}
       </div>
       {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
-        <button className={'chip nocap' + (!eqOn ? ' on' : '')} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
-        {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(40) }}>{t(x)}</button>)}
+        <button className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
+        {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} aria-pressed={eqOn === x} onClick={() => { setEq(x); setShown(40) }}>{t(x)}</button>)}
       </div>}
       <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         {exercises.slice(0, shown).map(e => {

@@ -1,0 +1,82 @@
+/* Keep the live equipment count and the editable query visible at large text sizes. */
+.iv-library .search-row { flex-wrap:wrap }
+.iv-library .search-row > .search { flex:1 1 12rem }
+.iv-library .search-row > .ex-view-btn.with-label { max-width:100%; white-space:normal; overflow-wrap:anywhere }
+
+/* A single shelf. Native overflow keeps each labelled object reachable by keyboard or touch. */
+.iv-rack {
+  display:flex; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:thin;
+  margin-block:0 12px; border:1px solid var(--iv-edge); border-radius:var(--r-card);
+  background:linear-gradient(#27302e,#111617 60px,#1b2222 61px);
+  scrollbar-color:#79827f #141919;
+}
+.iv-rack button {
+  position:relative; flex:1 0 auto; min-width:90px; max-width:100%; display:flex; flex-direction:column;
+  align-items:center; padding:8px 0 7px; gap:9px; scroll-snap-align:start;
+  scroll-margin-block:6rem calc(7rem + var(--sab));
+  background:transparent; color:#e0e8e6; font-size:var(--fs-caption); font-weight:600;
+  line-height:1.25; text-transform:capitalize; overflow-wrap:anywhere;
+}
+.iv-rack button + button { border-inline-start:1px solid #ffffff10 }
+.iv-rack button span { max-width:100%; margin:auto; padding-inline:9px }
+.iv-rack button::before {
+  content:''; position:absolute; inset:53px 0 auto; height:7px;
+  background:linear-gradient(#697673,#1f2727 24%,#323939 65%,#101617); border-bottom:1px solid #000;
+}
+.iv-rack-object { height:46px; width:82px; color:var(--acc); filter:drop-shadow(0 2px 2px #0009) }
+.iv-rack button[aria-pressed="true"] {
+  color:#fff; background:radial-gradient(ellipse at top, #ffffff29, transparent 80%),#ffffff0b;
+  box-shadow:inset 0 -3px var(--acc);
+}
+.iv-rack button[aria-pressed="true"]::before { border-block-start:2px solid var(--acc) }
+.iv-rack button[aria-pressed="true"] span { text-decoration:underline; text-underline-offset:.15em }
+.iv-rack button:focus-visible { outline:2px solid white; outline-offset:-4px }
+
+.iv-library .list .item.ex-new { min-height:48px; padding:9px 12px; margin:0; color:var(--label-2) }
+.iv-library .list .item.ex-new > .icn { font-size:1.3rem; color:var(--acc-ink) }
+.iv-lib-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:100%; margin-inline-start:auto }
+.iv-lib-actions button { scroll-margin-block:5rem calc(10rem + var(--sab)) }
+.iv-lib-star {
+  display:grid; place-items:center; width:46px; height:48px; border-radius:var(--r-sm);
+  color:var(--label-2); background:transparent; font-size:1.25rem;
+}
+.iv-lib-star[aria-pressed="true"] { color:var(--acc-ink); background:var(--acc-soft) }
+.iv-lib-star .fav-star { font-size:inherit; margin:0 }
+.iv-lib-star:focus-visible, .iv-mx-jump:focus-visible, .iv-mx-results:focus-visible {
+  outline:2px solid var(--label); outline-offset:2px;
+}
+.iv-library .ex-grid .iv-lib-actions { width:100% }
+.iv-library .iv-lib-actions .iv-lib-select {
+  min-width:4.4rem; max-width:100%; width:auto; flex:1 1 4.4rem; padding-inline:8px;
+  white-space:normal; overflow-wrap:anywhere;
+}
+@media(max-width:560px) {
+  .iv-library .list:not(.ex-grid) .iv-lib-row { gap:6px }
+  .iv-library .list:not(.ex-grid) .iv-lib-row .item-open { flex-basis:6.5rem }
+  .iv-library .list:not(.ex-grid) .iv-lib-row .iv-lib-actions { flex:0 1 8.25rem }
+}
+.iv-mx-jump {
+  display:flex; align-items:center; flex-wrap:wrap; width:100%; gap:4px 12px; min-height:48px;
+  padding:10px 14px; background:var(--acc-soft); color:var(--acc-ink); font-size:var(--fs-subhead);
+  font-weight:600; border-radius:var(--r-sm); text-align:start; overflow-wrap:anywhere;
+}
+.iv-mx-jump span:first-child { font-variant-numeric:tabular-nums }
+.iv-mx-jump span + span { flex:1 1 6rem; color:var(--label) }
+.iv-mx-jump .icn { margin-inline-start:auto }
+.iv-mx-results { scroll-margin-block-start:6rem; overflow-wrap:anywhere }
+
+@media(prefers-reduced-motion:no-preference) {
+  .iv-library .list[data-equipment] .iv-lib-row:nth-child(-n+4) { animation:iv-rack-result .16s var(--iv-press) }
+  @keyframes iv-rack-result { from { opacity:.83; transform:translateY(4px) } }
+  .iv-rack-object { transition:transform .22s var(--iv-press) }
+  .iv-rack button[aria-pressed="true"] .iv-rack-object { transform:translateY(-5px) }
+  .iv-rack button:active .iv-rack-object { transform:translateY(1px); transition-duration:65ms }
+  .iv-lib-star .icn { transition:transform .15s var(--iv-press) }
+  .iv-lib-star:active .icn { transform:scale(.84) }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .iv-rack button[aria-pressed="false"]:hover .iv-rack-object { transform:translateY(-2px) }
+}
+@media(forced-colors:active) {
+  .iv-rack button[aria-pressed="true"] { outline:2px solid Highlight; outline-offset:-2px }
+}

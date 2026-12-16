@@ -263,21 +263,27 @@ export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5
 
 /* A sheet with the wheel, a read-out of what is set and Done. Nothing is saved until Done:
    closing the sheet any other way leaves the setting as it was. */
-function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
+function DurationSheet({ title, value, min, max, off, footer, reset, onDone, close }) {
   const [v, setV] = useState(clampDuration(value, min, max))
   const read = useRef(null)
   return <>
     <h3>{title}</h3>
-    <div className="dw-read" aria-hidden="true">{fmtDuration(v, { off })}</div>
+    <div className={'dw-read' + (reset ? ' iv-rest-dial' : '')} aria-hidden="true"
+      style={reset ? { '--left': Math.min(1, v / reset.seconds) } : undefined}>{fmtDuration(v, { off })}</div>
     <DurationWheel value={v} onChange={setV} min={min} max={max} off={off} readRef={read} />
     {footer && <p className="dim small dw-foot">{footer}</p>}
-    <Button variant="primary" onClick={() => { const now = read.current ? read.current() : v; close(); onDone(now) }}>{t('Done')}</Button>
+    <div className={reset ? 'iv-rest-actions' : undefined}>
+      {reset && <Button className="iv-rest-reset" icon="reset" onClick={() => { close(); reset.run() }}>
+        {t('Reset')} · {fmtDuration(reset.seconds)}
+      </Button>}
+      <Button variant="primary" onClick={() => { const now = read.current ? read.current() : v; close(); onDone(now) }}>{t('Done')}</Button>
+    </div>
     <div style={{ height: 8 }} />
   </>
 }
 
 /** Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value. */
-export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone }) {
+export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, reset = null, onDone }) {
   return useUI.getState().openSheet(close =>
-    <DurationSheet title={title} value={value} min={min} max={max} off={off} footer={footer} onDone={onDone} close={close} />)
+    <DurationSheet title={title} value={value} min={min} max={max} off={off} footer={footer} reset={reset} onDone={onDone} close={close} />)
 }

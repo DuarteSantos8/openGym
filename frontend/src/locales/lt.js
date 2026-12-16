@@ -6332,4 +6332,8 @@ export default {
   "Water unit": "Vandens vienetas",
   "US fl oz": "JAV skysčio uncija (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Programos, jau importuotos iš Hevy, bus pakeistos Hevy versija. Jose atlikti pakeitimai bus prarasti.",
+  "Sign in to {0}": "Prisijungti prie {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Kiekviena svetainė atidaroma naujame skirtuke. Prisijungus prie jos treniruočių duomenys neperduodami.",
+  "Connectors are off on this server.": "Šiame serveryje jungtys išjungtos.",
+  "Sign in to openGym to connect a supported assistant.": "Prisijunk prie openGym, kad galėtum susieti palaikomą asistentą.",
 }

@@ -7,6 +7,8 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { finishWorkoutSheet } from './sheets.jsx'
+import { editCompletedSession } from './lib/session-edit.js'
+import { setNav } from './lib/nav.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []
@@ -19,7 +21,7 @@ function renderTopSheet() {
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
 }
-const settle = () => act(async () => {})
+const settle = () => act(async () => { await vi.dynamicImportSettled() })
 // The way the app finishes a workout: the Finish pill opens the sheet, and "Finish and save"
 // saves the session. The test drives that sheet, the same entry the app uses.
 function finishAndSave() {
@@ -70,13 +72,71 @@ describe('finish summary: Share', () => {
     expect(useUI.getState().sheets.length).toBe(before + 1)
     renderTopSheet()
     expect(host.querySelector('[role="status"]')).toBeTruthy()
-    await vi.waitFor(async () => {
-      await settle()
-      expect(host.querySelectorAll('.sharew-tpl button')).toHaveLength(4)
-    })
+    // Await the lazy import once inside act. Polling async act can outlive a timed-out
+    // waitFor and leave the next test inside an unfinished React update.
+    await settle()
+    expect(host.querySelectorAll('.sharew-tpl button')).toHaveLength(4)
     expect(host.querySelector('h3').textContent).toBe('Share workout')
     expect([...host.querySelectorAll('.sharew-tpl button')].map(b => b.textContent)).toEqual(['Classic', 'Photo', 'Lifts', 'Sticker'])
     const labels = [...host.querySelectorAll('.share-opts button')].map(b => b.textContent)
     expect(labels).toEqual(['Story 9:16', 'Portrait 4:5', 'Square 1:1', 'Dark', 'Light', 'Accent'])
+  })
+})
+
+describe('finish summary: newly completed exercise goals', () => {
+  beforeEach(() => useStore.setState(({ S }) => ({ S: { ...S, unit: 'kg', exGoals: { '0025': { w: 60, r: 5, _ts: 1 } } } })))
+  const achievement = () => host.querySelector('.training-goal')
+  async function complete() {
+    finishAndSave()
+    renderTopSheet()
+    await settle()
+  }
+
+  it('shows one goal even on the first saved workout, including duplicate entries', async () => {
+    useStore.getState().update(s => { s.active.entries.push(clone(s.active.entries[0])) })
+    await complete()
+    expect(host.querySelectorAll('.training-goal')).toHaveLength(1)
+    expect(host.textContent.match(/New PR:/g) || []).toHaveLength(1)
+    expect(achievement().textContent).toContain('Goal 60 kg × 5 · reached!')
+    expect(host.querySelector('.fin-actions button').textContent).toBe('Nice!')
+  })
+
+  it.each([
+    ['prior achievement', s => { s.workouts = [{ id: 'yesterday', d: '2026-09-27', entries: clone(s.active.entries) }] }],
+    ['estimated potential only', s => { Object.assign(s.active.entries[0].sets[0], { w: 72, r: 4 }) }],
+    ['corrected before saving', s => { s.active.entries[0].sets[0].w = 55 }],
+    ['unchecked', s => { s.active.entries[0].sets[0].done = false }],
+    ['warmup', s => { s.active.entries[0].sets[0].phase = 'warmup' }],
+    ['cooldown', s => { s.active.entries[0].block = 'cooldown' }],
+    ['excluded lift', s => { s.exStatsOff = { '0025': { off: true, _ts: 1 } } }],
+    ['live trophies disabled', s => { s.liveRecords = false }],
+    ['motivation disabled', s => { s.modules = { motivation: false } }],
+    ['backfill', s => { s.active.backfill = true }],
+  ])('no new goal for %s', async (_, change) => {
+    useStore.getState().update(change)
+    await complete()
+    expect(achievement()).toBeNull()
+  })
+
+  it('the edit path never replays a celebration', () => {
+    setNav(() => {})
+    useStore.getState().update(s => {
+      s.workouts = [{ id: 'old', d: '2026-09-27', start: Date.now() - 120000, end: Date.now() - 60000, entries: clone(s.active.entries) }]
+      s.active = null
+      editCompletedSession(s, 'old')
+      s.active.entries[0].sets[0].w = 65
+    })
+    act(() => finishWorkoutSheet())
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('discarding cannot show a goal or save a workout', () => {
+    act(() => finishWorkoutSheet({ onDiscard: () => useStore.getState().update(s => { s.active = null }) }))
+    renderTopSheet()
+    const item = [...host.querySelectorAll('.menu-item')].find(el => el.textContent.trim() === 'Discard workout')
+    act(() => item.click())
+    expect(useStore.getState().S.workouts).toHaveLength(0)
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 })

@@ -6,10 +6,13 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
+import { animate } from 'motion/react'
+import { withExUnit } from '../lib/ex-unit.js'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.js'
 
+vi.mock('motion/react', () => ({ animate: vi.fn(() => ({ stop: vi.fn() })) }))
 vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
@@ -77,6 +80,7 @@ describe('plate line under set rows', () => {
       { text: '10 per side', moves: '+10' },
     ])
     expect(container.querySelectorAll('.setrow-side').length).toBe(3)
+    expect(container.querySelectorAll('button.plateline')).toHaveLength(1) // warm-up only
   })
 
   it('sides carrying different weights get no line', () => {
@@ -214,5 +218,96 @@ describe('plate line under set rows', () => {
     expect(sc.textContent).toContain('How to do it')
     expect(sc.textContent).not.toContain('Plate loading')
     act(() => sr.unmount()); sc.remove()
+  })
+})
+
+describe('Load the bar', () => {
+  function rack(selector = 'button.plateline') {
+    act(() => container.querySelector(selector).click())
+    const sheet = useUI.getState().sheets.at(-1)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    return {
+      adjust: label => act(() => container.querySelector('[aria-label="' + label + '"]').click()),
+      input: value => act(() => {
+        const field = container.querySelector('.iv-loader input')
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value)
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }),
+      apply: () => act(() => container.querySelector('.iv-loader button[type=submit]').click()),
+    }
+  }
+  const active = () => useStore.getState().S.active.entries[0].sets
+
+  it.each([135, 0])('opens the next set when its plate line is suppressed at %s', w => {
+    mount([entry(SQUAT, [{ ...work(135), done: true }, work(w)])])
+    const bar = rack('.iv-next-plates')
+    bar.input('145')
+    bar.apply()
+    expect(active().map(s => s.w)).toEqual([135, 145])
+  })
+  it('taps load one plate per side, bound by inventory, and only commit on explicit load', () => {
+    mount([entry(SQUAT, [work(135), work(135)])])
+    const bar = rack()
+    expect(container.querySelector('[aria-label="Add 45 lb"]').disabled).toBe(true)
+    bar.adjust('Add 5 lb')
+    expect(container.textContent).toContain('Load 145 lb')
+    expect(active()[0].w).toBe(135)
+    bar.adjust('Remove 5 lb')
+    bar.adjust('Add 2.5 lb')
+    bar.apply()
+    expect(active()[0].w).toBe(140)
+    expect(active()[0].done).toBe(false)
+    expect(active()[1].w).toBe(140)
+  })
+
+  it.each(['27,5', '٢٧٫٥', '۲۷٫۵', '２７.５'])('handles a single stack and decimal load %s', input => {
+    mount([entry(COCOONS, [work(25)])])
+    const bar = rack()
+    bar.adjust('Add 25 lb')
+    expect(container.textContent).toContain('Load 50 lb')
+    bar.input(input)
+    bar.apply()
+    expect(active()[0].w).toBe(27.5)
+  })
+
+  it('does not silently round unavailable or invalid targets or overwrite a remote tick', () => {
+    mount([entry(SQUAT, [work(135)])])
+    const bar = rack()
+    for (const value of ['136', '10', '-1', '1e42', '']) {
+      bar.input(value)
+      expect(container.querySelector('button[type=submit]').disabled).toBe(true)
+    }
+    bar.input('145')
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    bar.apply()
+    expect(active()[0]).toMatchObject({ w: 135, done: true })
+  })
+
+  it('displays the pinned unit, keeps the profile unit, and honors reduced motion', () => {
+    mount([entry(SQUAT, [work(61.235)])], { unit: 'kg', exUnit: withExUnit({}, SQUAT, 'lb', 1) })
+    const bar = rack()
+    document.documentElement.classList.add('reduce-motion')
+    try {
+      animate.mockClear()
+      bar.adjust('Add 2.5 lb')
+      expect(animate).not.toHaveBeenCalled()
+      bar.apply()
+      expect(active()[0].w).toBe(63.5029)
+    } finally {
+      document.documentElement.classList.remove('reduce-motion')
+    }
+  })
+
+  it('opens from a Focus badge even with no starting weight', () => {
+    mount([entry(SQUAT, [work(0)])], { workoutView: 'focus' })
+    const bar = rack('button.focus-badge.plate')
+    bar.adjust('Add 10 lb')
+    bar.apply()
+    expect(active()[0].w).toBe(65)
+  })
+
+  it('does not offer the rack on completed rows', () => {
+    mount([entry(SQUAT, [{ ...work(135), done: true }])])
+    expect(container.querySelector('button.plateline')).toBeNull()
   })
 })

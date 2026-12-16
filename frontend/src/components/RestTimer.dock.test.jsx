@@ -122,6 +122,21 @@ describe('the docked rest bar', () => {
     expect(host.querySelector('#timer .t').textContent).toBe('2:00')
   })
 
+  // Bugbot on #300: forIdx/forSet can move on the same timer (shiftRowRefs) while the
+  // adjust sheet is open; Done must still apply because the rest id is unchanged.
+  it('Done still adjusts after the same rest’s forSet is reindexed', () => {
+    act(() => useUI.getState().startRest(90, 0, { forSet: 2 }))
+    const id = useUI.getState().timer.id
+    mount()
+    act(() => host.querySelector('#timer .tclock').click())
+    act(() => useUI.setState(s => ({ timer: { ...s.timer, forSet: 3 } })))
+    expect(useUI.getState().timer).toMatchObject({ id, forSet: 3 })
+    const { el, r } = sheetHost()
+    act(() => { [...el.querySelectorAll('button')].find(b => b.textContent.startsWith('Reset')).click() })
+    act(() => r.unmount()); el.remove()
+    expect(useUI.getState().timer).toMatchObject({ id, left: 90, forSet: 3 })
+  })
+
   it('ends the rest at 0:00, and starts a fresh one when the old one had run out', () => {
     act(() => useUI.getState().startRest(30, 1))
     act(() => applyRestLeft(0))

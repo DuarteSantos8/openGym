@@ -205,6 +205,26 @@ describe('Media — a custom exercise', () => {
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled()
   })
 
+  it('pauses a playing built-in clip when reduced motion is enabled later', () => {
+    const listeners = []
+    window.matchMedia = q => ({
+      matches: false,
+      addEventListener(_e, cb) { if (q.includes('reduce')) listeners.push(cb) },
+      removeEventListener(_e, cb) {
+        const i = listeners.indexOf(cb)
+        if (i >= 0) listeners.splice(i, 1)
+      },
+    })
+    mount()
+    expect(host.querySelector('.gifhint').textContent).toContain('tap to pause')
+    act(() => {
+      document.documentElement.classList.add('reduce-motion')
+      listeners.forEach(cb => cb({ matches: true }))
+    })
+    expect(host.querySelector('.gifhint').textContent).toContain('tap to play')
+    document.documentElement.classList.remove('reduce-motion')
+  })
+
   it('plays only while it can be seen: a card off screen stops, and a loop starts again on its return', async () => {
     const observers = []
     const IO = globalThis.IntersectionObserver

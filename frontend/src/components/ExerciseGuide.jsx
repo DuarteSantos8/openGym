@@ -40,7 +40,7 @@ export default function ExerciseGuide({ ex, onOpen }) {
 
     {hasPose(g.pattern) && <DemoErrorBoundary key={g.pattern}>
       <Suspense fallback={null}>
-        <MannequinDemo pattern={g.pattern} />
+        <MannequinDemo key={ex.id} exerciseId={ex.id} pattern={g.pattern} />
       </Suspense>
     </DemoErrorBoundary>}
 

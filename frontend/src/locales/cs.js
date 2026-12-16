@@ -6307,4 +6307,8 @@ export default {
   "Water unit": "Jednotka vody",
   "US fl oz": "Americká tekutá unce (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Sestavy, které už byly importovány z Hevy, se nahradí verzí z Hevy. Změny v nich provedené se ztratí.",
+  "Sign in to {0}": "Přihlásit se do {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Každý web se otevře na nové kartě. Přihlášením na web nesdílíš své tréninky.",
+  "Connectors are off on this server.": "Konektory jsou na tomto serveru vypnuté.",
+  "Sign in to openGym to connect a supported assistant.": "Pro připojení podporovaného asistenta se přihlas do openGym.",
 }

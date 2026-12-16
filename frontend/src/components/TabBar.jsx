@@ -132,7 +132,7 @@ export default function TabBar({ onStart, onPick }) {
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
 
   return (
-    <nav id="tabbar" className={canPick ? 'has-start-picker' : undefined} ref={bar}>
+    <nav id="tabbar" data-home={cur === 'home' || undefined} className={canPick ? 'has-start-picker' : undefined} ref={bar}>
       <BrandLogo size={28} className="tabbar-brand" />
       <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
       <Tab active={on('plan')} icon="calendar" label={t('Train')} onClick={() => switchTab('/plan')} tour="tab-plan" />

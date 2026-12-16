@@ -6341,4 +6341,8 @@ export default {
   "Water unit": "饮水单位",
   "US fl oz": "美制液量盎司 (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "之前已从 Hevy 导入的训练计划，会被 Hevy 的版本替换。你对它们所做的修改将会丢失。",
+  "Sign in to {0}": "登录 {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "每个网站都会在新标签页中打开。登录这些网站不会共享你的训练数据。",
+  "Connectors are off on this server.": "此服务器已禁用连接器。",
+  "Sign in to openGym to connect a supported assistant.": "登录 openGym 即可连接受支持的助手。",
 }

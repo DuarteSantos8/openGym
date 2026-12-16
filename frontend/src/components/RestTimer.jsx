@@ -18,10 +18,23 @@ export function adjustRestSheet() {
   const tm = useUI.getState().timer
   if (!tm) return
   const opened = tm.ready ? 0 : Math.min(tm.left, REST_MAX)
+  // Identify the rest by its stable id. forIdx/forSet can move while this
+  // sheet is open (shiftRowRefs / shiftRestOwner) without starting a new rest;
+  // requiring those to match left Done and Reset no-ops after a reindex.
+  // A new rest, a side switch that ended, or a hold starting wins via a new id.
+  const current = () => {
+    const now = useUI.getState().timer
+    if (!now) return false
+    if (tm.id != null) return now.id === tm.id
+    return now.forIdx === tm.forIdx && now.forSet === tm.forSet && now.kind === tm.kind &&
+      (now.endsAt === tm.endsAt || (now.ready && !tm.ready))
+  }
+  const seconds = Math.min(tm.total, REST_MAX)
   durationSheet({
     title: t('Time left'), value: opened, max: REST_MAX, off: t('Skip'),
     footer: t('Scroll to 0:00 to end the rest now.'),
-    onDone: v => applyRestLeft(v, opened),
+    reset: seconds > 0 && { seconds, run: () => { if (current()) applyRestLeft(seconds) } },
+    onDone: v => { if (current()) applyRestLeft(v, opened) },
   })
 }
 
