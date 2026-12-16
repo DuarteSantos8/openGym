@@ -17,6 +17,7 @@ const stripeSub = (id, status, { user = A, customer = 'cus_1', end = NOW + 2_000
   items: { data: [{ price: { id: 'price_month' }, current_period_end: end }] },
 })
 const hook = async (w, event, { secret = w.env.STRIPE_WEBHOOK_SECRET, t = NOW, now = NOW } = {}) => {
+  w.stripe.nowSec = now
   const body = JSON.stringify(event)
   return stripeWebhook(post('stripe-webhook', { body, headers: { 'stripe-signature': await signStripe(body, secret, t) } }), w.env, w.fetchImpl, now)
 }
@@ -555,5 +556,104 @@ test('delete: says so when the account could not be removed, and removes nothing
   assert.equal(res.status, 502)
   assert.deepEqual(await res.json(), { error: 'upstream' })
   assert.equal(w.table('profiles').length, 1)
+})
+
+test('provider outages are retryable, expired sessions require sign-in and guests cannot open billing', async () => {
+  const w = world()
+  const call = (token, send) => createPortalSession(post('p', { token }), w.env, send)
+  for (const send of [async () => new Response('', { status: 503 }), async () => new Response('', { status: 429 }),
+    async () => new Response('invalid'), async () => { throw new Error('offline') }]) {
+    const res = await call('tok-a', send)
+    assert.equal(res.status, 503)
+    assert.deepEqual(await res.json(), { error: 'auth_unavailable' })
+  }
+  assert.equal((await call('expired', w.fetchImpl)).status, 401)
+  assert.equal((await call('tok-guest', w.fetchImpl)).status, 404)
+  assert.ok(w.calls.every(c => c.url.endsWith('/auth/v1/user')))
+})
+
+test('delayed Checkout resolves from Stripe, including failures and stale events', async () => {
+  const w = world()
+  const sub = w.stripe.subscriptions.sub_1 = { ...stripeSub('sub_1', 'active'), latest_invoice: { status: 'open', amount_remaining: 500 } }
+  const checkout = (id, type) => hook(w, { id, type: 'checkout.session.' + type, data: { object: { subscription: sub.id, customer: sub.customer } } })
+  await checkout('evt_wait', 'completed')
+  assert.equal(w.table('entitlements').length, 0)
+  assert.equal(w.table('subscriptions')[0].payment_pending, true)
+  sub.latest_invoice.status = 'paid'
+  await checkout('evt_settle', 'async_payment_succeeded')
+  assert.equal(w.table('entitlements').length, 1)
+  assert.equal(w.table('subscriptions')[0].payment_pending, false)
+  await checkout('evt_old', 'async_payment_failed')
+  assert.equal(w.table('entitlements').length, 1)
+  sub.latest_invoice = { status: 'void' }
+  await checkout('evt_fail', 'async_payment_failed')
+  assert.equal(w.table('entitlements').length, 0)
+})
+
+test('a concurrent synchronization waits for a retry and cannot apply a stale snapshot', async () => {
+  const w = world()
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  w.table('billing_operations').push({ user_id: A, operation_id: 'busy', expires_at: iso(Date.now() / 1000 + 60) })
+  const event = subEvent('evt_busy', 'customer.subscription.updated', 'sub_1')
+  const busy = await hook(w, event)
+  assert.equal(busy.status, 503)
+  assert.equal(w.table('webhook_events')[0].processed_at, null)
+  assert.deepEqual(w.table('subscriptions'), [])
+  w.table('billing_operations').pop()
+  w.stripe.subscriptions.sub_1.status = 'canceled'
+  assert.equal((await hook(w, event)).status, 200)
+  assert.equal(w.table('subscriptions')[0].status, 'canceled')
+  assert.deepEqual(w.table('entitlements'), [])
+})
+
+test('identity conflicts stay open for review and unrelated products never grant Pro', async () => {
+  const w = world()
+  const sub = w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  w.table('customers').push({ user_id: B, stripe_customer_id: sub.customer })
+  const event = subEvent('evt_owner', 'customer.subscription.updated', sub.id)
+  assert.equal((await hook(w, event)).status, 503)
+  assert.equal(w.table('webhook_events')[0].processed_at, null)
+  assert.deepEqual(w.table('customers').map(c => c.user_id), [B])
+  assert.equal(w.table('entitlements').length, 0)
+  sub.metadata.supabase_user_id = B
+  sub.items.data[0].price.id = 'price_unrelated'
+  assert.equal((await hook(w, event)).status, 200)
+  assert.equal(w.table('subscriptions').length, 0)
+  assert.equal(w.table('entitlements').length, 0)
+})
+
+test('billing refresh repairs missed events only for the verified customer and caps offline expiry', async () => {
+  const { privateJwk, publicJwk } = await generateKeyPair()
+  const w = world({ ENTITLEMENT_SIGNING_JWK: JSON.stringify(privateJwk) })
+  w.stripe.nowSec = NOW
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active', { end: NOW + 120 })
+  w.stripe.subscriptions.sub_2 = stripeSub('sub_2', 'active', { user: B, customer: 'cus_2' })
+  const refresh = () => entitlementToken(post('t', { token: 'tok-a', body: { billing: true, reconcile: true, customer: 'cus_2' } }), w.env, w.fetchImpl, NOW)
+  const data = await (await refresh()).json()
+  assert.deepEqual(data.features, ['pro'])
+  assert.equal(data.exp, NOW + 120)
+  assert.equal((await verifyEntitlement(data.token, publicJwk)).exp, data.exp)
+  assert.deepEqual(w.table('subscriptions').map(s => s.id), ['sub_1'])
+  assert.equal(data.billing.reconciliation, 'synced')
+  w.stripe.subscriptions.sub_1.status = 'canceled'
+  assert.deepEqual((await (await refresh()).json()).features, [])
+  w.stripe.down = true
+  const failed = await refresh()
+  assert.equal(failed.status, 503)
+  assert.deepEqual(await failed.json(), { error: 'billing_unavailable' })
+})
+
+test('portal plan changes use the single eligible subscription from Stripe', async () => {
+  const w = world()
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
+  const sub = w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const change = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_update', subscription: 'sub_b' } }), w.env, w.fetchImpl)
+  assert.equal((await change()).status, 200)
+  assert.equal(w.stripe.portals[0].params['flow_data[subscription_update][subscription]'], sub.id)
+  sub.customer = 'cus_other'
+  assert.equal((await change()).status, 409)
+  assert.equal(w.stripe.portals.length, 1)
 })
 
