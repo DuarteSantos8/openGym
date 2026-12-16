@@ -721,6 +721,35 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(hrCalls).toHaveLength(2)
   })
 
+  it('computes storage backoff deadline from write failure time rather than drain start time', async () => {
+    const T0 = 1_700_000_000_000
+    vi.useFakeTimers({ now: T0 })
+    try {
+      const S = { unit: 'kg', active: null, workouts: [{ id: 'w-lat', start: T0 - 60_000, end: T0, entries: [] }] }
+      const attempts = []
+      bindWatchAppActions({
+        start: vi.fn(),
+        patchSet: vi.fn(),
+        workoutHr: () => new Promise((_, reject) => {
+          attempts.push(Date.now())
+          setTimeout(() => reject(new Error('slow disk full')), 1500)
+        }),
+      })
+      const ev = { id: 'whr-lat', type: 'workoutHr', wid: 'w-lat', at: T0, hr: { avg: 130, max: 145, n: 1 }, samples: [[T0 - 5000, 130]] }
+      const p = applyEventsAsync([ev], () => ({ S }), T0)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(await p).toEqual([])
+      expect(attempts).toEqual([T0])
+
+      // Failure happened at T0 + 1500, so deadline is T0 + 1500 + STORAGE_RETRY_BASE_MS (T0 + 2500),
+      // NOT T0 + 1000. At T0 + 2000 it must still be skipped.
+      expect(await applyEventsAsync([ev], () => ({ S }), T0 + 2000)).toEqual([])
+      expect(attempts).toEqual([T0])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('holds finish-paired workoutHr until finish validation and drops partial HR when finish is rejected', async () => {
     const T = 1_700_000_000_000
     const phoneTick = T + 10 * 60e3

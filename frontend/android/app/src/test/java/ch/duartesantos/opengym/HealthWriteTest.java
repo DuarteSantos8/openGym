@@ -141,7 +141,7 @@ public class HealthWriteTest {
                 .put(new JSONArray().put(s0 + 60_000).put(130))
                 .put(new JSONArray().put(s0 + 60_000).put(135))  // duplicate timestamp: deduped
                 .put(new JSONArray().put(s1).put(122));
-        JSONObject s = session("opengym-w-1", s0, s1).put("kcal", 320).put("hr", hr);
+        JSONObject s = session("opengym-w-1", s0, s1).put("kcal", 320).put("hr", hr).put("hrSrc", "watch");
         HealthWrite.Batch b = build(true, true, s);
         assertEquals(3, b.records.size());
         ExerciseSessionRecord ex = (ExerciseSessionRecord) b.records.get(0);
@@ -159,6 +159,9 @@ public class HealthWriteTest {
         assertEquals(s1, rec.getSamples().get(3).getTime().toEpochMilli());
         assertEquals(Arrays.asList("opengym-w-1", "opengym-w-1", "opengym-w-1"), b.owners);
         assertTrue(b.skipped.isEmpty());
+
+        HeartRateRecord derived = (HeartRateRecord) build(false, true, session("opengym-w-2", s0, s1).put("hr", hr)).records.get(1);
+        assertEquals(Device.TYPE_PHONE, derived.getMetadata().getDevice().getType());
     }
 
     @Test

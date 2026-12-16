@@ -1284,7 +1284,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
         await res.promise
         finishEvent(res.ev, applied, done, now)
       } catch {
-        holdEventForRetry(res.ev, now)
+        holdEventForRetry(res.ev, Date.now())
       }
       continue
     }
@@ -1330,7 +1330,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
                 await hrRes.promise
                 finishEvent(hrEv, applied, done, now)
               } catch {
-                holdEventForRetry(hrEv, now)
+                holdEventForRetry(hrEv, Date.now())
               }
               applyingWatch = true
               continue

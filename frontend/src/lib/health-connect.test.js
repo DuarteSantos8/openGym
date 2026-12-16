@@ -328,6 +328,9 @@ describe('heart rate beside workouts (#1370)', () => {
     const w = workout([strength], { hr: { avg: 132, max: 158, src: 'hc', n: 60 } })
     const raw = [[at(18, 0), 115], [at(18, 0) + 5e3, 134], [at(18, 0) + 10e3, 148]]
     expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: false, hrSamples: raw })).not.toHaveProperty('hr')
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: { src: 'watch', samples: raw } }).hrSrc).toBe('watch')
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: { src: 'hc', samples: raw } }).hrSrc).toBeUndefined()
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: true }).hrSrc).toBeUndefined()
     expect(sessionRecord(workout([strength]), { unit: 'kg', nameOf, heartRate: true })).not.toHaveProperty('hr')
     const rec = sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: raw })
     expect(rec.hr).toEqual(raw)

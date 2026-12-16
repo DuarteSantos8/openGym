@@ -1216,7 +1216,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     await hs.loadHealth()
     await hs.syncHealth(state([w1WithHr]))
 
-    // 1. Integrations full disconnect (`stopReads: true`) hits revoked HR permission: keeps removingReads and reads intact until recovery.
+    // 1. Integrations full disconnect (`stopReads: true`) hits revoked HR permission: stops reads immediately and keeps removing/removingReads until recovery.
     h.left = ['opengym-w-w1']
     h.status.heartRate = false
     h.grantHr = false
@@ -1226,14 +1226,14 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
       removing: true,
       removingReads: true,
       error: 'permission',
-      readHr: true,
-      readWeight: true,
-      readBody: true,
-      readVitals: true,
-      readSport: true,
+      readHr: false,
+      readWeight: false,
+      readBody: false,
+      readVitals: false,
+      readSport: false,
     })
 
-    // Recovery via enableHealth completes cleanup and disables all reads because removingReads was persisted.
+    // Recovery via enableHealth completes cleanup and stays disconnected with reads off.
     h.grantHr = true
     h.left = null
     const rec = await hs.enableHealth(state([w1WithHr]))
@@ -1274,7 +1274,13 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('refused')
     expect(file()).toMatchObject({ on: true, removing: true, removingReads: false, error: 'failed' })
 
+    // If the final disconnect file write fails, disableHealth rejects and preserves removing: true for retry.
     h.removeFail = null
+    h.fileWriteFail = true
+    await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('disk full')
+    expect(file()).toMatchObject({ on: true, removing: true })
+
+    h.fileWriteFail = false
     await hs.disableHealth({ removeWritten: true })
     expect(file()).toMatchObject({
       on: false,
@@ -1288,6 +1294,83 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
       readVitals: true,
       readSport: true,
     })
+  })
+
+  it('preserves pre-write companion evidence when post-write ledger save fails and retries removal when permission is revoked', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    const w1 = workout('w1', 17)
+    const w1Hr = { ...w1, hr: { avg: 132, max: 155, n: 10, src: 'watch' } }
+    h.files.set('opengym-health.json', JSON.stringify({
+      on: true,
+      kcalAsked: true,
+      totalKcalAsked: true,
+      hrAsked: true,
+      written: {},
+      hrSamples: { w1: { src: 'watch', n: 2, samples: [[at(17, 18), 130], [at(17, 18) + 5e3, 134]], at: at(17, 19) } },
+    }))
+    await hs.loadHealth()
+
+    // Simulate post-write ledger failure right after HC.write succeeds.
+    h.onWrite = () => { h.fileWriteFail = true }
+    await hs.syncHealth(state([w1Hr]))
+    expect(file().pendingCompanions['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+
+    // After restart with revoked HR permission, disableHealth still sees the pending companion and leaves it in written for retry.
+    vi.resetModules()
+    h.onWrite = null
+    h.fileWriteFail = false
+    h.left = ['opengym-w-w1']
+    hs = await import('./health-sync.js')
+    await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('incomplete')
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [], hr: ['opengym-w-w1'], totalKcal: ['opengym-w-w1'] }])
+    expect(file()).toMatchObject({ on: true, removing: true, error: 'permission' })
+    expect(file().written['opengym-w-w1']).toMatchObject({ hr: true, totalKcal: true })
+  })
+
+  it('waits for store readiness before running pending HR discard retries and runs after boot', async () => {
+    const store = new Map()
+    const origLsDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: {
+        getItem: k => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)) },
+        removeItem: k => { store.delete(k) },
+      },
+    })
+    try {
+      await hs.recordWorkoutHrSamples('w-boot', [[at(18, 18), 132], [at(18, 18) + 5e3, 140]], {
+        src: 'watch', n: 5, S: () => ({ unit: 'kg', active: { id: 'w-boot' }, workouts: [] }),
+      })
+      h.fileWriteFail = true
+      expect(await hs.dropWorkoutHrSamples('w-boot', { S: () => state([]) })).toBe(false)
+
+      vi.resetModules()
+      h.fileWriteFail = false
+      h.appListeners = []
+      const hsBoot = await import('./health-sync.js')
+      let ready = false
+      let bootState = state([]) // empty pre-boot state before native mirror restores `w-boot`
+      hsBoot.initHealthSync(() => bootState, null, () => ready)
+      await vi.waitFor(() => expect(h.appListeners.some(l => l.ev === 'appStateChange')).toBe(true))
+
+      // Foreground while store is NOT ready must not drop `w-boot`.
+      h.appListeners.find(l => l.ev === 'appStateChange').cb({ isActive: true })
+      await new Promise(r => setTimeout(r, 20))
+      expect(file().hrSamples['w-boot']).toBeDefined()
+      expect(JSON.parse(store.get('gym_health_pending_hr_drops'))).toEqual(['w-boot'])
+
+      // Boot finishes and restores `w-boot` into saved workouts; retryPendingHrDrops preserves it and clears the pending drop.
+      bootState = state([workout('w-boot', 18)])
+      ready = true
+      await hsBoot.retryPendingHrDrops()
+      expect(file().hrSamples['w-boot']).toBeDefined()
+      expect(store.has('gym_health_pending_hr_drops')).toBe(false)
+    } finally {
+      if (origLsDesc) Object.defineProperty(globalThis, 'localStorage', origLsDesc)
+      else delete globalThis.localStorage
+    }
   })
 })
 

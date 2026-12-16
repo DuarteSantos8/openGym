@@ -422,8 +422,9 @@ final class HealthWrite {
         if (samples.isEmpty()) return null;
         Instant start = Instant.ofEpochMilli(startMs);
         Instant end = Instant.ofEpochMilli(endMs);
+        int deviceType = "watch".equals(s.optString("hrSrc", "")) ? Device.TYPE_WATCH : Device.TYPE_PHONE;
         return new HeartRateRecord(start, offsetAt(start), end, offsetAt(end), samples,
-                Metadata.activelyRecorded(new Device(Device.TYPE_WATCH, null, null), id + "-hr", version));
+                Metadata.activelyRecorded(new Device(deviceType, null, null), id + "-hr", version));
     }
 
     /** The weigh-in, or null when it is not one Health Connect takes. */

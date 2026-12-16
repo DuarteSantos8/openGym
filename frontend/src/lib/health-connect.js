@@ -185,7 +185,10 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, kcal = kg
     const hr = real.length ? real : workoutHrSamples(w, null)
     if (hr.length) {
       rec.hr = hr
-      if (real.length) realHrRecs.add(rec)
+      if (real.length) {
+        realHrRecs.add(rec)
+        if (hrSamples?.src === 'watch') rec.hrSrc = 'watch'
+      }
     }
   }
   return rec
@@ -257,8 +260,8 @@ const baseKeys = new WeakMap()
 const realHrRecs = new WeakSet()
 const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'totalKcal', 'segments', 'heartRate', 'customEx', 'bw', 'i18n', 'dec']
 export const withoutHr = rec => {
-  if (!rec || !('hr' in rec)) return rec
-  const { hr: _hr, ...plain } = rec
+  if (!rec || (!('hr' in rec) && !('hrSrc' in rec))) return rec
+  const { hr: _hr, hrSrc: _hrSrc, ...plain } = rec
   return plain
 }
 export const withoutTotalKcal = rec => {
