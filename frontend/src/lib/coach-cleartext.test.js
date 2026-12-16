@@ -16,6 +16,7 @@ describe('the home network', () => {
     'http://192.168.1.20:8080', 'http://10.0.0.5:11434', 'http://172.16.4.2', 'http://172.31.255.255',
     'http://100.64.0.1', 'http://100.101.102.103:1234', 'http://127.0.0.1:8080', 'http://169.254.10.1',
     'http://localhost:1234', 'http://llama.local:8080', 'http://ollama:11434',
+    'http://myhost.internal:8080/v1', 'http://llm.home.arpa:11434', 'http://MYHOST.INTERNAL.',
     'http://[fd7a:115c:a1e0::1]:8080', 'http://[fc00::2]', 'http://[fe80::1]', 'http://[::1]:8080',
     'http://[::ffff:192.168.1.2]',
   ])('%s may be plain http', url => {
@@ -26,6 +27,7 @@ describe('the home network', () => {
   it.each([
     'http://example.com', 'http://8.8.8.8', 'http://172.32.0.1', 'http://172.15.0.1', 'http://100.128.0.1',
     'http://192.169.1.1', 'http://[2001:db8::1]', 'http://ollama.example.com:11434', 'http://my.lan.example',
+    'http://internal.example.com', 'http://home.arpa.example.com', 'http://evilinternal.com',
   ])('%s needs https', url => {
     expect(phoneMayCall(url)).toBe(false)
     expect(phoneMayCall(url.replace('http:', 'https:'))).toBe(true)

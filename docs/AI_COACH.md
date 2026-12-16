@@ -724,13 +724,15 @@ The App-Store build has no server of its own, so the Coach there is a choice mad
 
   A compatible endpoint on the **home network** can be plain `http://` here (#913): a private
   IPv4 address (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`), Tailscale's `100.x`
-  addresses, `localhost`, a `.local` name, a single-word host name, and private or link-local
-  IPv6 (`fd…`, `fe80…`). Anything else, any address on the internet, has to be `https://`: the
-  key and your training data ride in the request. The check is in
+  addresses, `localhost`, a `.local`, `.internal` or `.home.arpa` name, a single-word host
+  name, and private or link-local IPv6 (`fd…`, `fe80…`). Anything else, any address on the
+  internet, has to be `https://`: the key and your training data ride in the request. The check is in
   `api/coach/core/providers.js` (`phoneMayCall`) and runs on every request, not only in the
   setup screen, because Android can only allow unencrypted traffic for the whole app
   (`network_security_config.xml`), while iOS allows it for local addresses only
-  (`NSAllowsLocalNetworking`). A name like `ollama.lan` is not one of those: use the model's IP
+  (`NSAllowsLocalNetworking`, which covers IP addresses, `.local` and single-word names, so an
+  iPhone still refuses plain `http://` to a `.internal` or `.home.arpa` name: use the IP or a
+  `.local` name there). A name like `ollama.lan` is not one of those: use the model's IP
   address or `.local` name, put HTTPS in front of it, or use the first option, whose server
   Coach reaches any `http://` model on its own network. In a browser there is no own-key Coach:
   an `https://` page may not call `http://` addresses, so the web app always uses the server's.
