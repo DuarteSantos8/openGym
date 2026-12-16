@@ -6341,4 +6341,8 @@ export default {
   "Water unit": "Su birimi",
   "US fl oz": "ABD sıvı onsu (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Daha önce Hevy’den içe aktarılan rutinler, Hevy’deki sürümle değiştirilir. Bunlarda yapılan değişiklikler kaybolur.",
+  "Sign in to {0}": "{0} hesabına giriş yap",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Her site yeni bir sekmede açılır. Bu sitelerde oturum açtığında antrenman verilerin paylaşılmaz.",
+  "Connectors are off on this server.": "Bu sunucuda bağlayıcılar kapalı.",
+  "Sign in to openGym to connect a supported assistant.": "Desteklenen bir asistanı bağlamak için openGym hesabına giriş yap.",
 }

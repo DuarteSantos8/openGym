@@ -6396,4 +6396,8 @@ export default {
   "Water unit": "وحدة الماء",
   "US fl oz": "أونصة سائلة أمريكية (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "الروتينات التي سبق استيرادها من Hevy ستُستبدل بنسخة Hevy. وستضيع التغييرات التي أُجريت عليها.",
+  "Sign in to {0}": "تسجيل الدخول إلى {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "يفتح كل موقع في علامة تبويب جديدة. تسجيل الدخول هناك لا يشارك بيانات تمارينك.",
+  "Connectors are off on this server.": "الموصلات معطلة على هذا الخادم.",
+  "Sign in to openGym to connect a supported assistant.": "سجّل الدخول إلى openGym لربط مساعد مدعوم.",
 }

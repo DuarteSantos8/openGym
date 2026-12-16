@@ -6341,4 +6341,8 @@ export default {
   "Water unit": "물 단위",
   "US fl oz": "미국 액량 온스 (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "이미 Hevy에서 가져온 루틴은 Hevy의 버전으로 교체됩니다. 직접 수정한 내용은 사라집니다.",
+  "Sign in to {0}": "{0}에 로그인",
+  "Each site opens in a new tab. Signing in there does not share your training.": "각 사이트가 새 탭에서 열립니다. 해당 사이트에 로그인해도 운동 기록은 공유되지 않습니다.",
+  "Connectors are off on this server.": "이 서버에서는 커넥터가 꺼져 있습니다.",
+  "Sign in to openGym to connect a supported assistant.": "지원되는 어시스턴트를 연결하려면 openGym에 로그인하세요.",
 }

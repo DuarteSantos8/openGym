@@ -6307,4 +6307,8 @@ export default {
   "Water unit": "Đơn vị nước",
   "US fl oz": "Ounce chất lỏng Mỹ (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Các lịch tập đã nhập từ Hevy trước đó sẽ được thay bằng phiên bản từ Hevy. Những thay đổi bạn đã thực hiện trên đó sẽ bị mất.",
+  "Sign in to {0}": "Đăng nhập vào {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Mỗi trang mở trong một thẻ mới. Đăng nhập tại đó không chia sẻ dữ liệu tập luyện của bạn.",
+  "Connectors are off on this server.": "Các trình kết nối đã tắt trên máy chủ này.",
+  "Sign in to openGym to connect a supported assistant.": "Đăng nhập vào openGym để kết nối với trợ lý được hỗ trợ.",
 };

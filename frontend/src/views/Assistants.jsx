@@ -1,10 +1,3 @@
-// Coach → "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
-// already pay for, by adding openGym to that app as a connector (lib/assistants.js says why it is
-// this and not a sign-in to the subscription). One screen: the address to paste, three cards with
-// three steps each, a live "Connected via Claude" once the assistant has used its token, and the
-// connected assistants with a way to cut them off. Where no assistant could reach this openGym
-// (a phone on its own, connectors off, an address only the home network knows) it says so plainly
-// and points at what works on the phone instead.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -13,8 +6,9 @@ import { t } from '../lib/i18n.js'
 import { copyText } from '../lib/clipboard.js'
 import { fmtAgo } from '../lib/format.js'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.js'
-import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, SELF_HOSTING_DOCS, MCP_REMOTE_DOCS } from '../lib/assistants.js'
+import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, PROVIDER_SIGN_INS, MCP_REMOTE_DOCS } from '../lib/assistants.js'
 import { confirmSheet } from '../sheets.jsx'
+import { DEMO } from '../lib/demo.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
 
@@ -76,7 +70,17 @@ export default function Assistants() {
       <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Use your subscription')}</h1></div>
     </div>
-    <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
+    <p className="as-lead" id="as-privacy">{t('Each site opens in a new tab. Signing in there does not share your training.')}</p>
+    <div className="as-signins" role="group" aria-label={t('Sign in')} aria-describedby="as-privacy">
+      {PROVIDER_SIGN_INS.map(({ name, url, icon, tint }) =>
+        <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-describedby="as-privacy">
+          <span className="as-provider-icon" style={{ backgroundColor: tint }}><Icon name={icon} /></span>
+          <span className="as-provider-name">{t('Sign in to {0}', name)} <bdi dir="ltr">{new URL(url).hostname}</bdi></span>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 16 16 4M5 4h11v11"/>
+          </svg>
+        </a>)}
+    </div>
 
     {!mcp ? <Unavailable user={user} config={config} nav={nav} /> : <>
       <Section title={t('Your server address')} footer={reach === 'public'
@@ -142,20 +146,25 @@ export default function Assistants() {
   </div>
 }
 
-// Honest about why nothing here can work yet, and what does work right now instead.
 function Unavailable({ user, config, nav }) {
   const why = !user
-    ? (t('Sign in first: the assistant connects to your profile on this server.'))
-    : config == null ? t('Loading…')
-      : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
+    ? t('Sign in to openGym to connect a supported assistant.')
+    : config == null ? t('Loading…') : t('Connectors are off on this server.')
   const setup = () => nav('/coach')
   return <>
-    <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
-    <Section title={t('What works right now')} footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
+    <div className="as-none">
+      <Icon name="info" />
+      <div>
+        <p>{why}</p>
+        {!user && !DEMO && <Button variant="tinted" size="sm"
+          onClick={() => nav(import.meta.env.VITE_EDITION === 'cloud' ? '/account' : '/settings/account')}>
+          {t('Sign in or create account')}
+        </Button>}
+      </div>
+    </div>
+    <Section title={t('AI Coach')}>
       <Row icon="sparkles" iconTint="var(--indigo)" title={t('Sign in with OpenRouter')} subtitle={t('One sign-in for Claude, GPT, Gemini and more')} accessory="chevron" onClick={setup} />
-      <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} subtitle={t('Got Claude Max? Your plan includes monthly API credits for a key.')} accessory="chevron" onClick={setup} />
-      <Row icon="house" iconTint="var(--teal)" title={t('A model on your network')} subtitle={t('Ollama or LM Studio at home, nothing leaves your Wi-Fi')} accessory="chevron" onClick={setup} />
-      <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own openGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
+      <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} accessory="chevron" onClick={setup} />
     </Section>
   </>
 }

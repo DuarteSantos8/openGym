@@ -35,6 +35,26 @@ const closed = async page => {
   await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
 }
 
+test('assistant sign-ins are readable on a narrow light screen and keep account setup local', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await seed(page, { theme: 'light', accent: 'kinetic' }, '/assistants')
+  const assistants = page.locator('.as-page')
+  for (const provider of ['ChatGPT', 'Claude', 'Grok']) {
+    const link = assistants.getByRole('link', { name: new RegExp('Sign in to ' + provider) })
+    await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute('target', '_blank')
+    await link.focus()
+    await expect(link).toBeFocused()
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const results = await new AxeBuilder({ page }).include('.as-page')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map(v => v.id)).toEqual([])
+  await assistants.getByRole('button', { name: 'Sign in or create account' }).click()
+  await expect(page).toHaveURL(/#\/settings\/account$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible()
+})
+
 test('keyboard search respects dialog focus, Escape and the destination back stack', async ({ page }) => {
   await seed(page)
   const opener = trigger(page)
