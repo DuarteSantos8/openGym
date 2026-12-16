@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Số lần tự động",
+  "Count reps from wrist motion": "Đếm số lần từ chuyển động cổ tay",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Bật Apple Sức khỏe để đồng hồ tiếp tục đếm khi cổ tay hạ xuống.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Bật mô-đun Sức khỏe để đồng hồ tiếp tục đếm khi cổ tay hạ xuống.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Đồng hồ đếm số lần cho bốn bài tập được hỗ trợ. Chuyển động cổ tay được xử lý trên đồng hồ và không bao giờ rời khỏi đó. Chỉ số bạn xác nhận mới được lưu. Việc này dùng phiên tập Apple Sức khỏe hiện có, nên đồng hồ vẫn đếm khi cổ tay hạ xuống.",
 };

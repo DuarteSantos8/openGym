@@ -47,6 +47,12 @@
 "Keep going" = "ทำต่อ";
 "Finish now" = "จบตอนนี้";
 "Back" = "กลับ";
+"Review" = "รีวิว";
+"Log set" = "บันทึกเซ็ต";
+"Change exercise" = "เปลี่ยนท่าฝึก";
+"Discard" = "ทิ้ง";
+"Stop auto" = "หยุดอัตโนมัติ";
+"Auto" = "อัตโนมัติ";
 "Saved" = "บันทึกแล้ว";
 "Hours" = "ชั่วโมง";
 "min (minutes)" = "นาที";
@@ -80,6 +86,9 @@
 "Heart rate" = "ชีพจร";
 "Hold" = "ค้างไว้";
 "Stop" = "หยุด";
+"Good" = "ดี";
+"Check" = "ตรวจสอบ";
+"Unsure" = "ไม่แน่ใจ";
 "Start hold" = "เริ่ม";
 "Workout saved" = "บันทึกการฝึกแล้ว";
 "Ended on your iPhone" = "จบบน iPhone แล้ว";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld อื่นๆ";
 "On iPhone" = "บน iPhone";
 "%@ sets" = "%@ เซ็ต";
+"Wrist motion is not available" = "ไม่สามารถใช้การเคลื่อนไหวข้อมือได้";
+"The watch cannot read wrist motion, so count this set by hand." = "นาฬิกาอ่านการเคลื่อนไหวข้อมือไม่ได้ จึงนับเซ็ตนี้ด้วยมือ";
+"OK" = "ตกลง";
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";

@@ -6,6 +6,7 @@
 //   enabled      send workouts to the watch at all (off: the watch shows nothing to do)
 //   autoShow     a workout started on the phone opens the watch app too (HealthKit's startWatchApp)
 //   restHaptics  the wrist taps when a rest is over
+//   autoReps     count reps from wrist motion on the four supported lifts (off by default)
 //   crown        what the Digital Crown turns first on a set: 'reps' or 'weight' (older watch apps;
 //                the watch now edits a value on its own screen, the crown there is that value's)
 //   show         what a workout screen shows: clip (the animation), hr, last (last time's sets),
@@ -23,7 +24,7 @@ export const GARMIN_LINK_KEY = 'gym_garmin_link_v1'
 // that goes missing ("Not found"), where a phone that never had one shows no watch row.
 export const WATCH_SEEN_KEY = 'gym_watch_seen_v1'
 export const SHOW_DEFAULTS = Object.freeze({ clip: true, hr: true, last: true, kcal: true, next: true, zones: true, rest: 'ring' })
-export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', show: SHOW_DEFAULTS })
+export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, autoReps: false, crown: 'reps', show: SHOW_DEFAULTS })
 
 const showOf = v => {
   const o = v && typeof v === 'object' ? v : {}
@@ -45,6 +46,7 @@ export function readWatchPrefs(storage = globalThis.localStorage) {
     enabled: v.enabled !== false,
     autoShow: v.autoShow !== false,
     restHaptics: v.restHaptics !== false,
+    autoReps: v.autoReps === true,
     crown: v.crown === 'weight' ? 'weight' : 'reps',
     show: showOf(v.show),
   }
@@ -114,7 +116,7 @@ export function noteWatchHeard (at, now = Date.now(), storage = globalThis.local
 export const lastHeardAt = (status = readWatchStatus(), storage = globalThis.localStorage) => Math.max(Number(status?.at) || 0, readWatchHeard(storage))
 
 /** The choices as the watch reads them (WatchCore Model.swift WatchSettings); `health` is the phone's Apple Health switch. */
-export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, crown: p.crown, show: { ...p.show } })
+export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, autoReps: p.autoReps === true, crown: p.crown, show: { ...p.show } })
 
 /**
  * Where the phone and its Apple Watch stand, for Settings → Apple Watch, so every state can say

@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "自动次数",
+  "Count reps from wrist motion": "根据手腕动作计次",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "打开 Apple 健康，手腕放下时手表也能继续计次。",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "开启健康模块，让手表在手腕放下时继续计数。",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "手表为四种受支持的训练计次。手腕动作在手表上处理，绝不会离开手表。只有你确认的次数会被保存。这里使用现有的 Apple Health 体能训练会话，所以手腕放下时手表仍会继续计次。",
 }

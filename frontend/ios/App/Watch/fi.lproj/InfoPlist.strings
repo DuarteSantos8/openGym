@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym näyttää sykkeesi treenin aikana ja sarjojen vieressä sekä määrittää sykealueesi syntymäaikasi avulla.";
 "NSHealthUpdateUsageDescription" = "openGym tallentaa treenisi Apple Terveyteen, kun otat sen käyttöön.";
+"NSMotionUsageDescription" = "openGym lukee ranteen liikettä treenin aikana laskeakseen tuettujen liikkeiden toistoja. Liike pysyy tällä kellolla.";

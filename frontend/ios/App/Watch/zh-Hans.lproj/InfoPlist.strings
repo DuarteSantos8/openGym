@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym 会在训练中和每组旁显示你的心率，并用你的出生日期计算心率区间。";
 "NSHealthUpdateUsageDescription" = "打开后，openGym 会把训练保存到 Apple 健康。";
+"NSMotionUsageDescription" = "openGym 在训练期间读取手腕动作，为受支持的训练计次。动作会留在这块手表上。";

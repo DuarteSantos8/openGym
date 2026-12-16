@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym zeigt deinen Puls während des Trainings und neben jedem Satz und nutzt dein Geburtsdatum für die Pulszonen.";
 "NSHealthUpdateUsageDescription" = "openGym speichert deine Trainings in Apple Health, wenn du das einschaltest.";
+"NSMotionUsageDescription" = "openGym liest während eines Trainings die Handgelenkbewegung, um Wiederholungen unterstützter Übungen zu zählen. Die Bewegung bleibt auf dieser Uhr.";

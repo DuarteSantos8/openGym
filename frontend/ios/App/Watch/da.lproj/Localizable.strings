@@ -47,6 +47,12 @@
 "Keep going" = "Fortsæt";
 "Finish now" = "Afslut nu";
 "Back" = "Tilbage";
+"Review" = "Gennemgå";
+"Log set" = "Log sæt";
+"Change exercise" = "Skift øvelse";
+"Discard" = "Kasser";
+"Stop auto" = "Stop automatik";
+"Auto" = "Auto";
 "Saved" = "Gemt";
 "Hours" = "Timer";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Puls";
 "Hold" = "Hold";
 "Stop" = "Stop";
+"Good" = "God";
+"Check" = "Tjek";
+"Unsure" = "Usikker";
 "Start hold" = "Start hold";
 "Workout saved" = "Træning gemt";
 "Ended on your iPhone" = "Afsluttet på din iPhone";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld mere";
 "On iPhone" = "På iPhone";
 "%@ sets" = "%@ sæt";
+"Wrist motion is not available" = "Håndledsbevægelse er ikke tilgængelig";
+"The watch cannot read wrist motion, so count this set by hand." = "Uret kan ikke læse håndledsbevægelse, så tæl dette sæt manuelt.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Arkiverede rutiner bliver på din iPhone.";

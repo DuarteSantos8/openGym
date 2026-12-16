@@ -6251,4 +6251,10 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "স্বয়ংক্রিয় রেপ",
+  "Count reps from wrist motion": "কব্জির নড়াচড়া থেকে রেপ গুনুন",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "কব্জি নিচে থাকলেও ঘড়ির গণনা চালু রাখতে Apple Health চালু করুন।",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "কব্জি নিচু রেখে ঘড়ি যেন গণনা চালিয়ে যায়, সেজন্য স্বাস্থ্য মডিউল চালু করুন।",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "ঘড়ি চারটি সমর্থিত ব্যায়ামের রেপ গোনে। কব্জির নড়াচড়া ঘড়িতেই প্রক্রিয়া হয় এবং কখনো বের হয় না। আপনি যেই গণনা নিশ্চিত করেন কেবল সেটিই সেভ হয়। এটি Apple Health ওয়ার্কআউট সেশন ব্যবহার করে, তাই কব্জি নিচে থাকলেও ঘড়ি গোনা চালিয়ে যায়।",
 }

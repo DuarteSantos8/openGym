@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "חזרות אוטומטיות",
+  "Count reps from wrist motion": "ספירת חזרות לפי תנועת פרק היד",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "הפעילו את Apple Health כדי שהשעון ימשיך לספור גם כשפרק היד למטה.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "הפעילו את מודול הבריאות כדי שהשעון ימשיך לספור גם כשפרק היד למטה.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "השעון סופר חזרות לארבעה תרגילים נתמכים. תנועת פרק היד מעובדת בשעון ולעולם אינה יוצאת ממנו. רק מספר החזרות שאתם מאשרים נשמר. זה משתמש בסשן האימון של Apple Health, ולכן השעון ממשיך לספור גם כשפרק היד למטה.",
 }

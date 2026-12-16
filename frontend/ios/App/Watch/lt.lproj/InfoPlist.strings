@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym rodo tavo pulsą treniruotės metu ir prie kiekvienos serijos, o pulso zonoms naudoja tavo gimimo datą.";
 "NSHealthUpdateUsageDescription" = "Jei įjungsite, „openGym“ išsaugos jūsų treniruotes „Apple Health“.";
+"NSMotionUsageDescription" = "openGym treniruotės metu nuskaito riešo judesį, kad skaičiuotų palaikomų pratimų pakartojimus. Judesys lieka šiame laikrodyje.";

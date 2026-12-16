@@ -6219,4 +6219,10 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatiska repetitioner",
+  "Count reps from wrist motion": "Räkna repetitioner från handledsrörelsen",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Slå på Apple Hälsa så att klockan fortsätter räkna med handleden nere.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Slå på Hälsa-modulen så att klockan fortsätter räkna med handleden nere.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Klockan räknar repetitioner för fyra stödda övningar. Handledsrörelsen bearbetas på klockan och lämnar den aldrig. Bara antalet du bekräftar sparas. Det använder den befintliga Apple Health-träningen, så klockan fortsätter räkna även med handleden nere.",
 }

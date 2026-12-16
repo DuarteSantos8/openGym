@@ -4,7 +4,7 @@
 // events the watches send back. Plus the parts of the profile document the link reads beyond
 // types/model.ts (a set's id and tick time, the running workout's place and pause, ...).
 // Every field a newer phone added is optional: an older watch app reads a newer phone's snapshot.
-import type { Entry, ISODate, Millis, Routine, SetRow, State, WeightUnit, Workout } from './model.ts'
+import type { Entry, ISODate, Millis, Routine, SetRow, SetShape, State, WeightUnit, Workout } from './model.ts'
 
 /* ---------- the profile, as the watch link reads it ---------- */
 
@@ -139,6 +139,10 @@ export interface WatchSet {
   sid?: string
   at?: Millis
   sides?: { L: WatchSideRow; R: WatchSideRow }
+  /** The set's shape when it is not straight (lib/workout-model.ts setType). */
+  kind?: SetShape
+  /** A rest-pause row that is a cluster set. */
+  cluster?: true
   /** Its bands as text (lib/bands.js). */
   band?: string
   /** Metres. */

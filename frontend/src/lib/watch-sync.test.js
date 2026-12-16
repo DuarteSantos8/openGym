@@ -219,6 +219,17 @@ describe('starting and finishing on the watch', () => {
   })
 })
 
+describe('an auto-counted set', () => {
+  it('keeps the last rep as at and passes the Log set time to the screen for its rest', () => {
+    const S = state()
+    const setDone = vi.fn()
+    bindWatchActions({ setDone })
+    applyEvents([{ id: 'a1', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1,
+      w: 60, r: 9, at: 5_000, confirmedAt: 8_500, restEnd: 98_500 }], () => ({ S }))
+    expect(setDone).toHaveBeenCalledWith(0, 1, { w: 60, r: 9, at: 5_000, hr: null, confirmedAt: 8_500, restEnd: 98_500 })
+  })
+})
+
 describe('heart rate from the watch', () => {
   it('rides on the tick when the reading holds up, and comes late for the rest through the app', () => {
     const S = state()

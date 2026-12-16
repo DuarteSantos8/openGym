@@ -59,6 +59,17 @@ describe('the snapshot carries every kind of set', () => {
     expect(assisted.assisted).toBe(true)
     expect(bench.assisted).toBeUndefined()
   })
+  it('drop, rest-pause and cluster sets reach the watch with their shape, straight rows without one', () => {
+    const s = S()
+    s.active.entries[0].sets[1] = { w: 80, r: 6, done: false, type: 'dropset' }
+    s.active.entries[1].sets[0] = { sec: 45, done: false, type: 'restpause' }
+    s.active.entries[2].sets[0] = { w: 0, r: 8, done: false, type: 'restpause', cluster: true, clusters: [{ r: 4, restSec: 20 }] }
+    const sets = buildSnapshot(s).active.entries.map(e => e.sets[0])
+    expect(sets[0].kind).toBeUndefined()
+    expect(sets[0].cluster).toBeUndefined()
+    expect(buildSnapshot(s).active.entries[0].sets[1]).toMatchObject({ kind: 'dropset' })
+    expect(buildSnapshot(s).active.entries[2].sets[0]).toMatchObject({ kind: 'restpause', cluster: true })
+  })
   it('no best for an exercise never done before', () => { expect(curl.best).toBeUndefined() })
   it('the weight step each exercise moves in: 1.25 kg at most, a finer one of its own kept', () => {
     expect(bench.step).toBe(1.25)

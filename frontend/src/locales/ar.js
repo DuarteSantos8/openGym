@@ -6227,4 +6227,10 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "تكرارات تلقائية",
+  "Count reps from wrist motion": "عد التكرارات من حركة المعصم",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "فعّل Apple Health ليبقى العد على الساعة حتى مع خفض معصمك.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "شغّل وحدة الصحة ليواصل الساعة العدّ مع خفض معصمك.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "تعد الساعة التكرارات لأربعة تمارين مدعومة. تُعالج حركة المعصم على الساعة ولا تغادرها أبدًا. يُحفظ فقط عدد التكرارات الذي تؤكده. يستخدم هذا جلسة تمرين Apple Health، لذا تستمر الساعة في العد حتى مع خفض معصمك.",
 }

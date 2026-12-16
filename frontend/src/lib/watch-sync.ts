@@ -44,7 +44,7 @@ import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, setType, isClusterSet } from './workout-model.ts'
 import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
 import { sessionHistory } from './backfill.js'
@@ -194,12 +194,12 @@ export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | n
 // "the later tick wins" agree across a watch that runs a few seconds off. Beyond this it is a clock
 // that is simply wrong, not one that is off: left as it is.
 export const MAX_OFF_MS = 12 * 3600e3
-/** The event with its times on the phone's clock (`off` taken off `at`, `restEnd`, `endsAt`). */
+/** The event with its times on the phone's clock (`off` taken off `at`, `restEnd`, `endsAt`, `confirmedAt`). */
 export function phoneClock<E extends { off?: unknown, [key: string]: unknown }> (ev: E): E {
   const off = num(ev?.off)
   if (!off || Math.abs(off) > MAX_OFF_MS) return ev
   const out: Record<string, unknown> = { ...ev }
-  for (const k of ['at', 'restEnd', 'endsAt']) { const v = num(out[k]); if (v && v > 0) out[k] = v - off }
+  for (const k of ['at', 'restEnd', 'endsAt', 'confirmedAt']) { const v = num(out[k]); if (v && v > 0) out[k] = v - off }
   return out as E
 }
 
@@ -294,7 +294,7 @@ const okBw = (v: unknown): boolean => { const n = num(v); return n != null && n 
 // One side of a per-side set, from the watch: 'L', 'R', or none (the whole set).
 const sideOf = (v: unknown): 'L' | 'R' | null => (v === 'L' || v === 'R' ? v : null)
 // What a tick of a hold (`sec`) or of one side carries besides the numbers; nothing for a plain set.
-const extraOf = (ev: WatchEvent) => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...effortFrom(ev) })
+const extraOf = (ev: WatchEvent) => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(num(ev.confirmedAt) ? { confirmedAt: num(ev.confirmedAt) } : {}), ...effortFrom(ev) })
 // The effort the watch logged on a set: { rpe } or { rir } on the half-point grid, inside the
 // phone's own scale (lib/history.js EFFORT); nothing for none, or for a number that does not hold up.
 export function effortFrom (ev: { rpe?: unknown; rir?: unknown; [key: string]: unknown } | null | undefined): { rpe?: number; rir?: number } {
@@ -341,6 +341,10 @@ function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
     w: num(s.w), r: num(s.r), sec: num(s.sec), done: !!s.done, warmup: !!isWarmupRow(s),
     // the row's own id (#1162): what the watch names it by in its events
     ...(sidOk(s.sid) ? { sid: s.sid } : {}),
+    // The set's shape (lib/workout-model.js setType): the watch's auto-rep gate keeps a drop,
+    // rest-pause or cluster set manual; an older watch ignores both fields.
+    ...(setType(s) !== 'straight' ? { kind: setType(s) } : {}),
+    ...(isClusterSet(s) ? { cluster: true } : {}),
     // when it was ticked (or its numbers changed here since): of two changes of the same set
     // (phone and watch), the later wins
     ...(setStamp(s) ? { at: setStamp(s) } : {}),
@@ -763,7 +767,9 @@ function claim (ev: WatchEvent): void {
  * stay queued, in order, for the next drain.
  *
  *   start   { routineIds, wid, at }  the app starts that session with the watch's id and start
- *   setDone { wid, exId, entryIdx, setIdx, w, r, at, rpe?|rir? }   the workout screen's own tick
+ *   setDone { wid, exId, entryIdx, setIdx, w, r, at, confirmedAt?, rpe?|rir? }   the workout screen's own tick;
+ *           auto reps keep `at` at the last rep and put the Log set tap in `confirmedAt`, which is
+ *           the rest's clock (an older phone ignores it and uses `at`)
  *   finish  { wid, at, idle?, kcal? } the workout screen's own Finish and save; not when it is stale.
  *                                    kcal: the calories a Wear OS watch measured (Health Connect, #724)
  *                                    (staleWatchFinish: the phone logged it after `at`, #904)
@@ -864,7 +870,8 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
           // The rest the watch started for it is the phone's too, as for a set the screen ticks.
           if (uiRef && (ev.restEnd === 0 || num(ev.restEnd))) {
             const t = uiRef.getState().timer
-            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now })
+            const at = num(ev.confirmedAt) || num(ev.at)
+            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at, restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: at || now })
           }
         }
       } else if (ev.type === 'rest' && ours) {

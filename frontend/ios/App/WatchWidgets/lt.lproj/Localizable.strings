@@ -47,6 +47,12 @@
 "Keep going" = "Tęsti";
 "Finish now" = "Baigti dabar";
 "Back" = "Grįžti";
+"Review" = "Peržiūrėti";
+"Log set" = "Įrašyti seriją";
+"Change exercise" = "Keisti pratimą";
+"Discard" = "Atmesti";
+"Stop auto" = "Sustabdyti automatinį";
+"Auto" = "Automatiškai";
 "Saved" = "Išsaugota";
 "Hours" = "Valandos";
 "min (minutes)" = "min.";
@@ -80,6 +86,9 @@
 "Heart rate" = "Širdies ritmas";
 "Hold" = "Išlaikymas";
 "Stop" = "Stop";
+"Good" = "Gerai";
+"Check" = "Patikrinti";
+"Unsure" = "Neaišku";
 "Start hold" = "Pradėti išlaikymą";
 "Workout saved" = "Treniruotė išsaugota";
 "Ended on your iPhone" = "Baigta iPhone";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld daugiau";
 "On iPhone" = "Baigta iPhone";
 "%@ sets" = "Serijų: %@";
+"Wrist motion is not available" = "Riešo judesys nepasiekiamas";
+"The watch cannot read wrist motion, so count this set by hand." = "Laikrodis negali nuskaityti riešo judesio, todėl šį seriją skaičiuok rankiniu būdu.";
+"OK" = "Gerai";
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";

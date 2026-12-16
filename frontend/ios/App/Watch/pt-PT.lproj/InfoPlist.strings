@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "O openGym mostra a tua frequência cardíaca durante o treino e junto a cada série, e usa a tua data de nascimento para as zonas cardíacas.";
 "NSHealthUpdateUsageDescription" = "O openGym guarda os teus treinos no Apple Saúde se o ativares.";
+"NSMotionUsageDescription" = "O openGym lê o movimento do pulso durante um treino para contar repetições de exercícios suportados. O movimento fica neste relógio.";

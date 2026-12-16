@@ -11,7 +11,7 @@ describe('the choices', () => {
     expect(readWatchPrefs()).toEqual({ ...WATCH_DEFAULTS })
     const seen = vi.fn()
     onWatchPrefs(seen)
-    expect(writeWatchPrefs({ autoShow: false, crown: 'weight', junk: 1, health: true })).toEqual({ enabled: true, autoShow: false, restHaptics: true, crown: 'weight', show: { ...SHOW_DEFAULTS } })
+    expect(writeWatchPrefs({ autoShow: false, crown: 'weight', junk: 1, health: true })).toEqual({ enabled: true, autoShow: false, restHaptics: true, autoReps: false, crown: 'weight', show: { ...SHOW_DEFAULTS } })
     expect(readWatchPrefs().crown).toBe('weight')
     expect(seen).toHaveBeenCalled()
     localStorage.setItem('gym_watch_v1', '{broken')
@@ -20,9 +20,13 @@ describe('the choices', () => {
 
   it('go to the watch as its settings, and live outside the profile', () => {
     writeWatchPrefs({ restHaptics: false })
-    expect(settingsForWatch()).toEqual({ health: false, restHaptics: false, crown: 'reps', show: { ...SHOW_DEFAULTS } })
+    expect(settingsForWatch()).toEqual({ health: false, restHaptics: false, autoReps: false, crown: 'reps', show: { ...SHOW_DEFAULTS } })
+    writeWatchPrefs({ autoReps: true })
+    expect(settingsForWatch().autoReps).toBe(true)
+    expect(readWatchPrefs().autoReps).toBe(true)
     // Apple Health on the watch is the phone's Apple Health switch, whatever an older build stored.
-    localStorage.setItem('gym_watch_v1', JSON.stringify({ health: true }))
+    localStorage.setItem('gym_watch_v1', JSON.stringify({ health: true, autoReps: 'yes' }))
+    expect(readWatchPrefs().autoReps).toBe(false)
     expect(settingsForWatch().health).toBe(false)
     expect(settingsForWatch(readWatchPrefs(), true).health).toBe(true)
     expect(localStorage.getItem('gym_state_v1')).toBeNull()

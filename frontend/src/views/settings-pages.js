@@ -359,6 +359,9 @@ export const SEARCH = [
   { page: 'account', title: 'Passkeys', icon: 'fingerprint', tint: 'var(--acc)', kw: 'passkey security login', when: signedInWeb },
   { page: 'zepp', title: 'Pair a watch', net: true, icon: 'watch', tint: 'var(--orange)', kw: 'zepp amazfit watch pair balance gtr gts active t-rex bip cheetah falcon', when: c => !!c.user && !c.demo },
   { page: 'zepp', title: 'Connect to my server', net: true, icon: 'cloud', tint: 'var(--indigo)', kw: 'zepp server connect', when: c => !c.user },
+  // Apple Watch: automatic reps for the four supported lifts.
+  { page: 'watch', title: 'Automatic reps', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
+  { page: 'watch', title: 'Count reps from wrist motion', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
   // Garmin
   { page: 'garmin', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'garmin send workouts watch' },
   // Gym reminder: the page's own rule (pageVisible), since the search only asks about the parent.

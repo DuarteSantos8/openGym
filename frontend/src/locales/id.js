@@ -6137,4 +6137,10 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Rep otomatis",
+  "Count reps from wrist motion": "Hitung rep dari gerakan pergelangan tangan",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Aktifkan Apple Health agar jam tangan tetap menghitung saat pergelangan tangan turun.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Aktifkan modul Kesehatan agar jam tetap menghitung dengan pergelangan tangan di bawah.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Jam tangan menghitung rep untuk empat latihan yang didukung. Gerakan pergelangan tangan diproses di jam tangan dan tidak pernah keluar. Hanya jumlah yang kamu konfirmasi yang disimpan. Ini memakai sesi latihan Apple Health, jadi jam tangan tetap menghitung saat pergelangan tangan turun.",
 };

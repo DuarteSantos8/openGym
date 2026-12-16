@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym은 운동 중과 각 세트 옆에 심박수를 보여 주고, 심박수 구간에 생년월일을 사용합니다.";
 "NSHealthUpdateUsageDescription" = "켜면 openGym이 운동을 Apple 건강에 저장해요.";
+"NSMotionUsageDescription" = "openGym은 지원되는 운동의 반복 횟수를 세기 위해 운동 중 손목 움직임을 읽습니다. 움직임은 이 시계에만 남습니다.";

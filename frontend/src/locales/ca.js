@@ -6201,4 +6201,10 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Repeticions automàtiques",
+  "Count reps from wrist motion": "Comptar repeticions pel moviment del canell",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Activa Apple Health perquè el rellotge continuï comptant amb el canell avall.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Activa el mòdul Salut perquè el rellotge continuï comptant amb el canell avall.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "El rellotge compta repeticions de quatre exercicis compatibles. El moviment del canell es processa al rellotge i no en surt mai. Només es desa la quantitat de repeticions que confirmes. Això fa servir la sessió d’entrenament d’Apple Health, així que el rellotge continua comptant amb el canell avall.",
 }

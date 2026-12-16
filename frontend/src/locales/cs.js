@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatické opakování",
+  "Count reps from wrist motion": "Počítat opakování podle pohybu zápěstí",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Zapni Apple Health, aby hodinky počítaly i se svěšeným zápěstím.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Zapněte modul Zdraví, aby hodinky počítaly dál se sklopeným zápěstím.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Hodinky počítají opakování u čtyř podporovaných cviků. Pohyb zápěstí se zpracovává na hodinkách a nikdy je neopustí. Uloží se jen počet, který potvrdíš. Používá se stávající tréninková relace Apple Health, takže hodinky počítají i se svěšeným zápěstím.",
 }

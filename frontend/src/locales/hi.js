@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "स्वचालित रेप्स",
+  "Count reps from wrist motion": "कलाई की गति से रेप्स गिनें",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "कलाई नीचे होने पर भी घड़ी की गिनती जारी रखने के लिए Apple Health चालू करें।",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "कलाई नीचे रखते हुए घड़ी को गिनती जारी रखने के लिए स्वास्थ्य मॉड्यूल चालू करें।",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "घड़ी चार समर्थित व्यायामों के रेप्स गिनती है। कलाई की गति घड़ी पर ही प्रोसेस होती है और उसे कभी नहीं छोड़ती। सिर्फ़ आपकी पुष्टि की गई गिनती सेव होती है। यह Apple Health वर्कआउट सेशन का उपयोग करता है, इसलिए कलाई नीचे होने पर भी घड़ी गिनती जारी रखती है।",
 }

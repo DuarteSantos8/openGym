@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "Maintien par répétition (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "À chaque répétition : en position, tenir {0} s, retour au repos. Pendant la séance, un guide compte pour toi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pour la rééducation et le travail contrôlé : tiens la position à chaque répétition. 0 = désactivé.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Répétitions automatiques",
+  "Count reps from wrist motion": "Compter les répétitions d’après le mouvement du poignet",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Active Apple Santé pour que la montre continue de compter poignet baissé.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Active le module Santé pour que la montre continue de compter poignet baissé.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "La montre compte les répétitions de quatre exercices compatibles. Le mouvement du poignet est traité sur la montre et ne la quitte jamais. Seul le nombre que tu confirmes est enregistré. Cela utilise la séance d’entraînement Apple Santé, donc la montre continue de compter même poignet baissé.",
 }

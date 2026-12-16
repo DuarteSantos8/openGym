@@ -47,6 +47,12 @@
 "Keep going" = "Tiếp tục";
 "Finish now" = "Kết thúc ngay";
 "Back" = "Quay lại";
+"Review" = "Xem lại";
+"Log set" = "Ghi hiệp";
+"Change exercise" = "Đổi bài tập";
+"Discard" = "Hủy bỏ";
+"Stop auto" = "Dừng tự động";
+"Auto" = "Tự động";
 "Saved" = "Đã lưu";
 "Hours" = "Giờ";
 "min (minutes)" = "phút";
@@ -80,6 +86,9 @@
 "Heart rate" = "Nhịp tim";
 "Hold" = "Giữ";
 "Stop" = "Dừng";
+"Good" = "Tốt";
+"Check" = "Kiểm tra";
+"Unsure" = "Không chắc";
 "Start hold" = "Bắt đầu giữ";
 "Workout saved" = "Đã lưu buổi tập";
 "Ended on your iPhone" = "Đã kết thúc trên iPhone";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld nữa";
 "On iPhone" = "Trên iPhone";
 "%@ sets" = "%@ hiệp";
+"Wrist motion is not available" = "Không thể dùng chuyển động cổ tay";
+"The watch cannot read wrist motion, so count this set by hand." = "Đồng hồ không đọc được chuyển động cổ tay, hãy đếm hiệp này bằng tay.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";

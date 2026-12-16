@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym ضربان قلبت را حین تمرین و کنار هر ست نشان می‌دهد و برای ناحیه‌های ضربان از تاریخ تولدت استفاده می‌کند.";
 "NSHealthUpdateUsageDescription" = "اگر روشن کنید، openGym تمرین‌هایتان را در Apple Health ذخیره می‌کند.";
+"NSMotionUsageDescription" = "openGym در طول تمرین حرکت مچ را برای شمردن تکرارهای تمرین‌های پشتیبانی‌شده می‌خواند. حرکت روی همین ساعت می‌ماند.";

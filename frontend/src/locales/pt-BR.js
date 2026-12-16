@@ -4574,6 +4574,12 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Repetições automáticas",
+  "Count reps from wrist motion": "Contar repetições pelo movimento do pulso",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Ative o Apple Saúde para o relógio continuar contando com o pulso abaixado.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Ative o módulo Saúde para o relógio continuar contando com o pulso abaixado.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "O relógio conta repetições de quatro exercícios compatíveis. O movimento do pulso é processado no relógio e nunca sai dele. Só a contagem que você confirmar é salva. Isso usa a sessão de treino do Apple Saúde, então o relógio continua contando com o pulso abaixado.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

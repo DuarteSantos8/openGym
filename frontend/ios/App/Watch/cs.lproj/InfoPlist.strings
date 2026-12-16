@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym ukazuje tvůj tep během tréninku a u každé série a pro tepové zóny používá tvé datum narození.";
 "NSHealthUpdateUsageDescription" = "openGym ukládá tvoje tréninky do Apple Zdraví, když to zapneš.";
+"NSMotionUsageDescription" = "openGym sleduje pohyb zápěstí během tréninku, aby počítal opakování podporovaných cviků. Pohyb zůstává v těchto hodinkách.";

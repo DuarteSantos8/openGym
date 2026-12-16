@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automaattiset toistot",
+  "Count reps from wrist motion": "Laske toistot ranteen liikkeestä",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Ota Apple Terveys käyttöön, jotta kello jatkaa laskemista ranne alhaalla.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Ota Terveys-moduuli käyttöön, jotta kello jatkaa laskemista ranne alhaalla.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Kello laskee toistot neljälle tuetulle liikkeelle. Ranteen liike käsitellään kellossa eikä se poistu sieltä koskaan. Vain vahvistamasi toistomäärä tallennetaan. Tämä käyttää Apple Terveyden treenisessiota, joten kello jatkaa laskemista ranne alhaalla.",
 }

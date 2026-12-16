@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "Az openGym edzés közben és minden sorozat mellett mutatja a pulzusodat, a pulzuszónákhoz pedig a születési dátumodat használja.";
 "NSHealthUpdateUsageDescription" = "Az openGym az Apple Egészség appba menti az edzéseidet, ha bekapcsolod.";
+"NSMotionUsageDescription" = "Az openGym edzés közben olvassa a csuklómozgást a támogatott gyakorlatok ismétléseinek számolásához. A mozgás ezen az órán marad.";

@@ -6169,4 +6169,10 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Автоматичні повторення",
+  "Count reps from wrist motion": "Рахувати повторення за рухом зап'ястка",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Увімкни Apple Здоров'я, щоб годинник продовжував рахувати й з опущеним зап'ястком.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Увімкніть модуль «Здоров'я», щоб годинник продовжував рахувати з опущеним зап'ястям.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Годинник рахує повторення в чотирьох підтримуваних вправах. Рух зап'ястка обробляється на годиннику і ніколи його не залишає. Зберігається лише підтверджена кількість. Використовується наявна тренувальна сесія Apple Здоров'я, тому годинник продовжує рахувати й з опущеним зап'ястком.",
 }
