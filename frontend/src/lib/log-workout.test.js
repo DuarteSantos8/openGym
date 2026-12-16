@@ -498,4 +498,14 @@ describe('supersets (#2082)', () => {
     expect(entries[2].sg).toBeUndefined()
     expect(supersetUnits(entries)).toEqual([[0, 1], [2]])
   })
+
+  it('one label on exercises that are not next to each other is a question, not two supersets', () => {
+    // bench A, row A, side bend, curls a: the curls are not next to the pair they name.
+    const input = paired()
+    input.exercises.splice(2, 0, { exercise: '3841', sets: [{ reps: 15 }] })
+    input.exercises[3].superset = 'a'
+    const r = build(profile(), input)
+    expect(r.workout).toBeUndefined()
+    expect(r.problems).toEqual([{ field: 'exercises[3].superset', problem: 'the exercises of one superset go next to each other' }])
+  })
 })

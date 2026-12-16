@@ -428,6 +428,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}), ...groupOf(ex) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
+  checkSupersets(exercises.slice(0, LOG_LIMITS.maxExercises), problems)
   if (problems.length) return { problems }
 
   const past = (date as string) < today
@@ -502,11 +503,25 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   return { workout, past, customEx, resolved }
 }
 
+const labelOf = (ex: LoggedExerciseInput | null | undefined): string => String(ex?.superset ?? '').trim().toLowerCase()
+
 // The superset an exercise was done in, from its label: the label is the group, so the same call
 // names the same group on every attempt, the dry run included.
 function groupOf(ex: LoggedExerciseInput): { sg?: string } {
-  const label = String(ex?.superset ?? '').trim().toLowerCase()
+  const label = labelOf(ex)
   return label ? { sg: 'sg-' + label } : {}
+}
+
+// A superset is the exercises next to each other that share a label, as in the routine tools
+// (routine-write.ts groupSupersets): a label that comes back further down is a mistake to ask about.
+function checkSupersets(exercises: LoggedExerciseInput[], problems: LogProblem[]): void {
+  const last = new Map<string, number>()
+  exercises.forEach((ex, i) => {
+    const label = labelOf(ex)
+    if (!label) return
+    if (last.has(label) && last.get(label) !== i - 1) problems.push({ field: `exercises[${i}].superset`, problem: 'the exercises of one superset go next to each other' })
+    last.set(label, i)
+  })
 }
 
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
