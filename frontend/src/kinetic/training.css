@@ -89,3 +89,21 @@
 @media (prefers-reduced-motion:reduce) {
   .iv-kinetic .whdr .wprog i { transition:none }
 }
+
+/* A single glint settles into a readable result. No extra modal or delay. */
+.iv-kinetic .training-goal {
+  display:flex; align-items:center; text-align:start; gap:12px;
+  padding:10px 12px; margin-bottom:10px; border-radius:var(--r);
+  color:var(--acc-ink); background:var(--acc-soft); box-shadow:inset 0 0 0 1px var(--acc-line);
+  font-size:var(--fs-footnote); overflow-wrap:anywhere;
+}
+.iv-kinetic .training-goal strong { color:var(--label); font-size:var(--fs-callout) }
+.iv-kinetic .training-goal .icn { flex:none; font-size:1.8rem }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.reduce-motion) .iv-kinetic .training-goal .icn { animation:iv-goal-glint .74s var(--iv-press) both }
+}
+@keyframes iv-goal-glint {
+  from { transform:scale(.78) rotate(-14deg) }
+  45% { transform:scale(1.1); filter:drop-shadow(0 0 7px var(--acc)) }
+  to { transform:scale(1); filter:none }
+}

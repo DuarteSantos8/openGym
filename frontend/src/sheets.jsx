@@ -97,7 +97,7 @@ import { RecordBadge, recordKindLabel } from './components/SetRecord.jsx'
 import { motionRecordList, motionRecordValue } from './lib/motion-records.js'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
 import { refillAfter } from './lib/rotation.js'
-import { isWarmupRow, hasCompletedWork, isSideSet, blockOf } from './lib/workout-model.js'
+import { isWarmupRow, hasCompletedWork, isSideSet, blockOf, isRecoveryBlockEntry } from './lib/workout-model.js'
 import { BLOCKS, BLOCK_NAME } from './lib/routine-blocks.js'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
@@ -5638,7 +5638,29 @@ function KeepInRoutine({ additions }) {
   </div>
 }
 
-function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
+// Only a saved working set can finish a lift goal. Compare the final session
+// with the history before it, never the estimate, progress percentage or draft.
+// Use the stored units and dumbbell convention on both sides of the comparison.
+function reachedGoals(before, w) {
+  if (!before.exGoals || !liveRecordsOn(before) || !isOn(before, 'motivation')) return []
+  const entries = w.entries.filter(e => !isRecoveryBlockEntry(e))
+  const saved = { ...before, workouts: [{ ...w, entries }] }
+  const reached = []
+  for (const id of new Set(entries.map(e => e.id))) {
+    if (isStatsExcluded(before, id) || !goalOf(before, id)) continue
+    const progress = goalProgress(saved, id)
+    if (progress?.done && !goalProgress(before, id)?.done) reached.push({ id, text: goalLineText(before, id, progress) })
+  }
+  return reached
+}
+
+function FinishSummary({ w, prs: lifts, e1prs: estimates = [], goals = [], additions = [], close }) {
+  // Repeated exercise blocks can each exceed the same baseline. Show each lift
+  // once and only its best estimate if no weight record superseded that line.
+  const prs = [...new Set(lifts)]
+  const byLift = new Map()
+  for (const p of estimates) if (!prs.includes(p.id) && p.est > (byLift.get(p.id)?.est || 0)) byLift.set(p.id, p)
+  const e1prs = [...byLift.values()]
   const st = useStore(s => s.S)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
@@ -5655,6 +5677,14 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
     {(prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
+    </div>}
+    {goals.length > 0 && <div role="status">
+      {goals.map(({ id, text }) => <div className="training-goal" key={id}>
+        <Icon name="target" />
+        <div><strong className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</strong>
+          <div>{text}</div>
+        </div>
+      </div>)}
     </div>}
     <CircuitResults w={w} />
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
@@ -5779,7 +5809,8 @@ function doFinishWorkout() {
   // into s.active, which is gone. What it held is not logged, like any set left unchecked.
   useUI.getState().stopWork()
   cue('session-done', st)
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  const goals = past ? [] : reachedGoals(st, shown)
+  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} goals={goals} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
 }
 
 // "Ended by itself" on the summary and in History. Nothing ends a workout that way any more

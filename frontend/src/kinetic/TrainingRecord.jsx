@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { t } from '../lib/i18n.js'
+import { lowMotion } from './motion.js'
 import Icon from '../components/Icon.jsx'
 import { recordKindsText } from '../components/SetRecord.jsx'
 
@@ -17,10 +18,10 @@ export default function TrainingRecord({ record, onClear, focus }) {
       active = false
       motion?.revert()
     }
-    if (!reduced?.matches) {
+    if (!lowMotion()) {
       reduced?.addEventListener?.('change', stop)
       import('gsap').then(({ gsap }) => {
-        if (!active) return
+        if (!active || lowMotion()) return
         motion = gsap.context(() => {
           gsap.timeline()
             .from(el, { y: -12, duration: 0.32, ease: 'power3.out' })

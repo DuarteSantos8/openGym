@@ -1,3 +1,4 @@
+import { canRack, loadBarSheet } from '../kinetic/LoadBar.jsx'
 import ScreenGlossary from '../components/ScreenGlossary.jsx'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import SwipeCards from '../components/SwipeCards.jsx'
@@ -624,25 +625,36 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The line under a set row (or a drop sub-row): shown on the first loaded row and whenever the
   // stack changes from the loaded row before it, so a run of equal weights shows its plates once.
   // What to strip and what to add rides along, except in the compact view.
+  const rackFor = i => isOn(S, 'plates') && loadKind !== 'none' && canRack(entry.sets[i], cfg) && onField
+    ? () => loadBarSheet(S, entryIdx, i, onField, () => barWeightSheet(entry.id, cfg))
+    : null
   const loadLine = key => {
     if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
-    if (!L) return null
     let p = at - 1
     while (p >= 0 && !loadSeq[p].load) p--
     const prev = p >= 0 ? loadSeq[p].load : null
-    if (prev && sameLoad(prev, L)) return null
+    if (!L || (prev && sameLoad(prev, L))) {
+      // No repeated diagram. Leave an entry point on the next compact set even at zero.
+      const open = !roomy && key === String(firstWork) && rackFor(firstWork)
+      return open ? <button type="button" className="iv-next-plates" onClick={open}>
+        <Icon name="plate" />{t('Plates')} · {setSay(entry.sets[firstWork], firstWork)}<Icon name="chevronRight" />
+      </button> : null
+    }
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
     // The first line names the bar it counts with (lib/plate-text.js).
     const text = plateText(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
     const d = prev && !dense ? plateDelta(prev.plates, L.plates) : null
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
-    return <div className="plateline">
+    const open = rackFor(Number(key))
+    const Line = open ? 'button' : 'div'
+    return <Line className="plateline" type={open ? 'button' : undefined} onClick={open || undefined}>
       <Icon name="plate" />
       <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(L.missing) + ' ' + S.unit)}</span></>}</span>
       {moves.length > 0 && <span className="moves">{moves.join(' ')}</span>}
-    </div>
+      {open && <Icon name="chevronRight" />}
+    </Line>
   }
   // Everything about this exercise that is not a set you are logging right now lives behind one
   // button. What used to be a row of buttons in the header, a chip under the bar, a strip of
@@ -1264,7 +1276,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         a swap when the machine is taken, and everything else (the same ⋯ menu as the header). */}
     {roomy && <div className="wk-acts" style={{ '--n': 2 + (plateLoading ? 1 : 0) + (onSwap ? 1 : 0) }}>
       <button type="button" onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /><span>{t('Note')}</span></button>
-      {plateLoading && <button type="button" onClick={() => barWeightSheet(entry.id, cfg)}><Icon name="plate" /><span>{t('Plates')}</span></button>}
+      {plateLoading && <button type="button" onClick={rackFor(firstWork) || (() => barWeightSheet(entry.id, cfg))}><Icon name="plate" /><span>{t('Plates')}</span></button>}
       {onSwap && <button type="button" disabled={busy} onClick={onSwap}><Icon name="swap" /><span>{t('Swap')}</span></button>}
       <button type="button" aria-label={inEx(t('Exercise options'))} title={t('Exercise options')} onClick={openMore}><Icon name="more" /></button>
     </div>}
@@ -2425,7 +2437,7 @@ function ActiveWorkout() {
     // Spoken cues (Settings → Timer alerts → Voice): the style's line for a record, or a clip.
     cues.record()
   }
-  const toggle = (idx, i, side, { quiet = false, onFocusProgress } = {}) => {
+  const toggle = (idx, i, side, { quiet = false, onFocusProgress, manual = false } = {}) => {
     // Ticking a set ends the typing in that row: drop the keyboard before the rest timer, the
     // effort sheet or the next exercise moves in. WebKit keeps the input focused across the
     // button tap, and a focused input with its keyboard gone is what leaves the tab bar
@@ -2433,6 +2445,8 @@ function ActiveWorkout() {
     if (typeof document !== 'undefined') { const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.() }
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
+    const previous = manual && !side && m === 'reps' ? useStore.getState().S.active : null
+    const before = previous?.entries[idx]
     let exJustDone = false, workoutDone = false, checked = false
     update(s => {
       const e = s.active.entries[idx]
@@ -2487,7 +2501,8 @@ function ActiveWorkout() {
     // prevents an uncheck/re-check of finished work from replaying the flow side effects.
     const fresh = useStore.getState().S.active
     if (fresh && checked && fresh.entries[idx]) {
-      const progress = setProgressHighWater(fresh.entries[idx], progressHighWater.current[idx] || 0)
+      const previousMark = progressHighWater.current[idx] || 0
+      const progress = setProgressHighWater(fresh.entries[idx], previousMark)
       progressHighWater.current[idx] = progress.highWater
 
       const freshUnits = supersetUnits(fresh.entries)
@@ -2521,6 +2536,48 @@ function ActiveWorkout() {
         const rest = useUI.getState().timer
         if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
         return
+      }
+
+      // In Focus, supersets and folding lists the row may disappear on the tap.
+      // Undo restores just that tap, including its timestamp and navigation mark.
+      // Ignore stale actions after a watch edit, another tick, or a session change.
+      if (before && !freshWorkoutDone && (onFocusProgress || freshUnit?.length > 1 || (collapseOn && freshUnitDone))) {
+        const signature = a => JSON.stringify(a.entries.map(e => [e.id, e.sets.length, e.sets.map(row => row.done)]))
+        const logged = fresh.entries[idx].sets[i]
+        const action = () => {
+          const now = useStore.getState().S.active
+          if (!now || now.id !== fresh.id || now.editingWorkoutId || signature(now) !== signature(fresh) ||
+              JSON.stringify(now.entries[idx].sets[i]) !== JSON.stringify(logged)) {
+            useUI.getState().toast(t('Nothing to undo'))
+            return
+          }
+          const rest = useUI.getState().timer
+          if (rest?.forIdx === idx && rest.forSet === i) stopRest()
+          progressHighWater.current[idx] = previousMark
+          focusPointerEpoch.current++
+          setRecord(null)
+          update(s => {
+            const e = s.active.entries[idx]
+            e.sets[i] = { ...before.sets[i] }
+            if (exJustDone) {
+              if (before.topW === undefined) delete e.topW
+              else e.topW = before.topW
+            }
+            s.active.cur = idx
+            // A tick can automatically resume a paused session. Undo only that resume,
+            // keeping subsequent manual changes to the clock.
+            const clock = ['start', 'pausedAt', 'pausedMs', 'pauses']
+            if (isPaused(previous) && clock.every(k => now[k] === fresh[k])) {
+              for (const k of clock) {
+                if (previous[k] === undefined) delete s.active[k]
+                else s.active[k] = previous[k]
+              }
+            }
+          }, true)
+        }
+        const number = setNumberAt(fresh.entries[idx].sets, i)
+        const name = isWarmupRow(logged) ? t('Warm-up {0}', number) : t('Set {0}', number)
+        useUI.getState().toast(name + ' · ' + t('Completed'), { action: t('Undo'), onAction: action })
       }
 
       // With finished exercises folding away in the list, the one you just finished does too: the
@@ -2584,7 +2641,7 @@ function ActiveWorkout() {
     const odd = oddValues(row, bestsFor(st.workouts, e.id), {
       unit: st.unit, assisted: isAssisted(e.id), last: lastRowFor(last?.sets, e.sets, i, side),
     })
-    if (!odd.length) return toggle(idx, i, side, opts)
+    if (!odd.length) return toggle(idx, i, side, { ...opts, manual: true })
     const kg = v => fmtNum(v) + ' ' + st.unit
     const say = ({ f, typed, ref, low }) => f === 'w'
       ? (low ? t('Weight: {0} is under a third of last time’s {1}.', kg(typed), kg(ref)) : t('Weight: {0} is more than twice your heaviest, {1}.', kg(typed), kg(ref)))
@@ -2594,7 +2651,7 @@ function ActiveWorkout() {
       message: odd.map(say).join(' '),
       confirmText: t('Fix it'),
       cancelText: t('Log as typed'),
-      onCancel: () => toggle(idx, i, side, opts),
+      onCancel: () => toggle(idx, i, side, { ...opts, manual: true }),
     })
   }
   // The Lock Screen's Done (lib/live-activity.js) ticks its set through this same toggle, as if

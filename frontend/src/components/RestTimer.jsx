@@ -18,10 +18,19 @@ export function adjustRestSheet() {
   const tm = useUI.getState().timer
   if (!tm) return
   const opened = tm.ready ? 0 : Math.min(tm.left, REST_MAX)
+  // Keep the original owner through countdown ticks. A new rest, a side
+  // switch that ended, or a hold starting while this sheet is up wins.
+  const current = () => {
+    const now = useUI.getState().timer
+    return now && now.forIdx === tm.forIdx && now.forSet === tm.forSet && now.kind === tm.kind &&
+      (now.endsAt === tm.endsAt || (now.ready && !tm.ready))
+  }
+  const seconds = Math.min(tm.total, REST_MAX)
   durationSheet({
     title: t('Time left'), value: opened, max: REST_MAX, off: t('Skip'),
     footer: t('Scroll to 0:00 to end the rest now.'),
-    onDone: v => applyRestLeft(v, opened),
+    reset: seconds > 0 && { seconds, run: () => { if (current()) applyRestLeft(seconds) } },
+    onDone: v => { if (current()) applyRestLeft(v, opened) },
   })
 }
 
