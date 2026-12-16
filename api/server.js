@@ -310,26 +310,6 @@ function forClient(S) {
 const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const records = v => (Array.isArray(v) ? v.filter(record) : []);
 
-// Compare multiplicities only if an id actually repeats. Old imports containing
-// duplicates can still sync, be edited or be repaired without a data migration.
-function addsDuplicateIds(next, previous) {
-  if (!next?.length) return false;
-  const seen = new Map();
-  let existing;
-  for (const { id } of next) {
-    if (typeof id !== 'string' || !id) continue;
-    const count = (seen.get(id) || 0) + 1;
-    seen.set(id, count);
-    if (count === 1) continue;
-    if (!existing) {
-      existing = new Map();
-      for (const row of records(previous)) existing.set(row.id, (existing.get(row.id) || 0) + 1);
-    }
-    if (count > (existing.get(id) || 0)) return true;
-  }
-  return false;
-}
-
 /* ---------- push notifications (Web Push / VAPID) ---------- */
 const vapidFile = path.join(DATA, 'vapid.json');
 let vapid;
@@ -3618,6 +3598,26 @@ const corsAllowed = (origin, target) =>
   CORS_ORIGINS.has(normalOrigin(origin)) || CORS_PUBLIC.test(String(target || '').split('?')[0]);
 
 let draining = false;
+// Compare multiplicities only if an id actually repeats. Old imports containing
+// duplicates can still sync, be edited or be repaired without a data migration.
+function addsDuplicateIds(next, previous) {
+  if (!next?.length) return false;
+  const seen = new Map();
+  let existing;
+  for (const { id } of next) {
+    if (typeof id !== 'string' || !id) continue;
+    const count = (seen.get(id) || 0) + 1;
+    seen.set(id, count);
+    if (count === 1) continue;
+    if (!existing) {
+      existing = new Map();
+      for (const row of records(previous)) existing.set(row.id, (existing.get(row.id) || 0) + 1);
+    }
+    if (count > (existing.get(id) || 0)) return true;
+  }
+  return false;
+}
+
 // No request metadata goes to the optional host log. A route can contain
 // secrets, so log fixed categories only, including on error.
 const operationLog = process.env.API_OPERATION_LOG === '1';
