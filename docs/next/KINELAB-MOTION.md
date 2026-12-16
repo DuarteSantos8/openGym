@@ -1,8 +1,11 @@
 # KineLab Motion in IronVane
 
-Open **Add-ons → Movement lab → Open KineLab Motion**. The studio runs on its own
-page under the same app base path. Use **Back to IronVane** to return. The existing
-quick squat counter is still available without opening the studio.
+On **Today**, tap **KineLab Motion** below your workout or rest day. The shortcut
+stays available during a workout. **Back to IronVane** returns you to Today.
+
+You can also open the studio from **Library → More ways to train → Movement lab**.
+That route returns you to **More ways to train**, where you can use the quick
+squat counter on its own. Opening the studio leaves the camera off.
 
 ## A first session
 
