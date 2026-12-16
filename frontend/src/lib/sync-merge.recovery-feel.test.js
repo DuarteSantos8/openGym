@@ -69,4 +69,20 @@ describe('recoveryFeel across two devices', () => {
     expect(m.recoveryFeel['reset-chest']).toMatchObject({ reset: 2000 })
     expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([48])
   })
+
+  for (const prefer of ['a', 'b']) {
+    it(`on sign-in drops a guest cutoff the account does not have, and keeps the guest's answers (prefer ${prefer})`, () => {
+      // The account answered chest at 3500 and never cleared it. The guest cleared chest at 4000
+      // and answered for quadriceps: the guest's cutoff must not hide the account's answer.
+      const account = edit(base(), s => { s.recoveryFeel = withEntry(s.recoveryFeel, 'acc', feel('chest', 48, 3500), 3500) }, 3500)
+      const guest = edit(base(), s => {
+        s.recoveryFeel = withReset(s.recoveryFeel, 'chest', 4000, 4000)
+        s.recoveryFeel = withEntry(s.recoveryFeel, 'g1', feel('quadriceps', 90, 4100), 4100)
+      }, 4100)
+      const m = prefer === 'a' ? mergeStates(account, guest, { prefer: 'a' }) : mergeStates(guest, account, { prefer: 'b' })
+      expect(m.recoveryFeel['reset-chest']).toBeUndefined()
+      expect(entriesOf(m, 'chest').map(e => e.T)).toEqual([48])
+      expect(entriesOf(m, 'quadriceps').map(e => e.T)).toEqual([90])
+    })
+  }
 })

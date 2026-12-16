@@ -487,7 +487,7 @@ export function mergeStampedMap(newer: unknown, older: unknown, prefer?: unknown
  * (`_ts`) need not follow the cutoff, so of the two the later cutoff is kept, never the later edit:
  * an earlier cutoff would bring cleared answers back. Its stamp is the later of the two. The
  * ordinary answers stay merged per key by mergeStampedMap. Not used on sign-in (`prefer`), where
- * the preferred side's cutoff stays. Mutates and returns `out`.
+ * the preferred side's cutoff stays and the other side's alone is dropped. Mutates and returns `out`.
  */
 export function keepLatestResets(out: Bag, newer: unknown, older: unknown): Bag {
   const n = isMap(newer) ? newer : {}
@@ -994,8 +994,15 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
   // Two devices' muscle resets keep the later cutoff. A sign-in keeps the preferred side's, as
-  // mergeStampedMap did: a later cutoff from the guest would hide the account's answers.
-  if (!prefer && isMap(out.recoveryFeel)) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
+  // mergeStampedMap did: a later cutoff from the guest would hide the account's answers. So does
+  // a guest cutoff for a muscle the account never reset, which is dropped; the guest's answers stay.
+  if (isMap(out.recoveryFeel)) {
+    if (!prefer) keepLatestResets(out.recoveryFeel, n.recoveryFeel, o.recoveryFeel)
+    else {
+      const kept = isMap(n.recoveryFeel) ? n.recoveryFeel : {}
+      for (const k of Object.keys(out.recoveryFeel)) if (k.startsWith('reset-') && !(k in kept)) delete out.recoveryFeel[k]
+    }
+  }
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
