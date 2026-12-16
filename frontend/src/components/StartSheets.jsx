@@ -135,6 +135,7 @@ function Preview({ ids, close }) {
     restSec: st.restSec, ...e.target, sets: setsFromRows(e.target, e.sets.filter(s => !isWarmupRow(s)).length),
   })))
   const start = () => {
+    if (!built.entries.length) return
     close()
     if (!S().active) startOrPreview(built.routineIds, { confirmed: true })
   }
@@ -148,7 +149,7 @@ function Preview({ ids, close }) {
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
     </div>
-    <Button variant="primary" icon="play" onClick={start}>{t('Start {0}', name)}</Button>
+    <Button variant="primary" icon="play" disabled={!built.entries.length} onClick={start}>{t('Start {0}', name)}</Button>
     <div className="iv-prep small">
       <div><Icon name="timer" />{t('Rest timer')} · {t('Default ({0})', fmtRest(st.restSec))} · {st.unit}</div>
       {kit.length > 0 && <div><Icon name="dumbbell" />{t('Equipment')} · {kit.map(eq => t(eq)).join(' · ')}</div>}

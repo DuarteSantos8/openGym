@@ -636,6 +636,7 @@ test('billing refresh repairs missed events only for the verified customer and c
   assert.equal((await verifyEntitlement(data.token, publicJwk)).exp, data.exp)
   assert.deepEqual(w.table('subscriptions').map(s => s.id), ['sub_1'])
   assert.equal(data.billing.reconciliation, 'synced')
+  assert.equal(data.billing.subscriptions[0].price_id, 'price_month')
   w.stripe.subscriptions.sub_1.status = 'canceled'
   assert.deepEqual((await (await refresh()).json()).features, [])
   w.stripe.down = true

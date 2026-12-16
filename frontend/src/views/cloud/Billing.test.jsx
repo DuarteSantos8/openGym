@@ -228,3 +228,38 @@ test('a missing portal customer stays hidden during a transient refresh failure'
   expect(button('Manage or cancel in Stripe')).toBeUndefined()
   expect(button('Refresh subscription')).toBeDefined()
 })
+
+test('a conflicting reconciliation on the first read suppresses targeted actions', async () => {
+  await locker({ features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: false, reconciliation: 'conflict',
+    subscriptions: [{ status: 'past_due', price_id: annual.id }],
+  } })
+  expect(host.textContent).toContain('Check your subscription in Stripe before making changes.')
+  expect(button('Pay outstanding invoice')).toBeUndefined()
+  expect(button('Update payment method')).toBeUndefined()
+  expect(button('Cancel subscription in Stripe')).toBeUndefined()
+  expect(button('Manage or cancel in Stripe')).toBeDefined()
+})
+
+test('a verified refresh after a checkout return with nothing pending allows a fresh offer', async () => {
+  const { fn } = await locker({ billing: { paymentPending: false }, route: 'done' })
+  expect(button('Upgrade to Pro')).toBeUndefined()
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(fn).toHaveBeenLastCalledWith('entitlement-token', { billing: true, reconcile: true })
+  expect(host.textContent).toContain('Checkout did not complete')
+  expect(button('Upgrade to Pro')).toBeDefined()
+})
+
+test('a stalled billing request times out and clears the busy state', async () => {
+  const { fn } = await locker()
+  fn.mockImplementationOnce(() => new Promise(() => {}))
+  vi.useFakeTimers()
+  try {
+    await act(async () => { button('per month').click() })
+    expect(button('per month').disabled).toBe(true)
+    await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
+    expect(host.textContent).toContain('Could not open Stripe')
+    expect(button('per month').disabled).toBe(false)
+  } finally { vi.useRealTimers() }
+})
