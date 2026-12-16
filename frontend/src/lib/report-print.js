@@ -367,9 +367,9 @@ function summaryHTML(R, unit) {
     ? card(t('Body weight'), `${esc(signed(T.bwChange))}<small>${esc(unit)}</small>`, `<div class="c-s">${esc(fmtNum(T.bwStart))} → ${esc(fmtNum(T.bwEnd))} ${esc(unit)}</div>`)
     : card(t('Body weight'), T.bwEnd != null ? `${esc(fmtNum(T.bwEnd))}<small>${esc(unit)}</small>` : '–', `<div class="c-s">${esc(T.bwEnd != null ? t('One weigh-in') : t('No weigh-ins'))}</div>`)
   // Calories burned: the sum of the workouts that have a figure; "7 of 9 workouts" when some do not.
-  // The change is shown only against a stretch before that is empty or has a figure for every workout.
+  // The change is shown only when every workout in both stretches has a figure (an empty stretch before counts).
   const kcalCard = T.kcalOf > 0
-    ? card(t('Calories burned'), `${esc((T.kcalMeasured === T.kcalOf ? '' : '≈ ') + fmtNum(T.kcal))}<small>kcal</small>`, (P.kcalOf === P.workouts ? delta(T.kcal, P.kcal, v => fmtNum(Math.round(v)) + ' kcal') : '')
+    ? card(t('Calories burned'), `${esc((T.kcalMeasured === T.kcalOf ? '' : '≈ ') + fmtNum(T.kcal))}<small>kcal</small>`, (T.kcalOf === T.workouts && P.kcalOf === P.workouts ? delta(T.kcal, P.kcal, v => fmtNum(Math.round(v)) + ' kcal') : '')
       + (T.kcalOf < T.workouts ? `<div class="c-s">${esc(t('{0} of {1} workouts', T.kcalOf, T.workouts))}</div>` : ''))
     : card(t('Calories burned'), '–')
   const cards = [
