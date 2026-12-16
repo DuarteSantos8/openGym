@@ -557,3 +557,17 @@ test('delete: says so when the account could not be removed, and removes nothing
   assert.equal(w.table('profiles').length, 1)
 })
 
+test('provider outages are retryable, expired sessions require sign-in and guests cannot open billing', async () => {
+  const w = world()
+  const call = (token, send) => createPortalSession(post('p', { token }), w.env, send)
+  for (const send of [async () => new Response('', { status: 503 }), async () => new Response('', { status: 429 }),
+    async () => new Response('invalid'), async () => { throw new Error('offline') }]) {
+    const res = await call('tok-a', send)
+    assert.equal(res.status, 503)
+    assert.deepEqual(await res.json(), { error: 'auth_unavailable' })
+  }
+  assert.equal((await call('expired', w.fetchImpl)).status, 401)
+  assert.equal((await call('tok-guest', w.fetchImpl)).status, 404)
+  assert.ok(w.calls.every(c => c.url.endsWith('/auth/v1/user')))
+})
+

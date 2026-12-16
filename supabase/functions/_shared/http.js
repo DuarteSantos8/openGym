@@ -51,9 +51,10 @@ export async function userOf(req, env, fetchImpl) {
   const auth = req.headers.get('authorization') || ''
   if (!/^Bearer\s+\S+/i.test(auth)) return null
   const res = await fetchImpl(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: secretKey(env), Authorization: auth } })
-  if (!res.ok) return null
+  if (res.status === 401 || res.status === 403) return null
+  if (!res.ok) throw new Error('auth unavailable')
   const u = await res.json().catch(() => null)
-  if (!u || typeof u.id !== 'string') return null
+  if (!u || typeof u.id !== 'string' || !u.id) throw new Error('invalid auth response')
   return { id: u.id, email: typeof u.email === 'string' && u.email ? u.email : null, anonymous: u.is_anonymous === true }
 }
 
@@ -61,7 +62,9 @@ export async function userOf(req, env, fetchImpl) {
 export async function enter(req, env, fetchImpl) {
   if (req.method === 'OPTIONS') return { response: new Response(null, { status: 204, headers: cors(env) }) }
   if (req.method !== 'POST') return { response: fail(env, 405, 'method') }
-  const user = await userOf(req, env, fetchImpl)
+  let user
+  try { user = await userOf(req, env, fetchImpl) }
+  catch { return { response: fail(env, 503, 'auth_unavailable') } }
   if (!user) return { response: fail(env, 401, 'unauthorized') }
   return { user }
 }

@@ -100,6 +100,7 @@ async function startCheckout(user, body, env, fetchImpl, db, nowMs) {
 export async function createPortalSession(req, env, fetchImpl = fetch) {
   const { response, user } = await enter(req, env, fetchImpl)
   if (response) return response
+  if (user.anonymous) return fail(env, 404, 'no-customer')
   const db = database(env, fetchImpl)
   const customerId = (await db.select('customers', `select=stripe_customer_id&user_id=eq.${q(user.id)}`))[0]?.stripe_customer_id
   if (!customerId) return fail(env, 404, 'no-customer')
