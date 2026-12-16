@@ -61,6 +61,15 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('approved Plan layout', () => {
+  it('reaches programmes directly without opening the options sheet', () => {
+    const host = render()
+    const link = host.querySelector('.iv-plan-programmes')
+    expect(link.textContent).toBe('Programmes')
+    expect(link.closest('details')).toBeNull()
+    click(link)
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/programmes')
+  })
+
   it('summarizes today and starts the same effective routine through one primary action', () => {
     const today = new Date().getDay()
     const host = render({ week: { [today]: ['r1'] } })

@@ -95,10 +95,12 @@ export default function Assistants() {
       </Section>
 
       <Section title={t('Pick your assistant')}>
-        <div className="as-cards" role="list">
+        <div className="as-cards" role="group" aria-label={t('Pick your assistant')}>
           {ASSISTANTS.map(a => {
             const c = tokens ? connectionOf(tokens, a.id) : null
-            return <button key={a.id} type="button" role="listitem" className={'as-card' + (pick === a.id ? ' on' : '')} aria-pressed={pick === a.id} onClick={() => setPick(p => (p === a.id ? null : a.id))}>
+            return <button key={a.id} type="button" className={'as-card' + (pick === a.id ? ' on' : '')}
+              aria-expanded={pick === a.id} aria-controls={pick === a.id ? 'assistant-steps' : undefined}
+              onClick={() => setPick(p => (p === a.id ? null : a.id))}>
               <span className="as-card-i" style={{ color: a.tint }} aria-hidden="true"><Icon name="chat" /></span>
               <span className="as-card-t">{a.name}</span>
               <span className="as-card-s">{c?.used ? <span className="as-ok"><Icon name="checkCircle" /> {t('Connected')}</span> : a.limited ? t('Where available') : t('Connector')}</span>
@@ -107,7 +109,7 @@ export default function Assistants() {
         </div>
       </Section>
 
-      {picked && <div className="as-detail" key={picked.id}>
+      {picked && <div id="assistant-steps" className="as-detail" key={picked.id}>
         <p className="as-plan"><b>{t('What you need')}</b> {picked.plan()}</p>
         <ol className="as-steps">
           {picked.steps().map((s, i) => <li key={i}><span className="as-n" aria-hidden="true">{i + 1}</span><span>{s}</span></li>)}

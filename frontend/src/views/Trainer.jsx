@@ -104,7 +104,15 @@ function Requests({ overview, reload }) {
   </Section>
 }
 
+function NoMembers({ reset }) {
+  return <div className="tr-empty">
+    <p role="status">{t('Nobody here with that. Try another filter.')}</p>
+    <Button variant="tinted" onClick={reset}>{t('Clear filters')}</Button>
+  </div>
+}
+
 function MemberList({ list, overview, reload, selected, setSelected, openMember, currentId, loading }) {
+  const search = useRef(null)
   const openSheet = useUI(s => s.openSheet)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('attention')
@@ -132,7 +140,8 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
     </div>
     <Requests overview={overview} reload={reload} />
     {n > 0 && <>
-      <SearchField value={query} onChange={setQuery} onClear={() => setQuery('')} placeholder={t('Search members')} aria-label={t('Search members')} />
+      <SearchField ref={search} value={query} onChange={e => setQuery(e.target.value)} onClear={() => setQuery('')}
+        placeholder={t('Search members')} aria-label={t('Search members')} autoComplete="off" />
       <div className="tr-controls">
         <div className="tr-chips" role="group" aria-label={t('Filter')}>
           {[{ value: 'all', label: t('All') }, { value: 'attention', label: t('Needs you') }, { value: 'pr', label: t('PRs') }, { value: 'inactive', label: t('Quiet') }].map(o =>
@@ -148,7 +157,7 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
       <p>{t('Make a code, they scan it, they choose what you see. That is the whole handshake.')}</p>
       <Button variant="primary" onClick={invite}>{t('Connect a member')}</Button>
     </div>}
-    {n > 0 && !shown.length && <p className="tr-empty">{t('Nobody here with that. Try another filter.')}</p>}
+    {n > 0 && !shown.length && <NoMembers reset={() => { setFilter('all'); setQuery(''); search.current?.focus() }} />}
     <div className="tr-rows">
       {shown.map(m => <MemberRow key={m.grantId} m={m} today={today} selecting={selecting} picked={selected.includes(m.member.id)} showGym={mixed}
         onPick={pick} onOpen={openMember} current={currentId === m.member.id} />)}
@@ -165,6 +174,7 @@ function GymView({ gymId, openMember }) {
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const [g, setG] = useState(null)
+  const search = useRef(null)
   const [who, setWho] = useState('')
   const [trainer, setTrainer] = useState('all')
   const [add, setAdd] = useState('')
@@ -195,7 +205,8 @@ function GymView({ gymId, openMember }) {
         <Button size="sm" variant="tinted" disabled={!add.trim()} onClick={addTrainer}>{t('Add')}</Button>
       </div>
     </Section>
-    <SearchField value={who} onChange={setWho} onClear={() => setWho('')} placeholder={t('Search members')} aria-label={t('Search members')} />
+    <SearchField ref={search} value={who} onChange={e => setWho(e.target.value)} onClear={() => setWho('')}
+      placeholder={t('Search members')} aria-label={t('Search members')} autoComplete="off" />
     {g.trainers.length > 0 && <div className="tr-chips" role="group" aria-label={t('Filter by trainer')}>
       {[{ id: 'all', name: t('All') }, ...g.trainers, { id: 'none', name: t('No trainer') }].map(x =>
         <button key={x.id} className={'chip nocap' + (trainer === x.id ? ' on' : '')} aria-pressed={trainer === x.id} onClick={() => setTrainer(x.id)}>{x.name}</button>)}
@@ -212,7 +223,9 @@ function GymView({ gymId, openMember }) {
           {m.sharesWithLead && <Icon name="chevronRight" className="tr-row-c" />}
         </button>
       </div>)}
-      {!members.length && <p className="tr-empty">{g.members.length ? t('Nobody here with that. Try another filter.') : t('Nobody joined yet. The join code is up top.')}</p>}
+      {!members.length && (g.members.length
+        ? <NoMembers reset={() => { setTrainer('all'); setWho(''); search.current?.focus() }} />
+        : <p className="tr-empty">{t('Nobody joined yet. The join code is up top.')}</p>)}
     </div>
   </div>
 }

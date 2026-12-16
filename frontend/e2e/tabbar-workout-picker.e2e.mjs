@@ -36,7 +36,7 @@ for (const { width, theme, lang, label, title, sideInset = 0, sideInsetEnd = sid
       const metrics = await picker.evaluate((button, { rtl, sideInset, sideInsetEnd }) => {
         const bar = button.closest('nav')
         const start = bar.querySelector('[data-tour="start"]')
-        // Emulate safe-area insets and compare Start with the original five-button layout.
+        // Emulate safe-area insets and compare Start with the five destinations plus Start.
         const style = document.documentElement.style
         style.setProperty('--native-sab', '28px')
         style.setProperty('--native-sal', `${sideInset}px`)
@@ -69,7 +69,7 @@ for (const { width, theme, lang, label, title, sideInset = 0, sideInsetEnd = sid
           transition: getComputedStyle(button).transitionDuration,
         }
       }, { rtl, sideInset, sideInsetEnd })
-      expect(metrics.targets).toHaveLength(6)
+      expect(metrics.targets).toHaveLength(7)
       for (const target of metrics.targets) {
         expect(target.width, target.name).toBeGreaterThanOrEqual(44)
         expect(target.height, target.name).toBeGreaterThanOrEqual(44)

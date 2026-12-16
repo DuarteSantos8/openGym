@@ -5,8 +5,11 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Journal from './Journal.jsx'
+import { dayNoteSheet } from '../sheets.jsx'
+import { todayISO } from '../lib/format.js'
 import { DEF, useStore } from '../store/useStore.js'
 
+vi.mock('../sheets.jsx', async original => ({ ...(await original()), dayNoteSheet: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -34,6 +37,11 @@ const rows = () => [...container.querySelectorAll('.jn-row .jn-text')].map(e => 
 const chip = text => [...container.querySelectorAll('.chip')].find(c => c.textContent.includes(text))
 
 describe('Journal', () => {
+  it('opens today’s note even from an empty journal', () => {
+    mount({ workouts: [], measurements: [], journalFolders: {} })
+    act(() => container.querySelector('.jn-today').click())
+    expect(dayNoteSheet).toHaveBeenCalledWith(todayISO())
+  })
   it('lists every note newest first, grouped by month', () => {
     mount()
     expect(rows()).toEqual(['Knees happy', 'After the holidays', 'Slept badly', 'shoulder pinch'])
@@ -43,6 +51,7 @@ describe('Journal', () => {
     mount()
     act(() => chip('Set notes').click())
     expect(rows()).toEqual(['shoulder pinch'])
+    expect(container.querySelector('.hdr [role="status"]').textContent).toBe('1 note')
     act(() => chip('Set notes').click())
     act(() => chip('Shoulder').click())
     expect(rows()).toEqual(['shoulder pinch'])

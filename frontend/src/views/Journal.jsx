@@ -234,7 +234,9 @@ export default function Journal() {
     <div className="hdr">
       <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Journal')}</h1>
-        <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div></div>
+        <div className="sub" role="status">{tn('{0} note', '{0} notes', shown.length)}</div></div>
+      <Button className="jn-today" size="sm" variant="tinted" icon="pencil" aria-haspopup="dialog"
+        onClick={() => dayNoteSheet(todayISO())}>{t('Day note')} · {t('Today')}</Button>
     </div>
 
     <SearchField value={f.q || ''} placeholder={t('Search your notes')} aria-label={t('Search your notes')}
@@ -268,7 +270,7 @@ export default function Journal() {
         ? <div className="empty small jn-none">{t('No note matches. Loosen a filter or two.')}
           <div style={{ height: 10 }} /><Button size="sm" variant="tinted" onClick={allNotes}>{t('Show all notes')}</Button></div>
         : groups.map(g => <section key={g.key} className="jn-group" aria-label={g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}>
-          <h4 className="sec">{g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}</h4>
+          <h2 className="sec">{g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}</h2>
           <div className="list">{g.items.map(n => <div key={n.key} className={'item jn-row jn-' + n.kind} {...tappable(() => noteSheet(n))}>
             <span className="lrow-i jn-i" aria-hidden="true"><Icon name={noteIcon(n)} /></span>
             <div className="grow">

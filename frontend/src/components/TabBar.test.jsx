@@ -96,17 +96,17 @@ describe('the tab bar across a store write', () => {
   it('keeps the Ironvane lockup and announces only the current destination', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     expect(host.querySelector('.tabbar-brand')?.textContent).toBe('Ironvane')
-    expect(tabs().map(b => b.getAttribute('aria-current'))).toEqual(['page', null, null, null, null])
+    expect(tabs().map(b => b.getAttribute('aria-current'))).toEqual(['page', null, null, null, null, null])
 
     where.loc = { pathname: '/library' }
     act(() => { root.render(<TabBar onStart={() => {}} />) })
-    expect(tabs().map(b => b.getAttribute('aria-current'))).toEqual([null, null, null, 'page', null])
+    expect(tabs().map(b => b.getAttribute('aria-current'))).toEqual([null, null, 'page', null, null, null])
   })
 
   it('keeps the very same buttons instead of rebuilding them every tick', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     const before = tabs()
-    expect(before).toHaveLength(5)
+    expect(before).toHaveLength(6)
 
     // What a rest does once a second: S is replaced, so everything reading it re-renders.
     act(() => { useStore.getState().update(s => { s.restSec = 91 }, false) })
@@ -120,10 +120,10 @@ describe('the tab bar across a store write', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     expect(tabs()[0].className).toBe('on')
     expect(tabs()[1].className).toBe('')
-    expect(tabs()[2].className).toBe('start')
+    expect(tabs()[5].className).toBe('start')
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
-    expect(tabs()[2].className).toBe('start rec')
+    expect(tabs()[5].className).toBe('start rec')
     expect(tabs()[0].className).toBe('on')
   })
 })
@@ -140,7 +140,7 @@ describe('the connection dot on Home', () => {
       expect(home().querySelector('.tab-dot')).toBeNull()
       act(() => { useStore.getState().update(s => { s.connStatus = false }, false) })
       expect(home().querySelector('.tab-dot')).not.toBeNull()
-      expect(home().getAttribute('aria-label')).toBe('Today, Connection problem')
+      expect(home().getAttribute('aria-label')).toBe('Home, Connection problem')
       act(() => { useStore.setState({ sync: { status: 'ok', lastError: null, pending: false } }) })
       expect(home().querySelector('.tab-dot')).toBeNull()
       expect(home().getAttribute('aria-label')).toBeNull()
@@ -155,12 +155,12 @@ describe('the tab icons and labels', () => {
   const label = el => el.querySelector('span:last-child').textContent
   it('labels every tab and uses one icon per concept', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
-    expect(tabs().map(icon)).toEqual(['house', 'calendar', 'play', 'dumbbell', 'chart'])
-    expect(tabs().map(label)).toEqual(['Today', 'Plan', 'Start', 'Library', 'Progress'])
+    expect(tabs().map(icon)).toEqual(['house', 'calendar', 'dumbbell', 'chart', 'personCircle', 'play'])
+    expect(tabs().map(label)).toEqual(['Home', 'Train', 'Explore', 'Progress', 'You', 'Start'])
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
-    expect(icon(tabs()[2])).toBe('play')
-    expect(label(tabs()[2])).toBe('Resume')
+    expect(icon(tabs()[5])).toBe('play')
+    expect(label(tabs()[5])).toBe('Resume')
   })
 
   it('shows a minimized session’s running time, still named Resume', () => {
@@ -169,17 +169,17 @@ describe('the tab icons and labels', () => {
       vi.setSystemTime(new Date(2026, 9, 5, 18, 0, 0))
       act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 754_000 } }, false) })
       act(() => { root.render(<TabBar onStart={() => {}} />) })
-      const start = tabs()[2]
+      const start = tabs()[5]
       expect(start.querySelector('.tab-time')?.textContent).toBe('12:34')
       expect(start.querySelector('.tab-time')?.getAttribute('aria-hidden')).toBe('true')
       expect(start.querySelector('.tab-time')?.parentElement.textContent).toContain('Resume')
       act(() => { vi.advanceTimersByTime(2000) })
       expect(start.querySelector('.tab-time')?.textContent).toBe('12:36')
-      expect(tabs()[2]).toBe(start)   // the same button, only its text ticks
+      expect(tabs()[5]).toBe(start)   // the same button, only its text ticks
 
       // a past workout being edited has no clock running
       act(() => { useStore.getState().update(s => { s.active.editingWorkoutId = 'w1' }, false) })
-      expect(label(tabs()[2])).toBe('Edit workout')
+      expect(label(tabs()[5])).toBe('Edit workout')
     } finally { vi.useRealTimers() }
   })
 })
@@ -190,7 +190,7 @@ describe('the tab a screen without its own lights', () => {
   const lit = () => tabs().filter(b => b.classList.contains('on')).map(b => b.textContent)
   it.each([
     ['/history', 'Progress'], ['/structural-balance', 'Progress'], ['/progress-photos', 'Progress'], ['/measurements', 'Progress'],
-    ['/settings', 'Today'], ['/settings/units', 'Today'], ['/checkin', 'Today'], ['/muscles', 'Library'],
+    ['/settings', 'You'], ['/settings/units', 'You'], ['/checkin', 'Home'], ['/muscles', 'Explore'],
   ])('%s lights %s', (pathname, tab) => {
     where.loc = { pathname }
     act(() => { root.render(<TabBar onStart={() => {}} />) })

@@ -1,0 +1,91 @@
+/* Numbers and the next open row take precedence over ancillary labels. */
+.iv-kinetic .whdr-name,
+.iv-kinetic .focus-card-header h2 {
+  font-family:var(--iv-display);
+  font-size:clamp(1.25rem, 3.8vw, 1.55rem);
+  line-height:1.08;
+  letter-spacing:.015em;
+  text-transform:uppercase;
+}
+.iv-kinetic .whdr-mid .sub { color:var(--label-2); font-variant-numeric:tabular-nums }
+.iv-kinetic .whdr .wvol { color:var(--label); font-weight:650; font-variant-numeric:tabular-nums }
+.iv-kinetic .whdr .wprog { height:6px; background:var(--surface-3) }
+.iv-kinetic .whdr .wprog i { transition:width .38s cubic-bezier(.2,.8,.25,1) }
+.iv-kinetic .sethead { font-weight:600; color:var(--label-2) }
+.iv-kinetic .setrow .stp,
+.iv-kinetic .focus-set .stp { background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--sep) }
+.iv-kinetic .setrow .num,
+.iv-kinetic .focus-set .num { font-weight:650; font-variant-numeric:tabular-nums }
+.iv-kinetic [data-training-next] .setrow:not(.done) .stp {
+  box-shadow:inset 0 0 0 1px var(--acc-line);
+}
+.iv-kinetic [data-training-next] .setrow:not(.done) .n,
+.iv-kinetic [data-training-next] .setrow-side>.n {
+  color:var(--acc-ink); background:var(--acc-soft);
+}
+.iv-kinetic [data-training-next] .setrow:not(.done) .chk { box-shadow:inset 0 0 0 2px var(--acc-ink) }
+.iv-kinetic .setrow .chk.on { opacity:1 }
+.iv-kinetic .focus-set>.training-input { margin-block-start:12px }
+.iv-kinetic .focus-set>.training-input .stp-l {
+  text-align:start; font-size:var(--fs-footnote); font-weight:600; color:var(--label-2);
+}
+.iv-kinetic .focus-set>.training-input .stp { border-radius:var(--r); min-height:64px }
+.iv-kinetic .focus-set>.training-input .stp button {
+  flex:0 0 52px; height:64px; color:var(--acc-ink); background:var(--acc-soft);
+}
+.iv-kinetic .focus-set>.training-input .num {
+  font-family:var(--iv-display); font-size:clamp(1.8rem,7.8vw,2.6rem); line-height:1.05;
+  height:60px; letter-spacing:.01em;
+}
+.iv-kinetic .focus-card [data-tour="tick"] { min-height:54px; font-weight:700 }
+
+/* Input is still a native text field. A drag across the number previews
+   ticks while vertical panning and focused text selection remain native. */
+.iv-kinetic .training-input .num:enabled:not(:focus) { cursor:ew-resize; touch-action:pan-y pinch-zoom }
+.iv-kinetic .training-input .num:enabled:not(:focus),
+.iv-kinetic .training-input[data-pulling="true"] .num {
+  background-image:repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 5px);
+  background-size:21px 3px;
+  background-repeat:no-repeat;
+  background-position:center calc(100% - 4px);
+}
+.iv-kinetic .training-input[data-pulling="true"] .num { color:var(--acc-ink); user-select:none }
+.iv-kinetic .training-input[data-pulling="true"] .val,
+.iv-kinetic .training-input.val[data-pulling="true"] { background:var(--acc-soft) }
+
+.iv-kinetic #timer.rest { background:var(--surface-raised); box-shadow:0 -8px 24px rgba(0,0,0,.12) }
+.iv-kinetic #timer.rest .bar { height:5px }
+.iv-kinetic #timer.rest .bar i { transition:none }
+.iv-kinetic #timer.rest .acts .btn { min-height:44px }
+.iv-kinetic #timer.rest .t { font-weight:700; color:var(--acc-ink) }
+.iv-kinetic #timer.rest.ready .t { color:var(--label) }
+
+.iv-kinetic .training-record {
+  position:fixed; z-index:70; inset-inline:12px; top:calc(var(--sat,0px) + var(--conn,0px) + 10px);
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  margin-inline:auto; max-width:380px; padding:12px 18px; border-radius:var(--r);
+  color:var(--on-acc); background:var(--acc); pointer-events:none;
+  box-shadow:0 8px 32px rgba(0,0,0,.22); overflow-wrap:anywhere;
+}
+.iv-kinetic .training-record .icn { flex:none; font-size:1.8rem }
+.iv-kinetic .training-record strong {
+  display:block; font-family:var(--iv-display); text-transform:uppercase;
+  font-size:1.5rem; letter-spacing:.015em; line-height:1.05;
+}
+.iv-kinetic .training-record span { font-size:var(--fs-footnote); line-height:1.25; font-weight:600 }
+@media (prefers-reduced-motion:no-preference) {
+  .iv-kinetic .training-input[data-pulling="true"] .num {
+    transform:translateX(var(--pull,0px)); transition:transform 55ms ease-out;
+  }
+  .iv-kinetic .setrow .chk.on .icn,
+  .iv-kinetic .focus-side-check.done .icn { animation:iv-snap-check .32s both }
+  .iv-kinetic .focus-set>.training-input .stp button:active { transform:scale(.92) }
+}
+@keyframes iv-snap-check {
+  0% { transform:scale(.68) }
+  54% { transform:scale(1.16) }
+  100% { transform:scale(1) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .iv-kinetic .whdr .wprog i { transition:none }
+}

@@ -8,10 +8,10 @@ const routes = context => navigationDestinations(context, tr).map(item => item.r
 
 describe('navigation context', () => {
   it.each([
-    ['/home', 'home'], ['/settings', 'home'], ['/settings/workout', 'home'],
-    ['/app-help', 'home'], ['/account', 'home'], ['/admin', 'home'],
-    ['/checkin', 'home'], ['/nutrition', 'home'], ['/assistants', 'home'],
-    ['/connect/one', 'home'], ['/trainer/m/one', 'home'],
+    ['/home', 'home'], ['/settings', 'settings'], ['/settings/workout', 'settings'],
+    ['/app-help', 'settings'], ['/account', 'settings'], ['/admin', 'settings'],
+    ['/checkin', 'home'], ['/nutrition', 'home'], ['/assistants', 'settings'],
+    ['/connect/one', 'settings'], ['/trainer/m/one', 'settings'],
     ['/plan', 'plan'], ['/plan/r/one', 'plan'], ['/plan/programmes', 'plan'],
     ['/plan/prog/one', 'plan'], ['/start', 'plan'], ['/coach/intake', 'plan'],
     ['/library', 'library'], ['/muscles', 'library'], ['/learn', 'library'],
@@ -86,7 +86,8 @@ describe('feature directory availability', () => {
   it('translates the visible metadata without altering routes', () => {
     const list = navigationDestinations({ S: {} }, key => 'translated:' + key)
     for (const item of list) {
-      expect(item.route.startsWith('/')).toBe(true)
+      if (item.id === 'kinelab') expect(item.route).toBe('./kinelab/index.html#home')
+      else expect(item.route.startsWith('/')).toBe(true)
       expect(item.title.startsWith('translated:')).toBe(true)
       expect(item.description.startsWith('translated:')).toBe(true)
       expect(item.group.startsWith('translated:')).toBe(true)

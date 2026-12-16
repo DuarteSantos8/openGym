@@ -26,7 +26,7 @@ beforeEach(() => {
   window.matchMedia = vi.fn(q => ({ matches: reduce && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
   window.scrollTo = vi.fn()
   at(0)
-  // The page as App.jsx draws it, with the Library's search field in it.
+  // The page as App.jsx draws it, with the Explore's search field in it.
   page = document.createElement('div'); page.id = 'app'
   page.innerHTML = '<div class="page"><div class="search"><input class="input"></div></div>'
   document.body.appendChild(page)
@@ -44,8 +44,8 @@ afterEach(() => {
 })
 
 describe('tapping the tab you are on', () => {
-  it.each(['Today', 'Plan', 'Progress', 'Library'])('%s scrolls its page to the top, smoothly', async label => {
-    const path = { Today: '/home', Plan: '/plan', Progress: '/stats', Library: '/library' }[label]
+  it.each(['Home', 'Train', 'Progress', 'Explore'])('%s scrolls its page to the top, smoothly', async label => {
+    const path = { Home: '/home', Train: '/plan', Progress: '/stats', Explore: '/library' }[label]
     await act(async () => router.navigate(path))
     const key = router.state.location.key
     at(3000)
@@ -57,19 +57,19 @@ describe('tapping the tab you are on', () => {
   it('jumps with Reduce Motion on', async () => {
     reduce = true
     at(3000)
-    await tap('Library')
+    await tap('Explore')
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' })
   })
 
   it('at the top of Exercises already, goes to the search field', async () => {
-    await tap('Library')
+    await tap('Explore')
     expect(window.scrollTo).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(page.querySelector('.search input'))
   })
 
   it('at the top of another tab does nothing', async () => {
     await act(async () => router.navigate('/plan'))
-    await tap('Plan')
+    await tap('Train')
     expect(window.scrollTo).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(page.querySelector('.search input'))
   })
@@ -77,7 +77,7 @@ describe('tapping the tab you are on', () => {
   it('leaves the page alone under an open sheet', async () => {
     at(3000)
     document.body.style.position = 'fixed'
-    await tap('Library')
+    await tap('Explore')
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
 })

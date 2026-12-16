@@ -146,6 +146,20 @@ const typeInto = (el, value) => act(() => {
 /* ================================ tests ================================ */
 
 describe('CheckIn — the rail reopens where you left it', () => {
+  it('lets the keyboard switch directly to another membership card or to Add', () => {
+    withRailWidth(300)
+    mocks.S = { gymCards: [card('a'), card('b')], lastGymCardId: 'a' }
+    mount()
+    const buttons = host.querySelectorAll('.ci-dots button')
+    expect(buttons).toHaveLength(3)
+    act(() => buttons[1].click())
+    expect(rail().scrollLeft).toBe(300)
+    expect(buttons[1].getAttribute('aria-current')).toBe('true')
+    act(() => buttons[2].click())
+    expect(rail().scrollLeft).toBe(600)
+    expect(mocks.S.lastGymCardId).toBe('b')
+  })
+
   it('opens on the last-used card rather than the first', () => {
     withRailWidth(300)
     mocks.S = { gymCards: [card('a'), card('b'), card('c')], lastGymCardId: 'c' }

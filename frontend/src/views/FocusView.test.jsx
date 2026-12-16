@@ -57,6 +57,22 @@ afterEach(() => {
 })
 
 describe('Focus workout view', () => {
+  it.each(['load', 'reps'])('discards a %s drag if the next set has the same values', field => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [{ w: 95, r: 5, done: false }, { w: 95, r: 5, done: false }] })
+    const input = () => container.querySelector(`.focus-set input[aria-label="${field}"]`)
+    const pointer = (type, x) => act(() => input().dispatchEvent(new PointerEvent('pointer' + type, {
+      bubbles: true, pointerId: 1, button: 0, clientX: x, clientY: 100, isPrimary: true, pointerType: 'touch',
+    })))
+    const initial = input().value
+    pointer('down', 100)
+    pointer('move', 140)
+    expect(input().value).not.toBe(initial)
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    pointer('up', 140)
+    expect(input().value).toBe(initial)
+    expect(useStore.getState().S.active.entries[0].sets[1]).toMatchObject({ w: 95, r: 5 })
+  })
+
   // TestFlight 11-08: the band chips were on the set list only.
   it('picks the bands of the set on screen, as the list does', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] }, {

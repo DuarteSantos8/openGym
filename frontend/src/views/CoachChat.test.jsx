@@ -145,6 +145,17 @@ afterEach(async () => {
 })
 
 describe('the Coach chat', () => {
+  it('opens saved proposals directly from the header without sending a message', async () => {
+    const S = state()
+    S.coach.log.push({ id: 'r', kind: 'revert', at: 1 })
+    await mount(null, null, { S })
+    const before = structuredClone(S)
+    await click(container.querySelector('.chat-hdr [aria-label="Everything the Coach proposed"]'))
+    const history = mocks.openSheet.mock.calls.at(-1)[0]
+    await act(async () => { root.render(history()) })
+    expect(container.querySelector('.chat-menu h3').textContent).toBe('Everything the Coach proposed')
+    expect(S).toEqual(before)
+  })
   it('opens the editable composer with the Home starter and sends nothing', async () => {
     const starter = 'Make today shorter'
     await mount(null, null, { starter })

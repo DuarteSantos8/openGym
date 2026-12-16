@@ -1,0 +1,75 @@
+/* Helpers stay in the current screen so calculator inputs and drafts survive navigation. */
+.iv-kinetic :is(.iv-tools,.journal,.iv-learn,.iv-quiz) .hdr>div{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic :is(.iv-tools,.journal,.iv-learn,.iv-quiz) .hdr .iconbtn{min-width:44px;min-height:44px}
+.iv-kinetic .iv-tools-jump,.iv-kinetic .iv-learn-jump{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.iv-kinetic .iv-tools-jump{grid-template-columns:repeat(5,minmax(0,1fr))}
+.iv-kinetic :is(.iv-tools-jump,.iv-learn-jump) .btn{
+  min-width:0;height:auto;min-height:52px;padding:12px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.iv-kinetic .iv-tools-jump .btn{flex-direction:column;gap:6px;font-size:var(--fs-subhead)}
+.iv-kinetic .iv-tools-jump .btn .icn{font-size:1.375rem;color:var(--acc-ink)}
+.iv-kinetic .iv-tools .tools-h{
+  scroll-margin-block-start:96px;overflow-wrap:anywhere;font-size:var(--fs-title3);margin-block-end:16px}
+.iv-kinetic .iv-tools .tools-card{padding:clamp(14px,3vw,22px)}
+.iv-kinetic .iv-tools .tools-result{border-block-start:1px solid var(--sep);padding-block-start:14px;margin-top:10px}
+.iv-kinetic .iv-tools .tools-big{font:400 2rem/1.2 var(--iv-display);color:var(--acc-ink);overflow-wrap:anywhere}
+.iv-kinetic .iv-tools .tools-table{font-variant-numeric:tabular-nums}
+.iv-kinetic :is(.iv-tools,.journal) .chip{min-height:44px}
+
+.iv-kinetic .journal .hdr{align-items:center;flex-wrap:wrap;gap:8px}
+.iv-kinetic .journal .jn-today{width:auto;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.iv-kinetic .journal .jn-kinds{padding-block:10px;border-block:1px solid var(--sep)}
+.iv-kinetic .journal .jn-group .sec{
+  margin-top:22px;color:var(--acc-ink);font-size:var(--fs-subhead);overflow-wrap:anywhere}
+.iv-kinetic .journal .jn-row{padding-block:16px;gap:12px}
+.iv-kinetic .journal .jn-text{margin-block:4px;color:var(--label);line-height:1.45}
+.iv-kinetic .journal .jn-row .ss{color:var(--label-2)}
+
+.iv-kinetic .iv-learn-guide:has([aria-expanded=true]){border-color:var(--acc-ink)}
+.iv-kinetic .iv-learn-guide>button[aria-expanded=true]{background:var(--acc-soft)}
+.iv-kinetic .iv-learn-guide>button:focus-visible{outline-offset:-4px}
+.iv-kinetic .iv-learn-picker{padding:14px;border-radius:var(--r-card);background:var(--surface-2);margin:20px 0}
+.iv-kinetic .iv-learn-picker select{
+  display:block;width:100%;min-height:48px;color:var(--label);background:var(--surface);
+  font:inherit;border:1px solid var(--sep);border-radius:var(--r-sm);padding:8px;margin-top:6px;scroll-margin-block:15vh}
+.iv-kinetic .iv-learn-picker [data-session-source]{color:var(--label-2);font-size:var(--fs-footnote);overflow-wrap:anywhere}
+.iv-kinetic .iv-learn .searchf input{scroll-margin-block:16vh}
+.iv-kinetic .iv-learn .iv-learn-term-n{color:var(--acc-ink)}
+.iv-kinetic .iv-learn .iv-learn-term-d{line-height:1.5}
+
+.iv-kinetic .iv-quiz-bar{height:6px;margin-bottom:24px}
+.iv-kinetic :is(.ob-h,.iv-quiz-q){text-wrap:balance;line-height:1.15;overflow-wrap:anywhere}
+.iv-kinetic .iv-quiz-options[aria-labelledby="iv-quiz-q-minutes"]{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+.iv-kinetic .iv-quiz-option.on{background:var(--acc-soft)}
+.iv-kinetic .iv-quiz-revise{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+.iv-kinetic .iv-quiz-revise button{
+  display:flex;gap:8px;align-items:center;min-height:44px;max-width:100%;padding:8px 12px;border-radius:var(--r-sm);
+  color:var(--acc-ink);background:var(--acc-soft);font-size:var(--fs-subhead);font-weight:600;overflow-wrap:anywhere}
+.iv-kinetic .iv-quiz-day .tt{margin-bottom:4px}
+.iv-kinetic .iv-quiz-day .ss{line-height:1.5}
+
+.iv-kinetic :is(.ob-top,.chat-hdr) :is(.iconbtn,.ob-skip){min-height:44px;min-width:44px}
+.iv-kinetic .ob .ob-dot{width:12px;height:5px;border-radius:2px}
+.iv-kinetic .ob .ob-dot.on{width:24px}
+.iv-kinetic .ob .ob-choice-t{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .chat-hdr .chat-av{border-radius:var(--r-sm)}
+.iv-kinetic .chat-hdr .grow{overflow-wrap:anywhere}
+.iv-kinetic .chat .qchip{min-height:44px}
+.iv-kinetic .chat .pcard-h{overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:620px){
+  .iv-kinetic .iv-tools-jump{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .iv-kinetic .iv-tools-jump .btn{grid-column:span 2}
+  .iv-kinetic .iv-tools-jump .btn:nth-child(-n+2){grid-column:span 3}
+  .iv-kinetic .iv-learn-jump .btn{flex-direction:column;font-size:var(--fs-subhead)}
+}
+@media(max-width:420px){
+  .iv-kinetic .journal .jn-today{width:100%}
+  .iv-kinetic .chat-hdr{gap:6px}
+  .iv-kinetic .chat-hdr .chat-av{display:none}
+  .iv-kinetic .ob .ob-dots{gap:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .iv-kinetic .iv-learn .iv-learn-body{animation:iv-learn-open .2s var(--iv-press)}
+}
+@keyframes iv-learn-open{from{transform:translateY(-4px);opacity:.25}}
