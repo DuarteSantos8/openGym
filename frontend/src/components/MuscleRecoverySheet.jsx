@@ -177,7 +177,9 @@ function MuscleRecovery({ slug, close, guardRef, owner }) {
   const barValue = selectedPct != null ? selectedPct / 100 : value
   const informative = isInformative(events, now, defaultHl)
   const recovery = fatigueRecoveryMs(value, slug, inUse)
-  const state = fatigueStateOf(value)
+  // The pressed word is the answer being given (a word, or the band of the percentage set), and
+  // with no answer yet the band the bar shows; the averaged forecast only drives the lines above.
+  const picked = shownDraft.entry?.felt ?? fatigueStateOf(barValue)
   const save = () => {
     if (!dirty || ownerNow() !== owner) return
     update(s => { s.recoveryFeel = applyDraft(s.recoveryFeel, draft) })
@@ -206,8 +208,8 @@ function MuscleRecovery({ slug, close, guardRef, owner }) {
       ? <>
         <div className="small muted" style={{ margin: '14px 0 6px' }}>{t('Or tap how it feels')}</div>
         <div className="chips rec-feel" role="group" aria-label={t('Or tap how it feels')} style={{ margin: 0 }}>
-          {FEEL_WORDS.map(w => <button key={w} type="button" data-feel={w} className={'chip nocap' + (state === w ? ' on' : '')}
-            aria-pressed={state === w} onClick={() => answer({ felt: w })}>{t(w === 'ready' ? 'Ready' : w === 'recovering' ? 'Recovering' : 'Fatigued')}</button>)}
+          {FEEL_WORDS.map(w => <button key={w} type="button" data-feel={w} className={'chip nocap' + (picked === w ? ' on' : '')}
+            aria-pressed={picked === w} onClick={() => answer({ felt: w })}>{t(w === 'ready' ? 'Ready' : w === 'recovering' ? 'Recovering' : 'Fatigued')}</button>)}
         </div>
       </>
       : <div className="small muted" style={{ marginTop: 14 }}>{t('Train it first: with no recent sets there is nothing to learn from.')}</div>}

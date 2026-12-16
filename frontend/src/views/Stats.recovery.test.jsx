@@ -789,6 +789,21 @@ describe('personal muscle recovery sheet', () => {
     expect(entries().filter(e => e.pct != null)).toHaveLength(1)
   })
 
+  it('presses the word of the percentage that was set, not of the averaged forecast', async () => {
+    mocks.S.recoveryFeel = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`old${i}`,
+      { m: 'chest', at: BASE_NOW - (i + 2) * DAY, kind: 'feel', felt: 'recovering', T: 54, _ts: 1 }]))
+    await mountStats()
+    await openChest()
+    const pressed = () => [...sheet().querySelectorAll('[data-feel]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.feel)
+    await key('Home')
+    expect(slider().getAttribute('aria-valuenow')).toBe('0')
+    expect(pressed()).toEqual(['ready'])
+    await key('End')
+    expect(pressed()).toEqual(['fatigued'])
+    await click(sheet().querySelector('[data-feel="recovering"]'))
+    expect(pressed()).toEqual(['recovering'])
+  })
+
   it('reads the same history as the map: sets kept out of progression do not count in the sheet', async () => {
     resetFixture([workout('np', BASE_NOW - DAY, [{ ...entry('1254', Array.from({ length: 6 }, () => set(true, { rir: 0 }))), noProg: true }]), workout('abs-old', BASE_NOW - 20 * DAY, [entry('1002', [set(true, { rir: 2 })])])])
     await mountStats()
