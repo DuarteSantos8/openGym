@@ -6344,4 +6344,8 @@ export default {
   "Water unit": "Víz mértékegysége",
   "US fl oz": "Amerikai folyadékuncia (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "A korábban a Hevyből importált edzéstervek a Hevy változatára cserélődnek. A rajtuk végzett módosítások elvesznek.",
+  "Sign in to {0}": "Bejelentkezés a(z) {0} oldalán",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Minden oldal új lapon nyílik meg. A bejelentkezéssel nem osztod meg az edzéseidet.",
+  "Connectors are off on this server.": "Ezen a szerveren a csatlakozók ki vannak kapcsolva.",
+  "Sign in to openGym to connect a supported assistant.": "Támogatott asszisztens csatlakoztatásához jelentkezz be az openGymbe.",
 }

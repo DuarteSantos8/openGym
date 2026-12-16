@@ -6341,4 +6341,8 @@ export default {
   "Water unit": "पानी की इकाई",
   "US fl oz": "अमेरिकी फ़्लूइड औंस (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "आपने पहले Hevy से जो रूटीन आयात किए थे, वे Hevy के संस्करण से बदल दिए जाएँगे। उनमें आपके किए बदलाव खो जाएँगे।",
+  "Sign in to {0}": "{0} में साइन इन करें",
+  "Each site opens in a new tab. Signing in there does not share your training.": "हर साइट नए टैब में खुलती है। वहाँ साइन इन करने से आपके वर्कआउट की जानकारी साझा नहीं होती।",
+  "Connectors are off on this server.": "इस सर्वर पर कनेक्टर बंद हैं।",
+  "Sign in to openGym to connect a supported assistant.": "किसी समर्थित असिस्टेंट को जोड़ने के लिए openGym में साइन इन करें।",
 }

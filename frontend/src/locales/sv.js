@@ -6388,4 +6388,8 @@ export default {
   "Water unit": "Vattenenhet",
   "US fl oz": "Amerikansk fluid ounce (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Rutiner som du redan har importerat från Hevy ersätts med Hevys version. Ändringar du har gjort i dem går förlorade.",
+  "Sign in to {0}": "Logga in på {0}",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Varje webbplats öppnas i en ny flik. Dina träningsdata delas inte när du loggar in där.",
+  "Connectors are off on this server.": "Anslutningar är avstängda på den här servern.",
+  "Sign in to openGym to connect a supported assistant.": "Logga in på openGym för att ansluta en assistent som stöds.",
 }

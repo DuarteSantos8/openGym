@@ -6361,4 +6361,8 @@ export default {
   "Water unit": "Einheit für Wasser",
   "US fl oz": "US-Flüssigunze (fl oz)",
   "Routines you already imported from Hevy are replaced with Hevy’s version. Changes you made to them are lost.": "Routinen, die du schon aus Hevy importiert hast, werden durch die Version aus Hevy ersetzt. Änderungen, die du daran vorgenommen hast, gehen verloren.",
+  "Sign in to {0}": "Bei {0} anmelden",
+  "Each site opens in a new tab. Signing in there does not share your training.": "Jede Website öffnet sich in einem neuen Tab. Die Anmeldung dort gibt keine Trainingsdaten frei.",
+  "Connectors are off on this server.": "Konnektoren sind auf diesem Server deaktiviert.",
+  "Sign in to openGym to connect a supported assistant.": "Melde dich bei openGym an, um einen unterstützten Assistenten zu verbinden.",
 }
