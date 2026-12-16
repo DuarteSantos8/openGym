@@ -6,6 +6,7 @@ import http from 'node:http'
 import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.js'
 import { apiBase, apiConfig } from '../src/api-client.js'
 import { _seedStateForTests } from '../src/state.js'
+import { ignoredFields } from '../src/ignored-fields.js'
 
 const TOKEN = 'tok.secret-value'
 const UID = 'u1'
@@ -88,6 +89,20 @@ describe('log_workout writes through the server', () => {
     const saved = api.puts[0].state.workouts.at(-1)
     expect(saved.entries[0].sets[0]).toEqual({ min: 20, speed: 5.63, incline: 7, done: true })
     expect(saved.prs).toEqual([])
+  })
+
+  test('supersets: a label groups the exercises in the dry run, the save and the answer (#2082)', async () => {
+    const params = { exercises: [
+      { exercise: '0025', superset: 'A', sets: [{ reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: 'A', sets: [{ reps: 10, weight: 50 }] },
+      { exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }] },
+    ] }
+    expect(ignoredFields(logWorkout.schema, params)).toEqual([])
+    const dry = await call({ ...params, dry_run: true })
+    expect(dry.would_log.exercises.map(e => e.superset_group)).toEqual(['sg-a', 'sg-a', null])
+    const r = await call(params)
+    expect(r.exercises.map(e => e.superset_group)).toEqual(['sg-a', 'sg-a', null])
+    expect(api.puts[0].state.workouts.at(-1).entries.map(e => e.sg)).toEqual(['sg-a', 'sg-a', undefined])
   })
 
   test('dry_run builds the preview and writes nothing', async () => {
