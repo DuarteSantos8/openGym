@@ -4,7 +4,7 @@
 // after this workout was saved, so the summary cannot promise a number the next session won't.
 import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf, burstRepsOf } from './history.ts'
+import { workoutAt, modeOf, burstRepsOf, isPerSide, sideReps } from './history.ts'
 import { setBandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
@@ -97,7 +97,7 @@ export function finishCompare(st, w) {
     } else if (cfg && today.length) {
       try {
         const built = buildPlannedEntry(st, cfg, routine)
-        let nw = built.target?.weight, nr = built.target?.reps
+        let nw = built.target?.weight, nr = built.target?.reps, ref = null
         // No progression (switched off, or pyramid sets, which never progress): the target's
         // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next
         // session is read off the rows Start will build, by their heaviest set, the same
@@ -105,7 +105,7 @@ export function finishCompare(st, w) {
         // rather than "0 kg, lighter" for every lift (TestFlight 11-04).
         if (built.plan?.kind === 'off') {
           const rows = (Array.isArray(built.sets) ? built.sets : []).filter(s => s && !isWarmupRow(s))
-          const ref = rows.reduce((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)
+          ref = rows.reduce((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)
           const rw = Number(ref?.w) || 0, rr = Math.round(Number(ref?.r)) || 0
           nw = rw > 0 ? rw : null
           nr = rr > 0 ? rr : null
@@ -154,8 +154,18 @@ export function finishCompare(st, w) {
                       // step up, not "same again" (QA 1.4.7).
                       : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up'
                         : nw != null && nr != null && offPlan && repsAt > 0 && nr > repsAt ? 'up' : 'hold'
+          // A per-side lift counts both sides in its reps (10 a side is 20), so `r` is that total, as
+          // progression reads it; `sides` is what each side opens at, which is what the line shows
+          // (#2065). The row Start builds has them; a total with no row behind it is split evenly.
+          let sides = null
+          if (nr != null && isPerSide(cfg)) {
+            const src = tmTop || (built.plan?.kind === 'off' ? ref : firstWork)
+            const L = Math.round(Number(src?.sides?.L?.r)), R = Math.round(Number(src?.sides?.R?.r))
+            // A side at 0 (a 10/0 row carried from your last session) is kept as it is.
+            sides = L >= 0 && R >= 0 && L + R === nr ? { L, R } : { L: sideReps(nr), R: sideReps(nr) }
+          }
           // `amrap`: the top set of a 5/3/1 week is as many reps as you can, "95 kg × 1+".
-          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}), ...(tmTop && isFailureSet(tmTop) ? { amrap: true } : {}) }
+          next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(sides ? { sides } : {}), ...(nb.length ? { bands: nb } : {}), ...(tmTop && isFailureSet(tmTop) ? { amrap: true } : {}) }
         }
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }

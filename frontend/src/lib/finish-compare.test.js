@@ -205,3 +205,31 @@ describe('next time under a training-max rule', () => {
     expect(seen).not.toContain('down')
   })
 })
+
+// #2065: "Next time" under a per-side curl said 20 for 10 reps on each side, the both-sides total.
+describe('next time for a per-side lift', () => {
+  const sided = (L, R) => ({ w: 12, r: L + R, done: true, sides: { L: { w: 12, r: L, done: true }, R: { w: 12, r: R, done: true } } })
+  const cfg = { id: 'curl', sets: 2, reps: 20, weight: 12, mode: 'reps', side: true }
+  const run = prog => {
+    const r = { id: 'r1', name: 'A', prog, ex: [cfg] }
+    const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: 'curl', rid: 'r1', target: { ...cfg }, sets: [sided(10, 10), sided(10, 10)] }] }
+    return finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {} }, now)[0]
+  }
+  it('progression off: 10 a side, the total still in r', () => {
+    expect(run('off').next).toMatchObject({ w: 12, r: 20, sides: { L: 10, R: 10 }, kind: 'hold' })
+  })
+  it('starting from your last session: a side done at 0 is kept, not split evenly', () => {
+    const r = { id: 'r1', name: 'A', prog: 'off', ex: [cfg] }
+    const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: 'curl', rid: 'r1', target: { ...cfg }, sets: [sided(10, 0), sided(10, 0)] }] }
+    expect(finishCompare({ unit: 'kg', startFrom: 'last', routines: [r], workouts: [now], exWeights: {} }, now)[0].next).toMatchObject({ r: 10, sides: { L: 10, R: 0 } })
+  })
+  it('with progression the sides add up to the planned total', () => {
+    const { next } = run('linear')
+    expect(next.sides.L + next.sides.R).toBe(next.r)
+  })
+  it('a lift that is not per side has no sides', () => {
+    const r = { id: 'r1', name: 'A', prog: 'off', ex: [{ ...cfg, side: false }] }
+    const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: 'curl', rid: 'r1', target: { ...cfg, side: false }, sets: [set(12, 20)] }] }
+    expect(finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {} }, now)[0].next.sides).toBeUndefined()
+  })
+})
