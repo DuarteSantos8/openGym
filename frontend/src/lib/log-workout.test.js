@@ -3,6 +3,7 @@ import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate
 import { setLabel, workoutVolume, setsDone } from './history.ts'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
+import { supersetUnits } from './history/supersets.ts'
 
 // Pinned to an evening, local time, so "today" and "now" mean the same thing on every machine.
 const NOW = new Date('2026-10-20T19:30:00').getTime()
@@ -476,5 +477,25 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
     const S = profile({ customEx: [{ ...custom, n: 'Frob row' }] })
     const r = createCustomExercise(S, { name: 'Frobnicator', body_part: 'back' })
     expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
+  })
+})
+
+describe('supersets (#2082)', () => {
+  // Bench (0025) and row (0027) as a superset, then curls (0294) on their own.
+  const paired = (bench = 'A', row = 'A') => ({
+    date: TODAY,
+    exercises: [
+      { exercise: '0025', superset: bench, sets: [{ reps: 8, weight: 60 }, { reps: 8, weight: 60 }] },
+      { exercise: '0027', superset: row, sets: [{ reps: 10, weight: 50 }, { reps: 10, weight: 50 }] },
+      { exercise: '0294', sets: [{ reps: 12, weight: 12 }] },
+    ],
+  })
+
+  it('neighbours with the same label are saved as one superset, which the history shows as a pair', () => {
+    const { entries } = build(profile(), paired()).workout
+    expect(entries[0].sg).toBeTruthy()
+    expect(entries[1].sg).toBe(entries[0].sg)
+    expect(entries[2].sg).toBeUndefined()
+    expect(supersetUnits(entries)).toEqual([[0, 1], [2]])
   })
 })

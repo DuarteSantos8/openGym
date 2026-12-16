@@ -68,6 +68,8 @@ export interface LoggedExerciseInput {
   createCustom?: boolean
   bodyPart?: string | null
   note?: string | null
+  /** A superset label ("A"): neighbours with the same one were done as one superset. */
+  superset?: string | null
   sets: LoggedSetInput[]
 }
 
@@ -388,7 +390,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       const rows = cardioRows(sets, at, own || EXI[hit.id!], speedUnit, problems)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)
-      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}) })
+      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}), ...groupOf(ex) })
       resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode: 'cardio', ...(hit.created ? { created: true } : {}) })
       return
     }
@@ -423,7 +425,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
     const target: { id: string; mode?: string; dbLoad?: string } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
     const note = String(ex.note ?? '').trim().slice(0, 280)
-    entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
+    entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}), ...groupOf(ex) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
   if (problems.length) return { problems }
@@ -498,6 +500,13 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // read back; volume as Finish stores it (warm-ups out, "each" counted per bell).
   workout.vol = workoutVolume(workout)
   return { workout, past, customEx, resolved }
+}
+
+// The superset an exercise was done in, from its label: the label is the group, so the same call
+// names the same group on every attempt, the dry run included.
+function groupOf(ex: LoggedExerciseInput): { sg?: string } {
+  const label = String(ex?.superset ?? '').trim().toLowerCase()
+  return label ? { sg: 'sg-' + label } : {}
 }
 
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
