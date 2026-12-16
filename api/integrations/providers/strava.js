@@ -131,13 +131,21 @@ export function activityFor(w, { strength = false, sets = true } = {}) {
 // The payload's set (events.js setOut) in the app's own fields, which fit.js reads.
 const rowOf = s => ({ r: s.reps, w: s.weight, sec: s.seconds, min: s.minutes, km: s.distanceKm, speed: s.speedKmh });
 const partsOf = s => (s.sides ? [s.sides.left, s.sides.right].filter(Boolean) : [s]);
-// What the exercise is measured in, read off its sets: the payload does not carry the routine's
-// target, and a set says it well enough (minutes and no reps is cardio, seconds and no reps a hold).
+// What a set is measured in, read off the set itself: the payload does not carry the routine's
+// target, and an exercise switched to another mode mid-workout keeps rows of both (minutes and no
+// reps is cardio, reps are reps, seconds and no reps a hold). A row that says nothing of itself
+// takes the exercise's mode, read off all its sets the same way.
 function modeOfSets(sets) {
   const parts = sets.flatMap(partsOf);
   if (parts.length && parts.every(isCardioSet)) return 'cardio';
   if (parts.some(p => p.seconds != null) && !parts.some(p => Number(p.reps) > 0)) return 'time';
   return 'reps';
+}
+function modeOfSet(p, fallback) {
+  if (isCardioSet(p)) return 'cardio';
+  if (Number(p.reps) > 0) return 'reps';
+  if (Number(p.seconds) > 0) return 'time';
+  return fallback;
 }
 
 /**
@@ -158,7 +166,7 @@ export function fitMessagesFor(w, { version = '' } = {}) {
     const mode = modeOfSets(sets);
     for (const s of sets) {
       for (const p of partsOf(s)) {
-        const item = fitItem(rowOf(p), { ex, mode });
+        const item = fitItem(rowOf(p), { ex, mode: modeOfSet(p, mode) });
         if (item) items.push(item);
       }
     }
@@ -295,7 +303,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
     },
 
     /** One upload. `reveal(name)` opens a sealed secret, `reseal(map)` stores refreshed ones. */
-    async deliver(job, reveal, { reseal = () => {}, info = {} } = {}) {
+    async deliver(job, reveal, { reseal = () => {}, info = {}, live = () => true } = {}) {
       const w = job.payload?.data?.workout;
       if (job.ev === 'test') {
         // "Send test" checks the sign-in without posting an activity nobody did.
@@ -372,7 +380,9 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
           if (v) return v;
           if (r.data?.activity_id) return { done: { ok: true, status: 201, ms: t0 } };
           const id = r.data?.id_str || (r.data?.id != null ? String(r.data.id) : '');
-          if (!id) return { done: { ok: true, status: 201, ms: t0, msg: 'Uploaded; Strava is still processing it.' } };
+          // Taken, but with nothing to follow it by (no upload id, or an answer that could not be
+          // read): not known to be on Strava, so not done either.
+          if (!id) return later('Strava took the file without an upload id, checking again later.');
           if (i >= POLL_TRIES) return later('Strava is still processing the upload, checking again later.');
           await sleep(POLL_MS);
           const p = await send(`${UPLOAD_URL}/${encodeURIComponent(id)}`, null, 'GET');
@@ -390,6 +400,10 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
           const up = await uploadFit(file, act, w);
           if (up.done) return up.done;
           note = up.note;
+          // The upload took a while: if the connection was paused, disconnected or had strength
+          // turned off meanwhile, write nothing more to Strava now. The outbox comes back to it
+          // (or has dropped it) and reads the settings afresh.
+          if (!live()) return { defer: 60_000 };
         }
       }
       const { res, error } = await send(ACTIVITY_URL, act);

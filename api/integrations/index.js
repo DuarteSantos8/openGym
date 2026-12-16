@@ -82,8 +82,14 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
 
   // What a provider may do besides reading its secrets: store refreshed ones (an OAuth token that
   // was renewed), and read the connection's own settings.
-  const extras = (uid, rec) => ({
+  const extras = (uid, rec, info = JSON.stringify(rec.info || {})) => ({
     info: { ...rec.info },
+    // Whether the connection is still there, unpaused and set as it was when the delivery began:
+    // a provider that writes twice (Strava's file, then its fallback) asks before the second.
+    live: () => {
+      const r = store.get(uid, rec.id);
+      return !!r && !r.paused && JSON.stringify(r.info || {}) === info;
+    },
     reseal: map => store.update(uid, rec.id, r => { for (const [k, v] of Object.entries(map)) r.secrets[k] = store.seal(uid, rec.id, k, v); }),
   });
 

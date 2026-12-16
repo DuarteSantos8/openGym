@@ -22,7 +22,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-strava-'));
 // A pretend Strava: the token endpoint, the activity endpoint and the uploads (a .fit file taken,
 // then processed by the first poll), with switches for refusals.
 function strava() {
-  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200 };
+  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200, noId: false, onPoll: null };
   s.fetchFn = async (url, { method, headers, body }) => {
     const multipart = body instanceof FormData;
     const form = multipart ? Object.fromEntries([...body].filter(([, v]) => typeof v === 'string')) : Object.fromEntries(new URLSearchParams(body || ''));
@@ -55,6 +55,7 @@ function strava() {
         const u = s.uploads[Number(url.slice(UPLOAD_URL.length + 1)) - 1];
         if (!u) return reply(404, {});
         u.polls += 1;
+        s.onPoll?.(u);
         if (s.pollStatus !== 200) return reply(s.pollStatus, {});
         if (s.processing) return reply(200, { id: u.n, id_str: String(u.n), error: null, status: 'Your activity is still being processed.', activity_id: null });
         return reply(200, s.uploadError
@@ -65,6 +66,7 @@ function strava() {
       const file = body.get('file');
       const u = { n: s.uploads.length + 1, form, bytes: new Uint8Array(await file.arrayBuffer()), polls: 0 };
       s.uploads.push(u);
+      if (s.noId) return reply(201, { status: 'Your activity is still being processed.' });
       return reply(201, { id: u.n, id_str: String(u.n), external_id: form.external_id, error: null, status: 'Your activity is still being processed.', activity_id: null });
     }
     return reply(404, {});
@@ -328,4 +330,35 @@ test('the .fit file: sets read off what was logged, and a day with no clock star
   const startUtc = (field(session, 2) + 631065600) * 1000;
   assert.equal(new Date(startUtc).toISOString(), '2026-12-14T17:00:00.000Z', 'noon in New York');
   assert.equal(activityFor(w, { strength: true }).start_date_local, '2026-12-14T12:00:00');
+});
+
+test('an exercise switched to another mode mid-workout keeps every row in the .fit file', () => {
+  const w = workoutPayload({ id: 'w10', d: '2026-12-14', start: Date.parse('2026-12-14T09:00:00Z'), end: Date.parse('2026-12-14T09:30:00Z'),
+    entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }, { min: 2, done: true }, { sec: 30, done: true }] }] }, doc);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const active = fitMessagesFor(w).filter(m => m.global === MSG.set && field(m, 5) === 1);
+  assert.equal(active.length, 3, 'the rep set, the minutes and the hold');
+  assert.deepEqual(active.slice(1).map(m => field(m, 0)), [120000, 30000], 'the minutes and the hold keep their own length');
+  assert.equal(field(active[0], 3), 8);
+});
+
+test('an upload Strava takes without an id is not counted as done; nothing more is written once the connection changed', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.noId = true;
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /without an upload id/);
+  assert.equal(s.activities.length, 0);
+
+  // Strength is turned off while the file is processed, and Strava then turns the file down:
+  // no fallback activity on settings that are no longer there.
+  s.noId = false;
+  s.uploadError = 'Improperly formatted data.';
+  s.onPoll = () => h.update('u1', connection.id, { strength: false });
+  const next = { ...lifting, id: 'w11' };
+  h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, next] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 0, 'no activity after strength was turned off');
 });
