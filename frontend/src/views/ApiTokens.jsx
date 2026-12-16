@@ -81,7 +81,7 @@ function TokenDetail({ tok, close, onRevoked }) {
 function NewToken({ close, defaultDays, onMade }) {
   const toast = useUI(s => s.toast)
   const [name, setName] = useState('')
-  const [scopes, setScopes] = useState({ workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' })
+  const [scopes, setScopes] = useState({ workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', vitals: 'off' })
   const [days, setDays] = useState(defaultDays)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState(null)
