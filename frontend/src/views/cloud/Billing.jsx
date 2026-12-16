@@ -49,6 +49,14 @@ function previousChoice(userId, plans) {
 }
 
 const needsPayment = ['past_due', 'unpaid', 'incomplete']
+// A stalled request must not leave billing actions spinning forever.
+const withTimeout = (promise, ms = 15000) => {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('billing request timed out')), ms) }),
+  ]).finally(() => clearTimeout(timer))
+}
 const actionFailures = {
   checkout_pending: 'Another checkout is still open. Finish it or wait for it to expire.',
   billing_in_progress: 'A billing operation is in progress. Try again shortly.',
@@ -86,7 +94,7 @@ export default function Billing({ client, userId, returnState, verifier = import
       let transient = true
       let unauthorized = false
       try {
-        const { status, data } = await client.fn('entitlement-token', repair ? { billing: true, reconcile: true } : { billing: true })
+        const { status, data } = await withTimeout(client.fn('entitlement-token', repair ? { billing: true, reconcile: true } : { billing: true }))
         if (!current()) return
         unauthorized = status === 401
         transient = status === 429 || status >= 500
@@ -96,7 +104,7 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (!current()) return
         if (claims.sub !== userId) throw new Error('billing subject mismatch')
         const pro = hasFeature(claims, 'pro', { userId })
-        const polling = !pro && retries > 0
+        const polling = !pro && !repair && retries > 0
         clearTimeout(retryTimer)
         if (polling) {
           retries--
@@ -107,8 +115,9 @@ export default function Billing({ client, userId, returnState, verifier = import
         setView(previous => {
           const empty = ['no-subscriptions', 'no-customer'].includes(billing.reconciliation)
           const review = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
-            : billing.reconciliation === 'synced' ? false : previous?.review
-          return { ...billing, review, pro, polling }
+            : billing.reconciliation === 'synced' ? false
+            : billing.reconciliation ? true : previous?.review
+          return { ...billing, review, pro, polling, reconciled: repair || previous?.reconciled }
         })
         setError(false)
       } catch {
@@ -143,7 +152,7 @@ export default function Billing({ client, userId, returnState, verifier = import
     setBusy(true)
     setActionError('')
     try {
-      const { status, data } = await client.fn(name, body)
+      const { status, data } = await withTimeout(client.fn(name, body))
       if (!current()) return
       if (status !== 200) {
         const reason = data?.error
@@ -182,14 +191,15 @@ export default function Billing({ client, userId, returnState, verifier = import
   const canUpdate = cancellable && subscription.status !== 'past_due' && view.paymentPending === false
   const disabled = busy || refreshing
   const shortcuts = !error && !view?.review
-  const canChoose = view && !error && !view.pro && !live.length && !pending && !view.review && returnState !== 'done'
+  const canChoose = view && !error && !view.pro && !live.length && !pending && !view.review && (returnState !== 'done' || view.reconciled)
   const choice = canChoose && returnState === 'cancelled' && previousChoice(userId, view.plans)
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
     <p role="status">{busy ? t('Opening Stripe…') : error ? '' : !view || refreshing ? t('Loading subscription…')
       : returnState === 'done' && view.pro ? t('Checkout complete. Pro is active.')
       : view.polling ? t('Checkout returned. Waiting for subscription confirmation.')
-      : pending || returnState === 'done' ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
+      : pending || (returnState === 'done' && !view.reconciled) ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
+      : returnState === 'done' ? t('Checkout did not complete. You can try again.')
       : returnState === 'cancelled' ? t('Checkout canceled.')
       : returnState === 'portal' ? t('Subscription refreshed.') : ''}</p>
     {error && <p role="alert">{t('Could not verify your subscription. Try again.')}{error === 'signin' && ' · ' + t('Sign in')}</p>}

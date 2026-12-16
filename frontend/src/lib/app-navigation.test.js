@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { navigationDestinations, navigationParent, navigationSettingsContext } from './app-navigation.js'
+import { featureShelf, navigationDestinations, navigationParent, navigationSettingsContext } from './app-navigation.js'
 import { searchSettings } from '../views/settings-pages.js'
 import de from '../locales/de.js'
 
@@ -155,5 +155,25 @@ describe('shared settings search context', () => {
       expect(visibleRows(navigationSettingsContext(context, supported))).toContain(title)
     }
     expect(visibleRows(navigationSettingsContext({ ...context, S: { modules: { checkin: false } } }, supported))).not.toContain('Set up an NFC sticker')
+  })
+})
+
+describe('feature shelf recent history', () => {
+  it('does not restore cleared entries on a later visit from the same shelf', () => {
+    const store = new Map()
+    vi.stubGlobal('sessionStorage', {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    })
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
+    try {
+      const shelf = featureShelf({ guest: true })
+      shelf.visit('tools')
+      shelf.visit('library')
+      shelf.clear()
+      shelf.visit('muscles')
+      expect(shelf.recent).toEqual(['muscles'])
+      expect(JSON.parse([...store.values()][0])).toEqual(['muscles'])
+    } finally { vi.unstubAllGlobals() }
   })
 })

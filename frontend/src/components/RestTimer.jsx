@@ -23,7 +23,7 @@ export function adjustRestSheet() {
   const current = () => {
     const now = useUI.getState().timer
     return now && now.forIdx === tm.forIdx && now.forSet === tm.forSet && now.kind === tm.kind &&
-      (now.endsAt === tm.endsAt || (now.ready && !tm.ready))
+      (tm.id != null ? now.id === tm.id : now.endsAt === tm.endsAt || (now.ready && !tm.ready))
   }
   const seconds = Math.min(tm.total, REST_MAX)
   durationSheet({

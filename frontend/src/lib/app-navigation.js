@@ -117,12 +117,13 @@ export function featureShelf(user) {
     try { (type === 'saved' ? localStorage : sessionStorage).setItem(key(type), JSON.stringify(ids)) } catch { /* private browsing */ }
   }
   const saved = read('saved')
-  const recent = read('recent')
+  let recent = read('recent')
   return {
-    saved, recent,
+    saved,
+    get recent() { return recent },
     save: ids => write('saved', ids),
-    visit: id => write('recent', [id, ...recent.filter(x => x !== id)].slice(0, 3)),
-    clear: () => write('recent', []),
+    visit: id => { recent = [id, ...recent.filter(x => x !== id)].slice(0, 3); write('recent', recent) },
+    clear: () => { recent = []; write('recent', recent) },
   }
 }
 
