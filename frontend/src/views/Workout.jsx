@@ -2541,16 +2541,18 @@ function ActiveWorkout() {
       // In Focus, supersets and folding lists the row may disappear on the tap.
       // Undo restores just that tap, including its timestamp and navigation mark.
       // Ignore stale actions after a watch edit, another tick, or a session change.
+      // The rest this tap earns starts later in this same tick: remember its id when
+      // startRest returns so Undo never cancels a newer replacement rest. Capture
+      // synchronously (not queueMicrotask): vitest/act can run Undo before a microtask fires.
+      let rememberEarnedRest = null
       if (before && !freshWorkoutDone && (onFocusProgress || freshUnit?.length > 1 || (collapseOn && freshUnitDone))) {
         const signature = a => JSON.stringify(a.entries.map(e => [e.id, e.sets.length, e.sets.map(row => row.done)]))
         const logged = fresh.entries[idx].sets[i]
-        // The rest this tap earns starts later in this same tick; capture its
-        // identity then so Undo never cancels a newer replacement rest.
-        let earnedRestId
-        queueMicrotask(() => {
+        let earnedRestId = null
+        rememberEarnedRest = () => {
           const rest = useUI.getState().timer
           if (rest?.forIdx === idx && rest.forSet === i) earnedRestId = rest.id
-        })
+        }
         const action = () => {
           const now = useStore.getState().S.active
           if (!now || now.id !== fresh.id || now.editingWorkoutId || signature(now) !== signature(fresh) ||
@@ -2606,7 +2608,7 @@ function ActiveWorkout() {
         : sideOf(rows[i]) === 'R' && sideOf(rows[i - 1]) === 'L' ? rows[i - 1] : null
       if (m === 'time' && partner && !partner.done) {
         const pause = sideRestFor(fresh.entries[idx].target, { timed: true, restAfter, switchSec: SWITCH_SIDES_SEC })
-        if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); return }
+        if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); rememberEarnedRest?.(); return }
         // "No timer" between sides: straight on to the other side, the set's rest still to come.
         if (fresh.entries[idx].target?.sideRestOff === true) { stopRest(); return }
       }
@@ -2617,7 +2619,10 @@ function ActiveWorkout() {
       // stopRest() first so a rest that belongs after this set replaces the one that was running.
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
-        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
+        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) {
+          startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
+          rememberEarnedRest?.()
+        }
         onFocusProgress?.({ unitDone: freshUnitDone })
         return
       }
@@ -2625,10 +2630,10 @@ function ActiveWorkout() {
       const step = supersetFlowStep(fresh.entries, freshUnit, idx)
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
       if (step.unitDone) {
-        if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
+        if (nextUnit?.length) { startRest(restAfter, idx, { forSet: i, rest: 'exercise' }); rememberEarnedRest?.() }
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
-        if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        if (step.roundDone) { startRest(restAfter, idx, { forSet: i, rest: 'superset' }); rememberEarnedRest?.() }
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }
