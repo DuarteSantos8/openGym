@@ -2,6 +2,8 @@
 // the handlers: PostgREST's eq / in / not.in filters, upsert by on_conflict, PATCH, DELETE, the
 // auth /user endpoint, and Stripe's customers, checkout sessions, portal sessions and
 // subscriptions. Every request is recorded so a test can say what was, and was not, sent.
+import { entitlementRows } from '../functions/_shared/entitlements.js'
+
 const PK = { customers: ['user_id'], subscriptions: ['id'], entitlements: ['user_id', 'feature', 'source'], webhook_events: ['id'], profiles: ['id'], billing_operations: ['user_id'], billing_deletion_intents: ['user_id'] }
 
 export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
@@ -24,7 +26,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
     for (const [k, v] of params) {
       if (['select', 'on_conflict', 'order', 'limit'].includes(k)) continue
       let m
-      if ((m = /^eq\.(.*)$/.exec(v))) tests.push(r => String(r[k]) === m[1])
+      if ((m = /^eq\.(.*)$/.exec(v))) tests.push(r => String(k === 'source' ? r[k] ?? 'stripe' : r[k]) === m[1])
       else if ((m = /^lt\.(.*)$/.exec(v))) tests.push(r => String(r[k]) < m[1])
       else if ((m = /^in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => set.includes(String(r[k]))) }
       else if ((m = /^not\.in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => !set.includes(String(r[k]))) }
@@ -36,6 +38,22 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
   async function rest(url, init) {
     if (init.headers.apikey !== env.SUPABASE_SECRET_KEY || init.headers.Authorization !== 'Bearer ' + env.SUPABASE_SECRET_KEY) return reply(401, { message: 'bad key' })
     const table = url.pathname.split('/').pop()
+    if (table === 'apply_stripe_snapshot' && init.method === 'POST') {
+      const { p_user: user, p_operation: operation, p_customer: customer, p_rows: changes } = JSON.parse(init.body)
+      if (!tables.billing_operations.some(r => r.operation_id === operation && r.user_id === user)) return reply(409)
+      if (tables.customers.some(r => (r.user_id === user) !== (r.stripe_customer_id === customer))) return reply(409)
+      const rows = new Map(tables.subscriptions.map(r => [r.id, r]))
+      for (const change of changes) {
+        const previous = rows.get(change.id)
+        if (previous && (previous.user_id !== user || previous.source === 'revenuecat')) return reply(409)
+        rows.set(change.id, change)
+      }
+      if (!tables.customers.some(r => r.user_id === user)) tables.customers.push({ user_id: user, stripe_customer_id: customer })
+      tables.subscriptions = [...rows.values()]
+      const grants = entitlementRows(tables.subscriptions.filter(r => r.source === 'stripe'), user, { nowSec: stripe.nowSec })
+      tables.entitlements = tables.entitlements.filter(r => r.user_id !== user || r.source !== 'stripe' || r.feature !== 'pro').concat(grants)
+      return reply(204)
+    }
     if (!tables[table]) return reply(404, {})
     const rows = tables[table], match = matcher(url.searchParams)
     const body = init.body ? JSON.parse(init.body) : null

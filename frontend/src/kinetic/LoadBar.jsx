@@ -40,7 +40,7 @@ export function loadBarSheet(S, entryIdx, i, onField, settings) {
       const live = useStore.getState().S
       const entry = live.active?.entries[entryIdx]
       close()
-      if (!entry?.sets[i] || live.active.editingWorkoutId ||
+      if (!entry?.sets[i] ||
           snapshot(exView(sessionGymView(live), entry.id), entryIdx, i).signature !== rack.signature) {
         useUI.getState().toast(t('Something went wrong. Try again.'))
         return

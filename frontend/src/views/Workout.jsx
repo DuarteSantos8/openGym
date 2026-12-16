@@ -2544,6 +2544,13 @@ function ActiveWorkout() {
       if (before && !freshWorkoutDone && (onFocusProgress || freshUnit?.length > 1 || (collapseOn && freshUnitDone))) {
         const signature = a => JSON.stringify(a.entries.map(e => [e.id, e.sets.length, e.sets.map(row => row.done)]))
         const logged = fresh.entries[idx].sets[i]
+        // The rest this tap earns starts later in this same tick; capture its
+        // identity then so Undo never cancels a newer replacement rest.
+        let earnedRestId
+        queueMicrotask(() => {
+          const rest = useUI.getState().timer
+          if (rest?.forIdx === idx && rest.forSet === i) earnedRestId = rest.id
+        })
         const action = () => {
           const now = useStore.getState().S.active
           if (!now || now.id !== fresh.id || now.editingWorkoutId || signature(now) !== signature(fresh) ||
@@ -2552,7 +2559,7 @@ function ActiveWorkout() {
             return
           }
           const rest = useUI.getState().timer
-          if (rest?.forIdx === idx && rest.forSet === i) stopRest()
+          if (rest?.forIdx === idx && rest.forSet === i && earnedRestId != null && rest.id === earnedRestId) stopRest()
           progressHighWater.current[idx] = previousMark
           focusPointerEpoch.current++
           setRecord(null)
@@ -2567,7 +2574,7 @@ function ActiveWorkout() {
             // A tick can automatically resume a paused session. Undo only that resume,
             // keeping subsequent manual changes to the clock.
             const clock = ['start', 'pausedAt', 'pausedMs', 'pauses']
-            if (isPaused(previous) && clock.every(k => now[k] === fresh[k])) {
+            if (isPaused(previous) && clock.every(k => JSON.stringify(now[k]) === JSON.stringify(fresh[k]))) {
               for (const k of clock) {
                 if (previous[k] === undefined) delete s.active[k]
                 else s.active[k] = previous[k]
