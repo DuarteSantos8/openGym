@@ -297,7 +297,15 @@ export default function ProgressPhotos() {
   }
 
   const firstOfDay = new Set()
-  return <>
+  const camera = <Button variant="primary" icon="camera" disabled={!canAdd || busy} onClick={openCamera}>{t('Take photo')}</Button>
+  const add = showAdd && <div className="pp-actions">
+    {camera}
+    <Button variant="tinted" icon="image" disabled={!canAdd || busy} onClick={() => fileRef.current?.click()}>
+      {busy ? t('Loading…') : t('Add photos')}
+    </Button>
+    <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+  </div>
+  return <div className="iv-progress-photos">
     <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Progress photos')}</h1>
         <div className="sub">{tn('{0} photo', '{0} photos', photos.length)}</div></div>
@@ -306,13 +314,11 @@ export default function ProgressPhotos() {
         : <Button size="sm" variant="tinted" onClick={() => setComparing(true)}>{t('Compare')}</Button>)}
     </div>
 
-    {!comparing && showAdd && <div className="pp-actions">
-      <Button variant="primary" icon="camera" disabled={!canAdd || busy} onClick={openCamera}>{t('Take photo')}</Button>
-      <Button variant="tinted" icon="image" disabled={!canAdd || busy} onClick={() => fileRef.current?.click()}>
-        {busy ? t('Loading…') : t('Add photos')}
-      </Button>
-      <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
-    </div>}
+    {!comparing && <Button size="sm" variant="ghost" className="iv-checkin-link" icon="ruler" trailingIcon="chevronRight" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
+    {!comparing && (photos.length ? add :
+      <EmptyState icon="image" text={t('No progress photos yet. Take one now, or add one for any day before.')}>
+        {add || camera}
+      </EmptyState>)}
 
     {!comparing && nudge && <div className={'pp-nudge' + (nudge.kind === 'today' ? ' done' : '')}>
       <Icon name={nudge.kind === 'today' ? 'checkCircle' : 'camera'} /><span>{nudgeLine(nudge)}</span>
@@ -320,7 +326,7 @@ export default function ProgressPhotos() {
 
     {/* A reminder for the next one (components/CheckinReminder.jsx), bundled with the measurements. */}
     {!comparing && <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow /></div>}
-    {comparing && <div className="small dim" style={{ margin: '0 0 12px' }}>
+    {comparing && <div role="status" className="small dim" style={{ margin: '0 0 12px' }}>
       {picked.length < 2 ? t('Pick two or more photos, up to {0}.', COMPARE_MAX) : tn('{0} photo picked.', '{0} photos picked.', picked.length)}
     </div>}
 
@@ -330,11 +336,7 @@ export default function ProgressPhotos() {
         legend={[t('Fewer'), t('More')]} countLabel={c => tn('{0} photo', '{0} photos', c)} />
     </div>}
 
-    {!photos.length
-      ? <EmptyState icon="image" text={t('No progress photos yet. Take one now, or add one for any day before.')}>
-          <Button variant="primary" icon="camera" disabled={!canAdd || busy} onClick={openCamera}>{t('Take photo')}</Button>
-        </EmptyState>
-      : <div ref={listRef}>{months.map(g => (
+    {photos.length > 0 && <div ref={listRef}>{months.map(g => (
         <section key={g.month} className="pp-month">
           <h4 className="sec">{monthTitle(g.month)}</h4>
           <div className="pp-grid">
@@ -360,5 +362,5 @@ export default function ProgressPhotos() {
     {comparing && picked.length >= 2 && <div className="pp-cta">
       <Button variant="primary" onClick={runCompare}>{tn('Compare {0} photo', 'Compare {0} photos', picked.length)}</Button>
     </div>}
-  </>
+  </div>
 }

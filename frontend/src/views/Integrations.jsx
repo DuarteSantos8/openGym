@@ -128,6 +128,8 @@ export default function IntegrationsPage() {
     coach: coachAvailable(config, user, { demo: DEMO }), coachMode: coachLocal?.mode === 'server' || coachLocal?.mode === 'byok' ? coachLocal.mode : null,
   }
   const dir = directory(ctx)
+  const [category, setCategory] = useState('all')
+  const active = dir.some(cat => cat.id === category) ? category : 'all'
 
   const webhookCtx = { server, lan: !!config?.integrations?.lan, toast }
   // Back from Strava's sign-in (api/integrations/routes.js): ?intg=strava&connected=1 or &error=…
@@ -194,7 +196,12 @@ export default function IntegrationsPage() {
       </button>
     </div>
     {server.error && <Section><Row icon="warning" iconTint="var(--orange)" title={t('Could not reach your server')} subtitle={t('Tap to try again')} onClick={() => server.load()} /></Section>}
-    {dir.map(cat => <div key={cat.id}>
+    {dir.length > 1 && <div className="iv-integration-filter" role="group" aria-label={t('Filter')}>
+      {[{ id: 'all', title: 'All' }, ...dir].map(cat => <button key={cat.id} type="button"
+        className={'chip nocap' + (active === cat.id ? ' on' : '')}
+        aria-pressed={active === cat.id} onClick={() => setCategory(cat.id)}>{t(cat.title)}</button>)}
+    </div>}
+    {dir.filter(cat => active === 'all' || cat.id === active).map(cat => <div key={cat.id}>
       <Section title={t(cat.title)}>
         {cat.cards.map(card => <Card key={card.id} card={card} onOpen={() => open(card)} onAction={() => act(card)} />)}
       </Section>

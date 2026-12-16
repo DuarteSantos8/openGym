@@ -30,6 +30,16 @@ function mount(patch = {}) {
 }
 
 describe('Tools page', () => {
+  it('jumps directly to each calculator without remounting it', () => {
+    mount()
+    const jump = container.querySelectorAll('.iv-tools-jump button')
+    const headings = container.querySelectorAll('.tools-h')
+    expect(jump.length).toBe(5)
+    jump.forEach((button, i) => {
+      act(() => button.click())
+      expect(document.activeElement).toBe(headings[i])
+    })
+  })
   it('fills the % table from the most logged lift and the scores from the big three', () => {
     mount()
     const pct = container.querySelector('[aria-labelledby="tools-pct"]')

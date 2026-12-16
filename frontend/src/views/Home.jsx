@@ -1,3 +1,4 @@
+import TrainingHeader from '../kinetic/TrainingHeader.jsx'
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -197,36 +198,11 @@ export default function Home() {
   const splitDay = apartSessions.length > 1
 
   return <div className="narrow iv-home">
-    <div className="hdr">
-      <SeasonDeco spot="header-bats" />
-      {/* The page's own name, as the tab bar and the sidebar call it: the brand is already in the
-          sidebar and on the boot screen, and "IRONVANE" told a newcomer nothing about the page. */}
-      <div><h1>{user ? t('Hi {0}', user.name) : t('Today')}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
-    </div>
+    <TrainingHeader name={user?.name} date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+      history={S.workouts.length > 0} done={doneThisWeek} planned={plannedPerWeek} trouble={trouble} />
     <TrainerNotice />
 
     <div className="card iv-home-training">
-      {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
-      {progChip && <button type="button" className="chip ichip prog-chip nocap" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
-      {/* A coach week runs by order, not by weekday, so its progress row stands in for the
-          seven dots (components/QueueRow.jsx). The today row below stays as it is: the queue's
-          next session reaches it through effectiveRoutineIds like any planned routine. */}
-      {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
-        {t('No rotation yet. Add routines to it in Plan.')}
-        <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan')}>{t('Set up in Plan')}</Button></div>
-      </div>) : <>
-        <div className="row between" style={{ marginBottom: 8 }}>
-          <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
-          <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
-          <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
-        </div>
-        <div className="week">{strip}</div>
-      </>}
-      {/* The week's plan as a countdown (#753, lib/week-left.js): "2 of 4 left this week". */}
-      {left && <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
-        {left.left > 0 ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of) : t('All done this week. Nice.')}
-      </div>}
       {/* Once today's session is logged the row stops asking for it. The week strip already
           knew (its dot goes 'done'); this row did not, so a finished day kept showing the
           routine name behind a green Start tag and read as still outstanding (issue #4).
@@ -293,6 +269,28 @@ export default function Home() {
           <Icon name="camera" /><span>KineLab Motion</span>
         </a>
       </div>
+      <div className="iv-week-block">
+        {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
+        {progChip && <button type="button" className="chip ichip prog-chip nocap" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
+        {/* A coach week runs by order, not by weekday, so its progress row stands in for the
+            seven dots (components/QueueRow.jsx). The today row below stays as it is: the queue's
+            next session reaches it through effectiveRoutineIds like any planned routine. */}
+        {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
+          {t('No rotation yet. Add routines to it in Plan.')}
+          <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan')}>{t('Set up in Plan')}</Button></div>
+        </div>) : <>
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
+            <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
+            <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
+          </div>
+          <div className="week">{strip}</div>
+        </>}
+        {/* The week's plan as a countdown (#753, lib/week-left.js): "2 of 4 left this week". */}
+        {left && <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
+          {left.left > 0 ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of) : t('All done this week. Nice.')}
+        </div>}
+      </div>
       <SeasonDeco spot="home-hero" />
     </div>
 
@@ -300,7 +298,7 @@ export default function Home() {
 
     {/* A profile with no plan yet meets the way to get one first, before anything else on Home (EP22). */}
     {!S.routines.length && !S.active && (
-      <div className="card">
+      <div className="card iv-welcome">
         <CardHead icon="calendar" title={t('Welcome!')} sub={t('Answer six questions for a plan that fits you, or pick one yourself.')} />
         {/* Find my plan (EP22, views/Onboarding.jsx): the way in for someone who does not know
             what a split is. The starter plans and the empty plan stay one tap away. */}

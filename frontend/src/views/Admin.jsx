@@ -10,7 +10,7 @@ import { statsPrs } from '../lib/stats-exclude.js'
 import { pathBefore } from '../lib/nav.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, SearchField } from '../components/ui.jsx'
 import AdminCoach from './AdminCoach.jsx'
 import AdminCommunity from './AdminCommunity.jsx'
 import AdminOidc from '../components/AdminOidc.jsx'
@@ -426,6 +426,9 @@ export default function Admin() {
   const user = useStore(s => s.user)
   const openSheet = useUI(s => s.openSheet)
   const [users, setUsers] = useState(null)
+  const [filter, setFilter] = useState('Users')
+  const [search, setSearch] = useState('')
+  const directory = useRef(null)
   const [usersErr, setUsersErr] = useState(null)   // why the last load failed, until one succeeds
   const [invites, setInvites] = useState(null)
   const [inviteOnly, setInviteOnly] = useState(false)
@@ -451,9 +454,24 @@ export default function Admin() {
   // From the list rather than the stored session, which may predate a handover.
   const viewerOwner = !!(users || []).find(u => u.id === user.id)?.owner
   const openUser = id => openSheet(close => <UserDetail id={id} viewerOwner={viewerOwner} onChanged={loadUsers} close={close} />)
-  const liveUsers = (users || []).filter(u => u.live)
-  const activeCount = (users || []).filter(u => u.lastSync && Date.now() - u.lastSync < 7 * 86400000).length
-  const disabledCount = (users || []).filter(u => u.disabled).length
+  const all = users || []
+  const liveUsers = all.filter(u => u.live)
+  const weekAgo = Date.now() - 7 * 86400000
+  const groups = {
+    Users: all,
+    'Training now': liveUsers,
+    'Active 7 days': all.filter(u => u.lastSync && u.lastSync > weekAgo),
+    Disabled: all.filter(u => u.disabled),
+  }
+  const activeCount = groups['Active 7 days'].length
+  const needle = search.trim().toLowerCase()
+  const shown = groups[filter].filter(u => !needle || [u.name, u.email].some(value => String(value || '').toLowerCase().includes(needle)))
+  const showUsers = key => {
+    setFilter(key)
+    setSearch('')
+    directory.current?.focus()
+    directory.current?.scrollIntoView?.({ block: 'start' })
+  }
 
   const hasBack = (window.history.state?.idx || 0) > 0
   return <div className="narrow">
@@ -479,21 +497,22 @@ export default function Admin() {
       </div>
     </div>}
 
-    <div className="tiles" style={{ marginBottom: 12 }}>
-      <div className="tile"><div className="l">Users</div><div className="v">{users ? users.length : '–'}</div></div>
-      <div className="tile"><div className="l">Training now</div><div className="v" style={{ color: liveUsers.length ? 'var(--acc-ink)' : undefined }}>{users ? liveUsers.length : '–'}</div></div>
-      <div className="tile"><div className="l">Active 7 days</div><div className="v">{users ? activeCount : '–'}</div></div>
-      <div className="tile"><div className="l">Disabled</div><div className="v">{users ? disabledCount : '–'}</div></div>
+    <div className="tiles iv-user-groups" role="group" aria-label="Filter users">
+      {Object.entries(groups).map(([key, members]) => <button key={key} type="button" className="tile"
+        aria-pressed={key === filter} aria-controls="admin-directory" disabled={!users} onClick={() => showUsers(key)}>
+        <span className="l">{key}<Icon name="chevronRight" /></span>
+        <span className="v">{users ? members.length : '–'}</span>
+      </button>)}
     </div>
 
     {liveUsers.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
       <h2 className="row" style={{ margin: '0 0 2px', gap: 6 }}><Icon name="dot" style={{ fontSize: 10, color: 'var(--green)' }} />Training now</h2>
       <div className="adm-lead">Sessions running at this moment. Tap a name for details.</div>
-      {liveUsers.map(u => <div key={u.id} className="row between" style={{ padding: '8px 2px', borderBottom: 'var(--hair) solid var(--sep)' }} onClick={() => openUser(u.id)}>
-        <div><div className="small" style={{ fontWeight: 600 }}>{u.name}</div>
-          <div className="dim" style={{ fontSize: 'var(--fs-caption2)' }}>{u.live.name ? `${u.live.name} · exercise ${u.live.exIdx} of ${u.live.exTotal} · ${u.live.setsDone}/${u.live.setsTotal} sets` : 'a session is running'}</div></div>
+      {liveUsers.map(u => <button type="button" key={u.id} className="row between iv-admin-live" style={{ padding: '8px 2px', borderBottom: 'var(--hair) solid var(--sep)' }} onClick={() => openUser(u.id)}>
+        <span><span className="small" style={{ fontWeight: 600 }}>{u.name}</span>
+          <span className="dim" style={{ fontSize: 'var(--fs-caption2)' }}>{u.live.name ? `${u.live.name} · exercise ${u.live.exIdx} of ${u.live.exTotal} · ${u.live.setsDone}/${u.live.setsTotal} sets` : 'a session is running'}</span></span>
         <span className="adm-pill acc">{dur(Date.now() - u.live.startedAt)}</span>
-      </div>)}
+      </button>)}
     </div>}
 
     {/* The Coach setup. Renders nothing at all unless the instance offers the Coach, so an admin
@@ -510,17 +529,23 @@ export default function Admin() {
 
     {trainersOn && <GymsCard users={users || []} tick={tick} />}
 
-    <div className="card">
-      <h2 style={{ margin: 0 }}>Users</h2>
+    <div className="card iv-admin-directory" id="admin-directory" ref={directory} tabIndex={-1} role="region" aria-labelledby="admin-directory-title">
+      <h2 id="admin-directory-title" style={{ margin: 0 }}>Users</h2>
       <div className="adm-lead">Everyone with a profile on this instance. Tap one to see their activity, to disable the account (nothing is deleted) or to delete it with all their data for good.</div>
+      {!!users?.length && <SearchField value={search} onChange={e => setSearch(e.target.value)} onClear={() => setSearch('')}
+        aria-label="Search users" placeholder="Search by name or email" autoComplete="off" spellCheck={false} />}
+      {(filter !== 'Users' || search.trim()) && <div className="row between">
+        <span role="status">{filter} · {shown.length}</span>
+        <Button variant="plain" size="sm" onClick={() => showUsers('Users')}>Clear filters</Button>
+      </div>}
       <div className="list">
-        {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
-          <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginInlineEnd: 5 }} />}{u.name} {u.admin && <span className="adm-pill acc" style={{ marginInlineStart: 4 }}>{u.owner ? 'owner' : 'admin'}</span>}{u.disabled && <span className="adm-pill bad" style={{ marginInlineStart: 4 }}>disabled</span>}</div>
-            <div className="ss">{u.live ? 'training now' + (u.live.name ? ' · ' + u.live.name : '') : u.workouts + ' workouts' + (u.lastWorkout ? ' · last ' + fmtDate(u.lastWorkout) : '') + ' · last sync ' + rel(u.lastSync)}</div>
-            {u.email && <div className="ss" title="sign-in e-mail">{u.email}</div>}</div>
+        {shown.map(u => <button type="button" key={u.id} className="item" onClick={() => openUser(u.id)}>
+          <span className="grow"><span className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginInlineEnd: 5 }} />}{u.name} {u.admin && <span className="adm-pill acc" style={{ marginInlineStart: 4 }}>{u.owner ? 'owner' : 'admin'}</span>}{u.disabled && <span className="adm-pill bad" style={{ marginInlineStart: 4 }}>disabled</span>}</span>
+            <span className="ss">{u.live ? 'training now' + (u.live.name ? ' · ' + u.live.name : '') : u.workouts + ' workouts' + (u.lastWorkout ? ' · last ' + fmtDate(u.lastWorkout) : '') + ' · last sync ' + rel(u.lastSync)}</span>
+            {u.email && <span className="ss" title="sign-in e-mail">{u.email}</span>}</span>
           {u.hasPush && <Icon name="bell" title="push notifications on" style={{ fontSize: 'var(--fs-subhead)', color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
-        </div>)}
-        {users && !users.length && <div className="adm-empty">No users yet.</div>}
+        </button>)}
+        {users && !shown.length && <div className="adm-empty">{users.length ? 'No matching users.' : 'No users yet.'}</div>}
       </div>
     </div>
 

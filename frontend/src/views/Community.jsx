@@ -124,6 +124,20 @@ export default function Community() {
   // The chosen kind scrolls into view on a phone, like the body parts in Exercises.
   const tabsRef = useRef(null)
   useRevealActiveChip(tabsRef, type)
+  const changeTab = event => {
+    const rtl = document.documentElement.dir === 'rtl'
+    const at = tabs.findIndex(tab => tab.id === type)
+    let next
+    if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = tabs.length - 1
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const delta = (event.key === 'ArrowRight') !== rtl ? 1 : -1
+      next = (at + delta + tabs.length) % tabs.length
+    } else return
+    event.preventDefault()
+    setType(tabs[next].id)
+    tabsRef.current.children[next]?.focus()
+  }
 
   const load = useCallback((more = false) => {
     if (!on) return
@@ -161,7 +175,7 @@ export default function Community() {
     </div>
     <AvatarShareRow lib={lib} />
     <div className="chips com-tabs" role="tablist" aria-label={t('Kinds')} ref={tabsRef}>
-      {tabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={type === x.id} className={'chip nocap ichip' + (type === x.id ? ' on' : '')}
+      {tabs.map(x => <button key={x.id} type="button" role="tab" tabIndex={type === x.id ? 0 : -1} onKeyDown={changeTab} aria-selected={type === x.id} className={'chip nocap ichip' + (type === x.id ? ' on' : '')}
         onClick={() => setType(x.id)}><Icon name={x.icon} />{typeWords()[x.id]?.[0]}</button>)}
     </div>
     <div className="com-tools">

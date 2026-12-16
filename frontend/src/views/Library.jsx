@@ -137,17 +137,16 @@ export default function Library({ searchRequest }) {
 
   return <div className="iv-library">
     {/* in season, a string of lights or a few bats along the header (components/Seasonal.jsx) */}
-    <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Library')}</h1></div>
-      <div className="sub lib-count">{ownCount
-        ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
-        : t('{0} exercises with animations', EXDB.length)}</div>
+    <div className="iv-explore-head">
+      <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Library')}</h1></div>
+        <div className="sub lib-count">{ownCount
+          ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
+          : t('{0} exercises with animations', EXDB.length)}</div>
+      </div>
+      <button type="button" className="btn tinted iv-map-entry" onClick={() => nav('/muscles?view=3d')}>
+        <Icon name="figureStrength" /><span>{t('3D muscle map')}</span><Icon name="chevronRight" />
+      </button>
     </div>
-    <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
-      <button type="button" className="chip nocap ichip" onClick={() => nav('/muscles')}><Icon name="figureStrength" />{t('By muscle')}</button>
-      <button type="button" className="chip nocap ichip" aria-haspopup="dialog" onClick={laddersSheet} data-ladders><Icon name="stairs" />{t('Ladders')}</button>
-      {community && <button type="button" className="chip nocap ichip" onClick={() => nav('/community')}><Icon name="globe" />{t('Community')}</button>}
-      <button type="button" className="chip nocap ichip" onClick={() => nav('/addons')}><Icon name="dumbbell" />{t('More ways to train')}</button>
-    </nav>
     <label className="iv-lib-search-label" htmlFor="iv-library-search">{t('Search')}</label>
     <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input id="iv-library-search" className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
@@ -155,6 +154,12 @@ export default function Library({ searchRequest }) {
       {q && <button type="button" className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
       <ExerciseViewToggle showLabel />
     </div>
+    <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/muscles')}><Icon name="figureStrength" />{t('By muscle')}</button>
+      <button type="button" className="chip nocap ichip" aria-haspopup="dialog" onClick={laddersSheet} data-ladders><Icon name="stairs" />{t('Ladders')}</button>
+      {community && <button type="button" className="chip nocap ichip" onClick={() => nav('/community')}><Icon name="globe" />{t('Community')}</button>}
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/addons')}><Icon name="dumbbell" />{t('More ways to train')}</button>
+    </nav>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
       {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}

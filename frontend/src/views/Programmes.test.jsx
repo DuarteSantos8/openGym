@@ -90,6 +90,8 @@ describe('a programme', () => {
     expect(mocks.S.week).toEqual({ 3: ['r2'] })
     render(<ProgrammeEdit />)
     expect(host.textContent).toContain('Week 1 of 2')
+    expect(host.querySelector('.prog-bar').getAttribute('aria-valuetext')).toBe('Week 1 of 2')
+    expect(host.querySelector('.prog-bar').style.getPropertyValue('--iv-weeks')).toBe('2')
     // The chip keeps its case: .tag capitalises each word ("Week 1 Of 2") without nocap.
     const chip = [...host.querySelectorAll('.tag')].find(e => e.textContent === 'Week 1 of 2')
     expect(chip?.classList.contains('nocap')).toBe(true)

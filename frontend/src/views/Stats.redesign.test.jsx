@@ -12,6 +12,7 @@ import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.js'
 import { buildDemoState } from '../lib/demoSeed.js'
 import { DEF } from '../store/useStore.js'
 import Stats from './Stats.jsx'
+import { closeWrapped, useWrappedUI } from '../lib/wrapped-ui.js'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))
@@ -88,14 +89,12 @@ describe('Stats redesign: Overview', () => {
     mount(small({ workouts: [done('2026-09-29', 'chest', 8), done('2025-04-02', 'chest', 8)] }))
     const shortcuts = card('nav[aria-label="Records & history"]')
     expect(shortcuts).toBeTruthy()
-    expect(shortcuts.nextElementSibling).toBe(card('#stats-lifts'))
+    expect(shortcuts.compareDocumentPosition(card('#stats-lifts')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(card('details.iv-stats-more [data-stats-links]')).toBeNull()
     expect(shortcuts.querySelector('[data-tour="stats-measure"]')).toBeTruthy()
     for (const [label, target] of [
       ['Body measurements', '/measurements'], ['Progress photos', '/progress-photos'],
       ['Journal', '/journal'], ['Tools', '/tools'], ['Structural balance', '/structural-balance'],
-      ['Your month · So far', '/stats?month=2026-09'], ['Your year · So far', '/stats?wrapped=2026'],
-      ['Your year · 2025', '/stats?wrapped=2025'],
     ]) {
       const matches = [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === label)
       expect(matches).toHaveLength(1)
@@ -103,6 +102,19 @@ describe('Stats redesign: Overview', () => {
       click(matches[0])
       expect(mocks.nav.mock.lastCall?.[0]).toBe(target)
     }
+    mocks.nav.mockClear()
+    for (const [label, expected] of [
+      ['Your month · So far', { month: '2026-09', year: null }],
+      ['Your year · So far', { year: 2026, month: null }],
+      ['Your year · 2025', { year: 2025, month: null }],
+    ]) {
+      const buttons = [...shortcuts.querySelectorAll('button')].filter(b => b.textContent.trim() === label)
+      expect(buttons).toHaveLength(1)
+      click(buttons[0])
+      expect(useWrappedUI.getState()).toMatchObject(expected)
+      act(() => closeWrapped())
+    }
+    expect(mocks.nav).not.toHaveBeenCalled()
   })
 })
 

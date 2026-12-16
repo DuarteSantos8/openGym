@@ -38,7 +38,10 @@ describe('progress-photo gallery', () => {
     expect(btn('Add photos')).toBeTruthy()
   })
   it('picks up to nine to compare, numbered in tap order', () => {
+    expect(host.querySelector('.iv-checkin-link')).toBeTruthy()
     act(() => btn('Compare').click())
+    expect(host.querySelector('.iv-checkin-link')).toBeNull()
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Pick two or more')
     const tiles = [...host.querySelectorAll('.pp-tile')]
     act(() => tiles[0].click())
     expect(host.querySelector('.pp-cta')).toBeNull()

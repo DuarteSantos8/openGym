@@ -43,6 +43,8 @@ it('keeps search local and sends only question and visible directions after cons
   for (const entry of body.entries) expect(Object.keys(entry).sort()).toEqual(['steps', 'title'])
   expect([...host.querySelectorAll('ol li')].map(li => li.textContent)).toEqual(['Settings', 'Workout', 'Rest timer'])
   expect(nav).not.toHaveBeenCalled()
+  await click(host.querySelector('section[aria-live] button'))
+  expect(nav).toHaveBeenCalledWith('/settings/workout', { state: expect.objectContaining({ find: 'Rest timer' }) })
 })
 it('keeps the local destination on declined consent or a substituted provider link', async () => {
   change('rest timer')

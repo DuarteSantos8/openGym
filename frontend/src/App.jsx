@@ -65,7 +65,7 @@ import { lazyView as makeLazyView } from './lib/lazy-view.jsx'
 // render in the same frame. A view opened before that uses Suspense without remounting later.
 const views = []
 const lazyView = load => makeLazyView(load, views)
-const Admin = lazyView(() => import('./views/Admin.jsx'))
+const Admin = lazyView(() => Promise.all([import('./views/Admin.jsx'), import('./admin.css')]).then(([view]) => view))
 const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
@@ -365,6 +365,14 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach'
 
   const authed = user || isGuest
+  const inApp = !!authed
+  useLayoutEffect(() => {
+    if (!inApp) return
+    // Keep the signed-in surfaces out of the First Rep entry bundle.
+    document.body.classList.add('iv-kinetic')
+    import('./kinetic/kinetic.css').catch(() => {}) // base components remain usable offline
+    return () => document.body.classList.remove('iv-kinetic')
+  }, [inApp])
   // An assistant's consent link opened signed out (lib/connect-resume.js): kept while the sign-in
   // screens are up, and gone back to once, when there is a profile to answer it with. That is a
   // signed-in profile, not "Continue without account": the server answers a consent request only

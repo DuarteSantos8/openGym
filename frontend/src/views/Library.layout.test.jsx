@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useSearchParams } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -25,7 +25,7 @@ const mounted = []
 function render(node = <MemoryRouter initialEntries={['/library']}>
   <Routes>
     <Route path="/library" element={<Library />} />
-    <Route path="/muscles" element={<h1>Muscle explorer route</h1>} />
+    <Route path="/muscles" element={<MuscleDestination />} />
     <Route path="/community" element={<h1>Community route</h1>} />
     <Route path="/addons" element={<h1>Addons route</h1>} />
   </Routes>
@@ -41,6 +41,10 @@ const rows = host => [...host.querySelectorAll('.iv-lib-row')]
 const primary = host => host.querySelector('.iv-lib-primary .btn.primary')
 const select = row => row.querySelector('.iv-lib-select')
 const shortcuts = host => host.querySelector('nav[aria-label="Library"]')
+function MuscleDestination() {
+  const [params] = useSearchParams()
+  return <h1>{params.get('view') === '3d' ? '3D muscle map' : 'Muscle explorer route'}</h1>
+}
 const controls = host => [...(shortcuts(host)?.querySelectorAll('a, button') ?? [])]
 const labels = host => controls(host).map(el => el.textContent)
 function enableCommunity() {
@@ -179,6 +183,14 @@ describe('approved Library layout', () => {
     expect(view.getAttribute('aria-label')).toBe('Cards')
     act(() => view.click())
     expect(mocks.S.exerciseView).toBe('cards')
+  })
+
+  it('can open the 3D explorer directly without changing the normal By muscle destination', () => {
+    const host = render()
+    const map = [...host.querySelectorAll('button')].find(b => b.textContent === '3D muscle map')
+    expect(map).toBeTruthy()
+    act(() => map.click())
+    expect(host.querySelector('h1').textContent).toBe('3D muscle map')
   })
 
   it('shows all four shortcuts without expanding a disclosure', () => {

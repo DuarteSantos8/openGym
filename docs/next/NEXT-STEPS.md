@@ -2,6 +2,13 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-16 (UTC) · IronVane 2.0
+
+The [Kinetic frontend implementation](KINETIC.md) is complete for local review.
+The five destinations retain the established routes and account permissions.
+Physical accessibility, camera and hosted checks remain separate acceptance work.
+The release boundary for unverified staging data still applies.
+
 ### 2026-12-16 (UTC) · The First Rep
 
 Implemented [the optional lift entrance](FIRST-REP.md) for signed-out visitors.

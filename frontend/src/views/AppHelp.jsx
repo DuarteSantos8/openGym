@@ -43,7 +43,7 @@ export default function AppHelp({ ctx, canExplain }) {
     }
   }
   const open = hit => nav(hit.route, { state: hit.state })
-  return <div className="narrow">
+  return <div className="narrow iv-app-help">
     <div className="sp-nav"><button className="sp-back" onClick={() => nav('/settings')}>{t('Settings')}</button></div>
     <h1 className="sp-root-title">{t('App help')}</h1>
     <SearchField type="search" aria-label={t('App help')} placeholder={t('Search…')} value={question}
@@ -59,7 +59,11 @@ export default function AppHelp({ ctx, canExplain }) {
     </Section>}
     {!!matches.length && online && canExplain && <Button disabled={busy} onClick={explain}>{t('Ask Coach to pick a result')}</Button>}
     {selected && matches.some(hit => hit.route === selected.route && hit.title === selected.title) &&
-      <section aria-live="polite"><h2>{selected.title}</h2><ol>{selected.steps.map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
+      <section className="iv-help-pick" aria-live="polite">
+        <h2>{selected.title}</h2>
+        <ol>{selected.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
+        <Button variant="primary" onClick={() => open(selected)}>{t('Open {0}', selected.title)}</Button>
+      </section>}
     {error && <p role="status">{error}</p>}
   </div>
 }

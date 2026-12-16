@@ -31,6 +31,7 @@ import Icon from '../components/Icon.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import ConsistencyCard from '../components/ConsistencyCard.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
+import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import { wrappedYears } from '../lib/wrapped.js'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
@@ -80,26 +81,51 @@ const RECENT_ROWS = 3
 
 // Month-to-date, not a rolling 30 days. Consistency is the share of elapsed calendar weeks with
 // at least one logged workout; unknown imported durations contribute to the count, not to Time.
-export function monthSummary(workouts, today = todayISO(), weekStart = 1) {
+export function monthData(workouts, today = todayISO(), weekStart = 1) {
   const first = today.slice(0, 7) + '-01'
-  const month = (workouts || []).filter(w => {
-    const day = workoutDay(w)
-    return day && day >= first && day <= today
-  })
-  const activeMs = month.reduce((sum, w) => sum + (Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start ? w.end - w.start : 0), 0)
-  const elapsed = new Set()
+  // Use the first in-month date of each week, so tapping a partial first week
+  // always opens this month in the calendar, even when it starts on a Sunday.
+  const elapsed = new Map()
   const cursor = new Date(first + 'T12:00:00')
   const end = new Date(today + 'T12:00:00')
   while (cursor <= end) {
-    elapsed.add(weekKey(isoOf(cursor), weekStart))
+    const date = isoOf(cursor)
+    const key = weekKey(date, weekStart)
+    if (!elapsed.has(key)) elapsed.set(key, { date, count: 0 })
     cursor.setDate(cursor.getDate() + 1)
   }
-  const trained = new Set(month.map(w => weekKey(workoutDay(w), weekStart)))
-  return {
-    workouts: month.length,
-    activeMs,
-    consistency: elapsed.size ? Math.round(trained.size / elapsed.size * 100) : 0,
+  let count = 0, activeMs = 0
+  for (const w of workouts || []) {
+    const date = workoutDay(w)
+    if (!date || date < first || date > today) continue
+    const week = elapsed.get(weekKey(date, weekStart))
+    if (!week) continue
+    week.count++
+    count++
+    if (Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start) activeMs += w.end - w.start
   }
+  const weeks = [...elapsed.values()]
+  const trained = weeks.filter(w => w.count).length
+  const consistency = weeks.length ? Math.round(trained / weeks.length * 100) : 0
+  return { summary: { workouts: count, activeMs, consistency }, weeks }
+}
+
+export function monthSummary(...args) {
+  return monthData(...args).summary
+}
+
+function WeekChart({ weeks }) {
+  const max = Math.max(1, ...weeks.map(w => w.count))
+  return <div className="iv-stats-weeks">
+    <h3>{t('Workouts per week')}</h3>
+    {weeks.map(({ date, count }) => <button key={date} type="button" aria-haspopup="dialog"
+      aria-description={t('Calendar')}
+      onClick={() => calendarSheet(date)}>
+      <time dateTime={date}>{fmtDate(date)}</time>
+      <span className="iv-track" aria-hidden="true"><span style={{ width: (100 * count / max) + '%' }} /></span>
+      <strong>{tn('{0} workout', '{0} workouts', count)}</strong>
+    </button>)}
+  </div>
 }
 
 // Which muscles the training in a window actually hit — and, the point of the card,
@@ -706,7 +732,7 @@ export default function Stats() {
   const bw30 = S.bodyweight.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const month = monthSummary(workouts, todayISO(), weekStartOf(S))
+  const { summary: month, weeks } = monthData(workouts, todayISO(), weekStartOf(S))
   const monthW = month.workouts
   const lifetime = lifetimeVolume(S)
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1029,21 +1055,37 @@ export default function Stats() {
       {t('All')} {t('Workouts')}
     </Button></div>
 
-    <nav className="stats-shortcuts" aria-label={t('Records & history')}>
-      {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
-      {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
-      <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
-      <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
-      <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
-      {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
-      {/* WrappedLayer consumes these existing links and replaces them with /stats. */}
-      {storyMonth && <Button onClick={() => nav(`/stats?month=${storyMonth}`, { replace: true })}>
-        {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
-      </Button>}
-      {wrapped.map(y => <Button key={y} onClick={() => nav(`/stats?wrapped=${y}`, { replace: true })}>
-        {t('Your year')} · {y === thisYear ? t('So far') : y}
-      </Button>)}
-    </nav>
+    <section className="iv-stats-month" aria-labelledby="iv-stats-month-heading">
+      <h2 id="iv-stats-month-heading">{t('This month')}</h2>
+      <div className="kpis iv-stats-month-grid" data-month-summary>
+        <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{month.workouts}</div></div>
+        <div className="tile"><div className="l">{t('Time')}</div><div className="v">{fmtDur(month.activeMs)}</div></div>
+        <div className="tile iv-consistency">
+          <div className="l">{t('Consistency')}</div>
+          <div className="v">{month.consistency}<span className="iv-stats-unit">%</span></div>
+          <svg viewBox="0 0 40 40" width="32" height="32" strokeWidth="5" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="16" stroke="var(--surface-3)" />
+            <circle className="iv-arc" cx="20" cy="20" r="16" pathLength="100" stroke="currentColor" strokeDasharray={month.consistency + ' 100'} />
+          </svg>
+        </div>
+      </div>
+      <nav className="stats-shortcuts" aria-label={t('Records & history')}>
+        {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
+        {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
+        <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
+        <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
+        <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
+        {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
+        {/* Open in place like the Home card. WrappedLayer still handles incoming deep links. */}
+        {storyMonth && <Button onClick={() => openMonthStory(storyMonth)}>
+          {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
+        </Button>}
+        {wrapped.map(y => <Button key={y} onClick={() => openWrapped(y)}>
+          {t('Your year')} · {y === thisYear ? t('So far') : y}
+        </Button>)}
+      </nav>
+      <WeekChart weeks={weeks} />
+    </section>
 
     <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
@@ -1134,15 +1176,6 @@ export default function Stats() {
         </>}
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div>
-    </section>
-
-    <section className="iv-stats-month" aria-labelledby="iv-stats-month-heading">
-      <h2 id="iv-stats-month-heading">{t('This month')}</h2>
-      <div className="kpis iv-stats-month-grid" data-month-summary>
-        <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{month.workouts}</div></div>
-        <div className="tile"><div className="l">{t('Time')}</div><div className="v">{fmtDur(month.activeMs)}</div></div>
-        <div className="tile"><div className="l">{t('Consistency')}</div><div className="v">{month.consistency}<span className="iv-stats-unit">%</span></div></div>
-      </div>
     </section>
 
     <details className="iv-stats-more" open={moreOpen}
