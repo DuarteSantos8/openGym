@@ -3618,6 +3618,15 @@ const corsAllowed = (origin, target) =>
   CORS_ORIGINS.has(normalOrigin(origin)) || CORS_PUBLIC.test(String(target || '').split('?')[0]);
 
 let draining = false;
+// No request metadata goes to the optional host log. A route can contain
+// secrets, so log fixed categories only, including on error.
+const operationLog = process.env.API_OPERATION_LOG === '1';
+const operations = new Map([
+  ['GET /api/me', 'session'], ['POST /api/login/password', 'sign-in'],
+  ['POST /api/login/verify', 'sign-in'], ['POST /api/register/password', 'registration'],
+  ['POST /api/register/verify', 'registration'], ['POST /api/logout', 'sign-out'],
+  ['POST /api/logout/all', 'sign-out'], ['GET /api/data', 'load'], ['PUT /api/data', 'save']
+]);
 const server = http.createServer(async (req, res) => {
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
   // for a caller on another known origin. It carries no cookie (auth is the Authorization header
@@ -3679,6 +3688,16 @@ const server = http.createServer(async (req, res) => {
   if (lu) { key = req.method + ' /api/admin/users/{uid}/sharing'; req.targetUid = lu[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
+  if (operationLog) {
+    const started = performance.now();
+    const operation = operations.get(key);
+    res.once('finish', () => {
+      const status = res.statusCode;
+      if (operation || status >= 500) console.info('api-operation', JSON.stringify({
+        operation: operation || 'other', status, ms: Math.round(performance.now() - started)
+      }));
+    });
+  }
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return;
   if (!csrfOk(req, key)) {
     // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller

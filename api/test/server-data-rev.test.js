@@ -21,7 +21,7 @@ function mintSession(uid, sv = 0) {
 }
 const headers = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json' });
 
-async function startServer(t) {
+async function startServer(t, options = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
   let stop;
   t.after(async () => {
@@ -35,7 +35,7 @@ async function startServer(t) {
   async function listen() {
     const child = spawn(process.execPath, ['server.js'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+      env: { ...process.env, ...options, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
     });
     const exited = once(child, 'exit');
     stop = () => { child.kill('SIGKILL'); return exited; };
@@ -44,7 +44,7 @@ async function startServer(t) {
     child.stderr.on('data', d => log += d);
     // The boot line reports the bound port and is also the readiness signal.
     const port = await boundPort(child, () => log);
-    return { api: `http://127.0.0.1:${port}`, dataDir, restart: async () => { await stop(); return listen(); } };
+    return { api: `http://127.0.0.1:${port}`, dataDir, logs: () => log, restart: async () => { await stop(); return listen(); } };
   }
   return listen();
 }
@@ -53,6 +53,20 @@ async function request(h, route, auth, body) {
   const r = await fetch(h.api + route, { headers: auth, ...(body ? { method: 'PUT', body: JSON.stringify(body) } : {}) });
   return { status: r.status, body: await r.json() };
 }
+
+test('opt-in operation logs report save and session outcomes without request fields', async t => {
+  const h = await startServer(t, { API_OPERATION_LOG: '1' });
+  await request(h, '/api/me', {});
+  await request(h, '/api/data?note=sensitive', headers('u_rev_1'), { state: {}, baseRev: 0 });
+  await request(h, '/api/data', headers('u_rev_1'), { state: { workouts: [], routines: [] }, baseRev: 0 });
+  const events = () => h.logs().split('\n').filter(l => l.startsWith('api-operation ')).map(l => JSON.parse(l.slice(14)));
+  for (let n = 0; n < 50 && events().length < 3; n++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(events().map(e => [e.operation, e.status]), [['session', 401], ['save', 400], ['save', 200]]);
+  for (const e of events()) {
+    assert.deepEqual(Object.keys(e).sort(), ['ms', 'operation', 'status']);
+    assert.ok(e.ms >= 0);
+  }
+});
 
 test('an API restart keeps the session and workout; a PUT with the old base revision returns 409 without changing the document', async t => {
   const h = await startServer(t);
