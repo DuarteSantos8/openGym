@@ -21,13 +21,14 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
 import { isOn } from './modules.js'
-import { exerciseNameFor } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { exerciseNameFor } from './i18n-core.ts'
+import { EXIDX } from './exercises.ts'
 import { speedUnitOf } from './speed.js'
+import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsReadable } from './health-caps.ts'
 
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
@@ -52,12 +53,16 @@ async function mirrorOn(on) {
 
 // The file's content, read once and then kept here: a save while it is off (the usual case) must
 // not cost a file read, and every change to it goes through saveHealth anyway.
+// Only what was read is kept: no file (never switched on), or one that could not be read this
+// time, answers "off" without sticking, so the next look reads the file again. A read that failed
+// once at launch after an app update used to leave it off for good (#1694).
 let cached = null
 export async function loadHealth() {
   if (cached) return cached
   const f = await readJsonFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
-  cached = f && typeof f === 'object' ? { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) } : { ...OFF }
+  if (!f || typeof f !== 'object') return { ...OFF }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) }
   return cached
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
@@ -70,6 +75,22 @@ export async function healthStatus() {
     if (!p) return { status: 'unsupported', granted: false, platform: null }
     return { ...(await p.HC.status()), platform: p.platform }
   } catch { return { status: 'unsupported', granted: false, platform: null } }
+}
+
+// What this build may read (lib/health-caps.ts): the package's declared permissions, which do not
+// change while it runs, so asked once. A failed answer is not kept and counts as "everything".
+let capsP = null
+/** { reads: [names] | null } from the native status (`available`); null reads = all of them. */
+export function healthCaps() {
+  if (!MOBILE) return Promise.resolve(ALL_CAPS)
+  if (capsP) return capsP
+  const ask = (async () => {
+    const p = await plugin()
+    if (!p) return ALL_CAPS
+    return capsOf(await p.HC.status())
+  })()
+  capsP = ask.catch(() => { capsP = null; return ALL_CAPS })
+  return capsP
 }
 
 /** iPhone: asks Apple Health for the birth date the watch's Zones page needs (or opens Health once answered). */
@@ -158,6 +179,7 @@ async function syncOnce(S, h) {
   }
   let out = { ...h }
   try {
+    let written = plan.written
     if (plan.sessions.length || plan.weights.length) {
       const res = await p.HC.write({ sessions: plan.sessions, weights: plan.weights })
       // Each record is written on its own (v1.4.5): one the store refused (`failed`) or the native
@@ -167,11 +189,19 @@ async function syncOnce(S, h) {
       const refused = [...(Array.isArray(res?.skipped) ? res.skipped : []), ...(Array.isArray(res?.failed) ? res.failed : [])]
         .filter(id => typeof id === 'string' && id)
       if (refused.length) out.refused = [...new Set([...(Array.isArray(h.refused) ? h.refused : []), ...refused])].slice(-REFUSED_MAX)
+      // iPhone allows workouts without bodyMass: leave unwritten weights out of written so turning
+      // Body Weight on later still syncs them.
+      if (res?.weightsDenied) {
+        written = { ...written }
+        for (const w of plan.weights) {
+          if (h.written[w.id]) written[w.id] = h.written[w.id]
+          else delete written[w.id]
+        }
+      }
       // Written but not yet removed: kept as written, so a failed remove is tried again.
       const kept = Object.fromEntries(Object.entries(h.written).filter(([id]) => !plan.written[id]))
-      out.written = { ...kept, ...plan.written }
+      out.written = { ...kept, ...written }
     }
-    let written = plan.written
     if (plan.remove.sessions.length || plan.remove.weights.length) {
       // Apple Health answers what it could not take out (`left`: one the watch saved that the
       // phone may not delete): kept as written, so the next sync tries again.
@@ -241,14 +271,17 @@ export function initHealthSync(getState, apply = null) {
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
-      syncHealth(getState()).catch(() => {})
-      readHealth(getState, { force: true }).catch(() => {})
+      // not read yet (or not readable at launch): read it now, then sync
+      ;(cached ? Promise.resolve() : loadHealth()).then(() => {
+        syncHealth(getState()).catch(() => {})
+        readHealth(getState, { force: true }).catch(() => {})
+      }).catch(() => {})
     })
   }).catch(() => {})
   // Once at launch, for a workout finished just before the app was closed. Reading the file here
   // also settles whether it is on, which the saves wait for (syncHealth).
   setTimeout(() => loadHealth().then(h => {
-    mirrorOn(h.on)
+    if (cached) mirrorOn(h.on)
     readHealth(getState, { force: true }).catch(() => {})
     return syncHealth(getState())
   }).catch(() => {}), 3000)
@@ -284,11 +317,9 @@ let lastBodyRead = 0
 let lastVitalsRead = 0
 let lastSportRead = 0
 
-// The hub's names for what the body-composition switch reads; Apple Health has the first two.
-export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr']
-// Vitals (v1.4.5, lib/vitals.js): sleep, resting heart rate, heart rate variability and steps, one
-// switch for the four, each its own permission in the store's dialog.
-export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
+// The hub's names for what the body-composition switch reads (Apple Health has the first two) and
+// for the vitals switch (lib/vitals.js), now in lib/health-caps.ts with what this build may read.
+export { BODY_READS, VITAL_READS }
 // Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts (a run from Strava or the watch,
 // a padel match) as activities. One permission: the store's exercise sessions / workouts.
 export const SPORT_READS = ['exercise']
@@ -305,9 +336,12 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   const st = await p.HC.status().catch(() => ({ status: 'unsupported' }))
   if (st.status !== 'available') return { ok: false, reason: st.status }
   const perm = kind === 'hr' ? 'heartRate' : kind === 'body' ? 'body' : kind === 'vitals' ? 'vitals' : kind === 'sport' ? 'exercise' : 'weight'
+  // Only what this build declares (the Play build leaves some out, lib/health-caps.ts).
+  const caps = capsOf(st)
   // The history permission only where Health Connect has it (status says so); Apple Health has none.
-  const history = kind === 'weight' && p.platform !== 'ios' && st.history === true
-  const read = kind === 'body' ? BODY_READS : kind === 'vitals' ? VITAL_READS : kind === 'sport' ? SPORT_READS : history ? [perm, 'history'] : [perm]
+  const history = kind === 'weight' && p.platform !== 'ios' && st.history === true && canRead(caps, 'history')
+  const read = readsFor(kind === 'body' ? BODY_READS : kind === 'vitals' ? VITAL_READS : kind === 'sport' ? SPORT_READS : history ? [perm, 'history'] : [perm], caps)
+  if (!read.length) return { ok: false, reason: 'unsupported' }
   const res = await p.HC.requestPermissions({ read, write: [] }).catch(() => null)
   // Apple Health never says whether reading was allowed (that it was refused is itself private):
   // `read` is then missing, and a refusal just reads nothing. Body composition: any one of them.
@@ -426,7 +460,7 @@ async function readOnce(getState, force, now, applyFn) {
 
   // Vitals: the last two days again (today's steps are still growing, last night's sleep may have
   // synced late from a watch), the month before the first time. Into this phone's file only.
-  if (h.readVitals && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
+  if (h.readVitals && vitalsReadable(await healthCaps()) && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
     try {
       const known = Object.keys(h.vitals?.days || {}).length > 0
       const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))

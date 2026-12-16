@@ -1,7 +1,7 @@
 // Sign in with the server's identity provider (OIDC, #130). The server does the protocol
 // (api/oidc/); in a browser this only leaves for /api/oidc/start and reads what the callback
 // put in the address bar on the way back. The phone app's own flow is in lib/oidc-app.js.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { appBase } from './app-base.js'
 
 export const oidcOn = config => !!config?.oidc

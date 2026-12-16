@@ -5,7 +5,7 @@
 // side. It syncs with the workout, shows in the set row and History, and goes into the CSV
 // export (`set_color`). Never colour alone: every tag has a shape and a name too, so it reads
 // without colour vision and to a screen reader.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const SET_TAGS = [
   { id: 'red', color: '#ff453a', shape: '●' },

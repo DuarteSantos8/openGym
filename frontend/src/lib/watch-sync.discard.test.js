@@ -8,7 +8,7 @@ vi.mock('./health-sync.js', () => ({
   onHealthChange: () => () => {},
 }))
 
-import { startWatchSync, markDiscarded, discardedFor, leftUnsaved, _setWatchPluginForTest, _resetWatchSync, DISCARDED_FOR_MS } from './watch-sync.js'
+import { startWatchSync, markDiscarded, discardedFor, leftUnsaved, _setWatchPluginForTest, _resetWatchSync, DISCARDED_FOR_MS } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 

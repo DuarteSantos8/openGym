@@ -3,13 +3,16 @@
 // "Archive" (in English or the reader's language) starts folded, for last block's routines.
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const FOLDER_MAX = 40
 
-/** A typed folder name as it is stored: trimmed, single spaces, at most FOLDER_MAX; '' for none. */
+/** A typed folder name tidied, at whatever length: trimmed, single spaces; '' for none. */
+export const tidyFolder = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** A typed folder name as it is stored: tidied, at most FOLDER_MAX; '' for none. */
 export function cleanFolder(v) {
-  return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FOLDER_MAX)
+  return tidyFolder(v).slice(0, FOLDER_MAX)
 }
 
 export const folderOf = r => cleanFolder(r?.folder)

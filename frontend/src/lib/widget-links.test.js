@@ -39,7 +39,7 @@ describe('parseWidgetLink', () => {
 })
 
 describe('runWidgetLink', () => {
-  const deps = (S = {}) => ({ getS: () => S, nav: vi.fn(), navToWorkout: vi.fn(), startFlow: vi.fn(), bwSheet: vi.fn() })
+  const deps = (S = {}) => ({ getS: () => S, nav: vi.fn(), navToWorkout: vi.fn(), start: vi.fn(), bwSheet: vi.fn() })
   const routines = [{ id: 'r1' }, { id: 'r2' }]
 
   it('opens a screen', () => {
@@ -58,10 +58,10 @@ describe('runWidgetLink', () => {
   it('starts only routines the profile has, through the usual start flow', () => {
     const d = deps({ routines })
     runWidgetLink({ action: 'start', ids: ['r2', 'gone'] }, d)
-    expect(d.startFlow).toHaveBeenCalledWith(['r2'])
+    expect(d.start).toHaveBeenCalledWith(['r2'])
     const none = deps({ routines })
     runWidgetLink({ action: 'start', ids: ['gone'] }, none)
-    expect(none.startFlow).not.toHaveBeenCalled()
+    expect(none.start).not.toHaveBeenCalled()
     expect(none.nav).toHaveBeenCalledWith('/')
   })
 
@@ -69,7 +69,7 @@ describe('runWidgetLink', () => {
     const d = deps({ routines, active: { id: 'a1' } })
     runWidgetLink({ action: 'start', ids: ['r1'] }, d)
     expect(d.navToWorkout).toHaveBeenCalled()
-    expect(d.startFlow).not.toHaveBeenCalled()
+    expect(d.start).not.toHaveBeenCalled()
   })
 
   it('fills the weigh-in sheet in with an assistant’s number, in the profile’s unit', () => {
@@ -89,11 +89,11 @@ describe('runWidgetLink', () => {
     const d = { ...deps({ routines }), todayIds: vi.fn(() => ['r2', 'gone']) }
     runWidgetLink({ action: 'start', ids: [], today: true }, d)
     expect(d.todayIds).toHaveBeenCalled()
-    expect(d.startFlow).toHaveBeenCalledWith(['r2'])
+    expect(d.start).toHaveBeenCalledWith(['r2'])
     // A rest day: Home, nothing started.
     const rest = { ...deps({ routines }), todayIds: () => [] }
     runWidgetLink({ action: 'start', ids: [], today: true }, rest)
-    expect(rest.startFlow).not.toHaveBeenCalled()
+    expect(rest.start).not.toHaveBeenCalled()
     expect(rest.nav).toHaveBeenCalledWith('/')
   })
 
@@ -102,7 +102,7 @@ describe('runWidgetLink', () => {
       const d = { ...deps({ routines, active: { id: 'a1' } }), todayIds: vi.fn(() => ['r1']) }
       runWidgetLink(target, d)
       expect(d.navToWorkout).toHaveBeenCalledTimes(1)
-      expect(d.startFlow).not.toHaveBeenCalled()
+      expect(d.start).not.toHaveBeenCalled()
     }
   })
 

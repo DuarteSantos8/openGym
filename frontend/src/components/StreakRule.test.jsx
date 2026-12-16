@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore, freshState } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { todayISO, weekKey } from '../lib/format.js'
+import { todayISO, weekKey } from '../lib/format.ts'
 import { StreakRuleSheet, StreakRuleWelcome } from './StreakRule.jsx'
 import { StreakHowTo, WeekNote } from './StreakCalendar.jsx'
 

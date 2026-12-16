@@ -4,7 +4,7 @@
 // arrive at all; everything below renders from what is there and says plainly what is not.
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { fmtDate, fmtDaysAgo, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.js'
+import { fmtDate, fmtDaysAgo, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { CATEGORY_IDS } from '../lib/sharing-scopes.js'
 import { categoryLabel } from '../lib/sharing-api.js'
 import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '../lib/trainer-api.js'

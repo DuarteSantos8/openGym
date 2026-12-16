@@ -3,7 +3,7 @@
 // the snapshot names the file it goes with (routinesHash). The old way (others in the snapshot) stays.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routinesFile } from './watch-routines-file.js'
-import { startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { writeWatchStatus } from './watch-settings.js'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
