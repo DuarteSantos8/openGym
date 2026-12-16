@@ -10,13 +10,13 @@ import { makeWorld, post } from '../world.mjs'
 test('official SDK emits the existing hosted Checkout and Portal contract without network access', async () => {
   const w = makeWorld({ users: { test: { id: crypto.randomUUID() } } })
   const calls = []
-  const sdk = hostedStripe(Stripe, w.env.STRIPE_SECRET_KEY, async (url, init) => {
+  const sdk = hostedStripe(Stripe, w.env.STRIPE_SECRET_KEY, (url, init) => {
     const path = new URL(url).pathname
     assert.equal(new URL(url).origin, 'https://api.stripe.com')
     const headers = new Headers(init.headers)
     if (path === '/v1/checkout/sessions') assert.ok(headers.has('idempotency-key'))
     calls.push({ path, params: new URLSearchParams(init.body) })
-    return Response.json({ id: 'synthetic', url: 'https://provider.example/' })
+    return Promise.resolve(Response.json({ id: 'synthetic', url: 'https://provider.example/' }))
   })
   const req = () => post('p', { token: 'test', body: { priceId: 'price_month', returnToBilling: true } })
   const checkout = await createCheckoutSession(req(), w.env, w.fetchImpl, Date.now(), sdk)
@@ -57,4 +57,14 @@ test('provider exceptions and response payloads are never logged', async () => {
   await edgeResponse('portal', {}, () => Response.json({ url: 'sensitive' }), log)
   assert.deepEqual(events.map(e => e.status), [503, 200])
   assert.ok(!JSON.stringify(events).includes('sensitive'))
+})
+
+test('sandbox configuration requires explicit opt-in, test-only credentials and existing price references', async () => {
+  const { sandboxConfig } = await import('./config.mjs')
+  const env = { IRONVANE_STRIPE_SANDBOX: '1', STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_PRICE_IDS: 'price_A,price_B' }
+  assert.throws(() => sandboxConfig({ ...env, IRONVANE_STRIPE_SANDBOX: '' }))
+  assert.throws(() => sandboxConfig({ ...env, STRIPE_TEST_SECRET_KEY: 'sk_live_' + 'fixture' }))
+  assert.throws(() => sandboxConfig({ ...env, STRIPE_SECRET_KEY: '' }))
+  assert.throws(() => sandboxConfig({ ...env, STRIPE_PRICE_IDS: '' }))
+  assert.deepEqual(sandboxConfig(env).ids, ['price_A', 'price_B'])
 })
