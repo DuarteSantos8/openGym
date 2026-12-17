@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Settings → "Show connection status" (#369, #330): in Appearance, where a phone kept local with
-// no account sees it too — Server & sync only renders for a signed-in profile.
+// What Settings says to a guest, and not to a signed-in user: no sync promise on Look & Home,
+// and the "Guest mode" footer on Account (a web guest only).
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -37,7 +37,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.js', () => ({
-  api: vi.fn(), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  api: vi.fn(() => new Promise(() => {})), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
@@ -74,36 +74,6 @@ afterEach(() => {
 })
 
 const mount = () => act(() => root.render(<Settings page="look" />))
-const row = () => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Show connection status'))
-
-describe('Show connection status', () => {
-  it('is there with no account, on a phone kept local, and on by default', () => {
-    mocks.MOBILE = true
-    mount()
-    expect(row()).toBeTruthy()
-    expect(row().textContent).toContain('A dot on Home still warns when syncing is stuck.')
-    expect(row().querySelector('[role="switch"]').getAttribute('aria-checked')).toBe('true')
-  })
-
-  it('switches the profile setting off and on', () => {
-    mount()
-    act(() => { row().querySelector('[role="switch"]').click() })
-    expect(mocks.S.connStatus).toBe(false)
-    mount()
-    expect(row().querySelector('[role="switch"]').getAttribute('aria-checked')).toBe('false')
-    act(() => { row().querySelector('[role="switch"]').click() })
-    expect(mocks.S.connStatus).toBe(true)
-  })
-
-  // #454: the no-server line's × sets connLocal off; switching the status on is the way back.
-  it('switching it on brings back the no-server line its × hid', () => {
-    mocks.S = { ...mocks.S, connStatus: false, connLocal: false }
-    mount()
-    act(() => { row().querySelector('[role="switch"]').click() })
-    expect(mocks.S.connStatus).toBe(true)
-    expect(mocks.S.connLocal).toBe(true)
-  })
-})
 
 describe('guest footers', () => {
   const footers = () => [...host.querySelectorAll('.sect-f')].map(f => f.textContent)
@@ -116,17 +86,11 @@ describe('guest footers', () => {
     expect(host.textContent).toContain('synced with your profile')
   })
 
-  it('Account says guest mode once: the banner says it, the footer only when the banner is off', () => {
+  it('Account says guest mode once for a web guest, and not to a signed-in user', () => {
     act(() => root.render(<Settings page="account" />))
+    expect(footers().filter(f => f.includes('Guest mode'))).toHaveLength(1)
+    mocks.user = { id: 'u1' }
+    act(() => root.render(<Settings key="in" page="account" />))
     expect(footers().filter(f => f.includes('Guest mode'))).toEqual([])
-    mocks.S = { ...mocks.S, connStatus: false }
-    act(() => root.render(<Settings key="off" page="account" />))
-    expect(footers().filter(f => f.includes('Guest mode'))).toHaveLength(1)
-  })
-
-  it('Account says guest mode in the footer once the banner\'s × hid it (#454)', () => {
-    mocks.S = { ...mocks.S, connLocal: false }
-    act(() => root.render(<Settings page="account" />))
-    expect(footers().filter(f => f.includes('Guest mode'))).toHaveLength(1)
   })
 })

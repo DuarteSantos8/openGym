@@ -44,3 +44,12 @@ describe('workouts left this week on Home (#753)', () => {
   })
 })
 void isoOf
+
+describe('the sync button in the Home header', () => {
+  it('shows for a signed-in user, before the gear', () => {
+    mountWith({})
+    act(() => useStore.setState({ user: { id: 'u', name: 'A' }, sync: { status: 'ok', pending: false, lastError: null, busy: false } }))
+    const btns = [...host.querySelectorAll('.hdr button')]
+    expect(btns.map(b => b.getAttribute('aria-label'))).toEqual(['All synced', 'Settings'])
+  })
+})

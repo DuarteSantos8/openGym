@@ -17,7 +17,7 @@ import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))
 vi.mock('../store/useStore.js', async importOriginal => {
   const actual = await importOriginal()
-  const useStore = selector => selector({ S: mocks.S })
+  const useStore = selector => selector({ S: mocks.S, isGuest: () => false })
   useStore.getState = () => ({ S: mocks.S, update: () => {} })
   return { ...actual, useStore }
 })

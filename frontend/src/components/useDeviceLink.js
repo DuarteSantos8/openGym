@@ -2,8 +2,7 @@ import { useEffect, useReducer } from 'react'
 import { useStore } from '../store/useStore.js'
 import { checkLinks, linkSnapshot, onLinkChange } from '../lib/device-link-live.js'
 import { WATCH_GRACE_MS } from '../lib/phone-workout.js'
-import { usePendingWaited } from './SyncBanner.jsx'
-import { connectionView, useOnline } from './ServerSync.jsx'
+import { connectionView, useOnline, usePendingWaited } from './ServerSync.jsx'
 
 const POLL_MS = 15e3
 

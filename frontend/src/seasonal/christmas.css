@@ -278,15 +278,15 @@
 [data-season="christmas"] .whdr:not(.stick):has(> .xm-wcorner){position:relative}
 .xm-wcorner{
   position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
-  top:calc(-1 * (var(--sat) + var(--conn, 0px) + 8px));inset-inline-start:calc(-1 * var(--pad));
+  top:calc(-1 * (var(--sat) + 8px));inset-inline-start:calc(-1 * var(--pad));
 }
 [data-season="christmas"] .whdr.stick > .xm-wcorner{position:absolute;top:0;inset-inline-start:0}
-.xm-hang.xm-hang-w{right:auto;left:1px;top:calc(var(--sat) + var(--conn, 0px) + 6px);width:12px}
+.xm-hang.xm-hang-w{right:auto;left:1px;top:calc(var(--sat) + 6px);width:12px}
 [dir="rtl"] .xm-hang.xm-hang-w{left:auto;right:1px}
 /* and a small tree in the other gutter, level with it */
 .xm-wcorner.xm-wcorner-e{inset-inline-start:auto;inset-inline-end:calc(-1 * var(--pad))}
 [data-season="christmas"] .whdr.stick > .xm-wcorner.xm-wcorner-e{inset-inline-start:auto;inset-inline-end:0}
-.xm-wtree{position:absolute;top:calc(var(--sat) + var(--conn, 0px) + 8px);inset-inline-end:2px;width:12px;opacity:.9}
+.xm-wtree{position:absolute;top:calc(var(--sat) + 8px);inset-inline-end:2px;width:12px;opacity:.9}
 .xm-hang-w .xm-hangthread{left:5.5px}
 .xm-hang-w .xm-baublesvg{width:12px;height:15px}
 
@@ -531,14 +531,14 @@
 .xm-cane{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 .xm-cane-s{fill:none;stroke:var(--xm-red);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:2.4 2.4}
 [data-theme="light"] .xm-cane{stroke:#fff;filter:drop-shadow(0 0 .6px rgba(60,60,67,.5))}
-.xm-hang.xm-hang-w2{top:calc(var(--sat) + var(--conn, 0px) + 50px);left:2px;width:10px}
+.xm-hang.xm-hang-w2{top:calc(var(--sat) + 50px);left:2px;width:10px}
 .xm-hang-w2 .xm-hangthread{left:4px;height:14px}
-.xm-hang.xm-hang-we{right:2px;left:auto;top:calc(var(--sat) + var(--conn, 0px) + 32px);width:12px;animation-delay:.6s}
+.xm-hang.xm-hang-we{right:2px;left:auto;top:calc(var(--sat) + 32px);width:12px;animation-delay:.6s}
 .xm-hang-we .xm-hangthread{left:5.5px}
 .xm-hang-we .xm-baublesvg{width:12px;height:15px}
 
 /* Lights in the strip above the workout header, never on its buttons. */
-.xm-wlights{position:absolute;left:0;right:0;top:calc(-1 * (var(--conn, 0px) + 8px));height:10px;pointer-events:none;z-index:0}
+.xm-wlights{position:absolute;left:0;right:0;top:-8px;height:10px;pointer-events:none;z-index:0}
 [data-season="christmas"] .whdr:has(> .xm-wlights) > :not(.xm-wlights,.xm-wcorner){position:relative;z-index:1}
 .xm-wlights::before{content:'';position:absolute;left:0;right:0;top:1px;height:1px;background:var(--xm-wire)}
 .xm-wlights .xm-bulb{width:4px;height:6px;margin-left:-2px;animation-iteration-count:8}

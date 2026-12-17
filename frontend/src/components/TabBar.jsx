@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
@@ -8,17 +8,27 @@ import { dayApart, nextSessionIds } from '../lib/day-sessions.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
-import { useConnectionTrouble } from './SyncBanner.jsx'
+import { useSyncTrouble } from './SyncIcon.jsx'
 import { retapTab } from '../lib/scroll-top.js'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
 // fresh one — on a bar that is fixed on screen, and once a second for the whole of a rest. The
 // state it took with it is the DOM node itself: focus, the :active tint, any in-flight transition.
+// The dot pops in only when trouble starts. The bar remounts on routes without tabs, so "already
+// shown" lives here and clears with the trouble.
+let dotShown = false
+function Dot() {
+  const [pop] = useState(!dotShown)
+  useEffect(() => { dotShown = true }, [])
+  return <span className={'tab-dot' + (pop ? ' tab-dot-in' : '')} aria-hidden="true" />
+}
+
 function Tab({ active, icon, label, onClick, dot, tour }) {
+  useEffect(() => { if (!dot) dotShown = false }, [dot])
   return (
     <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
-      <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span><span>{label}</span>
+      <span className="tab-ic"><Icon name={icon} />{dot && <Dot />}</span><span>{label}</span>
     </button>
   )
 }
@@ -33,9 +43,8 @@ export default function TabBar({ onStart, onPick }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
-  // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
-  // Settings lives under (#369, #330).
-  const trouble = useConnectionTrouble()
+  // A sync problem shows as a dot on Home, the tab Settings lives under (#369, #330).
+  const trouble = useSyncTrouble()
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).

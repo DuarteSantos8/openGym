@@ -124,11 +124,41 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
     expect(text(token(dark, '--label-dim'), hex(token(dark, '--surface-raised')))).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('light "Sign in" ink reads on its 16% tint', () => {
-    const pct = +rule(css, ':root[data-theme="light"] .conn-bar.quiet .conn-a').match(/(\d+)%,#000/)[1] / 100
-    const ink = mix(hex('#1a7f37'), [0, 0, 0], pct) // lime, the lightest-ink preset
-    const pill = mix(hex('#34c759'), hex(token(light, '--bg')), 0.16)
-    expect(ratio(ink, pill)).toBeGreaterThanOrEqual(4.5)
+  it('the sync icon\'s tones read on its button fill, both themes', () => {
+    const tones = rule(css, '.sync-ic.sync-ok,.sync-ic.sync-busy,.sync-ic.sync-off,.sync-ic.sync-quiet,.sync-badge.sync-ok,.sync-badge.sync-busy,.sync-badge.sync-off,.sync-badge.sync-quiet')
+    expect(tones).toContain('var(--label)')
+    expect(rule(css, '.sync-ic.sync-wait,.sync-badge.sync-wait')).toContain('var(--gold-ink)')
+    expect(rule(css, '.sync-ic.sync-bad,.sync-badge.sync-bad')).toContain('var(--red-ink)')
+    for (const [theme, t] of [['dark', dark], ['light', light]]) {
+      const bg = hex(token(t, '--surface'))
+      expect(ratio(hex(token(t, '--label')), bg), theme + ' --label').toBeGreaterThanOrEqual(4.5)
+      // the sheet's badge sits on --bg
+      const bb = hex(token(t, '--bg'))
+      expect(ratio(hex(token(t, '--label')), bb), theme + ' --label on --bg').toBeGreaterThanOrEqual(4.5)
+    }
+    expect(rule(css, '.sync-badge')).toContain('background:var(--bg)')
+    // in trouble the header button is filled: the glyph is a graphic, 3:1 on the fill and the fill 3:1 on the page
+    expect(rule(css, '.sync-ic.sync-wait')).toBe('background:var(--yellow);color:#000')
+    expect(rule(css, '.sync-ic.sync-bad')).toBe('background:var(--red);color:#fff')
+    for (const [theme, t] of [['dark', dark], ['light', light]]) {
+      expect(ratio(hex('#000'), hex(token(t, '--yellow'))), theme + ' black on yellow').toBeGreaterThanOrEqual(3)
+      expect(ratio(hex('#fff'), hex(token(t, '--red'))), theme + ' white on red').toBeGreaterThanOrEqual(3)
+      expect(ratio(hex(token(t, '--red')), hex(token(t, '--bg'))), theme + ' red on page').toBeGreaterThanOrEqual(3)
+    }
+    const darkInk = { '--gold-ink': '--yellow', '--red-ink': '--red' } // dark: var(--yellow) / var(--red)
+    for (const name of ['--gold-ink', '--red-ink']) {
+      const bb = hex(token(dark, '--bg'))
+      expect(ratio(hex(token(dark, darkInk[name])), bb), 'dark ' + name + ' on --bg').toBeGreaterThanOrEqual(4.5)
+      const lb = hex(token(light, '--bg'))
+      const ink = hex(css.match(new RegExp(':root\\[data-theme="light"\\]\\{[^}]*' + name + ':(#[0-9a-f]{6})'))[1])
+      expect(ratio(ink, lb), 'light ' + name + ' on --bg').toBeGreaterThanOrEqual(4.5)
+    }
+    // the two inks are system colours in the dark theme; the light theme sets its own shades
+    const bg = hex(token(light, '--surface'))
+    for (const name of ['--gold-ink', '--red-ink']) {
+      const ink = hex(css.match(new RegExp(':root\\[data-theme="light"\\]\\{[^}]*' + name + ':(#[0-9a-f]{6})'))[1])
+      expect(ratio(ink, bg), 'light ' + name).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   it('a ticked set keeps its text at 4.5:1 once faded', () => {

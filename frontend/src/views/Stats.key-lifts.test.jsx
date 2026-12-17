@@ -13,7 +13,7 @@ import { EXIDX } from '../lib/exercises.ts'
 
 const mocks = vi.hoisted(() => ({ S: null }))
 vi.mock('../store/useStore.js', () => {
-  const useStore = selector => selector({ S: mocks.S })
+  const useStore = selector => selector({ S: mocks.S, isGuest: () => false })
   useStore.getState = () => ({ update: fn => { const next = structuredClone(mocks.S); fn(next); mocks.S = next } })
   return { useStore }
 })

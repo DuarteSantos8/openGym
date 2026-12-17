@@ -8,8 +8,8 @@ import Stats from './Stats.jsx'
 import { cardLive, resetLive } from '../lib/card-live.js'
 import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES, STATS_LINKS } from '../lib/page-layout.js'
 
-const mocks = vi.hoisted(() => ({ S: null, charts: [] }))
-vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
+const mocks = vi.hoisted(() => ({ S: null, charts: [], user: null, sync: null }))
+vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S, user: mocks.user, sync: mocks.sync, isGuest: () => false }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
@@ -26,7 +26,7 @@ const workout = { id: 'w1', d: new Date(start).toISOString().slice(0, 10), start
 // An old record with only its day, as some imports and early versions saved them.
 const old = { id: 'w0', d: '2025-06-01', entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] }
 let root, host
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { act(() => root.unmount()); host.remove(); mocks.user = null; mocks.sync = null })
 function mount(extra = {}) {
   mocks.charts = []
   mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts: [old, workout], ...extra }
@@ -116,5 +116,13 @@ describe('Stats More list', () => {
     mount()
     const top = mocks.charts.find(c => c.ariaLabel === 'Top set')
     expect(top.points.map(p => p.y)).toEqual([50, 60])
+  })
+})
+
+describe('the sync button in the Stats header', () => {
+  it('shows for a signed-in user, first in the button group', () => {
+    mocks.user = { id: 'u' }; mocks.sync = { status: 'ok', pending: false, lastError: null, busy: false }
+    mount()
+    expect(host.querySelector('.hdr .row').firstElementChild.getAttribute('aria-label')).toBe('All synced')
   })
 })

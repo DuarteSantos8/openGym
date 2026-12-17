@@ -1,5 +1,4 @@
-// P7 (1.4.5 UX round): the guest line's × was a 26 px target and the links under About 15 px
-// tall. Small controls keep their painted size and get an invisible ::before that brings the
+// P7 (1.4.5 UX round): the links under About were 15 px tall. Small controls keep their painted size and get an invisible ::before that brings the
 // target to about 44 px, the way .iconbtn and .chip always had it. Measured in a real browser by
 // the QA rig's probe (elementFromPoint around each control); this file keeps the rules in place.
 import { describe, it, expect } from 'vitest'
@@ -17,19 +16,11 @@ const grow = sel => {
 }
 
 describe('tap targets of small controls', () => {
-  it('the guest line’s × is still painted 26 px and taps like 44', () => {
-    expect(px('.conn-x', 'width')).toBe(26)
-    expect(px('.conn-x', 'height')).toBe(26)
-    const [v] = grow('.conn-x')
-    expect(26 + 2 * v).toBeGreaterThanOrEqual(44)
-  })
-  it('the × grows towards the screen edge, not over the line and its pill beside it', () => {
-    const rule = rulesFor('.conn-x::before').join(';')
-    // inline start: the 2 px gap to the line, no more. Inline end: the bar's padding, 16 px.
-    expect(rule).toMatch(/inset-inline:-2px calc\(-1 \* var\(--pad\)\)/)
-    expect(css).toMatch(/\.conn-bar\.quiet \.conn-row\{[^}]*gap:2px/)
-    const pad = Number(css.match(/--pad:(\d+)px/)?.[1])
-    expect(26 + 2 + pad).toBeGreaterThanOrEqual(44)
+  it('the sync icon (an .iconbtn) is painted 36 px and taps like 44', () => {
+    expect(px('.iconbtn', 'width')).toBe(36)
+    expect(px('.iconbtn', 'height')).toBe(36)
+    const [v] = grow('.iconbtn')
+    expect(36 + 2 * v).toBeGreaterThanOrEqual(44)
   })
   it('the links under About get a 44 px tall target without growing the text', () => {
     const [v] = grow('.sp-version a')
@@ -47,7 +38,7 @@ describe('tap targets of small controls', () => {
     for (const a of links) expect(a).toMatch(/><span>.*<\/span><\/a>$/)
   })
   it.each([
-    ['.btn.sm', 35], ['button.conn', 34], ['.sp-back', 34], ['.sw', 31], ['.bw-rate', 32], ['.weekly-volume-toggle', 22], ['.slevel-about', 18],
+    ['.btn.sm', 35], ['.sp-back', 34], ['.sw', 31], ['.bw-rate', 32], ['.weekly-volume-toggle', 22], ['.slevel-about', 18],
   ])('%s (painted about %i px tall) reaches 44 px', (sel, painted) => {
     const g = grow(sel)
     expect(g, sel + ' has a hit area').toBeTruthy()
@@ -55,10 +46,10 @@ describe('tap targets of small controls', () => {
     expect(rulesFor(sel).join(';')).toMatch(/position:relative/)
   })
   it('a switch and a small button only grow up and down, so a neighbour beside them keeps its edge', () => {
-    for (const sel of ['.sw', '.btn.sm', 'button.conn', '.sp-back']) expect(Math.abs(grow(sel)[1]), sel).toBe(0)
+    for (const sel of ['.sw', '.btn.sm', '.sp-back']) expect(Math.abs(grow(sel)[1]), sel).toBe(0)
   })
   it('the hit areas paint nothing', () => {
-    for (const sel of ['.conn-x', '.btn.sm', '.sw', '.sp-version a']) {
+    for (const sel of ['.iconbtn', '.btn.sm', '.sw', '.sp-version a']) {
       for (const r of rulesFor(sel + '::before')) expect(r, sel).not.toMatch(/background|border|box-shadow|outline/)
     }
   })
