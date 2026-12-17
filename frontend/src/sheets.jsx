@@ -3011,6 +3011,12 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const pyramidWeight = list.length && !bw ? normalizePyramidWeight(c.pyramidWeight, list.length) : []
       if (pyramidWeight.length) out.pyramidWeight = pyramidWeight
       if (ranged) out.repsMin = range.repsMin
+      // A rule that does not climb the range (linear) still keeps it as the plan: dropped, the
+      // session's plan and the routine's stop matching (planChanged) and the next one holds.
+      else if (!list.length) {
+        const lower = Math.ceil(Math.round(c.repsMin) / stride) * stride
+        if (lower > 0 && lower < reps) out.repsMin = lower
+      }
       // Triple progression's set ceiling, written only when it is above the starting sets: at the
       // same number it would add nothing, and the plan keeps the shape it had.
       if (triple && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
