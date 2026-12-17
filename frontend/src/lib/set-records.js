@@ -21,7 +21,7 @@ import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
 import { isAssisted, beatsWeight } from './exercises.ts'
 import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
 import { historyAs } from './dumbbells.ts'
-import { t, tn } from './i18n.js'
+import { t, tn } from './i18n-core.ts'
 
 export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']
 

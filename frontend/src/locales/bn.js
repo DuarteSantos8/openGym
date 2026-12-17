@@ -6251,4 +6251,17 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "ব্যায়াম বেছে নিন",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 }

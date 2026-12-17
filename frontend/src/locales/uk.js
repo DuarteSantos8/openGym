@@ -6169,4 +6169,17 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "Виберіть вправу",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Нотатка (необов’язково)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 }

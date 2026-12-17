@@ -4973,3 +4973,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* Extra sets use the workout set rows. The sheet adds a remove action and a matching header spacer. */
+.extra-set-row .n{cursor:default}
+.extra-set-remove{width:34px!important;height:34px!important;flex:none}
+.extra-set-remove-sp{width:34px;flex:none}

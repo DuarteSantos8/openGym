@@ -6201,4 +6201,17 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "Choose exercise",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 }

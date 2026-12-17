@@ -6137,4 +6137,17 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "Choose exercise",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 };

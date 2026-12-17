@@ -59,6 +59,12 @@ describe('Stats: lifted in total', () => {
     expect(mount({ unit: 'lb' }, [session('2026-09-01', [work(225, 5)])])).toBe('1,125 lb')
   })
 
+  it('counts extra-set blocks as work while the workout count stays at zero', () => {
+    const S = { extraLogs: { x: { d: '2026-10-01', exId: BENCH, sets: [work(100, 5), work(100, 5)], _ts: 1 } } }
+    expect(mount(S, [])).toBe('1,000 kg')
+    expect(host.querySelector('[data-lifetime-totals]').textContent).toBe('0 workouts · 2 sets · Extra sets 2')
+  })
+
   it('stays away until something was lifted', () => {
     expect(mount({}, [])).toBeNull()
   })

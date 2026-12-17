@@ -22,6 +22,7 @@ import { workoutAt, effectiveRoutines } from './history.ts'
 import { t } from './i18n.js'
 import { DAYN, fmtDate, todayISO } from './format.ts'
 import { activityStimuli } from './activities.js'
+import { extraWorkoutsOf } from './extra-sets.ts'
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7
@@ -78,7 +79,7 @@ export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = 
   if (workouts.some(w => w?.d === today)) return null
   const recent = workouts.filter(w => { const at = workoutAt(w); return at > now - 30 * DAY && at <= now })
   if (recent.length < HINT_MIN_RECENT_WORKOUTS) return null
-  const last = lastWorked(workouts)
+  const last = lastWorked([...workouts, ...extraWorkoutsOf(S)])
   // A run or a match (lib/activities.js) worked the muscles it leans on: no "legs neglected" the day
   // after football.
   for (const a of activityStimuli(S, now)) {

@@ -13,16 +13,28 @@ import { t } from './i18n-core.ts'
 // A session longer than this is a timer left running, not training: it would add a day to the hours.
 const LONGEST_MS = 6 * 3600e3
 
-/** { workouts, sets, hours } over the whole history. Imported sessions without a clock add no hours. */
-export function lifetimeTotals(S) {
+/**
+ * { workouts, sets, extraSets, hours } over the whole history. `work` is the work-lens state
+ * (lib/extra-sets.ts workState): its extra blocks add work sets but never workout count or hours.
+ * Imported sessions without a clock add no hours.
+ */
+export function lifetimeTotals(S, work = S) {
   const list = Array.isArray(S?.workouts) ? S.workouts : []
-  let sets = 0, ms = 0
+  const workList = Array.isArray(work?.workouts) ? work.workouts : list
+  let sets = 0, extraSets = 0, ms = 0
+  for (const w of workList) {
+    for (const e of w?.entries || []) for (const s of e?.sets || []) {
+      if (!s || isWarmupRow(s)) continue
+      const n = doneUnits(s)
+      sets += n
+      if (w?._extra === true) extraSets += n
+    }
+  }
   for (const w of list) {
-    for (const e of w?.entries || []) for (const s of e?.sets || []) if (s && !isWarmupRow(s)) sets += doneUnits(s)
     const d = workoutDuration(w)
     if (d >= 60000 && d <= LONGEST_MS) ms += d
   }
-  return { workouts: list.length, sets, hours: ms / 3600e3 }
+  return { workouts: list.length, sets, extraSets, hours: ms / 3600e3 }
 }
 
 // Things of a known weight, heaviest first, in kg: the line names the first one the total

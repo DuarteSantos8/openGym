@@ -3,6 +3,7 @@ import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
 import { beatsWeight } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
+import { workState } from './extra-sets.ts'
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
 // last few sessions, derived in a single pass over the log so the sheet can memoise the
@@ -31,7 +32,8 @@ const entryVolume = (rows, en) => rows.reduce((v, s) => v + completedVolumeOf(s)
 export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
-  const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
+  const workS = workState(S)
+  const workouts = historyAs(workS, exId, currentDbLoad(workS, exId))?.workouts || []
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
   const logged = []
@@ -47,11 +49,11 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     // Its done warm-ups, only ever added to the session's volume and only when the profile
     // counts them (#719): the sets, the best and the curve stay work sets.
     const warm = countsWarmups(S) ? sameMode.flatMap(item => (item.entry.sets || []).filter(isWarmupRow)) : []
-    if (rows.length) logged.push({ w, en, mode, rows, warm })
+    if (rows.length) logged.push({ w, en, mode, rows, warm, extra: w?._extra === true })
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
-  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [] }
+  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, extraTotal: 0, totalAll: 0, sessions: [], points: [], e1rmPoints: [] }
   if (!logged.length) return empty
 
   const mode = logged[logged.length - 1].mode
@@ -67,7 +69,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
 
   let best = 0, prId = null
   const sessions = [], points = [], e1rmPoints = []
-  logged.forEach(({ w, en, mode: m, rows, warm }) => {
+  logged.forEach(({ w, en, mode: m, rows, warm, extra }) => {
     const same = m === mode
     const value = same ? valueOf({ en, rows }) : null
     const e1rm = m === 'reps' ? (bestSetOf(en)?.est ?? null) : null
@@ -78,7 +80,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     if (value != null && value > 0) points.push({ t, d: w.d, y: value, e1rm })
     if (e1rm != null) e1rmPoints.push({ t, d: w.d, y: e1rm })
     sessions.push({
-      id: w.id, d: w.d, t, mode: m, target: en.target || null, sets: rows, value, e1rm,
+      id: w.id, d: w.d, t, mode: m, target: en.target || null, sets: rows, value, e1rm, extra,
       volume: m === 'reps' ? entryVolume(warm.length ? [...warm, ...rows] : rows, en) : null,
     })
   })
@@ -86,8 +88,10 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // no weight logged is not a PR of anything.
   if (best <= 0) prId = null
 
+  const total = sessions.filter(s => !s.extra).length
+  const extraTotal = sessions.length - total
   return {
-    mode, metric, best, prId, total: sessions.length,
+    mode, metric, best, prId, total, extraTotal, totalAll: sessions.length,
     sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: s.id === prId })),
     points, e1rmPoints,
   }
