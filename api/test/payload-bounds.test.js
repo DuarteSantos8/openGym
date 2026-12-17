@@ -142,6 +142,7 @@ const planAndLogFields = {
   'workout id': S => { S.workouts[0].id = INJECT; },
   'workout date': S => { S.workouts[0].d = S.workouts[0].d + INJECT; },
   'logged entry id': S => { S.workouts[0].entries[0].id = INJECT; },
+  'logged entry superset tag': S => { S.workouts[0].entries[0].sg = INJECT; },
   'logged target': S => { S.workouts[0].entries[0].target = { sets: INJECT, reps: INJECT, sec: INJECT, weight: INJECT }; },
   'logged set values': S => { Object.assign(S.workouts[0].entries[0].sets[0], { w: INJECT, r: INJECT, sec: INJECT, min: INJECT, speed: INJECT, rir: INJECT, rpe: INJECT }); },
   'body-weight weigh-in': S => { S.bodyweight.push({ d: D('2026-07-21'), w: INJECT }, { d: D('2026-07-21') + INJECT, w: 80 }); },

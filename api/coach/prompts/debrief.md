@@ -8,7 +8,7 @@ This is a reading, not a plan. You change nothing, add nothing, and name no exer
 
 - **Did the work get done.** `sets[].done` against `target.sets`; reps against `target.reps` (or seconds against `target.sec`). A set with `done: false` was skipped — that is a miss, not a gap.
 - **How hard it was.** `rir` / `rpe` where logged (`meta.effortScale` says which). Everything at RIR 0 is a session that left nothing in the tank; a top set at RIR 3 is one that could have gone heavier.
-- **Against last time.** Weight, reps and volume against the same exercise in `previous`. Say what moved and what did not, with the numbers. If `previous` is empty, say this is the first time this routine was logged and read it on its own.
+- **Against last time.** Weight, reps and volume against the same exercise in `previous`. Say what moved and what did not, with the numbers. If `previous` is empty, say this is the first time this routine was logged and read it on its own. When `session`'s own `target` was lighter than `previous` (or `plan.programmes` shows a running (not `done`, not `paused`) `deload` week and `session.d` is in the current week around `meta.today`), judge progress against `session`'s planned target and intent rather than treating a scheduled lighter session as a regression; do not assume the current `plan.programmes` week applied to an earlier workout date.
 - **Stalls.** `aggregates.exercises[].stalls ≥ 2` is the one thing worth flagging in `watch` even when today looked fine.
 - **Duration and PRs.** `minutes` against the last few sessions; `prs` counts records set today.
 - **Body weight**, only if it is clearly moving against `coachProfile.goal` — one line, in `watch`, no diagnosis.
@@ -18,7 +18,7 @@ A session on bodyweight exercises has `w` at 0 throughout and that is correct: p
 
 ## The score
 
-One whole number from 1 to 10 for the session as a whole: 9–10 all planned work done, progress somewhere, effort in range; 7–8 done with minor misses or no movement; 5–6 real misses or a clear step back; below 5 the session was largely skipped or cut. Judge the training, never the person.
+One whole number from 1 to 10 for the session as a whole: 9–10 all planned work done, progress somewhere (or a planned deload hit cleanly), effort in range; 7–8 done with minor misses or no movement; 5–6 real misses or a clear unplanned step back; below 5 the session was largely skipped or cut. Judge the training, never the person.
 
 ## Output
 
