@@ -98,7 +98,8 @@ import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
 import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible, onRoot, searchSettings, pageTrail } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.js'
-import { pathBefore } from '../lib/nav.js'
+import { pathBefore, nav as goTo } from '../lib/nav.js'
+import { floorOf } from '../lib/gym-floor.ts'
 import WatchSettingsPage from './WatchSettings.jsx'
 import GarminSettingsPage from './GarminSettings.jsx'
 import WearSettingsPage from './WearSettings.jsx'
@@ -2087,6 +2088,11 @@ function EquipmentCard({ S, update }) {
     ))}
     <Row icon="plus" iconTint="var(--acc)" title={t('Add equipment profile')} accessory="chevron" onClick={() => equipmentProfileSheet(null)} />
   </Section>
+  {/* The gym floor map (#1583, views/GymFloor.jsx): the active gym's, like the lists above. */}
+  {isOn(S, 'floor') && <Section>
+    <Row icon="map" iconTint="var(--green)" title={t('Floor map')} accessory="chevron" onClick={() => goTo('/gym-floor')}
+      subtitle={floorOf(S)?.pins.length ? tn('{0} pin', '{0} pins', floorOf(S).pins.length) : t('Draw your gym once, pin its machines, and see where the next exercise is.')} />
+  </Section>}
   {!profiles.length && <p className="sect-f">{t('Train in more than one place? Add a profile for each gym and each keeps its own plates, dumbbells and bars.')}</p>}
   </>
 }

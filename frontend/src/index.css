@@ -4973,3 +4973,38 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* Gym floor map (#1583): components/FloorPlan.jsx, views/GymFloor.jsx, components/FloorGuide.jsx. */
+.floor-plan{display:block;width:100%;height:auto;max-height:62vh;touch-action:none;user-select:none;-webkit-user-select:none}
+.floor-plan.compact{max-height:120px}
+.floor-plan.tappable{cursor:crosshair}
+.floor-room{fill:var(--surface-2);stroke:var(--label-3);stroke-width:4}
+.floor-grid line{stroke:var(--separator);stroke-width:1.5}
+.floor-door line{stroke:var(--acc);stroke-width:12;stroke-linecap:round}
+.floor-door text{fill:var(--acc);font-weight:600}
+.floor-route{fill:none;stroke:var(--acc);stroke-width:7;stroke-dasharray:18 14;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.floor-pin{cursor:pointer;outline:none}
+.floor-pin circle,.floor-pin rect{fill:var(--surface);stroke:var(--label-2);stroke-width:4}
+.floor-pin.area rect{fill:var(--surface-3);stroke-dasharray:10 8}
+.floor-pin text{fill:var(--label);font-weight:600;paint-order:stroke;stroke:var(--surface-2);stroke-width:6px}
+.floor-pin.out circle,.floor-pin.out rect{stroke:var(--orange);stroke-dasharray:8 6}
+.floor-x{stroke:var(--orange);stroke-width:6;stroke-linecap:round}
+.floor-pin.gone{opacity:.35}
+.floor-pin.now circle,.floor-pin.now rect{fill:var(--acc);stroke:var(--acc)}
+.floor-pin.next circle,.floor-pin.next rect{stroke:var(--acc);stroke-width:8}
+.floor-pin:focus-visible circle,.floor-pin:focus-visible rect{stroke:var(--blue);stroke-width:8}
+.floor-card{padding:8px;overflow:hidden}
+.floor-tools{margin:0 0 10px}
+.floor-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 18px}
+.floor-empty>.icon,.floor-empty>svg:first-child{font-size:2.2rem;color:var(--green)}
+.floor-empty p{margin:10px 0 16px;color:var(--label-2)}
+.floor-guide{display:flex;gap:10px;align-items:center;margin:8px 0 4px}
+.floor-guide-map{flex:0 0 42%;max-width:180px;padding:4px;border:0;border-radius:var(--r-sm);background:var(--surface-2);cursor:pointer}
+.floor-guide-t{flex:1;min-width:0;font-size:var(--fs-footnote);line-height:var(--lh-small)}
+.floor-guide-l{display:flex;align-items:center;gap:6px;margin:2px 0;overflow-wrap:anywhere}
+.floor-guide-l.warn{color:var(--orange)}
+.floor-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.floor-dot.next{background:none;border:2px solid var(--acc)}
+.floor-link{padding:0;border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+.floor-lines{list-style:none;padding:0;margin:10px 0 0}
+.floor-lines li{display:flex;align-items:center;gap:8px;margin:4px 0}
