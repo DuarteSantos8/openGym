@@ -74,3 +74,68 @@ test('explanations preserve pounds rather than inventing a kg conversion',()=>{
  assert.match(explainEstimate(result,{status:'insufficient_data'},'en','lb'),/40\.0 lb/)
  assert.doesNotMatch(explainEstimate(result,{},'en','lb'),/kg/)
 })
+
+test('trend only mixes sessions within 84 days before the exercise last session',()=>{
+ const now=Date.parse('2026-12-17T12:00:00Z')
+ const w=[
+  workout('a','2025-01-09',[set(80,10)]),
+  workout('b','2025-06-01',[set(80,10)]),
+  workout('c','2026-06-01',[set(80,10)]),
+  workout('d','2026-09-01',[set(90,10)]),
+  workout('e','2026-10-01',[set(50,10)]),
+  workout('f','2026-11-29',[set(54,10)]),
+ ]
+ const p=strengthProgress(w,'chest',{now})
+ // 2026-09-01 is 89 days before the anchor: outside the 84-day window.
+ assert.equal(p.trend,52)
+ assert.equal(p.trend_sample_count,2)
+ assert.equal(p.trend_as_of,'2026-11-29')
+ assert.equal(p.days_since_last,18)
+ assert.equal(p.trend_window_days,84)
+ assert.equal(p.trend_span_days,59)
+ assert.equal(p.series_count,6)
+ assert.equal(p.all_time_pr.value,90)
+})
+test('the last five in-window points are used for the trend',()=>{
+ const w=[10,20,30,40,50,60].map((x,i)=>workout('w'+i,`2026-11-${String(10+i*3).padStart(2,'0')}`,[set(x,10)]))
+ const p=strengthProgress(w,'chest',{now:Date.parse('2026-12-17T00:00:00Z')})
+ assert.equal(p.trend_sample_count,5)
+ assert.equal(p.trend,40)
+ assert.equal(p.trend_span_days,12)
+})
+test('a single recent point after a long gap is the trend, older points excluded',()=>{
+ const w=[
+  workout('a','2025-03-01',[set(100,10)]),
+  workout('b','2025-03-08',[set(100,10)]),
+  workout('c','2026-11-29',[set(60,10)]),
+ ]
+ const p=strengthProgress(w,'chest',{now:Date.parse('2026-12-17T12:00:00Z')})
+ assert.equal(p.trend,60)
+ assert.equal(p.trend_sample_count,1)
+ assert.equal(p.trend_span_days,0)
+ assert.equal(p.trend_as_of,'2026-11-29')
+ assert.equal(p.series_count,3)
+})
+test('trend_rir_sources counts logged and assumed RIR inside the trend window',()=>{
+ const w=[
+  workout('a','2026-10-01',[{w:50,r:10,rir:2,done:true}]),
+  workout('b','2026-10-08',[{w:50,r:10,rpe:8,done:true}]),
+  workout('c','2026-10-15',[{w:50,r:10,failure:true,done:true}]),
+  workout('d','2026-10-22',[{w:50,r:10,done:true}]),
+  workout('e','2026-10-29',[{w:50,r:10,done:true}]),
+  workout('f','2026-11-05',[{w:50,r:10,rir:1,done:true}]),
+ ]
+ const p=strengthProgress(w,'chest',{now:Date.parse('2026-11-05T00:00:00Z')})
+ assert.equal(p.trend_sample_count,5)
+ assert.deepEqual(p.trend_rir_sources,{logged:3,assumed_zero:2})
+ assert.equal(p.days_since_last,0)
+})
+test('no history gives no trend and no anchor',()=>{
+ const p=strengthProgress([workout('a','2026-10-01',[set(50,10)])],'row',{now:Date.parse('2026-12-17T00:00:00Z')})
+ assert.equal(p.trend,null)
+ assert.equal(p.trend_as_of,null)
+ assert.equal(p.days_since_last,null)
+ assert.equal(p.trend_span_days,null)
+ assert.equal(p.series_count,0)
+ assert.deepEqual(p.trend_rir_sources,{logged:0,assumed_zero:0})
+})

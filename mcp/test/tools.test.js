@@ -1621,6 +1621,26 @@ describe('get_strength_progress', () => {
     expect(p.explanation).toContain('40.0 lb')
     expect(p.explanation).not.toContain('40.0 kg')
   })
+  test('trend is windowed to the last 84 days and says how old it is (#73)', () => {
+    const id = '0289'
+    S.workouts = [
+      {id:'a',d:'2025-01-09',entries:[{id,sets:[{w:80,r:10,done:true}]}]},
+      {id:'b',d:'2026-09-01',entries:[{id,sets:[{w:90,r:10,done:true}]}]},
+      {id:'c',d:'2026-10-01',entries:[{id,sets:[{w:50,r:10,done:true}]}]},
+      {id:'d',d:'2026-11-29',entries:[{id,sets:[{w:54,r:10,done:true}]}]},
+    ]
+    _seedStateForTests(S)
+    const p = call('get_strength_progress', {exercise_id:id})
+    expect(p.trend).toBe(52)
+    expect(p.trend_sample_count).toBe(2)
+    expect(p.trend_as_of).toBe('2026-11-29')
+    expect(p.trend_window_days).toBe(84)
+    expect(p.trend_span_days).toBe(59)
+    expect(p.series_count).toBe(4)
+    expect(p.trend_rir_sources).toEqual({logged:0,assumed_zero:2})
+    expect(typeof p.days_since_last).toBe('number')
+    expect(p.model_version).toBe('1.2.0')
+  })
 })
 
 /* ---------- records follow the records period and the gym split (#68) ---------- */

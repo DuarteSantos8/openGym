@@ -3336,5 +3336,152 @@
       ],
       "text": "{\n    await mount([lifted('0025', 'g'), lifted('0025', 'g'), lifted('0001')], 0, {}, () => rowsAt(400))\n    mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()\n    const seen = watchScrolls()\n    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty, .setrow:not(.done) .effcell-stp .val'))\n    const [, , pick] = effortPickerSheet.mock.calls.at(-1)\n    mocks.scrollRestorePending.mockImplementation(() => true)\n    const queued = []\n    mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return () => {} })\n    await act(async () => { pick(2) })\n    await rerender()\n    expect(mocks.S.active.cur).toBe(1)\n    expect(queued).toHaveLength(1)\n    await act(async () => { queued[0]() })\n    expect(seen).toEqual([partnerFirstRow()])\n  }"
     }
+  ],
+  "mcp/src/tools.js": [
+    {
+      "scope": "import_statement:'../../frontend/src/lib/gym-split.js'",
+      "parent": "named_imports",
+      "old": [
+        "ab5e879c760062689c0eaccb"
+      ],
+      "text": " isGymSplit, brandAt, currentGymId ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { recordHistory, inRecordPeriod } from '../../frontend/src/lib/record-period.js'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "0990067aa0e0c9d7f5c69df2",
+      "after": "498341c64fb1b5ab39c67f07"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// The place a split exercise's numbers are read at (#68, lib/gym-split.js): the gym's name and the\n// brand there. Null for an exercise that is not split, which reads every gym.\nfunction placeOf(S, exId) {\n  if (!isGymSplit(S, exId)) return null\n  const gym = currentGymId(S)\n  const profile = (S.equipProfiles || []).find(p => p.id === gym)\n  return { gym: String(profile?.name || '').trim() || null, brand: brandAt(S, exId, gym) || null }\n}\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "a855fb4a9ab487fde8840f1e",
+      "after": "59160e462c2a0cfdb4b20cf6"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n// Each exercise is read from its records (recordHistory: the records period, and for a split exercise\n// the place it is done now), the same history the app's trophies compare with (#68).\n",
+      "leading": true,
+      "trailing": true,
+      "before": "6ef7766925bfe272903a42d4",
+      "after": "70d41de504ca4928725dbbd0"
+    },
+    {
+      "scope": "function_declaration:prTable",
+      "parent": "statement_block",
+      "old": [
+        "c29e6a5ebd73669b2ef40b80",
+        "6eb5488eeaac1bfbe098e0c8",
+        "ba119a078b19bfb7ad30cf3e"
+      ],
+      "text": "\n  const ids = new Set()\n  for (const w of (S.workouts || [])) for (const e of (w.entries || [])) ids.add(e.id)\n  const rows = []\n  for (const id of ids) {\n    let top = null\n    for (const w of (recordHistory(S, id).workouts || [])) {\n      for (const e of (w.entries || [])) {\n        if (e.id !== id) continue\n        const best = bestSetOf(e, formula)\n        if (best && (!top || best.est > top.best.est)) top = { best, date: w.d }\n      }\n    }\n    if (!top) continue\n    const ex = exerciseOf(id, S)\n    const place = placeOf(S, id)\n    // exId as well as exName: the consumer needs an id, not a name — exOr() treats any\n    // string as both, so passing exName where exId belongs would silently \"work\" wrong.\n    rows.push({ exId: id, exName: ex.n, bp: ex.bp || null, est: top.best.est, w: top.best.w, r: top.best.r, date: top.date, ...(place ? { per_gym: place } : {}) })\n  }\n  return rows.sort((a, b) => b.est - a.est)\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "string",
+      "old": [
+        "70a85eaaf3c0f438a9a97101"
+      ],
+      "text": "Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover the records period (record_since, when set) and, for an exercise kept per gym, only the place it is done now (per_gym). `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure."
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "call_expression",
+      "old": [
+        "a1674d40cb8810aa4d0e7623"
+      ],
+      "text": "recordHistory"
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "object",
+      "old": [],
+      "text": "record_since:S.recordSince || null,per_gym:placeOf(S,exercise_id),\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "beb425da97e4214dd49a7c3d"
+    },
+    {
+      "scope": "export_statement:listWorkouts",
+      "parent": "string",
+      "old": [
+        "0ded6a6b479d9096943e03eb"
+      ],
+      "text": "List recent running and completed workouts, newest first. Running sessions include checked-off and pending sets, a freshness timestamp and stale flag. prs counts only sessions inside the records period (record_since, when set): a trophy from before it is no longer a current record. Use get_workout for full set detail."
+    },
+    {
+      "scope": "export_statement:listWorkouts",
+      "parent": "object",
+      "old": [],
+      "text": "\n      record_since: S.recordSince || null,\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "a7f1f24551c7474efe6be051"
+    },
+    {
+      "scope": "export_statement:listWorkouts",
+      "parent": "object",
+      "old": [
+        "1d04ec99e7d91d14bfbf3500"
+      ],
+      "text": "\n        // Only inside the records period (record_since): an older trophy is not a current record.\n        prs: inRecordPeriod(S, w) ? (w.prs || []).length : 0",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getWorkout",
+      "parent": "object",
+      "old": [
+        "820f0679b6e8078898a784c4"
+      ],
+      "text": "\n      // Only inside the records period (record_since), as the app shows them.\n      prs: inRecordPeriod(S, w) ? (w.prs || []).map(id => {\n        const ex = exerciseOf(id, S)\n        return ex.missing ? id : ex.n\n      }) : []",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getWorkout",
+      "parent": "object",
+      "old": [],
+      "text": "\n      record_since: S.recordSince || null,\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "6f2ea195fbbc44b51c133449"
+    },
+    {
+      "scope": "export_statement:estimate1rm",
+      "parent": "template_string",
+      "old": [
+        "f852fe5f604dcdea1fc95805"
+      ],
+      "text": "Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, within the records period (record_since, when set) and, for an exercise kept per gym, only at the place it is done now (per_gym). If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above "
+    },
+    {
+      "scope": "export_statement:estimate1rm",
+      "parent": "statement_block",
+      "old": [
+        "8d942f060fd0bf1a6cd269b8",
+        "34fb2fdb061173991aa1a731"
+      ],
+      "text": "\n    if (exercise_id) {\n      const ex = exerciseOf(exercise_id, S)\n      // The records this exercise is judged by: the records period and, when kept per gym, its place now (#68).\n      const records = recordHistory(S, exercise_id)\n      const best = best1RM(records, exercise_id, f)\n      const series = e1rmSeries(records, exercise_id, f)\n      // A null best has two very different causes: never trained, or trained only above the\n      // rep cap. Without saying which, an exercise logged for years at 15 reps reads as \"no\n      // records for calf raise\" — a confident statement about the opposite of the truth.\n      const trainedAtAll = (S.workouts || []).some(w =>\n        (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(s => s.done)))\n      // exOr's miss is a placeholder named \"Unknown exercise\", not null. A typo'd or made-up id\n      // therefore came back as \"No completed sets logged for this exercise\" — a statement about\n      // the athlete's training, when the truth is that no such exercise exists. A deleted custom\n      // is unknown to the catalogue too, but it has logged sets, so it keeps the real answer.\n      const unknown = !!ex.missing && !trainedAtAll\n      // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.\n      return {\n        exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },\n        formula: f,\n        formula_note: `Estimates use the ${f} formula. Cap at ${REP_CAP} reps applies; r=1 is treated as the measurement, not an estimate.`,\n        best: best ? { est: best.est, w: best.w, r: best.r, date: best.d } : null,\n        no_estimate_reason: best ? null\n          : trainedAtAll\n            ? `This exercise has logged sets, but none of them qualify: every set was above the ${REP_CAP}-rep cap, or carried no weight. That is not the same as never having trained it.`\n            : unknown\n              ? `No exercise with id ${JSON.stringify(exercise_id)} exists — not in the catalogue, not among this profile's custom exercises, and nothing is logged against it. Check the id against list_routines or a get_workout entry.`\n              : 'No completed sets logged for this exercise.',\n        trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r })),\n        record_since: S.recordSince || null,\n        per_gym: placeOf(S, exercise_id)\n      }\n    }\n    return {\n      formula: f,\n      formula_note: `Estimates use the ${f} formula. Cap at ${REP_CAP} reps applies; r=1 is treated as the measurement, not an estimate.`,\n      record_since: S.recordSince || null,\n      pr_table: prTable(S, f)\n    }\n  ",
+      "leading": true,
+      "trailing": true
+    }
   ]
 }

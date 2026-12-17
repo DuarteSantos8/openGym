@@ -390,7 +390,7 @@ const snapshotFields = (w, status) => status === 'in_progress'
 /** Estimated 10RM from raw sets, with formula and model provenance. */
 export const getStrengthProgress = {
   name: 'get_strength_progress',
-  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover the records period (record_since, when set) and, for an exercise kept per gym, only the place it is done now (per_gym). Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
+  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover the records period (record_since, when set) and, for an exercise kept per gym, only the place it is done now (per_gym). `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
   schema: { exercise_id: z.string().min(1).describe('Exercise id from a routine or get_workout') },
   handler: ({ exercise_id }) => {
     const S=getState()

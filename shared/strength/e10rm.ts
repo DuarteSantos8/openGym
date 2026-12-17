@@ -1,6 +1,6 @@
 // Shared pure TypeScript-compatible calculations. No profile/model state is persisted.
 // Node >=22.18 supports native type stripping; Vite imports this module directly.
-export const E10RM_VERSION = '1.1.0'
+export const E10RM_VERSION = '1.2.0'
 export const BASELINE_FORMULA = 'weight * (30 + reps + RIR) / 40'
 export const PERSONAL_FORMULA = 'weight * exp(k * (reps + RIR - 10))'
 export const BASE_K = Math.log(41 / 40)
@@ -89,7 +89,9 @@ export function calibrate(workouts, exerciseId) {
     return {...fallback,...meta,status:'validation_not_better'}
   return {...meta,method:'individual_exponential',formula:PERSONAL_FORMULA,status:'validated'}
 }
-export function strengthProgress(workouts, exerciseId) {
+// The trend is the current level, so it only mixes sessions near this exercise's last one.
+// The anchor is the exercise's latest series point, not today and not the latest workout overall.
+export function strengthProgress(workouts, exerciseId, { now = Date.now(), windowDays = 84 } = {}) {
   const model=calibrate(workouts,exerciseId),series=[]
   for(const w of [...workouts].sort((a,b)=>String(a.d).localeCompare(String(b.d)))){
     let best=null
@@ -106,9 +108,22 @@ export function strengthProgress(workouts, exerciseId) {
     if(best)series.push(best)
   }
   const pr=series.reduce((best,r)=>!best||r.value>best.value?r:best,null)
-  const recent=series.slice(-5)
+  const last=series.at(-1), anchorMs=dateMs(last?.date)
+  const recent=(anchorMs==null?series.slice(-1):series.filter(r=>{
+    const t=dateMs(r.date)
+    return t!=null && t<=anchorMs && anchorMs-t<=windowDays*DAY
+  })).slice(-5)
+  const firstMs=dateMs(recent[0]?.date), lastMs=dateMs(recent.at(-1)?.date)
+  const trend_rir_sources={logged:0,assumed_zero:0}
+  for(const r of recent) { if(r.rir_source==='assumed_zero') trend_rir_sources.assumed_zero++; else trend_rir_sources.logged++ }
   return {exercise_id:String(exerciseId),model,formula:model.formula,series,all_time_pr:pr,
-    trend:median(recent.map(x=>x.value)),trend_sample_count:recent.length,model_version:E10RM_VERSION}
+    trend:median(recent.map(x=>x.value)),trend_sample_count:recent.length,
+    trend_as_of:last?.date??null,
+    days_since_last:anchorMs==null?null:Math.floor((now-anchorMs)/DAY),
+    trend_window_days:windowDays,
+    trend_span_days:firstMs==null||lastMs==null?null:Math.round((lastMs-firstMs)/DAY),
+    trend_rir_sources,series_count:series.length,
+    model_version:E10RM_VERSION}
 }
 export function explainEstimate(result, model, language='en', unit='kg') {
   if(!result)return ''
