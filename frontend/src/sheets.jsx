@@ -41,7 +41,7 @@ import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.jsx'
-import { durationSheet } from './components/DurationWheel.jsx'
+import { durationSheet, TimeOfDayWheel, clockText } from './components/DurationWheel.jsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
 import { freeSwapConfig } from './lib/swap-plan.ts'
 import { replaceSlotExercise } from './lib/routines.ts'
@@ -52,7 +52,7 @@ import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
-import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, setLiveStart } from './lib/workout-pause.js'
+import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, latestStart, setLiveStart } from './lib/workout-pause.js'
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
@@ -3922,20 +3922,32 @@ export const workoutDateSheet = (w, onDone) => ui().openSheet(close => <WorkoutD
 
 // The same correction while the workout is still running (lib/workout-pause.js setLiveStart):
 // Start tapped on the way in, then a wait for a machine nobody paused for. The day stays, only
-// the time of day moves, and the length follows it, since there is no end yet. Start now is the
-// quick case: back to 0:00, offered until the first set is ticked.
+// the time of day moves, and the length follows it, since there is no end yet. The time is set on
+// the app's own wheels to the second (TimeOfDayWheel), the times it cannot take greyed out: after
+// now, the running pause or the first set. Start now is the quick case: back to 0:00, offered
+// until the first set is ticked.
 function LiveStartEdit({ close }) {
   const A0 = S().active
   const began = liveStartAt(A0)
-  const day = isoOf(new Date(began))
-  const [time, setTime] = useState(startTimeOf({ start: began }))
+  const b = new Date(began)
+  const atSec = sec => new Date(b.getFullYear(), b.getMonth(), b.getDate(), Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60).getTime()
+  const secOf = ms => {
+    const d = new Date(ms)
+    if (d.getFullYear() !== b.getFullYear() || d.getMonth() !== b.getMonth() || d.getDate() !== b.getDate()) return ms > began ? 86399 : 0
+    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()
+  }
+  const from = secOf(began)
+  const [sec, setSec] = useState(from)
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv) }, [])
-  // What the clock would read with the time typed so far; nothing when it cannot be had.
+  const read = useRef(null)
+  const max = secOf(latestStart(A0, now))
+  // The way the workout header writes it (components/Elapsed.jsx): minutes and seconds.
+  const clockOf = ms => { const v = Math.floor(ms / 1000); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0') }
+  // What the clock would read with the time on the wheels; nothing when it cannot be had.
   const preview = (() => {
-    if (!time) return null
     const A = structuredClone(A0)
-    return setLiveStart(A, backfillStart(day, time), now) ? null : elapsedMs(A, now)
+    return setLiveStart(A, atSec(sec), now) ? null : elapsedMs(A, now)
   })()
   const apply = at => {
     const id = A0.id
@@ -3947,17 +3959,17 @@ function LiveStartEdit({ close }) {
     if (!why) toast(t('Start time changed'))
   }
   const save = () => {
-    if (!time) { close(); return }
-    if (time === startTimeOf({ start: began })) { close(); return }
-    apply(backfillStart(day, time))
+    const v = read.current ? read.current() : sec
+    if (v === from) { close(); return }
+    apply(atSec(v))
   }
   const canStartNow = firstTickAt(A0) == null && !isPaused(A0)
   return <>
     <h3>{t('Adjust start time')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.')}</div>
-    <Row icon="clock" title={t('Start time')} subtitle={preview != null ? t('{0} so far', fmtDur(preview)) : undefined}>
-      <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
-    <div style={{ height: 18 }} />
+    <div className="dw-read" aria-hidden="true">{clockText(Math.min(sec, max))}</div>
+    <p className="dim small dw-foot" aria-live="polite">{preview != null ? t('{0} so far', clockOf(preview)) : '\u00a0'}</p>
+    <TimeOfDayWheel value={sec} onChange={setSec} max={max} readRef={read} />
     <Button variant="primary" onClick={save}>{t('Save')}</Button>
     {canStartNow && <><div style={{ height: 8 }} /><Button variant="ghost" icon="clock" onClick={() => apply(Date.now())}>{t('Start now')}</Button></>}
   </>

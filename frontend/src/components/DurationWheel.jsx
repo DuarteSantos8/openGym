@@ -261,6 +261,52 @@ export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5
   )
 }
 
+/** "18:05:30" for a second of the day (0 to 86399): the read-out and the screen reader's text. */
+export const clockText = sec => {
+  const v = Math.max(0, Math.min(86399, Math.floor(Number(sec) || 0)))
+  return `${pad2(Math.floor(v / 3600))}:${pad2(Math.floor(v / 60) % 60)}:${pad2(v % 60)}`
+}
+
+/**
+ * The same wheels for a time of day to the second: hours, minutes and seconds, 24-hour, with a
+ * colon between them like a clock. `value` and `onChange` are seconds since midnight; times after
+ * `max` are greyed and a wheel that comes to rest on one rolls back to `max`. Moving the start of
+ * a running workout uses it, where the native time field opened the phone's own clock and stopped
+ * at the minute. `readRef.current()` answers what the wheels show right now, also mid-roll.
+ */
+export function TimeOfDayWheel({ value, onChange, max = 86399, className = '', readRef }) {
+  const top = Math.max(0, Math.min(86399, Math.floor(Number(max) || 0)))
+  const clamp = n => Math.max(0, Math.min(top, Math.floor(Number(n) || 0)))
+  const v = clamp(value)
+  const h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60, s = v % 60
+  const [nonce, setNonce] = useState(0)
+  const live = useRef({ h, m, s })
+  live.current = { h, m, s }
+  const hRow = useRef(null), mRow = useRef(null), sRow = useRef(null)
+  const at = (hh, mm, ss) => clamp(hh * 3600 + mm * 60 + ss)
+  if (readRef) readRef.current = () => at(hRow.current ? hRow.current() : h, mRow.current ? mRow.current() : m, sRow.current ? sRow.current() : s)
+  const pick = (hh, mm, ss) => {
+    const next = at(hh, mm, ss)
+    setNonce(n => n + 1)
+    if (next !== v) onChange(next)
+  }
+  const text = clockText(v)
+  return (
+    <div className={'dw dw-clock ' + className} data-nodrag="" dir="ltr">
+      <span className="dw-band" aria-hidden="true" />
+      <WheelColumn count={24} index={h} nonce={nonce} step={3} format={pad2} rowRef={hRow}
+        onPick={i => pick(i, live.current.m, live.current.s)} label={t('Hours')} unit=":" valueText={text}
+        disabledAt={i => i * 3600 > top} />
+      <WheelColumn count={60} index={m} nonce={nonce} step={10} format={pad2} rowRef={mRow}
+        onPick={i => pick(live.current.h, i, live.current.s)} label={t('Minutes')} unit=":" valueText={text}
+        disabledAt={i => h * 3600 + i * 60 > top} />
+      <WheelColumn count={60} index={s} nonce={nonce} step={10} format={pad2} rowRef={sRow}
+        onPick={i => pick(live.current.h, live.current.m, i)} label={t('Seconds')} valueText={text}
+        disabledAt={i => h * 3600 + m * 60 + i > top} />
+    </div>
+  )
+}
+
 /* A sheet with the wheel, a read-out of what is set and Done. Nothing is saved until Done:
    closing the sheet any other way leaves the setting as it was. */
 function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
