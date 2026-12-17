@@ -4387,6 +4387,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Són estimacions, no dades de laboratori. Útils per planificar, no per discutir.",
   "Heavier than ever. No pressure.": "Més pesant que mai. Sense pressió.",
   "Heaviest yet": "Màxim històric",
+  "Longest hold": "Subjecció més llarga",
   "Height ({0})": "Alçada ({0})",
   "Hips ({0})": "Malucs ({0})",
   "How close to a record": "Proximitat a un rècord",

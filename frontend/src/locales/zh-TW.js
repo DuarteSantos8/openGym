@@ -5114,6 +5114,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "只是估算，不是實驗室。用來規劃，不用來吵架。",
   "Heavier than ever. No pressure.": "比以往都重。別有壓力。",
   "Heaviest yet": "史上最重",
+  "Longest hold": "最長保持時間",
   "Height ({0})": "身高（{0}）",
   "Hips ({0})": "臀圍（{0}）",
   "How close to a record": "離紀錄多近",

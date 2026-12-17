@@ -5072,6 +5072,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Estimater, ikke et laboratorium. Gode til planlægning, ikke til diskussioner.",
   "Heavier than ever. No pressure.": "Tungere end nogensinde. Intet pres.",
   "Heaviest yet": "Tungeste til dato",
+  "Longest hold": "Længste holdetid",
   "Height ({0})": "Højde ({0})",
   "Hips ({0})": "Hofter ({0})",
   "How close to a record": "Hvor tæt på en rekord",

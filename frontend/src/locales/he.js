@@ -5054,6 +5054,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "הערכות, לא מעבדה. טוב לתכנון, לא לוויכוחים.",
   "Heavier than ever. No pressure.": "כבד מאי פעם. בלי לחץ.",
   "Heaviest yet": "הכבד ביותר עד כה",
+  "Longest hold": "ההחזקה הארוכה ביותר",
   "Height ({0})": "גובה ({0})",
   "Hips ({0})": "ירכיים ({0})",
   "How close to a record": "כמה קרוב לשיא",

@@ -1,6 +1,6 @@
 import Icon from './Icon.jsx'
 import { t } from '../lib/i18n.js'
-import { recordHintText } from '../lib/set-records.js'
+import { recordHintText } from '../lib/set-record-text.js'
 
 // The record marks of lib/set-records.js, in the workout, in History and on the day's workout.
 // A record is said in words, not only with the trophy, so each kind reads as the claim it is.
@@ -9,6 +9,7 @@ import { recordHintText } from '../lib/set-records.js'
 export function recordKindLabel(kind, assisted = false) {
   if (kind === 'weight') return assisted ? t('Least help yet') : t('Heaviest yet')
   if (kind === 'reps') return assisted ? t('Most reps with this help') : t('Most reps at this weight')
+  if (kind === 'hold') return t('Longest hold')
   if (kind === 'e1rm') return t('Best e1RM')
   if (kind === 'volume') return t('Biggest set')
   return ''

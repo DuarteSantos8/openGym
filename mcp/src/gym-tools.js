@@ -116,7 +116,7 @@ function changeGyms(S, doc, p, now) {
 }
 
 // assign_workouts_gym: the workouts dated in the range get the gym (w.gym), then the trophies of
-// every workout in the records period are recomputed on the result (unless recompute_trophies is off).
+// the workouts of the same range are recomputed on the result (unless recompute_trophies is off).
 function changeAssign(S, doc, p, now) {
   const gym = gymsOf(S).find(g => g.id === p.gym_id)
   if (!gym) return { problems: [{ field: 'gym_id', input: p.gym_id, problem: 'no gym has this id', candidates: gymCandidates(S) }] }
@@ -131,7 +131,7 @@ function changeAssign(S, doc, p, now) {
     return stampWorkout({ ...w, gym: { id: gym.id, name: gym.name } }, now)
   })
   const recompute = p.recompute_trophies !== false
-  const trophies = recompute ? recomputeTrophies(S, now) : null
+  const trophies = recompute ? recomputeTrophies(S, now, { from: p.from, to: p.to }) : null
   if (trophies) S.workouts = trophies.workouts
   const label = id => ({ id, exercise: nameOfEx(S, id) })
   const summary = {
@@ -200,7 +200,7 @@ export const assignWorkoutsGymTool = {
   name: 'assign_workouts_gym',
   description: [
     'File past workouts to a gym (the gym they were done at), by date: `from` and `to` (YYYY-MM-DD, both optional, inclusive). By default only workouts with no gym yet change; a workout that already has one is skipped and counted.',
-    'Then the trophies (PRs) of the records period are recomputed from the history, each workout read at its own gym, so a trophy is awarded or taken back where the gym changes the comparison. Off with recompute_trophies: false.',
+    'Then the trophies (PRs) of the workouts in the same from/to range (all of them without a range) are recomputed from the history, each workout read at its own gym and at its own time, so a trophy is awarded or taken back where the gym changes the comparison. Workouts outside the range keep their trophies but still count as history. Off with recompute_trophies: false.',
     'Call with dry_run: true first and show the user the preview (the counts and the trophies that would be added or removed), then save once they agree. Pass expected_revision from list_gyms when the user confirmed against what they saw.',
   ].join(' '),
   schema: {
@@ -208,7 +208,7 @@ export const assignWorkoutsGymTool = {
     from: isoDate().optional().describe('First day, YYYY-MM-DD.'),
     to: isoDate().optional().describe('Last day, YYYY-MM-DD.'),
     only_unlabelled: z.boolean().optional().describe('Default true: keep the gym a workout already has.'),
-    recompute_trophies: z.boolean().optional().describe('Default true.'),
+    recompute_trophies: z.boolean().optional().describe('Default true. Recomputes the trophies of the workouts in from..to (all without a range); earlier workouts still count as history.'),
     dry_run: z.boolean().optional(),
     expected_revision: z.number().int().min(0).optional(),
   },

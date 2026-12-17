@@ -5121,6 +5121,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "추정치일 뿐, 실험실이 아니에요. 계획용이지 논쟁용이 아니에요.",
   "Heavier than ever. No pressure.": "역대 최고 무게. 부담 갖지 마요.",
   "Heaviest yet": "역대 최고 무게",
+  "Longest hold": "가장 오래 버틴 자세",
   "Height ({0})": "키 ({0})",
   "Hips ({0})": "엉덩이 ({0})",
   "How close to a record": "기록까지 얼마나",

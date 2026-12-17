@@ -15,6 +15,9 @@ const curls = (over = {}) => ({
   ...over,
 })
 const build = (S, input, now = NOW) => buildLoggedWorkout(S, input, { now })
+// The later sessions below lift 3 reps, as the heavier one did: at 5 reps a 100 kg set would also be
+// a reps record (more reps than ever at 100 kg or more, #79), and these tests are about the load.
+const atReps = (w, r) => ({ ...w, entries: w.entries.map(e => ({ ...e, sets: e.sets.map(x => ({ ...x, r })) })) })
 const bench = (d, w, prs = []) => ({
   id: 'w' + d, d, start: new Date(d + 'T18:00:00').getTime(), end: new Date(d + 'T19:00:00').getTime(),
   routineIds: [], routineId: null, name: 'Bench', prs,
@@ -206,7 +209,7 @@ describe('filed the way Finish files it', () => {
   })
 
   it('into the past: confirmed weights stay; badges are held against the history around it', () => {
-    const later = bench('2026-10-15', 100, ['0025'])
+    const later = atReps(bench('2026-10-15', 100, ['0025']), 3)
     const S = profile({ workouts: [later], exWeights: { '0025': { w: 100, d: '2026-10-15' } } })
     const r = appendLoggedWorkout(S, build(S, { date: '2026-10-10', exercises: [{ exercise: '0025', sets: [{ reps: 3, weight: 110 }] }] }), { now: NOW })
     expect(S.exWeights['0025']).toEqual({ w: 100, d: '2026-10-15' })
@@ -263,7 +266,7 @@ describe('found in review', () => {
   })
 
   it("this morning's session logged after tonight's takes tonight's badge away, as a backfill does", () => {
-    const evening = { ...bench(TODAY, 100, ['0025']), start: new Date(`${TODAY}T18:00:00`).getTime(), end: new Date(`${TODAY}T19:00:00`).getTime() }
+    const evening = { ...atReps(bench(TODAY, 100, ['0025']), 3), start: new Date(`${TODAY}T18:00:00`).getTime(), end: new Date(`${TODAY}T19:00:00`).getTime() }
     const S = profile({ workouts: [evening], exWeights: { '0025': { w: 100, d: TODAY } } })
     const r = appendLoggedWorkout(S, build(S, { date: TODAY, start: '10:00', durationMin: 60, exercises: [{ exercise: '0025', sets: [{ reps: 3, weight: 110 }] }] }), { now: NOW })
     expect(S.workouts.map(w => w.id)).toEqual([r.workout.id, evening.id])
@@ -368,7 +371,7 @@ describe('found in review, round 3', () => {
   })
 
   it("a session on file newer than now (another device's clock ahead) is not jumped: badges are rebuilt", () => {
-    const ahead = appSession('19:32:00', '19:35:00', 100, ['0025'])
+    const ahead = atReps(appSession('19:32:00', '19:35:00', 100, ['0025']), 3)
     const S = profile({ workouts: [ahead] })
     const built = build(S, { date: TODAY, exercises: [{ exercise: '0025', sets: [{ reps: 3, weight: 110 }] }] })
     expect(built.workout.end - built.workout.start).toBe(5 * 60000)

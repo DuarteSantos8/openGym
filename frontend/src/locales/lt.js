@@ -5117,6 +5117,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Įvertinimai, ne laboratorija. Planuoti tinka, ginčytis ne.",
   "Heavier than ever. No pressure.": "Sunkiau nei bet kada. Jokio spaudimo.",
   "Heaviest yet": "Sunkiausia iki šiol",
+  "Longest hold": "Ilgiausias laikymas",
   "Height ({0})": "Ūgis ({0})",
   "Hips ({0})": "Klubai ({0})",
   "How close to a record": "Kaip arti rekordo",

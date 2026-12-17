@@ -5054,6 +5054,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Arvioita, ei laboratoriotuloksia. Hyvä suunnitteluun, ei väittelyyn.",
   "Heavier than ever. No pressure.": "Painavampaa kuin koskaan. Ei paineita.",
   "Heaviest yet": "Painavin tähän asti",
+  "Longest hold": "Pisin pidätys",
   "Height ({0})": "Pituus ({0})",
   "Hips ({0})": "Lantio ({0})",
   "How close to a record": "Kuinka lähellä ennätystä",

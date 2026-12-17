@@ -5176,6 +5176,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "تقديرات، لا مختبر. جيدة للتخطيط، لا للجدال.",
   "Heavier than ever. No pressure.": "أثقل من أي وقت مضى. بلا ضغط.",
   "Heaviest yet": "الأثقل حتى الآن",
+  "Longest hold": "أطول ثبات",
   "Height ({0})": "الطول ({0})",
   "Hips ({0})": "الورك ({0})",
   "How close to a record": "كم أنت قريب من الرقم",

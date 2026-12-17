@@ -1,5 +1,6 @@
 // Trophy recompute for the records period (#69): the PRs (`w.prs`) of every saved workout set again
-// from the history before it, the way its finish summary sets them. Unlike rebuildPrHistory (which
+// from the history before it, the way its finish summary sets them. Optionally only the workouts
+// dated in a range (#79): the others keep their PRs, but still count as history. Unlike rebuildPrHistory (which
 // only revokes, on purpose, for imports) this one also awards, so it runs only when asked: the
 // assign_workouts_gym tool of the MCP server, once a workout has been filed to its gym.
 //
@@ -31,14 +32,19 @@ const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x))
  * `{ workouts, added, removed }`: `workouts` the same list in its own order, with each workout
  * whose `prs` changed as a new object stamped at `now` (stampWorkout); the rest as they were.
  * `added` / `removed` are `{ date, id }`, one per exercise a workout gains or loses a trophy for.
- * Pure: S is not changed. Running it again on its own result changes nothing.
+ * `range` (`{ from, to }`, YYYY-MM-DD, both optional and inclusive) limits the recompute to the
+ * workouts dated in it; every other workout keeps its `prs` and still counts as history. Without
+ * a range every workout is recomputed. Pure: S is not changed. Running it again on its own result
+ * changes nothing.
  */
-export function recomputeTrophies(S, now = Date.now()) {
+export function recomputeTrophies(S, now = Date.now(), { from, to } = {}) {
   const list = Array.isArray(S?.workouts) ? S.workouts : []
   const chronological = [...list].sort((a, b) => workoutAt(a) - workoutAt(b))
+  const inRange = w => (!from || w?.d >= from) && (!to || w?.d <= to)
   const next = new Map()
   const added = [], removed = []
   chronological.forEach((w, i) => {
+    if (!inRange(w)) return
     const at = workoutAt(w)
     const before = chronological.slice(0, i).filter(x => workoutAt(x) < at)
     const earned = earnedBy(S, w, before, at)

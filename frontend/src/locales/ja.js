@@ -5059,6 +5059,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "あくまで推定値で、精密な測定ではありません。計画の目安にはなりますが、正確さを競うものではありません。",
   "Heavier than ever. No pressure.": "過去最重量です。無理は禁物です。",
   "Heaviest yet": "過去最重量",
+  "Longest hold": "最長のキープ",
   "Height ({0})": "身長（{0}）",
   "Hips ({0})": "ヒップ（{0}）",
   "How close to a record": "記録までの近さ",

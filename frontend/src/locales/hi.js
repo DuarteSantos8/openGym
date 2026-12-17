@@ -5121,6 +5121,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "अनुमान हैं, लैब नहीं। योजना के लिए अच्छे, बहस के लिए नहीं।",
   "Heavier than ever. No pressure.": "अब तक का सबसे भारी। कोई दबाव नहीं।",
   "Heaviest yet": "अब तक का सबसे भारी",
+  "Longest hold": "सबसे लंबी होल्ड",
   "Height ({0})": "लंबाई ({0})",
   "Hips ({0})": "कूल्हे ({0})",
   "How close to a record": "रिकॉर्ड से कितनी दूर",

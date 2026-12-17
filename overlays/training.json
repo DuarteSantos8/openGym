@@ -171,6 +171,16 @@
   ],
   "frontend/src/lib/record-rebuild.js": [
     {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "7c032fe84190260ceba5d05b"
+      ],
+      "text": "\n// from the history before it, the way its finish summary sets them. Optionally only the workouts\n// dated in a range (#79): the others keep their PRs, but still count as history. Unlike rebuildPrHistory (which\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
       "scope": "function_declaration:earnedBy",
       "parent": "function_declaration",
       "old": [
@@ -182,17 +192,87 @@
       "trailing": true
     },
     {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "4933959d7a206828603a6d61"
+      ],
+      "text": "/**\n * The records of every saved workout set again, in chronological order (workoutAt). Returns\n * `{ workouts, added, removed }`: `workouts` the same list in its own order, with each workout\n * whose `prs` changed as a new object stamped at `now` (stampWorkout); the rest as they were.\n * `added` / `removed` are `{ date, id }`, one per exercise a workout gains or loses a trophy for.\n * `range` (`{ from, to }`, YYYY-MM-DD, both optional and inclusive) limits the recompute to the\n * workouts dated in it; every other workout keeps its `prs` and still counts as history. Without\n * a range every workout is recomputed. Pure: S is not changed. Running it again on its own result\n * changes nothing.\n */"
+    },
+    {
       "scope": "export_statement:recomputeTrophies",
-      "parent": "arguments",
-      "old": [],
-      "text": ", at",
+      "parent": "function_declaration",
+      "old": [
+        "7eccb7e5221de6d91fde750c",
+        "e5ca7cc39870d386b472e5c3"
+      ],
+      "text": "(S, now = Date.now(), { from, to } = {}) {\n  const list = Array.isArray(S?.workouts) ? S.workouts : []\n  const chronological = [...list].sort((a, b) => workoutAt(a) - workoutAt(b))\n  const inRange = w => (!from || w?.d >= from) && (!to || w?.d <= to)\n  const next = new Map()\n  const added = [], removed = []\n  chronological.forEach((w, i) => {\n    if (!inRange(w)) return\n    const at = workoutAt(w)\n    const before = chronological.slice(0, i).filter(x => workoutAt(x) < at)\n    const earned = earnedBy(S, w, before, at)\n    if (earned == null) return\n    const had = Array.isArray(w.prs) ? w.prs : []\n    if (sameSet(earned, had)) return\n    for (const id of earned) if (!had.includes(id)) added.push({ date: w.d, id })\n    for (const id of had) if (!earned.includes(id)) removed.push({ date: w.d, id })\n    next.set(w, stampWorkout({ ...w, prs: earned }, now))\n  })\n  return { workouts: list.map(w => next.get(w) || w), added, removed }\n}",
       "leading": true,
-      "trailing": true,
-      "before": "ebaa677fcc6feae5f16dc9aa",
-      "after": "d1359161057c65f7594a181f"
+      "trailing": true
     }
   ],
   "frontend/src/lib/set-records.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n//   hold    the longest timed hold (seconds), once there is an earlier hold to beat.\n",
+      "leading": true,
+      "trailing": true,
+      "before": "2052af3315f3d6c993d64152",
+      "after": "6635b80b14e4e71d19068066"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "4781a97dfd92ddc10dc4483c",
+        "2281d7ec5c2fcc5229abd20c"
+      ],
+      "text": "\n// Warm-ups never count. A per-side row counts each side as its own set. Rep work with a load or\n// with reps has the first three kinds; a timed hold has its own, and cardio has none.\n// The stored PR of an entry (tenrm.js isEntryRecord) is read from these same kinds.\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "import_statement:'./dumbbells.ts'",
+      "parent": "named_imports",
+      "old": [],
+      "text": ", entryDbLoad ",
+      "leading": true,
+      "trailing": true,
+      "before": "bc21caa3ad2c4ae89190ee24",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "80cb74f60d954c6d03238392"
+      ],
+      "text": "\n\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:RECORD_KINDS",
+      "parent": "array",
+      "old": [],
+      "text": " 'hold', ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "4ffa6d57e845a8dbf07f397d"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// The done timed holds of one entry, in seconds (the time rows, not cardio). A hold has no reps.\nfunction doneHolds(entry) {\n  const out = []\n  for (const row of metricRowsForEntry(entry, 'time')) {\n    for (const s of sidesOf(row)) if (s?.done === true && num(s.sec) > 0) out.push(num(s.sec))\n  }\n  return out\n}\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "b20cd717778acfa3160b1797",
+      "after": "ecbd77ebfae2e81249e9d6d8"
+    },
     {
       "scope": null,
       "parent": "program",
@@ -210,9 +290,49 @@
         "01bebd3237add63e83f6b598",
         "027f9aa567606e51fc9ec7e9"
       ],
-      "text": "(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place, at } = {}) {\n  const ws = H?.workouts\n  if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)\n  let byKey = cache.get(ws)\n  if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }\n  const where = place ?? contextOf(H, exId)\n  // Without `at` the sets are the running session's: judged now (the day is in the key, as a phase\n  // can only change when the clock crosses a gap).\n  const when = at ?? Date.now()\n  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), where.gym, where.brand, at ?? 'now:' + Math.floor(when / 86400000), ws.length])\n  if (byKey.has(key)) return byKey.get(key)\n  const history = recordHistory(H, exId, where, when)\n  const view = historyAs(history, exId, as)\n  const points = []\n  for (const w of view.workouts || []) {\n    for (const en of w.entries || []) if (en?.id === exId) points.push(...doneSets(en))\n  }\n  const assisted = isAssisted(exId)\n  const base = {\n    exId, assisted,\n    any: points.length > 0,\n    weight: bestWeightFor(history, exId, as),\n    e1rm: assisted ? 0 : (best1RM(history, exId, formula, as)?.est || 0),\n    volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),\n    points,\n  }\n  byKey.set(key, base)\n  return base\n}",
+      "text": "(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place, at } = {}) {\n  const ws = H?.workouts\n  if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)\n  let byKey = cache.get(ws)\n  if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }\n  const where = place ?? contextOf(H, exId)\n  // Without `at` the sets are the running session's: judged now (the day is in the key, as a phase\n  // can only change when the clock crosses a gap).\n  const when = at ?? Date.now()\n  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), where.gym, where.brand, at ?? 'now:' + Math.floor(when / 86400000), ws.length])\n  if (byKey.has(key)) return byKey.get(key)\n  const history = recordHistory(H, exId, where, when)\n  const view = historyAs(history, exId, as)\n  const points = [], holds = []\n  for (const w of view.workouts || []) {\n    for (const en of w.entries || []) if (en?.id === exId) { points.push(...doneSets(en)); holds.push(...doneHolds(en)) }\n  }\n  const assisted = isAssisted(exId)\n  const base = {\n    exId, assisted,\n    any: points.length > 0 || holds.length > 0,\n    weight: bestWeightFor(history, exId, as),\n    e1rm: assisted ? 0 : (best1RM(history, exId, formula, as)?.est || 0),\n    volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),\n    hold: Math.max(0, ...holds),\n    points,\n  }\n  byKey.set(key, base)\n  return base\n}",
       "leading": true,
       "trailing": true
+    },
+    {
+      "scope": "lexical_declaration:emptyBaseline",
+      "parent": "object",
+      "old": [],
+      "text": " hold: 0, ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "b68886bd4e9e10216dfc8e54"
+    },
+    {
+      "scope": "function_declaration:fold",
+      "parent": "object",
+      "old": [],
+      "text": "\n    hold: base.hold,\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "b3edc9cd2072c70b0ec4f03e"
+    },
+    {
+      "scope": "export_statement:entryRecords",
+      "parent": "statement_block",
+      "old": [
+        "0d3ccf3d9d7d034a09efe0ce"
+      ],
+      "text": "\n  const holdRows = new Set(metricRowsForEntry(entry, 'time'))\n  rows.forEach((row, i) => {\n    if (!row || isWarmupRow(row)) return\n    const kinds = new Set()\n    for (const side of sidesOf(row)) {\n      if (side?.done !== true) continue\n      if (!(num(side.r) > 0)) {\n        // A timed hold: its seconds against the longest hold before it. Cardio has no record.\n        const sec = num(side.sec)\n        if (!holdRows.has(row) || !(sec > 0)) continue\n        if (running.hold > 0 && sec > running.hold + EPS) kinds.add('hold')\n        running = { ...running, hold: Math.max(running.hold, sec) }\n        continue\n      }\n      for (const k of recordKindsOf(side, running, formula)) kinds.add(k)\n      running = fold(running, side, formula)\n    }\n    out[i] = RECORD_KINDS.filter(k => kinds.has(k))\n  })\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n/**\n * The record kinds an entry sets as a whole, judged at `at` (epoch ms, default now) in `place`\n * (default where it is done now) against H's history: the union of entryRecords over its rows, in\n * RECORD_KINDS order. The one reader behind the stored PR (lib/tenrm.js isEntryRecord), so a\n * saved trophy and the live one cannot drift.\n */\nexport function entryRecordKinds(H, entry, { place, at } = {}) {\n  if (!entry?.id) return []\n  const base = recordBaseline(H, entry.id, { as: entryDbLoad(entry), place, at: Number.isFinite(at) ? at : undefined })\n  const kinds = new Set(entryRecords(entry, base).flat())\n  return RECORD_KINDS.filter(k => kinds.has(k))\n}\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "c6af55fe8bcf93dbfe3c7098",
+      "after": "8a9a6cb2aa6f8713368bfab8"
     },
     {
       "scope": "export_statement:savedEntryRecords",
@@ -222,6 +342,17 @@
         "e94c7377e6e715b11f41bafd"
       ],
       "text": "\n  // Read against the place the entry was done at, not the place the athlete is at today, and in the\n  // record phase the workout itself is in (its own time, not today's: lib/record-period.js).\n  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, place: entryContext(w, entry), at: Number.isFinite(at) ? at : undefined }), formula)\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "72a5e56c81486e585c97953b",
+        "c314f576b8b2c9b67ed15196"
+      ],
+      "text": "\n",
       "leading": true,
       "trailing": true
     }
@@ -238,6 +369,38 @@
     }
   ],
   "frontend/src/lib/tenrm.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { entryRecordKinds, recordBaseline } from './set-records.js'\nimport { entryContext } from './gym-split.js'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "ffdf5f391dfbf9a8f51189e0",
+      "after": "f89cdf18c8d5328e16932628"
+    },
+    {
+      "scope": "import_statement:'./exercises.ts'",
+      "parent": "named_imports",
+      "old": [
+        "a0fe1178ce8cb047be7a8dc2",
+        "50df340836e9e6a98eaec9f3"
+      ],
+      "text": " ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "import_statement:'./history.ts'",
+      "parent": "named_imports",
+      "old": [
+        "6d3a4d06ab37215637f3febc",
+        "50df340836e9e6a98eaec9f3"
+      ],
+      "text": " ",
+      "leading": true,
+      "trailing": true
+    },
     {
       "scope": "import_statement:'./history.ts'",
       "parent": "named_imports",
@@ -270,13 +433,23 @@
       "trailing": true
     },
     {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// The kinds that make a stored PR: a load (a heavier weight), reps at a load, and a longer hold.\n// They are the live trophy's kinds (lib/set-records.js), read by the same reader.\nconst PR_KINDS = ['weight', 'reps', 'hold']\n\n// A high-repetition estimate is display-only: its set sets no PR, by weight or by reps either. It\n// is left out of the entry judged here (it stays in the history, as the live trophy reads it).\nconst extrapolatedSet = set => set?.done === true && estimateSet(set)?.range_quality === 'high_rep_extrapolation'\nconst ordinarySet = set => (extrapolatedSet(set) ? { ...set, done: false } : set)\nfunction withoutExtrapolated(entry) {\n  return { ...entry, sets: (entry?.sets || []).map(row => (!row ? row\n    : isSideSet(row) ? { ...row, sides: { L: ordinarySet(row.sides.L), R: ordinarySet(row.sides.R) } }\n      : ordinarySet(row))) }\n}\n\n// An entry earns its stored PR when a done work set of it is one of PR_KINDS against the history\n// before it: entryRecordKinds, the live reader, in the record phase and at the gym of `place`. The\n// e10RM rule on loaded rep work stays as it always was. Bodyweight and empty-machine sets are reps\n// at 0 kg; no bodyweight is added to a load.\n// The first loaded session of an exercise in a phase has no history to beat, and sets its PR (as\n// the stored PR always has); the live trophy says nothing there (lib/set-records.js).\n",
+      "leading": true,
+      "trailing": true,
+      "before": "5f5193e25746aee4de008358",
+      "after": "a17bb4edbdc178558b03e001"
+    },
+    {
       "scope": "export_statement:isEntryRecord",
       "parent": "function_declaration",
       "old": [
         "c7298a4ebb7bed94e9944551",
         "4f84ec9a3b9eec193d8b73a5"
       ],
-      "text": "(state, entry, place, at) {\n  if (uses10RM(entry)) {\n    if (best10RM(entry) != null) return is10RMRecord(state, entry, place, at)\n    // A high-repetition estimate is display-only; do not resurrect a weight-only PR\n    // through the legacy fallback when no ordinary-range set exists.\n    const extrapolated = metricRowsForEntry(entry, 'reps').some(row =>\n      (isSideSet(row) ? [row.sides.L, row.sides.R] : [row])\n        .some(set => set?.done && estimateSet(set)?.range_quality === 'high_rep_extrapolation'))\n    if (extrapolated) return false\n  }\n  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id, place, at), entry.id, entryDbLoad(entry)))\n}",
+      "text": "(state, entry, place, at) {\n  const judged = withoutExtrapolated(entry)\n  const base = recordBaseline(state, entry.id, { as: entryDbLoad(entry), place, at: Number.isFinite(at) ? at : undefined })\n  if (!base.any) return bestWeightForEntry(judged) > 0\n  if (entryRecordKinds(state, judged, { place, at }).some(kind => PR_KINDS.includes(kind))) return true\n  return uses10RM(judged) && best10RM(judged) != null && is10RMRecord(state, judged, place, at)\n}",
       "leading": true,
       "trailing": true
     },
@@ -284,7 +457,7 @@
       "scope": null,
       "parent": "program",
       "old": [],
-      "text": "\n\n// A saved workout (or one being filed) is judged at its own time, in the record phase it belongs\n// to (lib/record-period.js); the running session, and no workout at all, at now.\n",
+      "text": "\n\n// A saved workout (or one being filed) is judged at its own time, in the record phase it belongs\n// to (lib/record-period.js), and at the gym and brand each entry was done at (entryContext); the\n// running session, and no workout at all, at now and where it is done now.\n",
       "leading": true,
       "trailing": true,
       "before": "a17bb4edbdc178558b03e001",
@@ -296,7 +469,7 @@
       "old": [
         "eb159a486574973fc6f51ae3"
       ],
-      "text": "\n  const t = workout && workout !== state?.active ? workoutAt(workout) : NaN\n  const at = Number.isFinite(t) ? t : Date.now()\n  return [...new Set((entries || []).filter(entry => isEntryRecord(state, entry, undefined, at)).map(entry => entry.id))]\n",
+      "text": "\n  const saved = !!workout && workout !== state?.active\n  const t = saved ? workoutAt(workout) : NaN\n  const at = Number.isFinite(t) ? t : Date.now()\n  return [...new Set((entries || [])\n    .filter(entry => isEntryRecord(state, entry, saved ? entryContext(workout, entry) : undefined, at))\n    .map(entry => entry.id))]\n",
       "leading": true,
       "trailing": true
     }
@@ -318,6 +491,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"أطول ثبات\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "4cd83c7413947be7e0c25296"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"منذ عودتك في {0}: {1}% من أفضل أداء لك ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -326,6 +509,16 @@
     }
   ],
   "frontend/src/locales/bn.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"সবচেয়ে দীর্ঘ ধারণ\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "e726a8331f64c680aa3080f3"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -342,6 +535,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Subjecció més llarga\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "316a51112bda8d2f44404221"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Des de la teva tornada el {0}: el {1}% del teu millor ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -350,6 +553,16 @@
     }
   ],
   "frontend/src/locales/cs.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Nejdelší výdrž\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "feee9d0bd3d5db535c18e706"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -366,6 +579,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Længste holdetid\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "512e4d3f5043fc6dd71eb4e9"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Siden dit comeback den {0}: {1} % af din bedste ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -374,6 +597,16 @@
     }
   ],
   "frontend/src/locales/de.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Längstes Halten\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "6cc6601304d380ddc74b0d19"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -390,6 +623,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Aguante más largo\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "9f75d49f78e515dbcae3b97c"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Desde tu regreso el {0}: el {1} % de tu mejor marca ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -398,6 +641,16 @@
     }
   ],
   "frontend/src/locales/fa.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"طولانی‌ترین نگه‌داشت\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "d873b2f542eb46d4e9fcbd93"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -414,6 +667,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Pisin pidätys\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "0f06bf30b0ced2592ce8b45f"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Paluusi jälkeen {0}: {1} % parhaastasi ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -422,6 +685,16 @@
     }
   ],
   "frontend/src/locales/fr.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Maintien le plus long\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "896216b04ecd7fde4486770b"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -438,6 +711,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"ההחזקה הארוכה ביותר\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "3d53b1c5f561e71b0974e875"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"מאז חזרתך ב-{0}: {1}% מהשיא שלך ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -446,6 +729,16 @@
     }
   ],
   "frontend/src/locales/hi.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"सबसे लंबी होल्ड\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "34db35b232be05540c7c6d19"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -462,6 +755,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Leghosszabb kitartás\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "1a43feb40494f53daf338d8d"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Visszatérésed ({0}) óta: a legjobbad {1}%-a ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -470,6 +773,16 @@
     }
   ],
   "frontend/src/locales/id.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Tahan paling lama\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "f5f0c4b4df4255d75007f08c"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -486,6 +799,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Tenuta più lunga\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "45d15b78516cf691fb0944c6"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Dal tuo ritorno del {0}: il {1}% del tuo massimo ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -494,6 +817,16 @@
     }
   ],
   "frontend/src/locales/ja.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"最長のキープ\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "979f4afd547c7b08f426b0b6"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -510,6 +843,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"가장 오래 버틴 자세\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2771db9359e67556c57b077a"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} 복귀 이후: 최고 기록의 {1}% ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -522,6 +865,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Ilgiausias laikymas\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "214b7428b4ba83b27508dfcf"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Nuo tavo sugrįžimo {0}: {1} % tavo geriausio ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -530,6 +883,16 @@
     }
   ],
   "frontend/src/locales/pl.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Najdłuższe utrzymanie\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "66eea1faa2473610186d4898"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -551,9 +914,29 @@
       "trailing": true,
       "before": "3aaadda7735da53cd9daba06",
       "after": "94f317d849f7ea1691836951"
+    },
+    {
+      "scope": "export_statement:PT_BR_OVERRIDES",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Maior tempo sustentado\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "9f75d49f78e515dbcae3b97c"
     }
   ],
   "frontend/src/locales/pt.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Maior tempo sustentado\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "9f75d49f78e515dbcae3b97c"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -570,6 +953,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Самое долгое удержание\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "88b02fb77338c55e5563cebc"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"С твоего возвращения {0}: {1}% от твоего лучшего ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -578,6 +971,16 @@
     }
   ],
   "frontend/src/locales/sv.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Längsta hållning\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "6e62aec36839e74b19044ce5"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -594,6 +997,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"ถือค้างนานที่สุด\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "11c270ca97333bd78a20f553"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"ตั้งแต่กลับมาเมื่อ {0}: {1}% ของสถิติที่ดีที่สุดของคุณ ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -602,6 +1015,16 @@
     }
   ],
   "frontend/src/locales/tr.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"En uzun tutuş\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "7faaef038ebcf90751a01402"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -618,6 +1041,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"Найдовше утримання\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "a6b60d7689976810dca8794e"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"З твого повернення {0}: {1}% від твого найкращого ({2})\",\n",
       "leading": true,
       "trailing": true,
@@ -626,6 +1059,16 @@
     }
   ],
   "frontend/src/locales/vi.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"Giữ lâu nhất\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "00a48b871cc1eab24d1ad97b"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -642,6 +1085,16 @@
       "scope": "export_statement:default",
       "parent": "object",
       "old": [],
+      "text": "\n  \"Longest hold\": \"最長保持時間\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "71e38a5281d9cda28cafd84d"
+    },
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
       "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"自 {0} 復出以來：{1}% 的最佳成績（{2}）\",\n",
       "leading": true,
       "trailing": true,
@@ -650,6 +1103,16 @@
     }
   ],
   "frontend/src/locales/zh.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Longest hold\": \"最长保持时长\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "71e38a5281d9cda28cafd84d"
+    },
     {
       "scope": "export_statement:default",
       "parent": "object",
@@ -833,6 +1296,169 @@
       "text": "\n\n  // After a break (#78) the best is the comeback phase's, and the all-time best of the same\n  // sessions stays in view as the reference. Shown only where the records are read (perGym).\n  let comeback = null\n  if (perGym && best > 0 && recordPhase(S, exId).comeback) {\n    const comparable = new Set((allTimeHistory(S, exId)?.workouts || []).map(w => w.id))\n    const allTime = Math.max(0, ...sessions.filter(s => s.value != null && comparable.has(s.id)).map(s => s.value))\n    if (allTime > best) comeback = { since: sessions.find(s => counted.has(s.id))?.d ?? null, value: allTime, pct: Math.round(best / allTime * 100) }\n  }\n\n  return {\n    mode, metric, best, prId, total: sessions.length,\n    sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: prId != null && s.id === prId })),\n    points, e1rmPoints, e1rmBest, comeback,\n  }\n",
       "leading": true,
       "trailing": true
+    }
+  ],
+  "frontend/src/components/SetRecord.jsx": [
+    {
+      "scope": "import_statement:'../lib/set-records.js'",
+      "parent": "string",
+      "old": [
+        "b52ca1082b6a5e79dcc08995"
+      ],
+      "text": "../lib/set-record-text.js"
+    },
+    {
+      "scope": "export_statement:recordKindLabel",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  if (kind === 'hold') return t('Longest hold')\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "27c41599e8249a083bc5719c",
+      "after": "c4245507507d38807b662102"
+    }
+  ],
+  "frontend/src/lib/live-tiles.js": [
+    {
+      "scope": "import_statement:'./set-records.js'",
+      "parent": "named_imports",
+      "old": [
+        "1114f67f732bfdb49330fee5",
+        "50df340836e9e6a98eaec9f3"
+      ],
+      "text": " ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { recordHintText } from './set-record-text.js'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "54dc8f29ece20868db78ebe5",
+      "after": "c1e095309b3aca1dd045e3f6"
+    }
+  ],
+  "frontend/src/lib/log-workout.test.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n// The later sessions below lift 3 reps, as the heavier one did: at 5 reps a 100 kg set would also be\n// a reps record (more reps than ever at 100 kg or more, #79), and these tests are about the load.\nconst atReps = (w, r) => ({ ...w, entries: w.entries.map(e => ({ ...e, sets: e.sets.map(x => ({ ...x, r })) })) })\n",
+      "leading": true,
+      "trailing": true,
+      "before": "99b3e2af95035a6931897eb9",
+      "after": "55543174d40a6522e7f7e33d"
+    },
+    {
+      "scope": "expression_statement:'filed the way Finish files it'",
+      "parent": "call_expression",
+      "old": [
+        "7ee5a46686f660091238dde6",
+        "a25a7a2270aae50f04cf5632"
+      ],
+      "text": "atReps(bench('2026-10-15', 100, ['0025']), 3)",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'found in review'",
+      "parent": "call_expression",
+      "old": [
+        "7ee5a46686f660091238dde6",
+        "43a0aeec92268276b1535d6f"
+      ],
+      "text": "atReps(bench(TODAY, 100, ['0025']), 3)",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'found in review, round 3'",
+      "parent": "call_expression",
+      "old": [
+        "2c2be50364024a16759b124d",
+        "72d0310b1de6081740dc2c3d"
+      ],
+      "text": "atReps(appSession('19:32:00', '19:35:00', 100, ['0025']), 3)",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/views/Workout.jsx": [
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "e531eb2fbb23f9ea10eef44b",
+        "0f8b746827d45bc1c4615aa4"
+      ],
+      "text": "\n  // quiet line before the next one saying how close it is. Rep and timed-hold work, and not while a\n  // saved workout is being corrected: its records are History's to show.\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "binary_expression",
+      "old": [
+        "9ed360f2f752a0dcb06660de"
+      ],
+      "text": "(mode === 'reps' || mode === 'time') && !editing"
+    },
+    {
+      "scope": "function_declaration:ActiveWorkout",
+      "parent": "parenthesized_expression",
+      "old": [
+        "abceda04f9027cc77f6cd39e"
+      ],
+      "text": "!e || !liveRecordsOn(st) || !['reps', 'time'].includes(modeAt(idx))"
+    }
+  ],
+  "mcp/src/gym-tools.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "a7e2902c336f1c8762874545"
+      ],
+      "text": "// the workouts of the same range are recomputed on the result (unless recompute_trophies is off)."
+    },
+    {
+      "scope": "function_declaration:changeAssign",
+      "parent": "call_expression",
+      "old": [
+        "b0c8779fc210a4bc5958674f"
+      ],
+      "text": "(S, now, { from: p.from, to: p.to })"
+    },
+    {
+      "scope": "export_statement:assignWorkoutsGymTool",
+      "parent": "string",
+      "old": [
+        "63ece580e89d284a4e5d1b6e"
+      ],
+      "text": "Then the trophies (PRs) of the workouts in the same from/to range (all of them without a range) are recomputed from the history, each workout read at its own gym and at its own time, so a trophy is awarded or taken back where the gym changes the comparison. Workouts outside the range keep their trophies but still count as history. Off with recompute_trophies: false."
+    },
+    {
+      "scope": "export_statement:assignWorkoutsGymTool",
+      "parent": "string",
+      "old": [
+        "e2bc026f0953d3ab67bc42ef"
+      ],
+      "text": "Default true. Recomputes the trophies of the workouts in from..to (all without a range); earlier workouts still count as history."
+    }
+  ],
+  "mcp/test/gym-tools.test.js": [
+    {
+      "scope": "expression_statement:'assign_workouts_gym'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n\n  test('a scoped dry run previews only the trophies dated inside the range, and saves nothing', async () => {\n    const r = await assignWorkoutsGymTool.handler({ gym_id: 'b', from: '2025-09-05', to: '2025-09-05', dry_run: true }, { env: env() })\n    expect(r.saved).toBe(false)\n    expect(r.would_save.date_range).toEqual({ from: '2025-09-05', to: '2025-09-05' })\n    expect(r.would_save.recomputed).toBe(true)\n    const dates = [...r.would_save.trophies.added, ...r.would_save.trophies.removed].map(t => t.date)\n    expect(dates.every(d => d === '2025-09-05')).toBe(true)\n    expect(api.puts).toHaveLength(0)\n  })\n\n  test('recompute_trophies: false in a range changes no trophy and says so', async () => {\n    const r = await assignWorkoutsGymTool.handler({ gym_id: 'b', from: '2025-09-01', to: '2025-12-31', recompute_trophies: false, dry_run: true }, { env: env() })\n    expect(r.would_save).toMatchObject({ recomputed: false, trophies: { added: [], removed: [] } })\n  })\n\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "59b852ec18c2452ee9d6eb9c",
+      "after": "5067ba0012e92b2a9935bef6"
     }
   ]
 }

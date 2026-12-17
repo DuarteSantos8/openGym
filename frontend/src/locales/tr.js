@@ -5121,6 +5121,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Tahminler, laboratuvar değil. Plan için iyi, tartışma için değil.",
   "Heavier than ever. No pressure.": "Hiç olmadığı kadar ağır. Baskı yok.",
   "Heaviest yet": "Şimdiye kadarki en ağır",
+  "Longest hold": "En uzun tutuş",
   "Height ({0})": "Boy ({0})",
   "Hips ({0})": "Kalça ({0})",
   "How close to a record": "Rekora ne kadar yakın",

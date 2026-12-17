@@ -5087,6 +5087,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Odhady, ne laboratoř. Dobré na plánování, ne na hádky.",
   "Heavier than ever. No pressure.": "Těžší než kdy dřív. Žádný tlak.",
   "Heaviest yet": "Nejtěžší zatím",
+  "Longest hold": "Nejdelší výdrž",
   "Height ({0})": "Výška ({0})",
   "Hips ({0})": "Boky ({0})",
   "How close to a record": "Jak blízko k rekordu",

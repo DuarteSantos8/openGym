@@ -5086,6 +5086,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Perkiraan, bukan lab. Bagus untuk rencana, bukan untuk debat.",
   "Heavier than ever. No pressure.": "Lebih berat dari sebelumnya. Santai saja.",
   "Heaviest yet": "Terberat sejauh ini",
+  "Longest hold": "Tahan paling lama",
   "Height ({0})": "Tinggi ({0})",
   "Hips ({0})": "Pinggul ({0})",
   "How close to a record": "Seberapa dekat ke rekor",

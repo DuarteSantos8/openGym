@@ -389,9 +389,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const meaning = entryDbLoad(entry)
   const bestHist = bestWeightFor(recordHistory(H, entry.id), entry.id, meaning)
   // Records on the set (lib/set-records.js): the trophy on a set the moment it is ticked, and the
-  // quiet line before the next one saying how close it is. Rep work only, and not while a saved
-  // workout is being corrected: its records are History's to show.
-  const recBase = mode === 'reps' && !editing && (liveRecordsOn(S) || recordHintsOn(S)) ? recordBaseline(H, entry.id, { as: meaning, formula: formulaOf(S) }) : null
+  // quiet line before the next one saying how close it is. Rep and timed-hold work, and not while a
+  // saved workout is being corrected: its records are History's to show.
+  const recBase = (mode === 'reps' || mode === 'time') && !editing && (liveRecordsOn(S) || recordHintsOn(S)) ? recordBaseline(H, entry.id, { as: meaning, formula: formulaOf(S) }) : null
   const recs = recBase && liveRecordsOn(S) ? entryRecords(entry, recBase, formulaOf(S)) : null
   const hintAt = recBase && recordHintsOn(S) ? entry.sets.findIndex(x => !x.done && !isWarmupRow(x)) : -1
   const hint = hintAt >= 0 ? (() => {
@@ -2430,7 +2430,7 @@ function ActiveWorkout() {
   const cheerRecord = (idx, i) => {
     const st = useStore.getState().S
     const e = st.active?.entries?.[idx]
-    if (!e || !liveRecordsOn(st) || modeAt(idx) !== 'reps') return
+    if (!e || !liveRecordsOn(st) || !['reps', 'time'].includes(modeAt(idx))) return
     const formula = formulaOf(st)
     const kinds = entryRecords(e, recordBaseline(sessionHistory(st), e.id, { as: entryDbLoad(e), formula }), formula)[i] || []
     if (!kinds.length) return

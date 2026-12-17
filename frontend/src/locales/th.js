@@ -5132,6 +5132,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "เป็นค่าประมาณ ไม่ใช่แล็บ ใช้วางแผน ไม่ใช่ใช้เถียง",
   "Heavier than ever. No pressure.": "หนักกว่าที่เคย ไม่กดดันนะ",
   "Heaviest yet": "หนักที่สุดเท่าที่เคย",
+  "Longest hold": "ถือค้างนานที่สุด",
   "Height ({0})": "ส่วนสูง ({0})",
   "Hips ({0})": "สะโพก ({0})",
   "How close to a record": "ใกล้สถิติแค่ไหน",

@@ -824,6 +824,7 @@ export const PT_BR_OVERRIDES = {
   "Estimates, not a lab. Good for planning, not for arguing.": "Estimativas, não um laboratório. Boas para planejar, não para discutir.",
   "Heavier than ever. No pressure.": "Mais pesado do que nunca. Sem pressão.",
   "Heaviest yet": "O mais pesado",
+  "Longest hold": "Maior tempo sustentado",
   "Height ({0})": "Altura ({0})",
   "Hips ({0})": "Quadril ({0})",
   "How close to a record": "Quão perto do recorde",

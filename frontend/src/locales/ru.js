@@ -5125,6 +5125,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Оценки, а не лаборатория. Для планов, а не для споров.",
   "Heavier than ever. No pressure.": "Тяжелее, чем когда-либо. Без давления.",
   "Heaviest yet": "Тяжелее всего",
+  "Longest hold": "Самое долгое удержание",
   "Height ({0})": "Рост ({0})",
   "Hips ({0})": "Бёдра ({0})",
   "How close to a record": "Насколько близко к рекорду",

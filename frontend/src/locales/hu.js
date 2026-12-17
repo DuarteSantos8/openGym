@@ -5124,6 +5124,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Becslések, nem labor. Tervezéshez jók, vitához nem.",
   "Heavier than ever. No pressure.": "Nehezebb, mint valaha. Semmi nyomás.",
   "Heaviest yet": "Eddigi legnehezebb",
+  "Longest hold": "Leghosszabb kitartás",
   "Height ({0})": "Magasság ({0})",
   "Hips ({0})": "Csípő ({0})",
   "How close to a record": "Milyen közel a rekord",

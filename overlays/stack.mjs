@@ -21,4 +21,6 @@ export function overlayEdits(readSource) {
 export const addedFiles = [
   'api/coach/core/record-phase.js',
   'api/test/coach-record-phase.test.js',
+  'frontend/src/lib/set-record-text.js',
+  'frontend/src/lib/trophy-kinds.test.js',
 ]

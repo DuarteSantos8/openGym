@@ -5131,6 +5131,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Stime, non un laboratorio. Utili per pianificare, non per litigare.",
   "Heavier than ever. No pressure.": "Più pesante che mai. Nessuna pressione.",
   "Heaviest yet": "Il più pesante",
+  "Longest hold": "Tenuta più lunga",
   "Height ({0})": "Altezza ({0})",
   "Hips ({0})": "Fianchi ({0})",
   "How close to a record": "Quanto manca al record",

@@ -5200,6 +5200,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "অনুমান, ল্যাব নয়। পরিকল্পনায় ভালো, তর্কে নয়।",
   "Heavier than ever. No pressure.": "আগের চেয়ে ভারী। কোনো চাপ নেই।",
   "Heaviest yet": "এ পর্যন্ত সবচেয়ে ভারী",
+  "Longest hold": "সবচেয়ে দীর্ঘ ধারণ",
   "Height ({0})": "উচ্চতা ({0})",
   "Hips ({0})": "নিতম্ব ({0})",
   "How close to a record": "রেকর্ডের কত কাছে",

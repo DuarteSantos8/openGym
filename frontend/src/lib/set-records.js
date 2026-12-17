@@ -10,22 +10,23 @@ import { recordHistory } from './record-period.js'
 //           or less). Only once there is something at that weight to beat: a weight never lifted
 //           before is a weight record, not a rep record.
 //   e1rm    the best estimated 1RM, with the profile's formula (lib/onerm.js).
+//   hold    the longest timed hold (seconds), once there is an earlier hold to beat.
 //   volume  the biggest single set, weight × reps.
 // A set is held against the history before its session plus the sets before it in that session,
 // so set 3 can beat set 2 and both keep the trophy they earned. An exercise logged for the first
 // time sets no records: everything would be one, which says nothing.
 //
-// Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
-// load or with reps has records here; holds and cardio have their own lines elsewhere.
+// Warm-ups never count. A per-side row counts each side as its own set. Rep work with a load or
+// with reps has the first three kinds; a timed hold has its own, and cardio has none.
+// The stored PR of an entry (tenrm.js isEntryRecord) is read from these same kinds.
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
 import { isAssisted, beatsWeight } from './exercises.ts'
 import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
-import { historyAs } from './dumbbells.ts'
+import { historyAs, entryDbLoad } from './dumbbells.ts'
 import { contextOf, entryContext, isGymSplit } from './gym-split.js'
-import { t, tn } from './i18n.js'
 
-export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']
+export const RECORD_KINDS = ['weight', 'reps', 'hold', 'e1rm', 'volume']
 
 const EPS = 1e-9
 const num = v => Number(v) || 0
@@ -57,6 +58,15 @@ function doneSets(entry) {
   return out
 }
 
+// The done timed holds of one entry, in seconds (the time rows, not cardio). A hold has no reps.
+function doneHolds(entry) {
+  const out = []
+  for (const row of metricRowsForEntry(entry, 'time')) {
+    for (const s of sidesOf(row)) if (s?.done === true && num(s.sec) > 0) out.push(num(s.sec))
+  }
+  return out
+}
+
 // Baselines are read on every render of every exercise card while a session runs, so one scan per
 // history array, exercise, dumbbell meaning and formula is kept until the history changes.
 const cache = new WeakMap()
@@ -83,24 +93,25 @@ export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, 
   if (byKey.has(key)) return byKey.get(key)
   const history = recordHistory(H, exId, where, when)
   const view = historyAs(history, exId, as)
-  const points = []
+  const points = [], holds = []
   for (const w of view.workouts || []) {
-    for (const en of w.entries || []) if (en?.id === exId) points.push(...doneSets(en))
+    for (const en of w.entries || []) if (en?.id === exId) { points.push(...doneSets(en)); holds.push(...doneHolds(en)) }
   }
   const assisted = isAssisted(exId)
   const base = {
     exId, assisted,
-    any: points.length > 0,
+    any: points.length > 0 || holds.length > 0,
     weight: bestWeightFor(history, exId, as),
     e1rm: assisted ? 0 : (best1RM(history, exId, formula, as)?.est || 0),
     volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),
+    hold: Math.max(0, ...holds),
     points,
   }
   byKey.set(key, base)
   return base
 }
 
-const emptyBaseline = exId => ({ exId, assisted: isAssisted(exId), any: false, weight: 0, e1rm: 0, volume: 0, points: [] })
+const emptyBaseline = exId => ({ exId, assisted: isAssisted(exId), any: false, weight: 0, e1rm: 0, volume: 0, hold: 0, points: [] })
 
 // At this load or a harder one: heavier, or on an assistance machine less help.
 const atOrHarder = (assisted, pw, w) => (assisted ? pw <= w + EPS : pw >= w - EPS)
@@ -151,6 +162,7 @@ function fold(base, set, formula) {
     weight: better ? w : base.weight,
     e1rm: est != null && est > base.e1rm ? est : base.e1rm,
     volume: !base.assisted && w * r > base.volume ? w * r : base.volume,
+    hold: base.hold,
     points: [...base.points, { w, r, rr: recordReps(set, r) }],
   }
 }
@@ -165,19 +177,39 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
   const out = rows.map(() => [])
   if (!base?.any) return out
   let running = base
+  const holdRows = new Set(metricRowsForEntry(entry, 'time'))
   rows.forEach((row, i) => {
     if (!row || isWarmupRow(row)) return
     const kinds = new Set()
     for (const side of sidesOf(row)) {
-      if (side?.done !== true || !(num(side.r) > 0)) continue
-      // Records are rep work; a hold or a cardio row carries no reps and drops out above.
-      if (row.sec != null && row.r == null) continue
+      if (side?.done !== true) continue
+      if (!(num(side.r) > 0)) {
+        // A timed hold: its seconds against the longest hold before it. Cardio has no record.
+        const sec = num(side.sec)
+        if (!holdRows.has(row) || !(sec > 0)) continue
+        if (running.hold > 0 && sec > running.hold + EPS) kinds.add('hold')
+        running = { ...running, hold: Math.max(running.hold, sec) }
+        continue
+      }
       for (const k of recordKindsOf(side, running, formula)) kinds.add(k)
       running = fold(running, side, formula)
     }
     out[i] = RECORD_KINDS.filter(k => kinds.has(k))
   })
   return out
+}
+
+/**
+ * The record kinds an entry sets as a whole, judged at `at` (epoch ms, default now) in `place`
+ * (default where it is done now) against H's history: the union of entryRecords over its rows, in
+ * RECORD_KINDS order. The one reader behind the stored PR (lib/tenrm.js isEntryRecord), so a
+ * saved trophy and the live one cannot drift.
+ */
+export function entryRecordKinds(H, entry, { place, at } = {}) {
+  if (!entry?.id) return []
+  const base = recordBaseline(H, entry.id, { as: entryDbLoad(entry), place, at: Number.isFinite(at) ? at : undefined })
+  const kinds = new Set(entryRecords(entry, base).flat())
+  return RECORD_KINDS.filter(k => kinds.has(k))
 }
 
 /**
@@ -273,15 +305,4 @@ export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, 
     rows.push({ r, best: best && { w: best.w, r: best.rr, d: best.d }, possible })
   }
   return rows
-}
-
-/** The words of the line before a set (lib/set-records.js recordHint), or null. */
-export function recordHintText(hint) {
-  if (!hint) return null
-  const parts = []
-  if (hint.record.includes('weight')) parts.push(t('Heavier than ever. No pressure.'))
-  else if (hint.record.includes('reps')) parts.push(t('These reps would be a record'))
-  else if (hint.moreReps != null) parts.push(tn('{0} more rep for a record at this weight', '{0} more reps for a record at this weight', hint.moreReps))
-  if (hint.pct != null) parts.push(hint.pct > 100 ? t('Beats your best e1RM') : t('{0}% of your best e1RM', hint.pct))
-  return parts.length ? parts.join(' · ') : null
 }

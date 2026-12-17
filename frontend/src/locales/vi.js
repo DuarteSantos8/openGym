@@ -5087,6 +5087,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "Chỉ là ước tính, không phải phòng thí nghiệm. Để lên kế hoạch, không phải để cãi nhau.",
   "Heavier than ever. No pressure.": "Nặng hơn bao giờ hết. Không áp lực.",
   "Heaviest yet": "Nặng nhất từ trước tới giờ",
+  "Longest hold": "Giữ lâu nhất",
   "Height ({0})": "Chiều cao ({0})",
   "Hips ({0})": "Hông ({0})",
   "How close to a record": "Gần kỷ lục cỡ nào",

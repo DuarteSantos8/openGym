@@ -177,6 +177,21 @@ describe('assign_workouts_gym', () => {
     expect(api.puts).toHaveLength(0)
   })
 
+  test('a scoped dry run previews only the trophies dated inside the range, and saves nothing', async () => {
+    const r = await assignWorkoutsGymTool.handler({ gym_id: 'b', from: '2025-09-05', to: '2025-09-05', dry_run: true }, { env: env() })
+    expect(r.saved).toBe(false)
+    expect(r.would_save.date_range).toEqual({ from: '2025-09-05', to: '2025-09-05' })
+    expect(r.would_save.recomputed).toBe(true)
+    const dates = [...r.would_save.trophies.added, ...r.would_save.trophies.removed].map(t => t.date)
+    expect(dates.every(d => d === '2025-09-05')).toBe(true)
+    expect(api.puts).toHaveLength(0)
+  })
+
+  test('recompute_trophies: false in a range changes no trophy and says so', async () => {
+    const r = await assignWorkoutsGymTool.handler({ gym_id: 'b', from: '2025-09-01', to: '2025-12-31', recompute_trophies: false, dry_run: true }, { env: env() })
+    expect(r.would_save).toMatchObject({ recomputed: false, trophies: { added: [], removed: [] } })
+  })
+
   test('an expected_revision that moved is a conflict: nothing saved', async () => {
     const r = await assignWorkoutsGymTool.handler({ gym_id: 'b', expected_revision: 3 }, { env: env() })
     expect(r).toMatchObject({ saved: false, conflict: true })

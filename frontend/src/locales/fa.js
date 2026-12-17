@@ -5087,6 +5087,7 @@ export default {
   "Estimates, not a lab. Good for planning, not for arguing.": "تخمین است، نه آزمایشگاه. برای برنامه‌ریزی، نه بحث.",
   "Heavier than ever. No pressure.": "سنگین‌تر از همیشه. فشاری نیست.",
   "Heaviest yet": "سنگین‌ترین تا حالا",
+  "Longest hold": "طولانی‌ترین نگه‌داشت",
   "Height ({0})": "قد ({0})",
   "Hips ({0})": "باسن ({0})",
   "How close to a record": "چقدر نزدیک به رکورد",
