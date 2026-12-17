@@ -73,6 +73,50 @@ test('an uncorroborated cancellation cannot replace a prior checkout', async () 
   expect(host.querySelector('[role="alert"]').textContent).toContain('Another checkout')
 })
 
+test.each([
+  ['past_due', false, false, 'Payment overdue'],
+  ['unpaid', false, false, 'Unpaid'],
+  ['past_due', false, true, 'Payment overdue'],
+  ['active', true, false, 'Waiting for subscription confirmation'],
+  ['active', true, true, 'Waiting for subscription confirmation'],
+  ['active', false, true, 'Checkout complete. Pro is active.'],
+])('delayed checkout %s, pending=%s, signed Pro=%s', async (status, pending, pro, message) => {
+  const billing = {
+    hasCustomer: true, paymentPending: pending,
+    subscriptions: [{ status, price_id: monthly.id, payment_pending: pending }],
+  }
+  await locker({ billing, route: 'done', features: pro ? ['pro'] : [] })
+  expect(host.querySelector('[role="status"]').textContent).toContain(message)
+  expect(host.querySelector('[data-current="true"] dt').textContent).toBe(pro ? 'Pro' : 'Free')
+  if (pending) expect(host.querySelector('.iv-billing-period').textContent).not.toContain('Active')
+  if (status !== 'active') {
+    expect(button('Pay outstanding invoice')).toBeDefined()
+    expect(host.textContent).not.toMatch(/pending|waiting|checkout complete/i)
+  }
+})
+
+test('a delayed failure replaces the waiting message on focus and survives reconciliation', async () => {
+  const { reply } = await locker({ route: 'done', billing: {
+    hasCustomer: true, paymentPending: true,
+    subscriptions: [{ status: 'active', price_id: monthly.id, payment_pending: true }],
+  } })
+  const status = () => host.querySelector('[role="status"]').textContent
+  expect(status()).toContain('Waiting')
+  reply.data.billing = {
+    ...reply.data.billing, paymentPending: false,
+    subscriptions: [{ status: 'past_due', price_id: monthly.id, payment_pending: false }],
+  }
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  await settleVerification()
+  expect(status()).toBe('Payment overdue')
+  reply.data.billing.reconciliation = 'synced'
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(status()).toBe('Payment overdue')
+  expect(button('Pay outstanding invoice')).toBeDefined()
+  expect(button('Upgrade to Pro')).toBeUndefined()
+})
+
 test('pending payment blocks duplicate checkout and does not grant Pro from the return route', async () => {
   const { fn } = await locker({ billing: { paymentPending: true }, route: 'done' })
   expect(button('Upgrade to Pro')).toBeUndefined()

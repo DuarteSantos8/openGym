@@ -49,6 +49,7 @@ function previousChoice(userId, plans) {
 }
 
 const needsPayment = ['past_due', 'unpaid', 'incomplete']
+const overdue = sub => sub?.status === 'past_due' || sub?.status === 'unpaid'
 // A stalled request must not leave billing actions spinning forever.
 const withTimeout = (promise, ms = 15000) => {
   let timer
@@ -104,7 +105,11 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (!current()) return
         if (claims.sub !== userId) throw new Error('billing subject mismatch')
         const pro = hasFeature(claims, 'pro', { userId })
-        const polling = !pro && !repair && retries > 0
+        // The token can cover an earlier payment while a new debit settles.
+        const live = billing.subscriptions.filter(s => currentStatus.has(s.status))
+        const pending = billing.paymentPending || live.some(s => s.payment_pending || s.status === 'incomplete')
+        const failed = live.length === 1 && overdue(live[0])
+        const polling = !repair && !failed && (!pro || pending) && retries > 0
         clearTimeout(retryTimer)
         if (polling) {
           retries--
@@ -117,7 +122,7 @@ export default function Billing({ client, userId, returnState, verifier = import
           const review = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
             : billing.reconciliation === 'synced' ? false
             : billing.reconciliation ? true : previous?.review
-          return { ...billing, review, pro, polling, reconciled: repair || previous?.reconciled }
+          return { ...billing, review, pro, polling, live, pending, failed, reconciled: repair || previous?.reconciled }
         })
         setError(false)
       } catch {
@@ -179,14 +184,15 @@ export default function Billing({ client, userId, returnState, verifier = import
     }
   }
 
-  const live = view?.subscriptions.filter(s => currentStatus.has(s.status)) || []
+  const live = view?.live || []
   const subscription = live[0] || view?.subscriptions[0]
   const price = live.length === 1 && view.plans.find(p => p.id === subscription.price_id)
   const billingEnd = subscription?.status === 'past_due' ? subscription.paid_through : subscription?.current_period_end
   const cancellationEnd = subscription?.cancel_at || (subscription?.cancel_at_period_end ? subscription.current_period_end : null)
   const portal = action => openStripe('create-portal-session', action === 'pay_open_invoice' ? 'https://invoice.stripe.com' : 'https://billing.stripe.com',
     { returnToBilling: true, ...(action && { action }) })
-  const pending = view?.paymentPending || live.some(s => s.payment_pending || s.status === 'incomplete')
+  const pending = view?.pending
+  const showFailure = returnState === 'done' && view?.failed && !view.review
   const cancellable = live.length === 1 && !cancellationEnd && !subscription.cancel_at_period_end && ['active', 'trialing', 'past_due'].includes(subscription.status)
   const canUpdate = cancellable && subscription.status !== 'past_due' && view.paymentPending === false
   const disabled = busy || refreshing
@@ -196,7 +202,8 @@ export default function Billing({ client, userId, returnState, verifier = import
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
     <p role="status">{busy ? t('Opening Stripe…') : error ? '' : !view || refreshing ? t('Loading subscription…')
-      : returnState === 'done' && view.pro ? t('Checkout complete. Pro is active.')
+      : showFailure ? t(labels[subscription.status])
+      : returnState === 'done' && view.pro && !pending && !view.review ? t('Checkout complete. Pro is active.')
       : view.polling ? t('Checkout returned. Waiting for subscription confirmation.')
       : pending || (returnState === 'done' && !view.reconciled) ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
       : returnState === 'done' ? t('Checkout did not complete. You can try again.')
@@ -234,7 +241,8 @@ export default function Billing({ client, userId, returnState, verifier = import
         </div>
       </dl>
       {subscription && <div className="iv-billing-period">
-        <strong>{t(labels[subscription.status] || 'Unknown subscription status')}</strong>
+        {!showFailure && !(subscription.status === 'active' && pending && live.length === 1) &&
+          <strong>{t(labels[subscription.status] || 'Unknown subscription status')}</strong>}
         {billingEnd && currentStatus.has(subscription.status) &&
           <p>{t(subscription.status === 'past_due' ? 'Paid access ends {0}' : cancellationEnd === billingEnd ? 'Cancels on {0}' : 'Current billing period ends {0}',
             new Date(billingEnd).toLocaleDateString(document.documentElement.lang || undefined))}</p>}
