@@ -119,7 +119,8 @@ interface ProfileUnit {
 
 const LB_TO_KG = 0.45359237
 // The importer's bounds (import-csv.js MAX_KG / MAX_REPS): nobody lifts 2 t or does 1,000 reps.
-export const LOG_LIMITS = { maxKg: 2000, maxReps: 1000, maxSec: 6 * 3600, maxSets: 50, maxExercises: 40, maxDurationMin: 24 * 60, maxCardioMin: 360, maxKmh: 60, maxIncline: 40 }
+import { LOG_LIMITS } from './log-limits.ts'
+export { LOG_LIMITS }
 export const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
 /** The longest name a user's own exercise is made with, here and in the routine tools. */
 export const CUSTOM_NAME_MAX = 80

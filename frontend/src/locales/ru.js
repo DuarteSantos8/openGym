@@ -6176,4 +6176,17 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+
+  "A few sets outside a workout": "Несколько подходов вне тренировки",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "Несколько подходов вне тренировки. Они не считаются тренировкой и не меняют план.",
+  "Cardio belongs in Log activity": "Кардио записывается через «Записать активность».",
+  "Choose exercise": "Выберите упражнение",
+  "Deleted exercise": "Удалённое упражнение",
+  "Enter a valid set": "Введите корректный подход.",
+  "Extra sets": "Дополнительные подходы",
+  "Extra sets saved": "Дополнительные подходы сохранены",
+  "Log extra sets": "Записать дополнительные подходы",
+  "Note (optional)": "Заметка (необязательно)",
+  "Pick a date up to today": "Выберите дату не позже сегодняшней.",
+  "Time (optional)": "Время (необязательно)",
 }

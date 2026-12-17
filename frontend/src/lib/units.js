@@ -179,6 +179,25 @@ export function convertStateUnit(S, to) {
   // bars (S.barDefaults) are kept per unit the same way. The load kinds (S.loadKind) and what a
   // dumbbell weight means (S.dbLoad) hold no weight.
   if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({ ...r, ex: (r.ex || []).map(convTarget) }))
+  // Extra sets hold loads in the profile's unit too. Their per-side rows keep the workout shape
+  // but have no `done` flag, so convert the weights directly rather than through a set helper that
+  // would add one.
+  if (S.extraLogs && typeof S.extraLogs === 'object' && !Array.isArray(S.extraLogs)) {
+    out.extraLogs = Object.fromEntries(Object.entries(S.extraLogs).map(([id, e]) => {
+      if (!e || !Array.isArray(e.sets)) return [id, e]
+      const c = convOf(e.exId)
+      const sets = e.sets.map(s => {
+        if (!s || typeof s !== 'object') return s
+        if (isSideSet(s)) {
+          const L = { ...s.sides.L, ...(s.sides.L?.w != null ? { w: c(s.sides.L.w) } : {}) }
+          const R = { ...s.sides.R, ...(s.sides.R?.w != null ? { w: c(s.sides.R.w) } : {}) }
+          return { ...s, w: Math.max(Number(L.w) || 0, Number(R.w) || 0), sides: { L, R } }
+        }
+        return s.w != null ? { ...s, w: c(s.w) } : s
+      })
+      return [id, { ...e, sets }]
+    }))
+  }
   if (Array.isArray(S.workouts)) out.workouts = S.workouts.map(convSession)
   if (S.active) out.active = convSession(S.active)
   return out

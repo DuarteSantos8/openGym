@@ -403,7 +403,8 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
   // pool spans 120d. Narrower would let sessions age out of anchors as `now' advances
   // and fatigue would rise during rest.
   const poolCutoff = current - (FATIGUE_SCAN_MS + FATIGUE_RIR_WINDOW_MS)
-  const pool = (workouts || [])
+  const extra = Array.isArray(opts.extraLogs) ? (opts.extraLogs as Workout[]) : []
+  const pool = [...(workouts || []), ...extra]
     .map((workout, index) => ({ workout, index, timestamp: workoutTimestamp(workout) }))
     .filter(item => Number.isFinite(item.timestamp) && item.timestamp > poolCutoff)
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)

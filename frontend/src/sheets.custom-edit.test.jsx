@@ -85,6 +85,7 @@ describe('a custom exercise stored without the flag', () => {
     seed(ex, {
       routines: [{ id: 'r1', name: 'A', ex: [{ id: 'cx1', sets: 3, reps: 8, w: 40 }, { id: '0027', sets: 3, reps: 8, w: 40 }] }],
       workouts: [{ d: '2026-09-01', entries: [{ id: 'cx1', sets: [{ r: 8, w: 40, done: true }] }] }],
+      extraLogs: { x1: { d: '2026-09-02', exId: 'cx1', sets: [{ r: 8, w: 40 }], _ts: 1 } },
     })
     exerciseDetailSheet(ex)
     // a red row at the end of the sheet since 1.4.5 (P6), still with its confirmation
@@ -93,6 +94,8 @@ describe('a custom exercise stored without the flag', () => {
     expect(S().customEx).toEqual([])
     expect(S().routines[0].ex.map(e => e.id)).toEqual(['0027'])
     expect(S().workouts[0].entries[0].n).toBe('My row')
+    expect(S().workouts[0].entries[0].muscleSnapshot.n).toBe('My row')
+    expect(S().extraLogs.x1.muscleSnapshot).toMatchObject({ n: 'My row', bp: 'back' })
   })
 
   it('the routine exercise settings offer "Edit or delete this exercise"', () => {

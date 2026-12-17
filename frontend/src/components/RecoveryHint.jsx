@@ -11,6 +11,7 @@ import { useUI } from '../store/useUI.js'
 import { lastBW } from '../lib/history.ts'
 import { dayOverrideSheet } from '../sheets.jsx'
 import { activityStimuli } from '../lib/activities.js'
+import { extraWorkoutsOf } from '../lib/extra-sets.ts'
 
 // The recovery hint on Home (lib/recovery-hint.js): one short, kind line about what has rested
 // and what is still recovering. Put away for the day with the ×, off in Settings → Look & Home.
@@ -23,7 +24,7 @@ export default function RecoveryHint({ S }) {
     const now = Date.now()
     const bw = lastBW(S)
     const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
-    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }) })
+    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now), extraLogs: extraWorkoutsOf(S) }) })
   }, [S.workouts, S.activities, S.activityRecovery, S.recoveryHint, S.recoveryHintDay, S.active, S.week, S.dayPlan, S.dayPlanIds, S.queue, S.routines, S.unit, today, hour]) // eslint-disable-line react-hooks/exhaustive-deps
   const text = hintText(hint, today)
   if (!text) return null

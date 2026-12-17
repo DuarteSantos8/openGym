@@ -39,6 +39,26 @@ describe('months', () => {
   })
 })
 
+describe('extra sets in work challenges', () => {
+  it('count as volume and PRs but never as workouts or trained weeks', () => {
+    const base = state({ workouts: [lift('2026-10-01', 100)] })
+    const extra = { d: '2026-10-02', exId: BENCH, sets: [{ w: 110, r: 5 }], _ts: 1 }
+    const S = { ...base, extraLogs: { x: extra } }
+    const f = factsFor(S, ['2026-10']), g = factsFor(base, ['2026-10'])
+    expect(f['2026-10'].workouts).toBe(g['2026-10'].workouts)
+    expect(f['2026-10'].weeksTrained).toBe(g['2026-10'].weeksTrained)
+    expect(f['2026-10'].volumeKg).toBeGreaterThan(g['2026-10'].volumeKg)
+    expect(f['2026-10'].prs).toBeGreaterThan(g['2026-10'].prs)
+  })
+  it('is seen when sizing the next month even with no workout at all', () => {
+    const S = state({ extraLogs: { x: { d: '2026-10-01', exId: PULLUP, sets: [{ r: 10 }, { r: 10 }], _ts: 1 } } })
+    const f = factsFor(S, ['2026-10'])
+    expect(f['2026-10'].workouts).toBe(0)
+    expect(f['2026-10'].pullups).toBe(20)
+    expect(levelOf(S, '2026-11').pullups).toBeGreaterThan(0)
+  })
+})
+
 describe('the target', () => {
   it('is a bit above usual, rounded up, kept between its bounds', () => {
     expect(stretch(12, { min: 4, max: 28 })).toBe(14)

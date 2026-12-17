@@ -141,12 +141,29 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
+/** A block of sets logged outside a workout (docs/dev/EXTRA_SETS.md). Never a session. */
+export interface ExtraLog {
+  d: ISODate
+  exId: string
+  sets: SetRow[]
+  at?: Millis
+  n?: string
+  note?: string
+  src?: string
+  /** What a deleted custom exercise's muscles were, kept for recovery after the catalogue row goes. */
+  muscleSnapshot?: Record<string, unknown>
+  _ts?: number
+  [key: string]: unknown
+}
+
 /** The profile document (store/useStore.js DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
   weekStart?: number
   workouts: Workout[]
+  /** Sets logged outside a workout; kept apart from session counts (lib/extra-sets.ts). */
+  extraLogs?: Record<string, ExtraLog>
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
    *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
