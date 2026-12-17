@@ -2050,6 +2050,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Es compta tal com l\'escrius, com s\'ha fet sempre.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Has superat el pes màxim del suport: {0} {1} és la manuella més pesant que tens, així que el pes es manté.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Has superat el pes màxim del suport: {0} {1} és el parell de manuelles més pesant que tens ({2} {1} cadascuna), així que el pes es manté.',
   'Dumbbells': 'Manuelles',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Els pesos que tens, una manuella per cada pes. La progressió, les descàrregues, els escalfaments i els botons + i − dels exercicis amb manuella només faran servir aquests valors.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Encara no hi ha cap llista, així que els exercicis amb manuella pugen segons l\'increment habitual.',

@@ -2485,6 +2485,7 @@ export default {
   "Both together, so 40 means two 20s.": "Abiem kartu, todėl 40 reiškia du po 20.",
   "Counted as you type it, the way it always was.": "Skaičiuojama rašant, kaip ir visada.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "Jūs išaugote iš stovo: {0} {1} yra sunkiausias hantelis, todėl svoris išlieka.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "Jūs išaugote iš stovo: {0} {1} yra sunkiausia hantelių pora (po {2} {1}), todėl svoris išlieka.",
   "Dumbbells": "Hanteliai",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "Jūsų turimi hanteliai, po vieną kiekvieną. Progresa, dešaržas, apšilimai ir hantelių pratimų + bei − mygtukai taikomi tik jiems.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "Sąrašo dar nėra, todėl hantelio pakėlimai žingsniuoja pagal savo didinimą, kaip įprasta.",

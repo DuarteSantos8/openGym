@@ -2207,6 +2207,7 @@ export default {
   "Both together, so 40 means two 20s.": "左右の合計です。40なら片方20ずつです。",
   "Counted as you type it, the way it always was.": "これまでどおり、入力した数値で記録します。",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "手持ちで最も重いダンベル（{0} {1}）に達したので、重量は据え置きです。",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "手持ちで最も重いダンベルのペア（合計 {0} {1}、1本 {2} {1}）に達したので、重量は据え置きです。",
   "Dumbbells": "ダンベル",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "手持ちのダンベルの重量を1個分で登録します。ダンベル種目の負荷アップ、ディロード、ウォームアップ、＋と−ボタンでは、この中の重量だけを使います。",
   "No list yet, so dumbbell lifts step by their increment as usual.": "リストが未登録なので、ダンベル種目はこれまでどおり設定した刻み幅で重量を変えます。",

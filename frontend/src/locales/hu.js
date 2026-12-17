@@ -2531,6 +2531,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Úgy számít, ahogy beírod, mint eddig mindig.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Kinőtted az állványt: a legnehezebb kézisúlyzód {0} {1}, így a súly marad.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Kinőtted az állványt: a legnehezebb kézisúlyzópárod {0} {1} (darabonként {2} {1}), így a súly marad.',
   'Dumbbells': 'Kézisúlyzók',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'A súlyok, amelyek megvannak, darabonként. A kézisúlyzós gyakorlatoknál a progresszió, a deload, a bemelegítés és a + és − gomb csak ezekre esik.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Még nincs lista, így a kézisúlyzós gyakorlatok a szokásos lépésükkel haladnak.',

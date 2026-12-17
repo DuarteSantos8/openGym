@@ -2528,6 +2528,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Liczone tak, jak wpisano, jak zawsze.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Stojak już nie wystarcza: {0} {1} to najcięższa hantla, więc ciężar zostaje.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Stojak już nie wystarcza: {0} {1} to najcięższa para hantli (po {2} {1}), więc ciężar zostaje.',
   'Dumbbells': 'Hantle',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Ciężary, które masz, po jednej hantli. Progresja, deloady, rozgrzewka i przyciski + i − w ćwiczeniach z hantlami trafiają tylko na nie.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Brak listy, więc ćwiczenia z hantlami rosną jak zwykle o swój krok.',

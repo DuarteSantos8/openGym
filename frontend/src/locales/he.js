@@ -2537,6 +2537,7 @@ export default {
   "Both together, so 40 means two 20s.": "שתיהן יחד, כלומר 40 זה שתי משקולות של 20.",
   "Counted as you type it, the way it always was.": "נספר כפי שמוקלד, כמו תמיד.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "עברת את המתקן: {0} {1} זו המשקולת הכבדה ביותר שלך, ולכן המשקל נשאר.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "עברת את המתקן: {0} {1} זה זוג המשקולות הכבד ביותר שלך ({2} {1} כל אחת), ולכן המשקל נשאר.",
   "Dumbbells": "משקולות יד",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "המשקולות שברשותך, משקולת אחת מכל משקל. התקדמות, הורדות עומס, חימומים וכפתורי ה-+ וה-− בתרגילי משקולות יד נוחתים רק עליהן.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "עדיין אין רשימה, ולכן תרגילי משקולות יד עולים לפי המדרגה הרגילה שלהם.",

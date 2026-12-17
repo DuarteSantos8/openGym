@@ -134,6 +134,22 @@ describe('progression over owned dumbbells', () => {
     expect(p.why[0]).toMatch(/heaviest dumbbell/)
   })
 
+  it('logged as both bells together, the top is called a pair, not one dumbbell (#2107)', () => {
+    // Triple progression at the top of its sets and reps, on the heaviest pair: 2 × 24 kg.
+    const c = cfg(BENCH, { prog: 'triple', dbLoad: 'total', sets: 3, reps: 12, repsMin: 8 })
+    const S = state([session('2026-10-01', BENCH, 48, [12, 12, 12], { sets: 3, reps: 12, repsMin: 8, dbLoad: 'total' })])
+    const p = nextPrescription(S, c, null)
+    expect([p.kind, p.weight]).toEqual(['hold', 48])
+    expect(p.why[0]).toMatch(/heaviest pair of dumbbells \(\{2\} \{1\} each\)/)
+    expect(p.why.slice(1)).toEqual([48, 'kg', 24])
+    // Logged per hand, the same top is one 24 kg dumbbell as before.
+    const each = nextPrescription(state([session('2026-10-01', BENCH, 24, [12, 12, 12], { sets: 3, reps: 12, repsMin: 8, dbLoad: 'each' })]),
+      { ...c, dbLoad: 'each' }, null)
+    expect([each.kind, each.weight]).toEqual(['hold', 24])
+    expect(each.why[0]).toMatch(/heaviest dumbbell,/)
+    expect(each.why.slice(1)).toEqual([24, 'kg'])
+  })
+
   it('double progression raises to the next bell at the top of the range, holds at the last', () => {
     const at = w => state([session('2026-10-01', CURL, w, [12, 12], { reps: 12, repsMin: 8 })])
     const up = nextPrescription(at(18), cfg(CURL, { prog: 'double', reps: 12, repsMin: 8 }), null)
