@@ -115,4 +115,52 @@ describe('viewport guard', () => {
     expect(w.scrollTo).not.toHaveBeenCalled()
     expect(typeof installViewportGuard({ visualViewport: null, document: {} })).toBe('function')
   })
+
+  it('ignores visualViewport scroll during normal scrolling without prior keyboard close or blur', () => {
+    const w = fakeWindow({ pageTop: 120, scrollY: 80, offsetTop: 12 })
+    const off = installViewportGuard(w)
+    w.fire(w.visualViewport, 'scroll')
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).not.toHaveBeenCalled()
+    off()
+  })
+
+  it('realigns at most once via visualViewport scroll during the settle window after keyboard close or text blur', () => {
+    vi.useFakeTimers()
+    const w = fakeWindow({ vvHeight: 480 })
+    const off = installViewportGuard(w)
+
+    // Keyboard closes with no immediate displacement; displacement shows up during settle on vv.scroll
+    w.visualViewport.height = 800
+    w.fire(w.visualViewport, 'resize')
+    expect(w.scrollTo).not.toHaveBeenCalled()
+
+    w.visualViewport.offsetTop = 190
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).toHaveBeenCalledTimes(1)
+
+    // Disarmed after realign: subsequent scroll frames do not keep calling scrollTo
+    w.fire(w.visualViewport, 'scroll')
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).toHaveBeenCalledTimes(1)
+
+    // After SETTLE_MS, timer fires and disarms; later scroll events are ignored even with displacement
+    vi.advanceTimersByTime(400)
+    expect(w.scrollTo).toHaveBeenCalledTimes(2)
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).toHaveBeenCalledTimes(2)
+
+    // Same via text-field focusout when displacement arrives right after blur
+    w.visualViewport.offsetTop = 0
+    w.fire(w.document, 'focusout', { target: { tagName: 'INPUT' } })
+    expect(w.scrollTo).toHaveBeenCalledTimes(2)
+    w.visualViewport.pageTop = 150
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).toHaveBeenCalledTimes(3)
+    w.fire(w.visualViewport, 'scroll')
+    expect(w.scrollTo).toHaveBeenCalledTimes(3)
+
+    off()
+    vi.useRealTimers()
+  })
 })

@@ -78,22 +78,40 @@ export function installViewportGuard(win = window) {
   const vv = win.visualViewport
   if (!vv) return () => {}
   let wasOpen = keyboardOpen(win)
+  // Only react to visualViewport scroll while settling after a keyboard close or text blur,
+  // and at most once per settle: an unconditional scroll listener calls window.scrollTo
+  // mid-scroll on iOS WKWebView whenever pageTop/offsetTop lags scrollY (e.g. after collapsed
+  // exercises shrink the workout list), fighting the user's scroll gesture and jittering.
+  let armed = false
+  let disarmTm = null
   const timers = new Set()
-  const later = (fn, ms) => { const t = win.setTimeout(() => { timers.delete(t); fn() }, ms); timers.add(t) }
-  const settle = () => { realign(win); later(() => realign(win), SETTLE_MS) }
+  const later = (fn, ms) => {
+    const t = win.setTimeout(() => { timers.delete(t); fn() }, ms)
+    timers.add(t)
+    return t
+  }
+  const settle = () => {
+    armed = !realign(win)
+    if (disarmTm) { win.clearTimeout(disarmTm); timers.delete(disarmTm) }
+    disarmTm = later(() => { disarmTm = null; armed = false; realign(win) }, SETTLE_MS)
+  }
 
   const onResize = () => {
     const open = keyboardOpen(win)
     if (wasOpen && !open) settle()
     wasOpen = open
   }
-  const onScroll = () => { if (!wasOpen) realign(win) }
+  const onScroll = () => {
+    if (!wasOpen && armed && realign(win)) armed = false
+  }
   const onFocusOut = e => { if (isText(e.target)) settle() }
 
   vv.addEventListener('resize', onResize)
   vv.addEventListener('scroll', onScroll)
   win.document.addEventListener('focusout', onFocusOut)
   return () => {
+    armed = false
+    disarmTm = null
     vv.removeEventListener('resize', onResize)
     vv.removeEventListener('scroll', onScroll)
     win.document.removeEventListener('focusout', onFocusOut)
