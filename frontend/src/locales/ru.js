@@ -6176,4 +6176,7 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+
+  "{0} per side ({1} with plates)": "{0} на сторону ({1} на блинах)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} на сторону ({1} на блинах) на грифе {2}",
 }

@@ -129,7 +129,7 @@ function PlateBadge({ S, entry, set }) {
   if (!load) return null
   // One set at a time here, so the bar it counts with is always named (lib/plate-text.js).
   const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
-  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}</span>
+  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && load.kind !== 'pairs' && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}</span>
 }
 
 export default function FocusView({

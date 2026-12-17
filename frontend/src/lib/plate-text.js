@@ -12,5 +12,15 @@ export function plateText(L, { unit, base = 0, first = false, bar = true } = {})
   if (L.barOnly) return t('Bar only')
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)
-  return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + unit) : t('{0} per side', stack)
+  const barText = fmtPlate(base) + ' ' + unit
+  // A target the rack cannot make exactly still has a per-side weight of its own: show that
+  // target beside the plates, so 59.5 and 60 do not both read as "25 per side".
+  if (L.missing > 0 && Number(L.perSide) > 0) {
+    const exact = fmtPlate(L.perSide)
+    if (!L.plates.length) return first && bar && base > 0 ? t('{0} per side on a {1} bar', exact, barText) : t('{0} per side', exact)
+    return first && bar && base > 0
+      ? t('{0} per side ({1} with plates) on a {2} bar', exact, stack, barText)
+      : t('{0} per side ({1} with plates)', exact, stack)
+  }
+  return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, barText) : t('{0} per side', stack)
 }
