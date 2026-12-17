@@ -29,7 +29,6 @@ function paintFrame(canvas, frame) {
  */
 export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) {
   const canvasRef = useRef(null)
-  const onErrorRef = useRef(onError)
   const playingRef = useRef(playing)
   const inViewRef = useRef(true)
   const decoderRef = useRef(null)
@@ -41,7 +40,6 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
   const remainingMsRef = useRef(100)
   const [mode, setMode] = useState('loading')
 
-  useEffect(() => { onErrorRef.current = onError }, [onError])
   useEffect(() => { playingRef.current = playing }, [playing])
 
   const clearTimer = () => {
@@ -132,7 +130,7 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
       }
       const res = await fetch(src, { signal: ac.signal })
       if (!alive) return
-      if (!res.ok) { onErrorRef.current?.(); return }
+      if (!res.ok) { setMode('fallback'); return }
       const data = await res.arrayBuffer()
       if (!alive) return
       const decoder = new ImageDecoder({ data, type, preferAnimation: true })

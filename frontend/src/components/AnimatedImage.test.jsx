@@ -198,21 +198,30 @@ describe('AnimatedImage & Media animated WebP pause-on-frame', () => {
     expect(canvas.dataset.frame).toBe('2')
   })
 
-  it('invokes onError on HTTP 404 and falls back to still image in Media', async () => {
-    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }))
+  it('falls back to <img> on non-OK fetch and only reports error to Media if that <img> also fails', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 403 }))
     const onError = vi.fn()
 
     act(() => {
       root.render(<AnimatedImage src="exercise-media/clip/bench.webp" stillSrc="exercise-media/still/bench.webp" playing alt="Bench" onError={onError} />)
     })
     await flush(0)
+    expect(onError).not.toHaveBeenCalled()
+    expect(host.querySelector('canvas.catanim')).toBeNull()
+    const directFallback = host.querySelector('img')
+    expect(directFallback.getAttribute('src')).toBe('exercise-media/clip/bench.webp')
+    act(() => { directFallback.dispatchEvent(new Event('error')) })
     expect(onError).toHaveBeenCalledTimes(1)
 
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }))
     act(() => { root.render(<Media ex={WEBP_EX} />) })
     await flush(0)
-    const img = host.querySelector('.exmedia img')
-    expect(img).toBeTruthy()
-    expect(img.getAttribute('src')).toContain('exercise-media/still/bench.webp')
+    const img = () => host.querySelector('.exmedia img')
+    expect(host.querySelector('canvas.catanim')).toBeNull()
+    expect(img().getAttribute('src')).toBe('exercise-media/clip/bench.webp')
+
+    act(() => { img().dispatchEvent(new Event('error')) })
+    expect(img().getAttribute('src')).toContain('exercise-media/still/bench.webp')
     expect(host.querySelector('canvas.catanim')).toBeNull()
   })
 
