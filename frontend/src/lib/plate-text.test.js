@@ -23,6 +23,11 @@ describe('the plate line', () => {
     expect(plateText(rowLoad('pairs', 145, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).not.toMatch(/bar/)
     expect(plateText(rowLoad('pairs', 40, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).toBe('Bar only')
   })
+  it('names the exact per-side target when the plates cannot make it', () => {
+    expect(plateText(rowLoad('pairs', 59.5, 9, inv), { unit: 'kg', base: 9, first: true })).toBe('25.25 per side (25 with plates) on a 9 kg bar')
+    expect(plateText(rowLoad('pairs', 60, 9, inv), { unit: 'kg', base: 9, first: true })).toBe('25.5 per side (25 with plates) on a 9 kg bar')
+    expect(plateText(rowLoad('pairs', 60, 9, inv), { unit: 'kg', base: 9 })).toBe('25.5 per side (25 with plates)')
+  })
   it('a single stack and a bar-less machine stay as they were', () => {
     expect(plateText(rowLoad('single', 25, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('Load 25')
     expect(plateText(rowLoad('pairs', 30, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('15 per side')
