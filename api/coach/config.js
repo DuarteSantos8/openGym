@@ -29,6 +29,7 @@ import path from 'node:path';
 import { HTTP_PROVIDERS, baseUrlFor } from './core/providers.js';
 import { on as chatgptPlanOn } from './chatgpt-plan.js';
 import { MAX_OUTPUT_TOKENS } from './core/adapters/http.js';
+import { unprivilegedIds } from './adapters/spawn.js';
 
 const DATA = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA, 'coach.json');
@@ -44,6 +45,44 @@ const FILE = path.join(DATA, 'coach.json');
  * quietly wrong about what they capture. */
 export const CREDENTIAL_HOME = process.env.COACH_CREDENTIAL_DIR || '/coach-auth';
 export const COACH_DISABLED = /^(1|true|yes|on)$/i.test(process.env.COACH_DISABLED || '');
+
+function chownEntry(entry, ids, depth = 0) {
+  if (depth > 4) return;
+  let st;
+  try { st = fs.lstatSync(entry); } catch { return; }
+  if (st.isSymbolicLink()) return;
+  if (st.isDirectory()) {
+    // chmod before chown while this process still owns a Docker-created dir (even without CAP_FOWNER).
+    try { fs.chmodSync(entry, 0o700); } catch { /* host uid owned it and CAP_FOWNER is absent */ }
+    fs.chownSync(entry, ids.uid, ids.gid);
+    try { fs.chmodSync(entry, 0o700); } catch { /* host filesystem may refuse chmod */ }
+    for (const name of fs.readdirSync(entry)) chownEntry(path.join(entry, name), ids, depth + 1);
+  } else if (st.isFile()) {
+    fs.chownSync(entry, ids.uid, ids.gid);
+  }
+}
+
+/**
+ * Give the unprivileged `coach` user ownership and private (0700) mode on CREDENTIAL_HOME.
+ * Compose bind-mounts `./coach-auth:/coach-auth`, where Docker creates a missing host directory as
+ * root:root 0755 and masks the image's permissions; Codex jobs drop to `coach` and fail with EACCES
+ * otherwise. No-op when not running as root or when the target does not exist.
+ */
+export function ensureCredentialHome(ids = unprivilegedIds(), dir = CREDENTIAL_HOME, { create = !!process.env.COACH_CREDENTIAL_DIR } = {}) {
+  if (!ids || !dir) return false;
+  try {
+    let st;
+    try { st = fs.lstatSync(dir); }
+    catch (e) {
+      if (e.code !== 'ENOENT' || !create) return false;
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      st = fs.lstatSync(dir);
+    }
+    if (st.isSymbolicLink() || !st.isDirectory()) return false;
+    chownEntry(dir, ids);
+    return true;
+  } catch { return false; }
+}
 
 // Providers this build can drive. `runtime` is what the adapter runs. Adding one is an adapter
 // file plus a row here — nothing else in the codebase branches on provider identity. The real

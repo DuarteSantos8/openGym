@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { startFlow } from './sheets.jsx'
-import { isWarmupRow } from './lib/workout-model.js'
+import { isWarmupRow } from './lib/workout-model.ts'
 
 const BENCH = '0025'
 const clone = v => JSON.parse(JSON.stringify(v))

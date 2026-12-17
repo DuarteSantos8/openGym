@@ -4,11 +4,15 @@
 import { describe, it, expect } from 'vitest'
 import { applyAdapt, markAdaptStale, resolveEntry, adaptFor, adaptLogEntry } from './coach-adapt.js'
 import { applyChangeSet, markStale, revertLast, changeMeaning, changeValues, changeTitle } from './coach.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { programmeById, programmesOf } from './programmes.js'
 
-const BENCH = '0025', CURL = '0294', SQUAT = '0043', DBPRESS = '0289', ROW = '0027'
+const BENCH = '0025', CURL = '0294', SQUAT = '0043', DBPRESS = '0289', ROW = '0027', PLANK = '0463', PUSHUP = '0662', PULLUP = '0652', ASSISTED = '0015', PULLDOWN = '0150', LUNGE = '0292', CARRY = '2917'
 const row = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
+const sideRow = (w, r, doneL = false, doneR = false) => syncSideAggregate({
+  w, r, done: false,
+  sides: { L: { w, r: r / 2, done: doneL }, R: { w, r: r / 2, done: doneR } },
+})
 const warm = (w, r, done = false) => ({ w, r, done, phase: 'warmup', warmup: true })
 const session = () => ({
   unit: 'kg', exWeights: {}, workouts: [], week: {}, dayPlan: {},
@@ -86,6 +90,181 @@ describe('applying the Coach’s changes to the workout in progress', () => {
     expect(S.active.cur).toBe(0)
   })
 
+  it('a swap keeps a half-finished unilateral set (L done, R open) and clears side on a bilateral replacement', () => {
+    const S = session()
+    S.routines[0].ex[1] = { id: LUNGE, mode: 'reps', sets: 3, reps: 16, weight: 20, side: true }
+    S.active.entries[1] = {
+      id: LUNGE, rid: 'push',
+      target: { mode: 'reps', sets: 3, reps: 16, weight: 20, side: true },
+      sets: [sideRow(20, 16, true, false), sideRow(20, 16), sideRow(20, 16)],
+    }
+    const p = proposal([{ type: 'swap', entry: 1, exId: LUNGE, to: ROW, reps: 10 }])
+    applyAdapt(S, p, ids(p))
+    const [, lunge, next] = S.active.entries
+    expect(lunge.id).toBe(LUNGE)
+    expect(lunge.sets).toHaveLength(1)
+    expect(lunge.sets[0].sides.L.done).toBe(true)
+    expect(lunge.sets[0].sides.R.done).toBe(false)
+    expect(next.id).toBe(ROW)
+    expect(next.target.side).toBeUndefined()
+    expect(next.sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
+    expect(next.sets.some(isSideSet)).toBe(false)
+    expect(next.sets.filter(r => !isWarmupRow(r)).map(r => r.r)).toEqual([10, 10])
+  })
+
+  it('a swap does not leak timed, bodyweight, assisted, dbLoad, pyramid, intensifier, or custom warmup config onto the replacement', () => {
+    const S = session()
+    S.routines[0].ex[1] = {
+      id: PLANK, mode: 'time', sets: 3, sec: 45, weight: 0, bodyweight: true, inc: 10, side: true,
+      warmup: 'own', warmupRows: [{ wb: true, r: 10 }],
+    }
+    S.active.entries[1] = {
+      id: PLANK, rid: 'push',
+      target: { mode: 'time', sets: 3, sec: 45, weight: 0, bodyweight: true, inc: 10, side: true, warmup: 'own', warmupRows: [{ wb: true, r: 10 }] },
+      sets: Array.from({ length: 6 }, (_, i) => ({ sec: 45, w: 0, side: i % 2 === 0 ? 'L' : 'R', done: false })),
+    }
+    S.routines[0].ex[2] = {
+      id: ASSISTED, mode: 'reps', sets: 3, reps: 8, weight: 40, dbLoad: 'each',
+      pyramid: [12, 10, 8], pyramidRest: [60, 90, 120], pyramidWeight: [40, 35, 30],
+      intensifier: { type: 'dropset', count: 1, pct: 20 },
+      warmup: 'own', warmupRows: [{ wb: true, r: 10 }],
+    }
+    S.active.entries[2] = {
+      id: ASSISTED, rid: 'push',
+      target: { ...S.routines[0].ex[2] },
+      sets: [row(40, 12), row(35, 10), row(30, 8)],
+    }
+    const p = proposal([
+      { type: 'swap', entry: 1, exId: PLANK, to: ROW, reps: 10 },
+      { type: 'swap', entry: 2, exId: ASSISTED, to: PULLDOWN, reps: 10 },
+    ])
+    applyAdapt(S, p, ids(p))
+
+    const swappedFromPlank = S.active.entries[1]
+    expect(swappedFromPlank.id).toBe(ROW)
+    expect(swappedFromPlank.target).toMatchObject({ mode: 'reps', sets: 3, reps: 10 })
+    expect(swappedFromPlank.target.sec).toBeUndefined()
+    expect(swappedFromPlank.target.side).toBeUndefined()
+    expect(swappedFromPlank.target.bodyweight).toBeUndefined()
+    expect(swappedFromPlank.target.inc).toBeUndefined()
+    expect(swappedFromPlank.target.warmup).toBeUndefined()
+    expect(swappedFromPlank.target.warmupRows).toBeUndefined()
+    expect(swappedFromPlank.sets.filter(isWarmupRow)).toHaveLength(0)
+    expect(swappedFromPlank.sets).toHaveLength(3)
+    expect(swappedFromPlank.sets.map(r => r.r)).toEqual([10, 10, 10])
+    expect(swappedFromPlank.sets.every(r => r.sec == null && r.side == null)).toBe(true)
+
+    const swappedFromAssisted = S.active.entries[2]
+    expect(swappedFromAssisted.id).toBe(PULLDOWN)
+    expect(swappedFromAssisted.target.dbLoad).toBeUndefined()
+    expect(swappedFromAssisted.target.pyramid).toBeUndefined()
+    expect(swappedFromAssisted.target.pyramidRest).toBeUndefined()
+    expect(swappedFromAssisted.target.pyramidWeight).toBeUndefined()
+    expect(swappedFromAssisted.target.intensifier).toBeUndefined()
+    expect(swappedFromAssisted.target.warmup).toBeUndefined()
+    expect(swappedFromAssisted.target.warmupRows).toBeUndefined()
+    expect(swappedFromAssisted.target.weight).toBe(0)
+    expect(swappedFromAssisted.sets.filter(isWarmupRow)).toHaveLength(0)
+    expect(swappedFromAssisted.sets.map(r => [r.w, r.r, r.drops])).toEqual([
+      [0, 10, undefined],
+      [0, 10, undefined],
+      [0, 10, undefined],
+    ])
+  })
+
+  it('a swap does not carry the sets to failure, a training max or % back-off onto the replacement', () => {
+    const S = session()
+    const tmSlot = {
+      id: SQUAT, sets: 3, reps: 5, weight: 100, prog: 'wendler', tm: 140, tmU: 'kg', tmInc: 5,
+      failureSets: 'all', backoff: true, backoffPct: 85, backoffReps: 8,
+    }
+    S.routines[0].ex[2] = tmSlot
+    S.active.entries[2] = {
+      id: SQUAT, rid: 'push',
+      target: { ...tmSlot, wk: 2, ph: 'acc', rowWeights: [105, 120, 133] },
+      sets: [row(105, 5), row(120, 3), row(133, 1, false, { failure: true })],
+    }
+    const p = proposal([{ type: 'swap', entry: 2, exId: SQUAT, to: ROW, reps: 8 }])
+    applyAdapt(S, p, ids(p))
+    const target = S.active.entries[2].target
+    expect(S.active.entries[2].id).toBe(ROW)
+    for (const k of ['failureSets', 'tm', 'tmU', 'tmInc', 'wk', 'ph', 'backoffPct', 'backoffReps', 'rowWeights']) expect(target[k]).toBeUndefined()
+    expect(S.active.entries[2].sets.some(r => r.failure)).toBe(false)
+  })
+
+  it('a swap onto a bodyweight lift drops the barbell load unless the Coach sets one', () => {
+    const S = session()
+    const p = proposal([{ type: 'swap', entry: 2, exId: SQUAT, to: PUSHUP, reps: 12 }])
+    applyAdapt(S, p, ids(p))
+    const pushup = S.active.entries[2]
+    expect(pushup.id).toBe(PUSHUP)
+    expect(pushup.target.weight).toBe(0)
+    expect(pushup.sets.map(r => [r.w, r.r])).toEqual([[0, 12], [0, 12], [0, 12]])
+  })
+
+  it('a swap honours an explicit weight of 0 and clears leaked protocol, band, backup and repsMax fields', () => {
+    const S = session()
+    S.bands = [{ id: 'r', name: 'Red', color: '#e11' }]
+    S.active.entries[1] = {
+      id: CURL,
+      target: {
+        mode: 'reps', sets: 3, reps: 10, weight: 20,
+        bands: ['r'], lastToFailure: true,
+        subs: [ROW, DBPRESS], subCfg: { [ROW]: { sets: 4, reps: 12 } },
+        rowReps: [10, 10, 8], dup: 1, backoff: true, backoffStep: 2.5,
+      },
+      sets: [row(20, 10), row(20, 10), row(20, 8)],
+    }
+    S.routines[0].ex[2] = { id: SQUAT, mode: 'reps', sets: 3, reps: 5, weight: 100, lastToFailure: true, backoff: true }
+    S.active.entries[2] = {
+      id: SQUAT, rid: 'push',
+      target: { ...S.routines[0].ex[2], backoffStep: 2.5 },
+      sets: [row(100, 5), row(97.5, 5), row(95, 5)],
+    }
+    const p = proposal([
+      { type: 'swap', entry: 1, exId: CURL, to: ROW, reps: 10, weight: 0 },
+      { type: 'swap', entry: 2, exId: SQUAT, to: CARRY },
+    ])
+    applyAdapt(S, p, ids(p))
+
+    const swappedRow = S.active.entries[1]
+    expect(swappedRow.id).toBe(ROW)
+    expect(swappedRow.target.weight).toBe(0)
+    expect(swappedRow.target.bands).toBeUndefined()
+    expect(swappedRow.target.lastToFailure).toBeUndefined()
+    expect(swappedRow.target.subs).toBeUndefined()
+    expect(swappedRow.target.subCfg).toBeUndefined()
+    expect(swappedRow.target.rowReps).toBeUndefined()
+    expect(swappedRow.target.dup).toBeUndefined()
+    expect(swappedRow.target.backoff).toBeUndefined()
+    expect(swappedRow.target.backoffStep).toBeUndefined()
+    expect(swappedRow.sets.map(r => [r.w, r.r, r.bands, r.failure])).toEqual([
+      [0, 10, undefined, undefined],
+      [0, 10, undefined, undefined],
+      [0, 10, undefined, undefined],
+    ])
+
+    const swappedCarry = S.active.entries[2]
+    expect(swappedCarry.id).toBe(CARRY)
+    expect(swappedCarry.target.lastToFailure).toBeUndefined()
+    expect(swappedCarry.sets.every(r => r.failure == null)).toBe(true)
+
+    const S2 = session()
+    S2.routines[0].ex[1] = { id: PULLUP, mode: 'reps', sets: 3, reps: 8, repsMax: 12, weight: 0, bodyweight: true }
+    S2.active.entries[1] = {
+      id: PULLUP, rid: 'push',
+      target: { ...S2.routines[0].ex[1] },
+      sets: [row(0, 8), row(0, 8), row(0, 8)],
+    }
+    const p2 = proposal([{ type: 'swap', entry: 1, exId: PULLUP, to: PUSHUP, reps: 15 }])
+    applyAdapt(S2, p2, ids(p2))
+    const pushup = S2.active.entries[1]
+    expect(pushup.id).toBe(PUSHUP)
+    expect(pushup.target.reps).toBe(15)
+    expect(pushup.target.repsMax).toBeUndefined()
+    expect(pushup.target.weight).toBe(0)
+  })
+
   it('skip, move and add, found by exercise, never by a shifted index', () => {
     const S = session()
     const p = proposal([
@@ -98,6 +277,35 @@ describe('applying the Coach’s changes to the workout in progress', () => {
     expect(S.active.entries[1].sets.filter(r => !isWarmupRow(r)).map(r => r.r)).toEqual([12, 12])
     expect(S.active.entries[1].addedInSession).toBe(true)
     expect(S.active.cur).toBe(0)
+  })
+
+  it('an add after an exercise follows that exercise, not the index it had when the question was asked', () => {
+    const S = session()
+    S.active.entries[2].rid = 'legs'                                  // a combined day: squat belongs to another routine
+    const p = proposal([{ type: 'add', to: ROW, sets: 2, reps: 12, entry: 1, exId: CURL }])
+    S.active.entries.splice(0, 1)                                      // bench removed on the watch: curl is now at 0
+    expect(markAdaptStale(S, p)[0].stale).toBe(false)
+    expect(applyAdapt(S, p, ids(p)).applied).toEqual(['a0'])
+    expect(S.active.entries.map(e => e.id)).toEqual([CURL, ROW, SQUAT])
+    expect(S.active.entries[1].rid).toBe('push')                       // the curl's routine, not the squat's
+  })
+
+  it('an add goes stale when the exercise it follows is gone, or has no id to check', () => {
+    const S = session()
+    const p = proposal([{ type: 'add', to: ROW, sets: 2, reps: 12, entry: 1, exId: CURL }, { type: 'add', to: DBPRESS, entry: 1 }])
+    S.active.entries.splice(1, 1)                                      // curl removed: index 1 is now the squat
+    expect(markAdaptStale(S, p).map(c => c.stale)).toEqual([true, true])
+    expect(applyAdapt(S, p, ids(p)).applied).toEqual([])
+    expect(S.active.entries.map(e => e.id)).toEqual([BENCH, SQUAT])
+  })
+
+  it('an add with an index but no id is stale even when the index is past the end', () => {
+    const S = session()
+    const p = proposal([{ type: 'add', to: DBPRESS, entry: 2 }])
+    S.active.entries.splice(2, 1)                                      // index 2 no longer exists
+    expect(resolveEntry(S.active, p.changes[0])).toBe(-1)
+    expect(markAdaptStale(S, p).map(c => c.stale)).toEqual([true])
+    expect(applyAdapt(S, p, ids(p)).applied).toEqual([])
   })
 
   it('goes stale instead of landing on the wrong exercise when the session moved on', () => {

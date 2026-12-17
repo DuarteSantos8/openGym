@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
 let host, root, originalS
 
@@ -39,17 +39,31 @@ describe('RestTimer Ready and overtime display', () => {
     act(() => vi.advanceTimersByTime(1000))
     mount()
 
-    expect(host.querySelector('#timer .t').textContent).toBe('Ready')
-    expect(host.querySelector('#timer .t').getAttribute('role')).toBe('status')
+    expect(host.querySelector('#timer .t').textContent).toBe('+0:00')
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Ready')
+    expect(host.querySelector('#timer .lbl').getAttribute('role')).toBe('status')
     expect(host.querySelector('#timer .skip .on').textContent).toBe('Dismiss')
     expect(useUI.getState().timer.forIdx).toBe(4)
 
     act(() => root.render(null))
     expect(host.querySelector('#timer')).toBeNull()
     mount()
-    expect(host.querySelector('#timer .t').textContent).toBe('Ready')
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Ready')
     act(() => host.querySelector('#timer .skip').click())
     expect(useUI.getState().timer).toBeNull()
+  })
+
+  // #1979: a rest that ran out counts on from its end instead of standing still at Ready.
+  it('counts a finished rest on from its end, with Ready under the clock', () => {
+    act(() => useUI.getState().startRest(1, 0))
+    mount()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(host.querySelector('#timer.ready .t').textContent).toBe('+0:00')
+    act(() => vi.advanceTimersByTime(23_000))
+    expect(host.querySelector('#timer .t').textContent).toBe('+0:23')
+    expect(host.querySelector('#timer .tclock').getAttribute('aria-label')).toBe('Ready. Change the time left')
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(host.querySelector('#timer .t').textContent).toBe('+1:23')
   })
 
   it('shows a plus clock and an empty bar during opted-in overtime', () => {
@@ -91,7 +105,7 @@ describe('RestTimer pause and resume', () => {
     act(() => useUI.getState().startRest(1))
     mount()
     act(() => vi.advanceTimersByTime(1000))
-    expect(host.querySelector('#timer .t').textContent).toBe('Ready')
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Ready')
     expect(pause()).toBeNull()
 
     act(() => useUI.getState().startWork(30, 'Hold', vi.fn()))

@@ -25,6 +25,15 @@ struct Snapshot: Codable, Equatable {
     /// The phone's clock when it made this snapshot (ms, protocol 2): from a snapshot that came as
     /// a message, the watch works out how far its own clock is off the phone's (ClockOffset).
     var now: Double? = nil
+    /// The routines file this snapshot goes with (lib/watch-routines-file.js): `ready.others` is only
+    /// what fitted the size limit, the file has all of them. None from an older phone.
+    var routinesHash: String? = nil
+}
+
+/// The file the phone sends with every routine the watch can start (not archived, by folder).
+struct RoutinesFile: Codable, Equatable {
+    var h: String
+    var others: [ReadySession]
 }
 
 /// What the watch can start by itself: today's planned session and a few other routines.
@@ -41,6 +50,8 @@ struct ReadySession: Codable, Equatable {
     var healthType: String?
     /// Each muscle's name in the app's language, carried into the workout it starts. Older phones never send it.
     var muscleNames: [String: String]? = nil
+    /// The phone's folder for it (Plan, lib/routine-folders.js); none from an older phone or for a routine in no folder.
+    var folder: String? = nil
 }
 
 struct ActiveWorkout: Codable, Equatable {
@@ -74,6 +85,8 @@ struct ActiveWorkout: Codable, Equatable {
     var restLeft: Double? = nil
     /// Each muscle's name in the app's language, for the Muscles page. Older phones never send it.
     var muscleNames: [String: String]? = nil
+    /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
+    var note: String? = nil
 }
 
 struct RestInfo: Codable, Equatable {
@@ -159,6 +172,8 @@ struct SetRow: Codable, Equatable {
     /// The set's id in the running workout (protocol 2, #1162): events name the set by it, so a set
     /// added or taken out elsewhere never moves a tick onto another set's place.
     var sid: String? = nil
+    /// The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839).
+    var rest: Double? = nil
 
     /// The side up next on a per-side set ("L", then "R"), or nil.
     var sideUp: String? {
@@ -166,6 +181,14 @@ struct SetRow: Codable, Equatable {
         if !s.L.done { return "L" }
         if !s.R.done { return "R" }
         return nil
+    }
+
+    /// The weight and reps for the active side on a per-side set, else the row's own.
+    var activeNumbers: (w: Double?, r: Double?) {
+        if let side = sideUp, let sides = sides {
+            return (sides[side].w ?? w, sides[side].r ?? r)
+        }
+        return (w, r)
     }
 }
 
@@ -194,6 +217,13 @@ struct WatchSettings: Codable, Equatable {
     var onAccent: String?
     /// The phone's Settings → Workout → Forgotten workouts (1.4.5); nil from an older phone.
     var forgotten: ForgottenSettings?
+    /// The Overview may offer "Add note" (the phone applies workoutNote); nil from an older phone.
+    var workoutNote: Bool?
+    /// A workout started here asks the daily check-in first (#1535, the phone's "Ask on the watch
+    /// too"); nil from an older phone, which never asks.
+    var checkin: Bool? = nil
+    /// The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask.
+    var checkinDay: String? = nil
 }
 
 /// When "Still training?" comes and how long it waits for an answer (lib/forgotten-workout.js).

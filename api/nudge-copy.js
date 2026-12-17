@@ -88,6 +88,35 @@ export const NUDGE_COPY = {
       ]
     }
   },
+  "ca": {
+    "friendly": {
+      "title": "Tot bé?",
+      "lines": [
+        "{0} encara espera. Què passa?",
+        "Avui no toca {0}? Fins i tot una sessió curta demà suma.",
+        "Ha estat un dia complicat? {0} pot esperar; demà serà un bon moment per tornar-hi.",
+        "Ei, avui no s'ha fet {0}. Tot en ordre?"
+      ]
+    },
+    "guilt": {
+      "title": "Et trobo a faltar",
+      "lines": [
+        "{0} ha estat esperant tot el vespre. Per tu.",
+        "Avui la barra ha preguntat per tu; no he sabut què dir.",
+        "He dit alguna cosa que no tocava? {0} et troba a faltar.",
+        "T'he reservat un lloc al banc, i encara és buit."
+      ]
+    },
+    "drill": {
+      "title": "Atenció, recluta!",
+      "lines": [
+        "Els progressos estan fent les maletes. Demà toca {0}, sense excuses!",
+        "{0} no es fa sol, recluta. Mou-te!",
+        "Les excuses no aixequen pesos. Presenta't demà a {0}!",
+        "Els músculs han presentat una denúncia per desaparició. Presenta't a {0}!"
+      ]
+    }
+  },
   "cs": {
     "friendly": {
       "title": "Všechno v pořádku?",
@@ -233,6 +262,35 @@ export const NUDGE_COPY = {
       ]
     }
   },
+  "fi": {
+    "friendly": {
+      "title": "Kaikki hyvin?",
+      "lines": [
+        "{0} odottaa yhä. Mikä meininki?",
+        "Jäikö {0} tänään väliin? Lyhytkin treenikerta huomenna lasketaan.",
+        "Rankka päivä? {0} kyllä odottaa. Huomenna on uusi alku.",
+        "Hei, {0} jäi tänään tekemättä. Kaikki ok?"
+      ]
+    },
+    "guilt": {
+      "title": "Ikävä sinua",
+      "lines": [
+        "{0} odotti ovella koko illan. Juuri sinua.",
+        "Levytanko kyseli tänään perääsi. En tiennyt mitä sanoa.",
+        "Sanoinko jotain väärin? {0} kaipaa sinua.",
+        "Varasin sinulle paikan penkiltä. Se on yhä tyhjä."
+      ]
+    },
+    "drill": {
+      "title": "Huomio, alokas!",
+      "lines": [
+        "Tuloksesi pakkaavat jo laukkujaan. Huomenna {0}, ei tekosyitä!",
+        "{0} ei tee itseään, alokas. Liikettä niveliin!",
+        "Tekosyyt eivät rautaa nosta. Ilmoittaudu huomenna: {0}!",
+        "Lihaksesi tekivät sinusta katoamisilmoituksen. Ilmesty paikalle: {0}!"
+      ]
+    }
+  },
   "fr": {
     "friendly": {
       "title": "Tout va bien ?",
@@ -259,6 +317,35 @@ export const NUDGE_COPY = {
         "{0} ne va pas se faire tout seul, recrue. Au pas de course !",
         "Les excuses ne soulèvent pas de poids. Présente-toi demain pour {0} !",
         "Tes muscles ont signalé ta disparition. Présente-toi pour {0} !"
+      ]
+    }
+  },
+  "he": {
+    "friendly": {
+      "title": "הכול בסדר?",
+      "lines": [
+        "{0} עדיין מחכה. מה קורה?",
+        "אין {0} היום? גם אימון קצר מחר נחשב.",
+        "יום קשה? {0} יחכה. מחר מתחילים מחדש.",
+        "היי, {0} לא קרה היום. הכול טוב?"
+      ]
+    },
+    "guilt": {
+      "title": "אני מתגעגע",
+      "lines": [
+        "{0} חיכה ליד הדלת כל הערב. בשבילך.",
+        "המוט שאל עליך היום. לא ידעתי מה להגיד.",
+        "אמרתי משהו לא בסדר? {0} מתגעגע אליך.",
+        "שמרתי לך מקום על הספסל. הוא עדיין ריק."
+      ]
+    },
+    "drill": {
+      "title": "הקשב, טירון!",
+      "lines": [
+        "ההישגים שלך אורזים מזוודות. {0} מחר, בלי תירוצים!",
+        "{0} לא יעשה את עצמו, טירון. לזוז!",
+        "תירוצים לא מרימים משקולות. להתייצב ל-{0} מחר!",
+        "השרירים שלך הגישו תלונה על נעדר. להתייצב ל-{0}!"
       ]
     }
   },
@@ -375,6 +462,35 @@ export const NUDGE_COPY = {
         "{0} non si fa da solo, recluta. Muoviti!",
         "Le scuse non sollevano pesi. Domani ti presenti a {0}!",
         "I tuoi muscoli hanno denunciato la tua scomparsa. Presentati a {0}!"
+      ]
+    }
+  },
+  "ja": {
+    "friendly": {
+      "title": "大丈夫？",
+      "lines": [
+        "{0}がまだ待ってるよ。どうしたの？",
+        "今日は{0}お休み？明日は短いトレーニングでも十分だよ。",
+        "大変な一日だった？{0}は逃げないよ。明日また始めよう。",
+        "今日は{0}できなかったね。大丈夫？"
+      ]
+    },
+    "guilt": {
+      "title": "会えなくて寂しい",
+      "lines": [
+        "{0}は夕方からずっと玄関で待ってたよ。あなたのことを。",
+        "今日、バーベルがあなたのことを聞いてきたよ。何て答えればよかったんだろう。",
+        "何か気に障ること言ったかな？{0}が寂しがってるよ。",
+        "ベンチ、あなたのために空けておいたよ。まだ空いてる。"
+      ]
+    },
+    "drill": {
+      "title": "新兵、気をつけ！",
+      "lines": [
+        "鍛えた筋肉が荷造りを始めたぞ。明日は{0}だ、言い訳は無用！",
+        "新兵、{0}は勝手には終わらんぞ。動け！",
+        "言い訳では重量は上がらん。明日は{0}に出頭せよ！",
+        "筋肉がお前の捜索願を出したぞ。{0}に来い！"
       ]
     }
   },

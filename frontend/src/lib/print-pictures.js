@@ -16,7 +16,7 @@
 // phone's print views load it with no base URL (ios PrintPlugin.swift, android PrintPlugin.java),
 // so a relative path would never load there. Loading happens before the print starts, with a
 // deadline: whatever is not decoded by then is left out and that exercise prints as text.
-import { EXIDX, imgSrc, figureOf, isCustomEx } from './exercises.js'
+import { EXIDX, imgSrc, figureOf, isCustomEx } from './exercises.ts'
 import { mediaOf } from './media-refs.js'
 
 /** The largest catalogue picture a printout may carry, in px on either side. */

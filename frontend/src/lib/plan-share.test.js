@@ -60,6 +60,47 @@ describe('plan-share units', () => {
   })
 })
 
+describe('rest before the next exercise in shared plans', () => {
+  const imported = fields => parsePlan({ opengym_plan: 1, routines: stateWith(fields).routines }).routines[0].ex[0]
+
+  it.each([
+    [{ nextRestSec: 90 }, { nextRestSec: 90 }],
+    [{ nextRestOff: true }, { nextRestOff: true }],
+    [{ nextRestSec: 90, nextRestOff: true }, { nextRestSec: 90 }],
+    [{}, {}],
+  ])('preserves %j through export, import and merge', (fields, expected) => {
+    const bundle = buildPlanBundle({ ...stateWith(fields), unit: 'kg' }, 'Plan')
+    const parsed = parsePlan(JSON.stringify(bundle), 'lb')
+    const destination = { unit: 'lb', routines: [], customEx: [], week: {} }
+    mergePlan(destination, parsed)
+    for (const slot of [bundle.routines[0].ex[0], parsed.routines[0].ex[0], destination.routines[0].ex[0]]) {
+      expect(slot.nextRestSec).toBe(expected.nextRestSec)
+      expect(slot.nextRestOff).toBe(expected.nextRestOff)
+    }
+  })
+
+  it.each(['120', 90.6])('normalizes numeric duration %s in both directions', value => {
+    for (const slot of [imported({ nextRestSec: value }), roundTrip({ nextRestSec: value })]) {
+      expect(slot.nextRestSec).toBe(Math.round(Number(value)))
+    }
+  })
+
+  it.each([0, -30, 'abc', 'Infinity', Infinity, true, [], [30], {}])('drops invalid duration %j without losing explicit Off', value => {
+    for (const off of [false, true]) {
+      for (const slot of [imported({ nextRestSec: value, nextRestOff: off }), roundTrip({ nextRestSec: value, nextRestOff: off })]) {
+        expect(slot).not.toHaveProperty('nextRestSec')
+        if (off) expect(slot.nextRestOff).toBe(true)
+        else expect(slot).not.toHaveProperty('nextRestOff')
+      }
+    }
+  })
+
+  it('does not interpret a nonboolean Off flag as an override', () => {
+    expect(imported({ nextRestOff: 'true' })).not.toHaveProperty('nextRestOff')
+    expect(roundTrip({ nextRestOff: 'true' })).not.toHaveProperty('nextRestOff')
+  })
+})
+
 describe('what survives a shared plan', () => {
   it('carries Per side on a timed hold, and on reps work; never on cardio', () => {
     const hold = roundTrip({ mode: 'time', sec: 30, sets: 2, reps: undefined, weight: undefined, side: true })
@@ -183,6 +224,15 @@ describe('what survives a shared plan', () => {
     expect(parsePlan(withRest(90.6)).routines[0].ex[0].restSec).toBe(91)
     expect('restSec' in parsePlan(withRest(-30)).routines[0].ex[0]).toBe(false)
     expect('restSec' in parsePlan(withRest('abc')).routines[0].ex[0]).toBe(false)
+  })
+
+  // A step as a string passed "> 0" and then reached the weight sums and the watch's wheel as one.
+  it('reads a hand-edited step as a number, or drops it', () => {
+    const withInc = inc => ({ opengym_plan: 1, name: 'x', routines: [{ id: 'r', name: 'R', ex: [{ id: '0025', sets: 3, reps: 5, inc }] }], week: {}, customEx: [] })
+    expect(parsePlan(withInc('0.5')).routines[0].ex[0].inc).toBe(0.5)
+    expect(parsePlan(withInc(2.5)).routines[0].ex[0].inc).toBe(2.5)
+    expect('inc' in parsePlan(withInc('abc')).routines[0].ex[0]).toBe(false)
+    expect('inc' in parsePlan(withInc(-1)).routines[0].ex[0]).toBe(false)
   })
 
   // The floors are the config sheet's own (count >= 1, pct >= 5); a value that is present but
@@ -350,14 +400,74 @@ describe('custom exercises in a shared plan', () => {
     expect(target.customEx[0]).toMatchObject({ primaries: ['lats', 'upper-back'], secondaries: ['biceps'], muscleGroups: ['lats', 'upper-back', 'biceps'], tg: 'lats', sm: ['biceps'] })
   })
 
-  it('still reuses a custom the recipient already has under the same name and body part', () => {
+  it('reuses a custom with the same case-insensitive name, body part and equipment', () => {
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(source, 'Plan')))
-    const mine = { id: 'mine', n: 'qa landmine row', bp: 'back', eq: 'landmine', custom: true }
+    const mine = { id: 'mine', n: 'qa landmine row', bp: 'back', eq: 'barbell', custom: true }
     const target = { routines: [], week: {}, customEx: [mine] }
     mergePlan(target, parsed)
     expect(target.customEx).toEqual([mine])
     expect(target.routines[0].ex[0].id).toBe('mine')
   })
+
+  it.each([
+    ['dumbbell', 'cable'],
+  ])('keeps equipment %s distinct from imported %s, including on repeated import', (existingEq, incomingEq) => {
+    const mine = { id: 'mine', n: 'Row', bp: 'back', eq: existingEq, custom: true, desc: 'My existing exercise' }
+    const incoming = { id: 'incoming', n: 'row', bp: 'back', eq: incomingEq, custom: true, desc: 'Imported exercise' }
+    const file = buildPlanBundle({ ...source, customEx: [incoming], routines: [{ id: 'r', name: 'R', ex: [{ id: 'incoming', sets: 3, reps: 8 }] }] }, 'Plan')
+    const target = { routines: [], week: {}, customEx: [mine] }
+    mergePlan(target, parsePlan(JSON.stringify(file)))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.customEx[0]).toEqual(mine)
+    const added = target.customEx[1]
+    expect(added.id).not.toBe('mine')
+    expect(added.eq || '').toBe(incomingEq || '')
+    expect(added.desc).toBe('Imported exercise')
+    expect(target.routines[0].ex[0].id).toBe(added.id)
+    mergePlan(target, parsePlan(JSON.stringify(file)))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.routines[1].ex[0].id).toBe(added.id)
+  })
+
+  it.each([[undefined, undefined], [undefined, ''], ['', undefined], ['', ''], [undefined, 'cable'], ['dumbbell', undefined], ['', 'cable'], ['dumbbell', ''], ['custom', 'cable'], ['dumbbell', 'custom'], ['custom', undefined]])(
+    'reuses legacy unspecified equipment (%s / %s)', (existingEq, incomingEq) => {
+      const mine = { id: 'mine', n: 'Old row', bp: 'back', eq: existingEq, custom: true }
+      const target = { routines: [], week: {}, customEx: [mine] }
+      mergePlan(target, parsePlan({ opengym_plan: 1,
+        customEx: [{ id: 'old', n: 'old row', bp: 'back', eq: incomingEq }],
+        routines: [{ id: 'r', name: 'R', ex: [{ id: 'old', sets: 3, reps: 8 }] }],
+      }))
+      expect(target.customEx).toEqual([mine])
+      expect(target.routines[0].ex[0].id).toBe('mine')
+    },
+  )
+
+  it.each(['cable', undefined])('prefers exact equipment over an earlier fallback (%s)', eq => {
+    const customs = [
+      { id: 'db', n: 'Row', bp: 'back', eq: 'dumbbell', custom: true },
+      { id: 'unknown', n: 'Row', bp: 'back', eq: 'custom', custom: true },
+      { id: 'cable', n: 'Row', bp: 'back', eq: 'cable', custom: true },
+    ]
+    const target = { routines: [], week: {}, customEx: structuredClone(customs) }
+    mergePlan(target, parsePlan({ opengym_plan: 1,
+      customEx: [{ id: 'incoming', n: 'row', bp: 'back', eq }],
+      routines: [{ id: 'r', name: 'R', ex: [{ id: 'incoming', sets: 3, reps: 8 }] }],
+    }))
+    expect(target.customEx).toEqual(customs)
+    expect(target.routines[0].ex[0].id).toBe(eq ? 'cable' : 'unknown')
+  })
+
+  it('remaps same-name exercises with different equipment within one imported plan', () => {
+    const target = { routines: [], week: {}, customEx: [] }
+    mergePlan(target, parsePlan({ opengym_plan: 1,
+      customEx: [{ id: 'db', n: 'Row', bp: 'back', eq: 'dumbbell' }, { id: 'cable', n: 'Row', bp: 'back', eq: 'cable' }],
+      routines: [{ id: 'r', name: 'R', ex: [{ id: 'db', sets: 3, reps: 8 }, { id: 'cable', sets: 3, reps: 12 }] }],
+    }))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.routines[0].ex.map(e => e.id)).toEqual(target.customEx.map(e => e.id))
+    expect(target.customEx.map(e => e.eq)).toEqual(['dumbbell', 'cable'])
+  })
+
 })
 
 describe('plan-share links and media (#246)', () => {
@@ -411,5 +521,81 @@ describe('distance work in a shared plan (night QA 146)', () => {
     expect(carry[0]).toMatchObject({ id: '2133', sets: 3, mode: 'distance', m: 40, weight: 24 })
     expect(carry[1]).toMatchObject({ id: '0025', sets: 3, mode: 'distance', m: 30, weight: 40 })
     expect(carry[1].reps).toBeUndefined()
+  })
+})
+
+// #1742: the routine's own note travels with a shared plan (file and link) and lands on the copy.
+describe('the routine note in a shared plan', () => {
+  it('goes out, comes back cleaned, and lands on the added routine', () => {
+    const source = { routines: [{ id: 'r1', name: 'Push', note: 'Strict rests.\nDrop the last set if short.', ex: [{ id: '0025', sets: 3, reps: 5 }] }], week: {}, customEx: [] }
+    const bundle = buildPlanBundle(source, 'Plan')
+    expect(bundle.routines[0].note).toBe('Strict rests.\nDrop the last set if short.')
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, parsePlan(JSON.stringify(bundle)), { schedule: false })
+    expect(s.routines[0].note).toBe('Strict rests.\nDrop the last set if short.')
+  })
+  it('a routine without one, or a hand-edited one that is not text, carries none', () => {
+    expect('note' in buildPlanBundle(stateWith({}), 'Plan').routines[0]).toBe(false)
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, parsePlan(JSON.stringify({ opengym_plan: 1, name: 'x', week: {}, customEx: [], routines: [{ id: 'r', name: 'R', note: { evil: 1 }, ex: [{ id: '0025', sets: 3, reps: 5 }] }] })), { schedule: false })
+    expect('note' in s.routines[0]).toBe(false)
+  })
+})
+
+describe('a superset\'s rest between its members in a shared plan (#1656)', () => {
+  it('travels with the group, next to the round rest', () => {
+    const source = stateWith({ sg: 'g', sgGap: 15, sgRest: 90 })
+    source.routines[0].ex.push({ id: '0007', sets: 3, reps: 10, sg: 'g', sgGap: 15, sgRest: 90 })
+    const ex = parsePlan(JSON.stringify(buildPlanBundle(source, 'Pair'))).routines[0].ex
+    expect(ex.map(e => [e.sgGap, e.sgRest])).toEqual([[15, 90], [15, 90]])
+  })
+  it('is dropped on a lone exercise or when it is not a positive number, and capped', () => {
+    expect(roundTrip({ sgGap: 15 }).sgGap).toBeUndefined()
+    for (const sgGap of [0, -5, 'no', true, [15]]) {
+      const parsed = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sg: 'g', sgGap }, { id: '0007', sets: 2, sg: 'g', sgGap }] }] })
+      expect(parsed.routines[0].ex[0].sgGap).toBeUndefined()
+    }
+    const big = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sg: 'g', sgGap: 99999 }, { id: '0007', sets: 2, sg: 'g' }] }] })
+    expect(big.routines[0].ex[0].sgGap).toBe(900)
+  })
+})
+
+// QA 1.4.7 #5: a plan file written in rotation mode carried only the week and dropped the loop.
+describe('buildPlanBundle in rotation mode', () => {
+  const S = {
+    unit: 'kg', week: { 1: ['a'] }, customEx: [],
+    routines: [{ id: 'a', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }] }, { id: 'b', name: 'B', ex: [{ id: '0027', sets: 3, reps: 8 }] }],
+    rotation: { id: 'rot1', sequence: ['a', 'rest', 'b', 'gone'], label: 'AB', at: 0 },
+    queue: { ids: ['a'], since: 1, startsOn: '2026-12-01', label: 'AB', rotationId: 'rot1' },
+  }
+  it('carries the loop beside the week, its rest days kept and a deleted routine left out', () => {
+    const bundle = buildPlanBundle(S, 'Plan')
+    expect(bundle.rotation).toEqual({ sequence: ['a', 'rest', 'b'], label: 'AB' })
+    expect(bundle.week).toEqual({ 1: ['a'] })
+    // An app that does not know the field still reads the file as before.
+    expect(parsePlan(JSON.stringify(bundle)).routines.map(r => r.name)).toEqual(['A', 'B'])
+  })
+  it('a fixed week has no rotation in the file', () => {
+    expect(buildPlanBundle({ ...S, queue: null }, 'Plan').rotation).toBeUndefined()
+  })
+})
+
+// QA 1.4.7: a plan file's "Leg Day" next to yours arrived as a second "Leg Day", where a share
+// link names it "Leg Day 2".
+describe('mergePlan with rename', () => {
+  const file = () => parsePlan(JSON.stringify({ opengym_plan: 1, unit: 'kg', week: {}, routines: [
+    { id: 'x', name: 'Leg Day', ex: [{ id: '0043', sets: 3, reps: 5 }] },
+    { id: 'y', name: 'Arms', ex: [{ id: '0025', sets: 3, reps: 5 }] },
+  ] }))
+  const mine = () => ({ unit: 'kg', week: {}, customEx: [], routines: [{ id: 'a', name: 'Leg Day', ex: [] }, { id: 'b', name: 'leg day 2', ex: [] }] })
+  it('numbers a name you already have, as a share link does', () => {
+    const s = mine()
+    mergePlan(s, file(), { rename: true })
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day 3', 'Arms'])
+  })
+  it('keeps the names as they are without it (the Coach)', () => {
+    const s = mine()
+    mergePlan(s, file())
+    expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
   })
 })

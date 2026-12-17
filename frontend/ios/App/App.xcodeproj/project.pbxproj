@@ -40,6 +40,7 @@
 		AA0700000000000000000002 /* WatchBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0700000000000000000001 /* WatchBridgePlugin.swift */; };
 		AA1460000000000000000002 /* GarminLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1460000000000000000001 /* GarminLink.swift */; };
 		AA0600000000000000000002 /* ClipCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0600000000000000000001 /* ClipCodec.swift */; };
+		AA1470000000000000000002 /* PhoneRestAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1470000000000000000001 /* PhoneRestAlarm.swift */; };
 		AA0600000000000000000004 /* HealthReadCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0600000000000000000003 /* HealthReadCore.swift */; };
 		AA0600000000000000000006 /* HealthWriteCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0600000000000000000005 /* HealthWriteCore.swift */; };
 		AA0800000000000000000002 /* GymReminderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0800000000000000000001 /* GymReminderPlugin.swift */; };
@@ -90,6 +91,7 @@
 		AA0700000000000000000001 /* WatchBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridgePlugin.swift; sourceTree = "<group>"; };
 		AA1460000000000000000001 /* GarminLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarminLink.swift; sourceTree = "<group>"; };
 		AA0600000000000000000001 /* ClipCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClipCodec.swift; path = ../WatchCore/Sources/WatchCore/ClipCodec.swift; sourceTree = "<group>"; };
+		AA1470000000000000000001 /* PhoneRestAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PhoneRestAlarm.swift; path = ../WatchCore/Sources/WatchCore/PhoneRestAlarm.swift; sourceTree = "<group>"; };
 		AA0600000000000000000003 /* HealthReadCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HealthReadCore.swift; path = ../WatchCore/Sources/WatchCore/HealthReadCore.swift; sourceTree = "<group>"; };
 		AA0600000000000000000005 /* HealthWriteCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HealthWriteCore.swift; path = ../WatchCore/Sources/WatchCore/HealthWriteCore.swift; sourceTree = "<group>"; };
 		AA0800000000000000000001 /* GymReminderPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymReminderPlugin.swift; sourceTree = "<group>"; };
@@ -116,6 +118,7 @@
 		AA1451000000000000000017 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 		AA1451000000000000000018 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 		AA1451000000000000000019 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		AA1451000000000000000020 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		AA1451010000000000000001 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA1451010000000000000002 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA1451010000000000000003 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -135,6 +138,7 @@
 		AA1451010000000000000017 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		AA1451010000000000000018 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		AA1451010000000000000019 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
+		AA1451010000000000000020 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -214,6 +218,7 @@
 				AA0600000000000000000001 /* ClipCodec.swift */,
 				AA0600000000000000000003 /* HealthReadCore.swift */,
 				AA0600000000000000000005 /* HealthWriteCore.swift */,
+				AA1470000000000000000001 /* PhoneRestAlarm.swift */,
 				AA0800000000000000000001 /* GymReminderPlugin.swift */,
 				AA0800000000000000000003 /* GymReminderRules.swift */,
 				AA1461000000000000000001 /* CueAudioLedger.swift */,
@@ -307,6 +312,7 @@
 				"zh-Hans",
 				"zh-Hant",
 				sv,
+				fi,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -407,6 +413,7 @@
 				AA0600000000000000000002 /* ClipCodec.swift in Sources */,
 				AA0600000000000000000004 /* HealthReadCore.swift in Sources */,
 				AA0600000000000000000006 /* HealthWriteCore.swift in Sources */,
+				AA1470000000000000000002 /* PhoneRestAlarm.swift in Sources */,
 				AA0800000000000000000002 /* GymReminderPlugin.swift in Sources */,
 				AA0800000000000000000004 /* GymReminderRules.swift in Sources */,
 				AA1461000000000000000002 /* CueAudioLedger.swift in Sources */,
@@ -456,6 +463,7 @@
 				AA1451000000000000000017 /* zh-Hans */,
 				AA1451000000000000000018 /* zh-Hant */,
 				AA1451000000000000000019 /* sv */,
+				AA1451000000000000000020 /* fi */,
 			);
 			name = AppShortcuts.strings;
 			sourceTree = "<group>";
@@ -482,6 +490,7 @@
 				AA1451010000000000000017 /* zh-Hans */,
 				AA1451010000000000000018 /* zh-Hant */,
 				AA1451010000000000000019 /* sv */,
+				AA1451010000000000000020 /* fi */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -604,11 +613,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 88;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.5;
+				MARKETING_VERSION = 1.4.7;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -633,11 +642,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 88;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.5;
+				MARKETING_VERSION = 1.4.7;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",

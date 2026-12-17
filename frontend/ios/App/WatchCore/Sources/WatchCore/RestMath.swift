@@ -8,6 +8,7 @@ import Foundation
  *             end sent again (with an unrelated change) no longer undoes a ±15 or brings a skipped
  *             rest back
  *   left      how much of the rest is left, 1 at its start, 0 at its end (the bar under the time)
+ *   shift     the net change of this rest made with −15 and +15, as the circle right of the countdown reads it
  *   chips     the four quick effort ratings during the rest: RIR 0, 1, 2, 3+ or RPE 10, 9, 8, ≤7
  */
 enum RestMath {
@@ -75,6 +76,14 @@ enum RestMath {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
+    /// The circle's words: signed seconds, "+30", "−15", "+105" (short enough for a circle; the spoken label
+    /// adds the unit); nil when nothing changed (no circle).
+    static func shift(_ net: TimeInterval) -> String? {
+        let s = SafeNum.int(SafeNum.finite(net, or: 0).rounded())
+        guard s != 0 else { return nil }
+        return (s > 0 ? "+" : "−") + "\(abs(s))"
+    }
+
     static func left(start: Date, end: Date, now: Date) -> Double {
         let total = end.timeIntervalSince(start)
         guard total > 0 else { return 0 }
@@ -113,12 +122,16 @@ struct ClockSample: Codable, Equatable {
 enum ClockOffset {
     static let keep = 8
     static let window: Double = 5 * 60 * 1000
+    /// Beyond this it is a clock that is wrong (or stale), not off: ignored, matching Wear OS and watch-sync.js.
+    static let maxOff: Double = 12 * 3600 * 1000
 
     /// The samples with one more, the last `keep` kept. A sample that makes no sense (a phone with
-    /// no clock in its snapshot, NaN) is not added.
+    /// no clock in its snapshot, NaN, or gap past `maxOff`) is not added.
     static func add(_ samples: [ClockSample], phoneNow: Double?, watchNow: Double) -> [ClockSample] {
         guard let p = phoneNow, p > 0, p.isFinite, watchNow.isFinite else { return samples }
-        return Array((samples + [ClockSample(gap: watchNow - p, at: watchNow)]).suffix(keep))
+        let gap = watchNow - p
+        guard abs(gap) <= maxOff else { return samples }
+        return Array((samples + [ClockSample(gap: gap, at: watchNow)]).suffix(keep))
     }
 
     static func offset(_ samples: [ClockSample], now: Double) -> Double {

@@ -107,6 +107,17 @@ export default function RestTimer() {
     document.body.classList.toggle('resting', !!on)
     return () => document.body.classList.remove('resting')
   }, [!!on])
+  // A rest that ran out counts on from its end (#1979): "+0:23" says how long you have been
+  // standing around, Ready says it under the clock. Its own once-a-second tick, since the
+  // rest's clock stops at Ready.
+  const readyAt = timer?.ready && !work && !countIn ? timer.endsAt : null
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (readyAt == null) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [readyAt])
   // The count-in's "3", "2", "1", "Go!", read out politely. Always in the page, in the same place,
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader
   // reads a region that changes, not one that arrives with its words already in it).
@@ -156,7 +167,8 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
-  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
+  const label = timer.kind === 'switch' ? t('Switch sides') : timer.ready ? t('Ready') : timer.paused ? t('Paused') : t('Rest')
+  const over = timer.ready && Number.isFinite(timer.endsAt) ? Math.max(0, Math.floor((now - timer.endsAt) / 1000)) : 0
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
   const autoNext = !timer.ready && timer.autoNext
@@ -166,8 +178,8 @@ export default function RestTimer() {
       <SeasonDeco spot="rest-timer" workout />
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
-        <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>{timer.ready ? t('Ready') : clock(timer.left)}</span>
-        <span className="lbl">{label}<Icon name="chevronDown" /></span>
+        <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>
+        <span className="lbl" role={timer.ready ? 'status' : undefined}>{label}<Icon name="chevronDown" /></span>
       </button>
       <div className="acts" ref={actsRef}>
         <Button size="sm" className="adj" icon="minus" aria-label={t('Less time') + ', ' + t('{0} seconds', 15)} onClick={() => addRest(-15)}>15s</Button>

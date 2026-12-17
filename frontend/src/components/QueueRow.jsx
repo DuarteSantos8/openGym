@@ -1,9 +1,28 @@
-import { queueView } from '../lib/queue.js'
-import { effectiveRoutineIds } from '../lib/history.js'
-import { fmtDate } from '../lib/format.js'
+import { queueView, queueRemaining } from '../lib/queue.ts'
+import { effectiveRoutineIds } from '../lib/history.ts'
+import { fmtDate, isoOf, capFirst } from '../lib/format.ts'
+import { workoutsOn } from '../lib/backfill.js'
 import { t } from '../lib/i18n.js'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.js'
 import Icon from './Icon.jsx'
+
+// The day the Calendar shows next: the first from today on with something planned it has not
+// trained yet, `{ iso, ids }` (those routines), or null. Today a session the queue still has to do
+// stays, whatever was logged: a strict pass does not count a workout from before it started. A day planned for a session the pass already did trains it
+// (pinState, queue.js), which the chips cannot show, so the status line reads the days themselves.
+// shortcut: looks four weeks ahead, past that the chips' answer stands; widen if plans go further out.
+function nextPlannedDay(S, today) {
+  const due = queueRemaining(S, today)
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(today + 'T12:00:00')
+    d.setDate(d.getDate() + i)
+    const iso = isoOf(d)
+    const trained = workoutsOn(S, iso).flatMap(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]))
+    const ids = effectiveRoutineIds(S, iso, today).filter(id => (iso === today && due.includes(id)) || !trained.includes(id))
+    if (ids.length) return { iso, ids }
+  }
+  return null
+}
 
 // Home's progress row for a coach week (S.queue) — it stands in for the seven weekday dots
 // while a planner-written queue runs the week, because its sessions have no weekday: they are done in
@@ -24,11 +43,14 @@ export default function QueueRow({ S, today, onStart, managed }) {
   // "today" only when the today row really offers it: a 'rest' or routine override for today
   // wins over the queue there (effectiveRoutineIds), and this line must not contradict it.
   const shownToday = !!next && effectiveRoutineIds(S, today, today).includes(next.id)
+  const day = !v.complete && !v.waiting ? nextPlannedDay(S, today) : null
+  const dayNames = day && day.ids.map(id => S.routines.find(r => r.id === id)?.name ?? id).join(' + ')
   // A pass this app manages refills itself (lib/rotation.js) — "ask the coach" and naming a
   // whole week are a planner's copy, wrong for a pass with no coach and no week shape at all.
   const status = v.complete ? (managed ? t('Round complete') : t('Week complete, ask the coach'))
     // A loop with rest days (#536) waits out a rest the same way a new round waits for its day.
     : v.waiting ? (managed ? (isSimpleSequence(sequenceOf(S)) ? t('Next round starts {0}.', fmtDate(v.startsOn, true)) : t('Rest day. The loop goes on {0}.', fmtDate(v.startsOn, true))) : t('Next week starts {0}', fmtDate(v.startsOn, true)))
+    : day ? (day.iso === today ? t('Next: {0}, today', dayNames) : t('Next: {0}', dayNames + ' · ' + fmtDate(day.iso, true)))
     : shownToday ? t('Next: {0}, today', next.name)
     : next ? t('Next: {0}', next.name)
     : t('Next: {0}', pinned.name + ' · ' + fmtDate(pinned.on, true))
@@ -40,15 +62,15 @@ export default function QueueRow({ S, today, onStart, managed }) {
       {/* Your own loop speaks in rounds, as Plan does; a coach's week keeps its plain count. */}
       <div className="small muted">{managed ? t('{0} of {1} done this round.', v.items.length - v.remaining.length, v.items.length) : `${v.items.length - v.remaining.length} / ${v.items.length}`}</div>
     </div>
-    {/* The state word keeps its sentence case ("Up next", as on Plan): .chip capitalizes every
-        word for the routine names, which made it "Up Next" here (QA 10-06). A pinned chip's date
-        keeps .chip's capitals, so it reads "Seg., 12 out." and not "seg." in Portuguese. */}
+    {/* The state word keeps its sentence case ("Up next", as on Plan; QA 10-06), and routine
+        names read as typed: .chip no longer capitalizes (QA 1.4.7). A pinned chip's date starts
+        with a capital, so it reads "Seg., 12 out." and not "seg." in Portuguese. */}
     {/* three chips do not fit one phone row and .chips hides its scrollbar — wrap instead */}
     <div className="chips" style={{ flexWrap: 'wrap' }}>
       {v.items.map((i, n) => <button key={n} className={'chip' + (i.state === 'next' ? ' on' : '')}
         disabled={i.state === 'done'} onClick={() => onStart(i.id)}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: i.state === 'done' ? 0.55 : undefined }}>
-        {i.state === 'done' && <Icon name="check" />}{i.name}<span className={'dim' + (i.state === 'pinned' ? '' : ' qstate')}>{i.state === 'pinned' ? fmtDate(i.on, true) : word[i.state]}</span>
+        {i.state === 'done' && <Icon name="check" />}{i.name}<span className={'dim' + (i.state === 'pinned' ? '' : ' qstate')}>{i.state === 'pinned' ? capFirst(fmtDate(i.on, true)) : word[i.state]}</span>
       </button>)}
     </div>
     <div className="small muted queue-status" style={{ marginTop: 8 }}>{status}</div>

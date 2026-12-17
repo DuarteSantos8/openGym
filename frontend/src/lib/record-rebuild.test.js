@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { recomputeTrophies } from './record-rebuild.js'
-import { sessionPrs } from './finish-workout.js'
-import { workoutAt } from './history.js'
+import { sessionPrs } from './finish-workout.ts'
+import { workoutAt } from './history.ts'
 
 // 0160 is a cable row (kept per gym below); 0285 a dumbbell curl (one history for every gym).
 const CABLE = '0160'

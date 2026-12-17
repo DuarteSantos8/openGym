@@ -21,7 +21,7 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
   from watchExtras), green until the phone has said. Always On draws outlines, no lit fills, and
   nothing moves.
 - **Start**: "Today" beside the clock, the routine's name, its exercises and sets, one wide Start,
-  the other routines as rows, the build number at the bottom. Quick start on a day without a plan.
+  the other routines as rows under their phone folders (archived ones stay on the phone, and a note says so), the build number at the bottom. Quick start on a day without a plan.
   Before anything came from the phone it says so. Start waits a second after the summary's Done.
 - **Weigh-in** before a start on the watch (unless the phone's check-in is off), then a 3-2-1 ring
   that ends on Go! while the heart-rate sensor warms up.
@@ -44,6 +44,8 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
   - Hold: the seconds left big, a teal bar whose last 5 s turn orange, a tick for each of the last
     three, Stop. Finish mid-hold logs the seconds held. "Timed holds start by themselves" on the
     phone: a 3-2-1 after the rest, then the hold.
+    If the phone logged that hold's set first (its own hold ended first), the hold here ends with it,
+    unlogged (`HoldSet`), so one hold is one set.
   - Metrics: the workout's time (it stands still while the phone has the workout paused), heart
     rate, volume, sets. Under it, by the crown or a swipe up, as on the Apple Watch: Pulse (the
     average heart rate and the line of every reading, when there is one), Effort (the mean
@@ -56,8 +58,14 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
 - **Calories**: Health Services' total for the workout (it includes the resting burn), on Metrics
   under the heart rate and on the summary, once it measures them: the physical-activity permission
   (asked with the heart rate) and the phone's Calories switch on.
-- **Summary**: the time big, sets, volume, PRs, heart rate, calories, the sync line; Done ignores its first
-  second.
+- **Summary**: the workout struck as a medal, as on the Apple Watch (`ui/SummaryMedal.kt`, rules in
+  `Medal.kt`, the twin of WatchCore's `Medal.swift`, tested in `MedalTest.kt`). A blank disc falls, the
+  strike stamps in the name and the time with one notch on the rim per set. A records day is gold with a
+  diamond per record, a day without is steel with the volume. The crown (or a swipe, or a tap) turns it
+  to its back (sets, volume, heart rate, calories, date), then to the record bars ("Bench Press 100 → 105
+  kg"), the sync line and Done, which ignores its first second. "Saved" sits beside the clock, only when it
+  fits (else the check alone). Haptics: a thud at the strike, then a success, or a rising tap per record
+  (3 at most). Always On: a line engraving, nothing moves. Remove animations: a cross-fade.
 - **Sync status**: sets the phone's side has not stored yet (`setDone` events in the outbox not
   delivered), as an orange pill beside the clock, in words on Start, the Overview and the summary,
   and on the Tile and the complication.
@@ -89,9 +97,14 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
   larger, and builds with MP4 animations send the still only: only 180 px leaves the package. It moves only
   on screen, holds one frame in Always On, and goes with the stills when the workout ends.
 
-Still not on Wear OS: calories saved to Health Connect (#724, #1173; the watch shows them),
-marking a set as warm-up, failure or drop and adding or removing sets from the watch (#1185),
-and a Settings page on the watch (the phone's settings apply). #1173 and #1185 are planned for 1.4.6.
+- **Calories in Health Connect**: the watch's measured calories go with its Finish (`kcal` on the
+  finish event; none when the watch ends a forgotten workout), and the phone writes them to Health
+  Connect with the workout instead of its own estimate, less the resting burn (1 kcal per kg of
+  body weight per hour) since Health Connect takes active calories (lib/health-connect.js), when
+  Health Connect lets openGym write calories (#724).
+
+Still not on Wear OS: marking a set as warm-up, failure or drop and adding or removing sets from
+the watch (#1185), and a Settings page on the watch (the phone's settings apply).
 
 ### Screenshots
 
@@ -100,7 +113,7 @@ and numbers only):
 
 ```bash
 adb shell am start -n ch.duartesantos.opengym.test/ch.duartesantos.opengym.wear.MainActivity --es demo rest
-# start, rest, overview, metrics, media, fix, hold, summary, weighin, countdown, go, idle; --es ambient 1 for Always On
+# start, start-away, rest, done (an exercise with nothing left), last-set (the last set rated before Finish), overview, overview-note, metrics, muscles, media, fix, hold, summary (also summary-steel, -back, -records, -end), weighin, checkin, countdown, go, idle, left; --es ambient 1 for Always On
 ```
 
 ## Installing
@@ -111,7 +124,7 @@ with the same package name **and the same signing key**, so:
 | Phone app | Watch app |
 | --- | --- |
 | Google Play | Play Store on the watch → "Apps on your phone" → openGym |
-| The APK from opengym.ch / GitHub | `openGym-Wear-<version>.apk` of the same release (same key) |
+| The APK from opengym.ch / GitHub | `openGym-WearOS-watch-only-<version>.apk` of the same release (same key; up to 1.4.5 it was `openGym-Wear-<version>.apk`) |
 | F-Droid, openGym Offline | none: no Google Play services, no Wear OS link |
 
 A watch with the other one looks to the phone exactly like a watch without the app. Settings →
@@ -122,7 +135,7 @@ Sideloading the APK (Galaxy Watch 4 and newer, Pixel Watch):
 1. On the watch: Settings → About watch → Software → tap "Software version" seven times, then
    Settings → Developer options → ADB debugging on, Wireless debugging on. Note the IP and port.
 2. On a computer in the same Wi-Fi: `adb pair <ip>:<pair-port>` (the code is on the watch), then
-   `adb connect <ip>:<port>` and `adb install openGym-Wear-<version>.apk`. No computer? A
+   `adb connect <ip>:<port>` and `adb install openGym-WearOS-watch-only-<version>.apk`. No computer? A
    sideloading app on the phone such as Wear Installer does the same over wireless debugging.
 3. Open openGym on the phone once, then on the watch. Settings → Wear OS watch on the phone should
    say "openGym is on your watch and in reach" and, a moment later, when it last heard from the watch.
@@ -156,7 +169,7 @@ Events are data items, so the Data Layer keeps them while the phone is asleep or
 was stored (`WearListener` listens on `/opengym/event/` for exactly that); until then the watch puts
 it again, each time waiting twice as long (20 s up to 10 min, `OutboxCore.wait`), and looks after
 the link every 30 s while a workout runs. The watch also checks in (`watchStatus`, at most every six
-hours and after an update), which is what "Last heard from the watch" in the phone's Settings shows. `WatchListenerService` on the phone writes each to a
+hours and after an update), which is what "Last heard" in the status pill of the phone's Settings shows. `WatchListenerService` on the phone writes each to a
 queue file (even with the app closed), then deletes the item; the page drains the queue, applies
 each event once by its id and acknowledges it (`WatchEventQueue.java`). Capabilities:
 `opengym_phone` (phone app) and `opengym_wear` (watch app) let each side find the other.
@@ -207,10 +220,17 @@ phone image that has one. Neither receiver exists in a release build.
 
 ### Versions
 
-The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode + 10000**
-(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Google Play keeps
-one versionCode space per app for every form factor, so the phone (30 for 1.4.4) and the watch
-(10030) never collide, and each release's watch build is newer than the last one's.
+The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode - 10000**
+(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Since 1.4.7 the
+phone counts from 20000 (20059 for 1.4.7, watch 10059). Google Play keeps one versionCode space per
+app for every form factor, so the two never collide, and each release's watch build is newer than
+the last one's.
+
+Up to 1.4.6 it was the other way round (phone 57, watch 10057): the watch APK installed on a phone
+replaced the phone app, and the phone APK was then refused as a downgrade (#1359, #1687). With the
+phone always above the watch, a phone now refuses the watch APK, and anyone who got the watch app
+on their phone before gets the phone app back by installing the normal phone APK, data kept.
+Never lower the phone's code below 20000 again.
 
 ## Google Play
 
@@ -225,4 +245,28 @@ The watch app goes into the phone app's listing (same package), as its own bundl
 4. Data safety: unchanged in kind (heart rate stays on the device and goes only to the user's own
    phone app), but add "Health info: heart rate" as collected, not shared, if the review asks.
 5. Send it for review. Wear OS apps get their own quality review (round layout, no cut-off text,
-   works with the phone app).
+   works with the phone app). What the review of 1.4.5 (10046) rejected on 2026-12-05, and what
+   keeps it from coming back:
+   - **Scroll indicator** on every scrolling screen: lists are `OgList` (`ui/OgList.kt`, a
+     `ScreenScaffold` around the `TransformingLazyColumn`), never a bare `TransformingLazyColumn`;
+     the summary medal draws its own indicator at the right edge.
+   - **Branded launch** (rejected again 2026-12-11, Wear 10058): the **launcher icon itself**, 48 dp,
+     on black while it starts (`Theme.OpenGymWear.Starting` on `Theme.SplashScreen`,
+     `drawable/splash_icon.xml`, `installSplashScreen()` before `super.onCreate()`). Not the bare
+     foreground layer: `Theme.SplashScreen` ignores `windowSplashScreenIconBackgroundColor`, so 1.4.6.1
+     showed the green barbell alone, which the review did not count as the app icon. The icon size is
+     per Wear OS version (`values/dimens.xml` 48 dp for API 30, `values-v31/dimens.xml` 38 dp because
+     API 31+ draws it 1.25× larger); check a change with a cold start on the emulator
+     (`adb shell am force-stop`, then `am start` under `screenrecord`) and measure the circle.
+   - **Round screens** (rejected again 2026-12-11: "Discard workout" corners cut, "All synced" under
+     the clock): every list row is fitted to the circle where it stands (`RoundFit` in `OgList.kt`,
+     scaled until its corners are inside, at any screen and font size), fades out before it reaches
+     the clock and as it comes in over the page dots, and a list's last row rests 25 % of the screen
+     above the bottom. Fixed screens use `Modifier.insideCircle()` for their low rows (‹ Done ›, Stop,
+     the rest's buttons) and `clockTop()` for their first line; the questions (discard, skip a set)
+     are lists, so they scroll where they do not fit.
+     Check every screen on a round emulator at the normal and the largest font size, 454 px and
+     384 px (`adb shell wm size 384x384`, `settings put system font_scale 1.3`), with the demo
+     screens above; the masked contact sheets make the corners easy to see.
+   - **Listing**: the full description must name the **tile** and the **complication** (the
+     "ON YOUR WATCH (WEAR OS)" block of the Play listing, every language).

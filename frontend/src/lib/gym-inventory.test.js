@@ -4,13 +4,13 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS } from './gym-inventory.js'
-import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
-import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
-import { barTypeWeight } from './bar.js'
-import { mergeStates, stampChange } from './sync-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { buildSnapshot } from './watch-sync.js'
+import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
+import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
+import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
+import { barTypeWeight } from './bar.ts'
+import { mergeStates, stampChange } from './sync-merge.ts'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { buildSnapshot } from './watch-sync.ts'
 import * as coachPayload from '../../../api/coach/core/payload.js'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
@@ -38,11 +38,16 @@ describe('the migration', () => {
   it('copies the inventories into every profile and changes nothing anyone sees', () => {
     const old = before()
     const S = migrated()
+    // The same lists everywhere; an entry now also says when it was edited and at which gym
+    // (lib/gym-marker.js): where it is in use, when its stamp says; at the other gym, never.
+    const plain = v => JSON.parse(JSON.stringify(v ?? null, (key, val) => (key === '_l' ? undefined : val)))
     for (const k of INV_KEYS) {
-      expect(S[k], k).toEqual(old[k])
-      expect(gym(S, 'home')[k], k).toEqual(old[k])
-      expect(gym(S, 'big')[k], k).toEqual(old[k])
+      expect(plain(S[k]), k).toEqual(old[k])
+      expect(gym(S, 'home')[k], k).toEqual(S[k])
+      expect(plain(gym(S, 'big')[k]), k).toEqual(old[k])
     }
+    expect(S.dumbbells.kg._l).toEqual([S.dumbbells.kg._ts, S.dumbbells.kg._ts, 'home'])
+    expect(gym(S, 'big').dumbbells.kg._l).toEqual([S.dumbbells.kg._ts, 0, 'big'])
     expect(S.invGym).toBe('home')
     expect(inventoryFor(S)).toEqual(inventoryFor(old))
     expect(dumbbellsOf(S)).toEqual([5, 10, 15, 20])
@@ -111,7 +116,8 @@ describe('switching gyms', () => {
     const S = clone(prev)
     S.dumbbells = { kg: { weights: [5, 10], _ts: 6000 } }
     syncGymInventory(S, prev, 6001)
-    expect(gym(S, 'home').dumbbells).toEqual({ kg: { weights: [5, 10], _ts: 6000 } })
+    // The edit takes the change's time and says so, with the gym it was made at (lib/gym-marker.js).
+    expect(gym(S, 'home').dumbbells).toEqual({ kg: { weights: [5, 10], _ts: 6001, _l: [6001, 6001, 'home'] } })
     expect(gym(S, 'big').dumbbells.kg.weights).toEqual([5, 10, 15, 20])
   })
 
@@ -196,7 +202,7 @@ describe('older apps', () => {
     theirs._ts = 2500
     const merged = mergeStates(mine, theirs)
     expect(gym(merged, 'home').name).toBe('Garage')
-    expect(gym(merged, 'big').plates.kg).toEqual({ 25: 2, _ts: 2001 })
+    expect(gym(merged, 'big').plates.kg).toEqual({ 25: 2, _ts: 2002, _l: [2002, 2002, 'big'] })
     for (const k of INV_KEYS) expect(k in gym(merged, 'home'), k).toBe(true)
     expect(merged.invGym).toBe('big')
   })
@@ -275,5 +281,23 @@ describe('through the store', () => {
     update(s => { switchGym(s, 'home') })
     expect(useStore.getState().S.plates.kg[20]).toBe(1)
     expect(loadKindFor(useStore.getState().S, BENCH)).toBe('pairs')
+  })
+})
+
+// #1097: History names the gym a workout was done at, once there are two gyms or more.
+describe('workoutGymLabel', () => {
+  const home = { id: 'g1', name: 'Home' }, club = { id: 'g2', name: 'City gym' }
+  const at = gym => ({ d: '2026-11-01', entries: [], ...(gym ? { gym } : {}) })
+  it('names the gym with two or more', () => {
+    expect(workoutGymLabel({ equipProfiles: [home, club] }, at({ id: 'g2', name: 'City gym' }))).toBe('City gym')
+  })
+  it('says nothing with one gym, or for a workout saved without one', () => {
+    expect(workoutGymLabel({ equipProfiles: [home] }, at({ id: 'g1', name: 'Home' }))).toBe(null)
+    expect(workoutGymLabel({ equipProfiles: [home, club] }, at(null))).toBe(null)
+  })
+  it('goes by the name now after a rename, and by the kept name once the gym is deleted', () => {
+    const S = { equipProfiles: [{ id: 'g1', name: 'Garage' }, club] }
+    expect(workoutGymLabel(S, at({ id: 'g1', name: 'Home' }))).toBe('Garage')
+    expect(workoutGymLabel(S, at({ id: 'g9', name: 'Hotel gym' }))).toBe('Hotel gym')
   })
 })

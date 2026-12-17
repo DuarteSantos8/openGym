@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
-import { todayISO, isoOf, fmtDate } from '../lib/format.js'
+import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 import Home from './Home.jsx'
 import { setLang } from '../lib/i18n.js'
 
@@ -56,6 +56,8 @@ const chips = () => [...host.querySelectorAll('.queue .chip')]
 const chipTexts = () => chips().map(c => c.textContent)
 const status = () => host.querySelector('.queue .queue-status')?.textContent
 const todayTitle = () => host.querySelector('.today-row .ttl')?.textContent
+// The label over it carries "rescheduled", out of the title's two-line clamp (QA 1.4.7 #9).
+const todayLabel = () => host.querySelector('.today-row .lbl2')?.textContent
 const card = () => [...host.querySelectorAll('.card .card-head-sub')].map(e => e.textContent).find(x => x.includes('this week'))
 
 describe('Home — coach week progress row', () => {
@@ -232,8 +234,11 @@ describe('Home — coach week progress row', () => {
 })
 
 describe('Home — a session pinned to a day', () => {
-  it('a fulfilled pin — pinned to today, done on an earlier day — reads as no override on the today row', () => {
-    setS({ dayPlan: { [todayISO()]: 'd1' }, workouts: [logged('d1')] })
+  it('a fulfilled pin — pinned to today, done on an earlier day of this week — reads as no override on the today row', () => {
+    // Yesterday and today share a week that starts on Sunday, unless today is Sunday.
+    const yesterday = daysFromToday(-1), start = new Date(yesterday + 'T12:00:00').getTime()
+    const done = { ...logged('d1'), d: yesterday, start, end: start + 3600000 }
+    setS({ dayPlan: { [todayISO()]: 'd1' }, workouts: [done], weekStart: new Date().getDay() === 0 ? 1 : 0 })
     mount()
     expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
     expect(status()).toBe('Next: US W1 D2, today')
@@ -262,7 +267,8 @@ describe('Home — a session pinned to a day', () => {
     expect(chips()[2].className).toBe('chip on')
     expect(status()).toBe('Next: US W1 D3, today')
     // Home reads any per-date override on today as a reschedule — a pin is one.
-    expect(todayTitle()).toBe('US W1 D3 · rescheduled')
+    expect(todayTitle()).toBe('US W1 D3')
+    expect(todayLabel()).toBe('Today · rescheduled')
   })
 
   it('every session pinned ahead: no chip is lit, the line names the soonest with its day, today rests', () => {
@@ -274,9 +280,47 @@ describe('Home — a session pinned to a day', () => {
     expect(chips().every(c => !c.disabled)).toBe(true)
     expect(status()).toBe('Next: US W1 D1 · ' + fmtDate(d1, true))
     expect(todayTitle()).toBe('Rest day')
+    expect(todayLabel()).toBe('Today')
     // Soonest by date, not first in slot order.
     act(() => setS({ dayPlan: { [daysFromToday(3)]: 'd1', [daysFromToday(1)]: 'd2', [daysFromToday(2)]: 'd3' } }))
     expect(status()).toBe('Next: US W1 D2 · ' + fmtDate(daysFromToday(1), true))
+  })
+
+  it('a session the pass already did, planned for today in a later week, is today\'s, and the line says so', () => {
+    const start = Date.now() - 9 * 86400000
+    const old = { ...logged('d1'), d: daysFromToday(-9), start, end: start + 3600000 }
+    setS({ queue: queue({ since: start - 3600000, startsOn: daysFromToday(-9) }), dayPlan: { [todayISO()]: 'd1' }, workouts: [old] })
+    mount()
+    expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
+    expect(status()).toBe('Next: US W1 D1, today')
+    expect(todayTitle()).toBe('US W1 D1')
+    expect(todayLabel()).toBe('Today · rescheduled')
+  })
+
+  it('with today\'s plan trained, the line names the next day the calendar plans', () => {
+    const on = daysFromToday(8)
+    const now = Date.now() - 60000
+    const today = { id: 'w-today', d: todayISO(), start: now, end: now + 1000, routineIds: ['own'], routineId: 'own', name: 'Core', entries: [] }
+    setS({ dayPlan: { [todayISO()]: 'own', [on]: 'd1' }, workouts: [today] })
+    mount()
+    expect(status()).toBe('Next: US W1 D1 · ' + fmtDate(on, true))
+  })
+
+  it('a strict pass started after a session today: that session is still due today, and the line says so', () => {
+    const since = Date.now() - 60000, start = since - 3600000
+    const before = { id: 'w-before', d: todayISO(), start, end: start + 1000, routineIds: ['d1'], routineId: 'd1', name: 'US W1 D1', entries: [] }
+    setS({ queue: queue({ since, startsOn: todayISO(), strict: true }), dayPlan: { [daysFromToday(8)]: 'd3' }, workouts: [before] })
+    mount()
+    expect(chipTexts()[0]).toBe('US W1 D1Up next')
+    expect(status()).toBe('Next: US W1 D1, today')
+  })
+
+  it('a session done today leaves today named while the next one is still due today', () => {
+    const now = Date.now() - 60000
+    const today = { id: 'w-today', d: todayISO(), start: now, end: now + 1000, routineIds: ['d1'], routineId: 'd1', name: 'US W1 D1', entries: [] }
+    setS({ dayPlan: { [daysFromToday(8)]: 'd3' }, workouts: [today] })
+    mount()
+    expect(status()).toBe('Next: US W1 D2, today')
   })
 
   it('tapping a pinned chip starts that routine alone, today', () => {

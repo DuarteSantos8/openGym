@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { queueDone, queueRemaining, queueNext, queueView, weekTally, pinState, queueOf, queueLiveOn } from './queue.js'
+import { queueDone, queueRemaining, queueNext, queueView, weekTally, pinState, queueOf, queueLiveOn, loopIds } from './queue.ts'
 
 // The DONE RULE is shared with the api's reminder copy (and any planner writing S.queue); these
 // cases are the ones every copy must agree on. Dates are plain strings; a reader asked without a
@@ -198,6 +198,26 @@ describe('pins — a session given a day (S.dayPlan[iso] = queue routine id)', (
     expect(pinState(S({ routines: routines.filter(r => r.id !== 'd1') }), 'd1')).toBeNull()
   })
 
+  it('pinState with the pin\'s date: a done session planned again from today on is open until trained in that day\'s week', () => {
+    const tue = S({ workouts: [w({ routineIds: ['d1'] })] })   // d1 done Tuesday 09-08
+    expect(pinState(tue, 'd1', TODAY, FRI)).toBe('done')           // the same week: fulfilled
+    expect(pinState(tue, 'd1', TODAY, TODAY)).toBe('done')
+    expect(pinState(tue, 'd1', TODAY, '2026-09-15')).toBe('open')  // next week: the day trains it
+    expect(pinState(tue, 'd1', TODAY, '2026-09-08')).toBe('done')  // before today: the old rule
+    // The week starts by the profile: Sunday 09-13 is in Tuesday's week from a Monday start only.
+    expect(pinState(tue, 'd1', TODAY, '2026-09-13')).toBe('done')
+    expect(pinState({ ...tue, weekStart: 0 }, 'd1', TODAY, '2026-09-13')).toBe('open')
+    // Trained after the planned day in its week does not fulfil it.
+    const thu = S({ workouts: [w({ routineIds: ['d1'], d: '2026-09-10' })] })
+    expect(pinState(thu, 'd1', TODAY, TODAY)).toBe('open')
+    // A session still to do, and a routine that is not a session, read as before.
+    expect(pinState(tue, 'd2', TODAY, '2026-09-15')).toBe('open')
+    expect(pinState(tue, 'own', TODAY, '2026-09-15')).toBeNull()
+    // Such a pin does not hold the floating order: the pass has nothing of d1 left to skip.
+    const again = S({ workouts: [w({ routineIds: ['d1'] })], dayPlan: { '2026-09-15': 'd1' } })
+    expect(queueNext(again, TODAY, TODAY)).toBe('d2')
+  })
+
   it('a pin dated between today and a future startsOn is honoured on its day, and skipped on the start day', () => {
     const s = S({ queue: { ...S().queue, startsOn: '2026-09-14' }, dayPlan: { '2026-09-12': 'd1' } })
     expect(queueNext(s, '2026-09-14', TODAY)).toBe('d2')
@@ -389,6 +409,27 @@ describe('weekTally — the streak card fraction', () => {
     const later = { ...thu, d: '2099-01-06' }
     expect(weekTally(S({ workouts: [later] }), TODAY)).toEqual({ done: 0, planned: 3 })
     expect(weekTally(S({ workouts: [later] }), '2099-01-06')).toEqual({ done: 1, planned: 3 })
+  })
+})
+
+// #1913, mirrored in api/test/queue.test.js through effectiveRoutineId.
+describe('loopIds: the routines of the loop this app runs', () => {
+  const rotation = { id: 'x', sequence: ['d1', 'rest', 'd2', 'rest'], label: '', at: 0 }
+  const pass = { ids: ['d1'], since: SINCE, startsOn: '2026-09-10', label: '', rotationId: 'x' }
+  it('is the whole sequence, not the running segment, and holds between passes', () => {
+    expect([...loopIds(S({ rotation, queue: pass }))].sort()).toEqual(['d1', 'd2'])
+    expect([...loopIds(S({ rotation, queue: null, scheduleMode: 'rotation' }))].sort()).toEqual(['d1', 'd2'])
+  })
+  it('is empty for a fixed week, a planner\'s queue and an unreadable rotation', () => {
+    expect(loopIds(S({ rotation, queue: null, scheduleMode: 'week' })).size).toBe(0)
+    expect(loopIds(S({ rotation, queue: { ...pass, rotationId: undefined } })).size).toBe(0)
+    for (const r of [null, 7, {}, { id: 'x' }, { id: 'x', sequence: 'd1' }]) expect(loopIds(S({ rotation: r, queue: null, scheduleMode: 'rotation' })).size).toBe(0)
+  })
+  it('the streak card plans no extra day for a routine of another segment', () => {
+    const week = { 1: ['d2'], 5: ['own'] }
+    expect(weekTally(S({ rotation, week, queue: { ...pass, startsOn: '2026-09-07' } }), TODAY).planned).toBe(2)
+    // resting: only the day outside the loop
+    expect(weekTally(S({ rotation, week, queue: pass }), TODAY).planned).toBe(1)
   })
 })
 

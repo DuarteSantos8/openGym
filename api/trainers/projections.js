@@ -8,9 +8,9 @@
  * `levels` is permissions.js levelsFor(): { metrics: 'view', workouts: 'off', ... }. A category at
  * 'off' is simply absent from the answer, so nothing here can leak what was not granted. Media
  * references, photo hashes and notes are stripped from workouts unless their own category is on. */
-import { effectiveRoutineId } from '../queue.js';
+import { dayPick, effectiveRoutineId } from '../queue.js';
 import { excusedOn } from '../nudge.js';
-import { streakWalk } from '../coach/core/streak.js';
+import { streakWalk, weekStartOf } from '../coach/core/streak.js';
 
 const DAY = 86400000;
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
@@ -24,9 +24,9 @@ const ms = iso => Date.parse(iso + 'T12:00:00Z');
 const iso = t => new Date(t).toISOString().slice(0, 10);
 export const addDays = (d, n) => iso(ms(d) + n * DAY);
 export const daysBetween = (a, b) => Math.round((ms(b) - ms(a)) / DAY);
-/** The first day of the week `d` falls in: Monday, or Sunday for a profile that starts weeks then. */
+/** The first day of the week `d` falls in: Monday, or Sunday/Saturday for a profile that starts weeks then. */
 export function weekOf(d, S) {
-  const start = S?.weekStart === 0 ? 0 : 1;
+  const start = weekStartOf(S);
   const wd = new Date(ms(d)).getUTCDay();
   return addDays(d, -((wd - start + 7) % 7));
 }
@@ -58,7 +58,7 @@ export function missedDays(S, today, days = 7) {
     const d = addDays(today, -i);
     if (doc.workouts.some(w => w.d === d) || excusedOn(doc, d)) continue;
     let rid = null;
-    try { rid = effectiveRoutineId(doc, d); } catch { rid = null; }
+    try { rid = effectiveRoutineId(doc, d, d); } catch { rid = null; }
     if (rid) out.push(d);
   }
   return out;
@@ -244,10 +244,14 @@ export function project(S, levels, { today, before = null, limit = 20, nutrition
     const horizon = addDays(today, 28);
     const dayPlan = {};
     for (const [d, v] of Object.entries(S.dayPlan && typeof S.dayPlan === 'object' ? S.dayPlan : {})) if (isISO(d) && d >= addDays(today, -7) && d <= horizon) dayPlan[d] = v;
+    // A date's combined pick (frontend lib/day-pick.ts), for the dates shown and only while it holds.
+    const dayPlanIds = {};
+    for (const d of Object.keys(dayPlan)) { const ids = dayPick(S, d); if (ids.length > 1) dayPlanIds[d] = ids; }
     out.plans = {
       routines, week: S.week && typeof S.week === 'object' ? S.week : {}, dayPlan,
+      ...(Object.keys(dayPlanIds).length ? { dayPlanIds } : {}),
       ...(S.queue ? { queue: S.queue } : {}), ...(S.rotation ? { rotation: S.rotation } : {}),
-      ...(S.schedule ? { schedule: S.schedule } : {}), weekStart: S.weekStart === 0 ? 0 : 1,
+      ...(S.schedule ? { schedule: S.schedule } : {}), weekStart: weekStartOf(S),
     };
   }
   if (on(levels, 'bodyweight')) {

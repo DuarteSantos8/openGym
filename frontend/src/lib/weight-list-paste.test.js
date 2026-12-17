@@ -1,6 +1,6 @@
 // #926: a machine's odd stack typed or pasted in one go, instead of one weight at a time.
 import { describe, expect, it } from 'vitest'
-import { parseWeightList } from './dumbbells.js'
+import { parseWeightList } from './dumbbells.ts'
 
 describe('parseWeightList', () => {
   it('reads one per line, commas, semicolons and spaces, sorted and without doubles', () => {

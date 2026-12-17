@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { autoRungs, rungRows, warmupSource, warmupBlock, isCompoundEx, ownRowsFromSession, cleanOwnRow, ownRowsOf, withWarmupBlock, warmupAutoOf } from './warmup-ramp.js'
+import { autoRungs, rungRows, warmupSource, warmupBlock, isCompoundEx, ownRowsFromSession, cleanOwnRow, ownRowsOf, withWarmupBlock, warmupAutoOf, rampOf } from './warmup-ramp.js'
 import { snapDown, rungWeight } from './warmup-snap.js'
-import { liveReramp, rerampWarmups } from './history.js'
+import { liveReramp, rerampWarmups } from './history.ts'
 import { buildPlannedEntry, buildSessionEntries, buildSessionEntry } from './session-start.js'
-import { isWarmupRow } from './workout-model.js'
-import { dropGrid } from './plates.js'
+import { isWarmupRow } from './workout-model.ts'
+import { dropGrid } from './plates.ts'
 
 const SQUAT = '0043', BENCH = '0025', CURL = '0294', RAISE = '0334', PULLUP = '0652', WPULL = '0841', LEGEXT = '0585', ASSISTED = '0017', LUNGE = '0336'
 const warm = rows => rows.filter(isWarmupRow)
@@ -109,10 +109,20 @@ describe('where the warm-ups come from', () => {
   it('my own with no rows saved is no warm-ups, not the generator', () => {
     expect(warmupSource(state({ warmupAuto: 'all' }), cfg(SQUAT, { warmup: 'own' })).kind).toBe('none')
   })
-  it('cardio, timed holds and rest-pause never get a generated block', () => {
+  it('cardio and timed holds never get a generated block', () => {
     const S = state({ warmupAuto: 'all' })
-    expect(warmupSource(S, cfg(SQUAT, { intensifier: { type: 'restpause' } })).kind).toBe('none')
     expect(warmupSource(S, { id: PULLUP, mode: 'time', sec: 30 }).kind).toBe('none')
+  })
+  // Discord 12-08: since #1252 the activation set is the work row, so a planned rest-pause had no
+  // warm-up left at all, and the sheet hid the warm-up picker. It warms up like any lift now.
+  it('rest-pause warms up like any lift, in front of its one work row', () => {
+    const rp = { intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }
+    expect(warmupSource(state({ warmupAuto: 'all' }), cfg(SQUAT, rp)).kind).toBe('auto')
+    const rows = planned(state(), cfg(BENCH, { weight: 60, warmup: 'own', warmupRows: [{ wb: true, r: 12 }, { wp: 50, r: 8 }], ...rp })).sets
+    expect(pairs(rows)).toEqual([[20, 12], [30, 8]])
+    expect(rows.filter(r => !isWarmupRow(r))).toHaveLength(1)
+    expect(rows[rows.length - 1]).toMatchObject({ w: 60, r: 13, type: 'restpause', act: true })
+    expect(warm(planned(state(), cfg(BENCH, { weight: 60, warmup: 'none', ...rp })).sets)).toEqual([])
   })
   it('bodyweight: none unloaded, the body alone first once loaded', () => {
     const S = state({ warmupAuto: 'all' })
@@ -142,6 +152,33 @@ describe('where the warm-ups come from', () => {
     const S = state({ startFrom: 'last', routines: [r], workouts: [{ id: 'w', d: '2026-09-01', routineIds: ['R'], entries: [{ id: BENCH, rid: 'R', target: { sets: 3, reps: 5, weight: 60 }, sets: [{ w: 25, r: 15, done: true, phase: 'warmup', warmup: true, edited: true }, { w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }] }] }] })
     const rows = warm(buildSessionEntries(S, r)[0].sets)
     expect(rows.map(x => x.r)).toEqual([8])
+  })
+})
+
+describe('your own warm-up ramp (#1423)', () => {
+  const RAMP = [{ wb: true, r: 10 }, { wp: 50, r: 6 }, { wp: 75, r: 3 }]
+  it('replaces the built-in ramp wherever Auto applies, the setting or the slot', () => {
+    const S = state({ warmupAuto: 'compounds', warmupRamp: RAMP })
+    expect(pairs(planned(S, cfg(SQUAT)).sets)).toEqual([[20, 10], [50, 6], [75, 3]])
+    expect(pairs(planned(state({ warmupRamp: RAMP }), cfg(BENCH, { weight: 60, warmup: 'auto' })).sets)).toEqual([[20, 10], [30, 6], [45, 3]])
+    // The setting still decides who gets a ramp at all: compounds only leaves the curl cold.
+    expect(warm(planned(S, cfg(LEGEXT, { weight: 60 })).sets)).toEqual([])
+  })
+  it('skips the bar where there is none, and leaves an assistance machine alone', () => {
+    const S = state({ warmupAuto: 'all', warmupRamp: RAMP })
+    expect(pairs(planned(S, cfg(LEGEXT, { weight: 60 })).sets)).toEqual([[30, 6], [45, 3]])
+    expect(warm(planned(S, cfg(ASSISTED, { weight: 40, reps: 8 })).sets)).toEqual([])
+  })
+  it('a slot with its own rows, none or a count keeps them', () => {
+    const S = state({ warmupAuto: 'all', warmupRamp: RAMP })
+    expect(pairs(planned(S, cfg(BENCH, { weight: 60, warmup: 'own', warmupRows: [{ wp: 50, r: 8 }] })).sets)).toEqual([[30, 8]])
+    expect(warm(planned(S, cfg(SQUAT, { warmup: 'none' })).sets)).toEqual([])
+    expect(warmupSource(S, cfg(SQUAT, { warmupSets: 2 })).kind).toBe('count')
+  })
+  it('junk or nothing saved is the built-in ramp', () => {
+    expect(rampOf(state({ warmupRamp: [{ wp: 'x' }, null] }))).toEqual([])
+    expect(rampOf(state())).toEqual([])
+    expect(warm(planned(state({ warmupAuto: 'all', warmupRamp: 'nope' }), cfg(SQUAT)).sets).length).toBe(4)
   })
 })
 

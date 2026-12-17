@@ -9,8 +9,8 @@
 // (isEntryRecord, which workoutRecords calls), so the two agree.
 import { isEntryRecord } from './tenrm.js'
 import { entryContext } from './gym-split.js'
-import { workoutAt } from './history.js'
-import { stampWorkout } from './sync-merge.js'
+import { workoutAt } from './history.ts'
+import { stampWorkout } from './sync-merge.ts'
 
 // The exercises one saved workout earns, against the workouts before it (strictly earlier, as
 // savedEntryRecords reads them).

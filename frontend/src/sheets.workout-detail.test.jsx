@@ -131,7 +131,7 @@ describe('workout detail', () => {
     expect(writeText).toHaveBeenCalledTimes(1)
     const text = writeText.mock.calls[0][0]
     expect(text.split('\n')[0]).toMatch(/^Push · /)
-    expect(text).toContain('\n80×5\n')
+    expect(text).toContain('\n80 kg × 5\n')
     expect(text).not.toContain('60×5')
     expect(text.endsWith('\n\nGood day')).toBe(true)
     expect(toast).toHaveBeenCalledWith('Copied')
@@ -254,5 +254,16 @@ describe('workout detail: one options row instead of a column of buttons', () =>
       ['Delete workout'],
     ])
     expect(menu.querySelector('.menu-item.danger .tt').textContent).toBe('Delete workout')
+  })
+
+  it('keeps Share as image with the Motivation module off (Discord)', () => {
+    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
+    useStore.setState(s => ({ S: { ...s.S, workouts: [w], modules: { motivation: false } } }))
+    workoutDetailSheet(w)
+    const host = mountTopSheet()
+    act(() => host.querySelector('[data-tour="wd-options"]').click())
+    const menu = mountTopSheet()
+    expect([...menu.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toContain('Share as image')
+    useStore.setState(s => ({ S: { ...s.S, modules: {} } }))
   })
 })

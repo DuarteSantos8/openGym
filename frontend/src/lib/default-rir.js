@@ -1,5 +1,5 @@
-import { effortOf } from './history.js'
-import { isWarmupRow, modeForSet } from './workout-model.js'
+import { effortOf } from './history.ts'
+import { isWarmupRow, modeForSet } from './workout-model.ts'
 
 // The default is a UI proposal, not a stored rating until the user ticks the row.
 export function proposedRir(state, entry, row, set = row) {

@@ -22,6 +22,10 @@ test('registration takes https and loopback redirects only, and caps the number 
   assert.equal(oauth.registerClient(db, { redirect_uris: ['http://evil.example/cb'] }).status, 400);
   assert.equal(oauth.registerClient(db, { redirect_uris: ['https://x.example/cb#frag'] }).status, 400);
   assert.equal(oauth.registerClient(db, { redirect_uris: [] }).status, 400);
+  // Gemini registers six redirect addresses (#1297); more than ten is still refused.
+  const six = Array.from({ length: 6 }, (_, i) => `https://gemini.example/cb${i}`);
+  assert.equal(oauth.registerClient(db, { client_name: 'Gemini', redirect_uris: six }).status, 201);
+  assert.equal(oauth.registerClient(db, { redirect_uris: Array.from({ length: 11 }, (_, i) => `https://x.example/cb${i}`) }).status, 400);
   const ok = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE, 'http://localhost/callback'] });
   assert.equal(ok.status, 201);
   assert.match(ok.body.client_id, /^ogc_/);
@@ -220,6 +224,34 @@ test('CIMD: the document must name itself, list usable redirects and be a public
   assert.equal(oauth.describeRequest(new Map([[a.request.id, a.request]]), a.request.id).loopback, true);
 });
 
+test('CIMD: a client that prefers a key but also supports none signs in as a public client (#1251)', async () => {
+  oauth._clearCimdCache();
+  // ChatGPT's document, as served at this address in 2026-11.
+  const CHATGPT = 'https://chatgpt.com/oauth/client.json';
+  const REDIRECT = 'https://chatgpt.com/connector_platform_oauth_redirect';
+  const docs = {
+    [CHATGPT]: {
+      client_id: CHATGPT, redirect_uris: [REDIRECT],
+      token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+      grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'],
+      token_endpoint_auth_signing_alg: 'RS256', jwks_uri: 'https://chatgpt.com/oauth/jwks.json',
+    },
+    // Key only: still refused, there is nothing here that could check its assertion.
+    'https://keyonly.example/meta': { client_id: 'https://keyonly.example/meta', redirect_uris: [REDIRECT], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['private_key_jwt'] },
+    'https://notalist.example/meta': { client_id: 'https://notalist.example/meta', redirect_uris: [REDIRECT], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: 'none' },
+  };
+  const fetchDoc = async u => { if (!docs[u]) throw new Error('HTTP 404'); return docs[u]; };
+  const r = await oauth.resolveCimd(CHATGPT, { fetchDoc });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.client.grants, ['authorization_code', 'refresh_token'], 'the jwt-bearer grant is not taken over');
+  assert.equal((await oauth.resolveCimd('https://keyonly.example/meta', { fetchDoc })).ok, false);
+  assert.equal((await oauth.resolveCimd('https://notalist.example/meta', { fetchDoc })).ok, false);
+  const { c } = pkce();
+  const a = oauth.startAuthorize({}, q({ client_id: CHATGPT, redirect_uri: REDIRECT, response_type: 'code', code_challenge: c, code_challenge_method: 'S256' }), new Map(), Date.now(), { client: r.client });
+  assert.equal(a.ok, true);
+  assert.equal(a.request.assistant, 'chatgpt');
+});
+
 test('which assistant: Claude, ChatGPT, Gemini by where they send you back', () => {
   assert.equal(oauth.assistantOf('https://claude.com/api/mcp/auth_callback'), 'claude');
   assert.equal(oauth.assistantOf('https://chatgpt.com/connector_platform_oauth_redirect'), 'chatgpt');
@@ -241,4 +273,19 @@ test('revocable finds a connector row by its refresh token, and never a plain AP
   assert.equal(oauth.revocable(db, t.body.refresh_token, () => null), row);
   assert.equal(oauth.revocable(db, 'ogt_x', () => ({ id: 'plain' })), null);
   assert.equal(oauth.revocable(db, 'ogt_x', () => row), row);
+});
+
+test('approve keeps the pending request when makeToken fails so the user can retry', () => {
+  const db = {};
+  const id = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE] }).body.client_id;
+  const pending = new Map(), codes = new Map();
+  const { v, c } = pkce();
+  const a = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 'retry1' }), pending);
+  assert.throws(() => oauth.approve(pending, codes, a.request.id, {}, () => { throw new Error('too-many'); }), /too-many/);
+  assert.ok(oauth.describeRequest(pending, a.request.id), 'pending request survived failed makeToken');
+  const ok = oauth.approve(pending, codes, a.request.id, { scopes: { workouts: 'view' }, days: 30 }, () => ({ value: 'ogt_retry', scopes: { workouts: 'view' }, expiresIn: 3600 }));
+  assert.equal(ok.ok, true);
+  assert.equal(oauth.describeRequest(pending, a.request.id), null, 'deleted once approved');
+  const code = new URL(ok.redirect).searchParams.get('code');
+  assert.equal(oauth.exchange(codes, q({ grant_type: 'authorization_code', code, code_verifier: v, client_id: id, redirect_uri: CLAUDE }), db).body.access_token, 'ogt_retry');
 });

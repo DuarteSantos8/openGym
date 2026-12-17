@@ -46,6 +46,7 @@ card says *Needs your server* there.
 
 1. Settings → Integrations → Webhooks → **Connect**.
 2. Paste the URL, give it a name if you like, and pick what to send:
+   - **Workout started** (`workout.started`)
    - **Workout finished** (`workout.finished`)
    - **New personal record** (`workout.pr`)
    - **Weigh-in logged** (`weighin.logged`)
@@ -97,6 +98,28 @@ Every delivery has the same envelope:
 Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
 `X-OpenGym-Event` (the type), `X-OpenGym-Delivery` (the id) and `X-OpenGym-Signature`.
 
+**`workout.started`**
+
+```json
+{
+  "workout": {
+    "id": "w_1729967000000",
+    "name": "Push",
+    "date": "2026-10-26",
+    "startedAt": "2026-10-26T17:30:00.000Z",
+    "routine": { "id": "r_push", "name": "Push" },
+    "unit": "kg",
+    "exercises": [{ "id": "0025", "name": "barbell bench press" }]
+  }
+}
+```
+
+Sent once per workout, when the device running it syncs after you start (that is the same push
+that saves your sets, so it needs the server; the phone on its own sends nothing). `exercises` is
+what the workout has planned, by name, no sets yet; `routine` is null for a freestyle workout. A
+workout started more than six hours before it first reached the server, an old workout opened to
+edit and one typed in after the fact are not sent. The same `id` comes back in `workout.finished`.
+
 **`workout.finished`**
 
 ```json
@@ -108,6 +131,7 @@ Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
     "startedAt": "2026-10-26T17:30:00.000Z",
     "endedAt": "2026-10-26T18:31:00.000Z",
     "durationMin": 61,
+    "timeZone": "Europe/Zurich",
     "unit": "kg",
     "bodyweight": 80.4,
     "totals": { "exercises": 5, "sets": 17, "reps": 140, "volume": 8420 },
@@ -126,6 +150,7 @@ Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
 `left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
+`timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
 exercises with 50 sets each; `note` is cut at 500 characters.
 
@@ -202,6 +227,9 @@ them on: cardio as what it was (a treadmill or outdoor run, a ride, a row, the e
 stairs), with its time and distance, and, if you switch on **Strength workouts too**, strength
 sessions as *Weight Training* with every exercise and set in the description. Upload only:
 nothing is read back from Strava. Idea by @workhardbekind (#478).
+
+An activity starts at the wall clock time of the device that finished the workout. A workout
+from an older app, which does not say its zone, starts at the server's (`TZ`, UTC when unset).
 
 - Settings → Integrations → Strava → **Connect** (in a browser signed in to your server: the
   Strava sign-in comes back to the server's address). The phone apps then upload through the same

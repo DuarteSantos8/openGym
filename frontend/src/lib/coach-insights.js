@@ -5,18 +5,19 @@
 // Pure functions over S. Nothing here is persisted: a card recomputes its insights from the
 // window it names, which is why an old proposal in the thread still draws its chart months
 // later, against the data as it was then.
-import { EXIDX } from './exercises.js'
-import { sessionVolume, workoutAt } from './history.js'
-import { isWarmupRow } from './workout-model.js'
-import { bestSetOf } from './onerm.js'
+import { EXIDX } from './exercises.ts'
+import { sessionVolume, workoutAt } from './history.ts'
+import { isWarmupRow } from './workout-model.ts'
+import { bestSetOf } from './onerm.ts'
 import { weighInAt } from './bodyweight.js'
+import { exerciseNameFor } from './i18n.js'
 
 const median = arr => {
   const a = arr.filter(n => Number.isFinite(n)).sort((x, y) => x - y)
   return a.length ? a[Math.floor(a.length / 2)] : null
 }
 const bpOf = (S, id) => EXIDX[id]?.bp || (S.customEx || []).find(c => c.id === id)?.bp || null
-const nameOf = (S, id) => EXIDX[id]?.n || (S.customEx || []).find(c => c.id === id)?.n || id
+const nameOf = (S, id) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx || []).find(c => c.id === id)?.n || id)
 
 /** Workouts inside an inclusive ISO-date window; either bound may be missing. */
 export function windowWorkouts(S, { from, to } = {}) {

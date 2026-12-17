@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './routine-backups.js'
-import { replaceSlotExercise } from './routines.js'
+import { replaceSlotExercise } from './routines.ts'
 import { parsePlan, buildPlanBundle } from './plan-share.js'
 
 /* Planned substitutes for an exercise in a routine (Discord): an optional list on the entry. */
@@ -30,10 +30,19 @@ describe('a backup taking the slot in one tap (#649)', () => {
   const slot = { id: '0025', sets: 4, reps: 6, repsMin: 5, weight: 80, restSec: 150, warmupSets: 2, prog: 'double', note: 'Pause', subs: ['0047', '0289'] }
   it('keeps the slot\'s plan, and the exercise it replaces becomes the first backup', () => {
     const out = backupSlotConfig(slot, '0047', { workouts: [] }, 'r')
-    expect(out).toMatchObject({ id: '0047', sets: 4, reps: 6, repsMin: 5, restSec: 150, warmupSets: 2, prog: 'double', note: 'Pause' })
+    expect(out).toMatchObject({ id: '0047', sets: 4, reps: 6, repsMin: 5, restSec: 150, warmupSets: 2, prog: 'double' })
     expect(out.subs).toEqual(['0025', '0289'])
     // And back again: the bench is free.
     expect(backupSlotConfig(out, '0025', { workouts: [] }, 'r').subs).toEqual(['0047', '0289'])
+  })
+  it('leaves the replaced exercise\'s note with it, and brings it back on the swap back', () => {
+    const out = backupSlotConfig(slot, '0047', { workouts: [] }, 'r')
+    expect('note' in out).toBe(false)
+    expect(out.subCfg['0025'].note).toBe('Pause')
+    expect(backupSlotConfig(out, '0025', { workouts: [] }, 'r').note).toBe('Pause')
+    // A backup's own plan keeps its own note.
+    const own = { ...slot, subCfg: { '0289': { sets: 3, reps: 12, weight: 20, note: 'Slow' } } }
+    expect(backupSlotConfig(own, '0289', { workouts: [] }, 'r').note).toBe('Slow')
   })
   it('never more than five, and never an exercise that is gone', () => {
     const full = { ...slot, subs: ['0047', '1', '2', '3', '4'] }
@@ -94,5 +103,15 @@ describe('a backup with its own plan (#978)', () => {
     const bundle = buildPlanBundle(S, 'Plan')
     bundle.routines[0].ex[0].subCfg = { '0047': { sets: 99, reps: 1 } }
     expect('subCfg' in parsePlan(JSON.stringify(bundle)).routines[0].ex[0]).toBe(false)
+  })
+})
+
+describe('the superset\'s rest between members on a backup (#1656)', () => {
+  it('stays with the slot through a backup with its own plan and back, never in the backup\'s plan', () => {
+    const slot = { id: '0025', sets: 2, reps: 8, sg: 'pair', sgGap: 15, subs: ['0047'], subCfg: { '0047': { sets: 3, reps: 10 } } }
+    const swapped = backupSlotConfig(slot, '0047', { workouts: [] }, 'r')
+    expect(swapped.sgGap).toBe(15)
+    expect(swapped.subCfg['0025'].sgGap).toBeUndefined()
+    expect(backupSlotConfig(swapped, '0025', { workouts: [] }, 'r').sgGap).toBe(15)
   })
 })

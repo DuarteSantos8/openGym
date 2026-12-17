@@ -11,7 +11,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -101,6 +101,57 @@ describe('holds that start by themselves', () => {
     expect(useUI.getState().countIn).toMatchObject({ owner: { i: 1 } })
     wait(13_000)
     expect(doneOf()).toEqual([true, true])
+  })
+
+  // #1854: the switch pause belongs to the set you started, so with the setting off the other
+  // side still starts when it ends, right away and once.
+  const sideHold = () => ({ id: '1001', target: { mode: 'time', sets: 2, sec: 10, side: true, restSec: REST }, sets: [
+    { sec: 10, w: 0, done: false, side: 'L' }, { sec: 10, w: 0, done: false, side: 'R' },
+    { sec: 10, w: 0, done: false, side: 'L' }, { sec: 10, w: 0, done: false, side: 'R' },
+  ] })
+  it('with the setting off, the other side starts when the switch pause ends, and the next set waits for Play', () => {
+    renderWorkout([sideHold()], { autoHolds: false })
+    tapStart()
+    wait(10_000)
+    expect(useUI.getState().timer).toMatchObject({ kind: 'switch' })
+    wait(10_000)
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 } })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, true, false, false])
+    wait(REST * 1000 + 15_000)
+    expect(useUI.getState().work).toBeNull()
+    expect(doneOf()).toEqual([true, true, false, false])
+  })
+
+  it('skipping the switch pause starts the other side too', () => {
+    renderWorkout([sideHold()], { autoHolds: false })
+    tapStart()
+    wait(10_000)
+    act(() => useUI.getState().skipRest())
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 } })
+  })
+
+  it('with the setting on, the other side counts in once and is not started twice', () => {
+    renderWorkout([sideHold()])
+    tapStart()
+    wait(20_000)
+    expect(useUI.getState().countIn).toMatchObject({ owner: { i: 1 } })
+    expect(useUI.getState().work).toBeNull()
+    wait(3000)
+    expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 }, auto: true })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, true, false, false])
+  })
+
+  it('after Stop auto the other side waits for its play button again', () => {
+    renderWorkout([sideHold()])
+    tapStart()
+    act(() => useUI.getState().stopAuto())
+    wait(20_000)
+    expect(useUI.getState().work).toBeNull()
+    expect(useUI.getState().countIn).toBeNull()
+    expect(doneOf()).toEqual([true, false, false, false])
   })
 
   it('moves on to a timed exercise after it, making it the current one, and stops at a reps one', () => {

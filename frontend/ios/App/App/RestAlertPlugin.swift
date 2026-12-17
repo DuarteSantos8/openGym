@@ -54,8 +54,15 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let sound: Bool
         let tone: String
         var cues: [Cue] = []
+        /// When this end was set (ms): a watch's change older than it is left alone (PhoneRestAlarm).
+        var since: Double = Date().timeIntervalSince1970 * 1000
     }
     private var pending: Pending?
+    /// Last scheduled sound/tone preferences, reused if a Lock Screen tap starts a new rest after pending cleared.
+    private var lastSound = true
+    private var lastTone = "chime"
+    /// Background assertion held while releasing a ducked audio session on backgrounding.
+    private var bgTask: UIBackgroundTaskIdentifier = .invalid
     /// The tones playing now, by their CueAudioLedger id (an end tone, an own clip, a hype clip).
     private var players: [Int: AVAudioPlayer] = [:]
     /// The spoken lines not finished yet, to their CueAudioLedger id.
@@ -79,9 +86,13 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         nc.addObserver(self, selector: #selector(cameToFront), name: UIApplication.didBecomeActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(leftFront), name: UIApplication.didEnterBackgroundNotification, object: nil)
         // The Live Activity's Skip rest (WorkoutActivity.swift): this rest's alert is not posted later.
-        nc.addObserver(self, selector: #selector(restSkipped), name: LiveActivityQueue.restSkipped, object: nil)
+        nc.addObserver(self, selector: #selector(restSkipped(_:)), name: LiveActivityQueue.restSkipped, object: nil)
         // The Live Activity's Stop auto: the chain's alerts after this one are not rung.
         nc.addObserver(self, selector: #selector(autoStopped), name: LiveActivityQueue.autoStopped, object: nil)
+        // The Lock Screen's +15 or a set logged there booked the alert itself: that is the newest change of the rest.
+        nc.addObserver(self, selector: #selector(restBooked(_:)), name: LiveActivityQueue.restBooked, object: nil)
+        // The watch's +15, −15, Skip or a set's rest, with the page asleep: this alert moves with it.
+        nc.addObserver(self, selector: #selector(watchRest(_:)), name: WatchLink.eventStored, object: nil)
         nc.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         // Written ahead, off the main thread: the first rest then finds its sound file there.
         DispatchQueue.global(qos: .utility).async { RestTone.kinds.forEach { _ = RestTone.soundFile($0) } }
@@ -118,14 +129,19 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                   let title = c["title"] as? String else { return nil }
             return Cue(dt: dt / 1000, title: title)
         }
-        pending = Pending(
+        let sound = call.getBool("sound") ?? true
+        let tone = RestTone.normalised(call.getString("tone") ?? ((call.getBool("classic") ?? false) ? "classic" : "chime"))
+        let next = Pending(
             at: at,
             title: call.getString("title") ?? "Rest’s over. Next set!",
-            sound: call.getBool("sound") ?? true,
-            tone: RestTone.normalised(call.getString("tone") ?? ((call.getBool("classic") ?? false) ? "classic" : "chime")),
+            sound: sound,
+            tone: tone,
             cues: cues
         )
         DispatchQueue.main.async {
+            self.lastSound = sound
+            self.lastTone = tone
+            self.pending = next
             if UIApplication.shared.applicationState != .active {
                 self.withdraw()
                 self.post()
@@ -135,15 +151,19 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     }
 
     @objc func cancel(_ call: CAPPluginCall) {
-        pending = nil
-        withdraw()
-        call.resolve()
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
+            call.resolve()
+        }
     }
 
     @objc func hold(_ call: CAPPluginCall) {
-        pending = nil
-        withdraw()
-        call.resolve()
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
+            call.resolve()
+        }
     }
 
     @objc func setAccent(_ call: CAPPluginCall) {
@@ -192,7 +212,8 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                     call.reject("could not play the tone")
                     return
                 }
-                // Plays over the user's music, which ducks for it and never stops (CueAudioLedger).
+                // Plays over the user's music and never stops it; the music ducks for it only with
+                // "Play even on silent" (CueAudioLedger).
                 let id = self.beginSound(.tone, onSilent: onSilent)
                 self.players[id] = p
                 p.play()
@@ -259,6 +280,13 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     private func beginSound(_ kind: CueAudioLedger.Kind, onSilent: Bool) -> Int {
         let (id, step) = ledger.begin(kind, onSilent: onSilent)
         apply(step)
+        // Whatever happened above, never sound in .soloAmbient (the session iOS starts an app in,
+        // and the one WebKit can leave behind): it stops the music. A .playback shape the ledger
+        // holds is set again, so a sound meant to ring through the silent switch still does;
+        // anything else gets .ambient, which mixes with the music.
+        if AVAudioSession.sharedInstance().category == .soloAmbient {
+            if let shape = ledger.activeShape, shape.category == .playback { apply(.activate(shape)) } else { RestAlertPlugin.mixWithMusic() }
+        }
         return id
     }
 
@@ -277,7 +305,12 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                 try session.setActive(true)
                 ledger.didActivate(shape)
             } catch {
-                // Played anyway, without the duck; the session stays the mixing kind it was.
+                // Played anyway, without the duck. A category that took stays (play() activates
+                // it, so an onSilent cue keeps .playback); one that did not falls back to the
+                // mixing kind, never .soloAmbient. The next cue tries the activation again, and
+                // the session is still let go once nothing sounds (CueAudioLedger.holdsSession).
+                if session.category != shape.avCategory { RestAlertPlugin.mixWithMusic() }
+                ledger.didFailActivation()
             }
         case .deactivate(let grace):
             DispatchQueue.main.asyncAfter(deadline: .now() + grace) { self.letGo(attempt: 0) }
@@ -287,17 +320,36 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     /// Music back up: the session goes inactive with notifyOthersOnDeactivation once nothing of
     /// ours sounds, retried while the system still calls it busy, then back to the resting kind.
     private func letGo(attempt: Int) {
-        guard ledger.isIdle, ledger.activeShape != nil else { return }
+        guard ledger.isIdle, ledger.holdsSession else {
+            endKeepAlive()
+            return
+        }
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         } catch {
             if let wait = CueAudioLedger.retryDelay(attempt: attempt) {
+                keepAlive()
                 DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.letGo(attempt: attempt + 1) }
                 return
             }
         }
         ledger.didDeactivate()
         RestAlertPlugin.mixWithMusic()
+        endKeepAlive()
+    }
+
+    private func keepAlive() {
+        guard bgTask == .invalid else { return }
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "RestAlertAudioRelease") { [weak self] in
+            self?.endKeepAlive()
+        }
+    }
+
+    private func endKeepAlive() {
+        guard bgTask != .invalid else { return }
+        let id = bgTask
+        bgTask = .invalid
+        UIApplication.shared.endBackgroundTask(id)
     }
 
     /// A call or Siri took the audio: nothing of ours plays now, and the next cue starts afresh.
@@ -309,6 +361,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             self.players = [:]
             self.lines = [:]
             self.ledger.reset()
+            self.endKeepAlive()
         }
     }
 
@@ -365,13 +418,24 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         players = [:]
         lines = [:]
         if speechMade { speech.stopSpeaking(at: .immediate) }
-        apply(ledger.endAll())
+        _ = ledger.endAll()
+        if ledger.isIdle && ledger.holdsSession {
+            keepAlive()
+            letGo(attempt: 0)
+        }
     }
 
     /// Skip rest on the Lock Screen. Before a hold that starts by itself, the chain goes on from
     /// now: its count-in rings at once and the alerts after it move up by the time skipped.
-    @objc private func restSkipped() {
+    /// When `clear` is set (a set logged with no rest after it, or workout finished), drop all pending alerts.
+    @objc private func restSkipped(_ note: Notification) {
+        let clear = (note.userInfo?["clear"] as? Bool) ?? false
         DispatchQueue.main.async {
+            if clear {
+                self.pending = nil
+                self.withdraw()
+                return
+            }
             guard var p = self.pending, !p.cues.isEmpty else {
                 self.pending = nil
                 return
@@ -383,15 +447,65 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         }
     }
 
+    /// The Lock Screen booked the rest's alert (already posted): the end and the ordering mark follow it.
+    @objc private func restBooked(_ note: Notification) {
+        guard let end = note.userInfo?["end"] as? Double, end.isFinite else { return }
+        // When it was booked, not when this block runs: a watch change stored in between still counts.
+        let at = (note.userInfo?["at"] as? Double) ?? Date().timeIntervalSince1970 * 1000
+        let sameRest = (note.userInfo?["sameRest"] as? Bool) ?? true
+        let title = note.userInfo?["title"] as? String
+        DispatchQueue.main.async {
+            let newAt = Date(timeIntervalSince1970: end / 1000)
+            if sameRest, let p = self.pending {
+                self.pending = Pending(at: newAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: at)
+            } else {
+                let sound = self.pending?.sound ?? self.lastSound
+                let tone = self.pending?.tone ?? self.lastTone
+                self.pending = Pending(at: newAt, title: title ?? "Rest’s over. Next set!", sound: sound, tone: tone, cues: [], since: at)
+            }
+            self.withdraw()
+            if UIApplication.shared.applicationState != .active { self.post() }
+        }
+    }
+
     /// Stop auto on the Lock Screen: the alert booked now stays (a hold running still ends), the
-    /// chain's alerts after it go.
+    /// chain's alerts after it go. Only those go, never the rest's own id: a set logged during a hold
+    /// has just booked the next rest's alarm under it (tick), and this block runs after that.
     @objc private func autoStopped() {
         DispatchQueue.main.async {
             guard var p = self.pending else { return }
             p.cues = []
             self.pending = p
+            self.withdraw(RestAlertPlugin.cueIds)
+        }
+    }
+
+    /// The rest changed on the watch while the page sleeps (the phone locked in a pocket): the alert
+    /// rings when the watch's rest ends, or not at all after a Skip there, instead of at the old end.
+    /// The page books its own again when it wakes and applies the same event. In front, the page does it.
+    @objc private func watchRest(_ note: Notification) {
+        guard let ev = note.userInfo?["event"] as? [String: Any] else { return }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState != .active, let p = self.pending else { return }
+            let wid = UserDefaults.standard.string(forKey: WatchBridgePlugin.idleWidKey)
+            guard let c = PhoneRestAlarm.change(ev, wid: wid, since: p.since, now: Date().timeIntervalSince1970 * 1000) else { return }
             self.withdraw()
-            if UIApplication.shared.applicationState != .active { self.post() }
+            if c.sameRest, let over = c.over {
+                // The watch's end passed already (an event that came late): the chain keeps its phases from it, and only what is still ahead rings.
+                self.pending = Pending(at: Date(timeIntervalSince1970: over / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else if c.sameRest, let end = c.end {
+                self.pending = Pending(at: Date(timeIntervalSince1970: end / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else if c.sameRest, !p.cues.isEmpty {
+                // Skip before a hold that starts by itself: its count-in now, the chain after it (as restSkipped).
+                self.pending = Pending(at: Date().addingTimeInterval(1), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else {
+                // A Skip, or a set ticked at the wrist: that set's new rest is the page's to book when it wakes, named for the next set.
+                self.pending = nil
+            }
+            if #available(iOS 17.0, *), let wid = wid { Task { await LiveActivityTick.followWatchRest(wid: wid, end: c.end) } }
         }
     }
 
@@ -416,9 +530,8 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         }
     }
 
-    private func withdraw() {
+    private func withdraw(_ ids: [String] = [RestAlertPlugin.requestId] + RestAlertPlugin.cueIds) {
         let center = UNUserNotificationCenter.current()
-        let ids = [RestAlertPlugin.requestId] + RestAlertPlugin.cueIds
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
     }

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
+import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import {
   generateRegistrationOptions, verifyRegistrationResponse,
@@ -37,6 +38,7 @@ import {
   dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
+import { installShutdown } from './shutdown.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
@@ -71,6 +73,9 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
+const BASE_PATH = String(process.env.BASE_PATH || '').trim().replace(/\/+$/, '');
+const APP_BASE = BASE_PATH && !BASE_PATH.startsWith('/') ? '/' + BASE_PATH : BASE_PATH;
+const APP_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
 const RP_NAME = process.env.RP_NAME || 'openGym';
 // Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
 // INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
@@ -157,6 +162,7 @@ fs.mkdirSync(DATA, { recursive: true });
  * fail closed. */
 const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* not present yet, or host says no */ } };
 ['secret', 'db.json', 'coach.json'].forEach(lock);
+coachConfig.ensureCredentialHome();
 
 /* ---------- secret + db ---------- */
 const secretFile = path.join(DATA, 'secret');
@@ -521,6 +527,7 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   delete next.active;
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
+  stateSummaries.delete(uid);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
   try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
@@ -531,6 +538,9 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
 // → { status, body } for the answer.
 function commitState(uid, cur, state, { overRead = false, stamped = false } = {}) {
   const curRev = cur?._rev || 0;
+  // The workout running on the device is never stored, but its start is news to a webhook that
+  // asked for workout.started (#1152): kept aside for the integrations below.
+  const running = state.active && typeof state.active === 'object' && !Array.isArray(state.active) ? state.active : null;
   delete state.active;              // in-progress workouts stay device-local
   // "Reset everything" stamps the profile (`resetAt`, with `resetIds`: what it wiped). The stamp
   // only moves forward: a write without it, or with an older one — a client from before it, a
@@ -573,6 +583,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // the old revision until some later write happened to land on a different tick. This is the
   // only writer of a state file in the tree, so evicting here is the whole fix.
   stateCache.delete(uid);
+  stateSummaries.delete(uid);
   // Starts (or stops) the grace clock of every stored file this write stopped (or started)
   // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
   // successful write into an error.
@@ -581,7 +592,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   }
   // A finished workout, a record or a weigh-in the profile's integrations asked to hear about:
   // queued for delivery (integrations/outbox.js), never sent from inside this request.
-  try { integrations.onStateWrite(uid, cur, state); } catch (e) { console.error('integrations onStateWrite', e); }
+  try { integrations.onStateWrite(uid, cur, state, { active: running }); } catch (e) { console.error('integrations onStateWrite', e); }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
@@ -985,7 +996,20 @@ function json(res, code, obj, extraHeaders) {
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-function readBody(req) {
+// `gzip`: the route takes a body sent with Content-Encoding: gzip (PUT /api/data, the sync push,
+// #1489). The wire cap above still holds, and so does the same cap on what the body unzips to:
+// a few KB that would grow past MAX_BODY stop unzipping right there (maxOutputLength) and are a
+// 413 like any other big body, so a gzip bomb costs the server 5 MiB at most. Only a route that
+// asks, after its session check: a stranger's 5 KB never buys 5 MiB of unzipping. Everywhere
+// else, and on any route for a body without the header, nothing changed.
+const gunzipBody = raw => {
+  try { return zlib.gunzipSync(raw, { maxOutputLength: MAX_BODY }); }
+  catch (e) {
+    if (e && e.code === 'ERR_BUFFER_TOO_LARGE') throw new HttpError(413, 'body too large');
+    throw new HttpError(400, 'invalid gzip');
+  }
+};
+function readBody(req, { gzip = false } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
     req.on('data', d => {
@@ -1018,8 +1042,17 @@ function readBody(req) {
       if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
         return reject(new HttpError(415, 'content-type must be application/json'));
       }
+      let raw = Buffer.concat(chunks);
+      if (gzip) {
+        const enc = String(req.headers['content-encoding'] || '').trim().toLowerCase();
+        if (enc === 'gzip') {
+          try { raw = gunzipBody(raw); } catch (e) { return reject(e); }
+        } else if (enc && enc !== 'identity') {
+          return reject(new HttpError(415, 'content-encoding must be gzip or none'));
+        }
+      }
       let body;
-      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      try { body = JSON.parse(raw.toString('utf8')); }
       catch { return reject(new HttpError(400, 'invalid json')); }
       // Every handler reads fields off the result, so a JSON `null`, string, number or array is
       // as much a client mistake as unparseable text — refused once here rather than dereferenced
@@ -1340,7 +1373,7 @@ function tokenAuth(req, res) {
 // show the address again. A new address ends the old one; "Turn off" ends it.
 const CAL_KEY = (() => { try { return deriveKey(SECRET); } catch { return null; } })();
 const calRow = uid => (db.apiTokens || []).find(r => r && r.userId === uid && r.kind === 'calendar' && !(r.exp && r.exp <= Date.now())) || null;
-const calUrl = token => ORIGIN.replace(/\/$/, '') + '/api/calendar/' + token + '.ics';
+const calUrl = token => APP_ORIGIN + '/api/calendar/' + token + '.ics';
 function calView(user) {
   const r = calRow(user.id);
   if (!r || r.sv !== (user.sv || 0)) return { on: false };
@@ -1591,6 +1624,8 @@ function removeAccount(u) {
   presence.delete(u.id);
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
+  stateCache.delete(u.id);
+  stateSummaries.delete(u.id);
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
   try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
   // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.
@@ -2151,14 +2186,20 @@ const passkeyRoutes = {
       return json(res, 400, LINK_INVALID);
     }
     const recovery = link.kind === 'recovery';
-    // Recovery on a full profile: the passkey used longest ago goes, to make room for this one.
+    // Recovery on a full profile: the passkey used longest ago goes, to make room for this one,
+    // once we know the new credential is not already registered elsewhere.
     let dropped = null;
-    if (recovery && passkeyCount(user) >= MAX_PASSKEYS) {
+    const dup = (db.creds || []).some(c => c.id === cred.id);
+    if (!dup && recovery && passkeyCount(user) >= MAX_PASSKEYS) {
       const oldest = listPasskeys(db, user.id).slice().sort((a, b) => String(a.lastUsed || a.created || '').localeCompare(String(b.lastUsed || b.created || '')))[0];
-      if (oldest && !removePasskeyRecord(db, user.id, oldest.id, 1).error) dropped = oldest;
+      const rm = oldest && removePasskeyRecord(db, user.id, oldest.id, 1);
+      if (rm && !rm.error) dropped = rm.row;
     }
     const added = addPasskeyRecord(db, user.id, cred);
     if (added.error) {
+      // Put the evicted row back if addPasskeyRecord refuses anyway (e.g. a hand-edited db over
+      // MAX_PASSKEYS), since 409 returns without saveDb() and would leave live memory out of sync.
+      if (dropped) db.creds.push(dropped);
       audit(req, 'auth.link.fail', { ok: false, user, msg: added.code });
       return json(res, 409, { error: added.error, code: added.code });
     }
@@ -2369,7 +2410,7 @@ const trainerRolesOf = uid => {
   return { trainer: r.freeTrainer || r.staff.some(x => x.role === 'trainer' && org.activeGym(x.gymId)), lead: r.staff.some(x => x.role === 'lead' && org.activeGym(x.gymId)) };
 };
 const trainerApi = trainerRoutes({
-  json, readBody, readSession, requireAdmin, isAdmin, audit, origin: ORIGIN,
+  json, readBody, readSession, requireAdmin, isAdmin, audit, origin: APP_ORIGIN,
   userById: id => db.users.find(u => u.id === id) || null,
   addressOf: req => limitAddress(req),
   org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
@@ -2402,8 +2443,7 @@ const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/regi
 if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
 
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
-const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
-const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
+const OAUTH_ORIGIN = APP_ORIGIN;
 // The address people paste into Claude or ChatGPT; a `resource` parameter has to name it.
 const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp';
 const oauthPending = new Map();
@@ -2581,6 +2621,9 @@ const routes = {
       ...(PASSWORD_LOGIN ? { password_login: true } : {}),
       // Scoped tokens (Settings → API tokens), and whether /mcp is served beside the app: for a
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
+      // PUT /api/data takes a gzipped body (readBody, #1489). For a session only, which is who
+      // pushes; an older server leaves it out and the app sends the body plain, as it always did.
+      ...(readSession(req) ? { gzip_body: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
@@ -2784,6 +2827,8 @@ const routes = {
     // Every scoped token ends with the sessions (its version would stop matching anyway); gone
     // from the list too, so Settings shows what still works.
     for (const r of revokeTokens(db, user.id)) logToken(user.id, 'token.end', r);
+    // A lost or shared device stops getting this account's reminders and rest alerts too.
+    db.subs = db.subs.filter(s => s.userId !== user.id);
     saveDb();
     audit(req, 'auth.logout.all', { user });
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
@@ -2954,6 +2999,8 @@ const routes = {
     const link = watchLinkFor(req);
     if (!link) return json(res, 401, { error: 'not paired', code: 'watch-unpaired' });
     const body = await readBody(req);
+    // Awaited: the account (and with it this link) may be gone, and its mailbox must stay gone.
+    if (!watchLinkFor(req)) return json(res, 401, { error: 'not paired', code: 'watch-unpaired' });
     const box = readBox(link.userId);
     const accepted = pushEvents(box, body.events);
     if (accepted.length) writeBox(link.userId, box);
@@ -3175,7 +3222,10 @@ const routes = {
   'PUT /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
+    const body = await readBody(req, { gzip: true });
+    // The upload awaited: the account may have been deleted meanwhile (removeAccount), and a write
+    // now would put its whole history back on disk with no profile left to remove it.
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
     // An object with nothing of the profile in it empties the document with the counter left
     // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and
@@ -3606,14 +3656,14 @@ const routes = {
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
-  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
+  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: APP_ORIGIN }),
 
   /* ---------- trainers, gym leads, studios ---------- */
   // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS
   // off the routes answer 404 'trainers-off'.
   ...trainerApi.routes,
   ...dashboardRoutes({
-    json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
+    json, readBody, audit, origin: APP_ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
     org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
@@ -3693,7 +3743,8 @@ const server = http.createServer(async (req, res) => {
       // for an Access application that passes OPTIONS through to the origin.
       // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // PATCH and If-Match: a new version of a shared item (library/routes.js).
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match',
+      // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match, Content-Encoding',
       'Access-Control-Max-Age': '86400',
       ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
     });
@@ -3788,7 +3839,7 @@ server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpI
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
 // One command: a recovery code for a profile named, or picked by id when several share the name.
 const CLI_REQ = { headers: {}, socket: {} };
-startAdminSocket({
+const adminSocket = startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'recover') return { error: 'unknown command' };
     const id = typeof msg.id === 'string' ? msg.id : null;
@@ -3802,4 +3853,14 @@ startAdminSocket({
     const { code, link } = issueRecovery(CLI_REQ, u, null);
     return { ...row(u), code, expires: link.exp };
   }
+});
+
+// docker stop, Ctrl+C: finish what is in flight and exit 0 (shutdown.js). The last save is a
+// belt: every change is already on disk, unless a save failed and only memory has it.
+installShutdown({
+  server,
+  closers: [
+    () => saveDb(),
+    () => adminSocket?.close(),
+  ],
 });

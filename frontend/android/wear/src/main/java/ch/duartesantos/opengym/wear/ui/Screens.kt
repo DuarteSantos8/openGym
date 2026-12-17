@@ -1,6 +1,10 @@
 package ch.duartesantos.opengym.wear.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.scaleIn
 import ch.duartesantos.opengym.wear.RestMath
 import ch.duartesantos.opengym.wear.Stills
 import androidx.compose.foundation.layout.offset
@@ -38,6 +42,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.wear.compose.foundation.pager.PagerDefaults
 import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.material3.VerticalPageIndicator
 import androidx.wear.compose.material3.VerticalPagerScaffold
@@ -68,15 +75,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -93,8 +106,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
+import androidx.wear.compose.foundation.CurvedDirection
+import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.curvedComposable
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
@@ -126,6 +140,7 @@ import ch.duartesantos.opengym.wear.SyncState
 import ch.duartesantos.opengym.wear.TopLine
 import ch.duartesantos.opengym.wear.WearStore
 import ch.duartesantos.opengym.wear.WeighIn
+import ch.duartesantos.opengym.wear.DailyForm
 import ch.duartesantos.opengym.wear.RoundEdge
 import ch.duartesantos.opengym.wear.TitleFit
 import ch.duartesantos.opengym.wear.WorkoutSummary
@@ -134,7 +149,7 @@ import ch.duartesantos.opengym.wear.nudge
 
 /* ---------- the app: one screen at a time, fading into each other ---------- */
 
-private enum class Screen { COUNT, WEIGH, SUMMARY, START, IDLE, SESSION }
+private enum class Screen { COUNT, CHECKIN, WEIGH, SUMMARY, START, IDLE, SESSION }
 
 /** On a round screen the clock and heart rate curve down the sides: a title at the top keeps this far in. */
 private val TitleInset = 20.dp
@@ -147,6 +162,7 @@ fun WearApp(onWorkoutShown: () -> Unit = {}) {
     val summary by WearStore.summary.collectAsState()
     val countIn by WearStore.countIn.collectAsState()
     val weighIn by WearStore.weighInFor.collectAsState()
+    val checkin by WearStore.checkinFor.collectAsState()
     val askDone by WearStore.askDone.collectAsState()
     val goAt by WearStore.goAt.collectAsState()
     val ambient = LocalAmbient.current
@@ -159,6 +175,7 @@ fun WearApp(onWorkoutShown: () -> Unit = {}) {
     }
     val screen = when {
         countIn != null -> Screen.COUNT
+        checkin != null -> Screen.CHECKIN
         weighIn != null -> Screen.WEIGH
         summary != null -> Screen.SUMMARY
         w == null -> Screen.START
@@ -171,6 +188,7 @@ fun WearApp(onWorkoutShown: () -> Unit = {}) {
                 Screen.COUNT -> countIn?.let { c ->
                     CountdownView(c.from, stringResource(R.string.start_workout), onTap = { WearStore.startNow() }, onCancel = { WearStore.cancelCountIn() })
                 }
+                Screen.CHECKIN -> CheckinScreen()
                 Screen.WEIGH -> WeighInScreen()
                 Screen.SUMMARY -> summary?.let { SummaryScreen(it) }
                 Screen.START -> StartScreen(s)
@@ -190,17 +208,23 @@ fun OgTimeText() {
     val summary by WearStore.summary.collectAsState()
     val hr by WearStore.heartRate.collectAsState()
     val sync = rememberSync()
+    val accent = LocalAccent.current
+    val ambient = LocalAmbient.current
     val today = stringResource(R.string.today)
     val checkIn = stringResource(R.string.quick_checkin)
+    val saved = stringResource(R.string.saved)
     // "Still training?" has a title of two lines right under the clock: the clock alone there.
     val asking by WearStore.askDone.collectAsState()
-    val running = s.workout != null && summary == null && weighIn == null && !asking
+    val checkin by WearStore.checkinFor.collectAsState()
+    val running = s.workout != null && summary == null && weighIn == null && checkin == null && !asking
     // A 40/41 mm watch at a large text size has no arc left for a word before the clock.
     val tight = LocalConfiguration.current.screenWidthDp < 210 && LocalDensity.current.fontScale > 1.15f
     val lead = when {
         tight -> null
         weighIn != null -> checkIn
         s.workout == null && summary == null && s.ready?.today != null -> today
+        // The medal's status, as the Apple Watch has it beside the clock; "Ended on your phone" is too long, the summary says it itself.
+        summary?.endedOnPhone == false -> saved
         else -> null
     }?.takeIf { TopLine.leadFits(it, LocalConfiguration.current.screenWidthDp) }
     val showHr = running && hr != null && s.settings.show?.showHr != false
@@ -209,12 +233,23 @@ fun OgTimeText() {
     val holdCount by WearStore.holdCountIn.collectAsState()
     val go by WearStore.goAt.collectAsState()
     val pg by WearStore.page.collectAsState()
-    if (countIn != null || go != null || (holdCount != null && pg == Page.SET)) return
+    // The keypad's number row and its ‹ sit at the top of the screen, where the clock's arc ran over them
+    // on a small watch (review 2026-12-11 sweep): no clock while it is open, as on the system's own keypads.
+    val keypad by WearStore.keypadOpen.collectAsState()
+    if (countIn != null || go != null || (holdCount != null && pg == Page.SET) || (keypad && pg == Page.SET)) return
     // At the largest text sizes the curved line ran off its arc into the title below: it grows at most 10 %.
     val d = LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.1f))) {
     TimeText { time ->
-        if (lead != null) { curvedText(lead, color = Og.Label2); timeTextSeparator() }
+        // A word too long for the arc leaves the check alone.
+        if (summary != null) curvedComposable {
+            // A workout ended on the phone gets a phone, as on the Apple Watch.
+            val badge = if (summary?.endedOnPhone == true) G.PHONE else G.CHECK
+            // Always On: a ring and a check, no lit fill.
+            if (ambient) Box(Modifier.size(18.dp).border(1.5.dp, accent.accent.copy(alpha = 0.6f), CircleShape), contentAlignment = Alignment.Center) { Glyph(badge, accent.accent.copy(alpha = 0.6f), 10.dp) }
+            else Box(Modifier.size(18.dp).clip(CircleShape).background(accent.accent), contentAlignment = Alignment.Center) { Glyph(badge, accent.on, 11.dp) }
+        }
+        if (lead != null) { curvedText(lead, color = if (summary != null) Og.Text else Og.Label2); timeTextSeparator() }
         timeTextCurvedText(time)
         val pill = running && sync.count > 0
         if (pill) { timeTextSeparator(); curvedComposable { SyncPill(sync) } }
@@ -245,14 +280,21 @@ fun rememberSync(): SyncState {
 @Composable
 fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
     val list = rememberTransformingLazyColumnState()
-    val ready = s.ready
+    val file by WearStore.routines.collectAsState()
+    val ready = Plan.merged(s.ready, s.routinesHash, file)
     val today = ready?.today
     val others = ready?.others.orEmpty()
     val sync = rememberSync()
     // The first snapshot swaps "Not synced yet" for the routines: start at the top, not mid-list.
     val empty = today == null && others.isEmpty()
-    LaunchedEffect(empty) { if (!empty) list.scrollToItem(0) }
-    TransformingLazyColumn(
+    // To the very top (scrollToItem centres the item: a tall Today card stood half under the clock).
+    LaunchedEffect(empty) { if (!empty) list.scrollBy(-100_000f) }
+    val ctx = LocalContext.current
+    // Idle, nothing else looks at the link: check it every 30 s while this screen is up (stops when it leaves).
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); PhoneLink.refreshNear(ctx) } }
+    val near by WearStore.phoneNear.collectAsState()
+    Box(Modifier.fillMaxSize()) {
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 30.dp + 16.dp * (LocalDensity.current.fontScale - 1f).coerceIn(0f, 0.5f), bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -264,8 +306,10 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
                     fontSize = 16.sp, textAlign = TextAlign.Center)
             }
             item { Quiet(stringResource(if (!s.synced) R.string.open_phone_once else R.string.start_on_phone), 12.sp, lines = 4) }
+            // Every routine archived: say where they went.
+            if (s.synced) item { Quiet(stringResource(R.string.archived_stay_on_phone), 12.sp, lines = 3) }
             item { VersionLine() }
-            return@TransformingLazyColumn
+            return@OgList
         }
         if (today != null) {
             item { TodayCard(today) }
@@ -275,12 +319,40 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
                 item { PrimaryButton(stringResource(R.string.quick_start), Modifier.fillMaxWidth(), icon = G.PLAY) { WearStore.start(first) } }
             }
         }
-        items(others) { r ->
-            RowButton(r.name, Modifier.fillMaxWidth(), center = false, icon = G.PLAY, tint = Og.Text) { WearStore.start(r) }
+        // A header is its own list item: two views in one item are drawn on top of each other here.
+        others.forEachIndexed { i, r ->
+            Plan.folderHeader(i, others)?.let { h ->
+                item { Quiet(h, 12.sp, Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp).semantics { heading() }, lines = 1, align = TextAlign.Start) }
+            }
+            item { RowButton(r.name, Modifier.fillMaxWidth(), center = false, icon = G.PLAY, tint = Og.Text) { WearStore.start(r) } }
         }
+        item { Quiet(stringResource(R.string.archived_stay_on_phone), 12.sp, lines = 3) }
         // A workout finished here with the phone away: its sets are still on their way.
         item { SyncLine(sync, showSynced = false) }
         item { VersionLine() }
+    }
+    PhoneArc(near)
+    }
+}
+
+/**
+ * The phone along the bottom edge of the start screen, always: a green phone and "Phone connected"
+ * while it is in reach, an amber crossed-out one and "Phone away" when not (words and shape, never
+ * colour alone). Nothing moves. The workout's own sign is the sync pill by the clock, shown only when
+ * sets wait. It sits in the list's 40 dp bottom padding.
+ */
+@Composable
+fun PhoneArc(near: Boolean) {
+    val color = if (near) Og.Green else Og.Orange // grey would read as off
+    val word = stringResource(if (near) R.string.phone_connected else R.string.phone_gone)
+    // The rows scroll under it: they fade into the black edge first, so the words never sit on a row.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxWidth().height(40.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black, 1f to Color.Black)))
+    }
+    CurvedLayout(Modifier.fillMaxSize(), anchor = 90f, angularDirection = CurvedDirection.Angular.Reversed) {
+        curvedComposable { Glyph(if (near) G.PHONE else G.PHONE_OFF, color, 10.dp) }
+        curvedComposable { Spacer(Modifier.width(3.dp)) }
+        curvedText(word, maxSweepAngle = 100f, color = color, fontSize = 11.sp)
     }
 }
 
@@ -326,8 +398,90 @@ fun LogoMark() {
 /** "openGym 1.4.5 (10032)", small at the end of the start screen: which build is on the watch. */
 @Composable
 fun VersionLine() {
+    // Last on the list, where the round screen is narrowest: centred, and two lines rather than past the bezel.
     Text("openGym ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = Og.Label3, fontSize = 12.sp,
-        modifier = Modifier.padding(top = 6.dp).semantics { contentDescription = "" })
+        textAlign = TextAlign.Center, maxLines = 2,
+        modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp).semantics { contentDescription = "" })
+}
+
+/* ---------- the daily check-in ---------- */
+
+/**
+ * The daily check-in before a workout started here (#1535, the Apple Watch's CheckinView): sleep,
+ * energy and soreness, one page each. A tap on 1 to 5 answers and goes on; the crown picks one too,
+ * and Continue takes it. "Skip for today" starts the workout as planned, Cancel starts nothing.
+ */
+@Composable
+fun CheckinScreen() {
+    val step by WearStore.checkinStep.collectAsState()
+    val a = LocalAccent.current
+    val dim = LocalAmbient.current
+    val keys = DailyForm.keys
+    val i = step.coerceIn(0, keys.size - 1)
+    val words = when (keys[i]) {
+        "sleep" -> Triple(R.string.checkin_sleep, R.string.checkin_sleep_lo, R.string.checkin_sleep_hi)
+        "energy" -> Triple(R.string.checkin_energy, R.string.checkin_energy_lo, R.string.checkin_energy_hi)
+        else -> Triple(R.string.checkin_sore, R.string.checkin_sore_lo, R.string.checkin_sore_hi)
+    }
+    val label = stringResource(words.first)
+    val lo = stringResource(words.second)
+    val hi = stringResource(words.third)
+    // The next question starts untouched: the crown's first notch goes from the middle.
+    var picked by remember(step) { mutableStateOf<Int?>(null) }
+    val focus = remember { FocusRequester() }
+    val view = LocalView.current
+    LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: Exception) {} }
+    val list = rememberTransformingLazyColumnState()
+    OgList(
+        state = list, modifier = Modifier.fillMaxSize().crown(focus) { d ->
+            picked = ((picked ?: 3) + d).coerceIn(1, 5)
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        },
+        crownScrolls = false,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 40.dp, bottom = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        item {
+            Text(stringResource(R.string.checkin_title), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                maxLines = 2, modifier = Modifier.semantics { heading() })
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = a.accent, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("${i + 1}/${keys.size}", fontSize = 12.sp, color = Og.Label2, style = Og.Number)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (n in 1..5) {
+                    val on = picked == n && !dim
+                    val said = when (n) { 1 -> "1, $lo"; 5 -> "5, $hi"; else -> "$n" }
+                    Box(
+                        Modifier.weight(1f).height(34.dp).clip(CircleShape)
+                            .background(if (on) a.accent else Color.Transparent)
+                            .border(1.5.dp, a.accent, CircleShape)
+                            .combinedClickable(role = Role.Button) { WearStore.answerCheckin(n) }
+                            .semantics { contentDescription = said },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("$n", color = if (on) a.on else Og.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = Og.Number) }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).clearAndSetSemantics {}) {
+                Quiet(lo, 11.sp, Modifier.weight(1f), align = TextAlign.Start)
+                Spacer(Modifier.width(6.dp))
+                Quiet(hi, 11.sp, Modifier.weight(1f), align = TextAlign.End)
+            }
+        }
+        val p = picked
+        if (p != null) item { PrimaryButton(stringResource(R.string.checkin_continue), Modifier.fillMaxWidth()) { WearStore.answerCheckin(p) } }
+        item { RowButton(stringResource(R.string.checkin_skip), Modifier.fillMaxWidth()) { WearStore.finishCheckin(true) } }
+        item {
+            Text(stringResource(R.string.cancel), color = Og.Label2, fontSize = 13.sp,
+                modifier = Modifier.heightIn(min = 40.dp).padding(top = 10.dp).combinedClickable(role = Role.Button) { WearStore.cancelCheckin() })
+        }
+    }
 }
 
 /* ---------- the weigh-in ---------- */
@@ -344,14 +498,14 @@ fun WeighInScreen() {
     LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: Exception) {} }
     val (whole, tenth) = WeighIn.parts(bw)
     val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize().crown(focus) { d ->
             val (wh, te) = WeighIn.parts(WearStore.bodyWeight.value)
             WearStore.bodyWeight.value = if (tenthOn) WeighIn.join(wh, (te + d).coerceIn(0, 9))
             else WeighIn.join((wh + d).coerceIn(WeighIn.minWhole(unit), WeighIn.maxWhole(unit)), te)
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         },
-        rotaryScrollableBehavior = null,
+        crownScrolls = false,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 40.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -547,6 +701,9 @@ fun SetPanel(onScreen: Boolean) {
         // at the normal text size (measured 196/176 with 28 sp numbers, less the boxes' shrink, plus 12 sp tags);
         // ~56 dp of that is text, which grows with the watch's font size (capped at 1.12×): the numbers fit their box instead.
         var spare = maxHeight.value - (if (round) 192 else 172) - (LocalDensity.current.fontScale - 1f) * 56
+        // Round: the first line starts below the clock's arc (clockTop), 26 dp on a 1.4" watch at the normal size.
+        val top = if (round) clockTop() else 26.dp
+        spare -= top.value - 26f
         // A per-side set being fixed: its L/R switch (26 dp and the gap) always shows.
         val sides = fixing && row.sides != null
         if (sides) spare -= 28
@@ -571,7 +728,7 @@ fun SetPanel(onScreen: Boolean) {
         // Still short (a fix with its effort on a small watch): the boxes' names go; "kg" and the spoken label stay.
         val boxLabels = spare >= -8
         Column(
-            Modifier.fillMaxSize().padding(start = if (round) 22.dp else 8.dp, end = if (round) 22.dp else 8.dp, top = 26.dp, bottom = if (round) 24.dp else 6.dp),
+            Modifier.fillMaxSize().padding(start = if (round) 22.dp else 8.dp, end = if (round) 22.dp else 8.dp, top = top, bottom = if (round) 24.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
@@ -618,7 +775,7 @@ fun SetPanel(onScreen: Boolean) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().insideCircle(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ArrowButton(left = true, enabled = WearStore.canStep(-1)) { WearStore.step(-1) }
                 when {
                     fixing -> PrimaryButton(stringResource(R.string.save), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, enabled = fix?.changed == true) { WearStore.saveFix() }
@@ -716,23 +873,33 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
     val e = WearStore.entry()
     val atEnd = Overview.atEnd(s)
     val left = e?.sets?.any { !it.done } ?: false
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
+    // The last set of the workout can still be rated here before Finish (#1637).
+    val rate = atEnd && WearStore.canRateLast()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = if (LocalRound.current) clockTop() else 24.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (!atEnd && e != null) Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
         Box(Modifier.size(40.dp).clip(CircleShape).background(if (left && !atEnd) Og.Surface2 else a.accent), contentAlignment = Alignment.Center) {
             Glyph(if (left && !atEnd) G.NEXT else G.CHECK, if (left && !atEnd) Og.Label2 else a.on, 20.dp)
         }
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(if (left && !atEnd) R.string.skipped_waiting else R.string.all_sets_done), fontSize = 14.sp,
-            textAlign = TextAlign.Center, color = if (atEnd) Og.Text else Og.Label2, fontWeight = if (atEnd) FontWeight.SemiBold else FontWeight.Normal)
+        Text(stringResource(if (left && !atEnd) R.string.skipped_waiting else R.string.all_sets_done), fontSize = 16.sp,
+            // White and medium, not 14 sp grey (#1638); Always On dims it like the rest of the screen.
+            textAlign = TextAlign.Center, color = Og.Text.copy(alpha = if (LocalAmbient.current) 0.8f else 1f), fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
+        if (rate && !LocalAmbient.current) {
+            EffortChips(this@BoxWithConstraints.maxHeight.value >= 260)
+            Spacer(Modifier.height(8.dp))
+        }
         if (atEnd) {
-            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { WearStore.page.value = Page.OVERVIEW }
-        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // The thumb that logged the last set is still down: Finish waits for it, as the rest's buttons do.
+            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth().insideCircle(24.dp), icon = G.FLAG) { if (WearStore.touchAllowed()) WearStore.page.value = Page.OVERVIEW }
+        } else Row(Modifier.fillMaxWidth().insideCircle(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ArrowButton(true, WearStore.canStep(-1)) { WearStore.step(-1) }
             RowButton(stringResource(R.string.overview), Modifier.weight(1f), lines = 1) { WearStore.page.value = Page.OVERVIEW }
             ArrowButton(false, WearStore.canStep(1)) { WearStore.step(1) }
         }
+    }
     }
 }
 
@@ -741,6 +908,7 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
 @Composable
 fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Double>, start: Double, onSave: (Double) -> Unit, onClose: () -> Unit) {
     var pad by remember { mutableStateOf(Keypad(decimals)) }
+    DisposableEffect(Unit) { WearStore.keypadOpen.value = true; onDispose { WearStore.keypadOpen.value = false } }
     val a = LocalAccent.current
     val view = LocalView.current
     val typed = pad.text.isNotEmpty()
@@ -748,12 +916,15 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
     val round = LocalRound.current
     val said = stringResource(R.string.save)
     BoxWithConstraints(Modifier.fillMaxSize().background(Og.Bg)) {
-        // On a round watch the number row starts under the clock's arc (26 dp, as on the set page). The number row (30 dp)
-        // and five 2 dp gaps take 40 dp; the save bar is 34 dp tall, down to 28 so the four rows of keys keep 22 dp each.
-        val top = if (round) 26f else 4f
-        val bottom = if (round) 10f else 4f
+        // On a round watch the number row starts under the clock's arc (as on the set page). The number row (30 dp)
+        // and five 2 dp gaps take 40 dp; the save bar is 34 dp tall, down to 28 so the four rows of keys keep 22 dp each (20 on a small watch).
+        // Round: the save bar ends above the page dots (it ran over them, review 2026-12-11 sweep), the number
+        // row starts under the clock as far as the keys leave room (number row, 4 x 20 dp keys, the bar: 148 dp).
+        val bottom = if (!round) 4f else if (maxHeight.value >= 210) 22f else 18f
+        val top = if (round) minOf(clockTop().value, maxHeight.value - 148f - bottom).coerceAtLeast(20f) else 4f
+        val pageW = maxWidth.value; val pageH = maxHeight.value
         val barH = (maxHeight.value - top - bottom - 40 - 4 * 22).coerceIn(28f, 34f)
-        val keyH = ((maxHeight.value - top - bottom - 40 - barH) / 4).coerceAtLeast(22f).dp
+        val keyH = ((maxHeight.value - top - bottom - 40 - barH) / 4).coerceAtLeast(20f).dp
         // The bar's rounded ends inside the circle at its height (2 dp clear): a circle of radius R - h/2 holds their centres.
         val barW = if (!round) androidx.compose.ui.unit.Dp.Unspecified else {
             val r = barH / 2; val big = maxWidth.value / 2 - 2f; val dy = maxHeight.value / 2 - bottom - r
@@ -761,7 +932,14 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
         }
         Column(Modifier.fillMaxSize().padding(start = if (round) 26.dp else 6.dp, end = if (round) 26.dp else 6.dp, top = top.dp, bottom = bottom.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.height(30.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Round: the row steps in until the round ‹ (30 dp) is inside the circle at its height, 4 dp clear
+            // (its outer edge met the bezel on a 1.4" watch, review 2026-12-11 sweep).
+            val rowIn = if (!round) 0f else {
+                val r = minOf(pageW, pageH) / 2 - 15f - 4f
+                val dy = pageH / 2 - (top + 15f)
+                (pageW / 2 - kotlin.math.sqrt((r * r - dy * dy).coerceAtLeast(0f)) - 15f - 26f).coerceAtLeast(0f)
+            }
+            Row(Modifier.height(30.dp).fillMaxWidth().padding(horizontal = rowIn.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 EdgeButton(stringResource(R.string.cancel), glyph = G.LEFT, size = 30.dp, onClick = onClose)
                 BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     val text = if (typed) pad.text else fmt(start)
@@ -794,12 +972,13 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
                 }
             }
             // Save, a wide bar under the keys: outlined until the number is one it takes, then filled (and only then a tap saves).
-            val ok = pad.fits(range)
+            // With nothing typed it closes, keeping the number shown (it was dead there, and read as broken).
+            val ok = pad.confirms(range)
             val fill = ok && !LocalAmbient.current
             Box(
                 Modifier.widthIn(max = barW).fillMaxWidth().height(barH.dp).clip(CircleShape)
                     .background(if (fill) a.accent else Color.Transparent).border(1.5.dp, a.accent, CircleShape)
-                    .combinedClickable(enabled = ok, role = Role.Button) { pad.value?.let(onSave) }
+                    .combinedClickable(enabled = ok, role = Role.Button) { pad.value?.let(onSave) ?: onClose() }
                     .semantics { contentDescription = said },
                 contentAlignment = Alignment.Center,
             ) { Glyph(G.CHECK, if (fill) a.on else a.accent, 17.dp) }
@@ -820,15 +999,6 @@ fun RestView(rest: Rest) {
     // Paused on the phone, the countdown stands (Rest.pausedLeft).
     val left = (rest.leftMs(now) / 1000.0).coerceAtLeast(0.0)
     val round = LocalRound.current
-    // The ±15 pill adds up quick taps for a moment; a rest's own first end is not a change.
-    var sum by remember(rest.startedAt) { mutableIntStateOf(0) }
-    var lastEnd by remember(rest.startedAt) { mutableLongStateOf(rest.endsAt) }
-    LaunchedEffect(rest.endsAt) {
-        if (rest.pausedLeft == null) sum = RestMath.pillSum(sum, lastEnd, rest.endsAt)
-        lastEnd = rest.endsAt
-        kotlinx.coroutines.delay(1_100)
-        sum = 0
-    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Round watches lose their corners: the bottom row sits higher, the extra lines go first.
         val roomy = maxHeight.value >= (if (round) 260 else 200)
@@ -840,7 +1010,7 @@ fun RestView(rest: Rest) {
         val rate = WearStore.canRateLast() && (both || (rated == null && !dim))
         val next = s.settings.show?.showNext != false && (both || !rate)
         // Round: the clock's arc reaches lower at its ends, where ‹ sits: 6 dp more under it.
-        Column(Modifier.fillMaxSize().padding(start = if (round) 20.dp else 6.dp, end = if (round) 20.dp else 6.dp, top = if (round) 28.dp else 22.dp, bottom = if (round) 26.dp else 6.dp),
+        Column(Modifier.fillMaxSize().padding(start = if (round) 20.dp else 6.dp, end = if (round) 20.dp else 6.dp, top = if (round) clockTop() + 2.dp else 22.dp, bottom = if (round) 26.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             // The time left, the screen's one number (#1100): in the accent, as big as the room the rest leaves.
             // Never shorter than ‹, and on a round screen ‹ steps in from the curve (seen on a 40 mm watch: it
@@ -859,15 +1029,9 @@ fun RestView(rest: Rest) {
                         // Always On: grey, not a big lit accent (burn-in, battery), as everywhere else (#1174 review)
                         color = if (dim) Og.Text.copy(alpha = 0.75f) else tint,
                         modifier = Modifier.semantics { contentDescription = text })
-                    RestMath.pillText(sum)?.takeIf { !dim }?.let { pill ->
-                        val c = if (sum > 0) a.accent else Og.Orange
-                        Box(Modifier.align(Alignment.TopCenter).heightIn(min = 20.dp).clip(CircleShape).background(Color.Black).background(c.copy(alpha = 0.18f))
-                            .padding(horizontal = 8.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                            Text(pill, color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = Og.Number)
-                        }
-                    }
                 }
-                Spacer(Modifier.width(32.dp + inset))
+                // The slot that balances ‹ holds the ±15 circle: right of the digits, taking no room from them.
+                Box(Modifier.width(32.dp + inset), contentAlignment = Alignment.CenterStart) { RestShiftCircle(rest.shift) }
             }
             if (s.settings.show?.rest != "plain") {
                 val p = rest.pausedLeft
@@ -876,14 +1040,14 @@ fun RestView(rest: Rest) {
                 else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
             }
             // −15, Skip, +15 mid-screen, where a round screen is widest. Always On hides them but keeps their place.
-            Row(Modifier.fillMaxWidth().alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().insideCircle(20.dp).alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 EdgeButton("−15 s", text = "−15", size = 40.dp, enabled = !dim) { WearStore.minusRest() }
                 RowButton(stringResource(R.string.skip), Modifier.weight(1f).height(40.dp), icon = G.NEXT, iconWhenTight = true, enabled = !dim) { WearStore.skipRest() }
                 EdgeButton("+15 s", text = "+15", size = 40.dp, enabled = !dim) { WearStore.addRest(15) }
             }
             // A fixed place for the effort, so rating it moves nothing below.
             // Round: the chips sit low, where the circle narrows; at a large font their outer corners met the edge (45 mm emulator).
-            if (rate) Box(Modifier.fillMaxWidth().padding(horizontal = if (round) 10.dp else 0.dp).height(if (roomy) 46.dp else 30.dp).alpha(if (dim) 0f else 1f), contentAlignment = Alignment.Center) {
+            if (rate) Box(Modifier.fillMaxWidth().padding(horizontal = if (round) 10.dp else 0.dp).height(if (roomy) 46.dp else 30.dp).insideCircle(14.dp).alpha(if (dim) 0f else 1f), contentAlignment = Alignment.Center) {
                 if (!dim) EffortChips(roomy)
             }
             if (next) UpNext(roomy)
@@ -891,7 +1055,34 @@ fun RestView(rest: Rest) {
     }
 }
 
-/** "Up next: Bench Press, set 3 · Left", and under it what to load (#911). */
+/** The net change made with −15 and +15 in this rest, in seconds ("+30", "−15"), a circle right of the countdown. */
+@Composable
+private fun RestShiftCircle(shift: Int) {
+    val a = LocalAccent.current
+    val dim = LocalAmbient.current
+    val reduce = LocalReduceMotion.current
+    val shown = RestMath.shiftText(shift)
+    var last by remember { mutableStateOf("") }
+    if (shown != null) last = shown // the circle fades out with its last words, not empty
+    val add = shift > 0
+    val c = if (add) a.accent else Og.Text
+    Box {
+        AnimatedVisibility(shown != null,
+            enter = if (dim) EnterTransition.None else fadeIn(tween(if (reduce) 150 else 220)) + (if (reduce) EnterTransition.None else scaleIn(tween(220), 0.8f)),
+            exit = if (dim) ExitTransition.None else fadeOut(tween(if (reduce) 150 else 200))) {
+            Box(Modifier.size(32.dp).clip(CircleShape)
+                .background(if (dim) Color.Transparent else if (add) c.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.14f))
+                .border(1.5.dp, if (dim) Color.White.copy(alpha = 0.55f) else if (add) c.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.4f), CircleShape)
+                .semantics { contentDescription = "$last s" }, contentAlignment = Alignment.Center) {
+                AnimatedContent(last, transitionSpec = { fadeIn(tween(if (dim) 0 else 250)) togetherWith fadeOut(tween(if (dim) 0 else 250)) }, label = "shift") { t ->
+                    Text(t, color = Color.White.copy(alpha = if (dim) 0.88f else 1f), fontSize = if (t.length > 3) 10.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = Og.Number)
+                }
+            }
+        }
+    }
+}
+
+/** "Up next: Bench Press, set 3/4 · Left", and under it what to load (#911). */
 @Composable
 private fun UpNext(roomy: Boolean) {
     val s by WearStore.state.collectAsState()
@@ -901,8 +1092,11 @@ private fun UpNext(roomy: Boolean) {
     val side = e.sets[si].sideUp
     val a = LocalAccent.current
     val dim = LocalAmbient.current
-    val set = stringResource(R.string.up_next_set, e.name, SetNav.place(e, si).first) +
+    val (n, of) = SetNav.place(e, si) // the same count as the set pill: "set 2/4"
+    // The text after the name (", set 2/4 · Left"): the name is the string's first argument in every language.
+    val tail = stringResource(R.string.up_next_set, "", n, of) +
         (side?.let { " · " + stringResource(if (it == "L") R.string.left else R.string.right) } ?: "")
+    val set = e.name + tail
     val numbers = nextSetNumbers(e, si, w.unit)
     // The workout's time (#1100), standing still while the phone has the workout paused.
     val time: @Composable () -> Unit = {
@@ -924,7 +1118,15 @@ private fun UpNext(roomy: Boolean) {
         numbers?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, style = Og.Number) }
     } else {
         // A 40/41 mm watch has two lines for it (measured on the emulator): "Up next: the set", then what to load and the time.
-        Quiet(stringResource(R.string.up_next) + ": " + set, 12.sp, lines = 1)
+        // A long name gives way with "…"; the count after it stays in view (seen on a 40 mm watch: "set 1/3" was cut off).
+        // Where "Up next: " leaves the name no room, the label goes first: "Bench Press, set 2/3" says it alone.
+        val lead = stringResource(R.string.up_next) + ": "
+        var tight by remember(lead, e.name, tail) { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lead + set }, horizontalArrangement = Arrangement.Center) {
+            Text((if (tight) "" else lead) + e.name, color = Og.Label2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow) tight = true }, modifier = Modifier.weight(1f, fill = false))
+            Text(tail, color = Og.Label2, fontSize = 12.sp, maxLines = 1)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             numbers?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = Og.Number, modifier = Modifier.weight(1f, fill = false)); Spacer(Modifier.width(8.dp)) }
             time()
@@ -981,7 +1183,7 @@ fun HoldView(start: Long, end: Long) {
     val e = WearStore.entry()
     val side = WearStore.setIndex()?.let { e?.sets?.getOrNull(it)?.sideUp }
     val round = LocalRound.current
-    Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = 28.dp, bottom = if (round) 26.dp else 6.dp),
+    Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = if (round) clockTop() + 2.dp else 28.dp, bottom = if (round) 26.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(e?.name ?: "", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -990,12 +1192,17 @@ fun HoldView(start: Long, end: Long) {
             if (side == "R") Tag(stringResource(R.string.right), Og.Teal)
         }
         Spacer(Modifier.weight(1f))
-        Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = 46.sp, maxLines = 1,
+        // 46 sp, smaller when the room under the clock is short (a small watch at a large font: Stop was
+        // squeezed into the page dots, review 2026-12-11). What else is in the column: the name, "Hold",
+        // the bar, Stop and the paddings, about 150 dp at the normal size, the text in it growing with the font.
+        val fs = LocalDensity.current.fontScale
+        val room = LocalConfiguration.current.screenHeightDp - (if (round) clockTop().value + 28f else 34f) - 48f - 36f * fs - 16f
+        Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
         Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
-        if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp), icon = G.STOP) { WearStore.endHold(early = true) }
+        if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))
     }
 }
@@ -1017,12 +1224,18 @@ fun OverviewPage(onScreen: Boolean) {
     val list = rememberTransformingLazyColumnState()
     val (done, total) = SessionCore.progress(s)
     val rows = Overview.rows(w, s.entryIndex)
-    TransformingLazyColumn(
+    val ambient = LocalAmbient.current
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (LocalRound.current) ListTop else 30.dp, bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        item { Text(w.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2) }
+        // The top of a round screen is its narrowest part: a long name ("Upper body: push, pull and core")
+        // lost its first and last letters to the bezel there. Inset on a round watch, an ellipsis past two lines.
+        item {
+            Text(w.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (LocalRound.current) 22.dp else 0.dp))
+        }
         if (total > 0) item { Quiet(stringResource(R.string.sets_of, done, total), 12.sp) }
         items(rows) { row ->
             Column(Modifier.fillMaxWidth()) {
@@ -1035,7 +1248,44 @@ fun OverviewPage(onScreen: Boolean) {
         }
         item { SyncLine(sync, heard = s.synced, modifier = Modifier.padding(top = 6.dp)) }
         item { HoldToFinish(Modifier.padding(top = 4.dp)) { WearStore.finish() } }
+        if (SessionCore.canNote(s) && !ambient) item { NoteButton(SessionCore.shownNote(s)) }
         item { RowButton(stringResource(R.string.discard_workout), Modifier.fillMaxWidth(), tint = Og.Red) { confirmDiscard = true } }
+    }
+}
+
+private const val NOTE_KEY = "workout_note"
+
+/**
+ * The workout's own note, under Finish: "Add session note" to dictate one, or the note itself (two lines) to
+ * say it again. The system's input opens (voice, handwriting or keyboard, no microphone permission here);
+ * backing out changes nothing, an emptied text clears the note.
+ */
+@Composable
+private fun NoteButton(shown: String) {
+    val a = LocalAccent.current
+    val label = stringResource(if (shown.isEmpty()) R.string.add_session_note else R.string.edit_session_note)
+    val launch = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val text = r.data?.let { android.app.RemoteInput.getResultsFromIntent(it) }?.getCharSequence(NOTE_KEY)?.toString() ?: return@rememberLauncherForActivityResult
+        WearStore.saveNote(text)
+    }
+    val shape = RoundedCornerShape(Og.Radius)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = Og.Tap).clip(shape).background(Og.Surface)
+            .combinedClickable(role = Role.Button, onClickLabel = label) {
+                val input = android.app.RemoteInput.Builder(NOTE_KEY).setLabel(label).build()
+                // The watch's own input screen, asked for by hand: wear-input's helper is these two strings, not worth a dependency.
+                val intent = Intent("android.support.wearable.input.action.REMOTE_INPUT")
+                    .putExtra("android.support.wearable.input.extra.REMOTE_INPUTS", arrayOf(input))
+                launch.launch(intent)
+            }
+            .semantics(mergeDescendants = true) { contentDescription = if (shown.isEmpty()) label else "$label: $shown" }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(G.NOTE, a.accent, 16.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(shown.ifEmpty { label }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
 
@@ -1085,15 +1335,25 @@ private fun OverviewRowView(row: ch.duartesantos.opengym.wear.OverviewRow, enabl
     }
 }
 
-/** A question with two answers, as a card instead of a system dialog. */
+/**
+ * A question with two answers, as a card instead of a system dialog. A list (OgList), so on a small
+ * watch at a large font, where the three no longer fit, it scrolls and each row stays inside the circle
+ * (Cancel was cut off at the bottom and the question sat under the clock, review 2026-12-11 sweep).
+ */
 @Composable
 private fun Confirm(question: String, yes: String, danger: Boolean, onYes: () -> Unit, onNo: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-        Text(question, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        if (danger) RowButton(yes, Modifier.fillMaxWidth(), tint = Og.Red, onClick = onYes)
-        else PrimaryButton(yes, Modifier.fillMaxWidth(), onClick = onYes)
-        RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onNo)
+    val list = rememberTransformingLazyColumnState()
+    OgList(
+        state = list, modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 30.dp, bottom = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        item { Text(question, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp)) }
+        item {
+            if (danger) RowButton(yes, Modifier.fillMaxWidth(), tint = Og.Red, onClick = onYes)
+            else PrimaryButton(yes, Modifier.fillMaxWidth(), onClick = onYes)
+        }
+        item { RowButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onNo) }
     }
 }
 
@@ -1123,7 +1383,10 @@ fun MetricsStack(onScreen: Boolean) {
     // Pulse comes or goes under you: back to the numbers, as on the Apple Watch, not onto another page.
     LaunchedEffect(hasPulse, hasZones) { if (pager.currentPage != 0) pager.scrollToPage(0) }
     VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pagerState = pager) }) {
+        // A quarter of the screen turns the page, as on the Apple Watch: at the default half, an
+        // unhurried swipe on a small watch sprang back to the numbers every time.
         VerticalPager(state = pager, userScrollEnabled = !ambient, rotaryScrollableBehavior = null,
+            flingBehavior = PagerDefaults.snapFlingBehavior(state = pager, snapPositionalThreshold = 0.25f),
             modifier = Modifier.crown(focus) { d -> scope.launch { pager.animateScrollToPage((pager.targetPage + d).coerceIn(0, parts - 1)) } },
         ) { i ->
             when {
@@ -1148,6 +1411,7 @@ private fun PulsePage() {
         val hero = ((maxHeight.value - 30f - (if (round) 26f else 12f)) * 0.3f).coerceIn(40f, 68f)  // below the 30 dp top padding, above the page dots, which a round screen's curve makes 26 dp
         val range = Metrics.range(samples)
         val avail = maxWidth.value - (if (round) maxWidth.value * TopLine.ROUND_INSET else 10f) - 16f  // the column's inner width
+        val pageW = maxWidth.value; val pageH = maxHeight.value
         Column(Modifier.fillMaxSize().padding(start = if (round) (maxWidth.value * TopLine.ROUND_INSET).dp else 10.dp, end = 16.dp, top = 30.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricRow(Metrics.average(samples)?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
@@ -1164,8 +1428,12 @@ private fun PulsePage() {
                     MetricRow(hi, maxL, null, sz, Og.Text); MetricRow(lo, minL, null, sz, Og.Text)
                 } else { MetricRow(hi, maxL, null, full, Og.Text); MetricRow(lo, minL, null, full, Og.Text) }
             }
+            // Round: the line ends above the closing curve, its right end inside the circle at that height
+            // (it ran into the bezel at both bottom corners, Google Play's "Watch shapes" review 2026-12-11).
+            val foot = if (round) pageH * 0.2f else 14f
+            val endIn = if (round) (RoundEdge.inset(pageW, pageH, pageH - foot) + 4f - 16f).coerceAtLeast(0f) else 0f
             Sparkline(Metrics.downsample(samples, 60), Og.Red.copy(alpha = if (dim) 0.75f else 1f), dot = !dim,
-                Modifier.fillMaxWidth().weight(1f).padding(bottom = 14.dp))
+                Modifier.fillMaxWidth().weight(1f).padding(end = endIn.dp, bottom = foot.dp))
         }
     } }
 }
@@ -1357,7 +1625,11 @@ fun MetricsPage() {
         val showHr = s.settings.show?.showHr != false
         val rows = (if (showHr) 1 else 0) + (if (showKcal) 1 else 0) + (if (sum.volume > 0) 1 else 0) + 1
         // The time is the hero (1.7 rows); the rows share what is left of the height, like the Apple Watch's page.
-        val unit = (maxHeight.value - 30f - (if (round) 26f else 12f)) / (2.04f + 0.95f * rows)
+        // Each line is RoundEdge.LINE of its size tall (measured on the 454 px emulator: 1.28 with the font's
+        // padding; at 0.95 a row the four rows ran 20 dp past the room, "SETS" was cut at the bottom edge,
+        // Google Play's "Watch shapes" review 2026-12-11). Round: the last row ends where the circle still
+        // leaves it room (15 % of the height above the bottom), not on the closing curve.
+        val unit = (maxHeight.value - 30f - (if (round) maxHeight.value * 0.15f else 12f)) / (RoundEdge.LINE * (1.7f + rows))
         val time = clock(((at - start) / 1000).coerceAtLeast(0))
         val fs = LocalDensity.current.fontScale
         // dp sizes, so the font scale is taken back out; the time also has to fit the width.
@@ -1412,8 +1684,13 @@ private fun MetricRow(value: String, unit: String?, glyph: G?, size: Float, colo
         // Measured: a row wider than its column (a long time, a long label) shrinks instead of wrapping.
         // Spare room: the measure came out short of what is drawn, more so with a larger font
         // (454 px emulator: "SETS" cut at its S at 1.0, again at the largest font size).
-        val need = rememberRowMeter().width(value, unit, glyph != null, size) * 1.12f * fs.coerceAtLeast(1f)
-        val s = if (need > maxWidth.value) size * maxWidth.value / need else size
+        // The label keeps 12 sp, so one shrink of the number can still leave the row too wide: shrunk again until it fits.
+        val meter = rememberRowMeter()
+        var s = size
+        repeat(4) {
+            val need = meter.width(value, unit, glyph != null, s) * 1.12f * fs.coerceAtLeast(1f)
+            if (need > maxWidth.value) s *= maxWidth.value / need
+        }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
             Text(value, style = Og.Number, fontSize = (s / fs).sp, color = color.copy(alpha = if (dim) 0.75f else 1f), maxLines = 1, softWrap = false)
             Spacer(Modifier.width(4.dp))
@@ -1460,7 +1737,7 @@ fun MediaPage() {
     @Composable fun OpenControls() {
         RowButton(stringResource(R.string.media_open), Modifier.fillMaxWidth()) { try { ctx.startActivity(controls) } catch (_: Exception) {} }
     }
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 30.dp, bottom = 34.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1505,7 +1782,10 @@ fun IdlePrompt() {
     val endsAt by WearStore.idleEndsAt.collectAsState()
     val clock = endsAt?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
     val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
+    // "Still training?" turning into "Looks like you left the gym" while it is up: the list kept its
+    // second row in place and pushed the longer title up under the clock. Back to the top instead.
+    LaunchedEffect(left) { list.scrollBy(-100_000f) }
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 34.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -1549,102 +1829,7 @@ fun IdlePrompt() {
     }
 }
 
-/* ---------- the summary ---------- */
-
-/** "Workout saved", the time big, sets and volume, the records, then the heart rate and calories. Done ignores its first second. */
-@Composable
-fun SummaryScreen(sum: WorkoutSummary) {
-    val a = LocalAccent.current
-    val sync = rememberSync()
-    val st by WearStore.state.collectAsState()
-    val heard = st.synced
-    val shownAt = remember { System.currentTimeMillis() }
-    val locale = LocalConfiguration.current.locales[0]
-    val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
-        state = list, modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (LocalRound.current) ListTop else 32.dp, bottom = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(18.dp).clip(CircleShape).background(a.accent), contentAlignment = Alignment.Center) { Glyph(G.CHECK, a.on, 11.dp) }
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(if (sum.endedOnPhone) R.string.ended_on_phone else R.string.workout_saved), fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 2)
-            }
-        }
-        item { Quiet(sum.name, 12.sp) }
-        sum.duration?.let { d ->
-            item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Quiet(stringResource(R.string.time), 12.sp)
-                    Text(duration(d, locale), style = Og.Number, fontSize = 30.sp, color = Og.Yellow, maxLines = 1)
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                SumStat(stringResource(R.string.sets), "${sum.sets}")
-                if (sum.volume > 0) SumStat(stringResource(R.string.volume), java.text.NumberFormat.getIntegerInstance(locale).format(Math.round(sum.volume)) + " " + sum.unit)
-            }
-        }
-        if (sum.prs.isNotEmpty()) {
-            item { Quiet(stringResource(R.string.personal_records), 12.sp, color = Og.Yellow, modifier = Modifier.padding(top = 2.dp)) }
-            items(sum.prs) { Text(it, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2) }
-        }
-        if (sum.hrAvg != null && sum.hrMax != null) item { HrStat(stringResource(R.string.heart_rate), stringResource(R.string.hr_avg_max, sum.hrAvg, sum.hrMax)) }
-        if (sum.kcal != null && st.settings.show?.showKcal != false)
-            item { SumStat(stringResource(R.string.calories), java.text.NumberFormat.getIntegerInstance(locale).format(sum.kcal) + " kcal") }
-        item { SyncLine(sync, heard = heard) }
-        item {
-            PrimaryButton(stringResource(R.string.done), Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                if (System.currentTimeMillis() - shownAt >= 1000) WearStore.dismissSummary()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SumStat(label: String, value: String, color: Color = Og.Text) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Quiet(label, 12.sp, lines = 1)
-        Text(value, style = Og.Number, fontSize = 18.sp, color = color, maxLines = 1)
-    }
-}
-
-/**
- * The heart rate near the foot of the summary, where a round screen is at its narrowest: "128 avg ·
- * 164 max" in one 18 sp line ran into the edge ("164 max" cut off). The average stays big, the max
- * goes on a smaller line under it, both inside a round-safe inset, and each line shrinks to fit at
- * the largest font scale instead of clipping.
- */
-@Composable
-private fun HrStat(label: String, value: String) {
-    val parts = splitStat(value)
-    val inset = if (LocalConfiguration.current.isScreenRound) 0.12f else 0.04f
-    val width = LocalConfiguration.current.screenWidthDp.dp * (1 - 2 * inset)
-    Column(horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.widthIn(max = width).semantics(mergeDescendants = true) {}) {
-        Quiet(label, 12.sp, lines = 1)
-        FitText(parts.first, 18.sp, Og.Red, style = Og.Number)
-        parts.second?.let { FitText(it, 13.sp, Og.Label2, style = Og.Number) }
-    }
-}
-
-/** "128 avg · 164 max" → ("128 avg", "164 max"); a line without the dot stays whole. */
-fun splitStat(s: String): Pair<String, String?> {
-    val i = s.indexOf(" · ")
-    return if (i < 0) s to null else s.substring(0, i).trim() to s.substring(i + 3).trim()
-}
-
-/** One line that shrinks (down to 70 %, never under 12 sp) rather than clip or wrap. */
-@Composable
-fun FitText(text: String, size: androidx.compose.ui.unit.TextUnit, color: Color, style: androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle.Default) {
-    var scale by remember(text) { mutableStateOf(1f) }
-    Text(text, style = style, fontSize = size * scale, color = color, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
-        onTextLayout = { r -> if (r.hasVisualOverflow && scale > 0.7f && size.value * (scale - 0.08f) >= 12f) scale -= 0.08f })
-}
+/* ---------- the summary: SummaryMedal.kt ---------- */
 
 /** "52 min", "1 hr 5 min", in the app's language. */
 fun duration(seconds: Double, locale: java.util.Locale): String {

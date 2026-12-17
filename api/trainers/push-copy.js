@@ -91,6 +91,36 @@ export const TRAINER_COPY = {
       "body": "একসঙ্গে ব্যক্তিগতভাবে ট্রেনিং চালিয়ে যাবেন? সিদ্ধান্ত নিতে ৩০ দিন সময় আছে।"
     }
   },
+  "ca": {
+    "connected": {
+      "title": "{0} ara és el teu entrenador",
+      "body": "Només veuen el que has compartit i res més; ho pots canviar quan vulguis a Entrenador i gimnàs."
+    },
+    "scopes": {
+      "title": "Ha canviat el que comparteixes",
+      "body": "Acaba de canviar el que veu {0}. No has estat tu? Revisa Entrenador i gimnàs."
+    },
+    "joined": {
+      "title": "Et donem la benvinguda a {0}",
+      "body": "El responsable del gimnàs només veu les opcions que hagis marcat."
+    },
+    "change": {
+      "title": "{0} ha actualitzat el teu entrenament",
+      "body": "Fes-hi un cop d'ull. Si no t'encaixa, ho pots desfer amb un toc a Entrenador i gimnàs."
+    },
+    "suggest": {
+      "title": "{0} té un suggeriment per a tu",
+      "body": "Accepta-ho o descarta-ho a Entrenador i gimnàs."
+    },
+    "comment": {
+      "title": "{0} t'ha deixat una nota",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} ha deixat {1}",
+      "body": "Vols continuar entrenant en privat? Tens 30 dies per decidir-ho."
+    }
+  },
   "cs": {
     "connected": {
       "title": "{0} je teď tvůj trenér",
@@ -241,6 +271,36 @@ export const TRAINER_COPY = {
       "body": "خصوصی با هم تمرین را ادامه دهید؟ ۳۰ روز وقت داری تصمیم بگیری."
     }
   },
+  "fi": {
+    "connected": {
+      "title": "{0} on nyt valmentajasi",
+      "body": "Hän näkee sen, mitä jaoit, ei muuta. Voit muuttaa tätä milloin tahansa kohdassa Valmentaja ja sali."
+    },
+    "scopes": {
+      "title": "Jakamisasetuksesi muuttuivat",
+      "body": "Se, mitä {0} näkee, muuttui juuri. Etkö tehnyt muutosta itse? Tarkista Valmentaja ja sali."
+    },
+    "joined": {
+      "title": "{0} toivottaa sinut tervetulleeksi",
+      "body": "Salivastaavasi näkee vain rastittamasi asiat."
+    },
+    "change": {
+      "title": "{0} päivitti treenisi",
+      "body": "Tutustu ensin. Jos se ei sovi sinulle, voit perua sen yhdellä napautuksella kohdasta Valmentaja ja sali."
+    },
+    "suggest": {
+      "title": "{0} ehdottaa sinulle jotain",
+      "body": "Hyväksy tai hylkää kohdassa Valmentaja ja sali."
+    },
+    "comment": {
+      "title": "{0} jätti sinulle kommentin",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} lähti salilta {1}",
+      "body": "Jatketaanko treenaamista yhdessä yksityisesti? Sinulla on 30 päivää aikaa päättää."
+    }
+  },
   "fr": {
     "connected": {
       "title": "{0} est maintenant ton coach",
@@ -269,6 +329,36 @@ export const TRAINER_COPY = {
     "offer": {
       "title": "{0} a quitté {1}",
       "body": "Continuer à vous entraîner ensemble en privé ? Tu as 30 jours pour décider."
+    }
+  },
+  "he": {
+    "connected": {
+      "title": "{0} הוא עכשיו המאמן שלך",
+      "body": "הם רואים את מה ששיתפת, לא יותר. אפשר לשנות את זה בכל רגע במאמן וחדר כושר."
+    },
+    "scopes": {
+      "title": "השיתוף שלך השתנה",
+      "body": "מה ש-{0} רואה השתנה הרגע. לא את/ה? כדאי לבדוק במאמן וחדר כושר."
+    },
+    "joined": {
+      "title": "ברוכים הבאים ל-{0}",
+      "body": "מנהל חדר הכושר רואה רק את מה שסימנת."
+    },
+    "change": {
+      "title": "{0} עדכן את האימונים שלך",
+      "body": "כדאי להציץ. אם זה לא מתאים, הביטול הוא הקשה אחת במאמן וחדר כושר."
+    },
+    "suggest": {
+      "title": "ל-{0} יש רעיון בשבילך",
+      "body": "אפשר לקחת או לוותר במאמן וחדר כושר."
+    },
+    "comment": {
+      "title": "{0} השאיר לך הערה",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} עזב את {1}",
+      "body": "להמשיך להתאמן יחד באופן פרטי? יש לך 30 יום להחליט."
     }
   },
   "hi": {
@@ -333,16 +423,16 @@ export const TRAINER_COPY = {
   },
   "id": {
     "connected": {
-      "title": "{0} sekarang trainermu",
-      "body": "Mereka melihat apa yang kamu bagikan, tidak lebih. Ubah kapan saja di Trainer & gym."
+      "title": "{0} sekarang trainer-mu",
+      "body": "Dia melihat apa yang kamu bagikan, tidak lebih. Ubah kapan saja di Trainer & gym."
     },
     "scopes": {
-      "title": "Berbagimu berubah",
+      "title": "Yang kamu bagikan berubah",
       "body": "Apa yang dilihat {0} baru saja berubah. Bukan kamu? Cek Trainer & gym."
     },
     "joined": {
       "title": "Selamat datang di {0}",
-      "body": "Pengelola gymmu hanya melihat apa yang kamu centang."
+      "body": "Pengelola gym-mu hanya melihat apa yang kamu centang."
     },
     "change": {
       "title": "{0} memperbarui latihanmu",
@@ -350,7 +440,7 @@ export const TRAINER_COPY = {
     },
     "suggest": {
       "title": "{0} punya ide untukmu",
-      "body": "Ambil atau lepaskan di Trainer & gym."
+      "body": "Terima atau abaikan di Trainer & gym."
     },
     "comment": {
       "title": "{0} meninggalkan catatan untukmu",
@@ -389,6 +479,36 @@ export const TRAINER_COPY = {
     "offer": {
       "title": "{0} ha lasciato {1}",
       "body": "Continuare ad allenarvi insieme in privato? Hai 30 giorni per decidere."
+    }
+  },
+  "ja": {
+    "connected": {
+      "title": "{0}があなたのトレーナーになりました",
+      "body": "相手に見えるのは共有した内容だけです。「トレーナーとジム」でいつでも変更できます。"
+    },
+    "scopes": {
+      "title": "共有設定が変更されました",
+      "body": "{0}に表示される内容が変更されました。心当たりがない場合は「トレーナーとジム」を確認してください。"
+    },
+    "joined": {
+      "title": "{0}へようこそ",
+      "body": "ジムリーダーには、チェックを入れた項目だけが表示されます。"
+    },
+    "change": {
+      "title": "{0}があなたのトレーニングを更新しました",
+      "body": "確認してみてください。合わない場合は、トレーナーとジムからワンタップで元に戻せます。"
+    },
+    "suggest": {
+      "title": "{0}からご提案があります",
+      "body": "受け取るかどうかは「トレーナーとジム」で選べます。"
+    },
+    "comment": {
+      "title": "{0}からメモが届きました",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0}が{1}を退出しました",
+      "body": "このまま個人的に一緒にトレーニングを続けますか？決めるまで30日あります。"
     }
   },
   "ko": {
