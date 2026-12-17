@@ -195,6 +195,21 @@ describe('log_measurements (#1426)', () => {
     expect(ok).toMatchObject({ saved: true, revision: 9 })
   })
 
+  test('expected_write_id: a revision number that came back with other data is refused', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [], _wid: 'w-seen' })
+    const call = { days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }
+    const dry = await logMeasurements.handler({ ...call, dry_run: true }, { env, fetchImpl })
+    expect(dry).toMatchObject({ revision: 7, write_id: 'w-seen' })
+    s.doc._wid = 'w-restored'
+    const other = await logMeasurements.handler({ ...call, expected_revision: 7, expected_write_id: dry.write_id }, { env, fetchImpl })
+    expect(other).toMatchObject({ saved: false, conflict: true, revision: 7 })
+    expect(s.puts).toHaveLength(0)
+    s.doc._wid = 'w-seen'
+    const ok = await logMeasurements.handler({ ...call, expected_revision: 7, expected_write_id: 'w-seen' }, { env, fetchImpl })
+    expect(ok).toMatchObject({ saved: true })
+    expect(s.puts[0]).toMatchObject({ baseRev: 7, baseWid: 'w-seen' })
+  })
+
   test('offered to a token with Measurements at Change directly, not at See', () => {
     expect(toolAllowed('log_measurements', { measurements: 'apply' })).toBe(true)
     expect(toolAllowed('log_measurements', { measurements: 'view' })).toBe(false)
