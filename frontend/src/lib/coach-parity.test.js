@@ -89,3 +89,45 @@ describe('routine glyphs', () => {
     })
   })
 })
+
+import { gymSplitView, contextOf as uiContextOf, isGymSplit as uiIsGymSplit, currentGymId as uiCurrentGymId } from './gym-split.js'
+import { splitKeeper, contextOf as srvContextOf, isGymSplit as srvIsGymSplit, currentGymId as srvCurrentGymId } from '../../../api/coach/core/gym-split.js'
+
+// The gym split rules, pinned: the server's splitKeeper keeps exactly the entries gymSplitView does.
+describe('gym split reading rules agree', () => {
+  const sets = [{ w: 10, r: 8, done: true }]
+  const en = (id, brand) => ({ id, sets, ...(brand ? { brand } : {}) })
+  const wk = (d, gym, ...entries) => ({ id: d, d, ...(gym ? { gym: { id: gym, name: gym } } : {}), entries })
+  const workouts = [
+    wk('2025-01-01', null, en('a'), en('b')),
+    wk('2025-02-01', 'g1', en('a'), en('b', 'Life Fitness')),
+    wk('2025-03-01', 'g2', en('a', 'life  fitness'), en('b')),
+    wk('2025-04-01', 'g2', en('a'), en('c', 'Technogym')),
+    wk('2025-05-01', 'g3', en('a', 'Matrix'), en('b'))
+  ]
+  const states = [
+    { activeEquipId: 'g1' }, { activeEquipId: 'g2' }, { activeEquipId: 'g3' }, { activeEquipId: 'g9' }, {},
+    { activeEquipId: 'g1', active: { gym: { id: 'g2' } } },
+    { activeEquipId: 'g1', active: { gym: {} } },
+    { activeEquipId: 'g3', exGym: { a: { split: true, brands: { g3: 'Matrix', g1: 'Life Fitness' } } } }
+  ].map(s => ({ ...s, exGym: { ...(s.exGym || {}), a: s.exGym?.a || { split: true }, b: { split: true, brands: { g2: 'LIFE FITNESS' } }, c: { split: false } } }))
+
+  states.forEach((base, i) => {
+    it(`same entries kept, state ${i}`, () => {
+      const S = { ...base, workouts }
+      const keep = splitKeeper(S)
+      for (const id of ['a', 'b', 'c', 'zz']) {
+        expect(srvIsGymSplit(S, id)).toBe(uiIsGymSplit(S, id))
+        expect(srvContextOf(S, id)).toEqual(uiContextOf(S, id))
+        const ui = gymSplitView(S, id).workouts.map(w => w.entries.filter(e => e.id === id).length)
+        const srv = workouts.map(w => w.entries.filter(e => e.id === id && keep(w, e)).length)
+        expect(srv).toEqual(ui)
+      }
+      expect(srvCurrentGymId(S)).toBe(uiCurrentGymId(S))
+    })
+  })
+  it('nothing split: no keeper', () => {
+    expect(splitKeeper({ workouts, exGym: { a: { split: false } } })).toBeNull()
+    expect(splitKeeper({ workouts })).toBeNull()
+  })
+})

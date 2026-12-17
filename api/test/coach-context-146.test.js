@@ -82,3 +82,29 @@ test('the payload carries each block only when its switch is on, and never healt
   const create = build({ ...S, coach: { share: { health: true } } }, { handle: 'h'.repeat(16), kind: 'create', now: NOW });
   assert.equal(create.health, undefined, 'a new plan reads none of it');
 });
+
+// #71: an exercise kept per gym is read from the current gym only.
+test('records and working weights follow the gym split', () => {
+  const gw = (n, gym, id, sets) => ({ id: 'g' + n, d: day(n), gym: { id: gym, name: gym }, entries: [{ id, sets }] });
+  const S = {
+    activeEquipId: 'b9', equipProfiles: [{ id: 'b9', name: 'B9' }],
+    exGym: { '0025': { split: true } },
+    workouts: [
+      gw(30, 'vita', '0025', [set(115, 10)]), gw(20, 'vita', '0032', [set(90, 10)]),
+      gw(10, 'b9', '0025', [set(6.5, 10)]), gw(9, 'b9', '0032', [set(50, 8)])
+    ]
+  };
+  const r = recordsOf(S, NOW);
+  const split = r.find(x => x.id === '0025');
+  assert.equal(split.best, 8.7);
+  assert.equal(split.bestOn, day(10));
+  assert.equal(split.perGym, true);
+  assert.equal(split.gym, undefined, 'the gym name stays home');
+  const plain = r.find(x => x.id === '0032');
+  assert.equal(plain.best, 120, 'an exercise that is not split reads every gym');
+  assert.equal(plain.perGym, undefined);
+  const p = build({ ...S, coach: {} }, { handle: 'h'.repeat(16), kind: 'create', now: NOW });
+  assert.equal(p.history.workingWeights.find(x => x.id === '0025').best, 6.5);
+  assert.equal(p.history.workingWeights.find(x => x.id === '0032').best, 90);
+  assert.equal(recordsOf({ ...S, exGym: {} }, NOW).find(x => x.id === '0025').best, 153.3);
+});

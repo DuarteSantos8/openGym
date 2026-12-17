@@ -12,6 +12,7 @@
  */
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
+import { splitKeeper } from './gym-split.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
@@ -784,9 +785,11 @@ export function build(S, opts = {}) {
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};
-    (S.workouts || []).forEach(w => (w.entries || []).forEach(en => en.sets?.forEach(s => {
+    // An exercise kept per gym counts from this place's sessions only (core/gym-split.js).
+    const keep = splitKeeper(S);
+    (S.workouts || []).forEach(w => (w.entries || []).forEach(en => (keep && !keep(w, en) ? null : en.sets?.forEach(s => {
       if (s.done && s.w > 0 && !isWarmupSet(s)) best[en.id] = Math.max(best[en.id] || 0, s.w);
-    })));
+    }))));
     if (Object.keys(best).length) {
       p.history = {
         sessions: (S.workouts || []).length,

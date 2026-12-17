@@ -14,6 +14,7 @@
  * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
  */
 import { LIB_BY_ID } from './library.js';
+import { splitKeeper, isGymSplit } from './gym-split.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -124,17 +125,22 @@ const r1 = v => Math.round(v * 10) / 10;
 /**
  * Estimated one-rep maxes of the most trained loaded lifts over the last 12 weeks: the best ever
  * logged, the best of the last 4 weeks and of the 8 weeks before, so "am I getting stronger?"
- * has numbers. `{ id, name, best, bestOn, recent, before, trendPct }`, at most MAX_RECORDS.
+ * has numbers. `{ id, name, best, bestOn, recent, before, trendPct }`, at most MAX_RECORDS. An
+ * exercise kept per gym reads only the current gym's sessions and carries `perGym: true`, so a
+ * number is never read against another gym's machine. The gym's name stays home.
  */
 export function recordsOf(S, now) {
   const t = Number.isFinite(now) ? now : Date.now();
   const recentFrom = iso(t - 28 * DAY), windowFrom = iso(t - 84 * DAY);
   const by = new Map();
+  // An exercise kept per gym is read from this place's sessions only (core/gym-split.js).
+  const keep = splitKeeper(S);
   for (const w of list(S?.workouts)) {
     const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';
     if (!d) continue;
     for (const en of list(w.entries)) {
       if (!en || typeof en.id !== 'string') continue;
+      if (keep && !keep(w, en)) continue;
       let top = 0;
       for (const s of list(en.sets)) if (doneWork(s)) top = Math.max(top, e1rm(fin(s.w), fin(s.r ?? s.reps)));
       if (!(top > 0)) continue;
@@ -152,6 +158,8 @@ export function recordsOf(S, now) {
     .slice(0, MAX_RECORDS)
     .map(([id, r]) => ({
       id: id.slice(0, 64), name: LIB_BY_ID.get(id)?.n || null,
+      // Kept per gym: these numbers are from this gym only, so the Coach does not compare machines.
+      ...(keep && isGymSplit(S, id) ? { perGym: true } : {}),
       best: r1(r.best), bestOn: r.bestOn,
       ...(r.recent ? { recent: r1(r.recent) } : {}),
       ...(r.before ? { before: r1(r.before) } : {}),
