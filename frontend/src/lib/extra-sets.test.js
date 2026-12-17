@@ -8,9 +8,10 @@ import {
 import { EXDB, EXIDX } from './exercises.ts'
 import { fatigueOf } from './recovery.ts'
 import { historyRows } from '../views/History.jsx'
-import { lastEntryFor } from './history.ts'
+import { doneUnits, lastEntryFor } from './history.ts'
 import { streakInfo } from './streak.ts'
 import { mergeStampedMap } from './sync-merge.ts'
+import { exerciseMuscleSnapshot, musclesOf } from './muscles.ts'
 
 const reps = EXDB.find(ex => ex.bp !== 'cardio' && !ex.hd)
 const timed = EXDB.find(ex => ex.hd)
@@ -98,6 +99,27 @@ describe('extra sets: recovery and isolation', () => {
     expect(Object.values(fatigueOf([], now, { extraLogs: extraWorkoutsOf(S) })).some(v => v > 0)).toBe(true)
     expect(extraWorkoutsOf({ ...S, activityRecovery: false })).toEqual([])
     expect(Object.values(fatigueOf([], now)).every(v => v === 0)).toBe(true)
+  })
+  it('marks both limbs done in transient work while the stored row stays flag-free', () => {
+    const S = { extraLogs: { a: { ...log({ sets: [{ sides: { L: { w: 10, r: 5 }, R: { w: 12, r: 6 } } }] }), _ts: 1 } } }
+    const w = extraWorkoutsOf(S)[0]
+    expect(w.entries[0].sets[0].sides).toEqual({ L: { w: 10, r: 5, done: true }, R: { w: 12, r: 6, done: true } })
+    expect(doneUnits(w.entries[0].sets[0])).toBe(2)
+    expect(readExtraLog(log({ sets: [{ sides: { L: { w: 10, r: 5 }, R: { w: 12, r: 6 } } }] })).sets[0].sides.L.done).toBeUndefined()
+  })
+  it('keeps a deleted custom exercise’s muscle snapshot after reading and as transient work', () => {
+    const ex = { id: 'custom-1', n: 'Home press', bp: 'chest', muscleWeights: { chest: 1, triceps: 0.5 } }
+    const snap = exerciseMuscleSnapshot(ex)
+    const stored = readExtraLog({ d: '2026-11-02', exId: ex.id, n: ex.n, sets: [{ w: 20, r: 8 }], muscleSnapshot: snap })
+    expect(stored.muscleSnapshot).toMatchObject(snap)
+    const w = extraWorkout(stored, {})
+    expect(w.entries[0].muscleSnapshot).toMatchObject(snap)
+    expect(musclesOf(w.entries[0]).chest).toBeGreaterThan(0)
+    // A live custom exercise still wins over an old snapshot.
+    const live = { ...ex, bp: 'quadriceps', muscleWeights: { quadriceps: 1 } }
+    const liveEntry = extraWorkout(stored, { customEx: [live] }).entries[0]
+    expect(musclesOf(liveEntry).quadriceps).toBeGreaterThan(0)
+    expect(musclesOf(liveEntry).chest || 0).toBe(0)
   })
   it('builds a work-only state that appends extra blocks without touching S.workouts', () => {
     const S = { workouts: [{ id: 'w1', entries: [] }], extraLogs: { a: { ...log(), _ts: 1 } } }

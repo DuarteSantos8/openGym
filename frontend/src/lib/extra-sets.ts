@@ -17,6 +17,7 @@ import { EXIDX, isAssisted, isBodyweightEq, isCardio, isHold, isOneLimb } from '
 import { exerciseNameText } from './format.ts'
 import { setLabel } from './history.ts'
 import { speedUnitOf } from './speed.js'
+import { exerciseMuscleSnapshot } from './muscles.ts'
 
 export const EXTRA_SOURCES = ['manual', 'import', 'mcp']
 export const EXTRA_SETS_MAX = LOG_LIMITS.maxSets
@@ -110,6 +111,12 @@ export function readExtraLog(entry: any, { mode = null }: { mode?: any } = {}): 
   if (n) out.n = n
   const note = cleanNote(entry.note)
   if (note) out.note = note
+  // A deleted custom exercise keeps the muscle metadata it had when its block was saved or when
+  // the exercise was removed. Live custom metadata stays authoritative in extraWorkout below.
+  if (isMap(entry.muscleSnapshot)) {
+    const snap = exerciseMuscleSnapshot(entry.muscleSnapshot)
+    if (Object.keys(snap).length > 1) out.muscleSnapshot = snap
+  }
   if (EXTRA_SOURCES.includes(entry.src)) out.src = entry.src
   return out
 }
@@ -158,7 +165,13 @@ export const extraLogTimestamp = (log: any): number => (Number(log?.at) > 0 ? Nu
  */
 export function extraWorkout(log: any, S: any = null): any {
   const mode = extraLogMode(S, log)
-  const sets = (log?.sets || []).map((s: any) => ({ ...s, done: true }))
+  const sets = (log?.sets || []).map((s: any) => ({
+    ...s,
+    done: true,
+    // Per-side work readers check the limbs' own done flags. The stored row stays flag-free; only
+    // this transient workout copy marks both completed limbs so they count as one set unit each.
+    ...(s?.sides ? { sides: { L: { ...s.sides.L, done: true }, R: { ...s.sides.R, done: true } } } : {}),
+  }))
   const ex = extraExercise(S, log?.exId)
   const entry: any = { id: log?.exId, target: { id: log?.exId, mode, ...(sets.some((s: any) => s.sides) ? { side: true } : {}) }, sets }
   if (!ex && log?.n) entry.n = log.n
@@ -166,6 +179,7 @@ export function extraWorkout(log: any, S: any = null): any {
   // contributes the muscles the log was saved with; the catalogue resolves by id on its own.
   if (ex && !Object.hasOwn(EXIDX, ex.id)) Object.assign(entry, ex, entry)
   if (ex) entry.exercise = ex
+  else if (log?.muscleSnapshot) entry.muscleSnapshot = log.muscleSnapshot
   return { id: 'extra-' + (log?.id || ''), d: log?.d, start: extraLogTimestamp(log), _extra: true, entries: [entry] }
 }
 

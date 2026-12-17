@@ -2046,6 +2046,13 @@ export function deleteCustomEx(ex, afterDelete) {
           e.n = ex.n
           if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) e.muscleSnapshot = snapshot
         }))
+        // Extra sets are not workouts, so the loop above cannot reach them. Keep the same snapshot
+        // on every block for this custom exercise; the latest catalogue row stays authoritative
+        // while it exists, and recovery can still read this after it is deleted.
+        Object.values(s.extraLogs || {}).forEach(e => {
+          if (!e || e.exId !== ex.id) return
+          if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) e.muscleSnapshot = snapshot
+        })
         s.customEx = (s.customEx || []).filter(x => x.id !== ex.id)
         s.routines.forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })
         delete s.exWeights[ex.id]

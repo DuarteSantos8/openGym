@@ -150,6 +150,8 @@ export interface ExtraLog {
   n?: string
   note?: string
   src?: string
+  /** What a deleted custom exercise's muscles were, kept for recovery after the catalogue row goes. */
+  muscleSnapshot?: Record<string, unknown>
   _ts?: number
   [key: string]: unknown
 }
