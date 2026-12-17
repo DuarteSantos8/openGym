@@ -6195,4 +6195,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "지난번에는 작업 중량이 섞여 있었습니다. {0} {1}을(를) 유지하세요. 무거운 시험 세트 하나만으로는 세션 전체가 진행되지 않습니다.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "다음 사용 가능한 중량({0} {1})은 부하를 {2}% 늘려, 자동 단계 한도 {3}%를 넘습니다. 부하를 유지하거나 직접 올리세요.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "{0} 복귀 이후: 최고 기록의 {1}% ({2})",
 }

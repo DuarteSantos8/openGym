@@ -6101,4 +6101,5 @@ export default {
   "Next working sets: {0}.": "Seuraavat työsarjat: {0}.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Viime kerralla työpainot vaihtelivat. Pidä {0} {1}; yksi raskaampi koesarja ei yksin edistä koko treeniä.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Seuraava saatavilla oleva paino ({0} {1}) nostaisi kuormaa {2} %, enemmän kuin automaattisen askeleen raja {3} %. Pidä kuorma tai etene itse.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Paluusi jälkeen {0}: {1} % parhaastasi ({2})",
 }

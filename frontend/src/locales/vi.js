@@ -6161,4 +6161,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Lần trước các mức tạ làm việc không đồng đều. Giữ {0} {1}; riêng một set thử nặng hơn thì không làm cả buổi tiến lên.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Mức tạ kế tiếp có sẵn ({0} {1}) sẽ tăng tải {2}%, vượt giới hạn bước tự động {3}%. Giữ nguyên tải hoặc tự tăng bằng tay.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Từ khi bạn quay lại vào {0}: {1}% kỷ lục tốt nhất của bạn ({2})",
 };

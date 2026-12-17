@@ -6195,4 +6195,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "पिछली बार कार्य-भार मिले-जुले थे। {0} {1} बनाए रखें; अकेला एक भारी परीक्षण सेट पूरा सत्र आगे नहीं बढ़ाता।",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "अगला उपलब्ध वज़न ({0} {1}) लोड को {2}% बढ़ा देगा, जो {3}% की स्वचालित चरण सीमा से ज़्यादा है। लोड रखें या खुद आगे बढ़ें।",
+  "Since your comeback on {0}: {1}% of your best ({2})": "{0} को आपकी वापसी से: आपके सर्वश्रेष्ठ का {1}% ({2})",
 }

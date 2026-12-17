@@ -6161,4 +6161,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "وزن‌های کاری در جلسه قبل مختلط بود. {0} {1} را نگه دارید؛ یک ست آزمایشیِ سنگین‌تر به تنهایی کل جلسه را پیش نمی‌برد.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "وزن بعدیِ موجود ({0} {1}) بار را {2}٪ افزایش می‌دهد که از حد گام خودکار {3}٪ بیشتر است. بار را نگه دارید یا دستی پیش بروید.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "از بازگشت شما در {0}: {1}٪ بهترین رکورد شما ({2})",
 }

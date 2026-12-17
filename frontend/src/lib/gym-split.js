@@ -91,7 +91,8 @@ const cache = new WeakMap()
 export function gymSplitView(S, exId, place = contextOf(S, exId)) {
   if (!isGymSplit(S, exId) || !Array.isArray(S?.workouts) || !S.workouts.length) return S
   const ctx = place
-  const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
+  // The length is in the key: a caller may grow the same array (rebuildPrHistory's `previous`).
+  const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}\u0000${S.workouts.length}`
   let byKey = cache.get(S.workouts)
   if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }
   let workouts = byKey.get(key)

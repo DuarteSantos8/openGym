@@ -6199,4 +6199,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "В прошлый раз рабочие веса были разными. Держи {0} {1}; один более тяжёлый пробный подход сам по себе не продвигает всю тренировку.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Следующий доступный вес ({0} {1}) поднимет нагрузку на {2} %, это выше автоматического шага в {3} %. Держи нагрузку или прогрессируй вручную.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "С твоего возвращения {0}: {1}% от твоего лучшего ({2})",
 }

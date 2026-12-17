@@ -6101,4 +6101,5 @@ export default {
   "Next working sets: {0}.": "סטי העבודה הבאים: {0}.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "משקלי עבודה היו מעורבים בפעם הקודמת. החזק {0} {1}; סט ניסיון כבד אחד לבדו לא מקדם את כל האימון.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "המשקל הזמין הבא ({0} {1}) יעלה את העומס ב-{2}%, מעל גבול הצעד האוטומטי של {3}%. החזק את העומס או התקדם ידנית.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "מאז חזרתך ב-{0}: {1}% מהשיא שלך ({2})",
 }

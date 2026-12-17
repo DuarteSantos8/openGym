@@ -6223,4 +6223,5 @@ export default {
   "Next working sets: {0}.": "Pròximes sèries de treball: {0}.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Pesos de treball mixtos la vegada anterior. Mantén {0} {1}; una sèrie de prova més pesant sola no fa progressar tota la sessió.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "El pes disponible següent ({0} {1}) pujaria la càrrega un {2} %, per sobre del límit automàtic de {3} %. Mantén la càrrega o progressa manualment.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Des de la teva tornada el {0}: el {1}% del teu millor ({2})",
 }

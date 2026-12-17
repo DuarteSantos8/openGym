@@ -6195,4 +6195,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "上次的工作重量不一致。保持 {0} {1}；单独一组更重的测试组不会让整次训练进步。",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "下一个可用重量（{0} {1}）会让负荷增加 {2}%，超过自动步进的 {3}% 上限。保持负荷，或手动调整。",
+  "Since your comeback on {0}: {1}% of your best ({2})": "自{0}复出以来：{1}% 的最佳成绩（{2}）",
 }

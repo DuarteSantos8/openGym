@@ -6250,4 +6250,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "أوزان العمل مختلطة في المرة السابقة. أبقِ {0} {1}؛ مجموعة تجريبية أثقل وحدها لا تُقدّم الجلسة كلها.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "الوزن المتاح التالي ({0} {1}) سيزيد الحمل بنسبة {2}%، أعلى من حد الخطوة التلقائية البالغ {3}%. أبقِ الحمل أو تقدّم يدويًا.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "منذ عودتك في {0}: {1}% من أفضل أداء لك ({2})",
 }

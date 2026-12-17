@@ -6191,4 +6191,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Praeitą kartą darbiniai svoriai buvo skirtingi. Laikykis {0} {1}; vienas sunkesnis bandomasis serijos rinkinys pats pratimo nepastumia pirmyn.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Kitas galimas svoris ({0} {1}) padidintų apkrovą {2} %, o tai viršija {3} % automatinio žingsnio ribą. Palik apkrovą arba eik pirmyn rankiniu būdu.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Nuo tavo sugrįžimo {0}: {1} % tavo geriausio ({2})",
 }

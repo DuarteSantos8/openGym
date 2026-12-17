@@ -73,7 +73,7 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
       return w
     }
     const entries = (w.entries || []).filter(e => ids.has(e.id))
-    const leading = entries.length ? workoutRecords({ workouts: previous }, entries) : []
+    const leading = entries.length ? workoutRecords({ workouts: previous }, entries, w) : []
     previous.push(w)
     if (!entries.length) return w
     const kept = leading.filter(id => w === moved || had.includes(id))

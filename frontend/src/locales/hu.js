@@ -6198,4 +6198,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Múltkor vegyes munkasúlyok voltak. Tartsd meg a(z) {0} {1} súlyt; egyetlen nehezebb próbasorozat önmagában nem viszi előre az egész edzést.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "A következő elérhető súly ({0} {1}) {2}%-kal növelné a terhelést, ami meghaladja az automatikus lépésköz {3}%-os határát. Tartsd meg a terhelést, vagy haladj kézzel.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Visszatérésed ({0}) óta: a legjobbad {1}%-a ({2})",
 }

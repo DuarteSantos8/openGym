@@ -14,12 +14,12 @@ import { stampWorkout } from './sync-merge.ts'
 
 // The exercises one saved workout earns, against the workouts before it (strictly earlier, as
 // savedEntryRecords reads them).
-function earnedBy(S, w, before) {
+function earnedBy(S, w, before, at) {
   const H = { ...S, workouts: before }
   const ids = []
   for (const en of w.entries || []) {
     if (!en || ids.includes(en.id)) continue
-    if (isEntryRecord(H, en, entryContext(w, en))) ids.push(en.id)
+    if (isEntryRecord(H, en, entryContext(w, en), at)) ids.push(en.id)
   }
   return ids
 }
@@ -41,7 +41,7 @@ export function recomputeTrophies(S, now = Date.now()) {
   chronological.forEach((w, i) => {
     const at = workoutAt(w)
     const before = chronological.slice(0, i).filter(x => workoutAt(x) < at)
-    const earned = earnedBy(S, w, before)
+    const earned = earnedBy(S, w, before, at)
     if (earned == null) return
     const had = Array.isArray(w.prs) ? w.prs : []
     if (sameSet(earned, had)) return

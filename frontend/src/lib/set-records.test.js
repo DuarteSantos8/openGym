@@ -258,3 +258,42 @@ describe('the reps record and rest-pause or cluster sets', () => {
     expect(marks[0]).not.toContain('reps')
   })
 })
+
+// Record phases (#78): a set is judged against its own phase, and the live trophy against now.
+describe('record phases in the set trophies (#78)', () => {
+  const at = d => Date.parse(d + 'T10:00:00')
+  // A 2025 best of 14 kg, then 342 days off, then 12 and 13 kg back in the gym.
+  const H = S0([
+    wo('a', '2024-12-01', [set(12, 10)]),
+    wo('b', '2025-01-10', [set(14, 10)]),
+    wo('c', '2025-12-18', [set(12, 10)]),
+    wo('d', '2026-01-08', [set(13, 10)]),
+  ])
+
+  it('the live trophy after the break is read against the comeback phase, not the old best', () => {
+    // Today (no moment given) the phase is the comeback's: 13 kg beats its 12 kg, 14 kg is a new best.
+    const base = recordBaseline(H, BENCH, { at: at('2026-01-20') })
+    expect(base.weight).toBe(13)
+    expect(recordKindsOf(set(13.5, 10), base)).toContain('weight')
+    expect(recordKindsOf(set(13, 10), base)).not.toContain('weight')
+  })
+
+  it('a saved session is judged in the phase it belongs to', () => {
+    // The 14 kg session of January 2025 still sets its weight record against its own phase.
+    const b = wo('b', '2025-01-10', [set(14, 10)])
+    expect(savedEntryRecords(H, b, b.entries[0])[0]).toContain('weight')
+    // The comeback's first session has nothing before it in its phase.
+    const c = wo('c', '2025-12-18', [set(12, 10)])
+    expect(savedEntryRecords(H, c, c.entries[0])[0]).not.toContain('weight')
+    // The next one beats its 12 kg, and reads nothing from the phase before the break.
+    const d = wo('d', '2026-01-08', [set(13, 10)])
+    expect(savedEntryRecords(H, d, d.entries[0])[0]).toContain('weight')
+  })
+
+  it('the cache follows the moment, so the same history judged at two times gives two answers', () => {
+    const early = recordBaseline(H, BENCH, { at: at('2025-01-10') })
+    const late = recordBaseline(H, BENCH, { at: at('2026-01-20') })
+    expect(early.weight).toBe(12)
+    expect(late.weight).toBe(13)
+  })
+})

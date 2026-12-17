@@ -6195,4 +6195,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Geçen sefer çalışma ağırlıkları karışıktı. {0} {1} ağırlığını koru; tek başına daha ağır bir deneme seti tüm antrenmanı ilerletmez.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Bir sonraki kullanılabilir ağırlık ({0} {1}) yükü %{2} artırır; bu, otomatik adım sınırı olan %{3}'ü aşar. Yükü koru ya da kendin ilerle.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "{0} tarihindeki dönüşünden beri: en iyinin %{1}'i ({2})",
 }

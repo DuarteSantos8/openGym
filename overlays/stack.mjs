@@ -18,4 +18,7 @@ export function overlayEdits(readSource) {
   return updates
 }
 
-export const addedFiles = []
+export const addedFiles = [
+  'api/coach/core/record-phase.js',
+  'api/test/coach-record-phase.test.js',
+]

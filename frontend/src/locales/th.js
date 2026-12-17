@@ -6206,4 +6206,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "ครั้งที่แล้วน้ำหนักที่ใช้ทำงานไม่เท่ากัน คงน้ำหนัก {0} {1} ไว้ ชุดทดสอบที่หนักกว่าชุดเดียวไม่ได้ทำให้ทั้งการฝึกก้าวหน้า",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "น้ำหนักถัดไปที่มีให้ ({0} {1}) จะเพิ่มภาระ {2}% ซึ่งเกินขีดจำกัดขั้นอัตโนมัติ {3}% คงภาระไว้หรือเพิ่มเองด้วยตนเอง",
+  "Since your comeback on {0}: {1}% of your best ({2})": "ตั้งแต่กลับมาเมื่อ {0}: {1}% ของสถิติที่ดีที่สุดของคุณ ({2})",
 }

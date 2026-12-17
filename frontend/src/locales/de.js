@@ -6215,4 +6215,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Letztes Mal waren die Arbeitsgewichte gemischt. Halte {0} {1}; ein einzelner schwererer Testsatz bringt die ganze Einheit nicht weiter.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Das nächste verfügbare Gewicht ({0} {1}) würde die Last um {2} % erhöhen, über der automatischen Schrittgrenze von {3} %. Halte die Last oder steigere manuell.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Seit deinem Wiedereinstieg am {0}: {1} % deiner Bestleistung ({2})",
 }

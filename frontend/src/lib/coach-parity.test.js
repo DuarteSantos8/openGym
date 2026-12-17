@@ -15,6 +15,8 @@ import { describe, it, expect } from 'vitest'
 import { modeOf as uiModeOf, isBw as uiIsBw, isPerSide as uiIsPerSide } from './history.ts'
 import { modeOf as srvModeOf, isBw as srvIsBw, isPerSide as srvIsPerSide } from '../../../api/coach/core/payload.js'
 import { exOr } from './exercises.ts'
+import { recordPhaseOf as uiRecordPhaseOf, RECORD_PHASE_GAP_MS as UI_GAP } from './record-period.js'
+import { recordPhaseOf as srvRecordPhaseOf, RECORD_PHASE_GAP_MS as SRV_GAP } from '../../../api/coach/core/record-phase.js'
 
 // Real ids from the catalogue, so `eq`/`bp` are whatever the dataset actually says rather than
 // whatever this test assumed. 0001 is a bodyweight sit-up; the others are looked up the same way.
@@ -129,5 +131,33 @@ describe('gym split reading rules agree', () => {
   it('nothing split: no keeper', () => {
     expect(splitKeeper({ workouts, exGym: { a: { split: false } } })).toBeNull()
     expect(splitKeeper({ workouts })).toBeNull()
+  })
+})
+
+describe('record phase reading rules agree (#78)', () => {
+  const DAY = 86400000
+  const W = 7 * DAY
+  it('the gap is the same 26 weeks on both sides', () => {
+    expect(SRV_GAP).toBe(UI_GAP)
+    expect(UI_GAP).toBe(26 * W)
+  })
+  const cases = [
+    [[], undefined],
+    [[0], undefined],
+    [[0, 25 * W], undefined],
+    [[0, 26 * W], undefined],
+    [[0, 26 * W, 26 * W + DAY], undefined],
+    [[0, 10 * W, 40 * W, 41 * W], undefined],
+    [[0, 26 * W, 60 * W], 60 * W],
+    [[0, 26 * W, 60 * W], 26 * W],
+    [[0, 26 * W, 60 * W], 25 * W],
+    [[0, 26 * W - 1], 26 * W - 1 + 10 * DAY],
+    [[5 * W, 0, 40 * W, 100 * W], 120 * W],
+    [[0, Number.NaN, 30 * W], 31 * W],
+  ]
+  cases.forEach(([times, at], i) => {
+    it(`phase of case ${i}`, () => {
+      expect(srvRecordPhaseOf(times, at ?? Infinity)).toEqual(uiRecordPhaseOf(times, at))
+    })
   })
 })

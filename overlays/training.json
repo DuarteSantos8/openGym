@@ -1,1 +1,838 @@
-{}
+{
+  "frontend/src/lib/record-period.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { workoutAt } from './history.ts'\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "4e5153d66ee6c3bb38ac425b",
+      "after": "99301b19831a439a3b80df00"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "fc2efc00fa7dac26ebdcaf1d"
+      ],
+      "text": "\n\n// Record phases (#78). After a break of this many weeks or more, strength has dropped and takes\n// months to come back, so records start again from the comeback: an exercise's sessions (its\n// comparable history, after the gym split) are ordered by time, and a gap of at least this long\n// between two of them starts a new phase. Records compare within the phase only; the all-time\n// best is still there as the reference (allTimeHistory). A short break never starts one.\nexport const RECORD_PHASE_GAP_WEEKS = 26\nexport const RECORD_PHASE_GAP_MS = RECORD_PHASE_GAP_WEEKS * 7 * 86400000\n\n/**\n * The record phase of an exercise from the times (epoch ms) of its sessions (pure; coach/core/\n * record-phase.js is its server copy). Without `at` (reading the records back) it is the phase of\n * the latest session. With `at` (judging a session at that moment, or now for the running one)\n * only the sessions at or before `at` count and `at` itself is the boundary the last gap is\n * measured to, so a session judged at its own time needs no later history.\n * `{ start, sessions }`: `sessions` the sorted times of the sessions in the phase, `start` where\n * it begins (its first session; `at`, or null, when it has none yet).\n */\nexport function recordPhaseOf(times, at = Infinity) {\n  const real = [...new Set((times || []).filter(t => Number.isFinite(t) && t <= at))].sort((a, b) => a - b)\n  const seq = Number.isFinite(at) ? [...new Set([...real, at])].sort((a, b) => a - b) : real\n  let from = seq[0]\n  for (let i = 1; i < seq.length; i++) if (seq[i] - seq[i - 1] >= RECORD_PHASE_GAP_MS) from = seq[i]\n  const sessions = real.filter(t => t >= from)\n  return { start: sessions[0] ?? (Number.isFinite(at) ? from : null), sessions }\n}\n\nconst isDone = r => !!r && (r.done === true || r.sides?.L?.done === true || r.sides?.R?.done === true)\n\n// The session times of one exercise in a view (sessions with a done set of it), cached per\n// workouts array and length: the phase is asked for on every render of every exercise card.\nconst timesCache = new WeakMap()\nfunction sessionTimesOf(workouts, exId) {\n  let byKey = timesCache.get(workouts)\n  if (!byKey) { byKey = new Map(); timesCache.set(workouts, byKey) }\n  const key = exId + '\\u0000' + workouts.length\n  let times = byKey.get(key)\n  if (!times) {\n    times = []\n    for (const w of workouts) {\n      const t = workoutAt(w)\n      if (Number.isFinite(t) && (w?.entries || []).some(e => e && e.id === exId && (e.sets || []).some(isDone))) times.push(t)\n    }\n    byKey.set(key, times)\n  }\n  return times\n}\n\n/** The comparable history of an exercise without phases: the gym split only (#68). */\nexport function allTimeHistory(S, exId, place) {\n  return exId == null ? S : gymSplitView(S, exId, place)\n}\n\n// The phase-cut views, one per (workouts array and length, exercise, phase, cut): a readers'\n// stable workouts array keeps the records caches (set-records.js, gym-split.js) hitting.\nconst cache = new WeakMap()\n\n/**\n * `S` with the exercise's entries cut to its record phase, as a view (no gym split). `at` as in\n * recordPhaseOf: without it the phase of the latest session; with it the phase that holds that\n * moment, and only the sessions before it. Other exercises and sessions without this exercise stay\n * as they are. A session with no readable time is kept, as it always was.\n */\nexport function recordPhaseView(S, exId, at) {\n  if (exId == null || !Array.isArray(S?.workouts)) return S\n  const workouts = S.workouts\n  const phase = recordPhaseOf(sessionTimesOf(workouts, exId), at)\n  const lower = phase.sessions.length ? phase.sessions[0] : Infinity\n  const upper = Number.isFinite(at) ? at : Infinity\n  const key = `${exId}\\u0000${lower}\\u0000${upper}\\u0000${workouts.length}`\n  let byKey = cache.get(workouts)\n  if (!byKey) { byKey = new Map(); cache.set(workouts, byKey) }\n  let cut = byKey.get(key)\n  if (!cut) {\n    cut = workouts.map(w => {\n      if (!(w?.entries || []).some(e => e && e.id === exId)) return w\n      const t = workoutAt(w)\n      const inPhase = Number.isNaN(t) || (t >= lower && t < upper)\n      const entries = w.entries.filter(e => !(e && e.id === exId) || inPhase)\n      return entries.length === w.entries.length ? w : { ...w, entries }\n    })\n    byKey.set(key, cut)\n  }\n  return cut.some((w, i) => w !== workouts[i]) ? { ...S, workouts: cut } : S\n}\n\n/**\n * The record phase an exercise is in, as the records read it: `{ start, comeback }`. `start`\n * (epoch ms) is where the phase begins, `comeback` whether it begins after an earlier phase, a\n * break of RECORD_PHASE_GAP_WEEKS or more. As in recordHistory, `at` judges a moment instead.\n */\nexport function recordPhase(S, exId, place, at) {\n  const times = sessionTimesOf(allTimeHistory(S, exId, place).workouts || [], exId)\n  const phase = recordPhaseOf(times, at)\n  return { start: phase.start, comeback: times.length > 0 && phase.start > Math.min(...times) }\n}\n\n/**\n * The history the records are read from (trophies, PRs, 1RM, the PR table). Without `exId`: the\n * state as it is. With `exId` (#68): the gym split of that exercise, as seen from `place`\n * (`{ gym, brand }`, default: where it is done now). An exercise that is not split reads the\n * same as without it. With `exId` also the record phase (#78), see recordPhaseView: the phase of\n * the latest session by default, or with `at` (epoch ms) the phase that holds that moment, read\n * from the sessions before it. A saved workout passes its own time, the running session now.\n */\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:recordHistory",
+      "parent": "function_declaration",
+      "old": [
+        "f406b7d1848a6c106088d156",
+        "93f37ed7570418cf1d0368b2"
+      ],
+      "text": "(S, exId, place, at) {\n  if (exId == null) return S\n  return recordPhaseView(gymSplitView(S, exId, place), exId, at)\n}",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "api/coach/core/context.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { recordPhaseOf } from './record-phase.js';\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "0d7a8472aeddfd41bd106755",
+      "after": "06d450fd49885796e05febe3"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [
+        "1ff4d99cf1ea7f43e9d7d4ef"
+      ],
+      "text": "/**\n * Estimated one-rep maxes of the most trained loaded lifts over the last 12 weeks: the best of the\n * current record phase (from the comeback after a 26-week break, core/record-phase.js), the best of\n * the last 4 weeks and of the 8 weeks before, so \"am I getting stronger?\" has numbers.\n * `{ id, name, best, bestOn, recent, before, trendPct, phaseSince?, allTimeBest? }`, at most\n * MAX_RECORDS. `allTimeBest` is the best ever logged, only when it is higher than `best`. An\n * exercise kept per gym reads only the current gym's sessions and carries `perGym: true`, so a\n * number is never read against another gym's machine. The gym's name stays home.\n */"
+    },
+    {
+      "scope": "export_statement:recordsOf",
+      "parent": "statement_block",
+      "old": [
+        "e4fd2d190f86ea632755195e"
+      ],
+      "text": "\n  // Every session of each exercise with a done load, before the record phase (#78).\n  const sessions = new Map();\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:recordsOf",
+      "parent": "statement_block",
+      "old": [
+        "3adae0e31462ae2e2d58bab3",
+        "06c92abb81dc6b0d261e422e"
+      ],
+      "text": "\n  for (const w of list(S?.workouts)) {\n    const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';\n    if (!d) continue;\n    for (const en of list(w.entries)) {\n      if (!en || typeof en.id !== 'string') continue;\n      if (keep && !keep(w, en)) continue;\n      let top = 0;\n      for (const s of list(en.sets)) if (doneWork(s)) top = Math.max(top, e1rm(fin(s.w), fin(s.r ?? s.reps)));\n      if (!(top > 0)) continue;\n      const at = Number.isFinite(w.start) ? w.start : new Date(d + 'T12:00:00').getTime();\n      sessions.set(en.id, [...(sessions.get(en.id) || []), { at, d, top }]);\n    }\n  }\n  const by = new Map();\n  for (const [id, rows] of sessions) {\n    // The records read the current record phase: from its first session (the comeback) on. The\n    // all-time best stays beside it as the reference.\n    const from = recordPhaseOf(rows.map(x => x.at)).sessions[0] ?? Infinity;\n    const phase = rows.filter(x => x.at >= from);\n    const r = { best: 0, bestOn: null, recent: 0, before: 0, n: 0, allBest: 0, allOn: null, since: null };\n    for (const x of rows) if (x.top > r.allBest) { r.allBest = x.top; r.allOn = x.d; }\n    for (const x of phase) {\n      if (x.top > r.best) { r.best = x.top; r.bestOn = x.d; }\n      if (x.d >= recentFrom) r.recent = Math.max(r.recent, x.top);\n      else if (x.d >= windowFrom) r.before = Math.max(r.before, x.top);\n      if (x.d >= windowFrom) r.n++;\n    }\n    // Only after a break: the comeback's first session.\n    if (phase.length && from > Math.min(...rows.map(x => x.at))) r.since = phase.reduce((a, x) => (x.at < a.at ? x : a)).d;\n    by.set(id, r);\n  }\n  return [...by.entries()]\n    .filter(([, r]) => r.n > 0)\n    .sort((a, b) => b[1].n - a[1].n)\n    .slice(0, MAX_RECORDS)\n    .map(([id, r]) => ({\n      id: id.slice(0, 64), name: LIB_BY_ID.get(id)?.n || null,\n      // Kept per gym: these numbers are from this gym only, so the Coach does not compare machines.\n      ...(keep && isGymSplit(S, id) ? { perGym: true } : {}),\n      best: r1(r.best), bestOn: r.bestOn,\n      ...(r.recent ? { recent: r1(r.recent) } : {}),\n      ...(r.before ? { before: r1(r.before) } : {}),\n      ...(r.recent && r.before ? { trendPct: Math.round((r.recent / r.before - 1) * 1000) / 10 } : {}),\n      // After a break of 26 weeks or more: the comeback's date, and the all-time best when it is higher.\n      ...(r.since ? { phaseSince: r.since } : {}),\n      ...(r.allBest > r.best ? { allTimeBest: { value: r1(r.allBest), on: r.allOn } } : {})\n    }));\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "api/coach/core/prompts.js": [
+    {
+      "scope": "export_statement:PROMPTS",
+      "parent": "string",
+      "old": [
+        "339bcc176d67f299cff7b006"
+      ],
+      "text": "; one session is not a trend. After a break of 26 weeks or more the records start again from the comeback: `phaseSince` is the date of the first session back, and `allTimeBest` (when present) is the best ever logged. Use it to put the comeback in context, not as today's record."
+    }
+  ],
+  "frontend/src/lib/coach-parity.test.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { recordPhaseOf as uiRecordPhaseOf, RECORD_PHASE_GAP_MS as UI_GAP } from './record-period.js'\nimport { recordPhaseOf as srvRecordPhaseOf, RECORD_PHASE_GAP_MS as SRV_GAP } from '../../../api/coach/core/record-phase.js'\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "1c95d73b93260971679c40c7",
+      "after": "22b909058cfc01ce4c4e99bd"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\ndescribe('record phase reading rules agree (#78)', () => {\n  const DAY = 86400000\n  const W = 7 * DAY\n  it('the gap is the same 26 weeks on both sides', () => {\n    expect(SRV_GAP).toBe(UI_GAP)\n    expect(UI_GAP).toBe(26 * W)\n  })\n  const cases = [\n    [[], undefined],\n    [[0], undefined],\n    [[0, 25 * W], undefined],\n    [[0, 26 * W], undefined],\n    [[0, 26 * W, 26 * W + DAY], undefined],\n    [[0, 10 * W, 40 * W, 41 * W], undefined],\n    [[0, 26 * W, 60 * W], 60 * W],\n    [[0, 26 * W, 60 * W], 26 * W],\n    [[0, 26 * W, 60 * W], 25 * W],\n    [[0, 26 * W - 1], 26 * W - 1 + 10 * DAY],\n    [[5 * W, 0, 40 * W, 100 * W], 120 * W],\n    [[0, Number.NaN, 30 * W], 31 * W],\n  ]\n  cases.forEach(([times, at], i) => {\n    it(`phase of case ${i}`, () => {\n      expect(srvRecordPhaseOf(times, at ?? Infinity)).toEqual(uiRecordPhaseOf(times, at))\n    })\n  })\n})\n",
+      "leading": true,
+      "trailing": true,
+      "before": "ff1b856b8c7d55585ee3c14d"
+    }
+  ],
+  "frontend/src/lib/exercise-history.test.js": [
+    {
+      "scope": "expression_statement:'exerciseHistory'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  // After a break of 26 weeks (#78) the best is the comeback's, and the all-time best stays in view.\n  it('after a comeback the best is the phase best, and the all-time best is the reference', () => {\n    const dated = (d, w) => ({ id: 'w' + d, d, start: Date.parse(d + 'T10:00:00'), entries: [{ id: 'bench', target: { mode: 'reps' }, sets: [work(w, 5)] }] })\n    const S = { workouts: [dated('2024-12-01', 12), dated('2025-01-10', 14), dated('2025-12-18', 12), dated('2026-01-08', 13)] }\n    const h = exerciseHistory(S, 'bench')\n    expect(h.best).toBe(13)\n    expect(h.comeback).toEqual({ since: '2025-12-18', value: 14, pct: 93 })\n    // Without a break there is no line, and the history sheet's all-time view is off where the records are not per gym.\n    expect(exerciseHistory({ workouts: [dated('2025-01-10', 14), dated('2025-02-01', 13)] }, 'bench').comeback).toBeNull()\n    expect(exerciseHistory(S, 'bench', { perGym: false }).comeback).toBeNull()\n  })\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "1f704e932b9a50da5b52a3e4"
+    },
+    {
+      "scope": "expression_statement:'bestSetFor'",
+      "parent": "statement_block",
+      "old": [
+        "da98e9b00a534feed2330131"
+      ],
+      "text": "\n      // The history itself is never sorted. The record phase (#78) sorts one exercise's session\n      // times, a list of numbers, once per history; that is not the history.\n      expect(sort.mock.contexts).not.toContain(workouts)\n    ",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/lib/gym-split.js": [
+    {
+      "scope": "export_statement:gymSplitView",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  // The length is in the key: a caller may grow the same array (rebuildPrHistory's `previous`).\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "e8132bca0b6f94915203d000",
+      "after": "e1d67d6bb2b3a47df29d42a3"
+    },
+    {
+      "scope": "export_statement:gymSplitView",
+      "parent": "template_string",
+      "old": [],
+      "text": "\\u0000${S.workouts.length}",
+      "leading": true,
+      "trailing": true,
+      "before": "6a5d8f45c590b0cd6a869ce9",
+      "after": "6168a6f197961e089dad86c6"
+    }
+  ],
+  "frontend/src/lib/record-period.test.js": [
+    {
+      "scope": "import_statement:'./record-period.js'",
+      "parent": "named_imports",
+      "old": [],
+      "text": ", recordPhase, recordPhaseOf, allTimeHistory, RECORD_PHASE_GAP_WEEKS, RECORD_PHASE_GAP_MS ",
+      "leading": true,
+      "trailing": true,
+      "before": "0f55034de4a0999ce1a08df0",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// Record phases (#78): after a break of 26 weeks or more, an exercise's records start again.\ndescribe('record phases (#78)', () => {\n  const DAY = 86400000\n  const at = d => Date.parse(d + 'T10:00:00Z')\n  const wk = (id, d, gym, w) => ({\n    id, d, start: at(d),\n    ...(gym ? { gym: { id: gym, name: gym === 'a' ? 'Gym A' : 'Gym B' } } : {}),\n    entries: [{ id: EX, sets: [set(w)], target: { id: EX, sets: 1, reps: 10, weight: w } }],\n  })\n  const plain = (...workouts) => ({ unit: 'kg', activeEquipId: 'a', equipProfiles: [{ id: 'a', name: 'Gym A', equipment: [] }, { id: 'b', name: 'Gym B', equipment: [] }], workouts })\n\n  it('a gap of 26 weeks starts a new phase, 25 weeks does not', () => {\n    const edge = RECORD_PHASE_GAP_WEEKS * 7 * DAY\n    expect(RECORD_PHASE_GAP_WEEKS).toBe(26)\n    expect(RECORD_PHASE_GAP_MS).toBe(edge)\n    expect(recordPhaseOf([0, edge], edge)).toEqual({ start: edge, sessions: [edge] })\n    expect(recordPhaseOf([0, 25 * 7 * DAY], 25 * 7 * DAY).start).toBe(0)\n  })\n\n  it('without a moment, the phase of the latest session; with one, the phase that holds it', () => {\n    const edge = RECORD_PHASE_GAP_MS\n    expect(recordPhaseOf([0, edge, edge + DAY]).sessions).toEqual([edge, edge + DAY])\n    expect(recordPhaseOf([0, edge, edge + DAY], edge).sessions).toEqual([edge])\n    expect(recordPhaseOf([0, edge], 0).sessions).toEqual([0])\n    expect(recordPhaseOf([], at('2026-01-01')).start).toBe(at('2026-01-01'))\n    expect(recordPhaseOf([])).toEqual({ start: null, sessions: [] })\n  })\n\n  // A 2025 best of 14, a 342-day break (2025-01-10 to 2025-12-18), then 12 and 13 kg.\n  const comeback = plain(\n    wk('a', '2024-12-01', null, 12), wk('b', '2025-01-10', null, 14),\n    wk('c', '2025-12-18', null, 12), wk('d', '2026-01-08', null, 13),\n  )\n  it('after the break the records start again, and the old best stays in its own phase', () => {\n    expect(recordPhase(comeback, EX).comeback).toBe(true)\n    expect(recordPhase(comeback, EX).start).toBe(at('2025-12-18'))\n    // Read today: the comeback phase only.\n    expect(weightsOf(recordHistory(comeback, EX), EX)).toEqual([12, 13])\n    // Judged at its own time, the 14 kg session is held against the sessions of its own phase.\n    expect(weightsOf(recordHistory(comeback, EX, undefined, at('2025-01-10')), EX)).toEqual([12])\n    // The comeback's first session has nothing before it in its phase; the next one is held against it.\n    expect(weightsOf(recordHistory(comeback, EX, undefined, at('2025-12-18')), EX)).toEqual([])\n    expect(weightsOf(recordHistory(comeback, EX, undefined, at('2026-01-08')), EX)).toEqual([12])\n  })\n\n  it('all-time reads the same sessions without the phases, as the reference', () => {\n    expect(weightsOf(allTimeHistory(comeback, EX), EX)).toEqual([12, 14, 12, 13])\n    expect(allTimeHistory(comeback)).toBe(comeback)\n    expect(recordPhase(plain(wk('a', '2025-01-10', null, 14), wk('b', '2025-02-01', null, 12)), EX).comeback).toBe(false)\n  })\n\n  it('an exercise with one phase reads the same as before the phases', () => {\n    const S = plain(wk('a', '2026-01-10', null, 14), wk('b', '2026-02-01', null, 12))\n    expect(weightsOf(recordHistory(S, EX), EX)).toEqual([14, 12])\n    expect(recordHistory(S, OTHER).workouts).toBe(S.workouts)\n  })\n\n  it('a split exercise measures its gaps on its own gym only (#68 with #78)', () => {\n    const split = { [EX]: { split: true, _ts: 1 } }\n    // Gym A trains in January 2025 and January 2026; gym B fills the months in between, so the\n    // whole history has no gap of 26 weeks, but gym A's own sessions do.\n    const workouts = [\n      wk('a1', '2025-01-05', 'a', 15), wk('b1', '2025-04-05', 'b', 10), wk('b2', '2025-07-05', 'b', 10),\n      wk('b3', '2025-10-05', 'b', 10), wk('b4', '2025-12-20', 'b', 10), wk('a2', '2026-01-10', 'a', 14),\n    ]\n    const S = { ...plain(...workouts), exGym: split }\n    expect(recordPhase(plain(...workouts), EX).comeback).toBe(false)\n    expect(recordPhase(S, EX, { gym: 'a', brand: '' }).comeback).toBe(true)\n    expect(recordPhase(S, EX, { gym: 'b', brand: '' }).comeback).toBe(false)\n    expect(weightsOf(recordHistory(S, EX), EX)).toEqual([14])\n  })\n\n  it('a moment cuts the history to the sessions before it, and the views keep their identity', () => {\n    expect(recordHistory(comeback, EX).workouts).toBe(recordHistory(comeback, EX).workouts)\n    expect(recordHistory(comeback, EX, undefined, at('2026-01-08')).workouts).toBe(recordHistory(comeback, EX, undefined, at('2026-01-08')).workouts)\n    expect(recordHistory(comeback, undefined, undefined, at('2025-01-10'))).toBe(comeback)\n  })\n})\n",
+      "leading": true,
+      "trailing": true,
+      "before": "c4f460d796fb323a4896f331"
+    }
+  ],
+  "frontend/src/lib/record-rebuild.js": [
+    {
+      "scope": "function_declaration:earnedBy",
+      "parent": "function_declaration",
+      "old": [
+        "436035aaf7fb35c8cddd7363",
+        "03d898b795550deadfbf887b"
+      ],
+      "text": "(S, w, before, at) {\n  const H = { ...S, workouts: before }\n  const ids = []\n  for (const en of w.entries || []) {\n    if (!en || ids.includes(en.id)) continue\n    if (isEntryRecord(H, en, entryContext(w, en), at)) ids.push(en.id)\n  }\n  return ids\n}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:recomputeTrophies",
+      "parent": "arguments",
+      "old": [],
+      "text": ", at",
+      "leading": true,
+      "trailing": true,
+      "before": "ebaa677fcc6feae5f16dc9aa",
+      "after": "d1359161057c65f7594a181f"
+    }
+  ],
+  "frontend/src/lib/set-records.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n// `at` (epoch ms) is the moment the sets are judged at (lib/record-period.js): a saved workout's own\n// time, default now, so the live trophy of a session is read in the record phase it is done in.\n",
+      "leading": true,
+      "trailing": true,
+      "before": "ca043839f92b4e33a3f5132a",
+      "after": "f3372e3834aa45b1720d2194"
+    },
+    {
+      "scope": "export_statement:recordBaseline",
+      "parent": "function_declaration",
+      "old": [
+        "01bebd3237add63e83f6b598",
+        "027f9aa567606e51fc9ec7e9"
+      ],
+      "text": "(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place, at } = {}) {\n  const ws = H?.workouts\n  if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)\n  let byKey = cache.get(ws)\n  if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }\n  const where = place ?? contextOf(H, exId)\n  // Without `at` the sets are the running session's: judged now (the day is in the key, as a phase\n  // can only change when the clock crosses a gap).\n  const when = at ?? Date.now()\n  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), where.gym, where.brand, at ?? 'now:' + Math.floor(when / 86400000), ws.length])\n  if (byKey.has(key)) return byKey.get(key)\n  const history = recordHistory(H, exId, where, when)\n  const view = historyAs(history, exId, as)\n  const points = []\n  for (const w of view.workouts || []) {\n    for (const en of w.entries || []) if (en?.id === exId) points.push(...doneSets(en))\n  }\n  const assisted = isAssisted(exId)\n  const base = {\n    exId, assisted,\n    any: points.length > 0,\n    weight: bestWeightFor(history, exId, as),\n    e1rm: assisted ? 0 : (best1RM(history, exId, formula, as)?.est || 0),\n    volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),\n    points,\n  }\n  byKey.set(key, base)\n  return base\n}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:savedEntryRecords",
+      "parent": "statement_block",
+      "old": [
+        "0ee0293cf28e1c7286770a7f",
+        "e94c7377e6e715b11f41bafd"
+      ],
+      "text": "\n  // Read against the place the entry was done at, not the place the athlete is at today, and in the\n  // record phase the workout itself is in (its own time, not today's: lib/record-period.js).\n  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, place: entryContext(w, entry), at: Number.isFinite(at) ? at : undefined }), formula)\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/lib/set-records.test.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// Record phases (#78): a set is judged against its own phase, and the live trophy against now.\ndescribe('record phases in the set trophies (#78)', () => {\n  const at = d => Date.parse(d + 'T10:00:00')\n  // A 2025 best of 14 kg, then 342 days off, then 12 and 13 kg back in the gym.\n  const H = S0([\n    wo('a', '2024-12-01', [set(12, 10)]),\n    wo('b', '2025-01-10', [set(14, 10)]),\n    wo('c', '2025-12-18', [set(12, 10)]),\n    wo('d', '2026-01-08', [set(13, 10)]),\n  ])\n\n  it('the live trophy after the break is read against the comeback phase, not the old best', () => {\n    // Today (no moment given) the phase is the comeback's: 13 kg beats its 12 kg, 14 kg is a new best.\n    const base = recordBaseline(H, BENCH, { at: at('2026-01-20') })\n    expect(base.weight).toBe(13)\n    expect(recordKindsOf(set(13.5, 10), base)).toContain('weight')\n    expect(recordKindsOf(set(13, 10), base)).not.toContain('weight')\n  })\n\n  it('a saved session is judged in the phase it belongs to', () => {\n    // The 14 kg session of January 2025 still sets its weight record against its own phase.\n    const b = wo('b', '2025-01-10', [set(14, 10)])\n    expect(savedEntryRecords(H, b, b.entries[0])[0]).toContain('weight')\n    // The comeback's first session has nothing before it in its phase.\n    const c = wo('c', '2025-12-18', [set(12, 10)])\n    expect(savedEntryRecords(H, c, c.entries[0])[0]).not.toContain('weight')\n    // The next one beats its 12 kg, and reads nothing from the phase before the break.\n    const d = wo('d', '2026-01-08', [set(13, 10)])\n    expect(savedEntryRecords(H, d, d.entries[0])[0]).toContain('weight')\n  })\n\n  it('the cache follows the moment, so the same history judged at two times gives two answers', () => {\n    const early = recordBaseline(H, BENCH, { at: at('2025-01-10') })\n    const late = recordBaseline(H, BENCH, { at: at('2026-01-20') })\n    expect(early.weight).toBe(12)\n    expect(late.weight).toBe(13)\n  })\n})\n",
+      "leading": true,
+      "trailing": true,
+      "before": "9a1d60c7478b8e13a8ae6112"
+    }
+  ],
+  "frontend/src/lib/tenrm.js": [
+    {
+      "scope": "import_statement:'./history.ts'",
+      "parent": "named_imports",
+      "old": [],
+      "text": ", workoutAt ",
+      "leading": true,
+      "trailing": true,
+      "before": "90508ae133a46c01c8730d6f",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n// `at` (epoch ms, lib/record-period.js) is the time it is judged at; default now.\n",
+      "leading": true,
+      "trailing": true,
+      "before": "9121297094d34573e90a1b8f",
+      "after": "0d8f416b16cce7a983082fc8"
+    },
+    {
+      "scope": "export_statement:is10RMRecord",
+      "parent": "function_declaration",
+      "old": [
+        "c7298a4ebb7bed94e9944551",
+        "ed7c5d6d2231bc71c138106d"
+      ],
+      "text": "(state, entry, place, at) {\n  const history = historyAs(recordHistory(state, entry.id, place, at), entry.id, entryDbLoad(entry))\n  const model = calibrate(history?.workouts || [], entry.id)\n  const current = best10RM(entry, model)\n  if (current == null) return false\n  let best = 0\n  for (const workout of history?.workouts || []) for (const previous of workout.entries || []) {\n    if (previous.id === entry.id) best = Math.max(best, best10RM(previous, model) || 0)\n  }\n  return current > best\n}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:isEntryRecord",
+      "parent": "function_declaration",
+      "old": [
+        "c7298a4ebb7bed94e9944551",
+        "4f84ec9a3b9eec193d8b73a5"
+      ],
+      "text": "(state, entry, place, at) {\n  if (uses10RM(entry)) {\n    if (best10RM(entry) != null) return is10RMRecord(state, entry, place, at)\n    // A high-repetition estimate is display-only; do not resurrect a weight-only PR\n    // through the legacy fallback when no ordinary-range set exists.\n    const extrapolated = metricRowsForEntry(entry, 'reps').some(row =>\n      (isSideSet(row) ? [row.sides.L, row.sides.R] : [row])\n        .some(set => set?.done && estimateSet(set)?.range_quality === 'high_rep_extrapolation'))\n    if (extrapolated) return false\n  }\n  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id, place, at), entry.id, entryDbLoad(entry)))\n}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n// A saved workout (or one being filed) is judged at its own time, in the record phase it belongs\n// to (lib/record-period.js); the running session, and no workout at all, at now.\n",
+      "leading": true,
+      "trailing": true,
+      "before": "a17bb4edbdc178558b03e001",
+      "after": "3a34c6ed1618cc6e5fedd440"
+    },
+    {
+      "scope": "export_statement:workoutRecords",
+      "parent": "statement_block",
+      "old": [
+        "eb159a486574973fc6f51ae3"
+      ],
+      "text": "\n  const t = workout && workout !== state?.active ? workoutAt(workout) : NaN\n  const at = Number.isFinite(t) ? t : Date.now()\n  return [...new Set((entries || []).filter(entry => isEntryRecord(state, entry, undefined, at)).map(entry => entry.id))]\n",
+      "leading": true,
+      "trailing": true
+    }
+  ],
+  "frontend/src/lib/workout-date.ts": [
+    {
+      "scope": "export_statement:rebuildPrHistory",
+      "parent": "arguments",
+      "old": [],
+      "text": ", w",
+      "leading": true,
+      "trailing": true,
+      "before": "159186634286d2c34c11dcb5",
+      "after": "d1359161057c65f7594a181f"
+    }
+  ],
+  "frontend/src/locales/ar.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"منذ عودتك في {0}: {1}% من أفضل أداء لك ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/bn.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} তারিখে ফেরার পর থেকে: আপনার সেরার {1}% ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/ca.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Des de la teva tornada el {0}: el {1}% del teu millor ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/cs.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Od tvého návratu {0}: {1} % tvého nejlepšího výkonu ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/da.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Siden dit comeback den {0}: {1} % af din bedste ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/de.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Seit deinem Wiedereinstieg am {0}: {1} % deiner Bestleistung ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/es.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Desde tu regreso el {0}: el {1} % de tu mejor marca ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/fa.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"از بازگشت شما در {0}: {1}٪ بهترین رکورد شما ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/fi.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Paluusi jälkeen {0}: {1} % parhaastasi ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/fr.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Depuis ton retour le {0} : {1} % de ton meilleur ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/he.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"מאז חזרתך ב-{0}: {1}% מהשיא שלך ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/hi.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} को आपकी वापसी से: आपके सर्वश्रेष्ठ का {1}% ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/hu.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Visszatérésed ({0}) óta: a legjobbad {1}%-a ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/id.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Sejak kembalimu pada {0}: {1}% dari terbaikmu ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/it.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Dal tuo ritorno del {0}: il {1}% del tuo massimo ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/ja.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} の復帰以降: 自己ベストの {1}% ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/ko.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} 복귀 이후: 최고 기록의 {1}% ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/lt.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Nuo tavo sugrįžimo {0}: {1} % tavo geriausio ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/pl.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Od twojego powrotu ({0}): {1}% twojego najlepszego wyniku ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/pt-BR.js": [
+    {
+      "scope": "export_statement:PT_BR_OVERRIDES",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Desde o seu retorno em {0}: {1}% do seu melhor ({2})\",\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "94f317d849f7ea1691836951"
+    }
+  ],
+  "frontend/src/locales/pt.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Desde o teu regresso em {0}: {1}% do teu melhor ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/ru.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"С твоего возвращения {0}: {1}% от твоего лучшего ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/sv.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Sedan din comeback {0}: {1} % av ditt bästa ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/th.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"ตั้งแต่กลับมาเมื่อ {0}: {1}% ของสถิติที่ดีที่สุดของคุณ ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/tr.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"{0} tarihindeki dönüşünden beri: en iyinin %{1}'i ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/uk.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"З твого повернення {0}: {1}% від твого найкращого ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/vi.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"Từ khi bạn quay lại vào {0}: {1}% kỷ lục tốt nhất của bạn ({2})\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/zh-TW.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"自 {0} 復出以來：{1}% 的最佳成績（{2}）\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/locales/zh.js": [
+    {
+      "scope": "export_statement:default",
+      "parent": "object",
+      "old": [],
+      "text": "\n  \"Since your comeback on {0}: {1}% of your best ({2})\": \"自{0}复出以来：{1}% 的最佳成绩（{2}）\",\n",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "2a6611d9a19d6a15220f93e9"
+    }
+  ],
+  "frontend/src/sheets.jsx": [
+    {
+      "scope": "function_declaration:ExerciseHistory",
+      "parent": "jsx_element",
+      "old": [],
+      "text": "\n    {h.comeback?.since && !onRel && !onE1 && <div className=\"small dim\" style={{ margin: '0 0 6px' }}>\n      {t('Since your comeback on {0}: {1}% of your best ({2})', fmtDate(h.comeback.since, true), h.comeback.pct, fmtNum(h.comeback.value) + ' ' + unit)}\n    </div>}\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "851d9bb2f4a8b7180aefa754",
+      "after": "c92a77b0c6595eafe6edf8cb"
+    }
+  ],
+  "mcp/src/tools.js": [
+    {
+      "scope": "import_statement:'../../frontend/src/lib/record-period.js'",
+      "parent": "named_imports",
+      "old": [],
+      "text": ", recordPhase, allTimeHistory, RECORD_PHASE_GAP_WEEKS ",
+      "leading": true,
+      "trailing": true,
+      "before": "0f55034de4a0999ce1a08df0",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n// The record phase of an exercise (#78): the day it began, the gap that starts a new one, and whether\n// it follows a break. Today's phase is read unless a session is logged at another time.\nfunction phaseOf(S, id) {\n  const p = recordPhase(S, id)\n  return { start: p.start == null ? null : localIso(new Date(p.start)), gap_weeks: RECORD_PHASE_GAP_WEEKS, comeback: p.comeback }\n}\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "32a82d34227b37738cba8c35",
+      "after": "e886b5ecd1b93bde1b038dac"
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "string",
+      "old": [
+        "2719f236050e9814a88f9d83"
+      ],
+      "text": "Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover, for an exercise kept per gym, only the place it is done now (per_gym). Records are per record phase: after a break of 26 weeks or more an exercise starts again, so `all_time_pr` is the best of the current phase, `phase` says when it began and `comeback` whether it follows a break; `all_time_best` is the best ever logged (the same place), `pct_of_all_time` the phase best as a share of it. `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure."
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "statement_block",
+      "old": [
+        "9ae3292c188e43baf785fe54"
+      ],
+      "text": "\n    // The series, the trend and the calibration read the whole comparable history, as they always\n    // did; only the PR is the record phase's (#78), with the best ever logged beside it.\n    const dbLoad=currentDbLoad(S,exercise_id)\n    const everyone=strengthProgress(historyAs(allTimeHistory(S,exercise_id),exercise_id,dbLoad).workouts || [],exercise_id)\n    const current=strengthProgress(historyAs(recordHistory(S,exercise_id),exercise_id,dbLoad).workouts || [],exercise_id)\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "variable_declarator",
+      "old": [
+        "9644068e0ce3a101d7e418e6"
+      ],
+      "text": "{...everyone,all_time_pr:current.all_time_pr}",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "pair",
+      "old": [
+        "231327ded2e51306d5685476"
+      ],
+      "text": "phase"
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "pair",
+      "old": [
+        "08a65bb8da8b7ac916d6324d"
+      ],
+      "text": "phaseOf(S,exercise_id)",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:getStrengthProgress",
+      "parent": "object",
+      "old": [],
+      "text": "\n      all_time_best:everyone.all_time_pr ? {value:everyone.all_time_pr.value,date:everyone.all_time_pr.date} : null,\n      pct_of_all_time:current.all_time_pr && everyone.all_time_pr?.value > 0 ? Math.round(current.all_time_pr.value/everyone.all_time_pr.value*100) : null,\n      explanation:current.all_time_pr?explainEstimate(current.all_time_pr,everyone.model,'en',S.unit || 'kg'):null,\n      ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "af087c1d040d217f9e7d2b07"
+    },
+    {
+      "scope": "export_statement:estimate1rm",
+      "parent": "template_string",
+      "old": [
+        "1b60ba18af30fa3639017452"
+      ],
+      "text": "Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, for an exercise kept per gym, only at the place it is done now (per_gym). Records are per record phase: after a break of 26 weeks or more an exercise starts again, so \\`best\\` is the best of the current phase, \\`phase\\` says when it began and \\`comeback\\` whether it follows a break; \\`all_time_best\\` is the best ever logged (the same place) and \\`pct_of_all_time\\` the phase best as a share of it. If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:estimate1rm",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n        const allTime = best1RM(allTimeHistory(S, exercise_id), exercise_id, f)\n        ",
+      "leading": true,
+      "trailing": true,
+      "before": "b264cfaf63031095e0dffafc",
+      "after": "5c03291fc586b051d515d32c"
+    },
+    {
+      "scope": "export_statement:estimate1rm",
+      "parent": "object",
+      "old": [],
+      "text": "\n          phase: phaseOf(S, exercise_id),\n          all_time_best: allTime ? { est: allTime.est, ...rangeOf(allTime, f), w: allTime.w, r: allTime.r, date: allTime.d } : null,\n          pct_of_all_time: best && allTime?.est > 0 ? Math.round(best.est / allTime.est * 100) : null,\n          ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "bc44bc07429f91991552fbbb"
+    }
+  ],
+  "mcp/test/tools.test.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\n/* ---------- record phases (#78) ---------- */\n\ndescribe('record phases in the strength tools (#78)', () => {\n  // Eight reps: the strength model reads 6 to 15 (shared/strength/e10rm.ts), where a PR is eligible.\n  const sess = (id, d, w) => ({ id: 'mcp' + d, d, start: Date.parse(d + 'T10:00:00'), entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r: 8, done: true }] }] })\n  // A 2025 best of 200, then 507 days off, then 100 and 110 kg back.\n  const comeback = () => {\n    S.workouts = [sess(LEG_PRESS_ID, '2025-01-10', 200), sess(LEG_PRESS_ID, '2026-06-01', 100), sess(LEG_PRESS_ID, '2026-07-06', 110)]\n    _seedStateForTests(S)\n  }\n\n  test('estimate_1rm reads the comeback phase, with the all-time best and its share beside it', () => {\n    comeback()\n    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })\n    expect(r.phase).toEqual({ start: '2026-06-01', gap_weeks: 26, comeback: true })\n    expect(r.best).toMatchObject({ w: 110, r: 8, date: '2026-07-06' })\n    expect(r.all_time_best).toMatchObject({ w: 200, r: 8, date: '2025-01-10' })\n    expect(r.pct_of_all_time).toBe(Math.round(r.best.est / r.all_time_best.est * 100))\n  })\n\n  test('get_strength_progress names the phase and the all-time best too', () => {\n    comeback()\n    const r = call('get_strength_progress', { exercise_id: LEG_PRESS_ID })\n    expect(r.phase).toEqual({ start: '2026-06-01', gap_weeks: 26, comeback: true })\n    expect(r.all_time_best.value).toBeGreaterThan(r.all_time_pr.value)\n    expect(r.pct_of_all_time).toBe(Math.round(r.all_time_pr.value / r.all_time_best.value * 100))\n  })\n\n  test('an exercise with no break reads one phase, and no all-time best apart from it', () => {\n    S.workouts = [sess(LEG_PRESS_ID, '2026-06-01', 100), sess(LEG_PRESS_ID, '2026-07-06', 110)]\n    _seedStateForTests(S)\n    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })\n    expect(r.phase.comeback).toBe(false)\n    expect(r.all_time_best.w).toBe(110)\n    expect(r.pct_of_all_time).toBe(100)\n  })\n})\n\n",
+      "leading": true,
+      "trailing": true,
+      "before": "2a482a1ba72d5a103221fee8",
+      "after": "3d70c82a414ad4f864774933"
+    }
+  ],
+  "frontend/src/lib/exercise-history.js": [
+    {
+      "scope": "import_statement:'./record-period.js'",
+      "parent": "named_imports",
+      "old": [],
+      "text": ", recordPhaseView, recordPhase, allTimeHistory ",
+      "leading": true,
+      "trailing": true,
+      "before": "0f55034de4a0999ce1a08df0",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": "export_statement:exerciseHistory",
+      "parent": "member_expression",
+      "old": [
+        "0930ce25192316e0ca1d4256"
+      ],
+      "text": "(perGym ? recordHistory(S, exId) : recordPhaseView(S, exId))",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "export_statement:exerciseHistory",
+      "parent": "object",
+      "old": [],
+      "text": ", comeback: null ",
+      "leading": true,
+      "trailing": true,
+      "before": "03294a3955755f24c539c767",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": "export_statement:exerciseHistory",
+      "parent": "statement_block",
+      "old": [
+        "f0073b111bd8913367ae66c6"
+      ],
+      "text": "\n\n  // After a break (#78) the best is the comeback phase's, and the all-time best of the same\n  // sessions stays in view as the reference. Shown only where the records are read (perGym).\n  let comeback = null\n  if (perGym && best > 0 && recordPhase(S, exId).comeback) {\n    const comparable = new Set((allTimeHistory(S, exId)?.workouts || []).map(w => w.id))\n    const allTime = Math.max(0, ...sessions.filter(s => s.value != null && comparable.has(s.id)).map(s => s.value))\n    if (allTime > best) comeback = { since: sessions.find(s => counted.has(s.id))?.d ?? null, value: allTime, pct: Math.round(best / allTime * 100) }\n  }\n\n  return {\n    mode, metric, best, prId, total: sessions.length,\n    sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: prId != null && s.id === prId })),\n    points, e1rmPoints, e1rmBest, comeback,\n  }\n",
+      "leading": true,
+      "trailing": true
+    }
+  ]
+}

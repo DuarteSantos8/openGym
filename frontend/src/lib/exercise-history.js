@@ -1,4 +1,4 @@
-import { recordHistory } from './record-period.js'
+import { recordHistory, recordPhaseView, recordPhase, allTimeHistory } from './record-period.js'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
@@ -36,7 +36,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS, perGym = tr
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
   const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
-  const counted = new Set((recordHistory(S, perGym ? exId : undefined)?.workouts || [])
+  const counted = new Set(((perGym ? recordHistory(S, exId) : recordPhaseView(S, exId))?.workouts || [])
     .filter(w => (w.entries || []).some(e => e?.id === exId)).map(w => w.id))
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
@@ -57,7 +57,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS, perGym = tr
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
-  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [], e1rmBest: 0 }
+  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [], e1rmBest: 0, comeback: null }
   if (!logged.length) return empty
 
   const mode = logged[logged.length - 1].mode
@@ -93,10 +93,19 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS, perGym = tr
   // no weight logged is not a PR of anything.
   if (best <= 0) prId = null
 
+  // After a break (#78) the best is the comeback phase's, and the all-time best of the same
+  // sessions stays in view as the reference. Shown only where the records are read (perGym).
+  let comeback = null
+  if (perGym && best > 0 && recordPhase(S, exId).comeback) {
+    const comparable = new Set((allTimeHistory(S, exId)?.workouts || []).map(w => w.id))
+    const allTime = Math.max(0, ...sessions.filter(s => s.value != null && comparable.has(s.id)).map(s => s.value))
+    if (allTime > best) comeback = { since: sessions.find(s => counted.has(s.id))?.d ?? null, value: allTime, pct: Math.round(best / allTime * 100) }
+  }
+
   return {
     mode, metric, best, prId, total: sessions.length,
     sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: prId != null && s.id === prId })),
-    points, e1rmPoints, e1rmBest,
+    points, e1rmPoints, e1rmBest, comeback,
   }
 }
 

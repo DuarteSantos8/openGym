@@ -63,20 +63,25 @@ const cache = new WeakMap()
 
 // `place` (`{ gym, brand }`) is where the sets were done: a saved entry's own, default the place
 // the exercise is done in now (lib/gym-split.js). A split exercise reads only that place's history.
+// `at` (epoch ms) is the moment the sets are judged at (lib/record-period.js): a saved workout's own
+// time, default now, so the live trophy of a session is read in the record phase it is done in.
 /**
  * What the history `H` holds for `exId`: `{ any, weight, e1rm, volume, points }`. `points` is
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place } = {}) {
+export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place, at } = {}) {
   const ws = H?.workouts
   if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
   if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }
-  const at = place ?? contextOf(H, exId)
-  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), at.gym, at.brand])
+  const where = place ?? contextOf(H, exId)
+  // Without `at` the sets are the running session's: judged now (the day is in the key, as a phase
+  // can only change when the clock crosses a gap).
+  const when = at ?? Date.now()
+  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), where.gym, where.brand, at ?? 'now:' + Math.floor(when / 86400000), ws.length])
   if (byKey.has(key)) return byKey.get(key)
-  const history = recordHistory(H, exId, at)
+  const history = recordHistory(H, exId, where, when)
   const view = historyAs(history, exId, as)
   const points = []
   for (const w of view.workouts || []) {
@@ -182,8 +187,9 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
 export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  // Read against the place the entry was done at, not the place the athlete is at today.
-  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, place: entryContext(w, entry) }), formula)
+  // Read against the place the entry was done at, not the place the athlete is at today, and in the
+  // record phase the workout itself is in (its own time, not today's: lib/record-period.js).
+  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, place: entryContext(w, entry), at: Number.isFinite(at) ? at : undefined }), formula)
 }
 
 // One state object per "before" list would defeat the cache, so it is keyed on the workout list's

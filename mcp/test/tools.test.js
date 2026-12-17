@@ -783,6 +783,44 @@ describe('get_bodyweight', () => {
   })
 })
 
+/* ---------- record phases (#78) ---------- */
+
+describe('record phases in the strength tools (#78)', () => {
+  // Eight reps: the strength model reads 6 to 15 (shared/strength/e10rm.ts), where a PR is eligible.
+  const sess = (id, d, w) => ({ id: 'mcp' + d, d, start: Date.parse(d + 'T10:00:00'), entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r: 8, done: true }] }] })
+  // A 2025 best of 200, then 507 days off, then 100 and 110 kg back.
+  const comeback = () => {
+    S.workouts = [sess(LEG_PRESS_ID, '2025-01-10', 200), sess(LEG_PRESS_ID, '2026-06-01', 100), sess(LEG_PRESS_ID, '2026-07-06', 110)]
+    _seedStateForTests(S)
+  }
+
+  test('estimate_1rm reads the comeback phase, with the all-time best and its share beside it', () => {
+    comeback()
+    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(r.phase).toEqual({ start: '2026-06-01', gap_weeks: 26, comeback: true })
+    expect(r.best).toMatchObject({ w: 110, r: 8, date: '2026-07-06' })
+    expect(r.all_time_best).toMatchObject({ w: 200, r: 8, date: '2025-01-10' })
+    expect(r.pct_of_all_time).toBe(Math.round(r.best.est / r.all_time_best.est * 100))
+  })
+
+  test('get_strength_progress names the phase and the all-time best too', () => {
+    comeback()
+    const r = call('get_strength_progress', { exercise_id: LEG_PRESS_ID })
+    expect(r.phase).toEqual({ start: '2026-06-01', gap_weeks: 26, comeback: true })
+    expect(r.all_time_best.value).toBeGreaterThan(r.all_time_pr.value)
+    expect(r.pct_of_all_time).toBe(Math.round(r.all_time_pr.value / r.all_time_best.value * 100))
+  })
+
+  test('an exercise with no break reads one phase, and no all-time best apart from it', () => {
+    S.workouts = [sess(LEG_PRESS_ID, '2026-06-01', 100), sess(LEG_PRESS_ID, '2026-07-06', 110)]
+    _seedStateForTests(S)
+    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(r.phase.comeback).toBe(false)
+    expect(r.all_time_best.w).toBe(110)
+    expect(r.pct_of_all_time).toBe(100)
+  })
+})
+
 /* ---------- estimate_1rm ---------- */
 
 describe('estimate_1rm', () => {

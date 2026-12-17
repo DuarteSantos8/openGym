@@ -2,7 +2,7 @@ import { recordHistory } from './record-period.js'
 // One estimate for set labels and PRs. Keep full precision until display.
 import { beatsWeight, isAssisted } from './exercises.ts'
 import { estimateSet, calibrate } from '../../../shared/strength/e10rm.ts'
-import { bestWeightFor, bestWeightForEntry, isBw, metricRowsForEntry, metricModeForEntry } from './history.ts'
+import { bestWeightFor, bestWeightForEntry, isBw, metricRowsForEntry, metricModeForEntry, workoutAt } from './history.ts'
 import { isSideSet } from './workout-model.ts'
 import { rirOf } from './effort.ts'
 import { entryDbLoad, historyAs } from './dumbbells.ts'
@@ -31,8 +31,9 @@ export function best10RM(entry, model = null) {
 }
 
 // `place` (`{ gym, brand }`, lib/gym-split.js) is where the entry was done; default: where it is done now.
-export function is10RMRecord(state, entry, place) {
-  const history = historyAs(recordHistory(state, entry.id, place), entry.id, entryDbLoad(entry))
+// `at` (epoch ms, lib/record-period.js) is the time it is judged at; default now.
+export function is10RMRecord(state, entry, place, at) {
+  const history = historyAs(recordHistory(state, entry.id, place, at), entry.id, entryDbLoad(entry))
   const model = calibrate(history?.workouts || [], entry.id)
   const current = best10RM(entry, model)
   if (current == null) return false
@@ -48,9 +49,9 @@ export function is10RMRecord(state, entry, place) {
 export const uses10RM = entry => metricModeForEntry(entry) === 'reps' &&
   !entry?.target?.assisted && !isAssisted(entry?.id) && !isBw({ ...entry?.target, id: entry?.id })
 
-export function isEntryRecord(state, entry, place) {
+export function isEntryRecord(state, entry, place, at) {
   if (uses10RM(entry)) {
-    if (best10RM(entry) != null) return is10RMRecord(state, entry, place)
+    if (best10RM(entry) != null) return is10RMRecord(state, entry, place, at)
     // A high-repetition estimate is display-only; do not resurrect a weight-only PR
     // through the legacy fallback when no ordinary-range set exists.
     const extrapolated = metricRowsForEntry(entry, 'reps').some(row =>
@@ -58,9 +59,13 @@ export function isEntryRecord(state, entry, place) {
         .some(set => set?.done && estimateSet(set)?.range_quality === 'high_rep_extrapolation'))
     if (extrapolated) return false
   }
-  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id, place), entry.id, entryDbLoad(entry)))
+  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id, place, at), entry.id, entryDbLoad(entry)))
 }
 
+// A saved workout (or one being filed) is judged at its own time, in the record phase it belongs
+// to (lib/record-period.js); the running session, and no workout at all, at now.
 export function workoutRecords(state, entries, workout = state?.active) {
-  return [...new Set((entries || []).filter(entry => isEntryRecord(state, entry)).map(entry => entry.id))]
+  const t = workout && workout !== state?.active ? workoutAt(workout) : NaN
+  const at = Number.isFinite(t) ? t : Date.now()
+  return [...new Set((entries || []).filter(entry => isEntryRecord(state, entry, undefined, at)).map(entry => entry.id))]
 }

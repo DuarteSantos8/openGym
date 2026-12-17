@@ -1791,6 +1791,9 @@ function ExerciseHistory({ exId }) {
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />
       {t('Best:')} <b className="accent">{fmtNum(best)} {onRel ? '% BW' : onE1 ? st.unit : unit}</b>
     </div>}
+    {h.comeback?.since && !onRel && !onE1 && <div className="small dim" style={{ margin: '0 0 6px' }}>
+      {t('Since your comeback on {0}: {1}% of your best ({2})', fmtDate(h.comeback.since, true), h.comeback.pct, fmtNum(h.comeback.value) + ' ' + unit)}
+    </div>}
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
     {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
     <FormVideosSection exId={exId} />

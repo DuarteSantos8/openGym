@@ -6160,4 +6160,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Berat kerja campuran pada sesi terakhir. Pertahankan {0} {1}; satu set uji yang lebih berat saja tidak membuat seluruh sesi maju.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Berat berikutnya yang tersedia ({0} {1}) akan menaikkan beban {2}%, melebihi batas langkah otomatis {3}%. Pertahankan beban atau majukan secara manual.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Sejak kembalimu pada {0}: {1}% dari terbaikmu ({2})",
 };

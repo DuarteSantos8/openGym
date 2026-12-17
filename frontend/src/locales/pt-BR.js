@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Since your comeback on {0}: {1}% of your best ({2})": "Desde o seu retorno em {0}: {1}% do seu melhor ({2})",
   "More sets last time": "Mais séries da última vez",
   "Default to RIR 0": "RIR 0 por padrão",
   "Move earlier": "Mais cedo",

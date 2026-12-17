@@ -15,6 +15,7 @@
  */
 import { LIB_BY_ID } from './library.js';
 import { splitKeeper, isGymSplit } from './gym-split.js';
+import { recordPhaseOf } from './record-phase.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -123,16 +124,19 @@ const e1rm = (w, r) => (w > 0 && r >= 1 && r <= 12 ? w * (1 + (r === 1 ? 0 : r /
 const r1 = v => Math.round(v * 10) / 10;
 
 /**
- * Estimated one-rep maxes of the most trained loaded lifts over the last 12 weeks: the best ever
- * logged, the best of the last 4 weeks and of the 8 weeks before, so "am I getting stronger?"
- * has numbers. `{ id, name, best, bestOn, recent, before, trendPct }`, at most MAX_RECORDS. An
+ * Estimated one-rep maxes of the most trained loaded lifts over the last 12 weeks: the best of the
+ * current record phase (from the comeback after a 26-week break, core/record-phase.js), the best of
+ * the last 4 weeks and of the 8 weeks before, so "am I getting stronger?" has numbers.
+ * `{ id, name, best, bestOn, recent, before, trendPct, phaseSince?, allTimeBest? }`, at most
+ * MAX_RECORDS. `allTimeBest` is the best ever logged, only when it is higher than `best`. An
  * exercise kept per gym reads only the current gym's sessions and carries `perGym: true`, so a
  * number is never read against another gym's machine. The gym's name stays home.
  */
 export function recordsOf(S, now) {
   const t = Number.isFinite(now) ? now : Date.now();
   const recentFrom = iso(t - 28 * DAY), windowFrom = iso(t - 84 * DAY);
-  const by = new Map();
+  // Every session of each exercise with a done load, before the record phase (#78).
+  const sessions = new Map();
   // An exercise kept per gym is read from this place's sessions only (core/gym-split.js).
   const keep = splitKeeper(S);
   for (const w of list(S?.workouts)) {
@@ -144,13 +148,27 @@ export function recordsOf(S, now) {
       let top = 0;
       for (const s of list(en.sets)) if (doneWork(s)) top = Math.max(top, e1rm(fin(s.w), fin(s.r ?? s.reps)));
       if (!(top > 0)) continue;
-      const r = by.get(en.id) || { best: 0, bestOn: null, recent: 0, before: 0, n: 0 };
-      if (top > r.best) { r.best = top; r.bestOn = d; }
-      if (d >= recentFrom) r.recent = Math.max(r.recent, top);
-      else if (d >= windowFrom) r.before = Math.max(r.before, top);
-      if (d >= windowFrom) r.n++;
-      by.set(en.id, r);
+      const at = Number.isFinite(w.start) ? w.start : new Date(d + 'T12:00:00').getTime();
+      sessions.set(en.id, [...(sessions.get(en.id) || []), { at, d, top }]);
     }
+  }
+  const by = new Map();
+  for (const [id, rows] of sessions) {
+    // The records read the current record phase: from its first session (the comeback) on. The
+    // all-time best stays beside it as the reference.
+    const from = recordPhaseOf(rows.map(x => x.at)).sessions[0] ?? Infinity;
+    const phase = rows.filter(x => x.at >= from);
+    const r = { best: 0, bestOn: null, recent: 0, before: 0, n: 0, allBest: 0, allOn: null, since: null };
+    for (const x of rows) if (x.top > r.allBest) { r.allBest = x.top; r.allOn = x.d; }
+    for (const x of phase) {
+      if (x.top > r.best) { r.best = x.top; r.bestOn = x.d; }
+      if (x.d >= recentFrom) r.recent = Math.max(r.recent, x.top);
+      else if (x.d >= windowFrom) r.before = Math.max(r.before, x.top);
+      if (x.d >= windowFrom) r.n++;
+    }
+    // Only after a break: the comeback's first session.
+    if (phase.length && from > Math.min(...rows.map(x => x.at))) r.since = phase.reduce((a, x) => (x.at < a.at ? x : a)).d;
+    by.set(id, r);
   }
   return [...by.entries()]
     .filter(([, r]) => r.n > 0)
@@ -163,7 +181,10 @@ export function recordsOf(S, now) {
       best: r1(r.best), bestOn: r.bestOn,
       ...(r.recent ? { recent: r1(r.recent) } : {}),
       ...(r.before ? { before: r1(r.before) } : {}),
-      ...(r.recent && r.before ? { trendPct: Math.round((r.recent / r.before - 1) * 1000) / 10 } : {})
+      ...(r.recent && r.before ? { trendPct: Math.round((r.recent / r.before - 1) * 1000) / 10 } : {}),
+      // After a break of 26 weeks or more: the comeback's date, and the all-time best when it is higher.
+      ...(r.since ? { phaseSince: r.since } : {}),
+      ...(r.allBest > r.best ? { allTimeBest: { value: r1(r.allBest), on: r.allOn } } : {})
     }));
 }
 

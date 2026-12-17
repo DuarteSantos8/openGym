@@ -6161,4 +6161,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "Minule jsi měl/a různé pracovní váhy. Drž {0} {1}; jediná těžší zkušební série sama celý trénink neposune.",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "Další dostupná váha ({0} {1}) by zvýšila zátěž o {2} %, což je nad automatickým limitem kroku {3} %. Drž zátěž, nebo postupuj ručně.",
+  "Since your comeback on {0}: {1}% of your best ({2})": "Od tvého návratu {0}: {1} % tvého nejlepšího výkonu ({2})",
 }

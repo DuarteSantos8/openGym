@@ -17,6 +17,17 @@ const work = (w, r, done = true) => ({ w, r, done })
 const warm = (w, r) => ({ w, r, done: true, phase: 'warmup' })
 
 describe('exerciseHistory', () => {
+  // After a break of 26 weeks (#78) the best is the comeback's, and the all-time best stays in view.
+  it('after a comeback the best is the phase best, and the all-time best is the reference', () => {
+    const dated = (d, w) => ({ id: 'w' + d, d, start: Date.parse(d + 'T10:00:00'), entries: [{ id: 'bench', target: { mode: 'reps' }, sets: [work(w, 5)] }] })
+    const S = { workouts: [dated('2024-12-01', 12), dated('2025-01-10', 14), dated('2025-12-18', 12), dated('2026-01-08', 13)] }
+    const h = exerciseHistory(S, 'bench')
+    expect(h.best).toBe(13)
+    expect(h.comeback).toEqual({ since: '2025-12-18', value: 14, pct: 93 })
+    // Without a break there is no line, and the history sheet's all-time view is off where the records are not per gym.
+    expect(exerciseHistory({ workouts: [dated('2025-01-10', 14), dated('2025-02-01', 13)] }, 'bench').comeback).toBeNull()
+    expect(exerciseHistory(S, 'bench', { perGym: false }).comeback).toBeNull()
+  })
   it('puts Best and PR on the least help on an assistance machine', () => {
     const id = EXDB.find(e => e.eq === 'leverage machine' && /assist/i.test(e.n)).id
     const S = { workouts: [60, 50, 40].map((w, i) => ({ id: 'a' + i, d: iso(i), start: T0 + i * DAY,
@@ -222,7 +233,9 @@ describe('bestSetFor', () => {
     const sort = vi.spyOn(Array.prototype, 'sort')
     try {
       expect(bestSetFor({ workouts }, 'bench', 'reps')).toMatchObject({ d: iso(1), target: { mode: 'reps' } })
-      expect(sort).not.toHaveBeenCalled()
+      // The history itself is never sorted. The record phase (#78) sorts one exercise's session
+      // times, a list of numbers, once per history; that is not the history.
+      expect(sort.mock.contexts).not.toContain(workouts)
     } finally { sort.mockRestore() }
     // a heavier set later on still beats an earlier tie
     expect(bestSetFor({ workouts: [...workouts, session(6, [work(85, 1)])] }, 'bench', 'reps')).toMatchObject({ d: iso(6), set: { w: 85, r: 1 } })

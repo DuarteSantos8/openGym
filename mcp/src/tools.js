@@ -1,7 +1,7 @@
 import { strengthProgress, BASELINE_FORMULA, explainEstimate } from '../../shared/strength/e10rm.ts'
 import { currentDbLoad, historyAs } from '../../frontend/src/lib/dumbbells.ts'
 import { isGymSplit, brandAt, currentGymId } from '../../frontend/src/lib/gym-split.js'
-import { recordHistory } from '../../frontend/src/lib/record-period.js'
+import { recordHistory, recordPhase, allTimeHistory, RECORD_PHASE_GAP_WEEKS } from '../../frontend/src/lib/record-period.js'
 /* The read-only tools. Each handler returns JSON; labels.js pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
@@ -211,6 +211,13 @@ function placeOf(S, exId) {
 // the place it is done now), the same history the app's trophies compare with (#68).
 // The spread of the estimate (onerm.ts estimate1RMRange): what the other models make of the same
 // set, as low and high around `est`. A single is a measurement, so low = high = est.
+// The record phase of an exercise (#78): the day it began, the gap that starts a new one, and whether
+// it follows a break. Today's phase is read unless a session is logged at another time.
+function phaseOf(S, id) {
+  const p = recordPhase(S, id)
+  return { start: p.start == null ? null : localIso(new Date(p.start)), gap_weeks: RECORD_PHASE_GAP_WEEKS, comeback: p.comeback }
+}
+
 function rangeOf(best, formula) {
   const range = estimate1RMRange(best.w, best.r, formula)
   if (!range) return { low: best.est, high: best.est }
@@ -508,7 +515,7 @@ const snapshotFields = (w, status) => status === 'in_progress'
 /** Estimated 10RM from raw sets, with formula and model provenance. */
 export const getStrengthProgress = {
   name: 'get_strength_progress',
-  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover, for an exercise kept per gym, only the place it is done now (per_gym). `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
+  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover, for an exercise kept per gym, only the place it is done now (per_gym). Records are per record phase: after a break of 26 weeks or more an exercise starts again, so `all_time_pr` is the best of the current phase, `phase` says when it began and `comeback` whether it follows a break; `all_time_best` is the best ever logged (the same place), `pct_of_all_time` the phase best as a share of it. `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
   schema: { exercise_id: z.string().min(1).describe('Exercise id from a routine or get_workout') },
   handler: ({ exercise_id }) => {
     const S=getState()
@@ -519,10 +526,17 @@ export const getStrengthProgress = {
       return {exercise_id,error:'bodyweight/assisted exercises are not comparable by stack load'}
     // Compare equivalent dumbbell loads in a single meaning, as the frontend does.
     // Only explicit each/total histories convert; legacy as-entered loads stay unchanged.
-    const normalized=historyAs(recordHistory(S,exercise_id),exercise_id,currentDbLoad(S,exercise_id))
-    const result=strengthProgress(normalized.workouts || [],exercise_id)
+    // The series, the trend and the calibration read the whole comparable history, as they always
+    // did; only the PR is the record phase's (#78), with the best ever logged beside it.
+    const dbLoad=currentDbLoad(S,exercise_id)
+    const everyone=strengthProgress(historyAs(allTimeHistory(S,exercise_id),exercise_id,dbLoad).workouts || [],exercise_id)
+    const current=strengthProgress(historyAs(recordHistory(S,exercise_id),exercise_id,dbLoad).workouts || [],exercise_id)
+    const result={...everyone,all_time_pr:current.all_time_pr}
     return {...result,exercise_name:ex.n || exercise_id,unit:S.unit || 'kg',per_gym:placeOf(S,exercise_id),
-      explanation:result.all_time_pr?explainEstimate(result.all_time_pr,result.model,'en',S.unit || 'kg'):null,
+      phase:phaseOf(S,exercise_id),
+      all_time_best:everyone.all_time_pr ? {value:everyone.all_time_pr.value,date:everyone.all_time_pr.date} : null,
+      pct_of_all_time:current.all_time_pr && everyone.all_time_pr?.value > 0 ? Math.round(current.all_time_pr.value/everyone.all_time_pr.value*100) : null,
+      explanation:current.all_time_pr?explainEstimate(current.all_time_pr,everyone.model,'en',S.unit || 'kg'):null,
       baseline_formula:BASELINE_FORMULA}
   }
 }
@@ -817,7 +831,7 @@ export const getMeasurements = {
 /** estimate_1rm — best-ever 1RM for one exercise or a PR table across all reps-mode exercises. */
 export const estimate1rm = {
   name: 'estimate_1rm',
-  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, for an exercise kept per gym, only at the place it is done now (per_gym). If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
+  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, for an exercise kept per gym, only at the place it is done now (per_gym). Records are per record phase: after a break of 26 weeks or more an exercise starts again, so \`best\` is the best of the current phase, \`phase\` says when it began and \`comeback\` whether it follows a break; \`all_time_best\` is the best ever logged (the same place) and \`pct_of_all_time\` the phase best as a share of it. If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
   schema: {
     // .min(1): an empty string is falsy, so it used to fall through to "no exercise_id given" and
     // answer a question about one exercise with the whole PR table.
@@ -835,6 +849,7 @@ export const estimate1rm = {
         // The records this exercise is judged by: the records period and, when kept per gym, its place now (#68).
         const records = recordHistory(S, exercise_id)
         const best = best1RM(records, exercise_id, f)
+        const allTime = best1RM(allTimeHistory(S, exercise_id), exercise_id, f)
         const series = e1rmSeries(records, exercise_id, f)
         // A null best has two very different causes: never trained, or trained only above the
         // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
@@ -852,6 +867,9 @@ export const estimate1rm = {
           formula: f,
           formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
           best: best ? { est: best.est, ...rangeOf(best, f), w: best.w, r: best.r, date: best.d } : null,
+          phase: phaseOf(S, exercise_id),
+          all_time_best: allTime ? { est: allTime.est, ...rangeOf(allTime, f), w: allTime.w, r: allTime.r, date: allTime.d } : null,
+          pct_of_all_time: best && allTime?.est > 0 ? Math.round(best.est / allTime.est * 100) : null,
           no_estimate_reason: best ? null
             : trainedAtAll
               ? t('no_qualifying_sets', { cap: REP_CAP })

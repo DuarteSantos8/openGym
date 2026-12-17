@@ -6126,4 +6126,5 @@ export default {
   "Next working sets: {0}.": "次の作業セット: {0}",
   "Mixed working weights last time. Hold {0} {1}; a heavier test set alone does not progress the whole session.": "前回は作業重量が混在していました。{0} {1} を維持してください。重いテストセットを1つ行うだけでは、セッション全体は進みません。",
   "The next available weight ({0} {1}) would increase the load by {2}%, above the {3}% automatic-step limit. Hold the load or progress manually.": "次に利用可能な重量（{0} {1}）では負荷が {2}% 増え、自動ステップの上限 {3}% を超えます。負荷を維持するか、手動で進めてください。",
+  "Since your comeback on {0}: {1}% of your best ({2})": "{0} の復帰以降: 自己ベストの {1}% ({2})",
 }
