@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "چیدمان دسکتاپ",
+  "Beta": "بتا",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "نوار کناری و صفحه‌های کنار هم روی صفحه‌نمایش‌های عریض. فقط برای دسکتاپ، گوشی‌های تاشو و تبلت: صفحهٔ گوشی همان چیدمان همیشگی را نگه می‌دارد.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "روی صفحهٔ گوشی فعال نیست. گوشی تاشو با باز کردنش عوض می‌شود.",
+  "Not in use here: this window is too narrow.": "اینجا فعال نیست: این پنجره خیلی باریک است.",
+  "In use on this screen.": "روی این صفحه فعال است.",
 }

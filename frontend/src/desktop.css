@@ -1,0 +1,106 @@
+/* ------------------------------------------- desktop layout (Beta) -- */
+/* Settings → Look & Home → Desktop layout (lib/desktop-layout.ts). Off by default. Every rule in
+   this file starts with html.desktop-layout and sits inside a media query that also asks for a
+   window at least 540px tall (desktop-layout.test.ts checks both), so with the switch off, on a
+   phone screen, or in a small window, nothing here applies and the app is what it was.
+
+   Widths are Bootstrap's breakpoints, the values only: md 768, lg 992, xl 1200, xxl 1400.
+   This first part is the frame: the tab bar becomes a sidebar on the left (the right in Arabic,
+   Hebrew and Persian), an icon rail from md and a full sidebar with words from xl, and the page
+   gets the room the bar used to take. The pages' own wide layouts come later, one at a time.
+
+   The bar is the same TabBar component, restyled: the same buttons, the same Start hold, the same
+   connection dot. Nothing is drawn twice. */
+
+/* md: the icon rail. */
+@media (min-width:768px) and (min-height:540px){
+  html.desktop-layout{--side-w:84px}
+  /* #tabbar is one of #root's children (App.jsx), and not there at all over a running workout,
+     the coach chat or the first-launch screens: those keep the whole width. */
+  html.desktop-layout #root:has(> #tabbar){padding-inline-start:var(--side-w)}
+  html.desktop-layout #tabbar{
+    top:0;bottom:0;left:auto;right:auto;inset-inline-start:0;inset-inline-end:auto;
+    width:var(--side-w);transform:none;
+    flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;
+    padding:calc(var(--sat) + 20px) 10px calc(16px + var(--sab));
+    border:0;border-inline-end:var(--hair) solid var(--sep-op);border-radius:0;box-shadow:none;
+  }
+  /* Every place is the same box, so the icons line up down the rail. */
+  html.desktop-layout #tabbar button{flex:none;min-height:56px;justify-content:center;gap:2px;padding:0;border-radius:var(--r)}
+  html.desktop-layout #tabbar button.on{background:var(--acc-soft)}
+  /* Start first, at the top, where the eye starts. */
+  html.desktop-layout #tabbar button.start{order:-1;min-height:64px;margin:0 0 10px}
+  html.desktop-layout #tabbar button.start .cir{width:48px;height:48px}
+  /* The rail shows icons only. The words stay for screen readers; the running clock under Start
+     stays for everyone. */
+  html.desktop-layout #tabbar button>span:not(.tab-ic):not(.cir):not(.tab-time){
+    position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;
+  }
+  /* No bar along the bottom any more: the page, the rest timer, Back to top and the toast use
+     that room. */
+  html.desktop-layout #app{padding-bottom:calc(32px + var(--sab))}
+  html.desktop-layout body.resting #app{padding-bottom:calc(120px + var(--sab))}
+  html.desktop-layout body:not(.no-tabbar) #timer{bottom:calc(16px + var(--sab));inset-inline-start:calc(var(--side-w) + 12px)}
+  html.desktop-layout body.totop-on #app{padding-bottom:calc(80px + var(--sab))}
+  html.desktop-layout body.totop-on.resting #app{padding-bottom:calc(160px + var(--sab))}
+  html.desktop-layout #totop{bottom:calc(20px + var(--sab))}
+  html.desktop-layout body.resting #totop{bottom:calc(104px + var(--sab))}
+  html.desktop-layout #toast{bottom:calc(24px + var(--sab))}
+  html.desktop-layout body.resting #toast{bottom:calc(100px + var(--sab))}
+}
+
+@media (min-width:768px) and (min-height:540px) and (hover:hover){
+  html.desktop-layout #tabbar button:not(.start):not(.on):hover{background:var(--surface-2)}
+}
+
+/* From 1000px the rest timer is a 520px card in the middle of the window (index.css), clear of the
+   sidebar at every width: the md rule above that moves it past the rail gives way. */
+@media (min-width:1000px) and (min-height:540px){
+  html.desktop-layout body:not(.no-tabbar) #timer{left:50%;right:auto}
+}
+
+/* xl: the full sidebar, the words beside the icons. */
+@media (min-width:1200px) and (min-height:540px){
+  html.desktop-layout{--side-w:232px}
+  html.desktop-layout #tabbar{padding-inline:14px;gap:4px}
+  html.desktop-layout #tabbar button{
+    flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;
+    font-size:var(--fs-subhead);font-weight:500;color:var(--label);
+  }
+  html.desktop-layout #tabbar button.on{color:var(--acc-ink);font-weight:600}
+  html.desktop-layout #tabbar button .icn{font-size:1.375rem}
+  html.desktop-layout #tabbar button>span:not(.tab-ic):not(.cir):not(.tab-time){
+    position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:nowrap;
+  }
+  /* Start is a wide button with its disc, rather than a disc floating over the bar. */
+  html.desktop-layout #tabbar button.start{min-height:52px;margin-bottom:14px;padding:0 8px;border-radius:99px;background:var(--acc-soft)}
+  html.desktop-layout #tabbar button.start.rec{background:var(--surface-2)}
+  html.desktop-layout #tabbar button.start .cir{width:38px;height:38px;box-shadow:none}
+  html.desktop-layout #tabbar button.start .cir .icn{font-size:1.25rem}
+}
+
+/* Plan, Home and Stats, from xl. Plan: Schedule and Routines side by side as two columns, in place of the switch between
+   them (Plan.jsx; lib/desktop-layout.ts splitPage asks the same width). Each column keeps the
+   phone's single list. */
+@media (min-width:1200px) and (min-height:540px){
+  html.desktop-layout .plan.plan-split{max-width:none}
+  html.desktop-layout .plan-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+  html.desktop-layout .plan-col-h{margin:0 0 12px;font-size:var(--fs-title3);font-weight:700;color:var(--label)}
+  /* Home: the phone's cards in the same order, flowing down two columns of even height, so
+     today's card stays top left and Customize decides the rest. A card never splits in two. */
+  html.desktop-layout .home.home-split{max-width:none}
+  html.desktop-layout .home-cols{column-count:2;column-gap:24px}
+  html.desktop-layout .home-cols>*,html.desktop-layout .home-cols .arr>*{break-inside:avoid}
+  /* Stats: each part's cards flow down two columns, in their Customize order. The part's heading,
+     the headline numbers and the year's heatmap keep the full width, and lists are one column. */
+  html.desktop-layout .stats-sect{column-count:2;column-gap:24px}
+  html.desktop-layout .stats-sect>*,html.desktop-layout .stats-sect .arr>*{break-inside:avoid}
+  html.desktop-layout .stats-sect-h,html.desktop-layout .stats-sect .kpis,html.desktop-layout .stats-sect .stats-wide{column-span:all}
+  html.desktop-layout #app .stats-sect .list{display:flex;flex-direction:column}
+}
+
+/* xxl: a 1080px page left wide margins on a 1920px screen. */
+@media (min-width:1400px) and (min-height:540px){
+  html.desktop-layout #app{max-width:1320px}
+}

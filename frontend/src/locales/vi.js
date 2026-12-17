@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Bố cục máy tính",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Thanh bên và các trang đặt cạnh nhau trên màn hình rộng. Chỉ dành cho máy tính, điện thoại gập và máy tính bảng: màn hình điện thoại giữ bố cục quen thuộc.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Không dùng trên màn hình điện thoại. Điện thoại gập sẽ chuyển khi bạn mở ra.",
+  "Not in use here: this window is too narrow.": "Không dùng ở đây: cửa sổ này quá hẹp.",
+  "In use on this screen.": "Đang dùng trên màn hình này.",
 };

@@ -1,13 +1,15 @@
 // Settings → Look & Home: Motion and Text size (lib/display-prefs.js). Applied here at once and
 // kept in the profile too (lib/device-prefs-sync.js), so another device signed in gets them.
-import { useState } from 'react'
+// Desktop layout (Beta, lib/desktop-layout.ts) sits under them: this device only, never synced.
+import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { t } from '../lib/i18n.js'
 import { readDisplay, applyDisplay, followsSystemText, systemTextScale } from '../lib/display-prefs.js'
 import { useUI } from '../store/useUI.js'
 import Icon from './Icon.jsx'
-import { Button, Row, Segmented } from './ui.jsx'
+import { Button, Row, Segmented, Switch } from './ui.jsx'
+import { currentLayout, applyLayout, layoutState, LAYOUT_EVENT } from '../lib/desktop-layout.ts'
 
 export const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest']
 
@@ -73,5 +75,36 @@ export default function DisplayRows() {
         value={d.motion} onChange={v => set({ motion: v })} />
     </Row>
     <Row icon="note" iconTint="var(--blue)" title={t('Text size')} value={cur?.label} accessory="chevron" onClick={openText} />
+    <DesktopLayoutRow />
   </>
+}
+
+/**
+ * Settings → Look & Home → Desktop layout (Beta). Off by default. Its line under the title says
+ * what the switch does here and now: a phone screen, or a window too small for the sidebar, keeps
+ * the usual layout even with it on, and the line follows a folding phone opening or a window
+ * being resized.
+ */
+export function DesktopLayoutRow() {
+  const [layout, setLayout] = useState(() => currentLayout())
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    const again = () => redraw(n => n + 1)
+    const changed = () => { setLayout(currentLayout()); again() }
+    window.addEventListener(LAYOUT_EVENT, changed)
+    window.addEventListener('resize', again)
+    return () => { window.removeEventListener(LAYOUT_EVENT, changed); window.removeEventListener('resize', again) }
+  }, [])
+  const state = layoutState(layout)
+  const subtitle = state === 'off' ? t('Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.')
+    : state === 'phone' ? t('Not in use on a phone screen. A folding phone switches when you open it.')
+      : state === 'small' ? t('Not in use here: this window is too narrow.')
+        : t('In use on this screen.')
+  const set = on => setLayout(applyLayout(on ? 'desktop' : 'phone', { save: true }))
+  return (
+    <Row icon="layout" iconTint="var(--indigo)" subtitle={subtitle} className="lrow-layout"
+      title={t('Desktop layout')} badge={<span className="tag acc beta-tag">{t('Beta')}</span>}>
+      <Switch aria-label={t('Desktop layout')} checked={layout === 'desktop'} onChange={set} />
+    </Row>
+  )
 }

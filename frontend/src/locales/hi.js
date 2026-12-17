@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "डेस्कटॉप लेआउट",
+  "Beta": "बीटा",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "चौड़ी स्क्रीन पर साइडबार और साथ-साथ पेज। सिर्फ़ डेस्कटॉप, फ़ोल्डिंग फ़ोन और टैबलेट के लिए: फ़ोन की स्क्रीन पर पहले वाला लेआउट ही रहता है।",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "फ़ोन की स्क्रीन पर इस्तेमाल नहीं होता। फ़ोल्डिंग फ़ोन खोलते ही बदल जाता है।",
+  "Not in use here: this window is too narrow.": "यहाँ इस्तेमाल नहीं हो रहा: यह विंडो बहुत पतली है।",
+  "In use on this screen.": "इस स्क्रीन पर इस्तेमाल हो रहा है।",
 }

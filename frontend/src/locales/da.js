@@ -6112,4 +6112,11 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Computerlayout",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Sidebjælke og sider side om side på brede skærme. Kun til computer, foldbare telefoner og tablets: en telefonskærm beholder sit sædvanlige layout.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Ikke i brug på en telefonskærm. En foldbar telefon skifter, når du folder den ud.",
+  "Not in use here: this window is too narrow.": "Ikke i brug her: vinduet er for smalt.",
+  "In use on this screen.": "I brug på denne skærm.",
 }

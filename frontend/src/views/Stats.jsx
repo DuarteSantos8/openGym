@@ -1098,7 +1098,8 @@ export default function Stats() {
       { id: 'dailyform', node: on('health') && <DailyFormCard S={S} /> },
       // Cardio minutes a week, with a goal if you set one (D#84).
       { id: 'cardio', node: workouts.length > 0 && <CardioWeekCard S={S} /> },
-      { id: 'activity', node: <div className="card">
+      // With the desktop layout's two columns, the year's heatmap keeps the full width (desktop.css).
+      { id: 'activity', node: <div className="card stats-wide">
       <SeasonDeco spot="stats-heatmap" />
       <h2>{t('Activity (last 12 months)')}</h2>
       <Heatmap

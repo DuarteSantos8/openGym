@@ -6165,4 +6165,11 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "桌面版面",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "在寬螢幕上使用側邊欄和並排頁面。僅適用於電腦、摺疊手機和平板：手機螢幕維持原本的版面。",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "在手機螢幕上不會使用。摺疊手機打開後就會切換。",
+  "Not in use here: this window is too narrow.": "這裡沒有使用：視窗太窄。",
+  "In use on this screen.": "正在這個螢幕上使用。",
 }
