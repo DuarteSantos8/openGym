@@ -729,4 +729,39 @@ class SessionCoreTest {
         assertEquals(1, Metrics.rowsThatFit(listOf(200f, 10f), 50f, 2f, 14f))        // the top muscle always shows
         assertEquals(4, Metrics.rowsThatFit(List(5) { 18f }, 98f, 2f, 14f, total = 8)) // 5 fit alone, but 3 more need their line
     }
+
+    @Test fun supersetDelayedSnapshotDoesNotJumpBackToPartnerWhileTickIsPending() {
+        val warmA = SetRow(w = 20.0, r = 10.0, warmup = true, sid = "a0")
+        val workA = SetRow(w = 60.0, r = 8.0, sid = "a1")
+        val warmB = SetRow(w = 10.0, r = 10.0, warmup = true, sid = "b0")
+        val workB = SetRow(w = 40.0, r = 8.0, sid = "b1")
+        fun ss(aSets: List<SetRow>, bSets: List<SetRow>, cur: Int) = ActiveWorkout(
+            id = "ss1", name = "Superset", unit = "kg", cur = cur, restSec = 90.0,
+            entries = listOf(
+                Entry("exA", "Exercise A", sets = aSets, group = "a"),
+                Entry("exB", "Exercise B", sets = bSets, group = "a"),
+            ),
+        )
+
+        var s = SessionCore.applySnapshot(SessionState(), Snapshot(active = ss(listOf(warmA, workA), listOf(warmB, workB), cur = 0)))
+        assertEquals(0, s.entryIndex)
+
+        s = SessionCore.tick(s, 0, 0, null, 20.0, 10.0, null, 1000.0, "evA0").first
+        s = s.copy(entryIndex = SessionCore.next(s, 0, 0).first)
+        assertEquals(1, s.entryIndex)
+
+        s = SessionCore.tick(s, 1, 0, null, 10.0, 10.0, null, 2000.0, "evB0").first
+        s = s.copy(entryIndex = SessionCore.next(s, 1, 0).first)
+        assertEquals(0, s.entryIndex)
+
+        val warmADone = warmA.copy(done = true, at = 1000.0)
+        s = SessionCore.applySnapshot(s, Snapshot(active = ss(listOf(warmADone, workA), listOf(warmB, workB), cur = 1), acked = listOf("evA0")))
+        assertEquals("delayed snapshot for A must not jump back to B while B's tick is pending", 0, s.entryIndex)
+        assertFalse(s.pending.isEmpty())
+
+        val warmBDone = warmB.copy(done = true, at = 2000.0)
+        s = SessionCore.applySnapshot(s, Snapshot(active = ss(listOf(warmADone, workA), listOf(warmBDone, workB), cur = 0), acked = listOf("evA0", "evB0")))
+        assertTrue(s.pending.isEmpty())
+        assertEquals(0, s.entryIndex)
+    }
 }

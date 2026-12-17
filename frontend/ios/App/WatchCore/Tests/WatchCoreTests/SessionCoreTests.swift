@@ -313,4 +313,51 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertEqual(SessionCore.healthRollover(from: noId, to: nil, in: snap(nil)),
                        SessionCore.HealthRollover(end: .save, start: false))
     }
+
+    func testSupersetDelayedSnapshotDoesNotJumpBackToPartnerWhileTickIsPending() {
+        let warmA = SetRow(w: 20, r: 10, sec: nil, done: false, warmup: true, at: nil, sid: "a0")
+        let workA1 = SetRow(w: 60, r: 8, sec: nil, done: false, warmup: false, at: nil, sid: "a1")
+        let workA2 = SetRow(w: 60, r: 8, sec: nil, done: false, warmup: false, at: nil, sid: "a2")
+        let warmB = SetRow(w: 10, r: 10, sec: nil, done: false, warmup: true, at: nil, sid: "b0")
+        let workB1 = SetRow(w: 40, r: 8, sec: nil, done: false, warmup: false, at: nil, sid: "b1")
+        let workB2 = SetRow(w: 40, r: 8, sec: nil, done: false, warmup: false, at: nil, sid: "b2")
+        func ssWorkout(aSets: [SetRow], bSets: [SetRow], cur: Int) -> ActiveWorkout {
+            ActiveWorkout(id: "ss1", name: "Superset", unit: "kg", cur: cur, restSec: 90, rest: nil, entries: [
+                Entry(id: "exA", name: "Exercise A", mode: "reps", restSec: nil, last: nil, sets: aSets, group: "a"),
+                Entry(id: "exB", name: "Exercise B", mode: "reps", restSec: nil, last: nil, sets: bSets, group: "a"),
+            ])
+        }
+
+        // Initial snapshot on Exercise A (0)
+        var s = SessionCore.applySnapshot(SessionState(), snap(ssWorkout(aSets: [warmA, workA1, workA2], bSets: [warmB, workB1, workB2], cur: 0)))
+        XCTAssertEqual(s.entryIndex, 0)
+
+        // Watch ticks A's warm-up -> moves to B (1)
+        let (sA0, evA0) = SessionCore.tick(s, entry: 0, set: 0, w: 20, r: 10, at: 1000, id: "evA0")
+        s = sA0
+        s.entryIndex = SessionCore.next(after: s, entry: 0, set: 0).entry
+        XCTAssertEqual(s.entryIndex, 1)
+
+        // Watch ticks B's warm-up -> moves back to A (0)
+        let (sB0, evB0) = SessionCore.tick(s, entry: 1, set: 0, w: 10, r: 10, at: 2000, id: "evB0")
+        s = sB0
+        s.entryIndex = SessionCore.next(after: s, entry: 1, set: 0).entry
+        XCTAssertEqual(s.entryIndex, 0)
+
+        // Phone's delayed snapshot after applying evA0 arrives with cur = 1 (B), while evB0 is still pending
+        var warmADone = warmA; warmADone.done = true; warmADone.at = 1000
+        var snapAfterA0 = snap(ssWorkout(aSets: [warmADone, workA1, workA2], bSets: [warmB, workB1, workB2], cur: 1))
+        snapAfterA0.acked = [evA0!["id"] as! String]
+        s = SessionCore.applySnapshot(s, snapAfterA0)
+        XCTAssertEqual(s.entryIndex, 0, "delayed snapshot for A must not jump back to B while B's tick is pending")
+        XCTAssertFalse(s.pending.isEmpty)
+
+        // Phone catches up with evB0 -> cur = 0 (A)
+        var warmBDone = warmB; warmBDone.done = true; warmBDone.at = 2000
+        var snapAfterB0 = snap(ssWorkout(aSets: [warmADone, workA1, workA2], bSets: [warmBDone, workB1, workB2], cur: 0))
+        snapAfterB0.acked = [evA0!["id"] as! String, evB0!["id"] as! String]
+        s = SessionCore.applySnapshot(s, snapAfterB0)
+        XCTAssertTrue(s.pending.isEmpty)
+        XCTAssertEqual(s.entryIndex, 0)
+    }
 }
