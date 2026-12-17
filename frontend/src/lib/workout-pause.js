@@ -126,6 +126,10 @@ export function setLiveStart(A, at, now = Date.now()) {
     .map(p => ({ from: Math.max(num(p.from), when), to: num(p.to) }))
   const held = kept.reduce((ms, p) => ms + (p.to - p.from), 0)
   A.start = when + held
+  // The day goes with the start: begun at 23:50 and started again at 00:10 (Start now), the
+  // workout is the new day's, as it would be had Start been tapped then.
+  const day = dayOf(when)
+  if (typeof A.d === 'string' && A.d !== day) A.d = day
   if (held > 0) A.pausedMs = held
   else delete A.pausedMs
   if (kept.length) A.pauses = kept
@@ -140,6 +144,9 @@ export function setLiveStart(A, at, now = Date.now()) {
 
 /** Seconds since midnight on the clock at `ms`. */
 export const wallSec = ms => { const d = new Date(ms); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() }
+
+/** The local day of a moment, as the workout's `d` writes it: YYYY-MM-DD. */
+export const dayOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 
 const sameDay = (a, b) => {
   const x = new Date(a), y = new Date(b)
@@ -160,6 +167,16 @@ export function wallToMs(dayMs, sec, latest = Infinity) {
     if (again <= latest && sameDay(again, dayMs) && wallSec(again) === v) return again
   }
   return first
+}
+
+/**
+ * Whether the clock never reads `sec` on the day of `dayMs`: the hour skipped where the clocks go
+ * forward (02:00 to 02:59 in New York on the second Sunday of March). The wheels grey it out, since
+ * a time picked there would be saved an hour later.
+ */
+export const wallMissing = (dayMs, sec) => {
+  const at = wallToMs(dayMs, sec)
+  return !sameDay(at, dayMs) || wallSec(at) !== Math.max(0, Math.min(86399, Math.floor(num(sec))))
 }
 
 /**

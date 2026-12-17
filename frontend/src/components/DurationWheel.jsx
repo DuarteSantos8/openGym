@@ -270,13 +270,24 @@ export const clockText = sec => {
 /**
  * The same wheels for a time of day to the second: hours, minutes and seconds, 24-hour, with a
  * colon between them like a clock. `value` and `onChange` are seconds since midnight; times after
- * `max` are greyed and a wheel that comes to rest on one rolls back to `max`. Moving the start of
- * a running workout uses it, where the native time field opened the phone's own clock and stopped
- * at the minute. `readRef.current()` answers what the wheels show right now, also mid-roll.
+ * `max`, and those `missing(sec)` says the clock skips, are greyed and a wheel that comes to rest
+ * on one rolls back. Moving the start of a running workout uses it, where the native time field
+ * opened the phone's own clock and stopped at the minute. `readRef.current()` answers what the
+ * wheels show right now, also mid-roll.
  */
-export function TimeOfDayWheel({ value, onChange, max = 86399, className = '', readRef }) {
+export function TimeOfDayWheel({ value, onChange, max = 86399, missing, className = '', readRef }) {
   const top = Math.max(0, Math.min(86399, Math.floor(Number(max) || 0)))
-  const clamp = n => Math.max(0, Math.min(top, Math.floor(Number(n) || 0)))
+  // A second the clock skips that day (`missing`, where the clocks go forward) is greyed like one
+  // after `max`, and a wheel that rests on it rolls back to the last second before the gap.
+  const gone = n => !!missing && missing(n)
+  const clamp = n => {
+    let v = Math.max(0, Math.min(top, Math.floor(Number(n) || 0)))
+    while (v > 0 && gone(v)) v--
+    return v
+  }
+  // Out if every second it covers is: past `max` or skipped. The skipped stretch is whole minutes,
+  // so the first and the last second of a span say it.
+  const out = (from, to) => from > top || (gone(from) && gone(Math.min(to, top)))
   const v = clamp(value)
   const h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60, s = v % 60
   const [nonce, setNonce] = useState(0)
@@ -296,13 +307,13 @@ export function TimeOfDayWheel({ value, onChange, max = 86399, className = '', r
       <span className="dw-band" aria-hidden="true" />
       <WheelColumn count={24} index={h} nonce={nonce} step={3} format={pad2} rowRef={hRow}
         onPick={i => pick(i, live.current.m, live.current.s)} label={t('Hours')} unit=":" valueText={text}
-        disabledAt={i => i * 3600 > top} />
+        disabledAt={i => out(i * 3600, i * 3600 + 3599)} />
       <WheelColumn count={60} index={m} nonce={nonce} step={10} format={pad2} rowRef={mRow}
         onPick={i => pick(live.current.h, i, live.current.s)} label={t('Minutes')} unit=":" valueText={text}
-        disabledAt={i => h * 3600 + i * 60 > top} />
+        disabledAt={i => out(h * 3600 + i * 60, h * 3600 + i * 60 + 59)} />
       <WheelColumn count={60} index={s} nonce={nonce} step={10} format={pad2} rowRef={sRow}
         onPick={i => pick(live.current.h, live.current.m, i)} label={t('Seconds')} valueText={text}
-        disabledAt={i => h * 3600 + m * 60 + i > top} />
+        disabledAt={i => out(h * 3600 + m * 60 + i, h * 3600 + m * 60 + i)} />
     </div>
   )
 }

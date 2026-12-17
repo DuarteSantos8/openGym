@@ -1,7 +1,7 @@
 // #976: a paused workout's clock stands still, the pause is not counted in its length, it
 // survives a reload (it lives in S.active), and finishing while paused ends it at the pause.
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
-import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween, liveStartAt, firstTickAt, latestStart, setLiveStart, anyTicked, noteTick, wallSec, wallToMs, wallMax } from './workout-pause.js'
+import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween, liveStartAt, firstTickAt, latestStart, setLiveStart, anyTicked, noteTick, wallSec, wallToMs, wallMax, wallMissing, dayOf } from './workout-pause.js'
 import { buildCompletedWorkout, sessionEnd } from './finish-workout.ts'
 
 const live = () => ({ id: 'a', d: '2026-11-03', start: 1_000_000, cur: 0, entries: [] })
@@ -204,5 +204,36 @@ describe('a time of day on the wheels, where the clocks go back (PR #2117 review
     expect(wallMax(began, now)).toBe(sec(9, 40))
     expect(wallToMs(began, sec(9, 20), now)).toBe(EST(9, 20))
     expect(wallMax(began, now + 24 * 3600e3)).toBe(86399)
+  })
+})
+
+describe('the last two edge cases (PR #2117 review)', () => {
+  const tz = process.env.TZ
+  afterEach(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz })
+
+  it('begun at 23:50, Start now at 00:10: the workout moves to the new day with its start', () => {
+    process.env.TZ = 'Asia/Singapore'
+    const began = new Date(2026, 11, 16, 23, 50).getTime()
+    const now = new Date(2026, 11, 17, 0, 10).getTime()
+    const A = { id: 'w', d: '2026-12-16', start: began, entries: [] }
+    expect(setLiveStart(A, now, now)).toBeNull()
+    expect(A.d).toBe('2026-12-17')
+    expect(dayOf(now)).toBe('2026-12-17')
+    // and back again, the day follows
+    expect(setLiveStart(A, began, now)).toBeNull()
+    expect(A.d).toBe('2026-12-16')
+  })
+  it('where the clocks go forward, the skipped hour is no time of that day', () => {
+    process.env.TZ = 'America/New_York'
+    // 8 March 2026: 02:00 EST becomes 03:00 EDT.
+    const day = Date.UTC(2026, 2, 8, 17)                        // that afternoon
+    const sec = (h, m, s = 0) => h * 3600 + m * 60 + s
+    expect(wallMissing(day, sec(2, 30))).toBe(true)
+    expect(wallMissing(day, sec(2, 0))).toBe(true)
+    expect(wallMissing(day, sec(2, 59, 59))).toBe(true)
+    expect(wallMissing(day, sec(1, 59, 59))).toBe(false)
+    expect(wallMissing(day, sec(3, 0))).toBe(false)
+    process.env.TZ = 'Asia/Singapore'                          // no change of clocks: none skipped
+    expect(wallMissing(Date.UTC(2026, 2, 8, 4), sec(2, 30))).toBe(false)
   })
 })

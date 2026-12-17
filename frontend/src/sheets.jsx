@@ -52,7 +52,7 @@ import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
-import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, anyTicked, latestStart, setLiveStart, wallSec, wallToMs, wallMax } from './lib/workout-pause.js'
+import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, anyTicked, latestStart, setLiveStart, wallSec, wallToMs, wallMax, wallMissing } from './lib/workout-pause.js'
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
@@ -3971,7 +3971,7 @@ function LiveStartEdit({ close }) {
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.')}</div>
     <div className="dw-read" aria-hidden="true">{clockText(Math.min(sec, max))}</div>
     <p className="dim small dw-foot" aria-live="polite">{preview != null ? t('{0} so far', clockOf(preview)) : '\u00a0'}</p>
-    <TimeOfDayWheel value={sec} onChange={setSec} max={max} readRef={read} />
+    <TimeOfDayWheel value={sec} onChange={setSec} max={max} missing={v => wallMissing(began, v)} readRef={read} />
     <Button variant="primary" onClick={save}>{t('Save')}</Button>
     {canStartNow && <><div style={{ height: 8 }} /><Button variant="ghost" icon="clock" onClick={() => apply(Date.now())}>{t('Start now')}</Button></>}
   </>

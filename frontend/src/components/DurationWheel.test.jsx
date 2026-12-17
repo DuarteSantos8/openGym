@@ -209,6 +209,19 @@ describe('TimeOfDayWheel (moving the start of a running workout)', () => {
     expect(m.querySelectorAll('.dw-it.out').length).toBe(0)          // all of 17:xx is before it
   })
 
+  it('greys the hour the clock skips and rolls back out of it', () => {
+    const skipped = v => v >= at(2, 0, 0) && v < at(3, 0, 0)    // 02:00 to 02:59 never happens that day
+    const { onChange, h } = mountClock({ start: at(1, 59, 59), max: at(9, 0, 0), missing: skipped })
+    const hours = h.querySelectorAll('.dw-it')
+    expect(hours[2].classList.contains('out')).toBe(true)
+    expect(hours[1].classList.contains('out')).toBe(false)
+    expect(hours[3].classList.contains('out')).toBe(false)
+    key(h, 'ArrowUp')                                            // 02:59:59 does not exist: back to 01:59:59
+    expect(onChange).not.toHaveBeenCalled()
+    key(h, 'End')                                                // 09:59:59 is past the latest: 09:00:00
+    expect(onChange).toHaveBeenLastCalledWith(at(9, 0, 0))
+  })
+
   it('reads 18:05:30 for the read-out', () => {
     expect(clockText(at(18, 5, 30))).toBe('18:05:30')
     expect(clockText(0)).toBe('00:00:00')
