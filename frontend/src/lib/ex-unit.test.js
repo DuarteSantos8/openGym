@@ -6,15 +6,15 @@ import {
 } from './ex-unit.js'
 import { convertStateUnit, convertExact, convertStep } from './units.js'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
-import { inventoryFor, baseWeightFor, rowLoad } from './plates.js'
-import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
-import { weightIncrement, stepWeight } from './progression.js'
+import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
+import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
+import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { workoutText } from './workout-text.js'
-import { cleanNum } from './format.js'
+import { cleanNum } from './format.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 import { exUnitTag } from './ex-unit.js'
 
@@ -332,12 +332,12 @@ describe('display', () => {
       { id: SQUAT, sets: [{ w: 100, r: 5, done: true }] },
     ] }
     const text = workoutText(w, { unit: 'kg', nameOf: e => e.id, state: S })
-    expect(text).toContain('135×5, 140×5 (lb)')
-    expect(text.trim().endsWith('100×5')).toBe(true)
+    expect(text).toContain('135 lb × 5, 140 lb × 5')
+    expect(text.trim().endsWith('100 kg × 5')).toBe(true)
     // Volume stays a profile total: 61.235×5 + 63.5029×5 + 500 kg.
     expect(text).toContain('1,123.7 kg')
     // Without the state (an older caller), the stored numbers as before.
-    expect(workoutText(w, { unit: 'kg', nameOf: e => e.id })).toContain('61.2×5')
+    expect(workoutText(w, { unit: 'kg', nameOf: e => e.id })).toContain('61.2 kg × 5')
   })
 
   it('tags only exercises shown in another unit', () => {

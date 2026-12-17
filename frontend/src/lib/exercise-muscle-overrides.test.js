@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EXDB, EXIDX, smOf } from './exercises.js'
-import { muscleWeightsOf, musclesOf, loadOf, loadOfWorkouts, sessionLoad, loadOfRoutine } from './muscles.js'
+import { EXDB, EXIDX, smOf } from './exercises.ts'
+import { muscleWeightsOf, musclesOf, loadOf, loadOfWorkouts, sessionLoad, loadOfRoutine } from './muscles.ts'
 import { EXERCISE_SECONDARY_REMOVALS } from './exercise-muscle-overrides.js'
 import { workoutMuscleProfiles } from '../../../mcp/src/muscle-overlap.js'
 

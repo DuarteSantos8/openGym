@@ -1,12 +1,13 @@
 // Numbers in a right-to-left page (lib/bidi.js): every set, weight and volume the app writes is
-// its own isolated run in Arabic and Persian, and exactly what it was in every other language.
+// its own isolated run in Arabic, Persian and Hebrew, and exactly what it was in every other language.
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
+import he from '../locales/he.js'
 import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.js'
-import { setLabel, setsRepsOf, exLine } from './history.js'
-import { fmtVol, fmtWeight } from './format.js'
+import { setLabel, setsRepsOf, exLine } from './history.ts'
+import { fmtVol, fmtWeight } from './format.ts'
 import { bestSetLabel, shareCardModel } from './share-card.js'
 import { wrapText, drawText } from './workout-card.js'
 
@@ -30,7 +31,7 @@ describe('left to right: nothing changes', () => {
   })
 })
 
-describe.each([['ar', ar], ['fa', fa]])('right to left (%s)', (lang, pack) => {
+describe.each([['ar', ar], ['fa', fa], ['he', he]])('right to left (%s)', (lang, pack) => {
   it('isolates a set, a weight and a volume as one left-to-right run', () => {
     _setLangState(lang, pack, null, null)
     expect(rtlLang()).toBe(true)

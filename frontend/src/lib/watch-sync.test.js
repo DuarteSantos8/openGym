@@ -3,7 +3,7 @@
 // watch's events applied once each through the workout screen's own actions, drained from the
 // native queue and acknowledged only when done.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.js'
+import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.ts'
 import { readWatchPrefs } from './watch-settings.js'
 
 const state = (over = {}) => ({
@@ -156,6 +156,13 @@ describe('starting and finishing on the watch', () => {
     expect(snap.ready.today.name).toBe('Push')
   })
 
+  // A lifter with ten routines saw the tenth missing on the watch: a fixed cap of 8 cut it.
+  it('every routine reaches the watch, however many there are', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, name: `R${i}`, ex: [{ id: '0025', sets: 1, reps: 5 }] }))
+    const ready = buildReady({ unit: 'kg', workouts: [], routines: many, week: {}, dayPlan: {} }, '2026-10-13')
+    expect(ready.others.map(o => o.name)).toEqual(many.map(r => r.name))
+  })
+
   // #799: the watch's Apple Health workout used to be strength training whatever was planned.
   it('tells the watch which Apple Health type each session is', () => {
     const run = { id: 'r-run', name: 'Run', ex: [{ id: '0685', mode: 'cardio', min: 30, speed: 10 }] }
@@ -189,10 +196,12 @@ describe('starting and finishing on the watch', () => {
     expect(start).toHaveBeenCalledWith(['r-push'], { id: 'watch-1', start: 1700000000000 })
     const setDone = vi.fn(), finish = vi.fn()
     bindWatchActions({ setDone, finish })
-    expect(applyEvents([...events, { id: 'f1', type: 'finish', wid: 'watch-1', at: 1700000200000 }], () => ({ S }))).toEqual(['s1', 'd1', 'f1'])
+    expect(applyEvents([...events, { id: 'f1', type: 'finish', wid: 'watch-1', at: 1700000200000, kcal: 312 }], () => ({ S }))).toEqual(['s1', 'd1', 'f1'])
     expect(start).toHaveBeenCalledTimes(1)
     expect(setDone).toHaveBeenCalledWith(0, 0, { w: 60, r: 8, at: 1700000100000, hr: null })
     expect(finish).toHaveBeenCalledTimes(1)
+    // A Wear OS watch's measured calories go with it, for Health Connect (#724).
+    expect(finish).toHaveBeenCalledWith({ end: 1700000200000, kcal: 312 })
   })
 
   // The watch's workout waits, however old its start is by now: it used to be let go of after two
@@ -229,8 +238,8 @@ describe('heart rate from the watch', () => {
 
 describe('the workout\'s animations for the watch', () => {
   it('are what the phone shows: the built-in clip of each exercise in the app package', async () => {
-    const { clipsFor } = await import('./watch-sync.js')
-    const { EXIDX } = await import('./exercises.js')
+    const { clipsFor } = await import('./watch-sync.ts')
+    const { EXIDX } = await import('./exercises.ts')
     const clips = clipsFor(state(), {})
     expect(clips.map(c => c.exId)).toEqual(['0025', '0001'].filter(id => EXIDX[id]?.gif))
     for (const c of clips) {
@@ -241,7 +250,7 @@ describe('the workout\'s animations for the watch', () => {
   })
 
   it('names a clip for Wear OS only from a 180 px build, and only an animated WebP in the package', async () => {
-    const { wearClip } = await import('./watch-sync.js')
+    const { wearClip } = await import('./watch-sync.ts')
     expect(wearClip('exercise-media/clip/0001.webp', 180)).toBe(true)
     expect(wearClip('exercise-media/clip/0001.webp', 240)).toBe(false)   // the Plus APK
     expect(wearClip('exercise-media/clip/0001.webp', 360)).toBe(false)   // the HD APK
@@ -251,7 +260,7 @@ describe('the workout\'s animations for the watch', () => {
   })
 
   it('or the downloaded 240 px pack of the figure, when it is there', async () => {
-    const { clipsFor } = await import('./watch-sync.js')
+    const { clipsFor } = await import('./watch-sync.ts')
     const packs = { 'anim-240-male': { state: 'ready', base: 'opengym-pack://anim-240-male' } }
     const clips = clipsFor(state(), packs)
     expect(clips.length).toBeGreaterThan(0)
@@ -266,8 +275,8 @@ describe('the workout\'s animations for the watch', () => {
   })
 
   it('each with the still of the same figure beside it, for a watch that shows only stills (Wear OS)', async () => {
-    const { clipsFor } = await import('./watch-sync.js')
-    const { EXIDX, imgSrc } = await import('./exercises.js')
+    const { clipsFor } = await import('./watch-sync.ts')
+    const { EXIDX, imgSrc } = await import('./exercises.ts')
     const packs = { 'anim-240-male': { state: 'ready' } }
     for (const clips of [clipsFor(state(), {}), clipsFor(state(), packs)]) {
       expect(clips.length).toBeGreaterThan(0)
@@ -309,7 +318,7 @@ describe('the sync cases on the phone', () => {
 
 describe('patching a saved workout', () => {
   it('the later change wins; the watch\'s heart rate lands either way; the volume is counted again', async () => {
-    const { patchSetIn } = await import('./watch-sync.js')
+    const { patchSetIn } = await import('./watch-sync.ts')
     const s = { active: null, workouts: [{ id: 'w', vol: 0, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true, at: 2000 }] }] }] }
     const stamp = vi.fn(), recount = vi.fn(w => { w.vol = 1 })
     // the phone's edit (at 2000) is later than the watch's tick (at 1000): numbers stay, hr lands
@@ -339,5 +348,38 @@ describe('the birth year for the watch zones', () => {
     // the stored prefs keep the switch, so the off reaches watchExtras
     const off = readWatchPrefs({ getItem: () => JSON.stringify({ show: { zones: false } }) }).show
     expect(watchExtras({ birthYear: y - 38 }, off)).not.toHaveProperty('birthYear')
+  })
+})
+
+describe('routines on the watch, by folder', () => {
+  const ex = [{ id: '0025', sets: 1, reps: 5 }]
+  const R = (id, folder, more = {}) => ({ id, name: id, ex, ...(folder ? { folder } : {}), ...more })
+  const ready = (routines, week = {}) => buildReady({ unit: 'kg', workouts: [], routines, week, dayPlan: {} }, '2026-10-13')
+
+  it('sends no folder first, then each folder in list order, each tagged with its folder', () => {
+    const o = ready([R('a', 'Legs'), R('b'), R('c', 'Push'), R('d', 'Legs'), R('e')]).others
+    expect(o.map(x => x.name)).toEqual(['b', 'e', 'a', 'd', 'c'])
+    expect(o.map(x => x.folder)).toEqual([undefined, undefined, 'Legs', 'Legs', 'Push'])
+  })
+
+  it('one folder spelled two ways is one folder, named as first written', () => {
+    expect(ready([R('a', 'Push'), R('b', 'push')]).others.map(x => x.folder)).toEqual(['Push', 'Push'])
+  })
+
+  it('leaves out archived routines: the Archive folder and the archived flag', () => {
+    const o = ready([R('a', 'Archive'), R('b', 'Legs', { archived: true }), R('c', 'Legs')]).others
+    expect(o.map(x => x.name)).toEqual(['c'])
+  })
+
+  it('an archived routine the week still names is not Today either', () => {
+    expect(ready([R('a', 'Archive'), R('c')], { 2: 'a' }).today).toBe(null)
+    const r = ready([R('b', 'Legs', { archived: true }), R('c')], { 2: ['b', 'c'] })
+    expect(r.today.routineIds).toEqual(['c'])
+  })
+
+  it("today's routine stays Today and is not repeated under its folder", () => {
+    const r = ready([R('t', 'Legs'), R('u', 'Legs')], { 2: 't' })
+    expect(r.today.name).toBe('t')
+    expect(r.others.map(x => x.name)).toEqual(['u'])
   })
 })

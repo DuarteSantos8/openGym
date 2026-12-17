@@ -54,6 +54,27 @@ describe('Strong measurements export', () => {
   it('a file with no weight rows is not a body-weight file', () => {
     expect(parseBodyweight('Date,Measurement Type,Value,Unit,Source\n2026-10-11,Waist,98,cm,Strong').error).toBe('unrecognised')
   })
+
+  it('keeps unitless rows in the profile unit when the file mixes kg and lb', () => {
+    const MIXED = [
+      'Date,Measurement Type,Value,Unit,Source',
+      '2026-10-09 08:00:00,Weight,80,kg,Strong',
+      '2026-10-10 08:00:00,Weight,176,lb,Strong',
+      '2026-10-11 08:00:00,Weight,80,,Strong',
+    ].join('\n')
+    const kgParsed = parseBodyweight(MIXED, { unit: 'kg' })
+    expect(kgParsed.fileUnit).toBe('kg / lb')
+    expect(kgParsed.bodyweight.map(b => b.w)).toEqual([80, 79.83, 80])
+
+    const lbParsed = parseBodyweight(MIXED, { unit: 'lb' })
+    expect(lbParsed.fileUnit).toBe('kg / lb')
+    expect(lbParsed.bodyweight.map(b => b.w)).toEqual([176.37, 176, 80])
+
+    const noUnitRecord = '<Record type="HKQuantityTypeIdentifierBodyMass" value="80" startDate="2026-09-03 08:00:00 +0000"/>'
+    const xmlParsed = parseBodyweight(record('01', 80, 'kg') + record('02', 176, 'lb') + noUnitRecord, { unit: 'kg' })
+    expect(xmlParsed.fileUnit).toBe('kg / lb')
+    expect(xmlParsed.bodyweight.map(b => b.w)).toEqual([80, 79.83, 80])
+  })
 })
 
 // Discord lajawi, eibergerd: an Apple Health export (or a Google Health / Health Connect CSV)
@@ -108,10 +129,20 @@ describe('several weigh-ins a day from a file', () => {
     expect(parsed.bodyweight.map(b => [b.d, b.at || null, b.w])).toEqual([['2026-09-01', null, 80.4], ['2026-09-02', null, 80.5]])
   })
 
-  it('a day the profile has gets the file\'s untimed weigh-in only when it has none', async () => {
+  it('a day the profile has takes the file\'s untimed weigh-in as another of that day (#1206)', async () => {
     const { mergeImport } = await import('./import-csv.js')
     const S = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-09-01', w: 79, t: 5 }] }
-    expect(mergeImport(S, parseImport('Date,Weight (kg)\n2026-09-01,80\n2026-09-02,80.5'))).toEqual({ added: 1, skipped: 1 })
-    expect(S.bodyweight[0]).toEqual({ d: '2026-09-01', w: 79, t: 5 })
+    expect(mergeImport(S, parseImport('Date,Weight (kg)\n2026-09-01,80\n2026-09-02,80.5'))).toEqual({ added: 2, skipped: 0 })
+    // Both readings kept, the day's own the first one; the same file again adds nothing.
+    expect(S.bodyweight[0].ins.map(r => r.w)).toEqual([79, 80])
+    expect(S.bodyweight[0].w).toBe(79)
+    expect(mergeImport(S, parseImport('Date,Weight (kg)\n2026-09-01,80\n2026-09-02,80.5'))).toEqual({ added: 0, skipped: 2 })
+  })
+
+  it('an untimed weigh-in of the same weight as the day\'s is a duplicate and stays skipped', async () => {
+    const { mergeImport } = await import('./import-csv.js')
+    const S = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-09-01', w: 80, t: 5 }] }
+    expect(mergeImport(S, parseImport('Date,Weight (kg)\n2026-09-01,80'))).toEqual({ added: 0, skipped: 1 })
+    expect(S.bodyweight[0]).toEqual({ d: '2026-09-01', w: 80, t: 5 })
   })
 })

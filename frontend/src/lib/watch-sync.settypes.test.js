@@ -3,7 +3,7 @@
 // per-side (two sides, each ticked on its own), holds (seconds), supersets (group), warm-ups,
 // the best set before today (the watch's PRs) and the workout's start (its summary).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildSnapshot, applyEvents, bindWatchAppActions, patchSetIn, _resetWatchSync } from './watch-sync.js'
+import { buildSnapshot, applyEvents, bindWatchAppActions, patchSetIn, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 
@@ -60,12 +60,14 @@ describe('the snapshot carries every kind of set', () => {
     expect(bench.assisted).toBeUndefined()
   })
   it('no best for an exercise never done before', () => { expect(curl.best).toBeUndefined() })
-  it('the weight step each exercise moves in, as on the phone (its own, else the default)', () => {
-    expect(bench.step).toBeGreaterThan(0)
-    expect(plank.step).toBeUndefined()
+  it('the weight step each exercise moves in: 1.25 kg at most, a finer one of its own kept', () => {
+    expect(bench.step).toBe(1.25)
+    expect(plank.step).toBe(1.25) // a hold can carry weight (a weighted plank): its wheel is capped too
     const S2 = S()
-    S2.active.entries[0].target.inc = 1.25
+    S2.active.entries[0].target.inc = 5
     expect(buildSnapshot(S2).active.entries[0].step).toBe(1.25)
+    S2.active.entries[0].target.inc = 0.5
+    expect(buildSnapshot(S2).active.entries[0].step).toBe(0.5)
   })
 })
 
@@ -107,13 +109,13 @@ describe('a snapshot too big for the application context', () => {
   const size = v => new TextEncoder().encode(JSON.stringify(v)).length
 
   it('is left alone when it fits', async () => {
-    const { fitSnapshot } = await import('./watch-sync.js')
+    const { fitSnapshot } = await import('./watch-sync.ts')
     const small = { v: 1, active: null, ready: null }
     expect(fitSnapshot(small)).toBe(small)
   })
 
   it('loses what matters least first, never the running sets, and fits', async () => {
-    const { fitSnapshot, SNAPSHOT_MAX_BYTES } = await import('./watch-sync.js')
+    const { fitSnapshot, SNAPSHOT_MAX_BYTES } = await import('./watch-sync.ts')
     const snap = big()
     expect(size(snap)).toBeGreaterThan(SNAPSHOT_MAX_BYTES)
     const fit = fitSnapshot(snap)
@@ -124,8 +126,31 @@ describe('a snapshot too big for the application context', () => {
     expect(snap.ready.others).toHaveLength(8)   // the original is not touched
   })
 
+  it('keeps as many of the other routines as fit, cutting from the end', async () => {
+    const { fitSnapshot } = await import('./watch-sync.ts')
+    const snap = big()
+    snap.ready.others.forEach((o, i) => { o.name = 'R' + i })
+    const lean = JSON.parse(JSON.stringify(snap))
+    for (const o of lean.ready.others) for (const e of o.entries) { delete e.last; delete e.best }
+    const max = size({ ...lean, ready: { ...lean.ready, others: lean.ready.others.slice(0, 5) } }) + 10
+    expect(fitSnapshot(snap, max).ready.others.map(o => o.name)).toEqual(['R0', 'R1', 'R2', 'R3', 'R4'])
+  })
+
+  it('cuts the others to the byte, one by one: none more than needed', async () => {
+    const { fitSnapshot } = await import('./watch-sync.ts')
+    const snap = big()
+    snap.ready.others.forEach((o, i) => { o.name = 'R' + i })
+    const lean = JSON.parse(JSON.stringify(snap))
+    for (const o of lean.ready.others) for (const e of o.entries) { delete e.last; delete e.best }
+    const at = n => size({ ...lean, ready: { ...lean.ready, others: lean.ready.others.slice(0, n) } })
+    expect(fitSnapshot(snap, at(5)).ready.others).toHaveLength(5)
+    expect(fitSnapshot(snap, at(5) - 1).ready.others).toHaveLength(4)
+    expect(fitSnapshot(snap, at(1)).ready.others).toHaveLength(1)
+    expect(fitSnapshot(snap, at(0)).ready.others).toHaveLength(0)
+  })
+
   it('keeps today\'s routine when cutting the others is enough', async () => {
-    const { fitSnapshot } = await import('./watch-sync.js')
+    const { fitSnapshot } = await import('./watch-sync.ts')
     const snap = big()
     const fit = fitSnapshot(snap, size({ ...snap, ready: { today: snap.ready.today, others: [] } }) + 10)
     expect(fit.ready.today.entries).toHaveLength(12)
@@ -162,16 +187,16 @@ describe('the weigh-in from the watch', () => {
   })
 
   it('the watch is told the app\'s language, whether to ask, and the last weight', async () => {
-    const { watchExtras } = await import('./watch-sync.js')
+    const { watchExtras } = await import('./watch-sync.ts')
     expect(watchExtras({ weighIn: false, bodyweight: [{ d: '2026-10-01', w: 80 }, { d: '2026-10-10', w: 79.5 }] }))
-      .toEqual({ lang: 'en', weighIn: false, lastBw: 79.5, accent: '#30d158', onAccent: '#000000' })
-    expect(watchExtras({})).toEqual({ lang: 'en', weighIn: true, accent: '#30d158', onAccent: '#000000' })
+      .toEqual({ lang: 'en', weighIn: false, workoutNote: true, lastBw: 79.5, accent: '#30d158', onAccent: '#000000' })
+    expect(watchExtras({})).toEqual({ lang: 'en', weighIn: true, workoutNote: true, accent: '#30d158', onAccent: '#000000' })
   })
 })
 
 describe('workouts deleted in openGym, for the watch\'s own copies in Apple Health', () => {
   it('names the deleted workouts newest first, leaves add-backs out, and caps the list', async () => {
-    const { healthGoneFor } = await import('./watch-sync.js')
+    const { healthGoneFor } = await import('./watch-sync.ts')
     const S = { deleted: { workouts: { a: 100, b: 300, c: -5, d: 200 }, bodyweight: { '2026-10-01': 50 } } }
     expect(healthGoneFor(S)).toEqual(['opengym-w-b', 'opengym-w-d', 'opengym-w-a'])
     expect(healthGoneFor(S, 2)).toEqual(['opengym-w-b', 'opengym-w-d'])

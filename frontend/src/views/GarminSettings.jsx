@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
-import { garminCall } from '../lib/watch-sync.js'
+import { garminCall } from '../lib/watch-sync.ts'
 import { garminView, garminDeviceLine, GARMIN_STORE } from '../lib/garmin-view.js'
 
 const lineOf = key => ({

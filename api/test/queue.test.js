@@ -197,6 +197,36 @@ test('pins: a fulfilled pin reads as no override, so the day falls through to th
   assert.equal(effectiveRoutineId(P({ queue: { ...W1, ids: ['r1'] }, dayPlan: { [FRI]: 'r1' }, workouts: [done('r1')] }), FRI), null);
 });
 
+test('pins: a done session planned again for a later week is that day\'s session, until trained in that day\'s week', () => {
+  // Mirrors "pinState with the pin's date" in lib/queue.test.js. r1 done Tuesday 09-08.
+  const S = P({ workouts: [done('r1')] });
+  assert.equal(pinState(S, 'r1', TODAY, FRI), 'done');                // the same week: fulfilled
+  assert.equal(pinState(S, 'r1', TODAY, '2026-09-15'), 'open');        // next week: the day trains it
+  assert.equal(pinState(S, 'r1', TODAY, '2026-09-08'), 'done');        // before today: the old rule
+  assert.equal(pinState(S, 'r1', TODAY, '2026-09-13'), 'done');        // Sunday, in a Monday-start week
+  assert.equal(pinState({ ...S, weekStart: 0 }, 'r1', TODAY, '2026-09-13'), 'open');
+  assert.equal(pinState(S, 'r1', TODAY, '2026-09-12'), 'done');        // Saturday, in a Monday-start week
+  assert.equal(pinState({ ...S, weekStart: 6 }, 'r1', TODAY, '2026-09-12'), 'open'); // a Saturday start (#1216)
+  assert.equal(pinState(P({ workouts: [done('r1', '2026-09-10')] }), 'r1', TODAY, TODAY), 'open'); // trained after the day
+  assert.equal(pinState(S, 'r2', TODAY, '2026-09-15'), 'open');
+  assert.equal(pinState(S, 'own', TODAY, '2026-09-15'), null);
+  // The reminder asks each date as today: next Tuesday trains r1, today's week already did it.
+  const again = P({ workouts: [done('r1')], dayPlan: { '2026-09-15': 'r1', [FRI]: 'r1' } });
+  assert.equal(effectiveRoutineId(again, '2026-09-15', '2026-09-15'), 'r1');
+  assert.equal(effectiveRoutineId(again, FRI, FRI), 'r2');
+  assert.equal(effectiveRoutineId(again, TODAY, TODAY), 'r2');
+  assert.equal(effectiveRoutineId({ ...again, dayPlan: { '2026-09-13': 'r1' }, weekStart: 0 }, '2026-09-13', '2026-09-13'), 'r1');
+});
+
+test('pins: a past day is judged as of the real today, as the phone does: a pin there on a done session is fulfilled', () => {
+  // r1 trained Tuesday 09-08, planned again for 09-15 (the next week). Asked on 09-20 about 09-15,
+  // that pin is in the past and the session done, so it is not the day's session any more.
+  const S = P({ workouts: [done('r1')], dayPlan: { '2026-09-15': 'r1' } });
+  assert.equal(effectiveRoutineId(S, '2026-09-15', '2026-09-20'), 'r2');
+  // Asked on the day itself it still trains r1.
+  assert.equal(effectiveRoutineId(S, '2026-09-15', '2026-09-15'), 'r1');
+});
+
 test('pins: every remaining session pinned to other days — nothing floats, the weekday plan (or nothing) shows through', () => {
   const pins = { [FRI]: 'r1', '2026-09-12': 'r2', '2026-09-13': 'r3' };
   assert.equal(effectiveRoutineId(P({ dayPlan: pins }), TODAY), null);
@@ -314,6 +344,35 @@ test('queue: a rotation pass hides only the weekdays it covers', () => {
   };
   // r1 is the queue's own session, so the weekday's r1 adds nothing; r3 is the athlete's own day.
   assert.equal(effectiveRoutineId(S, '2026-09-14'), 'r1');
+});
+
+// #1913: a loop with rest days runs as segments, and S.queue holds only the running one. The old
+// weekday plan of a routine in another segment came back on every weekday it was once on, and on a
+// rest day between segments the whole plan did.
+const loop = {
+  ...base,
+  week: { 1: ['r2'], 3: ['r1'], 5: ['own'] },
+  routines: [...routines, { id: 'own', name: 'Core' }],
+  scheduleMode: 'rotation',
+  rotation: { id: 'x', sequence: ['r1', 'rest', 'r2', 'rest'], label: '', at: 0 },
+  queue: { ids: ['r1'], since: 1000, startsOn: '2026-09-09', label: '', rotationId: 'x' },
+};
+test('rotation: the weekday plan of a routine in the loop is never a day of its own', () => {
+  assert.equal(effectiveRoutineId(loop, '2026-09-07'), null);        // Monday, waiting: r2 is another segment's
+  assert.equal(effectiveRoutineId(loop, '2026-09-09'), 'r1');        // the pass starts
+  assert.equal(effectiveRoutineId(loop, '2026-09-04'), 'own');       // not in the loop: still on its Friday
+  // the loop is chosen but no pass is running: its routines have no weekdays either
+  assert.equal(effectiveRoutineId({ ...loop, queue: null }, '2026-09-07'), null);
+  assert.equal(effectiveRoutineId({ ...loop, queue: null }, '2026-09-04'), 'own');
+});
+test('rotation: a saved loop that is not in charge leaves the weekday plan alone', () => {
+  assert.equal(effectiveRoutineId({ ...loop, queue: null, scheduleMode: 'week' }, '2026-09-07'), 'r2');
+  // a planner's week, waiting to start, beside a loop saved earlier
+  const planner = { ...loop, queue: { ids: ['r3'], since: 1000, startsOn: '2026-09-09', label: 'W1' } };
+  assert.equal(effectiveRoutineId(planner, '2026-09-07'), 'r2');
+  for (const rotation of [null, 7, {}, { id: 'x' }, { id: 'x', sequence: 'r2' }]) {
+    assert.equal(effectiveRoutineId({ ...loop, queue: null, rotation }, '2026-09-07'), 'r2');
+  }
 });
 
 test('queue: a strict pass (the app\'s "Start new pass") ignores a same-named workout from before since', () => {

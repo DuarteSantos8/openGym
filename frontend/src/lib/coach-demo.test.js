@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   demoStatus, demoPlan, demoReview, demoRefine, demoDebrief, demoAsk, demoResolve, demoCohort, demoDisclosure
 } from './coach-demo.js'
-import { EXDB, EXIDX } from './exercises.js'
+import { EXDB, EXIDX } from './exercises.ts'
 import { planHash, validateProposal, applyChangeSet } from './coach.js'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
 

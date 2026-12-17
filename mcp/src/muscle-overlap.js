@@ -1,9 +1,9 @@
 // Read-only context for a completed workout. Uses the SAME muscle model as
 // OpenGym's stats map; no muscle mapping or physiological recovery model here.
-import { MUSCLES, hasExplicitMuscleMetadata, musclesOf } from '../../frontend/src/lib/muscles.js'
-import { exOr } from '../../frontend/src/lib/exercises.js'
+import { MUSCLES, hasExplicitMuscleMetadata, musclesOf } from '../../frontend/src/lib/muscles.ts'
+import { exOr } from '../../frontend/src/lib/exercises.ts'
 import { creditsStrengthSets } from '../../frontend/src/lib/exercise-muscle-overrides.js'
-import { hasCompletedWork, isWarmupRow } from '../../frontend/src/lib/workout-model.js'
+import { hasCompletedWork, isWarmupRow } from '../../frontend/src/lib/workout-model.ts'
 
 const round = n => Math.round(n * 100) / 100
 const sortedWeights = value => Object.fromEntries(MUSCLES.filter(m => Number(value[m]) > 0).map(m => [m, value[m]]))

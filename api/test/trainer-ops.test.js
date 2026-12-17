@@ -74,6 +74,25 @@ test('routine.remove takes it off the week too; undo brings both back', () => {
   assert.throws(() => applyOps(base(), cleanOps([{ op: 'week.set', day: 2, ids: ['nope'] }]), { by, t: 1 }), /no such routine/);
 });
 
+test('a routine.put origin is cleaned, and can only name the trainer who sends it', () => {
+  const routine = { name: 'Push', ex: [{ id: 'bench' }] };
+  // A library origin never comes from a trainer.
+  const [lib] = cleanOps([{ op: 'routine.put', routine, origin: { kind: 'library', id: 's_aaaaaaaaaaaaaaaa', by: 'openGym team' } }]);
+  assert.equal(lib.origin, undefined);
+  // A trainer origin keeps only the known fields, and a non-web server is dropped.
+  const [tr] = cleanOps([{ op: 'routine.put', routine, origin: { kind: 'trainer', id: 'u_marco', sourceId: 'm1', server: 'javascript:x', junk: { deep: 'x' } } }]);
+  assert.deepEqual(tr.origin, { kind: 'trainer', id: 'u_marco', by: '', at: 0, sourceId: 'm1' });
+  // Another trainer's id and name are replaced with the sender's, so their copy is left alone.
+  const S = { ...base(), routines: [{ id: 'tr_other', name: 'Theirs', ex: [], origin: { kind: 'trainer', id: 'u_other', sourceId: 'r1', by: 'Other' } }] };
+  const ops = cleanOps([{ op: 'routine.put', routine, origin: { kind: 'trainer', id: 'u_other', sourceId: 'r1', by: 'Other' } }]);
+  const [rec] = applyOps(S, ops, { by, t: 10 });
+  assert.equal(rec.summary.isNew, true);
+  assert.equal(S.routines.find(r => r.id === 'tr_other').name, 'Theirs');
+  const mine = S.routines.find(r => r.id === rec.summary.id);
+  assert.equal(mine.origin.id, 'u_marco');
+  assert.equal(mine.origin.by, 'Marco');
+});
+
 test('assigning the same routine again replaces the copy, with its custom exercises and a weekday', () => {
   const S = base();
   const origin = { kind: 'trainer', id: 'u_marco', sourceId: 'm1' };
@@ -209,6 +228,18 @@ test('streak weeks follow the freeze rule; missed days skip excused ones', () =>
   const P = { routines: [{ id: 'r', name: 'x', ex: [] }], week: { 2: 'r', 3: 'r' }, workouts: [], dayNotes: { '2026-11-03': { tag: 'sick' } } };
   assert.deepEqual(missedDays(P, '2026-11-05'), ['2026-11-04']);   // Tuesday has a sick note
   assert.deepEqual(missedDays(P, '2026-11-05', 9), ['2026-11-04', '2026-10-28', '2026-10-27']);
+  // A queue session done in an earlier week and pinned to a day in the next week still counts as missed on that day.
+  const Q = {
+    routines: [{ id: 'r1', name: 'Push', ex: [] }, { id: 'r2', name: 'Pull', ex: [] }],
+    week: {},
+    queue: { ids: ['r1', 'r2'], startsOn: '2026-10-26', since: 1 },
+    workouts: [
+      { id: 'w1', d: '2026-10-28', start: 2, routineId: 'r1', name: 'Push' },
+      { id: 'w2', d: '2026-10-29', start: 3, routineId: 'r2', name: 'Pull' },
+    ],
+    dayPlan: { '2026-11-03': 'r1' },
+  };
+  assert.deepEqual(missedDays(Q, '2026-11-05', 3), ['2026-11-03']);
 });
 
 test('nutrition: nothing linked by default; the openNutrition adapter asks with the member token only', async () => {

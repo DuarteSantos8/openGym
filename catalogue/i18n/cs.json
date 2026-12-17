@@ -39337,7 +39337,6 @@
       "Klekni si na jedno koleno, druhé chodidlo měj vpředu.",
       "Podsaď pánev a zpevni břicho.",
       "Přenášej váhu dopředu, dokud neucítíš protažení v přední části kyčle.",
-      "Paži na straně klečící nohy zvedni nad hlavu.",
       "Vydrž 20–30 sekund a klidně dýchej.",
       "Vyměň nohy."
     ]
@@ -50110,11 +50109,11 @@
   "0137": {
     "name": "Přechod z předloktí na dlaně",
     "instructions": [
-      "Opři ruce o vyvýšenou plochu, třeba o lavici nebo bradla, dlaně dolů a prsty směřují dopředu.",
-      "Natáhni nohy před sebe, paty nech na zemi a tělo drž rovně.",
-      "Pokrčováním loktů spouštěj tělo, dokud nemáš nadloktí rovnoběžně se zemí, lokty přitom drž u těla.",
-      "Na chvíli se zastav, pak zatlač dlaněmi, propni paže a zvedni tělo zpět do výchozí polohy.",
-      "Proveď požadovaný počet opakování."
+      "Začni v prkně na předloktích: předloktí a dlaně položené na zemi, lokty pod rameny, tělo rovné od hlavy po paty.",
+      "Zpevni střed těla a stáhni hýždě, aby boky zůstaly v jedné linii s rameny.",
+      "Zatlač dlaněmi do země a propni lokty, předloktí se zvednou ze země, až budeš mít paže natažené.",
+      "Nahoře se krátce zastav, pak pokrč lokty a předloktí kontrolovaně spusť zpět na zem.",
+      "Opakuj podle požadovaného počtu opakování."
     ]
   },
   "0138": {
@@ -51905,16 +51904,7 @@
     ]
   },
   "0316": {
-    "name": "Tlak s jednoručkami na šikmé lavici",
-    "instructions": [
-      "Nastav šikmou lavici pod úhlem 45°.",
-      "Sedni si na lavici, záda opři o opěrku a chodidla celou plochou o zem.",
-      "V každé ruce drž jednoručku nadhmatem, dlaně směřují dopředu.",
-      "Začni s úplně propnutými pažemi kolmo k zemi.",
-      "Pomalu spouštěj jednoručky po stranách hrudníku, lokty drž v úhlu 90°.",
-      "Dole se na chvíli zastav a pak jednoručky vytlač zpět do výchozí polohy.",
-      "Proveď požadovaný počet opakování."
-    ]
+    "name": "Rozpažování s jednoručkami na šikmé lavici (dlaně vpřed)"
   },
   "0317": {
     "name": "Bicepsový zdvih s jednoručkami na šikmé lavici v. 2",
@@ -54398,7 +54388,7 @@
     ]
   },
   "0576": {
-    "name": "Tlak na prsa na stroji",
+    "name": "Tlak na prsa na stroji (na kotouče)",
     "instructions": [
       "Nastav výšku sedáku a usaď se do stroje, záda opři celou plochou o opěrku.",
       "Uchop madla nadhmatem a lokty pokrč do úhlu 90°.",
@@ -54408,7 +54398,7 @@
     ]
   },
   "0577": {
-    "name": "Tlak na prsa na stroji v. 3",
+    "name": "Tlak na prsa na stroji",
     "instructions": [
       "Nastav výšku sedáku a usaď se do stroje, záda opři celou plochou o opěrku.",
       "Uchop madla nadhmatem a lokty pokrč do úhlu 90°.",

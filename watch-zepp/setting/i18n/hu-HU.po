@@ -7,6 +7,9 @@ msgstr "Párosítókód"
 msgid "how"
 msgstr "Az openGymben nyisd meg: Beállítások, Zepp OS óra, Óra párosítása, és írd be ide a címet és a kódot."
 
+msgid "cf_how"
+msgstr "Csak ha a szervered Cloudflare Access mögött van: az a szolgáltatási token, amelyet ez a telefon minden kéréssel elküld."
+
 msgid "pair"
 msgstr "Párosítás"
 

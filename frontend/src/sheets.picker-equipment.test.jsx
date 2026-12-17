@@ -47,18 +47,61 @@ describe('exercise picker equipment filter', () => {
     const host = renderTop()
 
     // lower arms → dumbbell
-    act(() => chipByText(host, 'lower arms').click())
-    const eqChip = chipByText(host, 'dumbbell')
+    act(() => chipByText(host, 'Lower arms').click())
+    const eqChip = chipByText(host, 'Dumbbell')
     expect(eqChip, 'dumbbell chip should be offered under lower arms').toBeTruthy()
     act(() => eqChip.click())
-    expect(isOn(chipByText(host, 'dumbbell'))).toBe(true)
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
 
     // switch to upper arms — dumbbell is still valid there, so it must remain selected
-    act(() => chipByText(host, 'upper arms').click())
-    expect(isOn(chipByText(host, 'upper arms'))).toBe(true)
-    const eqAfter = chipByText(host, 'dumbbell')
+    act(() => chipByText(host, 'Upper arms').click())
+    expect(isOn(chipByText(host, 'Upper arms'))).toBe(true)
+    const eqAfter = chipByText(host, 'Dumbbell')
     expect(eqAfter, 'dumbbell chip should still be present under upper arms').toBeTruthy()
     expect(isOn(eqAfter)).toBe(true)
     expect(isOn(chipByText(host, 'Any equipment'))).toBe(false)
+  })
+
+  // Discord "Pick more than one equipment and type": cables or dumbbells, both at once.
+  it('takes more than one equipment, lists any of them, and a second tap takes one off', () => {
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    act(() => chipByText(host, 'Upper arms').click())
+    const count = () => Number(host.querySelector('.search-count').textContent.replace(/\D/g, ''))
+    act(() => chipByText(host, 'Dumbbell').click())
+    const dumbbells = count()
+    act(() => chipByText(host, 'Cable').click())
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    expect(isOn(chipByText(host, 'Cable'))).toBe(true)
+    const both = count()
+    act(() => chipByText(host, 'Dumbbell').click())
+    const cables = count()
+    act(() => chipByText(host, 'Dumbbell').click())
+    // any of the two: the dumbbell exercises and the cable ones together
+    expect(both).toBe(dumbbells + cables)
+    expect(cables).toBeGreaterThan(0)
+    act(() => chipByText(host, 'Cable').click())
+    expect(isOn(chipByText(host, 'Cable'))).toBe(false)
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    act(() => chipByText(host, 'Any equipment').click())
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(false)
+  })
+})
+
+// #1082: the picker finds an exercise by the machine brand set for it at a gym.
+describe('exercise picker: search by machine brand', () => {
+  it('lists the exercise kept per gym under its brand', async () => {
+    const { CATALOGUE } = await import('./lib/exercises.ts')
+    const ext = CATALOGUE.find(e => /^lever leg extension$/i.test(e.n))
+    useStore.setState(s => ({ S: { ...s.S, exGym: { [ext.id]: { split: true, brands: { g1: 'Technogym' } } } } }))
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    const input = host.querySelector('input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, 'technogym')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const names = [...host.querySelectorAll('.item .tt')].map(x => x.textContent.toLowerCase()).filter(n => n !== 'create your own exercise')
+    expect(names[0]).toContain('lever leg extension')
   })
 })

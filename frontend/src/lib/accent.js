@@ -14,7 +14,7 @@
 // so for each theme it is checked against that theme's backgrounds and, when it would vanish into
 // them (navy on black, pale yellow on white), made lighter or darker just far enough to be read.
 // A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.js).
-import { ACCENTS, ACCENT_INK } from './format.js'
+import { ACCENTS, ACCENT_INK } from './format.ts'
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and

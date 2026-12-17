@@ -1,11 +1,11 @@
 import { recordHistory } from './record-period.js'
 // One estimate for set labels and PRs. Keep full precision until display.
-import { beatsWeight, isAssisted } from './exercises.js'
+import { beatsWeight, isAssisted } from './exercises.ts'
 import { estimateSet, calibrate } from '../../../shared/strength/e10rm.ts'
-import { bestWeightFor, bestWeightForEntry, isBw, metricRowsForEntry, metricModeForEntry } from './history.js'
-import { isSideSet } from './workout-model.js'
-import { rirOf } from './effort.js'
-import { entryDbLoad, historyAs } from './dumbbells.js'
+import { bestWeightFor, bestWeightForEntry, isBw, metricRowsForEntry, metricModeForEntry } from './history.ts'
+import { isSideSet } from './workout-model.ts'
+import { rirOf } from './effort.ts'
+import { entryDbLoad, historyAs } from './dumbbells.ts'
 
 // Epley, normalised to ten reps. Missing historical effort adds no reserve;
 // it is never written back as a logged rating. Bound effective reps too.

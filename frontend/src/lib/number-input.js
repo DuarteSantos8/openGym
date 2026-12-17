@@ -8,7 +8,7 @@
 //
 // Only what is on screen changes. A field hands its owner a plain JavaScript number exactly as
 // before, and the draft it keeps while typing stays in canonical form ("72.5").
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n-core.ts'
 
 const seps = new Map()
 /** { decimal, group } as Intl writes numbers for `locale` (default: the UI language's). */

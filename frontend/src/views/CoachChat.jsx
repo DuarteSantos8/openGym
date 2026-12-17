@@ -17,9 +17,9 @@ import { useNavigate } from 'react-router-dom'
 import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.js'
-import { exLine } from '../lib/history.js'
+import { t, tn, exerciseAsTypedClass } from '../lib/i18n.js'
+import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.ts'
+import { exLine } from '../lib/history.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
@@ -27,20 +27,21 @@ import { scheduleModeOf } from '../lib/rotation.js'
 import ChatInput from '../components/ChatInput.jsx'
 import {
   coachAvailable, hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines,
-  markStale, applicable, applyChangeSet, applyCreatedPlan, recordDismissal, recordDebrief, logEntry,
+  markStale, applicable, applyChangeSet, applyCreatedPlan, recordDismissal, recordDebrief, decisionBody, logEntry,
   changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast
 } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
-import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, ensureAiConsent, isDeclined } from '../lib/coach-api.js'
+import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, agreeCadence, recheckCadence, isDeclined } from '../lib/coach-api.js'
 import { AiConsentSection } from '../components/CoachConsentSheet.jsx'
 import { ActionCards, Sources } from '../components/CoachActions.jsx'
 import { CoachSeesSection } from '../components/CoachSees.jsx'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 import { confirmSheet } from '../sheets.jsx'
-import { EXIDX, isCustomEx } from '../lib/exercises.js'
-// The Coach names exercises in English, title-cased by its CSS: your own keep the casing you typed.
-const typed = id => (isCustomEx(EXIDX[id]) ? ' nocap' : '')
+import { EXIDX } from '../lib/exercises.ts'
+// Names are title-cased by the CSS, as in the exercise list: a pack with its own casing
+// (CASED_NAME_LANGS) and your own exercises keep theirs.
+const typed = id => (EXIDX[id] && exerciseAsTypedClass(EXIDX[id]) ? ' nocap' : '')
 import { activeProfile } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
 import Icon from '../components/Icon.jsx'
@@ -104,16 +105,18 @@ export default function CoachChat() {
       // A proposal already applied or discarded was settled on another device (#779): its reply is
       // in that device's thread, which syncs here. "Nothing I would change" would be wrong.
       const settled = last?.outcome === 'applied' || last?.outcome === 'dismissed' || last?.outcome === 'ready'
-      if (!pending && !settled) {
-        const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
-        appendChat(s, cls
-          // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
-          // failure it sorts by cause says which cause, even in a build that has no translated
-          // line for that class yet.
-          ? { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) }
-          : { role: 'coach', kind: 'nochange', text: last?.reading
+      const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
+      if (cls) {
+        // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
+        // failure it sorts by cause says which cause, even in a build that has no translated
+        // line for that class yet.
+        appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
+      } else if (!pending && !settled) {
+        appendChat(s, {
+          role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading
-            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.') })
+            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.')
+        })
       }
     })
   }, [job, pending, loading, last?.id])
@@ -132,13 +135,26 @@ export default function CoachChat() {
         ...(Array.isArray(pending.sources) && pending.sources.length ? { sources: pending.sources.slice(0, 8) } : {})
       })
     })
-    resolvePending({ accepted: ['ask'] }).catch(() => {}).finally(() => refresh())
+    resolvePending({ id: pending.id, accepted: ['ask'] }).catch(() => {}).finally(() => refresh())
   }, [pending?.id, !!job])
+
+  // A card decided here that the server still lists (its resolve was lost, say offline): the same
+  // answer again, when the chat opens or the server's card changes. The id keeps a late one harmless.
+  useEffect(() => {
+    const decided = pending && (S.coach?.log || []).find(l => l.proposalId === pending.id)
+    if (decided) resolvePending(decisionBody(decided)).catch(() => {}).finally(refresh)
+  }, [pending?.id])
+
+  // Automatic reviews agreed for a provider or host the server no longer uses are paused there
+  // until this asks again (lib/coach-api.js recheckCadence).
+  useEffect(() => { if (ready) recheckCadence().catch(() => {}) }, [ready])
 
   useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
 
   if (!ready) return null
   const coach = S.coach || emptyCoach()
+  // Decided here but the server has not caught up yet: the card must not come back for a second tap.
+  const live = pending && !(coach.log || []).some(l => l.proposalId === pending.id) ? pending : null
   const community = !!config?.coach?.community && !DEMO && !(MOBILE && coachMode === 'byok')
 
   const send = async () => {
@@ -151,7 +167,7 @@ export default function CoachChat() {
       // answer that there is no workout to look at, which is how people got stuck. Anything else
       // is a question, answered in words (`ask`): "how long should I rest?" is not a request to
       // review the whole plan. A review is the chip and the menu's, as it always was.
-      if (pending?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
+      if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
       else await askCoach(msg)
       update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
       setText('')
@@ -197,7 +213,7 @@ export default function CoachChat() {
   const showHistory = () => openSheet(close => <HistorySheet S={S} close={close} openSheet={openSheet} />)
   const showCohort = () => openSheet(() => <CohortSheet S={S} update={update} toast={toast} />)
 
-  const idle = !job && !pending
+  const idle = !job && !live
   const menu = () => openSheet(close => <div className="chat-menu">
     <h3>{t('Coach')}</h3>
     <div className="sect-b">
@@ -227,8 +243,8 @@ export default function CoachChat() {
     }
   })
 
-  const status = job || pending?.kind === 'ask' ? t('thinking…') : pending ? t('has a suggestion for you') : t('here when you need it')
-  const placeholder = pending?.kind === 'create'
+  const status = job || pending?.kind === 'ask' ? t('thinking…') : live ? t('has a suggestion for you') : t('here when you need it')
+  const placeholder = live?.kind === 'create'
     ? t('What should change?')
     : job ? t('Coach is thinking…') : t('Message the Coach…')
 
@@ -250,14 +266,14 @@ export default function CoachChat() {
 
       {job && <Typing S={S} kind={job.kind} coachLocal={coachLocal} config={config} />}
 
-      {pending && !job && pending.kind === 'adapt' && <div className="msg coach" style={{ maxWidth: '100%', width: '100%' }}>
-        <AdaptProposal p={pending} onDone={refresh} />
+      {live && !job && live.kind === 'adapt' && <div className="msg coach" style={{ maxWidth: '100%', width: '100%' }}>
+        <AdaptProposal p={live} onDone={refresh} />
       </div>}
-      {pending && !job && pending.kind !== 'ask' && pending.kind !== 'adapt' && (pending.kind === 'create'
-        ? <PlanCard p={pending} S={S} update={update} toast={toast} nav={nav} refresh={refresh} />
-        : pending.kind === 'debrief'
-          ? <DebriefCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />
-          : <ReviewCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />)}
+      {live && !job && live.kind !== 'ask' && live.kind !== 'adapt' && (live.kind === 'create'
+        ? <PlanCard p={live} S={S} update={update} toast={toast} nav={nav} refresh={refresh} />
+        : live.kind === 'debrief'
+          ? <DebriefCard p={live} S={S} update={update} toast={toast} refresh={refresh} />
+          : <ReviewCard p={live} S={S} update={update} toast={toast} refresh={refresh} />)}
 
       <div ref={endRef} />
     </div>
@@ -369,9 +385,8 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
           ? t('Imported! {0} routines are in your plan and your week is set. See you at the next session.', n)
           : t('Imported! {0} routines are in your plan. Your week is unchanged; schedule them whenever you like.', n) })
       })
-      resolvePending({ accepted: ['plan'] }).catch(() => {})
+      resolvePending({ id: p.id, accepted: ['plan'] }).catch(() => {}).finally(refresh)
       toast(t('Your plan is live'))
-      refresh()
     } catch (e) { toast(e.message || t('That proposal can’t be read.')) }
   }
   const discard = () => confirmSheet({
@@ -379,8 +394,7 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
     confirmText: t('Discard'), danger: true,
     onConfirm: () => {
       update(s => { const ref = recordDismissal(s, p); appendChat(s, { role: 'coach', kind: 'dismissed', ref, text: t('Discarded. Tell me what was off and I will build a different one.') }) })
-      resolvePending({ dismissed: true }).catch(() => {})
-      refresh()
+      resolvePending({ id: p.id, dismissed: true }).catch(() => {}).finally(refresh)
     }
   })
 
@@ -452,9 +466,8 @@ function ReviewCard({ p, S, update, toast, refresh }) {
         const res = applyChangeSet(s, marked, ids)
         appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) })
       })
-      resolvePending({ accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {})
+      resolvePending({ id: p.id, accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {}).finally(refresh)
       toast(tn('{0} change applied', '{0} changes applied', ids.length))
-      refresh()
     } catch (e) { toast(e.message || t('Could not apply those changes')) }
   }
   const discard = () => confirmSheet({
@@ -462,8 +475,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     confirmText: t('Dismiss'), danger: true,
     onConfirm: () => {
       update(s => { const ref = recordDismissal(s, marked); appendChat(s, { role: 'coach', kind: 'dismissed', ref, text: t('Got it. I won’t suggest these again without new evidence.') }) })
-      resolvePending({ dismissed: true }).catch(() => {})
-      refresh()
+      resolvePending({ id: p.id, dismissed: true }).catch(() => {}).finally(refresh)
     }
   })
 
@@ -556,7 +568,7 @@ function Insights({ S, window: win, compact }) {
           {bw.delta > 0 ? '+' : ''}{fmtNum(bw.delta)} {S.unit}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
         </span>
       </div>
-      <div className="chart"><LineChart points={bw.points} h={compact ? 96 : 120} unit={S.unit} goal={bw.goal} axes={!compact} /></div>
+      <div className="chart"><LineChart points={bw.points} h={compact ? 96 : 120} unit={S.unit} goal={bw.goal} axes={!compact} ariaLabel={t('Body weight')} /></div>
     </div>}
 
     {!!ins.strength.length && <div className="ins-block">
@@ -628,9 +640,8 @@ const scoreWord = s => s >= 9 ? t('Excellent session') : s >= 7 ? t('Good sessio
 function DebriefCard({ p, S, update, toast, refresh }) {
   const done = () => {
     update(s => { const ref = recordDebrief(s, p); appendChat(s, { role: 'coach', kind: 'debrief', ref, text: '' }) })
-    resolvePending({ accepted: ['debrief'] }).catch(() => {})
+    resolvePending({ id: p.id, accepted: ['debrief'] }).catch(() => {}).finally(refresh)
     toast(t('Kept in your Coach history'))
-    refresh()
   }
   return <div className="msg coach" style={{ maxWidth: '100%', width: '100%' }}>
     <div className="pcard">
@@ -830,12 +841,14 @@ function CadenceSheet({ update }) {
   // Automatic reviews send your training while nobody is looking, so switching them on is where
   // the data-sharing question is asked for them. "Not now" leaves them off.
   const setMode = async m => {
+    let target
     if (m !== 'off') {
-      try { await ensureAiConsent() } catch (e) { if (!isDeclined(e)) useUI.getState().toast(e.message || t('Could not ask the Coach')); return }
+      try { target = await agreeCadence() } catch (e) { if (!isDeclined(e)) useUI.getState().toast(e.message || t('Could not ask the Coach')); return }
     }
     update(s => {
       const c = (s.coach = s.coach || emptyCoach())
       c.cadence = m === 'off' ? 'off' : m === 'weekly' ? { weekly: { day: 0, time: '18:00' } } : { everyWorkouts: 4 }
+      if (target) c.cadenceFor = target
     })
   }
   const patch = fn => update(s => { const c = (s.coach = s.coach || emptyCoach()); fn(c) })

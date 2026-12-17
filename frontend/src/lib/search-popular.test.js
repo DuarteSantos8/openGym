@@ -1,7 +1,7 @@
 // A muscle search opens on the lifts people actually do at the gym, not on the alphabetically
 // first stretches (Discord, 2026-10-27: "chest" listed stretches first).
 import { expect, it } from 'vitest'
-import { CATALOGUE, searchExercises } from './exercises.js'
+import { CATALOGUE, searchExercises } from './exercises.ts'
 
 const top = (q, n = 5) => searchExercises(CATALOGUE, q).slice(0, n)
 

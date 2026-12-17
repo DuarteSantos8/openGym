@@ -52,6 +52,8 @@ final class ProtocolTwoTests: XCTestCase {
         XCTAssertTrue(ClockOffset.add([], phoneNow: .nan, watchNow: 5).isEmpty)
         XCTAssertTrue(ClockOffset.add([], phoneNow: 0, watchNow: 5).isEmpty)
         XCTAssertTrue(ClockOffset.add([], phoneNow: 5, watchNow: .infinity).isEmpty)
+        XCTAssertTrue(ClockOffset.add([], phoneNow: 1_000, watchNow: 1_000 + ClockOffset.maxOff + 1).isEmpty)
+        XCTAssertTrue(ClockOffset.add([], phoneNow: 1_000 + ClockOffset.maxOff + 1, watchNow: 1_000).isEmpty)
     }
 
     func testTheSnapshotsNewFieldsAreReadAndAnOlderPhoneStillWorks() throws {
@@ -67,6 +69,12 @@ final class ProtocolTwoTests: XCTestCase {
         let o = try JSONDecoder().decode(Snapshot.self, from: Data(old.utf8))
         XCTAssertNil(o.now)
         XCTAssertNil(o.active?.restAt)
+    }
+
+    func testARoutinesFolderIsReadAndAnOlderPhoneGivesNone() throws {
+        let json = #"{"v":1,"ready":{"today":null,"others":[{"routineIds":["a"],"name":"A","entries":[],"folder":"Legs"},{"routineIds":["b"],"name":"B","entries":[]}]}}"#
+        let s = try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(s.ready?.others.map(\.folder), ["Legs", nil])
     }
 
     /* ---------- rule 3: following the phone's rest ---------- */

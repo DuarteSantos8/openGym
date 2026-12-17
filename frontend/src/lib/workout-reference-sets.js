@@ -1,5 +1,5 @@
-import { isWarmupRow } from './workout-model.js'
-import { setSpanAt } from './history.js'
+import { isWarmupRow } from './workout-model.ts'
+import { setSpanAt } from './history.ts'
 
 // Work-set ordinals are independent of warm-ups and timed left/right row pairs.
 export function workSetGroups(rows = []) {

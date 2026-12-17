@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import DateField from '../components/DateField.jsx'
 import {
-  MEASUREMENT_FIELDS, MEASUREMENT_KEYS, emptyMeasurement, enabledMeasurementFields,
+  MEASUREMENT_FIELDS, MEASUREMENT_KEYS, emptyMeasurement, enabledMeasurementFields, enabledMeasurementKeys,
   fromMeasurementDisplay, latestMeasurement, measurementEntryHasValues,
   measurementSeries, measurementUnit, measurementValue, normalizeMeasurementEntry,
   toMeasurementDisplay, normalizeMeasurementsState, CUSTOM_MEASUREMENT_UNITS, customMeasurementUnits,
@@ -12,7 +12,7 @@ import {
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
+import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
@@ -165,7 +165,7 @@ function ManageMeasurements({ close }) {
   })
   const groups = [...new Set(MEASUREMENT_FIELDS.map(f => f.group))]
   const toggleBuiltin = (key, on) => update(state => {
-    const set = new Set(state.measurementEnabled || [])
+    const set = new Set(enabledMeasurementKeys(state))
     if (on) set.add(key); else set.delete(key)
     state.measurementEnabled = [...set]
   })
@@ -214,15 +214,15 @@ function ManageMeasurements({ close }) {
       {/* A pair is one switch for all of its keys: blood pressure and the pulse beside it (#313). */}
       {group === 'Health' && <div className="lrow">
         <span className="lrow-m"><span className="lrow-t">{t('Blood pressure and pulse')}</span><span className="lrow-s">{t('Systolic over diastolic in mmHg, pulse in bpm')}</span></span>
-        <Switch checked={pairKeys('bp').every(k => (S.measurementEnabled || []).includes(k))} onChange={on => update(state => {
-          const set = new Set(state.measurementEnabled || [])
+        <Switch checked={pairKeys('bp').every(k => enabledMeasurementKeys(S).includes(k))} onChange={on => update(state => {
+          const set = new Set(enabledMeasurementKeys(state))
           for (const k of pairKeys('bp')) { if (on) set.add(k); else set.delete(k) }
           state.measurementEnabled = [...set]
         })} />
       </div>}
       {MEASUREMENT_FIELDS.filter(f => f.group === group && !f.pair).map(field => <div className="lrow" key={field.key}>
         <span className="lrow-m"><span className="lrow-t">{t(field.label)}</span></span>
-        <Switch checked={(S.measurementEnabled || []).includes(field.key)} onChange={on => toggleBuiltin(field.key, on)} />
+        <Switch checked={enabledMeasurementKeys(S).includes(field.key)} onChange={on => toggleBuiltin(field.key, on)} />
       </div>)}
       {group === 'Other' && S.customMeasurements.map(field => <div key={field.id}>
         <div className="lrow">
@@ -324,8 +324,9 @@ export default function Measurements() {
       <Segmented className="seg-range" value={range} onChange={setRange}
         options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
       <div className="chart">{isBp
-        ? <LineChart points={bpLines.sys} h={170} unit={unit} series={[{ points: bpLines.sys, color: 'var(--red)' }, { points: bpLines.dia, color: 'var(--blue)' }]} />
-        : <LineChart points={points} h={170} unit={unit} color="var(--teal)" />}</div>
+        ? <LineChart points={bpLines.sys} h={170} unit={unit} ariaLabel={t('Blood pressure')}
+          series={[{ points: bpLines.sys, color: 'var(--red)', label: t('Systolic') }, { points: bpLines.dia, color: 'var(--blue)', label: t('Diastolic') }]} />
+        : <LineChart points={points} h={170} unit={unit} color="var(--teal)" ariaLabel={field ? t(field.label) : t('Body measurements')} />}</div>
       {isBp && <div className="cal-legend" style={{ justifyContent: 'center' }}>
         <span><i style={{ background: 'var(--red)' }} />{t('Systolic')}</span>
         <span><i style={{ background: 'var(--blue)' }} />{t('Diastolic')}</span>
@@ -335,7 +336,7 @@ export default function Measurements() {
     <HealthBodyCard unit={S.unit} />
 
     {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}
-    <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow /></div>
+    {S.checkinShortcut !== false && <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow page /></div>}
 
     {!available.length && <div className="card">
       <div className="muted small">{t('Choose the measurements you want to track, then log your first check-in.')}</div>

@@ -11,9 +11,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore, restoredStateFor } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { EXIDX, exOr } from './lib/exercises.js'
-import { mergeStates } from './lib/sync-merge.js'
-import { todayISO } from './lib/format.js'
+import { EXIDX, exOr } from './lib/exercises.ts'
+import { mergeStates } from './lib/sync-merge.ts'
+import { todayISO } from './lib/format.ts'
 import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from './sheets.jsx'
 import Home from './views/Home.jsx'
 import Plan from './views/Plan.jsx'
@@ -24,7 +24,7 @@ import Stats from './views/Stats.jsx'
 import Library from './views/Library.jsx'
 import StructuralBalance from './views/StructuralBalance.jsx'
 
-vi.mock('./lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('./lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
 
 const clone = v => JSON.parse(JSON.stringify(v))

@@ -42,12 +42,18 @@
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
+        <!-- The phone app's notifications stay off this watch: the watch app buzzes the rest's end
+             itself, and the phone's rest alarm, bridged, took the whole screen over the open app. -->
+        <meta-data
+            android:name="com.google.android.wearable.notificationBridgeMode"
+            android:value="NO_BRIDGING" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@style/Theme.OpenGymWear">
+            android:theme="@style/Theme.OpenGymWear.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -85,6 +91,10 @@
                 <!-- The snapshot as a message too (protocol 2), for the clock offset (WatchBridgePlugin.java). -->
                 <data android:scheme="wear" android:host="*" android:path="/opengym/snapshot" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:path="/opengym/ping" />
+            </intent-filter>
         </service>
 
         <!-- The Tile: the streak and today's plan, or the set up next while a workout runs. -->
@@ -117,10 +127,10 @@
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT,MONOCHROMATIC_IMAGE" />
-            <!-- Pushed by the app whenever it changes; this is only the fallback. -->
+            <!-- Pushed by the app whenever it changes (requestUpdateAll); a timer would only start the app for nothing. -->
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="1800" />
+                android:value="0" />
         </service>
     </application>
 </manifest>

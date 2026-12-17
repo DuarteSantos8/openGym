@@ -19110,6 +19110,7 @@
   },
   "0043": {
     "name": "sentadilla con barra",
+    "description": "Sentadilla profunda con la barra sobre la parte alta de la espalda. Desarrolla cuádriceps, glúteos y la fuerza general de las piernas.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros, con los dedos de los pies ligeramente hacia afuera.",
       "Sujeta la barra sobre la parte superior de la espalda, apoyándola en los trapecios o los deltoides posteriores.",
@@ -20028,13 +20029,14 @@
     "name": "postura del bote (yoga)"
   },
   "0137": {
-    "name": "body-up (elevación en banco)",
+    "name": "body-up",
+    "description": "Desde una plancha sobre los antebrazos, empuja el cuerpo hacia atrás hasta apoyarte en las manos. Trabaja los tríceps.",
     "instructions": [
-      "Comienza colocando las manos sobre una superficie elevada, como un banco o unas barras paralelas, con las palmas hacia abajo y los dedos apuntando hacia adelante.",
-      "Extiende las piernas frente a ti, manteniendo los talones en el suelo y el cuerpo recto.",
-      "Baja el cuerpo flexionando los codos, manteniéndolos cerca del cuerpo, hasta que los brazos superiores queden paralelos al suelo.",
-      "Haz una pausa breve, luego empuja con las palmas para extender los brazos y levantar el cuerpo de vuelta a la posición inicial.",
-      "Repite el número de repeticiones deseado."
+      "Empieza en plancha sobre los antebrazos: antebrazos y palmas apoyados en el suelo, codos bajo los hombros y el cuerpo recto de la cabeza a los talones.",
+      "Activa el core y aprieta los glúteos para que la cadera quede alineada con los hombros.",
+      "Presiona el suelo con las palmas y estira los codos, levantando los antebrazos hasta que los brazos queden rectos.",
+      "Haz una pausa arriba, luego flexiona los codos y baja los antebrazos al suelo con control.",
+      "Repite las veces que quieras."
     ]
   },
   "0138": {
@@ -21657,15 +21659,14 @@
     ]
   },
   "0316": {
-    "name": "press inclinado con mancuernas (pecho)",
+    "name": "aperturas inclinadas con mancuernas (palmas al frente)",
+    "description": "Aperturas con mancuernas en banco inclinado con las palmas hacia delante. Los brazos se abren amplios y casi rectos y vuelven a juntarse sobre el pecho, trabajando la parte alta del pecho.",
     "instructions": [
-      "Coloca un banco inclinado a un ángulo de 45 grados.",
-      "Siéntate en el banco con la espalda apoyada en el respaldo y los pies planos sobre el suelo.",
-      "Sostén una mancuerna en cada mano con agarre prono, con las palmas hacia adelante.",
-      "Comienza con los brazos completamente extendidos, perpendiculares al suelo.",
-      "Baja lentamente las mancuernas hacia los lados del pecho, manteniendo los codos en un ángulo de 90 grados.",
-      "Haz una pausa por un momento en la parte inferior, luego empuja las mancuernas de nuevo hacia arriba hasta la posición inicial.",
-      "Repite el número de repeticiones deseado."
+      "Ajusta un banco inclinado a unos 45 grados y apóyate en el respaldo con una mancuerna en cada mano.",
+      "Empuja las mancuernas por encima de la parte alta del pecho, palmas hacia delante y brazos casi rectos.",
+      "Mantén los codos un poco flexionados y abre los brazos hacia los lados en un arco amplio hasta notar el estiramiento en el pecho.",
+      "Contrae el pecho para volver a subir las mancuernas en arco hasta que se junten sobre el pecho, con las palmas aún hacia delante.",
+      "Repite las veces que quieras."
     ]
   },
   "0317": {
@@ -23918,7 +23919,7 @@
     ]
   },
   "0576": {
-    "name": "press de pecho en máquina",
+    "name": "press de pecho en máquina (con discos)",
     "instructions": [
       "Ajusta la altura del asiento y colócate en la máquina con la espalda totalmente apoyada en la almohadilla.",
       "Sujeta las asas con un agarre prono y coloca los codos en un ángulo de 90 grados.",
@@ -23928,7 +23929,7 @@
     ]
   },
   "0577": {
-    "name": "press de pecho en máquina v. 2",
+    "name": "press de pecho en máquina",
     "instructions": [
       "Ajusta la altura del asiento y colócate en la máquina con la espalda totalmente apoyada en la almohadilla.",
       "Sujeta las asas con un agarre prono y coloca los codos en un ángulo de 90 grados.",
@@ -24160,7 +24161,7 @@
       "Ajusta la máquina a tu cuerpo y siéntate en ella con la espalda apoyada en el respaldo.",
       "Coloca la parte baja de las piernas debajo de la palanca acolchada, justo por encima de los tobillos.",
       "Sujeta las asas a los lados de la máquina para mayor apoyo.",
-      "Manteniendo la parte superior de las piernas inmóvil, exhala y flexiona las piernas hacia arriba todo lo que puedas.",
+      "Manteniendo la parte superior de las piernas inmóvil, exhala y flexiona las piernas hacia abajo y hacia atrás todo lo que puedas.",
       "Mantén la posición contraída durante una pausa breve mientras aprietas los isquiotibiales.",
       "Inhala y baja lentamente la palanca de vuelta a la posición inicial.",
       "Repite el número de repeticiones deseado."

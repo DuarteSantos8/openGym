@@ -256,3 +256,27 @@ describe('Settings — reading back', () => {
     expect(mocks.menuSheet).not.toHaveBeenCalled()
   })
 })
+
+// v1.4.7, Google Play review 2026-12-11: the Play build declares fewer read permissions and the
+// native status lists the ones it has; the page offers only those.
+describe('Settings — a build with fewer Health Connect permissions (Play)', () => {
+  const PLAY = ['heartRate', 'weight', 'bodyFat', 'leanMass', 'exercise']
+
+  it('hides the vitals switch and offers body fat and lean mass only', async () => {
+    mocks.status = { status: 'available', granted: false, available: PLAY }
+    // Turned on in a build that had them: shown as off, never as a switch that cannot work.
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, readBody: true }
+    await mount()
+    expect(row('Sleep, resting heart rate, HRV and steps')).toBeUndefined()
+    expect(row('Body composition from your scale').textContent).toContain('Body fat and lean mass, as your scale saved them')
+    expect(row('Body composition from your scale').textContent).not.toContain('bone mass')
+    expect(row('Runs, rides and matches from other apps')).toBeTruthy()
+  })
+
+  it('a build that declares them all looks as before', async () => {
+    mocks.status = { status: 'available', granted: false, available: [...PLAY, 'boneMass', 'bodyWater', 'bmr', 'sleep', 'restingHeartRate', 'hrv', 'steps', 'history'] }
+    await mount()
+    expect(row('Sleep, resting heart rate, HRV and steps')).toBeTruthy()
+    expect(row('Body composition from your scale').textContent).toContain('bone mass')
+  })
+})

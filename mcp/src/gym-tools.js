@@ -14,10 +14,10 @@ import { isoDate, noState } from './tools.js'
 import { writePlan } from './write-plan.js'
 import { newProfile } from '../../frontend/src/lib/equipment.js'
 import { isGymSplit, withExGym } from '../../frontend/src/lib/gym-split.js'
-import { resolveExercise } from '../../frontend/src/lib/log-workout.js'
-import { EXIDX } from '../../frontend/src/lib/exercises.js'
+import { resolveExercise } from '../../frontend/src/lib/log-workout.ts'
+import { EXIDX } from '../../frontend/src/lib/exercises.ts'
 import { recomputeTrophies } from '../../frontend/src/lib/record-rebuild.js'
-import { stampChange, stampWorkout } from '../../frontend/src/lib/sync-merge.js'
+import { stampChange, stampWorkout } from '../../frontend/src/lib/sync-merge.ts'
 
 const GYM_NAME_MAX = 40
 const list = v => (Array.isArray(v) ? v : [])

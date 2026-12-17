@@ -13,13 +13,13 @@
 //   · :active gives a scale/tint response so touch feels acknowledged
 //   · focus-visible draws a ring; pointer interaction never does
 
-import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, createContext, useContext, useId } from 'react'
 import Icon from './Icon.jsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
 import { t, useLang } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
-import { cleanNum } from '../lib/format.js'
+import { cleanNum } from '../lib/format.ts'
 import { canonicalNumber, localiseNumber } from '../lib/number-input.js'
 
 /* ============================ text ============================ */
@@ -147,6 +147,9 @@ export const SearchField = forwardRef(function SearchField({ value, onChange, on
 
 /* ============================ switch ============================ */
 
+// The id of the Row title a control sits in: its name for a screen reader unless it brings its own.
+const RowTitle = createContext(null)
+
 export function Switch({ checked, onChange, disabled, ...accessibility }) {
   // A switch nobody named takes the title of the list row it sits in: without it a screen reader
   // said only "switch, on" for about fifty of them. A caller's own aria-label always wins.
@@ -181,7 +184,9 @@ export function Switch({ checked, onChange, disabled, ...accessibility }) {
 // pressed buttons otherwise reads as three loose words).
 // `of` names the card a segmented control belongs to, for a screen reader: Stats has a "1M / 3M /
 // 1Y / All" on five cards, and each button then says whose it is, "Body weight: 1M" (P4).
-export function Segmented({ options, value, onChange, className = '', tour, ariaLabelledby, of }) {
+export function Segmented({ options, value, onChange, className = '', tour, ariaLabelledby: own, of }) {
+  const rowTitle = useContext(RowTitle)
+  const ariaLabelledby = own || rowTitle
   const i = Math.max(0, options.findIndex(o => o.value === value))
   return (
     <div className={'seg ' + className} style={{ '--n': options.length, '--i': i }} data-tour={tour}
@@ -208,7 +213,7 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of }) {
+export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -260,6 +265,7 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
           : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
+            nullable={nullable} placeholder={placeholder}
             aria-label={ariaLabel || own || undefined} />}
         {display == null && unit && <i>{unit}</i>}
       </span>
@@ -383,9 +389,10 @@ export function Check({ checked, onChange, className = '', size, label, tour }) 
 // section holding rows separated by hairlines that stop short of the leading
 // edge, so the icon column reads as a continuous rail.
 export function Section({ title, footer, children, className = '', tour }) {
+  const id = useId()
   return (
-    <section className={'sect ' + className} data-tour={tour}>
-      {title && <h2 className="sect-t">{title}</h2>}
+    <section className={'sect ' + className} data-tour={tour} aria-labelledby={title ? id : undefined}>
+      {title && <h2 className="sect-t" id={id}>{title}</h2>}
       <div className="sect-b">{children}</div>
       {footer && <p className="sect-f">{footer}</p>}
     </section>
@@ -401,14 +408,15 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
   // nächsten Übung") leaves the title a column a word wide on a phone: it goes under the text
   // there instead (index.css .lrow-vlong). Numbers and short words stay beside the title.
   const vlong = icon && subtitle && !children && typeof value === 'string' && value.length > VALUE_BESIDE_MAX
+  const id = useId()
   return (
     <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + (vlong ? ' lrow-vlong' : '') + ' ' + className} onClick={onClick} data-tour={tour}>
       {icon && <span className="lrow-i" style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
       <span className="lrow-m">
-        <span className="lrow-t">{title}</span>
+        <span className="lrow-t" id={id}>{title}</span>
         {subtitle && <span className="lrow-s">{subtitle}</span>}
       </span>
-      {children}
+      <RowTitle.Provider value={id}>{children}</RowTitle.Provider>
       {value != null && <span className="lrow-v">{value}</span>}
       {accessory === 'chevron' && <Icon name="chevronRight" className="lrow-c" />}
       {accessory === 'check' && <Icon name="check" className="lrow-k" />}
@@ -545,33 +553,48 @@ function SelectSheet({ title, value, options, onChange, search, close }) {
 
 /** Multi-select row for additive exercise metadata. The sheet mirrors selection locally so
  * each tap updates its checkmark immediately while the caller persists the value. */
-export function MultiSelectRow({ icon, iconTint, title, values, options, onToggle, sheetTitle, noneLabel, doneLabel }) {
+// `summary` replaces the joined labels on the row (a count, when the names would run long);
+// `hint` is a line under the sheet's title; `search` filters the list, as SelectRow's does.
+export function MultiSelectRow({ icon, iconTint, title, values, options, onToggle, sheetTitle, noneLabel, doneLabel, summary, hint, search, max, className = '' }) {
   const selected = options.filter(o => values.includes(o.value))
-  const summary = selected.length ? selected.map(o => o.label).join(', ') : (noneLabel || '')
+  const shown = selected.length ? (summary ?? selected.map(o => o.label).join(', ')) : (noneLabel || '')
   const open = () => {
     const { openSheet } = require_ui()
     openSheet(close => <MultiSelectSheet values={values} options={options} onToggle={onToggle}
-      title={sheetTitle || title} doneLabel={doneLabel} close={close} />)
+      title={sheetTitle || title} doneLabel={doneLabel} hint={hint} search={search} max={max} close={close} />)
   }
   return (
-    <Row icon={icon} iconTint={iconTint} title={title} value={summary} accessory="chevron" onClick={open} />
+    <Row icon={icon} iconTint={iconTint} title={title} value={shown} accessory="chevron" onClick={open} className={className} />
   )
 }
 
-function MultiSelectSheet({ values, options, onToggle, title, doneLabel, close }) {
+function MultiSelectSheet({ values, options, onToggle, title, doneLabel, hint, search, max, close }) {
   const [sel, setSel] = useState(values)
+  const [query, setQuery] = useState('')
+  const full = max > 0 && sel.length >= max
   const toggle = value => {
+    if (full && !sel.includes(value)) return
     setSel(current => current.includes(value) ? current.filter(x => x !== value) : [...current, value])
     onToggle(value)
   }
+  const matcher = typeof search === 'function' ? search : search?.match
+  const visible = matcher && query.trim() ? options.filter(o => matcher(o, query)) : options
   return (
     <>
       <h3>{title}</h3>
+      {hint && <p className="small dim" style={{ margin: '0 0 12px' }}>{hint}</p>}
+      {search && <div className="picker-search">
+        <SearchField value={query} onChange={e => setQuery(e.target.value)} onInput={e => setQuery(e.target.value)}
+          onClear={() => setQuery('')} placeholder={search.placeholder} aria-label={search.label || search.placeholder} />
+      </div>}
       <div className="sect-b">
-        {options.map(o => {
+        {!visible.length && search && <div className="empty">
+          <div className="ico"><Icon name="magnifier" /></div>{search.emptyLabel}
+        </div>}
+        {visible.map(o => {
           const on = sel.includes(o.value)
           return (
-            <button key={o.value} className={'lrow tap' + (on ? ' on' : '')} onClick={() => toggle(o.value)}>
+            <button key={o.value} className={'lrow tap' + (on ? ' on' : '')} aria-pressed={on} disabled={full && !on} onClick={() => toggle(o.value)}>
               <span className="lrow-m"><span className="lrow-t">{o.label}</span>
                 {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
               {on && <Icon name="check" className="lrow-k" />}

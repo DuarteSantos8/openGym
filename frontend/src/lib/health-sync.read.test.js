@@ -16,14 +16,15 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!h.files.has(path)) throw new Error('File does not exist')
       return { data: h.files.get(path) }
     },
-    writeFile: async ({ path, data }) => { h.files.set(path, data) },
+    writeFile: async ({ path, data }) => { h.files.set(path, data); h.saves++ },
   },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => h.platform },
   registerPlugin: () => ({
-    status: async () => ({ status: 'available', granted: false, read: { ...h.granted } }),
+    // `available` (v1.4.7): the read names the build declares; only set by the Play-build tests.
+    status: async () => ({ status: 'available', granted: false, read: { ...h.granted }, ...(h.available ? { available: h.available, history: h.available.includes('history') } : {}) }),
     requestPermissions: async arg => {
       h.calls.push(['request', arg])
       return h.platform === 'ios' ? { granted: false } : { granted: false, read: { ...h.granted } }
@@ -71,7 +72,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -177,6 +178,21 @@ describe('weigh-ins', () => {
     expect(applied).toBe(1)
     await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
     expect(applied).toBe(1)
+  })
+
+  // A read runs on every save, a set tick included: one that found nothing new writes no file.
+  it('a pass with nothing new leaves the file alone', async () => {
+    h.weights = [rec(2, 80.4)]
+    await hs.enableRead('weight', getState, { apply })
+    const saves = h.saves
+    await hs.readHealth(getState, { now: NOW + 60e3, apply })
+    expect(h.saves).toBe(saves)
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(h.saves).toBe(saves)   // read again, the same weigh-in
+    h.weights.push(rec(1, 80.2))
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    expect(h.saves).toBe(saves + 1)
+    expect(file().wCursor).toBe(NOW - 3600e3)
   })
 
   // #859: the scale's weigh-in joins the typed one at its own time; the typed one is not touched.
@@ -302,5 +318,52 @@ describe('vitals (v1.4.5)', () => {
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')
+  })
+})
+
+// v1.4.7, Google Play review 2026-12-11: the Play build declares fewer read permissions
+// (src/play/AndroidManifest.xml) and the native status lists the ones it has (`available`).
+describe('a build that declares fewer health permissions (Play)', () => {
+  const PLAY = ['heartRate', 'weight', 'bodyFat', 'leanMass', 'exercise']
+
+  it('asks only for body fat and lean mass with body composition', async () => {
+    h.available = PLAY
+    h.granted = { heartRate: false, weight: false, body: true }
+    expect((await hs.enableRead('body', getState, { apply })).ok).toBe(true)
+    expect(reads('request')[0][1].read).toEqual(['bodyFat', 'leanMass'])
+  })
+
+  it('never asks for vitals, and a switch from an earlier build reads nothing and stays in the file', async () => {
+    h.available = PLAY
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    expect(await hs.enableRead('vitals', getState, { apply })).toEqual({ ok: false, reason: 'unsupported' })
+    expect(reads('request')).toEqual([])
+    h.files.set('opengym-health.json', JSON.stringify({ readVitals: true, vitals: { days: { '2026-10-14': { steps: 5000 } } } }))
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW, apply })
+    expect(reads('readVitals')).toEqual([])
+    expect(file().readVitals).toBe(true)
+  })
+
+  it('reads weigh-ins without the history permission', async () => {
+    h.available = PLAY
+    await hs.enableRead('weight', getState, { apply })
+    expect(reads('request')[0][1].read).toEqual(['weight'])
+    expect(file().wHistory).toBe(false)
+  })
+
+  it('a build that declares them all asks as before', async () => {
+    h.available = [...PLAY, 'boneMass', 'bodyWater', 'bmr', 'sleep', 'restingHeartRate', 'hrv', 'steps', 'history']
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    await hs.enableRead('vitals', getState, { apply })
+    expect(reads('request')[0][1].read).toEqual(['sleep', 'restingHeartRate', 'hrv', 'steps'])
+    expect(reads('readVitals')).toHaveLength(1)
+  })
+
+  it('healthCaps says what the page may offer', async () => {
+    h.available = PLAY
+    expect(await hs.healthCaps()).toEqual({ reads: PLAY })
   })
 })

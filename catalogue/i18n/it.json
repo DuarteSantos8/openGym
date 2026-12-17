@@ -40615,7 +40615,15 @@
     ]
   },
   "6033": {
-    "name": "ab tuck"
+    "name": "ab tuck",
+    "description": "Un sollevamento delle ginocchia alla stazione per addominali: avambracci sui cuscinetti, schiena contro lo schienale, ginocchia portate verso il petto. Allena gli addominali e i flessori dell'anca.",
+    "instructions": [
+      "Appoggia gli avambracci sui cuscinetti e premi la schiena contro lo schienale, con le gambe sospese.",
+      "Contrai il core e tieni fermo il busto.",
+      "Porta le ginocchia verso il petto, arrotolando leggermente il bacino in alto.",
+      "Fermati un attimo, poi abbassa le gambe lentamente senza oscillare.",
+      "Ripeti per le ripetizioni previste."
+    ]
   },
   "6034": {
     "name": "stacco da terra da blocchi con bilanciere",
@@ -43443,7 +43451,6 @@
       "Mettiti in ginocchio su una gamba con l'altro piede davanti.",
       "Retrovergi il bacino e attiva gli addominali.",
       "Sposta il peso in avanti finché senti lo stretching nella parte anteriore dell'anca.",
-      "Solleva sopra la testa il braccio del lato in appoggio sul ginocchio.",
       "Mantieni la posizione per 20-30 secondi respirando con calma.",
       "Cambia gamba."
     ]
@@ -55274,11 +55281,11 @@
   "0137": {
     "name": "body-up",
     "instructions": [
-      "Inizia posizionando le mani su una superficie rialzata, come una panca o barre parallele, con i palmi rivolti verso il basso e le dita puntate in avanti.",
-      "Allunga le gambe davanti a te, tenendo i talloni a terra e il corpo dritto.",
-      "Abbassa il corpo piegando i gomiti, tenendoli vicini ai fianchi, finché le braccia superiori non sono parallele al terreno.",
-      "Fermati un attimo, poi spingi attraverso i palmi per raddrizzare le braccia e sollevare di nuovo il corpo alla posizione iniziale.",
-      "Ripeti per il numero desiderato di ripetizioni."
+      "Parti in plank sugli avambracci: avambracci e palmi appoggiati a terra, gomiti sotto le spalle, corpo dritto dalla testa ai talloni.",
+      "Attiva il core e stringi i glutei così che le anche restino in linea con le spalle.",
+      "Spingi i palmi a terra e distendi i gomiti, sollevando gli avambracci finché le braccia sono tese.",
+      "Fermati un attimo in alto, poi piega i gomiti e riporta gli avambracci a terra con controllo.",
+      "Ripeti per il numero di ripetizioni desiderato."
     ],
     "description": "Una spinta a corpo libero che porta il corpo indietro verso le mani. Allena i tricipiti."
   },
@@ -57278,17 +57285,15 @@
     "description": "Una flessione dei bicipiti eseguita su una panca inclinata. La posizione iniziale allungata mette alla prova i bicipiti."
   },
   "0316": {
-    "name": "curl su panca inclinata con manubri",
+    "name": "croci su panca inclinata con manubri (palmi in avanti)",
+    "description": "Croci con manubri su panca inclinata con i palmi rivolti in avanti. Le braccia si aprono larghe e quasi tese, poi tornano insieme sopra il petto per lavorare la parte alta del petto.",
     "instructions": [
-      "Installa una panca inclinata con un angolo di 45 gradi.",
-      "Siediti sulla panca con la schiena appoggiata al pad e i piedi piatti a terra.",
-      "Tieni un manubrio in ciascuna mano con una presa prona, palmi rivolti in avanti.",
-      "Inizia con le braccia completamente distese, perpendicolari al suolo.",
-      "Abbassa lentamente i manubri ai lati del petto, mantenendo i gomiti a 90 gradi.",
-      "Fermati un attimo in fondo, poi spingi di nuovo i manubri fino alla posizione di partenza.",
-      "Ripeti per il numero desiderato di ripetizioni."
-    ],
-    "description": "Un movimento con manubri su panca inclinata in cui abbassi i pesi ai lati del petto e poi li spingi verso l'alto. Fa lavorare la parte superiore del petto."
+      "Regola una panca inclinata a circa 45 gradi e appoggiati allo schienale con un manubrio in ogni mano.",
+      "Spingi i manubri sopra la parte alta del petto, palmi in avanti, braccia quasi tese.",
+      "Tieni i gomiti leggermente piegati e apri le braccia di lato con un ampio arco finché senti l’allungamento del petto.",
+      "Contrai il petto per riportare i manubri in arco finché si incontrano sopra il petto, palmi sempre in avanti.",
+      "Ripeti per il numero di ripetizioni desiderato."
+    ]
   },
   "0317": {
     "name": "curl su panca inclinata con manubri v. 2",
@@ -60083,7 +60088,7 @@
     "description": "Da seduto alla macchina a leva, fletti le maniglie verso l'alto con una presa supina. Isola i bicipiti lungo una traiettoria controllata."
   },
   "0576": {
-    "name": "distensione pettorali alla macchina",
+    "name": "distensione pettorali alla macchina (a dischi)",
     "instructions": [
       "Regola l'altezza del sedile e posizionati sulla macchina con la schiena appoggiata al cuscino.",
       "Afferra le maniglie con una presa prona e posiziona i gomiti con un angolo di 90 gradi.",

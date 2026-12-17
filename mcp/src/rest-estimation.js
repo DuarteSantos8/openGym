@@ -1,7 +1,7 @@
 // Scenario-based rest estimates from actual set check-off timestamps.
 // No physiological recovery or real start-of-effort is measured by these values.
-import { modeOf } from '../../frontend/src/lib/history.js'
-import { hasCompletedWork, isSideSet, setType } from '../../frontend/src/lib/workout-model.js'
+import { modeOf } from '../../frontend/src/lib/history.ts'
+import { hasCompletedWork, isSideSet, setType } from '../../frontend/src/lib/workout-model.ts'
 
 export const DEFAULT_SECONDS_PER_REP = 3
 const round = n => Math.round(n * 10) / 10

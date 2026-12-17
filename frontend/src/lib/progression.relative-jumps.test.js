@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { excessiveLoadJump, MAX_AUTO_LOAD_JUMP_PCT, nextPrescription } from './progression.js'
+import { excessiveLoadJump, MAX_AUTO_LOAD_JUMP_PCT, nextPrescription } from './progression.ts'
 
 const from = (id,w,reps,goal=10,extra={}) => ({
   unit:'kg', workouts:[{d:'2026-11-08',entries:[{

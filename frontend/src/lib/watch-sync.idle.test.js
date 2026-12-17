@@ -4,7 +4,7 @@
 // phone saved it, although 20 sets had been ticked on the phone since, the last 24 s earlier.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { writeForgottenState } from './forgotten-workout.js'
-import { applyEvents, bindWatchActions, buildSnapshot, staleWatchFinish, phoneActiveAt, phoneWorkedAt, notePhoneEdit, notePhoneOpen, lastTickIn, IDLE_GUARD_MS, _resetWatchSync } from './watch-sync.js'
+import { applyEvents, bindWatchActions, buildSnapshot, staleWatchFinish, phoneActiveAt, phoneWorkedAt, notePhoneEdit, notePhoneOpen, lastTickIn, IDLE_GUARD_MS, _resetWatchSync } from './watch-sync.ts'
 
 const T = Date.parse('2026-10-27T20:25:09+01:00')
 const min = 60 * 1000
@@ -48,6 +48,14 @@ describe('a finish from the watch', () => {
     notePhoneOpen('w-904', T + 5 * 60 * min)
     expect(applyEvents([{ id: 'f-old', type: 'finish', wid: 'w-904', at: watchLast, idle: true }], () => ({ S: { active: A } }))).toEqual(['f-old'])
     expect(finish).toHaveBeenCalledTimes(1)
+  })
+
+  it('an idle finish of a workout paused on the phone is refused, also when the watch never heard of the pause', () => {
+    const A = workout([T + 2 * min], { pausedAt: T + 3 * min })
+    expect(staleWatchFinish(A, { type: 'finish', wid: 'w-904', at: T + 2 * min, idle: true }, T + 3 * 60 * min)).toBe(true)
+    expect(staleWatchFinish(A, { type: 'finish', wid: 'w-904', at: T + 2 * min, idle: true, left: true }, T + 3 * 60 * min)).toBe(true)
+    // Finish tapped at the wrist still finishes it
+    expect(staleWatchFinish(A, { type: 'finish', wid: 'w-904', at: T + 60 * min }, T + 60 * min)).toBe(false)
   })
 
   it('a Finish tapped on the watch after the last set on the phone finishes, also when the phone hears of it later', () => {

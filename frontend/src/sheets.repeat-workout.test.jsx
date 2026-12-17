@@ -8,8 +8,8 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { workoutDetailSheet } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
-import { EXDB } from './lib/exercises.js'
-import { todayISO } from './lib/format.js'
+import { EXDB } from './lib/exercises.ts'
+import { todayISO } from './lib/format.ts'
 
 const mounted = []
 const [A, B] = EXDB.filter(e => e.bp !== 'cardio').slice(0, 2).map(e => e.id)
@@ -71,10 +71,45 @@ describe('WorkoutDetail — repeat today', () => {
     expect(navigated).toBeNull()
   })
 
+  it('skips the weigh-in when the Body module is off', () => {
+    const saved = workout()
+    useStore.setState(s => ({ S: { ...s.S, workouts: [saved], weighIn: true, modules: { body: false } } }))
+    const host = (workoutDetailSheet(saved), renderTop())
+    act(() => { button(host, 'Repeat today').click() })
+    expect(useStore.getState().S.active).toMatchObject({ d: todayISO(), name: 'Push', bw: null })
+    expect(useUI.getState().sheets.length).toBe(0)
+    expect(navigated).toBe('/workout')
+  })
+
   it('is disabled while a workout is running', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved], active: { id: 'x', d: todayISO(), start: 1, entries: [] } } }))
     const host = (workoutDetailSheet(saved), renderTop())
     expect(button(host, 'Repeat today').disabled).toBe(true)
+  })
+})
+
+// Opened from Home's today row once today is done (Discord): a second session from the sheet.
+describe('WorkoutDetail: Start another session', () => {
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    useUI.setState({ sheets: [], toastMsg: '' })
+    useStore.setState(s => ({ S: { ...s.S, workouts: [], routines: [], active: null, weighIn: false } }))
+    document.body.innerHTML = ''
+  })
+  afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+
+  it('closes the sheet, then runs what Home handed it', () => {
+    const saved = workout()
+    const calls = []
+    workoutDetailSheet(saved, { again: () => calls.push(useUI.getState().sheets.length) })
+    const host = renderTop()
+    act(() => { button(host, 'Start another session').click() })
+    expect(calls).toEqual([0])
+  })
+
+  it('is not there when the sheet opens from History', () => {
+    const host = (workoutDetailSheet(workout()), renderTop())
+    expect(button(host, 'Start another session')).toBeUndefined()
   })
 })

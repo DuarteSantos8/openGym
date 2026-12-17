@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.js'
+import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { swapActiveWorkoutExercise } from './sheets.jsx'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 
@@ -186,5 +186,37 @@ describe('swap wording', () => {
     const icon = host.querySelector('.list .item .iconbtn.chev svg')
     expect(icon).not.toBeNull()
     expect(icon?.getAttribute('data-icon')).toBe('swap')
+  })
+})
+
+describe('a free swap keeps the slot\'s sets, reps and rest (Discord)', () => {
+  const pick = (index, exercise) => {
+    swapActiveWorkoutExercise(index)
+    const picker = useUI.getState().sheets.at(-1)
+    act(() => picker.render(picker.close).props.onPick(exercise, true))
+  }
+  it('the "+" swap opens at the slot\'s plan, at the new exercise\'s own weight', () => {
+    useStore.getState().update(s => {
+      Object.assign(s.active.entries[1].target, { sets: 4, reps: 12, repsMin: 8, restSec: 150, weight: 80 })
+      s.active.entries[1].planned = { sets: 4, reps: 12, repsMin: 8 }
+    })
+    pick(1, EXDB.find(e => e.id === '0150'))
+    const swapped = useStore.getState().S.active.entries[1]
+    expect(swapped.id).toBe('0150')
+    expect(swapped.target).toMatchObject({ sets: 4, reps: 12, repsMin: 8, restSec: 150 })
+    expect(swapped.target.weight).not.toBe(80)
+    expect(swapped.sets.filter(x => x.w === 80)).toEqual([])
+  })
+  it('the settings sheet opens at those numbers too', () => {
+    useStore.getState().update(s => { Object.assign(s.active.entries[1].target, { sets: 4, reps: 6, restSec: 120 }) })
+    swapActiveWorkoutExercise(1)
+    const picker = useUI.getState().sheets.at(-1)
+    act(() => picker.render(picker.close).props.onPick(EXDB.find(e => e.id === '0150')))
+    const view = useUI.getState().sheets.at(-1).render(() => {})
+    expect(view.props.initial).toMatchObject({ sets: 4, reps: 6, restSec: 120 })
+  })
+  it('reps to a hold keeps the hold\'s own start, as before', () => {
+    pick(1, EXDB.find(e => e.id === '10565'))
+    expect(useStore.getState().S.active.entries[1].target).toMatchObject({ mode: 'time', sec: 45 })
   })
 })

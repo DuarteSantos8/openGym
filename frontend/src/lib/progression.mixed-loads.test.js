@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextPrescription, readSession } from './progression.js'
+import { nextPrescription, readSession } from './progression.ts'
 
 const chest = '0576'
 const routine = { id: 'full-body' }

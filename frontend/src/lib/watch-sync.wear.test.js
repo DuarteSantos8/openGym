@@ -17,7 +17,7 @@ const mobile = vi.hoisted(() => ({ platform: 'android', status: null }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({ status: (...a) => mobile.status(...a) }) }))
 vi.mock('./mobile.js', async (orig) => ({ ...(await orig()), MOBILE: true, nativePlatform: async () => mobile.platform }))
 
-const ws = await import('./watch-sync.js')
+const ws = await import('./watch-sync.ts')
 const { buildSnapshot, applyEvents, bindWatchActions, bindWatchAppActions, streakFor, watchStatus, _setWatchPluginForTest, _resetWatchSync } = ws
 
 const state = () => ({
@@ -93,7 +93,7 @@ describe('the watch link per platform', () => {
 
   it('has none on the web', async () => {
     mobile.platform = 'web'
-    expect(await watchStatus()).toEqual({ paired: false, installed: false })
+    expect(await watchStatus()).toEqual({ supported: false, paired: false, installed: false })
   })
 
   it('without the watch app installed, nothing is linked', async () => {

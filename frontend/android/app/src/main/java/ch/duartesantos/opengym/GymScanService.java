@@ -30,9 +30,11 @@ import org.json.JSONObject;
  * only gives background apps a few fixes an hour otherwise; its notification is a silent one on
  * its own channel and goes away with the check.
  *
- * Battery: at most 15 minutes of GPS per check and at most 3 checks a day, none once the reminder
- * went off, a workout is logged or the time window is closed. A typical day is one check of a
- * minute or two on the way in.
+ * Battery (#1477): while every gym is more than 400 m away the fixes are the cheap kind (balanced
+ * power every 30 s; below Android 12 the network provider), GPS-grade every 15 s only closer in.
+ * A check also ends once the phone has not come any closer for 5 minutes, unless it waits by a
+ * gym. At most 15 minutes, at most 3 checks a day, none once the reminder went off, a workout is
+ * logged or the time window is closed. A typical day is one check of a minute or two on the way in.
  */
 public class GymScanService extends Service implements LocationListener {
     static final int NOTIFICATION_ID = 3001;
@@ -44,6 +46,9 @@ public class GymScanService extends Service implements LocationListener {
     private boolean running;
     private long startedAt;
     private int fixes;
+    /** Whether the cheap kind of fix is asked for (every gym more than 400 m away). */
+    private boolean far = true;
+    private final GymReminderRules.Progress progress = new GymReminderRules.Progress();
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -68,38 +73,45 @@ public class GymScanService extends Service implements LocationListener {
         thread.start();
         handler = new Handler(thread.getLooper());
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        String provider = provider(lm);
-        if (provider == null || !GymReminder.hasFine(ctx)) {
+        if (!GymReminder.hasFine(ctx) || !request(far)) {
             finish("no location");
             return START_NOT_STICKY;
         }
-        try {
-            if (Build.VERSION.SDK_INT >= 31) {
-                LocationRequest req = new LocationRequest.Builder(GymReminderRules.SCAN_INTERVAL_MS)
-                        .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
-                        .setMinUpdateIntervalMillis(5_000L)
-                        .setDurationMillis(GymReminderRules.SCAN_MAX_MS)
-                        .build();
-                lm.requestLocationUpdates(provider, req, command -> handler.post(command), this);
-            } else {
-                lm.requestLocationUpdates(provider, GymReminderRules.SCAN_INTERVAL_MS, 0f, this, thread.getLooper());
-            }
-        } catch (Exception e) {
-            finish("no location (" + e.getClass().getSimpleName() + ")");
-            return START_NOT_STICKY;
-        }
         handler.postDelayed(() -> finish("time up"), GymReminderRules.SCAN_MAX_MS);
-        GymReminder.note(ctx, "check: watching with " + provider);
         return START_NOT_STICKY;
     }
 
-    /** Fused where there is one (Android 12+: GPS and network together), else GPS, else network. */
-    private static String provider(LocationManager lm) {
+    /** (Re)starts the updates for the cheap or the sharp kind of fix; false when none can be had. */
+    private boolean request(boolean cheap) {
+        String provider = provider(lm, cheap);
+        if (provider == null) return false;
+        long interval = GymReminderRules.intervalFor(cheap);
+        try {
+            lm.removeUpdates(this);
+            if (Build.VERSION.SDK_INT >= 31) {
+                LocationRequest req = new LocationRequest.Builder(interval)
+                        .setQuality(cheap ? LocationRequest.QUALITY_BALANCED_POWER_ACCURACY : LocationRequest.QUALITY_HIGH_ACCURACY)
+                        .setMinUpdateIntervalMillis(5_000L)
+                        .setDurationMillis(Math.max(1_000L, GymReminderRules.SCAN_MAX_MS - (System.currentTimeMillis() - startedAt)))
+                        .build();
+                lm.requestLocationUpdates(provider, req, command -> handler.post(command), this);
+            } else {
+                lm.requestLocationUpdates(provider, interval, 0f, this, thread.getLooper());
+            }
+        } catch (Exception e) {
+            GymReminder.note(getApplicationContext(), "check: no location (" + e.getClass().getSimpleName() + ")");
+            return false;
+        }
+        GymReminder.note(getApplicationContext(), "check: watching with " + provider + (cheap ? " (far)" : " (near)"));
+        return true;
+    }
+
+    /** The first provider the rules allow that this phone has and has switched on. */
+    private static String provider(LocationManager lm, boolean cheap) {
         if (lm == null) return null;
-        String[] order = { Build.VERSION.SDK_INT >= 31 ? LocationManager.FUSED_PROVIDER : null, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER };
-        for (String p : order) {
+        for (String p : GymReminderRules.providersFor(cheap, Build.VERSION.SDK_INT)) {
             try {
-                if (p != null && lm.getAllProviders().contains(p) && lm.isProviderEnabled(p)) return p;
+                if (lm.getAllProviders().contains(p) && lm.isProviderEnabled(p)) return p;
             } catch (Exception ignored) {
             }
         }
@@ -119,27 +131,25 @@ public class GymScanService extends Service implements LocationListener {
         }
         JSONObject c = GymReminder.config(ctx);
         JSONArray gyms = c == null ? null : c.optJSONArray("gyms");
-        int n = gyms == null ? 0 : Math.min(gyms.length(), GymReminder.MAX_GYMS);
-        double[] dist = new double[n], radius = new double[n];
-        String[] ids = new String[n];
         float[] out = new float[1];
-        for (int i = 0; i < n; i++) {
-            JSONObject g = gyms.optJSONObject(i);
-            if (g == null) {
-                dist[i] = Double.MAX_VALUE;
-                continue;
-            }
-            Location.distanceBetween(loc.getLatitude(), loc.getLongitude(), g.optDouble("lat"), g.optDouble("lng"), out);
-            dist[i] = out[0];
-            radius[i] = Math.max(50, Math.min(500, g.optDouble("radius", 100)));
-            ids[i] = g.optString("id", "");
-        }
-        int in = GymReminderRules.insideOf(dist, radius, loc.hasAccuracy() ? loc.getAccuracy() : 1000);
+        GymReminderRules.Scan scan = GymReminderRules.scanGyms(gyms, GymReminder.MAX_GYMS, (lat, lng) -> {
+            Location.distanceBetween(loc.getLatitude(), loc.getLongitude(), lat, lng, out);
+            return out[0];
+        });
+        int in = GymReminderRules.insideOf(scan.dist, scan.radius, loc.hasAccuracy() ? loc.getAccuracy() : 1000);
         if (in >= 0) {
-            GymReminder.arrive(ctx, ids[in], now);
+            GymReminder.arrive(ctx, scan.ids[in], now);
             finish("inside after " + (System.currentTimeMillis() - startedAt) / 1000 + " s");
-        } else if (n == 0 || GymReminderRules.awayFromAll(dist, radius)) {
+        } else if (scan.dist.length == 0 || GymReminderRules.awayFromAll(scan.dist, scan.radius)) {
             finish("left the area");
+        } else if (progress.stalled(GymReminderRules.nearestEdge(scan.dist, scan.radius), System.currentTimeMillis())) {
+            finish("not getting closer");
+        } else {
+            boolean cheap = GymReminderRules.far(scan.dist, far);
+            if (cheap != far) {
+                far = cheap;
+                if (!request(far)) finish("no location");
+            }
         }
     }
 

@@ -16,16 +16,16 @@ import {
 } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.js'
-import { modeOf, supersetUnits } from '../lib/history.js'
-import { EXIDX } from '../lib/exercises.js'
-import { exerciseNameText } from '../lib/format.js'
+import { modeOf, supersetUnits } from '../lib/history.ts'
+import { EXIDX } from '../lib/exercises.ts'
+import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.js'
 import { speak, voiceOpts } from '../lib/speech.js'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
 import { accentValue } from '../lib/accent.js'
 import { t } from '../lib/i18n.js'
-import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.js'
+import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.ts'
 
 const KEY = 'gym_circuit_v1'
 const TICK_MS = 200
@@ -105,7 +105,7 @@ function bookLock(run) {
   if (!plan) { disarmRestAlert(); return }
   const st = S() || {}
   armRestAlert(plan.at, { title: plan.title, cues: plan.cues, countdown: false, totalSec: Math.max(1, Math.round((plan.at - Date.now()) / 1000)),
-    accent: accentValue(st), sound: !!st.sound, vibrate: st.vibrate !== false, alarmBuzz: st.vibrate !== false && !!st.vibrateOnSilent })
+    accent: accentValue(st), sound: !!st.sound, vibrate: st.vibrate !== false, alarmBuzz: st.vibrate !== false && !!st.vibrateOnSilent, lightScreen: st.restLightScreen !== false })
 }
 
 export const useCircuit = create((set, get) => ({

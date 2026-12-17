@@ -1,5 +1,5 @@
-import { sessionPrs } from './finish-workout.js'
-import { rebuildPrHistory } from './workout-date.js'
+import { sessionPrs } from './finish-workout.ts'
+import { rebuildPrHistory } from './workout-date.ts'
 import { describe, expect, it } from 'vitest'
 import { best10RM, estimate10RM, is10RMRecord, workoutRecords } from './tenrm.js'
 

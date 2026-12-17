@@ -1,10 +1,10 @@
-import { isBw, isPerSide, modeOf } from './history.js'
-import { isAssisted } from './exercises.js'
-import { isSideSet, isWarmupRow, setType, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
-import { rirOf } from './effort.js'
+import { isBw, isPerSide, modeOf } from './history.ts'
+import { isAssisted } from './exercises.ts'
+import { isSideSet, isWarmupRow, setType, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
+import { rirOf } from './effort.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { isPyramid } from './pyramid.js'
-import { ownedDown, ownedWeightsFor } from './dumbbells.js'
+import { ownedDown, ownedWeightsFor } from './dumbbells.ts'
 
 export function progressionRepRange(policy, cfg, stride = 1) {
   if (policy === 'forecast' && !(cfg.repsMin > 0) && !(cfg.reps > 12)) {

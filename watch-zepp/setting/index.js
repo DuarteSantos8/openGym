@@ -30,7 +30,7 @@ AppSettingsPage({
       subStyle: { color: QUIET, fontSize: '14px' },
       labelStyle: { fontSize: '16px', fontWeight: '600' },
       maxLength: 200,
-      onChange: v => { this.state[key] = String(v || '').trim(); if (key === 'server') st.setItem('server', this.state.server) },
+      onChange: v => { this.state[key] = String(v || '').trim(); if (key !== 'code') st.setItem(key, this.state[key]) },
       ...extra,
     })
 
@@ -38,6 +38,10 @@ AppSettingsPage({
       Text({ paragraph: true, style: { fontSize: '15px', lineHeight: '22px', color: QUIET, marginBottom: '12px' } }, gettext('how')),
       field('server', gettext('server'), { placeholder: 'gym.example.com' }),
       field('code', gettext('code'), { placeholder: 'XXXX-XXXX-XXXX' }),
+      // Only for a server behind Cloudflare Access: its service token, sent with every request.
+      Text({ paragraph: true, style: { fontSize: '15px', lineHeight: '22px', color: QUIET, marginTop: '16px', marginBottom: '4px' } }, gettext('cf_how')),
+      field('cfId', 'CF-Access-Client-Id'),
+      field('cfSecret', 'CF-Access-Client-Secret'),
       View({ style: { marginTop: '16px' } }, [
         Button({
           label: gettext('pair'),
