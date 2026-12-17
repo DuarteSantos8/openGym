@@ -153,11 +153,61 @@ test.each([['incomplete_expired', 'Expired'], ['canceled', 'Canceled']])('a pend
 })
 
 test('prior coverage and old canceled history do not settle a new checkout', async () => {
-  await locker({ route: 'done', features: ['pro'], billing: {
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
     hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'canceled', price_id: annual.id }],
   } })
   expect(host.querySelector('[role="status"]').textContent).toContain('Waiting for subscription confirmation')
   expect(host.textContent).not.toContain('Checkout complete.')
+  reply.data.billing.reconciliation = 'synced'
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toContain('still pending')
+  expect(host.textContent).not.toMatch(/canceled|checkout complete/i)
+})
+
+test.each([annual.id, monthly.id])('recognizes a newly expired plan alongside older %s history during refresh', async price_id => {
+  const older = { status: 'canceled', price_id }
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: true, subscriptions: [older, { status: 'incomplete', price_id: monthly.id }],
+  } })
+  reply.data.billing = { ...reply.data.billing, reconciliation: 'synced', paymentPending: false,
+    subscriptions: [older, { status: 'incomplete_expired', price_id: monthly.id }],
+  }
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toBe('Expired')
+  expect(host.textContent).not.toMatch(/canceled|pending|checkout complete/i)
+})
+
+test('an unchanged cancellation for the same price is not the pending checkout ending', async () => {
+  const older = { status: 'canceled', price_id: monthly.id }
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: true, subscriptions: [older, { status: 'incomplete', price_id: monthly.id }],
+  } })
+  reply.data.billing = { ...reply.data.billing, paymentPending: false, subscriptions: [older] }
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toContain('Waiting')
+  expect(host.textContent).not.toMatch(/canceled|checkout complete/i)
+})
+
+test('an older overdue subscription does not end polling for a separate pending plan', async () => {
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: true, subscriptions: [
+      { status: 'past_due', price_id: annual.id },
+      { status: 'active', price_id: monthly.id, payment_pending: true },
+    ],
+  } })
+  const status = () => host.querySelector('[role="status"]').textContent
+  expect(status()).toContain('Waiting for subscription confirmation')
+  reply.data.billing = { ...reply.data.billing, paymentPending: false, subscriptions: [
+    { status: 'past_due', price_id: annual.id },
+    { status: 'canceled', price_id: monthly.id },
+  ] }
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  await settleVerification()
+  expect(status()).toBe('Canceled')
+  expect(host.textContent).toContain('Payment overdue')
 })
 
 test('pending payment blocks duplicate checkout and does not grant Pro from the return route', async () => {
@@ -224,10 +274,11 @@ test('settled subscriptions confirm checkout together and keep plan selection in
   expect(button('Cancel subscription in Stripe')).toBeUndefined()
 })
 
-test('a second subscription with a payment problem prevents a false checkout confirmation', async () => {
+test.each([['past_due', 'Payment overdue'], ['unpaid', 'Unpaid']])('a second %s subscription prevents a false checkout confirmation', async (status, label) => {
   await locker({ route: 'done', features: ['pro'], billing: {
-    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active' }, { status: 'past_due' }],
+    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active' }, { status }],
   } })
+  expect(host.querySelector('[role="status"]').textContent).toBe(label)
   expect(host.textContent).not.toMatch(/checkout complete|pending|waiting|try again/i)
   expect(host.textContent).toContain('Check your subscription in Stripe')
   expect(button('Manage or cancel in Stripe')).toBeDefined()

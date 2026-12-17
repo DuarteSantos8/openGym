@@ -49,6 +49,31 @@ function previousChoice(userId, plans) {
 }
 
 const needsPayment = ['past_due', 'unpaid', 'incomplete']
+
+// Billing exposes prices and statuses, not subscription IDs. A plan can be
+// purchased more than once, so an existing cancellation is not a new outcome.
+function paymentState(billing, pro, observed) {
+  const live = billing.subscriptions.filter(s => currentStatus.has(s.status))
+  const processing = live.filter(s => s.payment_pending || s.status === 'incomplete')
+  const pending = billing.paymentPending || processing.length > 0
+  const count = (price, status) => billing.subscriptions.filter(s => s.price_id === price && s.status === status).length
+  let ended
+  if (pending) {
+    const candidates = processing.length ? processing : live
+    const price = candidates.length === 1 && candidates[0].price_id
+    observed = price ? { price, canceled: count(price, 'canceled'), incomplete_expired: count(price, 'incomplete_expired') } : null
+  } else if (observed) {
+    if (live.some(s => s.price_id === observed.price)) observed = null
+    else ended = ['incomplete_expired', 'canceled'].find(status => count(observed.price, status) > observed[status])
+  }
+  const overdue = live.find(s => s.status === 'past_due' || s.status === 'unpaid')
+  const failed = ended || (pending ? null : overdue?.status)
+  const settled = live.length > 0 && live.every(s => s.status === 'active' || s.status === 'trialing')
+  const confirmed = pro && !pending && !failed && settled
+  const ambiguous = !pending && !settled && live.length > 0 && (live.length > 1 || !overdue)
+  return { live, pending, failed, confirmed, ambiguous, observed }
+}
+
 // A stalled request must not leave billing actions spinning forever.
 const withTimeout = (promise, ms = 15000) => {
   let timer
@@ -75,15 +100,16 @@ export default function Billing({ client, userId, returnState, verifier = import
   const [refreshing, setRefreshing] = useState(false)
   const reconcile = useRef(false)
   const action = useRef(null)
+  const observedPayment = useRef(null)
 
   useEffect(() => () => { action.current = null }, [client, userId])
+  useEffect(() => () => { observedPayment.current = null }, [client, userId, returnState])
 
   useEffect(() => {
     let closed = false
     let running = false
     let retries = returnState === 'done' ? 6 : 0
     let retryTimer
-    let pendingPrice
     const current = () => !closed && client.auth.session()?.user?.id === userId
     async function read() {
       if (running || !current() || document.hidden) return
@@ -106,20 +132,9 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (claims.sub !== userId) throw new Error('billing subject mismatch')
         const pro = hasFeature(claims, 'pro', { userId })
         // The token can cover an earlier payment while a new debit settles.
-        const live = billing.subscriptions.filter(s => currentStatus.has(s.status))
-        const pending = billing.paymentPending || live.some(s => s.payment_pending || s.status === 'incomplete')
-        const currentSub = live.length === 1 ? live[0] : null
-        const settled = live.length > 0 && live.every(s => s.status === 'active' || s.status === 'trialing')
-        const confirmed = pro && !pending && settled
-        const overdue = ['past_due', 'unpaid'].includes(currentSub?.status)
-        const ambiguous = returnState === 'done' && !pending && live.length > 0 && !settled && !overdue
-        // Older canceled rows may predate this checkout. Only attribute an
-        // ending to a pending plan we observed, or an explicit reconciliation.
-        if (live.length || pending) pendingPrice = pending ? currentSub?.price_id : null
-        const only = billing.subscriptions.length === 1 ? billing.subscriptions[0] : null
-        const ended = !pending && ['incomplete_expired', 'canceled'].includes(only?.status)
-        const observedEnd = ended && !!pendingPrice && only.price_id === pendingPrice
-        const polling = !repair && !ambiguous && !overdue && !observedEnd && !confirmed && retries > 0
+        const { live, pending, failed, confirmed, ambiguous, observed } = paymentState(billing, pro, observedPayment.current)
+        observedPayment.current = observed
+        const polling = !repair && !ambiguous && !failed && !confirmed && retries > 0
         clearTimeout(retryTimer)
         if (polling) {
           retries--
@@ -132,9 +147,8 @@ export default function Billing({ client, userId, returnState, verifier = import
           const conflict = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
             : billing.reconciliation === 'synced' ? false
             : billing.reconciliation ? true : previous?.conflict
-          const review = ambiguous || conflict
+          const review = (returnState === 'done' && ambiguous) || conflict
           const reconciled = repair || previous?.reconciled
-          const failed = overdue || observedEnd || (ended && reconciled)
           return { ...billing, conflict, review, pro, polling, live, pending, failed, confirmed, reconciled }
         })
         setError(false)
@@ -198,14 +212,14 @@ export default function Billing({ client, userId, returnState, verifier = import
   }
 
   const live = view?.live || []
-  const subscription = live[0] || view?.subscriptions[0]
+  const subscription = live[0] || (returnState === 'done' ? null : view?.subscriptions[0])
   const price = live.length === 1 && view.plans.find(p => p.id === subscription.price_id)
   const billingEnd = subscription?.status === 'past_due' ? subscription.paid_through : subscription?.current_period_end
   const cancellationEnd = subscription?.cancel_at || (subscription?.cancel_at_period_end ? subscription.current_period_end : null)
   const portal = action => openStripe('create-portal-session', action === 'pay_open_invoice' ? 'https://invoice.stripe.com' : 'https://billing.stripe.com',
     { returnToBilling: true, ...(action && { action }) })
   const pending = view?.pending
-  const showFailure = returnState === 'done' && view?.failed && !view.review
+  const showFailure = returnState === 'done' && view?.failed && !view.conflict
   const cancellable = live.length === 1 && !cancellationEnd && !subscription.cancel_at_period_end && ['active', 'trialing', 'past_due'].includes(subscription.status)
   const canUpdate = cancellable && subscription.status !== 'past_due' && view.paymentPending === false
   const disabled = busy || refreshing
@@ -215,8 +229,8 @@ export default function Billing({ client, userId, returnState, verifier = import
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
     <p role="status">{busy ? t('Opening Stripe…') : error ? '' : !view || refreshing ? t('Loading subscription…')
+      : showFailure ? t(labels[view.failed])
       : returnState === 'done' && view.review ? ''
-      : showFailure ? t(labels[subscription.status])
       : returnState === 'done' && view.confirmed ? t('Checkout complete. Pro is active.')
       : view.polling ? t('Checkout returned. Waiting for subscription confirmation.')
       : pending || (returnState === 'done' && !canChoose) ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
@@ -255,7 +269,7 @@ export default function Billing({ client, userId, returnState, verifier = import
         </div>
       </dl>
       {subscription && <div className="iv-billing-period">
-        {!showFailure && !(subscription.status === 'active' && pending && live.length === 1) &&
+        {!(showFailure && view.failed === subscription.status) && !(subscription.status === 'active' && pending) &&
           <strong>{t(labels[subscription.status] || 'Unknown subscription status')}</strong>}
         {billingEnd && currentStatus.has(subscription.status) &&
           <p>{t(subscription.status === 'past_due' ? 'Paid access ends {0}' : cancellationEnd === billingEnd ? 'Cancels on {0}' : 'Current billing period ends {0}',
