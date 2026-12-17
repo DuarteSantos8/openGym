@@ -109,15 +109,17 @@ export default function Billing({ client, userId, returnState, verifier = import
         const live = billing.subscriptions.filter(s => currentStatus.has(s.status))
         const pending = billing.paymentPending || live.some(s => s.payment_pending || s.status === 'incomplete')
         const currentSub = live.length === 1 ? live[0] : null
-        const confirmed = pro && !pending && ['active', 'trialing'].includes(currentSub?.status)
+        const settled = live.length > 0 && live.every(s => s.status === 'active' || s.status === 'trialing')
+        const confirmed = pro && !pending && settled
         const overdue = ['past_due', 'unpaid'].includes(currentSub?.status)
+        const ambiguous = returnState === 'done' && !pending && live.length > 0 && !settled && !overdue
         // Older canceled rows may predate this checkout. Only attribute an
         // ending to a pending plan we observed, or an explicit reconciliation.
         if (live.length || pending) pendingPrice = pending ? currentSub?.price_id : null
         const only = billing.subscriptions.length === 1 ? billing.subscriptions[0] : null
         const ended = !pending && ['incomplete_expired', 'canceled'].includes(only?.status)
         const observedEnd = ended && !!pendingPrice && only.price_id === pendingPrice
-        const polling = !repair && !overdue && !observedEnd && !confirmed && retries > 0
+        const polling = !repair && !ambiguous && !overdue && !observedEnd && !confirmed && retries > 0
         clearTimeout(retryTimer)
         if (polling) {
           retries--
@@ -127,12 +129,13 @@ export default function Billing({ client, userId, returnState, verifier = import
         if (pro) rememberChoice(userId, null)
         setView(previous => {
           const empty = ['no-subscriptions', 'no-customer'].includes(billing.reconciliation)
-          const review = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
+          const conflict = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
             : billing.reconciliation === 'synced' ? false
-            : billing.reconciliation ? true : previous?.review
+            : billing.reconciliation ? true : previous?.conflict
+          const review = ambiguous || conflict
           const reconciled = repair || previous?.reconciled
           const failed = overdue || observedEnd || (ended && reconciled)
-          return { ...billing, review, pro, polling, live, pending, failed, confirmed, reconciled }
+          return { ...billing, conflict, review, pro, polling, live, pending, failed, confirmed, reconciled }
         })
         setError(false)
       } catch {

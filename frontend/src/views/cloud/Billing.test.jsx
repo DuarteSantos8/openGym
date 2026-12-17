@@ -210,6 +210,30 @@ test('with more than one live subscription, the general portal handles selection
   expect(button('Cancel subscription in Stripe')).toBeUndefined()
 })
 
+test('settled subscriptions confirm checkout together and keep plan selection in the general portal', async () => {
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active' }, { status: 'trialing' }],
+  } })
+  expect(host.querySelector('[role="status"]').textContent).toContain('Checkout complete.')
+  reply.data.billing.reconciliation = 'synced'
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toContain('Checkout complete.')
+  expect(button('Manage or cancel in Stripe')).toBeDefined()
+  expect(button('Change plan in Stripe')).toBeUndefined()
+  expect(button('Cancel subscription in Stripe')).toBeUndefined()
+})
+
+test('a second subscription with a payment problem prevents a false checkout confirmation', async () => {
+  await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active' }, { status: 'past_due' }],
+  } })
+  expect(host.textContent).not.toMatch(/checkout complete|pending|waiting|try again/i)
+  expect(host.textContent).toContain('Check your subscription in Stripe')
+  expect(button('Manage or cancel in Stripe')).toBeDefined()
+  expect(button('Pay outstanding invoice')).toBeUndefined()
+})
+
 test('a departed account cannot redirect a later visitor', async () => {
   const { fn, go } = await locker()
   let finish
