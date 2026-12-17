@@ -5,6 +5,10 @@
 Tracking: [fork issue #44](https://github.com/sphr2k/openGym/issues/44),
 [upstream PR #1248](https://github.com/DuarteSantos8/openGym/pull/1248).
 
+Status: the patch is part of the overlay fork base (`overlays/fork-base`, the
+1.4.7 sync merge `fbede84dd`). The overlay stack no longer applies it. The
+PR #1248 status above is kept as history.
+
 The fork carries the same display-only patch submitted upstream: in reps mode
 with live records enabled, the session date's PR badge summarizes the existing
 set-record results. Chart best-load markers, other modes and disabled live

@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { diffArrays } from 'diff'
-import { transformHistoryBadge } from './history-badge.mjs'
 import { applyStructural, locate, scopeKey, syntax } from './structural.mjs'
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url))
@@ -102,10 +101,9 @@ const entries = JSON.parse(readFileSync(output, 'utf8'))
 for (const path of files) {
   try {
     const text = execFileSync('git', ['show', `${forkBase}:${path}`], { cwd: rootDir, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
-    const before = path === 'frontend/src/sheets.jsx' ? transformHistoryBadge(text) : text
     const after = readFileSync(resolve(rootDir, path), 'utf8')
-    if (before === after) delete entries[path]
-    else entries[path] = capture(path, before, after)
+    if (text === after) delete entries[path]
+    else entries[path] = capture(path, text, after)
   } catch (error) {
     throw new Error(`${path}: ${error.message}`)
   }

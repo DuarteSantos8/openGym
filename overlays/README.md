@@ -1,10 +1,13 @@
 # Structural overlays
 
-The runner integrates the committed fork base with Git in an isolated upstream
-worktree, then applies the downstream layers with ast-grep. The PR badge has a
-handwritten rule. The Worker, PWA and training layers contain generated AST
-anchors and replacement expressions. Added feature modules are ordinary
-application source files and are copied into the candidate.
+The fork base (`overlays/fork-base`) is the 1.4.7 sync merge `fbede84dd`. Everything
+downstream up to that merge, including the exercise PR badge and the PWA recovery
+anchors in `sw.js`, is already part of the base. The runner integrates that base
+with Git in an isolated upstream worktree, then applies the downstream layers with
+ast-grep. The Worker, PWA and training layers are empty until a fork change is
+made after the base; they contain generated AST anchors and replacement
+expressions. Added feature modules are ordinary application source files and are
+copied into the candidate (`addedFiles` in `stack.mjs` is empty for the same reason).
 
 ```sh
 npm ci --prefix overlays
@@ -18,14 +21,17 @@ structural edit before writing the application changes. Missing or ambiguous
 anchors stop the run with the file and layer. The source checkout is untouched.
 Run the normal build and tests on the candidate.
 
-To update a layer, edit its application files in the source checkout and capture
-those files against the pinned fork base:
+After each fork change to an upstream file, edit it in the source checkout and capture
+it against the pinned fork base:
 
 ```sh
 node overlays/capture.mjs pwa frontend/public/sw.js frontend/src/lib/sw.test.js
 ```
 
-Use `worker`, `pwa`, or `training` for the corresponding layer. Capture verifies
+Use `worker`, `pwa`, or `training` for the corresponding layer. Capture diffs the
+base's file against the current one, so a file that matches the base drops out of
+the layer. When the fork base is moved to a newer sync merge, the layers and
+`addedFiles` are reset to empty and the fork changes are already in the base. Capture verifies
 that its AST operations reconstruct the edited source exactly. Review new
 operations for overly broad anchors, and move substantial new logic into normal
 modules. Runtime matching uses syntax and named scopes. Reformatting can be
