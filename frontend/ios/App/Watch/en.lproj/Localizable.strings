@@ -3,7 +3,11 @@
 "Today" = "Today";
 "Start workout" = "Start workout";
 "Done" = "Done";
+"Next" = "Next";
+"Finish" = "Finish";
 "Warm-up" = "Warm-up";
+"Remove" = "Remove";
+"Undo" = "Undo";
 "Reps" = "Reps";
 "Rest" = "Rest";
 "Skip" = "Skip";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "Looks like you left the gym";
 "Keep going" = "Keep going";
 "Finish now" = "Finish now";
+"Taken to failure" = "Taken to failure";
+"Drop set" = "Drop set";
+"More" = "More";
 "Back" = "Back";
 "Saved" = "Saved";
 "Hours" = "Hours";
@@ -64,6 +71,9 @@
 "Skip for today" = "Skip for today";
 "Continue" = "Continue";
 "New record" = "New record";
+"Set %lld" = "Set %lld";
+"Add set" = "Add set";
+"Warm-up disc" = "Warm-up";
 "Last time: %@" = "Last time: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Finish the workout now? Otherwise it ends by itself at %@.";
@@ -100,7 +110,6 @@
 "Phone away" = "Phone away";
 "iPhone in reach" = "iPhone in reach";
 "No set for %lld min. Still at it?" = "No set for %lld min. Still at it?";
-"A skipped set is still waiting." = "A skipped set is still waiting.";
 "Active\nkcal" = "Active\nkcal";
 "Metrics" = "Metrics";
 "Zones" = "Zones";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld more";
 "On iPhone" = "On iPhone";
 "%@ sets" = "%@ sets";
+"Failure" = "Failure";
+"Drop" = "Drop";
+"Set %lld added" = "Set %lld added";
+"Hold 1 s to remove" = "Hold 1 s to remove";
+"Set %lld · %@ is lost" = "Set %lld · %@ is lost";
+"Set %lld removed" = "Set %lld removed";
+"at the end" = "at the end";
 "Archived routines stay on your iPhone." = "Archived routines stay on your iPhone.";
+"Do set %lld" = "Do set %lld";
+"Skipped, set %lld of %lld" = "Skipped, set %lld of %lld";
+"Skipped, warm-up" = "Skipped, warm-up";
+"Sets: %lld of %lld" = "Sets: %lld of %lld";
+"Exercises: %lld of %lld, sets: %lld" = "Exercises: %lld of %lld, sets: %lld";

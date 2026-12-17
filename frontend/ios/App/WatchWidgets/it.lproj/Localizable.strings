@@ -3,7 +3,11 @@
 "Today" = "Oggi";
 "Start workout" = "Inizia allenamento";
 "Done" = "Fatto";
+"Next" = "Succ.";
+"Finish" = "Termina";
 "Warm-up" = "Riscaldamento";
+"Remove" = "Rimuovi";
+"Undo" = "Annulla";
 "Reps" = "Rip.";
 "Rest" = "Riposo";
 "Skip" = "Salta";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "Sembra che tu sia uscito dalla palestra";
 "Keep going" = "Continua";
 "Finish now" = "Termina ora";
+"Taken to failure" = "A cedimento";
+"Drop set" = "Drop set";
+"More" = "Più";
 "Back" = "Indietro";
 "Saved" = "Salvato";
 "Hours" = "Ore";
@@ -64,6 +71,9 @@
 "Skip for today" = "Salta per oggi";
 "Continue" = "Continua";
 "New record" = "Nuovo record";
+"Set %lld" = "Serie %lld";
+"Add set" = "Aggiungi";
+"Warm-up disc" = "Warm-up";
 "Last time: %@" = "L'ultima volta: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Niente registrato da un po’. Se hai finito, finisce da solo alle %@, salvato alla tua ultima serie.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Terminare l’allenamento ora? Altrimenti finisce da solo alle %@.";
@@ -100,7 +110,6 @@
 "Phone away" = "iPhone lontano";
 "iPhone in reach" = "iPhone a portata";
 "No set for %lld min. Still at it?" = "Nessuna serie da %lld min. Ci sei ancora?";
-"A skipped set is still waiting." = "Una serie saltata ti aspetta ancora.";
 "Active\nkcal" = "Kcal\nattive";
 "Metrics" = "Metriche";
 "Zones" = "Zone";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld altri";
 "On iPhone" = "Sull’iPhone";
 "%@ sets" = "%@ serie";
+"Failure" = "Cedimento";
+"Drop" = "Drop";
+"Set %lld added" = "Serie %lld aggiunta";
+"Hold 1 s to remove" = "Tieni premuto 1 s per rimuovere";
+"Set %lld · %@ is lost" = "Serie %lld · %@ va persa";
+"Set %lld removed" = "Serie %lld rimossa";
+"at the end" = "alla fine";
 "Archived routines stay on your iPhone." = "Le routine archiviate restano sul tuo iPhone.";
+"Do set %lld" = "Fai la serie %lld";
+"Skipped, set %lld of %lld" = "Saltata, serie %lld/%lld";
+"Skipped, warm-up" = "Saltato, riscaldamento";
+"Sets: %lld of %lld" = "Serie: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Esercizi: %lld/%lld, serie: %lld";

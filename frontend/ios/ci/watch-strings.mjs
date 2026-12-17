@@ -22,12 +22,17 @@ const LANGS = {
   fi: 'fi',
 }
 
+const LOAN_WARMUP = new Set(['de', 'fr', 'es', 'it', 'pt-PT', 'pt-BR', 'pl', 'hu', 'sv', 'da', 'id', 'lt'])
 // The watch's key (what the Swift source says) → the app's key, for words the app already has.
 const FROM_APP = {
   'Today': 'Today',
   'Start workout': 'Start workout',
   'Done': 'Done',
+  'Next': 'Next',
+  'Finish': 'Finish',
   'Warm-up': 'Warm-up',
+  'Remove': 'Remove',
+  'Undo': 'Undo',
   'Reps': 'Reps',
   'Rest': 'Rest',
   'Skip': 'Skip',
@@ -71,6 +76,9 @@ const FROM_APP = {
   'Looks like you left the gym': 'Looks like you left the gym',
   'Keep going': 'Keep going',
   'Finish now': 'Finish now',
+  'Taken to failure': 'Taken to failure',
+  'Drop set': 'Drop set',
+  'More': 'More',
   // watch-apple: the rest's ‹ (VoiceOver), the phone's word.
   'Back': 'Back',
   // The summary's medal (#1309): the status beside the clock, the time's unit, the records' legend.
@@ -101,6 +109,11 @@ const SHORTER = {
 }
 // Built from an app word: "Last time: %@".
 const COMPOSED = {
+  // The set menu: the phone's "Set {0}" and its short "Add" ("Add set" is too wide under 75 pt in German).
+  'Set %lld': ['Set {0}', w => w.replace('{0}', '%lld')],
+  'Add set': ['Add', w => w],
+  // The word under the Warm-up disc: 56 pt wide at 12 pt, so the loan word where the local one is longer (as the mockup's German).
+  'Warm-up disc': ['Warm-up', (w, l) => LOAN_WARMUP.has(l) ? 'Warm-up' : w],
   'Last time: %@': ['Last time', w => `${w}: %@`],
   // The phone's sentence with the time it ends by itself in the place of {0}.
   'Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set.':
@@ -286,9 +299,6 @@ const OWN = {
   'No set for %lld min. Still at it?': {
     de: 'Seit %lld Min. kein Satz. Noch dabei?', fr: 'Aucune série depuis %lld min. Toujours là ?', es: 'Ninguna serie en %lld min. ¿Sigues?', it: 'Nessuna serie da %lld min. Ci sei ancora?', 'pt-PT': 'Nenhuma série há %lld min. Ainda aí?', 'pt-BR': 'Nenhuma série há %lld min. Ainda aí?', pl: 'Brak serii od %lld min. Dalej ćwiczysz?', hu: '%lld perce nincs sorozat. Még edzel?', tr: '%lld dakikadır set yok. Hâlâ orada mısın?', ru: 'Ни одного подхода %lld мин. Ещё тренируетесь?', uk: 'Жодного підходу %lld хв. Ще тренуєшся?', ar: 'لا مجموعة منذ %lld دقيقة. ما زلت تتمرن؟', hi: '%lld मिनट से कोई सेट नहीं। अभी भी लगे हैं?', bn: '%lld মিনিট ধরে কোনো সেট নেই। এখনো চলছে?', th: 'ไม่มีเซ็ตมา %lld นาทีแล้ว ยังฝึกอยู่ไหม', ko: '%lld분째 세트가 없어요. 아직 운동 중이세요?', 'zh-Hans': '已经 %lld 分钟没有记录组了。还在练吗？', 'zh-Hant': '已經 %lld 分鐘沒有記錄組了。還在練嗎？', cs: 'Už %lld min žádná série. Pořád cvičíš?', fa: '%lld دقیقه است که ستی ثبت نشده. هنوز تمرین می‌کنید؟', id: 'Tidak ada set selama %lld mnt. Masih latihan?', lt: 'Jau %lld min. be serijos. Dar treniruojatės?', sv: 'Inget set på %lld min. Kör du fortfarande?', vi: 'Đã %lld phút không có hiệp nào. Bạn còn tập không?',
   },
-  'A skipped set is still waiting.': {
-    de: 'Ein übersprungener Satz wartet noch.', fr: 'Une série passée attend encore.', es: 'Una serie saltada aún te espera.', it: 'Una serie saltata ti aspetta ancora.', 'pt-PT': 'Uma série saltada ainda está à espera.', 'pt-BR': 'Uma série pulada ainda está esperando.', pl: 'Pominięta seria wciąż czeka.', hu: 'Egy kihagyott sorozat még vár.', tr: 'Atlanan bir set hâlâ bekliyor.', ru: 'Пропущенный подход ещё ждёт.', uk: 'Пропущений підхід ще чекає.', ar: 'مجموعة متخطاة ما زالت تنتظر.', hi: 'छोड़ा गया एक सेट अभी बाकी है।', bn: 'বাদ দেওয়া একটি সেট এখনো বাকি।', th: 'ยังมีเซ็ตที่ข้ามไว้รออยู่', ko: '건너뛴 세트가 아직 남아 있어요.', 'zh-Hans': '还有一组跳过的在等你。', 'zh-Hant': '還有一組跳過的在等你。', cs: 'Přeskočená série pořád čeká.', fa: 'یک ست ردشده هنوز منتظر است.', id: 'Satu set yang dilewati masih menunggu.', lt: 'Praleista serija vis dar laukia.', sv: 'Ett överhoppat set väntar fortfarande.', vi: 'Vẫn còn một hiệp đã bỏ qua đang chờ.',
-  },
   // The summary's calories, as two small lines beside the number (Apple's "ACTIVE / CAL").
   'Active\nkcal': {
     de: 'Aktive\nkcal', fr: 'Kcal\nactives', es: 'Kcal\nactivas', it: 'Kcal\nattive', 'pt-PT': 'Kcal\nativas', 'pt-BR': 'Kcal\nativas', pl: 'Aktywne\nkcal', hu: 'Aktív\nkcal', tr: 'Aktif\nkcal', ru: 'Активные\nккал', uk: 'Активні\nккал', ar: 'سعرات\nنشطة', hi: 'सक्रिय\nkcal', bn: 'সক্রিয়\nkcal', th: 'แคลอรี\nที่ใช้งาน', ko: '활동\nkcal', 'zh-Hans': '活动\n千卡', 'zh-Hant': '活動\n大卡',
@@ -372,6 +382,29 @@ const PLIST = {
   },
 }
 
+// Set types (Task 7): the tag words and the toast; "Taken to failure", "Drop set" and "More" are the phone's.
+const SET_TYPES = {
+  'Failure': { de: 'Versagen', fr: 'Échec', es: 'Fallo', it: 'Cedimento', 'pt-PT': 'Falha', 'pt-BR': 'Falha', pl: 'Upadek', hu: 'Kudarc', tr: 'Tükeniş', ru: 'Отказ', uk: 'Відмова', ar: 'فشل', hi: 'फेल्योर', bn: 'ফেইলিওর', th: 'หมดแรง', ko: '실패', 'zh-Hans': '力竭', 'zh-Hant': '力竭', cs: 'Selhání', fa: 'شکست', id: 'Gagal', lt: 'Nesėkmė', sv: 'Utmattning', vi: 'Kiệt sức', da: 'Failure' },
+  'Drop': { de: 'Drop', fr: 'Drop', es: 'Drop', it: 'Drop', 'pt-PT': 'Drop', 'pt-BR': 'Drop', pl: 'Drop', hu: 'Drop', tr: 'Drop', ru: 'Дроп', uk: 'Дроп', ar: 'دروب', hi: 'ड्रॉप', bn: 'ড্রপ', th: 'ดรอป', ko: '드롭', 'zh-Hans': '递减', 'zh-Hant': '遞減', cs: 'Drop', fa: 'دراپ', id: 'Drop', lt: 'Drop', sv: 'Drop', vi: 'Drop', da: 'Drop' },
+  'Set %lld added': { de: 'Satz %lld hinzugefügt', fr: 'Série %lld ajoutée', es: 'Serie %lld añadida', it: 'Serie %lld aggiunta', 'pt-PT': 'Série %lld adicionada', 'pt-BR': 'Série %lld adicionada', pl: 'Dodano serię %lld', hu: '%lld. sorozat hozzáadva', tr: '%lld. set eklendi', ru: 'Подход %lld добавлен', uk: 'Підхід %lld додано', ar: 'تمت إضافة المجموعة %lld', hi: 'सेट %lld जोड़ा गया', bn: 'সেট %lld যোগ হয়েছে', th: 'เพิ่มเซต %lld แล้ว', ko: '%lld세트 추가됨', 'zh-Hans': '已添加第 %lld 组', 'zh-Hant': '已新增第 %lld 組', cs: 'Přidána série %lld', fa: 'ست %lld اضافه شد', id: 'Set %lld ditambahkan', lt: 'Pridėta %lld serija', sv: 'Set %lld tillagt', vi: 'Đã thêm hiệp %lld', da: 'Sæt %lld tilføjet' },
+}
+Object.assign(OWN, SET_TYPES)
+
+// Set menu (Task 8): remove hint, what is lost, the Removed screen and the toast's second line (own words, native check before release).
+const SET_MENU = {
+  "Hold 1 s to remove": { de: "1 s halten zum Entfernen", fr: "Maintiens 1 s pour retirer", es: "Mantén 1 s para quitar", it: "Tieni premuto 1 s per rimuovere", "pt-PT": "Mantém 1 s para remover", "pt-BR": "Segure 1 s para remover", pl: "Przytrzymaj 1 s, by usunąć", hu: "Tartsd 1 mp-ig a törléshez", tr: "Kaldırmak için 1 sn basılı tut", ru: "Удерживай 1 с, чтобы удалить", uk: "Утримуй 1 с, щоб видалити", ar: "اضغط مطولًا ثانية للحذف", hi: "हटाने के लिए 1 सेकंड दबाओ", bn: "সরাতে ১ সেকেন্ড চেপে ধরো", th: "กดค้าง 1 วิ เพื่อลบ", ko: "1초간 눌러 삭제", "zh-Hans": "按住 1 秒删除", "zh-Hant": "按住 1 秒刪除", cs: "Podrž 1 s pro odebrání", fa: "برای حذف ۱ ثانیه نگه دار", id: "Tahan 1 dtk untuk menghapus", lt: "Laikyk 1 s, kad pašalintum", sv: "Håll 1 s för att ta bort", vi: "Giữ 1 giây để xóa", da: "Hold 1 s for at fjerne" },
+  "Set %lld · %@ is lost": { de: "Satz %lld · %@ geht verloren", fr: "Série %lld · %@ sera perdue", es: "Serie %lld · %@ se pierde", it: "Serie %lld · %@ va persa", "pt-PT": "Série %lld · %@ perde-se", "pt-BR": "Série %lld · %@ será perdida", pl: "Seria %lld · %@ zniknie", hu: "%lld. sorozat · %@ elvész", tr: "%lld. set · %@ kaybolur", ru: "Подход %lld · %@ будет потерян", uk: "Підхід %lld · %@ буде втрачено", ar: "المجموعة %lld · %@ ستُفقد", hi: "सेट %lld · %@ खो जाएगा", bn: "সেট %lld · %@ হারিয়ে যাবে", th: "เซต %lld · %@ จะหายไป", ko: "%lld세트 · %@ 사라짐", "zh-Hans": "第 %lld 组 · %@ 将丢失", "zh-Hant": "第 %lld 組 · %@ 將遺失", cs: "Série %lld · %@ se ztratí", fa: "ست %lld · %@ از بین می‌رود", id: "Set %lld · %@ hilang", lt: "%lld serija · %@ bus prarasta", sv: "Set %lld · %@ går förlorat", vi: "Hiệp %lld · %@ sẽ mất", da: "Sæt %lld · %@ går tabt" },
+  "Set %lld removed": { de: "Satz %lld entfernt", fr: "Série %lld retirée", es: "Serie %lld quitada", it: "Serie %lld rimossa", "pt-PT": "Série %lld removida", "pt-BR": "Série %lld removida", pl: "Usunięto serię %lld", hu: "%lld. sorozat törölve", tr: "%lld. set kaldırıldı", ru: "Подход %lld удалён", uk: "Підхід %lld видалено", ar: "تمت إزالة المجموعة %lld", hi: "सेट %lld हटाया गया", bn: "সেট %lld সরানো হয়েছে", th: "ลบเซต %lld แล้ว", ko: "%lld세트 삭제됨", "zh-Hans": "已删除第 %lld 组", "zh-Hant": "已刪除第 %lld 組", cs: "Série %lld odebrána", fa: "ست %lld حذف شد", id: "Set %lld dihapus", lt: "Pašalinta %lld serija", sv: "Set %lld borttaget", vi: "Đã xóa hiệp %lld", da: "Sæt %lld fjernet" },
+  "at the end": { de: "am Ende", fr: "à la fin", es: "al final", it: "alla fine", "pt-PT": "no fim", "pt-BR": "no final", pl: "na końcu", hu: "a végén", tr: "sonda", ru: "в конце", uk: "у кінці", ar: "في النهاية", hi: "अंत में", bn: "শেষে", th: "ท้ายสุด", ko: "맨 끝에", "zh-Hans": "在末尾", "zh-Hant": "在末尾", cs: "na konci", fa: "در آخر", id: "di akhir", lt: "pabaigoje", sv: "på slutet", vi: "ở cuối", da: "til sidst" },
+}
+Object.assign(OWN, SET_MENU)
+// Finnish for the set tags and the set menu.
+for (const [k, v] of Object.entries({
+  'Failure': 'Uupumus', 'Drop': 'Pudotus', 'Set %lld added': 'Sarja %lld lisätty',
+  'Hold 1 s to remove': 'Poista pitämällä 1 s painettuna', 'Set %lld · %@ is lost': 'Sarja %lld · %@ menetetään',
+  'Set %lld removed': 'Sarja %lld poistettu', 'at the end': 'lopussa',
+})) OWN[k].fi = v
+
 // #1276: the start screen's note under the routines (HomeView.swift).
 OWN['Archived routines stay on your iPhone.'] = {"ar":"تبقى الروتينات المؤرشفة على iPhone.", "bn":"আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।", "cs":"Archivované rutiny zůstávají v iPhonu.", "da":"Arkiverede rutiner bliver på din iPhone.", "de":"Archivierte Routinen bleiben auf deinem iPhone.", "es":"Las rutinas archivadas se quedan en tu iPhone.", "fa":"روتین‌های بایگانی‌شده روی iPhone شما می‌مانند.", "fr":"Les routines archivées restent sur ton iPhone.", "hi":"आर्काइव की गई रूटीन आपके iPhone पर ही रहती हैं।", "hu":"Az archivált rutinok az iPhone-odon maradnak.", "id":"Rutinitas yang diarsipkan tetap ada di iPhone-mu.", "it":"Le routine archiviate restano sul tuo iPhone.", "ko":"보관된 루틴은 iPhone에 남아 있어요.", "lt":"Suarchyvuotos programos lieka tavo iPhone.", "pl":"Zarchiwizowane rutyny zostają na iPhonie.", "pt-BR":"Rotinas arquivadas ficam no seu iPhone.", "pt-PT":"As rotinas arquivadas ficam no teu iPhone.", "ru":"Архивные тренировки остаются на iPhone.", "sv":"Arkiverade rutiner stannar på din iPhone.", "th":"รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ", "tr":"Arşivlenen rutinler iPhone'unda kalır.", "uk":"Архівні тренування залишаються на iPhone.", "vi":"Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.", "zh-Hans":"已归档的训练计划会保留在你的 iPhone 上。", "zh-Hant":"已封存的訓練計畫會保留在你的 iPhone 上。"}
 
@@ -379,13 +412,30 @@ OWN['Archived routines stay on your iPhone.'] = {"ar":"تبقى الروتينا
 OWN['Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.'].da = 'Slå Apple Sundhed til på din iPhone, så bliver openGym på skærmen under pauser og hold.'
 // Finnish for the lines 1.4.6 added.
 for (const [k, v] of Object.entries({"%@, set %lld/%lld": "%@, sarja %lld/%lld", "Phone away": "Puhelin poissa", "iPhone in reach": "iPhone lähellä", "On iPhone": "iPhonessa", "Archived routines stay on your iPhone.": "Arkistoidut ohjelmat jäävät iPhoneesi."})) OWN[k].fi = v
-for (const [k, v] of Object.entries({"No workout running": "Ingen træning i gang", "Not synced yet": "Ikke synkroniseret endnu", "Open openGym on your iPhone once and your routines show up here.": "Åbn openGym på din iPhone én gang, så dukker dine rutiner op her.", "Start one on your iPhone and it shows up here.": "Start en på din iPhone, så dukker den op her.", "All sets done": "Alle sæt klaret", "measuring": "måler …", "%@, set %lld": "%@, sæt %lld", "Calories": "Kalorier", "Heart rate": "Puls", "Hold": "Hold", "Stop": "Stop", "Start hold": "Start hold", "Workout saved": "Træning gemt", "Ended on your iPhone": "Afsluttet på din iPhone", "Log this one on your iPhone.": "Log den her på din iPhone.", "All done?": "Færdig?", "Lock": "Lås", "Skip this set?": "Spring dette sæt over?", "Turn the Digital Crown to change it.": "Drej på Digital Crown for at ændre det.", "%lld avg · %lld max": "snit %lld · maks %lld", "Set %lld of %lld": "Sæt %lld af %lld", "%lld of %lld sets": "%lld af %lld sæt", "Tap to change it.": "Tryk for at ændre det.", "Added weight": "Ekstra vægt", "Your rest, your next set, or today's workout.": "Din pause, dit næste sæt eller dagens træning.", "Opens openGym.": "Åbner openGym.", "Hold to finish": "Hold inde for at afslutte", "iPhone out of reach": "iPhone uden for rækkevidde", "No set for %lld min. Still at it?": "Intet sæt i %lld min. Er du stadig i gang?", "A skipped set is still waiting.": "Et sprunget sæt venter stadig.", "avg": "gns.", "No effort rated yet": "Ingen anstrengelse vurderet endnu", "max": "maks.", "min": "min.", "No sets yet": "Ingen sæt endnu", "+%lld more": "+%lld mere", "%@ sets": "%@ sæt"})) OWN[k].da = v
+for (const [k, v] of Object.entries({"No workout running": "Ingen træning i gang", "Not synced yet": "Ikke synkroniseret endnu", "Open openGym on your iPhone once and your routines show up here.": "Åbn openGym på din iPhone én gang, så dukker dine rutiner op her.", "Start one on your iPhone and it shows up here.": "Start en på din iPhone, så dukker den op her.", "All sets done": "Alle sæt klaret", "measuring": "måler …", "%@, set %lld": "%@, sæt %lld", "Calories": "Kalorier", "Heart rate": "Puls", "Hold": "Hold", "Stop": "Stop", "Start hold": "Start hold", "Workout saved": "Træning gemt", "Ended on your iPhone": "Afsluttet på din iPhone", "Log this one on your iPhone.": "Log den her på din iPhone.", "All done?": "Færdig?", "Lock": "Lås", "Skip this set?": "Spring dette sæt over?", "Turn the Digital Crown to change it.": "Drej på Digital Crown for at ændre det.", "%lld avg · %lld max": "snit %lld · maks %lld", "Set %lld of %lld": "Sæt %lld af %lld", "%lld of %lld sets": "%lld af %lld sæt", "Tap to change it.": "Tryk for at ændre det.", "Added weight": "Ekstra vægt", "Your rest, your next set, or today's workout.": "Din pause, dit næste sæt eller dagens træning.", "Opens openGym.": "Åbner openGym.", "Hold to finish": "Hold inde for at afslutte", "iPhone out of reach": "iPhone uden for rækkevidde", "No set for %lld min. Still at it?": "Intet sæt i %lld min. Er du stadig i gang?", "avg": "gns.", "No effort rated yet": "Ingen anstrengelse vurderet endnu", "max": "maks.", "min": "min.", "No sets yet": "Ingen sæt endnu", "+%lld more": "+%lld mere", "%@ sets": "%@ sæt"})) OWN[k].da = v
 for (const [k, v] of Object.entries({ 'Phone away': 'iPhone væk', 'iPhone in reach': 'iPhone inden for rækkevidde' })) OWN[k].da = v
 for (const [k, v] of Object.entries({"NSHealthShareUsageDescription": "openGym viser din puls under træningen og ved hvert sæt og bruger din fødselsdato til pulszonerne.", "NSHealthUpdateUsageDescription": "openGym gemmer dine træninger i Apple Sundhed, hvis du slår det til."})) PLIST[k].da = v
 
 // Finnish: the lines only this watch says (translated with Gemini, reviewed by a native speaker).
-for (const [k, v] of Object.entries({"No workout running":"Ei treeniä käynnissä","Not synced yet":"Ei vielä synkronoitu","Open openGym on your iPhone once and your routines show up here.":"Avaa openGym kerran iPhonella, niin ohjelmasi näkyvät täällä.","Start one on your iPhone and it shows up here.":"Aloita treeni iPhonella, niin se näkyy täällä.","All sets done":"Kaikki sarjat tehty","measuring":"mitataan","%@, set %lld":"%@, sarja %lld","Calories":"Kalorit","Heart rate":"Syke","Hold":"Pidä","Stop":"Pysäytä","Start hold":"Aloita pito","Workout saved":"Treeni tallennettu","Ended on your iPhone":"Lopetettu iPhonella","Log this one on your iPhone.":"Kirjaa tämä iPhonella.","All done?":"Kaikki valmista?","Lock":"Lukitse","Skip this set?":"Ohitetaanko tämä sarja?","Turn the Digital Crown to change it.":"Muuta kääntämällä Digital Crownia.","%lld avg · %lld max":"ka. %lld · max %lld","Set %lld of %lld":"Sarja %lld / %lld","%lld of %lld sets":"%lld / %lld sarjaa","Tap to change it.":"Muuta napauttamalla.","Added weight":"Lisäpaino","Your rest, your next set, or today's workout.":"Taukosi, seuraava sarja tai päivän treeni.","Opens openGym.":"Avaa openGymin.","Hold to finish":"Lopeta pitämällä","iPhone out of reach":"iPhone liian kaukana","No set for %lld min. Still at it?":"Ei sarjaa %lld min. Vieläkö jatkat?","A skipped set is still waiting.":"Ohitettu sarja odottaa vielä.","Active\nkcal":"Aktiiv.\nkcal","Metrics":"Mittarit","Zones":"Alueet","avg":"ka.","No effort rated yet":"Rasitusta ei vielä arvioitu","max":"max","min":"min","Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.":"Ota Apple Terveys käyttöön iPhonella, niin openGym pysyy näytöllä taukojen ja pitojen ajan.","No sets yet":"Ei vielä sarjoja","+%lld more":"+%lld lisää","%@ sets":"%@ sarjaa"})) OWN[k].fi = v
+for (const [k, v] of Object.entries({"No workout running":"Ei treeniä käynnissä","Not synced yet":"Ei vielä synkronoitu","Open openGym on your iPhone once and your routines show up here.":"Avaa openGym kerran iPhonella, niin ohjelmasi näkyvät täällä.","Start one on your iPhone and it shows up here.":"Aloita treeni iPhonella, niin se näkyy täällä.","All sets done":"Kaikki sarjat tehty","measuring":"mitataan","%@, set %lld":"%@, sarja %lld","Calories":"Kalorit","Heart rate":"Syke","Hold":"Pidä","Stop":"Pysäytä","Start hold":"Aloita pito","Workout saved":"Treeni tallennettu","Ended on your iPhone":"Lopetettu iPhonella","Log this one on your iPhone.":"Kirjaa tämä iPhonella.","All done?":"Kaikki valmista?","Lock":"Lukitse","Skip this set?":"Ohitetaanko tämä sarja?","Turn the Digital Crown to change it.":"Muuta kääntämällä Digital Crownia.","%lld avg · %lld max":"ka. %lld · max %lld","Set %lld of %lld":"Sarja %lld / %lld","%lld of %lld sets":"%lld / %lld sarjaa","Tap to change it.":"Muuta napauttamalla.","Added weight":"Lisäpaino","Your rest, your next set, or today's workout.":"Taukosi, seuraava sarja tai päivän treeni.","Opens openGym.":"Avaa openGymin.","Hold to finish":"Lopeta pitämällä","iPhone out of reach":"iPhone liian kaukana","No set for %lld min. Still at it?":"Ei sarjaa %lld min. Vieläkö jatkat?","Active\nkcal":"Aktiiv.\nkcal","Metrics":"Mittarit","Zones":"Alueet","avg":"ka.","No effort rated yet":"Rasitusta ei vielä arvioitu","max":"max","min":"min","Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.":"Ota Apple Terveys käyttöön iPhonella, niin openGym pysyy näytöllä taukojen ja pitojen ajan.","No sets yet":"Ei vielä sarjoja","+%lld more":"+%lld lisää","%@ sets":"%@ sarjaa"})) OWN[k].fi = v
 for (const [k, v] of Object.entries({"NSHealthShareUsageDescription":"openGym näyttää sykkeesi treenin aikana ja sarjojen vieressä sekä määrittää sykealueesi syntymäaikasi avulla.","NSHealthUpdateUsageDescription":"openGym tallentaa treenisi Apple Terveyteen, kun otat sen käyttöön."})) PLIST[k].fi = v
+// The exercise done panel (SetPage.swift ExerciseDonePanel): the skipped set that waits, and the last exercise's count.
+const DONE_PANEL = {
+  "Do set %lld": { de: "Satz %lld machen", fr: "Faire la série %lld", es: "Hacer serie %lld", it: "Fai la serie %lld", "pt-PT": "Fazer série %lld", "pt-BR": "Fazer série %lld", pl: "Seria %lld", hu: "%lld. sorozat", tr: "%lld. seti yap", ru: "Подход %lld", uk: "Підхід %lld", ar: "نفّذ المجموعة %lld", hi: "सेट %lld करें", bn: "সেট %lld করুন", th: "ทำเซ็ต %lld", ko: "%lld세트 하기", "zh-Hans": "做第 %lld 组", "zh-Hant": "做第 %lld 組", cs: "Série %lld", fa: "ست %lld را انجام بده", id: "Kerjakan set %lld", lt: "Daryti %lld seriją", sv: "Gör set %lld", vi: "Làm hiệp %lld", da: "Tag sæt %lld" },
+  "Skipped, set %lld of %lld": { de: "Übersprungen, Satz %lld/%lld", fr: "Sautée, série %lld/%lld", es: "Omitida, serie %lld/%lld", it: "Saltata, serie %lld/%lld", "pt-PT": "Saltada, série %lld/%lld", "pt-BR": "Pulada, série %lld/%lld", pl: "Pominięta, seria %lld/%lld", hu: "Kihagyva, sorozat: %lld/%lld", tr: "Atlandı, set %lld / %lld", ru: "Пропущен, подход %lld/%lld", uk: "Пропущено, підхід %lld/%lld", ar: "تم التخطي، المجموعة %lld من %lld", hi: "छोड़ा गया, सेट %lld / %lld", bn: "বাদ দেওয়া, সেট %lld / %lld", th: "ข้ามแล้ว เซ็ต %lld จาก %lld", ko: "건너뜀, %lld/%lld 세트", "zh-Hans": "已跳过，第 %lld/%lld 组", "zh-Hant": "已跳過，第 %lld/%lld 組", cs: "Přeskočeno, série %lld/%lld", fa: "رد شده، ست %lld از %lld", id: "Dilewati, set %lld/%lld", lt: "Praleista, serija %lld/%lld", sv: "Överhoppad, set %lld/%lld", vi: "Đã bỏ qua, hiệp %lld/%lld", da: "Sprunget over, sæt %lld/%lld" },
+}
+Object.assign(OWN, DONE_PANEL)
+for (const [k, v] of Object.entries({ 'Do set %lld': 'Tee sarja %lld', 'Skipped, set %lld of %lld': 'Ohitettu, sarja %lld/%lld' })) OWN[k].fi = v
+
+// The done panel's count lines name the noun first ("Sets: 4 of 4"), so no language needs a plural after a number.
+// German keeps its nouns capitalised; Turkish lower-cases its dotted and dotless I by its own rules.
+const lc = (w, l) => l === 'de' ? w : w.toLocaleLowerCase(l === 'tr' ? 'tr' : 'en')
+// "Skipped, warm-up" by hand, so the skip word agrees with the warm-up noun.
+OWN['Skipped, warm-up'] = { de: 'Übersprungen, Aufwärmen', fr: 'Sauté, échauffement', es: 'Omitido, calentamiento', it: 'Saltato, riscaldamento', 'pt-PT': 'Saltado, aquecimento', 'pt-BR': 'Pulado, aquecimento', pl: 'Pominięta rozgrzewka', hu: 'Kihagyva, bemelegítés', tr: 'Atlandı, ısınma', ru: 'Пропущена разминка', uk: 'Пропущена розминка', ar: 'تم تخطي الإحماء', hi: 'वार्म-अप छोड़ा गया', bn: 'ওয়ার্ম-আপ বাদ দেওয়া হয়েছে', th: 'ข้ามวอร์มอัพแล้ว', ko: '워밍업 건너뜀', 'zh-Hans': '已跳过热身', 'zh-Hant': '已跳過熱身組', cs: 'Přeskočená rozcvička', fa: 'گرم‌کردن رد شد', id: 'Pemanasan dilewati', lt: 'Apšilimas praleistas', sv: 'Uppvärmning överhoppad', vi: 'Đã bỏ qua khởi động', da: 'Opvarmning sprunget over', fi: 'Lämmittely ohitettu' }
+const DONE_COUNTS = {
+  'Sets: %lld of %lld': (d) => `${d['Sets']}: %lld/%lld`,
+  'Exercises: %lld of %lld, sets: %lld': (d, l) => `${d['Exercises']}: %lld/%lld, ${lc(d['Sets'], l)}: %lld`,
+}
 
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
 let problems = 0
@@ -398,8 +448,9 @@ for (const [pack, lproj] of Object.entries(LANGS)) {
     lines.push(`"${esc(k)}" = "${esc(v)}";`)
   }
   for (const [k, appKey] of Object.entries(FROM_APP)) put(k, SHORTER[k]?.[lproj] || dict[appKey])
-  for (const [k, [appKey, f]] of Object.entries(COMPOSED)) put(k, dict[appKey] && f(dict[appKey]))
+  for (const [k, [appKey, f]] of Object.entries(COMPOSED)) put(k, dict[appKey] && f(dict[appKey], lproj))
   for (const [k, tr] of Object.entries(OWN)) put(k, tr[lproj])
+  for (const [k, f] of Object.entries(DONE_COUNTS)) put(k, dict['Sets'] && dict['Exercises'] && dict['Warm-up'] && f(dict, lproj))
   mkdirSync(join(out, `${lproj}.lproj`), { recursive: true })
   writeFileSync(join(out, `${lproj}.lproj`, 'Localizable.strings'), lines.join('\n') + '\n')
   // The widget says a few of the same words (Rest, Start workout).
@@ -415,10 +466,10 @@ for (const [pack, lproj] of Object.entries(LANGS)) {
 // English: every key as itself. Without an en.lproj a watch set to another language could show
 // that language's words to an app in English.
 {
-  const keys = [...Object.keys(FROM_APP), ...Object.keys(COMPOSED), ...Object.keys(OWN)]
+  const keys = [...Object.keys(FROM_APP), ...Object.keys(COMPOSED), ...Object.keys(OWN), ...Object.keys(DONE_COUNTS)]
   const lines = ['/* openGym on the Apple Watch, en. Written by ios/ci/watch-strings.mjs: change that, not this. */', '']
   // A borrowed word says the app's English ("min (minutes)" → "min"); every other key is its own English.
-  for (const k of keys) lines.push(`"${esc(k)}" = "${esc(FROM_APP[k] || k)}";`)
+  for (const k of keys) lines.push(`"${esc(k)}" = "${esc(k === 'Warm-up disc' ? 'Warm-up' : (FROM_APP[k] || k))}";`)
   for (const dir of [out, widgets]) {
     mkdirSync(join(dir, 'en.lproj'), { recursive: true })
     writeFileSync(join(dir, 'en.lproj', 'Localizable.strings'), lines.join('\n') + '\n')

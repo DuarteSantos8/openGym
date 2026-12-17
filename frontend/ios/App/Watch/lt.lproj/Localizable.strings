@@ -3,7 +3,11 @@
 "Today" = "Šiandien";
 "Start workout" = "Pradėti treniruotę";
 "Done" = "Atlikta";
+"Next" = "Kitas";
+"Finish" = "Baigti";
 "Warm-up" = "Apšilimas";
+"Remove" = "Pašalinti";
+"Undo" = "Atšaukti";
 "Reps" = "Kartojimai";
 "Rest" = "Poilsis";
 "Skip" = "Praleisti";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "Atrodo, kad išėjai iš sporto salės";
 "Keep going" = "Tęsti";
 "Finish now" = "Baigti dabar";
+"Taken to failure" = "Iki visiško išsekimo";
+"Drop set" = "Drop setas";
+"More" = "Daugiau";
 "Back" = "Grįžti";
 "Saved" = "Išsaugota";
 "Hours" = "Valandos";
@@ -64,6 +71,9 @@
 "Skip for today" = "Praleisti šiandien";
 "Continue" = "Tęsti";
 "New record" = "Naujas rekordas";
+"Set %lld" = "Serija %lld";
+"Add set" = "Pridėti";
+"Warm-up disc" = "Warm-up";
 "Last time: %@" = "Paskutinį kartą: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Kurį laiką nieko neįrašyta. Jei baigei, ji baigsis pati %@, išsaugota ties paskutiniu priėjimu.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Baigti treniruotę dabar? Kitaip ji baigsis pati %@.";
@@ -100,7 +110,6 @@
 "Phone away" = "Nėra iPhone";
 "iPhone in reach" = "iPhone pasiekiamas";
 "No set for %lld min. Still at it?" = "Jau %lld min. be serijos. Dar treniruojatės?";
-"A skipped set is still waiting." = "Praleista serija vis dar laukia.";
 "Active\nkcal" = "Aktyvios\nkcal";
 "Metrics" = "Rodikliai";
 "Zones" = "Zonos";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld daugiau";
 "On iPhone" = "Baigta iPhone";
 "%@ sets" = "Serijų: %@";
+"Failure" = "Nesėkmė";
+"Drop" = "Drop";
+"Set %lld added" = "Pridėta %lld serija";
+"Hold 1 s to remove" = "Laikyk 1 s, kad pašalintum";
+"Set %lld · %@ is lost" = "%lld serija · %@ bus prarasta";
+"Set %lld removed" = "Pašalinta %lld serija";
+"at the end" = "pabaigoje";
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";
+"Do set %lld" = "Daryti %lld seriją";
+"Skipped, set %lld of %lld" = "Praleista, serija %lld/%lld";
+"Skipped, warm-up" = "Apšilimas praleistas";
+"Sets: %lld of %lld" = "Serijos: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Pratimai: %lld/%lld, serijos: %lld";

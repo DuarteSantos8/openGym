@@ -3,7 +3,11 @@
 "Today" = "Bugün";
 "Start workout" = "Antrenmana başla";
 "Done" = "Bitti";
+"Next" = "Sonraki";
+"Finish" = "Bitir";
 "Warm-up" = "Isınma";
+"Remove" = "Kaldır";
+"Undo" = "Geri al";
 "Reps" = "Tekrar";
 "Rest" = "Dinlenme";
 "Skip" = "Atla";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "Salondan çıkmışsın gibi görünüyor";
 "Keep going" = "Devam et";
 "Finish now" = "Şimdi bitir";
+"Taken to failure" = "Tükenişe kadar";
+"Drop set" = "Drop set";
+"More" = "Çok";
 "Back" = "Geri";
 "Saved" = "Kaydedildi";
 "Hours" = "Saat";
@@ -64,6 +71,9 @@
 "Skip for today" = "Bugünlük geç";
 "Continue" = "Devam";
 "New record" = "Yeni rekor";
+"Set %lld" = "Set %lld";
+"Add set" = "Ekle";
+"Warm-up disc" = "Isınma";
 "Last time: %@" = "Geçen sefer: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Bir süredir kayıt yok. Bitirdiysen %@ saatinde kendiliğinden biter, son setinde kaydedilir.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Antrenman şimdi bitsin mi? Yoksa %@ saatinde kendiliğinden biter.";
@@ -100,7 +110,6 @@
 "Phone away" = "iPhone yok";
 "iPhone in reach" = "iPhone menzilde";
 "No set for %lld min. Still at it?" = "%lld dakikadır set yok. Hâlâ orada mısın?";
-"A skipped set is still waiting." = "Atlanan bir set hâlâ bekliyor.";
 "Active\nkcal" = "Aktif\nkcal";
 "Metrics" = "Ölçümler";
 "Zones" = "Bölgeler";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld daha";
 "On iPhone" = "iPhone’da";
 "%@ sets" = "%@ set";
+"Failure" = "Tükeniş";
+"Drop" = "Drop";
+"Set %lld added" = "%lld. set eklendi";
+"Hold 1 s to remove" = "Kaldırmak için 1 sn basılı tut";
+"Set %lld · %@ is lost" = "%lld. set · %@ kaybolur";
+"Set %lld removed" = "%lld. set kaldırıldı";
+"at the end" = "sonda";
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";
+"Do set %lld" = "%lld. seti yap";
+"Skipped, set %lld of %lld" = "Atlandı, set %lld / %lld";
+"Skipped, warm-up" = "Atlandı, ısınma";
+"Sets: %lld of %lld" = "Set: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Egzersizler: %lld/%lld, set: %lld";

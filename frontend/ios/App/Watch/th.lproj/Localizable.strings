@@ -3,7 +3,11 @@
 "Today" = "วันนี้";
 "Start workout" = "เริ่มออกกำลังกาย";
 "Done" = "เสร็จแล้ว";
+"Next" = "ถัดไป";
+"Finish" = "เสร็จสิ้น";
 "Warm-up" = "วอร์มอัพ";
+"Remove" = "ลบ";
+"Undo" = "เลิกทำ";
 "Reps" = "ครั้ง";
 "Rest" = "พัก";
 "Skip" = "ข้าม";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "ดูเหมือนคุณออกจากยิมแล้ว";
 "Keep going" = "ทำต่อ";
 "Finish now" = "จบตอนนี้";
+"Taken to failure" = "จนหมดแรง";
+"Drop set" = "ดรอปเซ็ต";
+"More" = "มาก";
 "Back" = "กลับ";
 "Saved" = "บันทึกแล้ว";
 "Hours" = "ชั่วโมง";
@@ -64,6 +71,9 @@
 "Skip for today" = "ข้ามวันนี้";
 "Continue" = "ดำเนินการต่อ";
 "New record" = "สถิติใหม่";
+"Set %lld" = "เซ็ต %lld";
+"Add set" = "เพิ่ม";
+"Warm-up disc" = "วอร์มอัพ";
 "Last time: %@" = "ครั้งก่อน: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "ไม่มีการบันทึกมาสักพัก ถ้าเสร็จแล้ว จะจบเองเวลา %@ บันทึกที่เซ็ตสุดท้าย";
 "Finish the workout now? Otherwise it ends by itself at %@." = "จบการฝึกตอนนี้เลยไหม? ไม่งั้นจะจบเองเวลา %@";
@@ -100,7 +110,6 @@
 "Phone away" = "iPhone ไม่อยู่";
 "iPhone in reach" = "iPhone อยู่ในระยะ";
 "No set for %lld min. Still at it?" = "ไม่มีเซ็ตมา %lld นาทีแล้ว ยังฝึกอยู่ไหม";
-"A skipped set is still waiting." = "ยังมีเซ็ตที่ข้ามไว้รออยู่";
 "Active\nkcal" = "แคลอรี\nที่ใช้งาน";
 "Metrics" = "ตัวชี้วัด";
 "Zones" = "โซน";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld อื่นๆ";
 "On iPhone" = "บน iPhone";
 "%@ sets" = "%@ เซ็ต";
+"Failure" = "หมดแรง";
+"Drop" = "ดรอป";
+"Set %lld added" = "เพิ่มเซต %lld แล้ว";
+"Hold 1 s to remove" = "กดค้าง 1 วิ เพื่อลบ";
+"Set %lld · %@ is lost" = "เซต %lld · %@ จะหายไป";
+"Set %lld removed" = "ลบเซต %lld แล้ว";
+"at the end" = "ท้ายสุด";
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";
+"Do set %lld" = "ทำเซ็ต %lld";
+"Skipped, set %lld of %lld" = "ข้ามแล้ว เซ็ต %lld จาก %lld";
+"Skipped, warm-up" = "ข้ามวอร์มอัพแล้ว";
+"Sets: %lld of %lld" = "เซ็ต: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "ท่าออกกำลังกาย: %lld/%lld, เซ็ต: %lld";

@@ -3,7 +3,11 @@
 "Today" = "Hari ini";
 "Start workout" = "Mulai latihan";
 "Done" = "Selesai";
+"Next" = "Lanjut";
+"Finish" = "Selesai";
 "Warm-up" = "Pemanasan";
+"Remove" = "Hapus";
+"Undo" = "Urungkan";
 "Reps" = "Rep";
 "Rest" = "Istirahat";
 "Skip" = "Lewati";
@@ -46,6 +50,9 @@
 "Looks like you left the gym" = "Sepertinya kamu sudah keluar dari gym";
 "Keep going" = "Lanjut";
 "Finish now" = "Selesai sekarang";
+"Taken to failure" = "Hingga failure";
+"Drop set" = "Drop set";
+"More" = "Lebih banyak";
 "Back" = "Kembali";
 "Saved" = "Disimpan";
 "Hours" = "Jam";
@@ -64,6 +71,9 @@
 "Skip for today" = "Lewati hari ini";
 "Continue" = "Lanjutkan";
 "New record" = "Rekor baru";
+"Set %lld" = "Set %lld";
+"Add set" = "Tambah";
+"Warm-up disc" = "Warm-up";
 "Last time: %@" = "Terakhir kali: %@";
 "Nothing logged for a while. If you’re done, it ends by itself at %@, saved at your last set." = "Sudah lama tidak ada catatan. Kalau sudah selesai, latihan berakhir sendiri pukul %@, disimpan di set terakhirmu.";
 "Finish the workout now? Otherwise it ends by itself at %@." = "Selesaikan latihan sekarang? Kalau tidak, selesai sendiri pukul %@.";
@@ -100,7 +110,6 @@
 "Phone away" = "iPhone jauh";
 "iPhone in reach" = "iPhone dalam jangkauan";
 "No set for %lld min. Still at it?" = "Tidak ada set selama %lld mnt. Masih latihan?";
-"A skipped set is still waiting." = "Satu set yang dilewati masih menunggu.";
 "Active\nkcal" = "Kkal\naktif";
 "Metrics" = "Metrik";
 "Zones" = "Zona";
@@ -113,4 +122,16 @@
 "+%lld more" = "+%lld lagi";
 "On iPhone" = "Di iPhone";
 "%@ sets" = "%@ set";
+"Failure" = "Gagal";
+"Drop" = "Drop";
+"Set %lld added" = "Set %lld ditambahkan";
+"Hold 1 s to remove" = "Tahan 1 dtk untuk menghapus";
+"Set %lld · %@ is lost" = "Set %lld · %@ hilang";
+"Set %lld removed" = "Set %lld dihapus";
+"at the end" = "di akhir";
 "Archived routines stay on your iPhone." = "Rutinitas yang diarsipkan tetap ada di iPhone-mu.";
+"Do set %lld" = "Kerjakan set %lld";
+"Skipped, set %lld of %lld" = "Dilewati, set %lld/%lld";
+"Skipped, warm-up" = "Pemanasan dilewati";
+"Sets: %lld of %lld" = "Set: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Daftar Latihan: %lld/%lld, set: %lld";
