@@ -171,7 +171,9 @@ function rerampOpen(s, e, i) {
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return
   const V = exView(s, e.id)
-  e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
+  const assisted = isAssisted(cfg)
+  const ramp = (assisted && ownedWeightsFor(V, cfg)) || dropGrid(V, cfg)
+  e.sets = liveReramp(e.sets, ramp, barFloor(V, e.id), assisted)
 }
 
 // A set-row column's number as it is shown. Most columns show what is stored; one with a `view`

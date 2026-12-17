@@ -3,7 +3,7 @@
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
+import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, rerampWarmups, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
 import { dropGrid } from './plates.ts'
@@ -168,7 +168,9 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
-  const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
+  const assisted = isAssisted(cfg)
+  let built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), assisted), owned, assisted)
+  if (assisted && owned) built = rerampWarmups(built, owned, barFloor(st, cfg.id), true)
   const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
@@ -180,7 +182,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.js).
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
-  if (owned && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
+  if (owned && assisted) {
+    const first = sets.find(s => !isWarmupRow(s))
+    target.weight = first?.w ?? null
+    if (plan.weight != null) plan = { ...plan, weight: target.weight }
+  } else if (owned && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
   if (plan.weight != null) target.weight = plan.weight
   if (plan.reps != null) target.reps = plan.reps
   if (plan.sec != null) target.sec = plan.sec
@@ -348,7 +354,7 @@ function freestyleEntry(st, id, cfg) {
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
+  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned, isAssisted(full)), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
   return { target: withMeaning(st, cfg, id), plan: null, sets }
 }

@@ -3,7 +3,7 @@
 // a row into a warm-up and back.
 import { isWarmupRow, isDropSet, isRestPauseSet, hasCompletedWork, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { isAssisted } from '../exercises.ts'
-import { ownedFloor } from '../dumbbells.ts'
+import { ownedFloor, assistanceOnStack } from '../dumbbells.ts'
 import { isRungRow, rungWeight } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
 import { isPerSide } from './modes.ts'
@@ -49,13 +49,13 @@ const rungDown = (x: number, step: WarmupStep): number => (typeof step === 'func
 // part of your body weight, so less load is harder, and halving it made the warm-up harder than
 // the work sets. Its warm-ups give MORE help instead: the first at 1.5× the work weight, each
 // next one halving what is left down to it, rounded UP to the step (a notch more help is still a
-// warm-up). `from` is the warm-up before it, 0 for the first. The step is never a dumbbell list
-// here (ownedWeightsFor), but should one arrive the rung is kept as is rather than snapped down.
+// warm-up). `from` is the warm-up before it, 0 for the first.
 function assistedRung(from: number, to: number, step: WarmupStep): number {
   const top = from > 0 ? from : 2 * to
   if (!(top > to)) return to
   const x = to + (top - to) / 2
-  if (Array.isArray(step) || typeof step === 'function') return x
+  if (Array.isArray(step)) return Math.max(to, assistanceOnStack(step, x) ?? step.at(-1) ?? to)
+  if (typeof step === 'function') return x
   return Math.max(to, Math.round(Math.ceil(x / step - 1e-9) * step * 1000) / 1000)   // 1e-9: 37.5 / 2.5 must stay 15, not 16
 }
 

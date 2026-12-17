@@ -234,9 +234,8 @@ export const withNoDumbbells = (S: DbState, on: unknown, now: Millis = Date.now(
  */
 export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined): number[] | null {
   const bw = cfg?.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg?.id)
-  if (bw) return null
-  // An assistance machine's stack is help, not load, and its progression runs the other way.
-  const stack = isAssisted({ ...(cfg || {}) }) ? [] : stackOf(S, cfg?.id)
+  if (bw && !isAssisted(cfg)) return null
+  const stack = stackOf(S, cfg?.id)
   if (stack.length) return stack
   const ex = exOf(cfg?.id)
   if (ex?.eq !== 'dumbbell') return null
@@ -255,11 +254,11 @@ export function ownedKindFor(S: DbState, cfg: ExerciseCfg | null | undefined): '
 
 /** Equipment with a pin-selected stack of its own. Your own exercises can have one too. */
 export const STACK_EQ: Set<string | undefined> = new Set(['leverage machine', 'cable', 'sled machine'])
-/** Whether the exercise (object or id) gets the stack editor: a machine or cable, not assistance. */
+/** Whether the exercise (object or id) gets the stack editor: a machine, assistance stack or cable. */
 export function canHaveStack(exOrId: ExOrId): boolean {
   const ex = typeof exOrId === 'string' ? exOf(exOrId) : exOrId
-  if (!ex || isAssisted(ex)) return false
-  return STACK_EQ.has(ex.eq) || ex.custom === true
+  if (!ex) return false
+  return isAssisted(ex) || STACK_EQ.has(ex.eq) || ex.custom === true
 }
 
 /**
@@ -341,6 +340,17 @@ export function ownedFloor(ws: number[] | null | undefined, x: number): number {
   const under = list.filter(v => v <= x + EPS)
   return under.length ? under[under.length - 1]! : (list[0] ?? 0)
 }
+/** Match a planned assistance load to a pin without making it harder. */
+export function assistanceOnStack(ws: number[], w: number): number | null {
+  return ws.find(x => x >= w - EPS) ?? null
+}
+
+/** The closest available pin to the requested decrease, staying on the harder side. */
+export function lessAssistance(ws: number[], from: number, ideal: number): number {
+  return ws.filter(x => x < from - EPS).reverse().reduce<number | null>((best, x) =>
+    best == null || Math.abs(x - ideal) < Math.abs(best - ideal) - EPS ? x : best, null) ?? from
+}
+
 /** One tap of a stepper over owned weights: the neighbour in that direction, or where it is at either end. */
 export function stepOwned(ws: number[] | null | undefined, v: unknown, dir: number): number {
   const next = dir > 0 ? ownedUp(ws, v) : ownedDown(ws, v)
@@ -375,14 +385,17 @@ export function ownedAround(ideal: number, ws: number[] | null | undefined, max:
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
- * rows without a load stay untouched; a per-side row moves both sides.
+ * rows without a load stay untouched; a per-side row moves both sides. An assisted
+ * opening rounds toward more help, never toward a harder pin.
  */
-export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined): SetRow[] | null | undefined {
+export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined, assisted = false): SetRow[] | null | undefined {
   if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: number | null | undefined) => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : w)
+  const snap = (w: number | null | undefined) => assisted
+    ? w == null || !(w > 0) ? null : assistanceOnStack(owned, w)
+    : Number(w) > 0 ? ownedFloor(owned, Number(w)) : w
   const warm = (s: SetRow) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
-    if (!s || typeof s !== 'object' || s.done || warm(s)) return s
+    if (!s || typeof s !== 'object' || s.done || warm(s) || (assisted && (s.sides?.L?.done || s.sides?.R?.done))) return s
     const sides = s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R
       ? { ...s.sides, L: { ...s.sides.L, w: snap(s.sides.L.w) }, R: { ...s.sides.R, w: snap(s.sides.R.w) } }
       : null

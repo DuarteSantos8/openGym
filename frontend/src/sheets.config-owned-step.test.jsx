@@ -194,10 +194,14 @@ describe('exercise settings: the Weight stepper over what you own', () => {
     expect(shown(host, 'Weight (kg)')).toBe('13.6')
   })
 
-  it('an assistance machine’s stack is help, not load: it is not walked', () => {
-    const { host } = open(DIP, { weight: 20 }, { stackWeights: { [DIP]: { unit: 'kg', weights: [7, 14, 21, 28], _ts: 1 } } })
+  it('steps to the next real amount of assistance', () => {
+    const { host, onSave } = open(DIP, { weight: 25 }, { stackWeights: { [DIP]: { unit: 'kg', weights: [5, 15, 25, 35], _ts: 1 } } })
+    tap(host, 'Weight (kg)', -1)
+    expect(shown(host, 'Weight (kg)')).toBe('15')
     tap(host, 'Weight (kg)', 1)
-    expect(shown(host, 'Weight (kg)')).toBe('22.5')
+    expect(shown(host, 'Weight (kg)')).toBe('25')
+    save(host)
+    expect(onSave.mock.calls[0][0].weight).toBe(25)
   })
 
   it('walks the rack on each set of a pyramid, from 0 to the lightest bell', () => {

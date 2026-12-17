@@ -9,11 +9,11 @@
 //
 // Logged weights stay the total on the bar (or the added load). Everything here is display.
 
-import { exerciseOf as exOf } from './exercises.ts'
+import { exerciseOf as exOf, isAssisted } from './exercises.ts'
 import { usesBar, barTypeWeight } from './bar.ts'
 import { isBw } from './history.ts'
 import { weightIncrement } from './progression.ts'
-import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
+import { ownedWeightsFor, ownedFloor, assistanceOnStack } from './dumbbells.ts'
 import type { Millis, State, WeightUnit } from '../types/model.ts'
 import type { DropGrid, ExerciseCfg } from '../types/training.ts'
 import type { ExOrId, LoadKind, PlateInventory, PlateStack, RowLoad } from '../types/library.ts'
@@ -294,7 +294,7 @@ export function dropGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): Dr
   // A dumbbell lift with the bells you own listed (issue #376) drops to the heaviest one at or
   // under the drop: a 20% drop from 21 kg is 16.8, and the rack holds a 15.
   const owned = ownedWeightsFor(S, cfg)
-  if (owned) return w => ownedFloor(owned, w)
+  if (owned) return isAssisted(cfg) ? w => assistanceOnStack(owned, w) ?? w : w => ownedFloor(owned, w)
   const kind = loadKindFor(S, cfg)
   if (ownsPlates(S) && (kind === 'pairs' || kind === 'single')) {
     const base = baseWeightFor(S, cfg?.id)

@@ -82,10 +82,10 @@ describe('weight stack editor', () => {
     expect(S().stackWeights[FLY].weights).toEqual([5, 11.3, 18.1, 25, 30, 35, 40])
   })
 
-  it('is not offered on a barbell or an assistance machine', () => {
+  it('is offered on an assistance machine but not a barbell', () => {
     act(() => barWeightSheet(SQUAT, { id: SQUAT }))
     expect(mountTopSheet().textContent).not.toContain('Weight stack')
     act(() => barWeightSheet(DIP, { id: DIP }))
-    expect(mountTopSheet().textContent).not.toContain('Weight stack')
+    expect(mountTopSheet().textContent).toContain('Weight stack')
   })
 })
