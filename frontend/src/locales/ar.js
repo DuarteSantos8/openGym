@@ -1,5 +1,6 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Adaptive rest: +30 s after missed reps": "راحة تكيفية: 30 ثانية إضافية إذا لم تبلغ هدف التكرارات",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,6 +1,7 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Adaptive rest: +30 s after missed reps": "Tilpasset pause: +30 sek. hvis du ikke når målet for gentagelser",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

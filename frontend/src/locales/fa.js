@@ -1,5 +1,6 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Adaptive rest: +30 s after missed reps": "استراحت تطبیقی: ۳۰ ثانیه بیشتر در صورت نرسیدن به هدف تکرار",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

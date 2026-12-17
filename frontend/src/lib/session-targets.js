@@ -123,7 +123,10 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     const slot = checked.slots.get(i)
     if (!slot) return e
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
+    const work = slot.rows.filter(r => r.warmup !== true).map(r => ({
+      ...rowOf(r, slot.mode, target.unit, to),
+      ...(S.adaptiveRest === true && slot.mode === 'reps' ? { adaptiveTargetReps: r.r } : {}),
+    }))
     const { carried: _carried, ...rest } = e
     return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })

@@ -1,4 +1,5 @@
 export default {
+  "Adaptive rest: +30 s after missed reps": "自適應休息：未達目標次數時延長 30 秒",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

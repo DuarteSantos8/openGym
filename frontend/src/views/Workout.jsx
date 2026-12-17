@@ -1,3 +1,4 @@
+import { adaptiveRestSeconds, recordAdaptiveRound } from '../lib/adaptive-rest.ts'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
@@ -2425,6 +2426,7 @@ function ActiveWorkout() {
         // the marker's unit here declared the workout complete after one set elsewhere.
         const liveUnits = supersetUnits(s.active.entries)
         const ownUnit = unitOf(liveUnits, idx)
+        if (s.adaptiveRest === true && !s.active.backfill) recordAdaptiveRound(s.active.entries, ownUnit, idx, e.sets[i])
         const unitDone = ownUnit.every(ui => s.active.entries[ui].sets.every(x => x.done))
         if (unitDone) workoutDone = !nextUnfinishedUnit(s.active.entries, liveUnits, idx)
         if (e.sets.every(x => x.done)) {
@@ -2484,6 +2486,9 @@ function ActiveWorkout() {
         if (into !== null) restAfter = into
       }
 
+      const workingRest = () => S.adaptiveRest === true && !freshUnitDone
+        ? adaptiveRestSeconds(restAfter, fresh.entries, freshUnit || [idx], idx, i) : restAfter
+
       // A re-check of finished work must not navigate or reopen a sheet, but it may still owe
       // you a rest — see restOnRecheck, and the other half of issue #3. A rest that already ran
       // out and only shows Ready is not running: it has nothing left to time. A paused one is
@@ -2491,7 +2496,7 @@ function ActiveWorkout() {
       if (!progress.isNew) {
         const rest = useUI.getState().timer
         const roundDone = !(freshUnit?.length > 1) || !!supersetFlowStep(fresh.entries, freshUnit, idx)?.roundDone
-        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
+        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(workingRest(), idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
         return
       }
 
@@ -2525,7 +2530,7 @@ function ActiveWorkout() {
       // stopRest() first so a rest that belongs after this set replaces the one that was running.
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
-        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
+        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(workingRest(), idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
         onFocusProgress?.({ unitDone: freshUnitDone })
         return
       }
@@ -2542,7 +2547,7 @@ function ActiveWorkout() {
         // that instead, and the rest says the next member as any rest does. A set given its own
         // rest in its menu (#609) keeps it there too; its "No timer" means no gap.
         const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx)
-        if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        if (step.roundDone) startRest(workingRest(), idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }

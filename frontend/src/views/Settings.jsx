@@ -631,6 +631,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {warmupRestRow}
         {nextRestRow}
         {restPauseRow}
+        <Row icon="timer" iconTint="var(--orange)" title={t('Adaptive rest: +30 s after missed reps')}>
+          <Switch aria-label={t('Adaptive rest: +30 s after missed reps')} checked={S.adaptiveRest === true}
+            onChange={v => update(s => { s.adaptiveRest = v })} />
+        </Row>
       </Section>
       <Section title={t('Logging')}>
         {/* Two names for the same judgement, so the column asks in the scale you already think in.
