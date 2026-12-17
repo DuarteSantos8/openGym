@@ -53,4 +53,16 @@ describe('exercise sheet keeps a rep range under linear progression', () => {
     save(render(useUI.getState().sheets.at(-1)))
     expect('repsMin' in onSave.mock.calls[0][0]).toBe(false)
   })
+
+  it('per side, an odd lower bound is aligned to the pair stride', () => {
+    const slot = { id: '0009', sets: 3, reps: 8, repsMin: 5, weight: 50, mode: 'reps', prog: 'linear', side: true }
+    const onSave = vi.fn()
+    exConfigSheet(ex, slot, onSave)
+    save(render(useUI.getState().sheets.at(-1)))
+    const saved = onSave.mock.calls[0][0]
+    expect(saved.side).toBe(true)
+    expect(saved.reps).toBe(8)
+    expect(saved.repsMin).toBe(6)
+    expect(saved.repsMin % 2).toBe(0)
+  })
 })
