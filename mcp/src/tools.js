@@ -982,7 +982,7 @@ export const TOOLS = [
   listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, estimate1rm, muscleBalance, getProgramme, searchExercises
 ]
 
-function noState() {
+export function noState() {
   return {
     error: 'no synced state yet — sign in at least once from a device so the openGym api can save a state file for this profile',
     unit: 'kg'

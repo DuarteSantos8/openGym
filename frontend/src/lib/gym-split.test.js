@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
+import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId, contextOf } from './gym-split.js'
 import { lastEntryFor } from './history.js'
 import { nextPrescription } from './progression.js'
 import { buildCompletedWorkout } from './finish-workout.js'
@@ -110,5 +110,15 @@ describe('gym split (#988)', () => {
     const m = mergeStates(local, remote)
     expect(m.exGym[EX].split).toBe(true)
     expect(m.exGym.a.split).toBe(true)
+  })
+})
+
+describe('gymSplitView with an explicit place (#69)', () => {
+  it('reads the same workouts for the current place given explicitly, and another gym\'s history for its own place', () => {
+    const S = base({ exGym: split() })
+    const here = gymSplitView(S, EX)
+    expect(gymSplitView(S, EX, contextOf(S, EX)).workouts).toEqual(here.workouts)
+    const atA = gymSplitView(S, EX, { gym: 'a', brand: '' })
+    expect(atA.workouts.filter(w => w.entries.some(e => e.id === EX)).map(w => w.id)).toEqual(['w1'])
   })
 })

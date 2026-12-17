@@ -30,8 +30,9 @@ export function best10RM(entry, model = null) {
   return best
 }
 
-export function is10RMRecord(state, entry) {
-  const history = historyAs(recordHistory(state, entry.id), entry.id, entryDbLoad(entry))
+// `place` (`{ gym, brand }`, lib/gym-split.js) is where the entry was done; default: where it is done now.
+export function is10RMRecord(state, entry, place) {
+  const history = historyAs(recordHistory(state, entry.id, place), entry.id, entryDbLoad(entry))
   const model = calibrate(history?.workouts || [], entry.id)
   const current = best10RM(entry, model)
   if (current == null) return false
@@ -47,9 +48,9 @@ export function is10RMRecord(state, entry) {
 export const uses10RM = entry => metricModeForEntry(entry) === 'reps' &&
   !entry?.target?.assisted && !isAssisted(entry?.id) && !isBw({ ...entry?.target, id: entry?.id })
 
-export function isEntryRecord(state, entry) {
+export function isEntryRecord(state, entry, place) {
   if (uses10RM(entry)) {
-    if (best10RM(entry) != null) return is10RMRecord(state, entry)
+    if (best10RM(entry) != null) return is10RMRecord(state, entry, place)
     // A high-repetition estimate is display-only; do not resurrect a weight-only PR
     // through the legacy fallback when no ordinary-range set exists.
     const extrapolated = metricRowsForEntry(entry, 'reps').some(row =>
@@ -57,7 +58,7 @@ export function isEntryRecord(state, entry) {
         .some(set => set?.done && estimateSet(set)?.range_quality === 'high_rep_extrapolation'))
     if (extrapolated) return false
   }
-  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id), entry.id, entryDbLoad(entry)))
+  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id, place), entry.id, entryDbLoad(entry)))
 }
 
 export function workoutRecords(state, entries, workout = state?.active) {

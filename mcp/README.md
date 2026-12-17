@@ -72,7 +72,7 @@ The Cloudflare staging application serves Streamable HTTP MCP at `/mcp` on
 a dedicated hostname that routes to the **same Worker** as the app. It serves the same tools
 as this server (`buildServer()` in `src/server.js`), reads and writes the existing Profile
 Durable Object and uses no local files or separate data store. The write tools
-(`create_routine`, `update_routine`, `delete_routine`, `log_workout`) save to the owner's
+(`create_routine`, `update_routine`, `delete_routine`, `update_gyms`, `assign_workouts_gym`, `log_workout`) save to the owner's
 profile in-process with the same `baseRev` / 409 rules as a device (`dry_run`,
 `expected_revision` and `confirm` behave as described below). Requests are scoped with
 `AsyncLocalStorage`. The Portal enforces user OAuth; this route additionally requires a
@@ -100,6 +100,9 @@ Eleven read-only tools, and four that write:
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. |
 | `update_routine` | *Writes.* Rename, replace or append exercises, move to other weekdays; every slot keeps the settings you did not mention. `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
+| `list_gyms` | Your gyms (equipment profiles): which is active, the workouts logged at each, how many have no gym yet, and the exercises kept per gym with the machine brand at each. |
+| `update_gyms` | *Writes.* Create a gym (it starts with the equipment of the active one, or `copy_equipment_from`), rename it, switch the active gym, or keep an exercise per gym with its brand there. `dry_run` previews; `expected_revision` makes it all-or-nothing. |
+| `assign_workouts_gym` | *Writes.* File past workouts to a gym by date (`from`, `to`); a workout that already has a gym is kept unless `only_unlabelled: false`. Then the trophies of the records period are recomputed, each workout at its own gym (`recompute_trophies`, on by default). `dry_run` previews the trophies added or removed. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.

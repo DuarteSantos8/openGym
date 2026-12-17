@@ -68,7 +68,7 @@ test('tools/list and instructions match buildServer()', async () => {
   const {env} = makeEnv()
   const got = (await rpc(env, 'tools/list')).tools.map(t => ({name:t.name, annotations:t.annotations, description:t.description}))
   assert.deepEqual(got, expected)
-  for (const n of ['create_routine', 'update_routine', 'delete_routine', 'log_workout'])
+  for (const n of ['create_routine', 'update_routine', 'delete_routine', 'log_workout', 'update_gyms', 'assign_workouts_gym'])
     assert.ok(got.some(t => t.name === n && t.annotations.readOnlyHint === false), n)
   assert.equal(got.find(t => t.name === 'delete_routine').annotations.destructiveHint, true)
   const init = await rpc(env, 'initialize', {protocolVersion:'2025-06-18', capabilities:{}, clientInfo:{name:'t', version:'1'}})
@@ -129,6 +129,28 @@ test('delete_routine refuses without confirm and expected_revision, deletes with
   const ok = await callTool(env, 'delete_routine', {routine_id:'r1', confirm: true, expected_revision: 7})
   assert.equal(ok.saved, true, JSON.stringify(ok))
   assert.equal(db.doc.routines.length, 0)
+})
+
+test('the gym tools are listed; one assign and one update round trip through the ProfileDO', async () => {
+  const {env, db} = makeEnv({doc: {...baseDoc(), activeEquipId: 'a', equipProfiles: [
+    {id: 'a', name: 'Vita Fitness', equipment: ['cable'], accV: 3, _ts: 1},
+    {id: 'b', name: 'B9', equipment: [], accV: 3, _ts: 1}],
+    workouts: [{id: 'w1', d: '2025-09-01', start: Date.parse('2025-09-01T10:00:00Z'), entries: [], prs: []}]}})
+  const names = (await rpc(env, 'tools/list')).tools.map(t => t.name)
+  for (const n of ['list_gyms', 'update_gyms', 'assign_workouts_gym']) assert.ok(names.includes(n), n)
+  const gyms = await callTool(env, 'list_gyms', {})
+  assert.deepEqual(gyms.gyms.map(g => [g.id, g.active, g.workouts]), [['a', true, 0], ['b', false, 0]])
+  const dry = await callTool(env, 'assign_workouts_gym', {gym_id: 'b', from: '2025-09-01', to: '2025-09-01', dry_run: true})
+  assert.equal(dry.saved, false)
+  assert.equal(db.puts.length, 0)
+  const assigned = await callTool(env, 'assign_workouts_gym', {gym_id: 'b', from: '2025-09-01', to: '2025-09-01'})
+  assert.equal(assigned.saved, true, JSON.stringify(assigned))
+  assert.equal(assigned.assigned, 1)
+  assert.deepEqual(db.doc.workouts[0].gym, {id: 'b', name: 'B9'})
+  const active = await callTool(env, 'update_gyms', {set_active: 'b'})
+  assert.equal(active.saved, true, JSON.stringify(active))
+  assert.equal(db.doc.activeEquipId, 'b')
+  assert.equal(db.puts.length, 2)
 })
 
 test('log_workout dry_run writes nothing, a real call saves the workout', async () => {

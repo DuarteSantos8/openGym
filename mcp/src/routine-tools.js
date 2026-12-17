@@ -8,64 +8,11 @@
    and put to the user, never a retry against data the user did not see. A new routine, or an edit
    without expected_revision, is built again on the current document after a conflict, like a
    logged workout. */
-import crypto from 'node:crypto'
 import { z } from 'zod'
 import { getRoutine } from './tools.js'
-import { localUid, invalidate, withProfile, currentProfile } from './state.js'
-import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { savesOf, WRITE_LIMIT } from './write-tools.js'
+import { localUid, withProfile, currentProfile } from './state.js'
+import { writePlan } from './write-plan.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
-
-const MAX_ATTEMPTS = 3
-const fail = (code, message) => Object.assign(new Error(message), { code })
-
-/**
- * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
- * `exact`: a revision the write must land on, no retry. → the tool's answer.
- */
-async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
-  const cfg = apiConfig(env)
-  const opts = fetchImpl ? { fetchImpl } : {}
-  const paths = profilePaths(cfg)
-  const now = Date.now()
-  const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
-  if (!dryRun && saves.length >= WRITE_LIMIT) throw fail('ERATE', `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`)
-  const me = await apiFetch(cfg, paths.me, opts)
-  const uid = me.body?.user?.id
-  if (typeof uid !== 'string' || !uid) throw fail('EAPI', `the openGym server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`)
-  const local = localUid()
-  if (local && local !== uid) {
-    console.error(`[opengym-mcp] the token is for profile ${uid}, this server reads ${local}`)
-    throw fail('EPROFILE', 'the token belongs to another profile than the one this server reads: nothing was saved (the ids are on the server\'s stderr)')
-  }
-  let got = await apiFetch(cfg, paths.data, opts)
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const doc = got.body?.state
-    if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
-    const rev = got.body.rev ?? 0
-    if (exact != null && rev !== exact) {
-      return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
-    }
-    const S = structuredClone(doc)
-    const out = change(S)
-    if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
-    const shown = view(S, out)
-    if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
-    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
-    if (put.status !== 409) {
-      invalidate()
-      saves.push(now)
-      console.error(`[opengym-mcp] plan saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
-      return { saved: true, ...shown, revision: put.body?.rev ?? null }
-    }
-    if (exact != null) {
-      return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: 'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.' }
-    }
-    if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
-    got = { status: 200, body: { state: put.body.state, rev: put.body.rev, wid: put.body.wid } }
-  }
-  throw fail('ECONFLICT', `the profile kept changing on the server (${MAX_ATTEMPTS} attempts); nothing was saved, try again in a moment`)
-}
 
 // The routine as get_routine reads it, from the document just built.
 const routineView = (S, id) => {
