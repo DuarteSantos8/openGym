@@ -53,7 +53,7 @@ export default function Tools() {
     }
     return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
       .map(id => ({ id, best: best1RM(recordHistory(S, id), id, formula, currentDbLoad(S, id)) })).filter(x => x.best?.est > 0).slice(0, 6)
-  }, [S.workouts, S.recordSince, S.exGym, S.activeEquipId, S.active?.gym, formula]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [S.workouts, S.exGym, S.activeEquipId, S.active?.gym, formula]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const bwEntry = lastBW(S)
   const bwNow = Number(bwEntry?.w) > 0 ? Math.round(Number(bwEntry.w) * 10) / 10 : null
@@ -85,7 +85,7 @@ function LiftChips({ lifts, value, onPick, onOther }) {
 function useLift(S, lifts) {
   const [id, setId] = useState(lifts[0]?.id || null)
   const [typed, setTyped] = useState(null)
-  const best = useMemo(() => (id ? best1RM(recordHistory(S, id), id, formulaOf(S), currentDbLoad(S, id)) : null), [S.workouts, S.recordSince, S.exGym, S.activeEquipId, S.active?.gym, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const best = useMemo(() => (id ? best1RM(recordHistory(S, id), id, formulaOf(S), currentDbLoad(S, id)) : null), [S.workouts, S.exGym, S.activeEquipId, S.active?.gym, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const oneRm = typed ?? (best?.est || 100)
   const pick = next => { setId(next); setTyped(null) }
   const other = () => { const p = exercisePicker(ex => { pick(ex.id); p.close() }, { title: t('Pick a lift') }) }
@@ -150,7 +150,7 @@ function ScoresCard({ S, unit, toKg, bwNow, formula }) {
       total += best
     }
     return Math.round(total * 2) / 2
-  }, [S.workouts, S.recordSince, S.exGym, S.activeEquipId, S.active?.gym, formula]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [S.workouts, S.exGym, S.activeEquipId, S.active?.gym, formula]) // eslint-disable-line react-hooks/exhaustive-deps
   const [total, setTotal] = useState(null)
   const [bw, setBw] = useState(null)
   const [sex, setSex] = useState(sexOf(S) || 'male')

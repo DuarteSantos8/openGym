@@ -1,4 +1,4 @@
-import { inRecordPeriod, recordHistory } from '../lib/record-period.js'
+import { recordHistory } from '../lib/record-period.js'
 import { proposedRir } from '../lib/default-rir.js'
 import { historyAs } from '../lib/dumbbells.js'
 import { gymSplitView } from '../lib/gym-split.js'
@@ -359,7 +359,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Records on the set (lib/set-records.js): the trophy on a set the moment it is ticked, and the
   // quiet line before the next one saying how close it is. Rep work only, and not while a saved
   // workout is being corrected: its records are History's to show.
-  const recBase = mode === 'reps' && !editing && inRecordPeriod(S, S.active) && (liveRecordsOn(S) || recordHintsOn(S)) ? recordBaseline(H, entry.id, { as: meaning, formula: formulaOf(S) }) : null
+  const recBase = mode === 'reps' && !editing && (liveRecordsOn(S) || recordHintsOn(S)) ? recordBaseline(H, entry.id, { as: meaning, formula: formulaOf(S) }) : null
   const recs = recBase && liveRecordsOn(S) ? entryRecords(entry, recBase, formulaOf(S)) : null
   const hintAt = recBase && recordHintsOn(S) ? entry.sets.findIndex(x => !x.done && !isWarmupRow(x)) : -1
   const hint = hintAt >= 0 ? (() => {
@@ -375,7 +375,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {hint && hintAt === i && <RecordHintLine hint={hint} assisted={recBase.assisted} />}
   </>
   const keptWeight = H.exWeights[entry.id]
-  const bestKept = inRecordPeriod(H, keptWeight) ? keptWeight?.w || 0 : 0
+  const bestKept = keptWeight?.w || 0
   const best = cardio ? 0
     : bestHist > 0 && bestKept > 0 ? betterWeight(entry.id, bestHist, bestKept) : Math.max(bestHist, bestKept)
   // What the progression policy decided for this session, and why (issue #17). Computed when
@@ -2256,7 +2256,7 @@ function ActiveWorkout() {
   const cheerRecord = (idx, i) => {
     const st = useStore.getState().S
     const e = st.active?.entries?.[idx]
-    if (!e || !liveRecordsOn(st) || !inRecordPeriod(st, st.active) || modeAt(idx) !== 'reps') return
+    if (!e || !liveRecordsOn(st) || modeAt(idx) !== 'reps') return
     const formula = formulaOf(st)
     const kinds = entryRecords(e, recordBaseline(sessionHistory(st), e.id, { as: entryDbLoad(e), formula }), formula)[i] || []
     if (!kinds.length) return

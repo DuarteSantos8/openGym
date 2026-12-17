@@ -101,7 +101,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS, perGym = tr
 }
 
 /**
- * The best set in the records (lib/record-period.js recordHistory: the period, and the place an
+ * The best set in the records (lib/record-period.js recordHistory: the place an
  * exercise kept per gym is done now) for an exercise, for the "Best set" reference on the workout card
  * (#173) — the answer to "last time was a bad day, what can I actually do". It is the heaviest
  * completed work set, and of equally heavy ones the one with the most reps: the same "heaviest"

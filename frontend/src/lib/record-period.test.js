@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { recordHistory, inRecordPeriod } from './record-period.js'
+import { recordHistory } from './record-period.js'
 
 // Gym split (#68): records for a split exercise read only the place it is done now. 0160 is a
 // cable row in the catalogue; the numbers are what matters here.
@@ -22,12 +22,19 @@ const split = { [EX]: { split: true, _ts: 1 } }
 const weightsOf = (S, exId) => (S.workouts || []).flatMap(w => (w.entries || []).filter(e => e.id === exId).map(e => e.sets[0].w))
 
 describe('recordHistory (#68 seam)', () => {
-  it('without an exercise it is the records period only, as before', () => {
+  it('without an exercise it is the state as it is', () => {
     const S = base()
     expect(recordHistory(S)).toBe(S)
-    const scoped = base({ recordSince: '2026-10-06' })
-    expect(recordHistory(scoped).workouts.map(w => w.id)).toEqual(['w2'])
-    expect(recordHistory(scoped, undefined).workouts.map(w => w.id)).toEqual(['w2'])
+    expect(recordHistory(S, undefined)).toBe(S)
+  })
+
+  it('a stored recordSince (the retired cutoff) is ignored: a plain exercise compares across all history', () => {
+    const S = base({ recordSince: '2026-10-06' })
+    expect(recordHistory(S)).toBe(S)
+    expect(recordHistory(S, EX).workouts.map(w => w.id)).toEqual(['w0', 'w1', 'w2'])
+    expect(weightsOf(recordHistory(S, EX), EX)).toEqual([12, 15, 10])
+    const kept = base({ exGym: split, recordSince: '2026-10-06' })
+    expect(weightsOf(recordHistory(kept, EX), EX)).toEqual([15])
   })
 
   it('an exercise that is not split reads every gym, exactly as without the exercise', () => {
@@ -50,14 +57,6 @@ describe('recordHistory (#68 seam)', () => {
     expect(weightsOf(recordHistory({ ...S, active: { gym: { id: 'b' }, entries: [] } }, EX), EX)).toEqual([10])
   })
 
-  it('combines the records period with the gym split', () => {
-    const S = base({ exGym: split, recordSince: '2026-10-06' })
-    // At gym A nothing is left in the period, and the unlabelled session is before it: no records.
-    expect(weightsOf(recordHistory(S, EX), EX)).toEqual([])
-    expect(weightsOf(recordHistory({ ...S, activeEquipId: 'b' }, EX), EX)).toEqual([10])
-    expect(recordHistory(S, EX).workouts.map(w => w.id)).toEqual(['w2'])
-  })
-
   it('unlabelled history stands in only while nothing at the current gym matches', () => {
     const S = base({ exGym: split, workouts: [workout('w0', '2026-10-01', null, 12), workout('w2', '2026-10-07', 'b', 10)] })
     expect(weightsOf(recordHistory(S, EX), EX)).toEqual([12])
@@ -70,16 +69,10 @@ describe('recordHistory (#68 seam)', () => {
   })
 
   it('returns the same workouts array for the same state, so the gym split cache hits', () => {
-    const S = base({ exGym: split, recordSince: '2026-10-01' })
+    const S = base({ exGym: split })
     expect(recordHistory(S, EX).workouts).toBe(recordHistory(S, EX).workouts)
     expect(recordHistory(S).workouts).toBe(recordHistory(S).workouts)
     const plain = base({ exGym: split })
     expect(recordHistory(plain, EX).workouts).toBe(recordHistory(plain, EX).workouts)
-  })
-
-  it('keeps the period test of a workout as it was', () => {
-    expect(inRecordPeriod({}, { d: '2001-01-01' })).toBe(true)
-    expect(inRecordPeriod({ recordSince: '2026-10-06' }, { d: '2026-10-05' })).toBe(false)
-    expect(inRecordPeriod({ recordSince: '2026-10-06' }, { d: '2026-10-06' })).toBe(true)
   })
 })

@@ -3545,14 +3545,14 @@ describe('the reference line: last time or best set', () => {
     expect(mocks.S.logRef).toBe('last')
   })
 
-  it('keeps older workouts in the reference while excluding their best loads after a cutoff', async () => {
+  it('ignores a stored recordSince: the best load reads every workout', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'B' })], 0, {
       workouts: history,
       recordSince: '2026-08-24',
       exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },
     })
     expect(line().textContent).toMatch(/^80×5$/)
-    expect(container.textContent).toContain('Best: 60 kg')
+    expect(container.textContent).toContain('Best: 80 kg')
   })
 
   // #363: how long ago, counted from the session's own day; the date stays in the title and name.

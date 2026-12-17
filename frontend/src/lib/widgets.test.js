@@ -62,13 +62,6 @@ describe('buildWidgetSnapshot', () => {
     expect(buildWidgetSnapshot(S(), { today: TODAY }).lastPR).toBeNull()
   })
 
-  it('keeps PRs before the cutoff out of both widget record fields', () => {
-    const old = { id: 'old', d: '2026-10-12', prs: ['0025'], entries: [] }
-    const snap = buildWidgetSnapshot(S({ recordSince: TODAY, workouts: [old] }), { today: TODAY })
-    expect(snap.records).toMatchObject({ month: 0, last: null })
-    expect(snap.lastPR).toBeNull()
-  })
-
   it('shows a running workout, but not a saved one being edited', () => {
     const active = { id: 'a1', name: 'Push', start: 1000, entries: [{ id: '0025', sets: [{ done: true }, { done: false }, { done: false }] }] }
     expect(buildWidgetSnapshot(S({ active }), { today: TODAY }).active).toEqual({ id: 'a1', name: 'Push', start: 1000, done: 1, total: 3 })

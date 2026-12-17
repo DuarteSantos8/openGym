@@ -7,16 +7,14 @@
 // not at the place the athlete is at today, so a split exercise is held against its own gym's
 // history and a non-split one against all of it. The reader is the one the finish summary uses
 // (isEntryRecord, which workoutRecords calls), so the two agree.
-import { inRecordPeriod } from './record-period.js'
 import { isEntryRecord } from './tenrm.js'
 import { entryContext } from './gym-split.js'
 import { workoutAt } from './history.js'
 import { stampWorkout } from './sync-merge.js'
 
 // The exercises one saved workout earns, against the workouts before it (strictly earlier, as
-// savedEntryRecords reads them). Outside the records period a workout earns nothing here.
+// savedEntryRecords reads them).
 function earnedBy(S, w, before) {
-  if (!inRecordPeriod(S, w)) return null
   const H = { ...S, workouts: before }
   const ids = []
   for (const en of w.entries || []) {

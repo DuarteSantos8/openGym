@@ -1,4 +1,3 @@
-import { inRecordPeriod } from './record-period.js'
 // What each tile of the live workout widget says right now (lib/live-layout.js has which tiles
 // there are), worked out once here for every surface: the workout screen's card, the Lock Screen
 // and Dynamic Island, Android's notification and the Home Screen widget. Plain text, finite and
@@ -109,7 +108,7 @@ function nextNameOf (A, idx) {
 
 /** The workout screen's quiet record line for a planned set ("2 more reps for a record"), or ''. */
 export function recordLine (S, e, s) {
-  if (!recordHintsOn(S) || !inRecordPeriod(S, S.active) || !s || s.done || isWarmupRow(s)) return ''
+  if (!recordHintsOn(S) || !s || s.done || isWarmupRow(s)) return ''
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return ''
   const f = formulaOf(S)

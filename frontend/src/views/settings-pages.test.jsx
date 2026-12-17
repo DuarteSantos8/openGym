@@ -454,7 +454,7 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Records start on', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Layout',
+    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Layout',
       'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
@@ -464,25 +464,6 @@ describe('the pages', () => {
     mount('advanced')
     expect(titles()).toEqual(['Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Weight and reps buttons',
       'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Superset buttons in the exercise header', 'Reorder exercises'])
-  })
-
-  it('sets and clears the record start date through the workout settings', () => {
-    const workouts = [{ id: 'old', d: '2026-01-01', entries: [] }]
-    mocks.S = { ...mocks.S, workouts }
-    mount('workout')
-    act(() => rowTitled('Records start on').querySelector('[data-datefield]').click())
-    const picker = document.createElement('div')
-    document.body.appendChild(picker)
-    const pickerRoot = createRoot(picker)
-    act(() => pickerRoot.render(mocks.sheets.at(-1)(vi.fn())))
-    act(() => [...picker.querySelectorAll('button')].find(b => b.textContent === 'Today').click())
-    expect(mocks.S.recordSince).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    act(() => pickerRoot.unmount())
-    picker.remove()
-    mount('workout')
-    act(() => rowTitled('Use all workouts for records').click())
-    expect(mocks.S.recordSince).toBeUndefined()
-    expect(mocks.S.workouts).toEqual(workouts)
   })
 
   it('Default progression shows linear on an older profile and writes S.progDefault', () => {

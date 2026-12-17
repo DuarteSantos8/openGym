@@ -85,16 +85,14 @@ it('estimates completed unilateral sides individually, without counting the unfi
   expect(best10RM(en)).toBe(80)
 })
 
-it('starts a new record period on the selected day, including for backfilled workouts', () => {
+it('reads the whole history, ignoring a stored recordSince (the retired cutoff)', () => {
   const old = { id: 'old', d: '2026-10-01', entries: [entry(100, 10)], prs: ['bench'] }
-  const restart = { id: 'restart', d: '2026-11-01', entries: [entry(80, 10)], prs: [] }
-  const S = { workouts: [old], recordSince: restart.d }
-  expect(sessionPrs(S, restart.entries, restart).prs).toEqual(['bench'])
-  expect(sessionPrs(S, old.entries, old).prs).toEqual([])
-  expect(sessionPrs({ workouts: [old] }, restart.entries, restart).prs).toEqual([])
+  const later = { id: 'later', d: '2026-11-01', entries: [entry(80, 10)], prs: [] }
+  const S = { workouts: [old], recordSince: later.d }
+  expect(sessionPrs(S, later.entries, later).prs).toEqual([])
+  expect(sessionPrs({ workouts: [], recordSince: later.d }, old.entries, old).prs).toEqual(['bench'])
 
-  const rebuilt = rebuildPrHistory([old, restart], ['bench'], restart, S.recordSince)
+  const rebuilt = rebuildPrHistory([old, later], ['bench'], later)
   expect(rebuilt[0]).toBe(old)
-  expect(rebuilt[1].prs).toEqual(['bench'])
-  expect(sessionPrs({ ...S, workouts: rebuilt }, restart.entries, restart).prs).toEqual([])
+  expect(rebuilt[1].prs).toEqual([])
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, setRecordSince, moveWorkout, durationMinOf, setWorkoutDuration } from './workout-date.js'
+import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration } from './workout-date.js'
 import { backfillStart } from './backfill.js'
 
 const set = w => ({ w, r: 5, done: true })
@@ -269,29 +269,5 @@ describe('setWorkoutDuration', () => {
     expect(out[0]).not.toHaveProperty('id')
     expect(legacySyncKey(out[0])).toBe(legacySyncKey(legacy))
     expect(out[0].end).toBe(5000 + 20 * 60000)
-  })
-})
-
-describe('setRecordSince', () => {
-  const old = w('old', '2026-01-01', '18:00', 60, [entry('bench', 120)], ['bench'])
-  const restart = w('restart', '2026-02-01', '18:00', 60, [entry('bench', 80)], ['bench'])
-  const later = w('later', '2026-02-10', '18:00', 60, [entry('bench', 130)], ['bench'])
-
-  it.each([null, '2026-01-01'])('revalidates later badges when expanding the cutoff to %s', cutoff => {
-    const S = { workouts: [old, restart, later], recordSince: restart.d }
-    setRecordSince(S, cutoff, 875)
-    expect(S.recordSince).toBe(cutoff || undefined)
-    expect(S.workouts[0]).toBe(old)
-    expect(S.workouts[1]).toMatchObject({ id: restart.id, prs: [], _ts: 875 })
-    expect(S.workouts[1].entries).toBe(restart.entries)
-    expect(S.workouts[2]).toBe(later)
-  })
-
-  it('keeps saved workouts when moving the cutoff later', () => {
-    const workouts = [old, restart, later]
-    const S = { workouts, recordSince: old.d }
-    setRecordSince(S, restart.d)
-    expect(S.recordSince).toBe(restart.d)
-    expect(S.workouts).toBe(workouts)
   })
 })

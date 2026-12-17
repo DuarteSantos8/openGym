@@ -1,4 +1,3 @@
-import { inRecordPeriod } from './record-period.js'
 // "Your month in openGym" (v1.4.5, gm-insights): the year's story engine (lib/wrapped.js,
 // lib/wrapped-cards.js, components/Wrapped.jsx) for one calendar month, shorter. The month in
 // numbers, its records, how consistent it was, the exercise of the month on the muscle map, what
@@ -64,7 +63,6 @@ function weeksOfMonth(ym, wkStart) {
 
 /** The records a workout set: its saved `prs`, or sessionPrs against the history before it. */
 function recordsOf(w, before, S) {
-  if (!inRecordPeriod(S, w)) return []
   if (Array.isArray(w.prs)) return w.prs.filter(id => typeof id === 'string')
   return sessionPrs({ ...S, workouts: before }, w.entries || [], w).prs
 }

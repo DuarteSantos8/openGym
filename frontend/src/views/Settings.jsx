@@ -1,7 +1,5 @@
 import { showsDashboard } from '../lib/trainer-api.js'
-import DateField from '../components/DateField.jsx'
 import { recordHintsOn } from '../lib/set-records.js'
-import { setRecordSince } from '../lib/workout-date.js'
 import { setRecoveryHint } from '../lib/recovery-hint.js'
 import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
@@ -652,13 +650,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
           <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
         </Row>
-        <Row icon="calendar" iconTint="var(--yellow)" title={t('Records start on')}
-          subtitle={t('Only workouts on or after this date count toward personal bests. Your full training history stays available.')}>
-          <DateField compact label={t('Records start on')} value={S.recordSince} max={todayISO()}
-            onChange={date => update(s => setRecordSince(s, date))} />
-        </Row>
-        {S.recordSince && <Row title={t('Use all workouts for records')}
-          onClick={() => update(s => setRecordSince(s, null))} />}
         {/* Records on the set (lib/set-records.js): the trophy the moment a set beats a record, the
             same mark in History, and the quiet line before a set. All on unless switched off. */}
         <Row icon="trophy" iconTint="var(--yellow)" title={t('Record trophies')}

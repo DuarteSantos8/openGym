@@ -1,4 +1,4 @@
-import { inRecordPeriod, recordHistory } from './record-period.js'
+import { recordHistory } from './record-period.js'
 // One estimate for set labels and PRs. Keep full precision until display.
 import { beatsWeight, isAssisted } from './exercises.js'
 import { estimateSet, calibrate } from '../../../shared/strength/e10rm.ts'
@@ -62,6 +62,5 @@ export function isEntryRecord(state, entry, place) {
 }
 
 export function workoutRecords(state, entries, workout = state?.active) {
-  if (!inRecordPeriod(state, workout)) return []
   return [...new Set((entries || []).filter(entry => isEntryRecord(state, entry)).map(entry => entry.id))]
 }

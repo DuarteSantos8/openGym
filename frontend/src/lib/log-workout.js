@@ -363,7 +363,7 @@ export function appendLoggedWorkout(S, built, { now = Date.now(), allowDuplicate
   if (built.past || later) {
     stampWorkout(w, now)
     const touched = [...new Set(w.entries.map(e => e.id))]
-    S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w, S.recordSince)
+    S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w)
   } else {
     w.prs = workoutRecords(S, w.entries, w)
     S.exWeights = S.exWeights && typeof S.exWeights === 'object' ? S.exWeights : {}

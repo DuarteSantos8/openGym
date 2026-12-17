@@ -1664,15 +1664,14 @@ describe('records period and gym split (#68)', () => {
   })
   const seed = s => { S = s; _seedStateForTests(s) }
 
-  test('estimate_1rm: the best is read from the records period', () => {
+  test('estimate_1rm: a plain exercise reads all history, a stored recordSince is ignored', () => {
     seed(base({ recordSince: '2026-04-01' }))
     const r = call('estimate_1rm', { exercise_id: ROW })
-    expect(r.best.w).toBe(80)
-    expect(r.record_since).toBe('2026-04-01')
-    expect(r.trend.map(p => p.date)).toEqual(['2026-05-04'])
+    expect(r.best.w).toBe(100)
+    expect(r).not.toHaveProperty('record_since')
+    expect(r.trend.map(p => p.date)).toEqual(['2026-03-02', '2026-05-04'])
     seed(base())
     expect(call('estimate_1rm', { exercise_id: ROW }).best.w).toBe(100)
-    expect(call('estimate_1rm', { exercise_id: ROW }).record_since).toBeNull()
   })
 
   test('estimate_1rm: a split exercise is read at the place it is done now, and says which', () => {
@@ -1689,35 +1688,33 @@ describe('records period and gym split (#68)', () => {
   })
 
   test('estimate_1rm: the PR table reads each exercise the same way', () => {
-    seed(base({ exGym: { [ROW]: { split: true, _ts: 1 } }, activeEquipId: 'b', recordSince: '2026-04-01' }))
+    seed(base({ exGym: { [ROW]: { split: true, _ts: 1 } }, activeEquipId: 'b' }))
     const row = call('estimate_1rm', {}).pr_table.find(p => p.exId === ROW)
     expect(row.w).toBe(80)
     expect(row.per_gym).toEqual({ gym: 'B9', brand: null })
-    expect(call('estimate_1rm', {}).record_since).toBe('2026-04-01')
     seed(base())
     const plain = call('estimate_1rm', {}).pr_table.find(p => p.exId === ROW)
     expect(plain.w).toBe(100)
     expect(plain).not.toHaveProperty('per_gym')
   })
 
-  test('get_strength_progress honours the records period and says so', () => {
+  test('get_strength_progress reads all history and names the gym of a split exercise', () => {
     seed(base({ recordSince: '2026-04-01' }))
     const r = call('get_strength_progress', { exercise_id: ROW })
-    expect(r.record_since).toBe('2026-04-01')
-    expect(r.all_time_pr.workout_id).toBe('new')
+    expect(r).not.toHaveProperty('record_since')
     seed(base())
     expect(call('get_strength_progress', { exercise_id: ROW }).all_time_pr.workout_id).toBe('old')
     seed(base({ exGym: { [ROW]: { split: true, _ts: 1 } }, activeEquipId: 'b' }))
     expect(call('get_strength_progress', { exercise_id: ROW }).per_gym).toEqual({ gym: 'B9', brand: null })
   })
 
-  test('list_workouts and get_workout hide the trophies from before the records period', () => {
+  test('list_workouts and get_workout keep every trophy, a stored recordSince is ignored', () => {
     seed(base({ recordSince: '2026-04-01' }))
     const list = call('list_workouts', { from: '2026-01-01' })
-    expect(list.record_since).toBe('2026-04-01')
-    expect(list.workouts.find(w => w.id === 'old').prs).toBe(0)
+    expect(list).not.toHaveProperty('record_since')
+    expect(list.workouts.find(w => w.id === 'old').prs).toBe(1)
     expect(list.workouts.find(w => w.id === 'new').prs).toBe(1)
-    expect(call('get_workout', { workout_id: 'old' }).prs).toEqual([])
+    expect(call('get_workout', { workout_id: 'old' }).prs).toHaveLength(1)
     expect(call('get_workout', { workout_id: 'new' }).prs).toHaveLength(1)
   })
 })

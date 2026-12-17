@@ -92,7 +92,7 @@ Eleven read-only tools, and four that write:
 | `list_workouts` | Recent sessions — newest first, with dates, sets done/planned, volume, duration, PRs. |
 | `get_workout` | Full set-by-set breakdown including recorded set-completion times, chronologically sorted `set_timeline` and intervals between completion ticks, by `workout_id` or by date. On a day with two sessions the date alone returns both ids to pick from rather than guessing at one. `form_videos` says how many sets were filmed; the videos themselves never leave the app. A set with a note of its own (set menu → Note) carries it as `sets[].note`. |
 | `get_bodyweight` | Weigh-ins, one value per day (the profile's "Daily weigh-in value": morning, average or last), each day's readings with their times, the latest weight, the goal line, and deltas vs goal. |
-| `estimate_1rm` | Best 1RM for an exercise + the trend, or a PR table across all exercises. Within the records period (`record_since`) and, for an exercise kept per gym, at the current gym. |
+| `estimate_1rm` | Best 1RM for an exercise + the trend, or a PR table across all exercises. For an exercise kept per gym, at the current gym. |
 | `muscle_balance` | Which muscles I've trained this week/month/all-time, ranked + which I've neglected. |
 | `get_programme` | My programmes (routines as a block of weeks with %1RM / RPE targets), and which week of the running one I'm in. |
 | `search_exercises` | Which exercise ids match "romanian deadlift" or "rear delt, dumbbell"? The library (built in plus your own) with body part, target and equipment, so a routine the assistant writes uses the exact exercise. |

@@ -171,18 +171,15 @@ describe('switches', () => {
   })
 })
 
-it('filters set trophies and rep records without letting a cached all-time baseline leak in', () => {
+it('reads every workout for an exercise that is not split, ignoring a stored recordSince', () => {
   const old = wo('old', '2026-10-01', [set(120, 5)])
   const restart = wo('restart', '2026-11-01', [set(80, 5)])
   const current = wo('current', '2026-11-02', [set(85, 5)])
-  const S = S0([old, restart])
+  const S = { ...S0([old, restart]), recordSince: restart.d }
   expect(recordBaseline(S, BENCH).weight).toBe(120)
-
-  const scoped = { ...S, recordSince: restart.d }
-  expect(recordBaseline(scoped, BENCH).weight).toBe(80)
-  expect(repRecordTable(scoped, BENCH)[4].best).toEqual({ w: 80, r: 5, d: restart.d })
-  expect(savedEntryRecords(scoped, current, current.entries[0])[0]).toContain('weight')
-  expect(savedEntryRecords(scoped, old, old.entries[0])).toEqual([])
+  expect(repRecordTable(S, BENCH)[4].best).toEqual({ w: 120, r: 5, d: old.d })
+  expect(savedEntryRecords(S, current, current.entries[0])[0]).not.toContain('weight')
+  expect(savedEntryRecords(S, restart, restart.entries[0])[0]).toEqual([])
   expect(S.workouts).toEqual([old, restart])
 })
 

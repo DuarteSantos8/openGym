@@ -1,7 +1,7 @@
 import { strengthProgress, BASELINE_FORMULA, explainEstimate } from '../../shared/strength/e10rm.ts'
 import { currentDbLoad, historyAs } from '../../frontend/src/lib/dumbbells.js'
 import { isGymSplit, brandAt, currentGymId } from '../../frontend/src/lib/gym-split.js'
-import { recordHistory, inRecordPeriod } from '../../frontend/src/lib/record-period.js'
+import { recordHistory } from '../../frontend/src/lib/record-period.js'
 /* The read-only tools. Each handler returns JSON; labels.js pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
@@ -390,7 +390,7 @@ const snapshotFields = (w, status) => status === 'in_progress'
 /** Estimated 10RM from raw sets, with formula and model provenance. */
 export const getStrengthProgress = {
   name: 'get_strength_progress',
-  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover the records period (record_since, when set) and, for an exercise kept per gym, only the place it is done now (per_gym). `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
+  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover, for an exercise kept per gym, only the place it is done now (per_gym). `trend` is the current level: the median of the last up to 5 sessions within 84 days before the last session of this exercise, not a slope. `trend_as_of` and `days_since_last` say how old it is; `trend_rir_sources` counts its sets by logged RIR/RPE or failure versus an assumed RIR of 0. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
   schema: { exercise_id: z.string().min(1).describe('Exercise id from a routine or get_workout') },
   handler: ({ exercise_id }) => {
     const S=getState()
@@ -403,7 +403,7 @@ export const getStrengthProgress = {
     // Only explicit each/total histories convert; legacy as-entered loads stay unchanged.
     const normalized=historyAs(recordHistory(S,exercise_id),exercise_id,currentDbLoad(S,exercise_id))
     const result=strengthProgress(normalized.workouts || [],exercise_id)
-    return {...result,exercise_name:ex.n || exercise_id,unit:S.unit || 'kg',record_since:S.recordSince || null,per_gym:placeOf(S,exercise_id),
+    return {...result,exercise_name:ex.n || exercise_id,unit:S.unit || 'kg',per_gym:placeOf(S,exercise_id),
       explanation:result.all_time_pr?explainEstimate(result.all_time_pr,result.model,'en',S.unit || 'kg'):null,
       baseline_formula:BASELINE_FORMULA}
   }
@@ -412,7 +412,7 @@ export const getStrengthProgress = {
 /** list_workouts — newest-first summary of recent sessions. */
 export const listWorkouts = {
   name: 'list_workouts',
-  description: 'List recent running and completed workouts, newest first. Running sessions include checked-off and pending sets, a freshness timestamp and stale flag. prs counts only sessions inside the records period (record_since, when set): a trophy from before it is no longer a current record. Use get_workout for full set detail.',
+  description: 'List recent running and completed workouts, newest first. Running sessions include checked-off and pending sets, a freshness timestamp and stale flag. prs counts the records each session set. Use get_workout for full set detail.',
   schema: {
     from: isoDate().optional().describe('Inclusive start date YYYY-MM-DD. Defaults to no lower bound (list most recent).'),
     to: isoDate().optional().describe('Inclusive end date YYYY-MM-DD. Defaults to today.'),
@@ -442,7 +442,6 @@ export const listWorkouts = {
       // limit cut the list: without them "how many sessions did I do in March" was unanswerable,
       // because 25 rows and a total of 340 say nothing about the 40 in March.
       total_count: all.length,
-      record_since: S.recordSince || null,
       matching_count: matching.length,
       returned_count: filtered.length,
       truncated: filtered.length < matching.length,
@@ -463,8 +462,7 @@ export const listWorkouts = {
         volume: workoutVolume(w),
         duration_ms: w.end && w.start ? (w.end - w.start) : null,
         duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
-        // Only inside the records period (record_since): an older trophy is not a current record.
-        prs: inRecordPeriod(S, w) ? (w.prs || []).length : 0,
+        prs: (w.prs || []).length,
         bodyweight_at_workout: w.bw || null,
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
         gym: gymOf(w)
@@ -554,12 +552,10 @@ export const getWorkout = {
       sets_done: setsDone(w),
       sets_planned: setUnitsTotal(w.entries),
       duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
-      // Only inside the records period (record_since), as the app shows them.
-      prs: inRecordPeriod(S, w) ? (w.prs || []).map(id => {
+      prs: (w.prs || []).map(id => {
         const ex = exerciseOf(id, S)
         return ex.missing ? id : ex.n
-      }) : [],
-      record_since: S.recordSince || null,
+      }),
       entries,
       ...(validTimestampMs(w.start) != null ? { started_at: new Date(w.start).toISOString(), started_at_ms: w.start } : {}),
       ...(validTimestampMs(w.end) != null ? { ended_at: new Date(w.end).toISOString(), ended_at_ms: w.end } : {}),
@@ -612,7 +608,7 @@ export const getBodyweight = {
 /** estimate_1rm — best-ever 1RM for one exercise or a PR table across all reps-mode exercises. */
 export const estimate1rm = {
   name: 'estimate_1rm',
-  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, within the records period (record_since, when set) and, for an exercise kept per gym, only at the place it is done now (per_gym). If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
+  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, for an exercise kept per gym, only at the place it is done now (per_gym). If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
   schema: {
     // .min(1): an empty string is falsy, so it used to fall through to "no exercise_id given" and
     // answer a question about one exercise with the whole PR table.
@@ -652,14 +648,12 @@ export const estimate1rm = {
               ? `No exercise with id ${JSON.stringify(exercise_id)} exists — not in the catalogue, not among this profile's custom exercises, and nothing is logged against it. Check the id against list_routines or a get_workout entry.`
               : 'No completed sets logged for this exercise.',
         trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r })),
-        record_since: S.recordSince || null,
         per_gym: placeOf(S, exercise_id)
       }
     }
     return {
       formula: f,
       formula_note: `Estimates use the ${f} formula. Cap at ${REP_CAP} reps applies; r=1 is treated as the measurement, not an estimate.`,
-      record_since: S.recordSince || null,
       pr_table: prTable(S, f)
     }
   }

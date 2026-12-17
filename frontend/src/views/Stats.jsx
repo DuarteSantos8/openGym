@@ -1,4 +1,4 @@
-import { inRecordPeriod, recordHistory } from '../lib/record-period.js'
+import { recordHistory } from '../lib/record-period.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from 'react-router-dom'
@@ -715,7 +715,7 @@ export default function Stats() {
           // Weighted work on an assistance machine reads the other way: the smallest load is the
           // best (issue #232). Reps, duration and speed are always "more is better".
           const better = curMode === 'reps' && !repsOnly ? betterWeight(curEx, exBest || mx, mx) : Math.max(exBest, mx)
-          if (inRecordPeriod(S, w)) exBest = exBest > 0 ? better : mx
+          exBest = exBest > 0 ? better : mx
         }
       }
     })
@@ -747,7 +747,7 @@ export default function Stats() {
     [xw, curEx, curMode, XS.unit],
   )
   const showMax = maxPts.length > 0
-  const maxBest = showMax ? Math.max(0, ...maxPts.filter(p => inRecordPeriod(S, p)).map(p => p.y)) : 0
+  const maxBest = showMax ? Math.max(0, ...maxPts.map(p => p.y)) : 0
   const maxChartPts = useMemo(() => maxPts.filter(p => p.t >= exFrom), [maxPts, exFrom])
   // Per set (issue #145): one line per set number, to see which set you drop off on — often not
   // the last. Offered once two sessions are logged and one of them has two sets or more.
@@ -794,7 +794,7 @@ export default function Stats() {
   const canRelTop = relTop.length >= 2 && relTop.some(p => Math.abs(p.y - relTop[0].y) > 1e-9)
   const relUsed = relBasis === 'top' ? (canRelTop ? 'top' : 'e1rm') : (canRelE1 ? 'e1rm' : 'top')
   const relPts = relUsed === 'top' ? relTop : relE1
-  const relBest = Math.max(0, ...relPts.filter(p => inRecordPeriod(S, p)).map(p => p.y * 100))
+  const relBest = Math.max(0, ...relPts.map(p => p.y * 100))
   const relChartPts = useMemo(() => relPts.filter(p => p.t >= exFrom).map(p => ({
     t: p.t, y: p.y * 100, d: p.d,
     note: (relUsed === 'e1rm' ? t('Est. 1RM') + ' ' : '') + fmtNum(p.load) + ' ' + XS.unit + ' @ ' + fmtNum(p.bw) + ' ' + XS.unit,

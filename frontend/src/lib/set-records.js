@@ -1,4 +1,4 @@
-import { inRecordPeriod, recordHistory } from './record-period.js'
+import { recordHistory } from './record-period.js'
 // Records on the set itself (gm-live, 1.4.5): the trophy a set earns the moment it is ticked, the
 // same mark on that set in History and on the day's workout, the "how close am I" line before a
 // set, and the rep-record table of an exercise's history.
@@ -64,7 +64,7 @@ export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, 
   let byKey = cache.get(ws)
   if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }
   const at = place ?? contextOf(H, exId)
-  const key = JSON.stringify([exId, as, formula, H.recordSince, isGymSplit(H, exId), at.gym, at.brand])
+  const key = JSON.stringify([exId, as, formula, isGymSplit(H, exId), at.gym, at.brand])
   if (byKey.has(key)) return byKey.get(key)
   const history = recordHistory(H, exId, at)
   const view = historyAs(history, exId, as)
@@ -169,7 +169,6 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
  * workouts before it, never a later one, so an old record keeps its trophy after it was beaten.
  */
 export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
-  if (!inRecordPeriod(S, w)) return []
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
   // Read against the place the entry was done at, not the place the athlete is at today.

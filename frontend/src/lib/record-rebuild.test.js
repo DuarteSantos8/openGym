@@ -53,13 +53,14 @@ describe('recomputeTrophies: trophies per gym (#69)', () => {
     expect(r.removed).toEqual([{ date: '2026-10-08', id: CURL }])
   })
 
-  it('leaves the workouts before recordSince as they are, even with trophies that would not stand', () => {
+  it('reads every workout, ignoring a stored recordSince: the oldest session keeps its trophy and is untouched', () => {
     const S = base()
     S.recordSince = '2026-10-03'
     S.workouts = S.workouts.map(w => (w.id === 'a1' ? { ...w, prs: [CABLE] } : w))
     const r = recomputeTrophies(S, 42)
-    expect(byId(r, 'a1')).toBe(byId(S, 'a1'))
-    expect(r.added.concat(r.removed).some(x => x.date < '2026-10-03')).toBe(false)
+    expect(byId(r, 'a1').prs).toEqual([CABLE])
+    const plain = recomputeTrophies({ ...base(), workouts: S.workouts }, 42)
+    expect(r.workouts).toEqual(plain.workouts)
   })
 
   it('is idempotent: a second run on its own result changes nothing and stamps nothing', () => {

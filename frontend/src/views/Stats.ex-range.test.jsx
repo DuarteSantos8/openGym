@@ -33,8 +33,8 @@ const session = (ago, w) => {
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
-function mount(workouts, recordSince) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts, recordSince }
+function mount(workouts) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -58,25 +58,6 @@ describe('Stats: exercise progress date range', () => {
     press(card, '3M')
     expect(exChart().points.map(p => p.y)).toEqual([70, 75, 80])
     expect(card.textContent).toContain('Best: 100 kg')
-  })
-
-  it('keeps the full chart when best marks start on a chosen day', () => {
-    const restart = session(10, 80)
-    mount([session(40, 100), restart, session(3, 75)], restart.d)
-    const card = exCard()
-    expect(exChart().points.map(p => p.y)).toEqual([100, 80, 75])
-    expect(card.textContent).toContain('Best: 80 kg')
-    pickFrom(card, 'Chart', 'Est. 1RM')
-    expect(exChart().points).toHaveLength(3)
-    expect(card.textContent).toContain('Best: 93.3 kg')
-  })
-
-  it('shows the estimated 1RM chart without a best mark before the first eligible workout', () => {
-    mount([session(40, 100), session(10, 80)], session(1, 75).d)
-    const card = exCard()
-    pickFrom(card, 'Chart', 'Est. 1RM')
-    expect(exChart().points).toHaveLength(2)
-    expect(card.textContent).not.toContain('Best:')
   })
 
   it('applies to the other chart modes too', () => {
