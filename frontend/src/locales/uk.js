@@ -6169,4 +6169,11 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  "Adjust start time": "Змінити час початку",
+  "Started {0}": "Початок о {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Запустили тренування зарано? Вкажіть, коли насправді почали. Таймер відпочинку та ваші підходи зберігають свій час.",
+  "{0} so far": "{0} поки що",
+  "Your first set was at {0}. Pick that or earlier.": "Ваш перший підхід був о {0}. Виберіть цей час або раніше.",
+  "Start time changed": "Час початку змінено",
+  "Start now": "Почати зараз",
 }

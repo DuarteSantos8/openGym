@@ -6175,4 +6175,11 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  "Adjust start time": "Kezdés idejének módosítása",
+  "Started {0}": "Kezdés: {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Túl korán indítottad az edzést? Állítsd be, mikor kezdtél valójában. A pihenőidőzítő és a sorozataid megtartják a saját idejüket.",
+  "{0} so far": "Eddig {0}",
+  "Your first set was at {0}. Pick that or earlier.": "Az első sorozatod {0}-kor volt. Ezt vagy egy korábbi időpontot válassz.",
+  "Start time changed": "Kezdés ideje módosítva",
+  "Start now": "Kezdés most",
 }

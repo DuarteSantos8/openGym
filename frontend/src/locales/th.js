@@ -6183,4 +6183,11 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  "Adjust start time": "ปรับเวลาเริ่ม",
+  "Started {0}": "เริ่ม {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "เริ่มการฝึกเร็วเกินไปใช่ไหม ตั้งเวลาที่เริ่มจริง ตัวจับเวลาพักและเซ็ตของคุณยังคงเวลาของตัวเอง",
+  "{0} so far": "{0} จนถึงตอนนี้",
+  "Your first set was at {0}. Pick that or earlier.": "เซ็ตแรกของคุณอยู่ที่ {0} เลือกเวลานั้นหรือก่อนหน้า",
+  "Start time changed": "เปลี่ยนเวลาเริ่มแล้ว",
+  "Start now": "เริ่มเลย",
 }

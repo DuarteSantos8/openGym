@@ -52,6 +52,7 @@ import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
+import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, setLiveStart } from './lib/workout-pause.js'
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
@@ -3918,6 +3919,50 @@ function WorkoutDateEdit({ w, onDone, close }) {
   </>
 }
 export const workoutDateSheet = (w, onDone) => ui().openSheet(close => <WorkoutDateEdit w={w} onDone={onDone} close={close} />)
+
+// The same correction while the workout is still running (lib/workout-pause.js setLiveStart):
+// Start tapped on the way in, then a wait for a machine nobody paused for. The day stays, only
+// the time of day moves, and the length follows it, since there is no end yet. Start now is the
+// quick case: back to 0:00, offered until the first set is ticked.
+function LiveStartEdit({ close }) {
+  const A0 = S().active
+  const began = liveStartAt(A0)
+  const day = isoOf(new Date(began))
+  const [time, setTime] = useState(startTimeOf({ start: began }))
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv) }, [])
+  // What the clock would read with the time typed so far; nothing when it cannot be had.
+  const preview = (() => {
+    if (!time) return null
+    const A = structuredClone(A0)
+    return setLiveStart(A, backfillStart(day, time), now) ? null : elapsedMs(A, now)
+  })()
+  const apply = at => {
+    const id = A0.id
+    let why = null
+    update(s => { if (s.active?.id === id) why = setLiveStart(s.active, at, Date.now()) })
+    if (why === 'future') { toast(t('That’s still in the future. Try an earlier start.')); return }
+    if (why === 'afterSet') { toast(t('Your first set was at {0}. Pick that or earlier.', fmtClock(firstTickAt(S().active)))); return }
+    close()
+    if (!why) toast(t('Start time changed'))
+  }
+  const save = () => {
+    if (!time) { close(); return }
+    if (time === startTimeOf({ start: began })) { close(); return }
+    apply(backfillStart(day, time))
+  }
+  const canStartNow = firstTickAt(A0) == null && !isPaused(A0)
+  return <>
+    <h3>{t('Adjust start time')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.')}</div>
+    <Row icon="clock" title={t('Start time')} subtitle={preview != null ? t('{0} so far', fmtDur(preview)) : undefined}>
+      <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
+    <div style={{ height: 18 }} />
+    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    {canStartNow && <><div style={{ height: 8 }} /><Button variant="ghost" icon="clock" onClick={() => apply(Date.now())}>{t('Start now')}</Button></>}
+  </>
+}
+export const liveStartSheet = () => { if (canPause(S().active)) ui().openSheet(close => <LiveStartEdit close={close} />) }
 
 // Correcting how long a saved session ran — mostly the workout nobody ended until they got home
 // (Discord). The start stays, the end follows it; the sets, the order of history and the badges

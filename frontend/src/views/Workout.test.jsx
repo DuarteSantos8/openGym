@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => {
     effortPickerSheet: vi.fn(),
     exerciseHistorySheet: vi.fn(),
     renameWorkoutSheet: vi.fn(),
+    liveStartSheet: vi.fn(),
     durationSheet: vi.fn(),
     workoutSettingsSheet: vi.fn(),
     nav: vi.fn(),
@@ -110,6 +111,7 @@ vi.mock('../sheets.jsx', () => ({
   setNoteSheet: mocks.setNoteSheet,
   sessionNoteSheet: vi.fn(),
   renameWorkoutSheet: mocks.renameWorkoutSheet,
+  liveStartSheet: mocks.liveStartSheet,
   effortPickerSheet: mocks.effortPickerSheet,
   exerciseHistorySheet: mocks.exerciseHistorySheet,
   addRoutineToSessionSheet: vi.fn(),
@@ -2592,13 +2594,13 @@ describe('workout view header menu', () => {
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
-      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more',
+      ['Workout settings'], ['Pause workout', 'Adjust start time', 'Add exercise', 'Add session note', 'Layout'], 'more',
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
     // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
     // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Adjust start time', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
     expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
@@ -2607,6 +2609,11 @@ describe('workout view header menu', () => {
 
     await act(async () => { item(menu, 'Rename workout').onClick() })
     expect(mocks.renameWorkoutSheet).toHaveBeenCalled()
+
+    // Started too early (waiting for a machine): the start can be moved while it runs.
+    expect(item(menu, 'Adjust start time').sub).toMatch(/^Started /)
+    await act(async () => { item(menu, 'Adjust start time').onClick() })
+    expect(mocks.liveStartSheet).toHaveBeenCalled()
 
     const layout = await openLayout(menu)
     expect(menuItemsOf(layout).map(it => it.label)).toEqual(['Cards', 'List', 'Compact', 'Focus', 'Collapse completed exercises'])

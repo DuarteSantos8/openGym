@@ -6219,4 +6219,11 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+  "Adjust start time": "Justera starttid",
+  "Started {0}": "Startade {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Startade du passet för tidigt? Ange när du faktiskt började. Vilotimern och dina set behåller sina egna tider.",
+  "{0} so far": "{0} hittills",
+  "Your first set was at {0}. Pick that or earlier.": "Ditt första set var {0}. Välj den tiden eller tidigare.",
+  "Start time changed": "Starttid ändrad",
+  "Start now": "Starta nu",
 }

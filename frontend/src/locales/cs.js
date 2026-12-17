@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  "Adjust start time": "Upravit čas začátku",
+  "Started {0}": "Začátek {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Spustil(a) jsi trénink moc brzo? Nastav, kdy jsi opravdu začal(a). Časovač pauzy a tvé série si ponechají své časy.",
+  "{0} so far": "Zatím {0}",
+  "Your first set was at {0}. Pick that or earlier.": "Tvoje první série byla v {0}. Vyber tento čas nebo dřívější.",
+  "Start time changed": "Čas začátku změněn",
+  "Start now": "Začít teď",
 }

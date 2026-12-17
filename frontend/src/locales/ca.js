@@ -6201,4 +6201,11 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  "Adjust start time": "Ajusta l'hora d'inici",
+  "Started {0}": "Iniciat a les {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Has començat l'entrenament massa aviat? Indica quan vas començar de debò. El temporitzador de descans i les teves sèries conserven les seves hores.",
+  "{0} so far": "{0} fins ara",
+  "Your first set was at {0}. Pick that or earlier.": "La teva primera sèrie va ser a les {0}. Tria aquesta hora o una d'anterior.",
+  "Start time changed": "S'ha canviat l'hora d'inici",
+  "Start now": "Comença ara",
 }

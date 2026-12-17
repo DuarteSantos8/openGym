@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "Maintien par répétition (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "À chaque répétition : en position, tenir {0} s, retour au repos. Pendant la séance, un guide compte pour toi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pour la rééducation et le travail contrôlé : tiens la position à chaque répétition. 0 = désactivé.",
+  "Adjust start time": "Ajuster l'heure de début",
+  "Started {0}": "Commencée à {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Séance lancée trop tôt ? Indique quand tu as vraiment commencé. Le minuteur de repos et tes séries gardent leurs propres heures.",
+  "{0} so far": "{0} jusqu'ici",
+  "Your first set was at {0}. Pick that or earlier.": "Ta première série était à {0}. Choisis cette heure ou plus tôt.",
+  "Start time changed": "Heure de début modifiée",
+  "Start now": "Commencer maintenant",
 }

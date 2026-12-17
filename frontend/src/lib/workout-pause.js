@@ -59,3 +59,58 @@ export function pausedBetween(spans, a, b) {
   for (const p of spans || []) ms += Math.max(0, Math.min(b, p.to) - Math.max(a, p.from))
   return ms
 }
+
+// Moving the start of a running workout. Start tapped on the way in, then a wait for a machine
+// nobody paused for: the clock counts minutes that were not trained, and until now the only fix
+// was Change date & time and Change duration once the workout was saved.
+//
+// `start` is not the wall-clock moment the workout began: each resume moves it on by its pause.
+// So the moment it began is `start` less the pauses that ended (`pausedMs`), and moving it to
+// `at` drops the pauses before `at` (one that spans it is cut at `at`) and puts the start at `at`
+// plus the pauses left. The clock, the saved length and the session end then read as if the
+// workout had begun at `at` with those pauses. A pause still running stays as it is.
+// The rest timer, a hold and each set's `at` keep their own times: only the workout clock moves.
+
+/** When this running workout really began (ms): its start before the pauses moved it on. */
+export const liveStartAt = A => num(A?.start) - num(A?.pausedMs)
+
+/** The first time a set of this workout was ticked (ms), or null before any. */
+export function firstTickAt(A) {
+  let first = null
+  for (const e of A?.entries || []) for (const s of e?.sets || []) {
+    if (s?.done && num(s.at) > 0 && (first == null || s.at < first)) first = s.at
+  }
+  return first
+}
+
+/** The latest start this workout can take at `now`: not after now, its pause, or its first set. */
+export function latestStart(A, now = Date.now()) {
+  let max = now
+  if (isPaused(A)) max = Math.min(max, num(A.pausedAt))
+  const first = firstTickAt(A)
+  if (first != null) max = Math.min(max, first)
+  return max
+}
+
+/**
+ * The running workout begun at `at` instead (ms). Mutates `A` and returns null, or leaves it as it
+ * is and returns why not: 'notLive' (a past workout logged or edited), 'future' (after now or the
+ * running pause), 'afterSet' (after the first set ticked).
+ */
+export function setLiveStart(A, at, now = Date.now()) {
+  if (!canPause(A)) return 'notLive'
+  const when = Math.floor(num(at))
+  if (!(when > 0) || when > now || (isPaused(A) && when > num(A.pausedAt))) return 'future'
+  const first = firstTickAt(A)
+  if (first != null && when > first) return 'afterSet'
+  const kept = (Array.isArray(A.pauses) ? A.pauses : [])
+    .filter(p => num(p?.to) > when && num(p?.to) > num(p?.from))
+    .map(p => ({ from: Math.max(num(p.from), when), to: num(p.to) }))
+  const held = kept.reduce((ms, p) => ms + (p.to - p.from), 0)
+  A.start = when + held
+  if (held > 0) A.pausedMs = held
+  else delete A.pausedMs
+  if (kept.length) A.pauses = kept
+  else delete A.pauses
+  return null
+}

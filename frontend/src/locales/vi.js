@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  "Adjust start time": "Điều chỉnh thời gian bắt đầu",
+  "Started {0}": "Bắt đầu lúc {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Bạn bắt đầu buổi tập quá sớm? Hãy đặt thời điểm bạn thực sự bắt đầu. Đồng hồ nghỉ và các hiệp của bạn vẫn giữ thời gian riêng.",
+  "{0} so far": "{0} tính đến giờ",
+  "Your first set was at {0}. Pick that or earlier.": "Hiệp đầu tiên của bạn lúc {0}. Hãy chọn thời điểm đó hoặc sớm hơn.",
+  "Start time changed": "Đã đổi thời gian bắt đầu",
+  "Start now": "Bắt đầu ngay",
 };

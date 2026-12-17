@@ -6104,4 +6104,11 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  "Adjust start time": "開始時刻を調整",
+  "Started {0}": "{0} に開始",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "トレーニングを早く開始しすぎましたか？実際に始めた時刻を設定してください。休憩タイマーと各セットの時刻はそのままです。",
+  "{0} so far": "これまで {0}",
+  "Your first set was at {0}. Pick that or earlier.": "最初のセットは {0} でした。その時刻かそれより前を選んでください。",
+  "Start time changed": "開始時刻を変更しました",
+  "Start now": "今すぐ開始",
 }

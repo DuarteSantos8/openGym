@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  "Adjust start time": "调整开始时间",
+  "Started {0}": "{0} 开始",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "开始训练太早了？设置你实际开始的时间。休息计时和各组的时间不受影响。",
+  "{0} so far": "目前 {0}",
+  "Your first set was at {0}. Pick that or earlier.": "你的第一组在 {0}。请选择这个时间或更早。",
+  "Start time changed": "开始时间已更改",
+  "Start now": "现在开始",
 }
