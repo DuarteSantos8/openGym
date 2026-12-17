@@ -22,6 +22,7 @@ import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.js'
 import { isAssisted, beatsWeight } from './exercises.js'
 import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.js'
 import { historyAs } from './dumbbells.js'
+import { contextOf, entryContext, isGymSplit } from './gym-split.js'
 import { t, tn } from './i18n.js'
 
 export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']
@@ -50,19 +51,22 @@ function doneSets(entry) {
 // history array, exercise, dumbbell meaning and formula is kept until the history changes.
 const cache = new WeakMap()
 
+// `place` (`{ gym, brand }`) is where the sets were done: a saved entry's own, default the place
+// the exercise is done in now (lib/gym-split.js). A split exercise reads only that place's history.
 /**
  * What the history `H` holds for `exId`: `{ any, weight, e1rm, volume, points }`. `points` is
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, place } = {}) {
   const ws = H?.workouts
   if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
   if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }
-  const key = JSON.stringify([exId, as, formula, H.recordSince])
+  const at = place ?? contextOf(H, exId)
+  const key = JSON.stringify([exId, as, formula, H.recordSince, isGymSplit(H, exId), at.gym, at.brand])
   if (byKey.has(key)) return byKey.get(key)
-  const history = recordHistory(H)
+  const history = recordHistory(H, exId, at)
   const view = historyAs(history, exId, as)
   const points = []
   for (const w of view.workouts || []) {
@@ -168,7 +172,8 @@ export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FO
   if (!inRecordPeriod(S, w)) return []
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula }), formula)
+  // Read against the place the entry was done at, not the place the athlete is at today.
+  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, place: entryContext(w, entry) }), formula)
 }
 
 // One state object per "before" list would defeat the cache, so it is keyed on the workout list's
@@ -226,7 +231,7 @@ export function repFactor(r, formula = DEFAULT_FORMULA) {
  * nothing is "possible" (it has no 1RM).
  */
 export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, max = REP_CAP } = {}) {
-  const history = recordHistory(S)
+  const history = recordHistory(S, exId)
   const view = historyAs(history, exId, as)
   const assisted = isAssisted(exId)
   const sets = []

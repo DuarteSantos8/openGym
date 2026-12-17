@@ -1,6 +1,7 @@
 import { strengthProgress, BASELINE_FORMULA, explainEstimate } from '../../shared/strength/e10rm.ts'
 import { currentDbLoad, historyAs } from '../../frontend/src/lib/dumbbells.js'
-import { gymSplitView } from '../../frontend/src/lib/gym-split.js'
+import { isGymSplit, brandAt, currentGymId } from '../../frontend/src/lib/gym-split.js'
+import { recordHistory, inRecordPeriod } from '../../frontend/src/lib/record-period.js'
 /* The read-only tools. Each handler returns JSON; labels.js pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
@@ -163,6 +164,15 @@ export function entryView(e, S, secondsPerRep = DEFAULT_SECONDS_PER_REP, speedUn
 }
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
+// The place a split exercise's numbers are read at (#68, lib/gym-split.js): the gym's name and the
+// brand there. Null for an exercise that is not split, which reads every gym.
+function placeOf(S, exId) {
+  if (!isGymSplit(S, exId)) return null
+  const gym = currentGymId(S)
+  const profile = (S.equipProfiles || []).find(p => p.id === gym)
+  return { gym: String(profile?.name || '').trim() || null, brand: brandAt(S, exId, gym) || null }
+}
+
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
 // It asks bestSetOf() rather than scanning the rows here, so this table and the per-exercise answer of
 // estimate_1rm are the same reading of the same history. They were not while this scanned: a unilateral
@@ -172,22 +182,29 @@ const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + se
 // An assistance machine is left out the same way (issue #232): the load is the help you were given.
 // Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.js): a heavy ramp row is not a
 // record. Without this the coach's PR and the athlete's PR silently disagree for the same exercise.
+// Each exercise is read from its records (recordHistory: the records period, and for a split exercise
+// the place it is done now), the same history the app's trophies compare with (#68).
 function prTable(S, formula) {
-  const byId = new Map()
-  for (const w of (S.workouts || [])) {
-    for (const e of (w.entries || [])) {
-      const best = bestSetOf(e, formula)
-      if (!best) continue
-      const prev = byId.get(e.id)
-      if (!prev || best.est > prev.est) {
-        const ex = exerciseOf(e.id, S)
-        // exId as well as exName: the consumer needs an id, not a name — exOr() treats any
-        // string as both, so passing exName where exId belongs would silently "work" wrong.
-        byId.set(e.id, { exId: e.id, exName: ex.n, bp: ex.bp || null, est: best.est, w: best.w, r: best.r, date: w.d })
+  const ids = new Set()
+  for (const w of (S.workouts || [])) for (const e of (w.entries || [])) ids.add(e.id)
+  const rows = []
+  for (const id of ids) {
+    let top = null
+    for (const w of (recordHistory(S, id).workouts || [])) {
+      for (const e of (w.entries || [])) {
+        if (e.id !== id) continue
+        const best = bestSetOf(e, formula)
+        if (best && (!top || best.est > top.best.est)) top = { best, date: w.d }
       }
     }
+    if (!top) continue
+    const ex = exerciseOf(id, S)
+    const place = placeOf(S, id)
+    // exId as well as exName: the consumer needs an id, not a name — exOr() treats any
+    // string as both, so passing exName where exId belongs would silently "work" wrong.
+    rows.push({ exId: id, exName: ex.n, bp: ex.bp || null, est: top.best.est, w: top.best.w, r: top.best.r, date: top.date, ...(place ? { per_gym: place } : {}) })
   }
-  return [...byId.values()].sort((a, b) => b.est - a.est)
+  return rows.sort((a, b) => b.est - a.est)
 }
 
 /* ---------- the 8 tools ---------- */
@@ -373,7 +390,7 @@ const snapshotFields = (w, status) => status === 'in_progress'
 /** Estimated 10RM from raw sets, with formula and model provenance. */
 export const getStrengthProgress = {
   name: 'get_strength_progress',
-  description: 'Show estimated 10RM, recent trend and all-time PR for an exercise, using the same pure strength model as the app. Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
+  description: 'Show estimated 10RM, recent trend and the PR for an exercise, using the same pure strength model as the app. The PR and trend cover the records period (record_since, when set) and, for an exercise kept per gym, only the place it is done now (per_gym). Includes the formula, RIR assumptions and historical calibration evidence. This replaces e1RM as the preferred strength-progress measure.',
   schema: { exercise_id: z.string().min(1).describe('Exercise id from a routine or get_workout') },
   handler: ({ exercise_id }) => {
     const S=getState()
@@ -384,9 +401,9 @@ export const getStrengthProgress = {
       return {exercise_id,error:'bodyweight/assisted exercises are not comparable by stack load'}
     // Compare equivalent dumbbell loads in a single meaning, as the frontend does.
     // Only explicit each/total histories convert; legacy as-entered loads stay unchanged.
-    const normalized=historyAs(gymSplitView(S,exercise_id),exercise_id,currentDbLoad(S,exercise_id))
+    const normalized=historyAs(recordHistory(S,exercise_id),exercise_id,currentDbLoad(S,exercise_id))
     const result=strengthProgress(normalized.workouts || [],exercise_id)
-    return {...result,exercise_name:ex.n || exercise_id,unit:S.unit || 'kg',
+    return {...result,exercise_name:ex.n || exercise_id,unit:S.unit || 'kg',record_since:S.recordSince || null,per_gym:placeOf(S,exercise_id),
       explanation:result.all_time_pr?explainEstimate(result.all_time_pr,result.model,'en',S.unit || 'kg'):null,
       baseline_formula:BASELINE_FORMULA}
   }
@@ -395,7 +412,7 @@ export const getStrengthProgress = {
 /** list_workouts — newest-first summary of recent sessions. */
 export const listWorkouts = {
   name: 'list_workouts',
-  description: 'List recent running and completed workouts, newest first. Running sessions include checked-off and pending sets, a freshness timestamp and stale flag. Use get_workout for full set detail.',
+  description: 'List recent running and completed workouts, newest first. Running sessions include checked-off and pending sets, a freshness timestamp and stale flag. prs counts only sessions inside the records period (record_since, when set): a trophy from before it is no longer a current record. Use get_workout for full set detail.',
   schema: {
     from: isoDate().optional().describe('Inclusive start date YYYY-MM-DD. Defaults to no lower bound (list most recent).'),
     to: isoDate().optional().describe('Inclusive end date YYYY-MM-DD. Defaults to today.'),
@@ -425,6 +442,7 @@ export const listWorkouts = {
       // limit cut the list: without them "how many sessions did I do in March" was unanswerable,
       // because 25 rows and a total of 340 say nothing about the 40 in March.
       total_count: all.length,
+      record_since: S.recordSince || null,
       matching_count: matching.length,
       returned_count: filtered.length,
       truncated: filtered.length < matching.length,
@@ -445,7 +463,8 @@ export const listWorkouts = {
         volume: workoutVolume(w),
         duration_ms: w.end && w.start ? (w.end - w.start) : null,
         duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
-        prs: (w.prs || []).length,
+        // Only inside the records period (record_since): an older trophy is not a current record.
+        prs: inRecordPeriod(S, w) ? (w.prs || []).length : 0,
         bodyweight_at_workout: w.bw || null,
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
         gym: gymOf(w)
@@ -535,10 +554,12 @@ export const getWorkout = {
       sets_done: setsDone(w),
       sets_planned: setUnitsTotal(w.entries),
       duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
-      prs: (w.prs || []).map(id => {
+      // Only inside the records period (record_since), as the app shows them.
+      prs: inRecordPeriod(S, w) ? (w.prs || []).map(id => {
         const ex = exerciseOf(id, S)
         return ex.missing ? id : ex.n
-      }),
+      }) : [],
+      record_since: S.recordSince || null,
       entries,
       ...(validTimestampMs(w.start) != null ? { started_at: new Date(w.start).toISOString(), started_at_ms: w.start } : {}),
       ...(validTimestampMs(w.end) != null ? { ended_at: new Date(w.end).toISOString(), ended_at_ms: w.end } : {}),
@@ -591,7 +612,7 @@ export const getBodyweight = {
 /** estimate_1rm — best-ever 1RM for one exercise or a PR table across all reps-mode exercises. */
 export const estimate1rm = {
   name: 'estimate_1rm',
-  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the all-time best estimate for that exercise with the source set (weight × reps + date) and the trend across history. If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first). Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
+  description: `Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the best estimate for that exercise with the source set (weight × reps + date) and the trend across history, within the records period (record_since, when set) and, for an exercise kept per gym, only at the place it is done now (per_gym). If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first), read the same way per exercise. Refuses to guess above ${REP_CAP} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".`,
   schema: {
     // .min(1): an empty string is falsy, so it used to fall through to "no exercise_id given" and
     // answer a question about one exercise with the whole PR table.
@@ -604,8 +625,10 @@ export const estimate1rm = {
     const f = formula || DEFAULT_FORMULA
     if (exercise_id) {
       const ex = exerciseOf(exercise_id, S)
-      const best = best1RM(S, exercise_id, f)
-      const series = e1rmSeries(S, exercise_id, f)
+      // The records this exercise is judged by: the records period and, when kept per gym, its place now (#68).
+      const records = recordHistory(S, exercise_id)
+      const best = best1RM(records, exercise_id, f)
+      const series = e1rmSeries(records, exercise_id, f)
       // A null best has two very different causes: never trained, or trained only above the
       // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
       // records for calf raise" — a confident statement about the opposite of the truth.
@@ -628,12 +651,15 @@ export const estimate1rm = {
             : unknown
               ? `No exercise with id ${JSON.stringify(exercise_id)} exists — not in the catalogue, not among this profile's custom exercises, and nothing is logged against it. Check the id against list_routines or a get_workout entry.`
               : 'No completed sets logged for this exercise.',
-        trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r }))
+        trend: series.map(p => ({ date: p.d, est: p.y, w: p.w, r: p.r })),
+        record_since: S.recordSince || null,
+        per_gym: placeOf(S, exercise_id)
       }
     }
     return {
       formula: f,
       formula_note: `Estimates use the ${f} formula. Cap at ${REP_CAP} reps applies; r=1 is treated as the measurement, not an estimate.`,
+      record_since: S.recordSince || null,
       pr_table: prTable(S, f)
     }
   }

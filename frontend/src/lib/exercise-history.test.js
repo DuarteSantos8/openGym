@@ -237,3 +237,42 @@ describe('bestSetFor', () => {
     expect(bestSetFor({}, 'bench')).toBeNull()
   })
 })
+
+// The best and PR markers of a split exercise are per the gym it is done at now (#68); the chart
+// keeps every session. perGym false is the history sheet's chosen place: that choice is the group.
+describe('exercise history records follow the gym split (#68)', () => {
+  const EX = '0160'
+  const at = (id, d, gym, w) => ({
+    id, d, start: Date.parse(d + 'T10:00:00Z'), end: Date.parse(d + 'T11:00:00Z'), gym: { id: gym, name: gym },
+    entries: [{ id: EX, sets: [{ w, r: 10, done: true }], target: { id: EX, sets: 1, reps: 10, weight: w } }],
+  })
+  const workouts = [at('a', '2026-10-05', 'a', 100), at('b', '2026-10-07', 'b', 80)]
+  const split = { workouts, activeEquipId: 'b', exGym: { [EX]: { split: true, _ts: 1 } } }
+  const whole = { ...split, exGym: {} }
+
+  it('the best and its PR marker are the current gym\'s, not the best of all gyms', () => {
+    const h = exerciseHistory(split, EX)
+    expect(h.best).toBe(80)
+    expect(h.prId).toBe('b')
+    expect(h.points.map(p => p.y)).toEqual([100, 80])
+    expect(exerciseHistory(whole, EX).best).toBe(100)
+    expect(exerciseHistory(whole, EX).prId).toBe('a')
+  })
+
+  it('the estimated 1RM best follows the same place', () => {
+    const h = exerciseHistory(split, EX)
+    expect(h.e1rmBest).toBe(h.e1rmPoints.find(p => p.d === '2026-10-07').y)
+    expect(h.e1rmBest).toBeLessThan(exerciseHistory(whole, EX).e1rmBest)
+  })
+
+  it('perGym false counts every session the sheet shows', () => {
+    const h = exerciseHistory(split, EX, { perGym: false })
+    expect(h.best).toBe(100)
+    expect(h.prId).toBe('a')
+  })
+
+  it('bestSetFor (the Best set line) reads the current gym', () => {
+    expect(bestSetFor(split, EX, 'reps').set.w).toBe(80)
+    expect(bestSetFor(whole, EX, 'reps').set.w).toBe(100)
+  })
+})

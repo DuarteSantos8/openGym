@@ -1,4 +1,4 @@
-import { inRecordPeriod } from './record-period.js'
+import { recordHistory } from './record-period.js'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.js'
 import { completedVolumeOf, isWarmupRow } from './workout-model.js'
 import { bestSetOf } from './onerm.js'
@@ -29,10 +29,15 @@ export const HISTORY_SESSIONS = 10
 // A dumbbell entry logged per bell counts both bells (lib/dumbbells.js volumeFactor).
 const entryVolume = (rows, en) => rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
 
-export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
+// `perGym` (default): the best and the PR markers count the sessions the records read, which for an
+// exercise kept per gym is the place it is done now (#68). The history sheet passes false when a
+// gym or brand is chosen there: that choice is already the comparison group.
+export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS, perGym = true } = {}) {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
   const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
+  const counted = new Set((recordHistory(S, perGym ? exId : undefined)?.workouts || [])
+    .filter(w => (w.entries || []).some(e => e?.id === exId)).map(w => w.id))
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
   const logged = []
@@ -52,7 +57,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
-  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [] }
+  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [], e1rmBest: 0 }
   if (!logged.length) return empty
 
   const mode = logged[logged.length - 1].mode
@@ -66,7 +71,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     return bestWeightForEntry(en)
   }
 
-  let best = 0, prId = null
+  let best = 0, prId = null, e1rmBest = 0
   const sessions = [], points = [], e1rmPoints = []
   logged.forEach(({ w, en, mode: m, rows, warm }) => {
     const same = m === mode
@@ -74,9 +79,11 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     const e1rm = m === 'reps' ? (bestSetOf(en)?.est ?? null) : null
     const t = workoutAt(w)
     // Mark the first session to reach the best in the record period.
-    if (value != null && inRecordPeriod(S, w) && (metric === 'weight' ? beatsWeight(exId, value, best) : value > best)) { best = value; prId = w.id }
+    const record = counted.has(w.id)
+    if (value != null && record && (metric === 'weight' ? beatsWeight(exId, value, best) : value > best)) { best = value; prId = w.id }
     if (value != null && value > 0) points.push({ t, d: w.d, y: value, e1rm })
     if (e1rm != null) e1rmPoints.push({ t, d: w.d, y: e1rm })
+    if (e1rm != null && record && e1rm > e1rmBest) e1rmBest = e1rm
     sessions.push({
       id: w.id, d: w.d, t, mode: m, target: en.target || null, sets: rows, value, e1rm,
       volume: m === 'reps' ? entryVolume(warm.length ? [...warm, ...rows] : rows, en) : null,
@@ -89,12 +96,13 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   return {
     mode, metric, best, prId, total: sessions.length,
     sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: prId != null && s.id === prId })),
-    points, e1rmPoints,
+    points, e1rmPoints, e1rmBest,
   }
 }
 
 /**
- * The best set in the record period for an exercise, for the "Best set" reference on the workout card
+ * The best set in the records (lib/record-period.js recordHistory: the period, and the place an
+ * exercise kept per gym is done now) for an exercise, for the "Best set" reference on the workout card
  * (#173) — the answer to "last time was a bad day, what can I actually do". It is the heaviest
  * completed work set, and of equally heavy ones the one with the most reps: the same "heaviest"
  * the Best chip and a PR mean, which on an assistance machine is the least help. A timed exercise
@@ -125,8 +133,7 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
   // until it is filed again), so a tie is settled by the start time, not by which came first
   // in the array; within one session the set logged first keeps it.
   let best = null
-  for (const stored of S?.workouts || []) {
-    if (!inRecordPeriod(S, stored)) continue
+  for (const stored of recordHistory(S, exId)?.workouts || []) {
     const w = as ? workoutAs(stored, exId, as) : stored
     let t = null
     for (const en of w.entries || []) {

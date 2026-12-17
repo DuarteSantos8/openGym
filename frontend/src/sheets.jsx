@@ -1442,7 +1442,7 @@ export const barDefaultsSheet = () => ui().openSheet(close => <BarDefaultsSheet 
 // for a set you have not done — so the number is reachable before there is any history.
 function OneRM({ ex }) {
   const st = exView(useStore(s => s.S), ex.id)
-  const best = best1RM(recordHistory(st), ex.id)
+  const best = best1RM(recordHistory(st, ex.id), ex.id)
   const [w, setW] = useState(best ? best.w : (st.exWeights[ex.id] || {}).w || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r, formulaOf(st))
@@ -1667,7 +1667,7 @@ function ExerciseHistory({ exId }) {
   const placeOn = places.some(p => p.key === place) ? place : ''
   const st = useMemo(() => onlyPlace(full, exId, placeOn), [full, exId, placeOn])
   const ex = exOr(exId)
-  const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId, st.volumeWarmups, st.recordSince])
+  const h = useMemo(() => exerciseHistory(st, exId, { perGym: !placeOn }), [st.workouts, exId, st.volumeWarmups, st.recordSince, st.exGym, st.activeEquipId, st.active?.gym, placeOn])
   const [curve, setCurve] = useState('top')
   // Against body weight, as in Stats: the estimated 1RM (body weight included for bodyweight and
   // assisted work) as a % of the body weight then. Only for rep work, and only once two sessions
@@ -1689,7 +1689,7 @@ function ExerciseHistory({ exId }) {
   const onRel = curve === 'bodyweight' && canRel
   const onE1 = !onRel && curve === 'e1rm' && h.e1rmPoints.length > 0
   const unit = h.metric === 'weight' ? st.unit : h.metric === 'reps' ? t('reps') : h.metric === 'sec' ? 's' : h.metric === 'm' ? 'm' : t('min')
-  const e1Best = Math.max(0, ...h.e1rmPoints.filter(p => inRecordPeriod(st, p)).map(p => p.y))
+  const e1Best = h.e1rmBest
   const relBest = Math.max(0, ...rel.filter(p => inRecordPeriod(st, p)).map(p => p.y))
   const best = onRel ? relBest : onE1 ? e1Best : h.best
   const curveOpts = []

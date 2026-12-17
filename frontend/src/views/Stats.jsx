@@ -732,7 +732,7 @@ export default function Stats() {
     [XS, curEx, curMode],
   )
   const e1ChartPts = useMemo(() => e1Pts.filter(p => p.t >= exFrom).map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts, exFrom])
-  const e1Best = curEx && curMode === 'reps' ? best1RM(recordHistory(XS), curEx) : null
+  const e1Best = curEx && curMode === 'reps' ? best1RM(recordHistory(XS, curEx), curEx) : null
   const showE1 = e1Pts.length > 0
   // Effort on this exercise, per session. It rides on the top-set curve as well as having a
   // curve of its own, because the two only mean something together: the same weight moved

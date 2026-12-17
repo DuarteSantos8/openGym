@@ -6,7 +6,6 @@ import { bestWeightFor, bestWeightForEntry, isBw, metricRowsForEntry, metricMode
 import { isSideSet } from './workout-model.js'
 import { rirOf } from './effort.js'
 import { entryDbLoad, historyAs } from './dumbbells.js'
-import { gymSplitView } from './gym-split.js'
 
 // Epley, normalised to ten reps. Missing historical effort adds no reserve;
 // it is never written back as a logged rating. Bound effective reps too.
@@ -32,7 +31,7 @@ export function best10RM(entry, model = null) {
 }
 
 export function is10RMRecord(state, entry) {
-  const history = historyAs(gymSplitView(recordHistory(state), entry.id), entry.id, entryDbLoad(entry))
+  const history = historyAs(recordHistory(state, entry.id), entry.id, entryDbLoad(entry))
   const model = calibrate(history?.workouts || [], entry.id)
   const current = best10RM(entry, model)
   if (current == null) return false
@@ -58,7 +57,7 @@ export function isEntryRecord(state, entry) {
         .some(set => set?.done && estimateSet(set)?.range_quality === 'high_rep_extrapolation'))
     if (extrapolated) return false
   }
-  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state), entry.id, entryDbLoad(entry)))
+  return beatsWeight(entry.id, bestWeightForEntry(entry), bestWeightFor(recordHistory(state, entry.id), entry.id, entryDbLoad(entry)))
 }
 
 export function workoutRecords(state, entries, workout = state?.active) {

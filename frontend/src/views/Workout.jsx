@@ -355,7 +355,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Read in the meaning this session logs a dumbbell weight in (lib/dumbbells.js), so a past
   // "40 total" is not a record a "22 each" set has to beat.
   const meaning = entryDbLoad(entry)
-  const bestHist = bestWeightFor(recordHistory(H), entry.id, meaning)
+  const bestHist = bestWeightFor(recordHistory(H, entry.id), entry.id, meaning)
   // Records on the set (lib/set-records.js): the trophy on a set the moment it is ticked, and the
   // quiet line before the next one saying how close it is. Rep work only, and not while a saved
   // workout is being corrected: its records are History's to show.
@@ -1059,7 +1059,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}
           {/* With the record to beat at this set's weight or heavier, from before this session. */}
           {!warm && s.max && <div className="setph">{t('Max: as many reps as you can')}{(() => {
-            const rec = maxRecordAt(recordHistory(H).workouts, entry.id, s.w)
+            const rec = maxRecordAt(recordHistory(H, entry.id).workouts, entry.id, s.w)
             if (!rec) return null
             return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))
           })()}</div>}

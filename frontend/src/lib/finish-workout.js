@@ -99,7 +99,7 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
 // load in the history before it (on an assistance machine, less help), read the way this session
 // logs a dumbbell weight (lib/dumbbells.js). Kept here so the live mark and the summary can never
 // disagree about what counts.
-export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w) || 0, bestWeightFor(recordHistory(H), exId, as))
+export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w) || 0, bestWeightFor(recordHistory(H, exId), exId, as))
 
 // Primary PRs use the same estimated 10RM as the set label and historical rebuild.
 // Keep the return shape for the summary; separate 1RM charts remain upstream's.

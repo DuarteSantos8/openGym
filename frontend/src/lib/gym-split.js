@@ -83,13 +83,14 @@ const unlabelled = c => c.gym == null && !c.brand
 const cache = new WeakMap()
 
 /**
- * S as a split exercise sees it from where it is done now: the workouts with that exercise's
- * entries from other gyms or brands taken out (the workouts themselves and every other exercise
- * left as they are). S itself for an exercise that is not split, or when there are no workouts.
+ * S as a split exercise sees it from `place` (`{ gym, brand }`, default: where it is done now):
+ * the workouts with that exercise's entries from other gyms or brands taken out (the workouts
+ * themselves and every other exercise left as they are). S itself for an exercise that is not
+ * split, or when there are no workouts. A saved entry passes its own place (lib/set-records.js).
  */
-export function gymSplitView(S, exId) {
+export function gymSplitView(S, exId, place = contextOf(S, exId)) {
   if (!isGymSplit(S, exId) || !Array.isArray(S?.workouts) || !S.workouts.length) return S
-  const ctx = contextOf(S, exId)
+  const ctx = place
   const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
   let byKey = cache.get(S.workouts)
   if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }
