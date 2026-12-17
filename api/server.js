@@ -3137,7 +3137,7 @@ const routes = {
       if (cur === UNREADABLE) { console.error('state file unreadable for', t.user.id); return json(res, 503, { error: 'state unreadable' }); }
       if (!cur) return json(res, 409, { error: 'this profile has not synced from a device yet', code: 'not-synced' });
       const curRev = cur._rev || 0;
-      if (body.baseRev !== curRev || (typeof body.baseWid === 'string' && cur._wid && body.baseWid !== cur._wid)) {
+      if (body.baseRev !== curRev || (typeof body.baseWid === 'string' && body.baseWid !== cur._wid)) {
         return json(res, 409, { error: 'conflict', rev: curRev, state: scopedState(cur, t.row.scopes), ...(cur._wid ? { wid: cur._wid } : {}) });
       }
       let merged;
@@ -3268,7 +3268,7 @@ const routes = {
     // (`baseWid`) is refused when the stored document is not that one, whatever the numbers say,
     // and a client reading a document can tell whether it descends from its own (useStore pullState).
     if ((body.baseRev != null && body.baseRev !== curRev) ||
-        (body.baseRev != null && typeof body.baseWid === 'string' && cur?._wid && body.baseWid !== cur._wid)) {
+        (body.baseRev != null && typeof body.baseWid === 'string' && body.baseWid !== cur?._wid)) {
       return json(res, 409, { error: 'conflict', rev: curRev, state: forClient(cur) });
     }
     const done = commitState(user.id, cur, body.state, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });

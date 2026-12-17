@@ -146,6 +146,14 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.equal(stale.status, 409);
   assert.equal(stale.body.rev, 4);
   assert.equal('coach' in stale.body.state, false);
+  // The right revision with a write id that is not the stored one (a backup from before write ids,
+  // restored at the same number): refused too, nothing written.
+  const file = path.join(h.dataDir, 'state-u_t_1.json');
+  const legacy = JSON.parse(fs.readFileSync(file, 'utf8')); delete legacy._wid; delete legacy._wids;
+  fs.writeFileSync(file, JSON.stringify(legacy));
+  const unmarked = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: sent, baseRev: 4, baseWid: ok.body.wid } });
+  assert.equal(unmarked.status, 409);
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))._rev, 4);
   // The sharing log shows the write and the look.
   const log = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'share', 'u_t_1.json'), 'utf8')).log;
   assert.ok(log.some(e => e.ev === 'token.write' && e.cat === 'plans'));
