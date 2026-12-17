@@ -74,13 +74,31 @@ export function pausedBetween(spans, a, b) {
 /** When this running workout really began (ms): its start before the pauses moved it on. */
 export const liveStartAt = A => num(A?.start) - num(A?.pausedMs)
 
-/** The first time a set of this workout was ticked (ms), or null before any. */
+// A row counts as ticked when either side of a unilateral set is: `done` on the row only turns
+// true with both (lib/workout-model.ts syncSideAggregate).
+const ticked = s => !!s && (s.done === true || s.sides?.L?.done === true || s.sides?.R?.done === true)
+
+/** Whether any set of this workout, or either side of one, is ticked right now. */
+export const anyTicked = A => (A?.entries || []).some(e => (e?.sets || []).some(ticked))
+
+/**
+ * The first time a set of this workout was ticked (ms), or null before any. A row's `at` is moved
+ * on by its second side and "Mark all sets done" stamps none, so the workout keeps its own first
+ * tick as well (`tickedAt`, views/Workout.jsx) and the earlier of the two counts. A tick taken
+ * back leaves `tickedAt` as it was: the work started no later than that.
+ */
 export function firstTickAt(A) {
-  let first = null
+  let first = num(A?.tickedAt) > 0 ? num(A.tickedAt) : null
   for (const e of A?.entries || []) for (const s of e?.sets || []) {
-    if (s?.done && num(s.at) > 0 && (first == null || s.at < first)) first = s.at
+    if (ticked(s) && num(s.at) > 0 && (first == null || s.at < first)) first = s.at
   }
   return first
+}
+
+/** Notes the first tick of a live workout at `at` (ms), for firstTickAt. Mutates `A`. */
+export function noteTick(A, at = Date.now()) {
+  if (!canPause(A)) return
+  if (!(num(A.tickedAt) > 0) || at < A.tickedAt) A.tickedAt = at
 }
 
 /** The latest start this workout can take at `now`: not after now, its pause, or its first set. */
@@ -113,4 +131,56 @@ export function setLiveStart(A, at, now = Date.now()) {
   if (kept.length) A.pauses = kept
   else delete A.pauses
   return null
+}
+
+// The start on the wheels (components/DurationWheel.jsx TimeOfDayWheel) is a time of day, seconds
+// since midnight on the day the workout began. Where the clocks go back, the hour after the change
+// reads the same as the hour before it, so a time of day is two moments: these pick the one the
+// workout can take, so the wheels, the read-out and Save agree.
+
+/** Seconds since midnight on the clock at `ms`. */
+export const wallSec = ms => { const d = new Date(ms); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() }
+
+const sameDay = (a, b) => {
+  const x = new Date(a), y = new Date(b)
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate()
+}
+
+/**
+ * The moment (ms) the clock reads `sec` on the day of `dayMs`. In the hour the clocks repeat, the
+ * later of the two that is not after `latest`; otherwise the one the clock shows.
+ */
+export function wallToMs(dayMs, sec, latest = Infinity) {
+  const d = new Date(dayMs)
+  const v = Math.max(0, Math.min(86399, Math.floor(num(sec))))
+  const first = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(v / 3600), Math.floor(v / 60) % 60, v % 60).getTime()
+  // The repeated hour is an hour in most places and half of one in a few (Lord Howe).
+  for (const shift of [3600e3, 1800e3]) {
+    const again = first + shift
+    if (again <= latest && sameDay(again, dayMs) && wallSec(again) === v) return again
+  }
+  return first
+}
+
+/**
+ * The latest time of day (seconds) on the day of `dayMs` that is a moment not after `latest`:
+ * every second of the day once `latest` is a later day. Past a change that puts the clocks back,
+ * the hour before it still counts, though the clock now reads less.
+ */
+export function wallMax(dayMs, latest) {
+  if (!sameDay(dayMs, latest)) return latest > dayMs ? 86399 : 0
+  let top = wallSec(latest)
+  const d = new Date(dayMs)
+  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  // The clocks went back between midnight and `latest` when the offset grew: find the change.
+  if (new Date(latest).getTimezoneOffset() > new Date(midnight).getTimezoneOffset()) {
+    let lo = midnight, hi = latest
+    while (hi - lo > 1000) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (new Date(mid).getTimezoneOffset() > new Date(midnight).getTimezoneOffset()) hi = mid
+      else lo = mid
+    }
+    top = Math.max(top, wallSec(lo))
+  }
+  return top
 }

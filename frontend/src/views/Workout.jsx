@@ -80,7 +80,7 @@ import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
-import { isPaused, canPause, pauseWorkout, resumeWorkout, liveStartAt } from '../lib/workout-pause.js'
+import { isPaused, canPause, pauseWorkout, resumeWorkout, liveStartAt, noteTick } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
@@ -1988,7 +1988,7 @@ function ActiveWorkout() {
   // offers the finish, the same sheet the last set of a live session opens. What went
   // differently is still edited on the rows before finishing.
   const markAllDone = () => {
-    update(s => { if (s.active) s.active.entries = markAllSetsDone(s.active.entries) }, true)
+    update(s => { if (s.active) { s.active.entries = markAllSetsDone(s.active.entries); noteTick(s.active) } }, true)
     const fresh = useStore.getState().S.active
     // Ticked here rather than row by row: without this, unticking and reticking one of them
     // would count as new progress and replay the flow a first tick runs.
@@ -2415,6 +2415,9 @@ function ActiveWorkout() {
       checked = e.sets[i].done
       // When the work happened, for the session's end (lib/finish-workout.js sessionEnd).
       if (!editing && (side ? e.sets[i].sides[side].done : checked)) e.sets[i].at = Date.now()
+      // And the workout's own first tick, which a second side or a later tick cannot move on
+      // (lib/workout-pause.js firstTickAt): Adjust start time stops there.
+      if (!editing && (side ? e.sets[i].sides[side].done : checked)) noteTick(s.active)
       // A finished row has no use for a plan set aside by a hold that did not finish.
       if (checked && e.sets[i].planSec != null) delete e.sets[i].planSec
       if (e.sets[i].done && !editing) {

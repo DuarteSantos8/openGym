@@ -1,7 +1,7 @@
 // #976: a paused workout's clock stands still, the pause is not counted in its length, it
 // survives a reload (it lives in S.active), and finishing while paused ends it at the pause.
-import { describe, expect, it } from 'vitest'
-import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween, liveStartAt, firstTickAt, latestStart, setLiveStart } from './workout-pause.js'
+import { describe, expect, it, beforeEach, afterEach } from 'vitest'
+import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween, liveStartAt, firstTickAt, latestStart, setLiveStart, anyTicked, noteTick, wallSec, wallToMs, wallMax } from './workout-pause.js'
 import { buildCompletedWorkout, sessionEnd } from './finish-workout.ts'
 
 const live = () => ({ id: 'a', d: '2026-11-03', start: 1_000_000, cur: 0, entries: [] })
@@ -137,5 +137,72 @@ describe('moving the start of a running workout', () => {
     expect(elapsedMs(A, at(40))).toBe(18 * MIN)
     resumeWorkout(A, at(45))
     expect(elapsedMs(A, at(50))).toBe(23 * MIN)
+  })
+})
+
+describe('the first tick, whichever way it was ticked (PR #2117 review)', () => {
+  const MIN = 60_000
+  const T0 = 1_000_000_000_000
+  const at = m => T0 + m * MIN
+  const side = (L, R, rowAt) => ({ w: 20, r: 10, done: L && R, ...(rowAt ? { at: rowAt } : {}), sides: { L: { w: 20, r: 10, done: L }, R: { w: 20, r: 10, done: R } } })
+  const running = sets => ({ id: 'w', d: '2026-12-17', start: T0, entries: [{ id: 'x', sets }] })
+
+  it('one side of a unilateral set counts, though the row is not done yet', () => {
+    const A = running([side(true, false, at(10))])
+    expect(anyTicked(A)).toBe(true)
+    expect(firstTickAt(A)).toBe(at(10))
+    expect(setLiveStart(A, at(12), at(20))).toBe('afterSet')
+  })
+  it('the second side moves the row on, the workout keeps the first', () => {
+    const A = running([side(true, false, at(10))])
+    noteTick(A, at(10))
+    A.entries[0].sets[0] = side(true, true, at(15))          // the right side, five minutes later
+    noteTick(A, at(15))
+    expect(A.tickedAt).toBe(at(10))
+    expect(firstTickAt(A)).toBe(at(10))
+  })
+  it('"Mark all sets done" stamps no row: the workout notes when, and anything ticked counts', () => {
+    const A = running([{ w: 60, r: 8, done: true }])
+    expect(anyTicked(A)).toBe(true)
+    expect(firstTickAt(A)).toBeNull()
+    noteTick(A, at(30))
+    expect(setLiveStart(A, at(31), at(40))).toBe('afterSet')
+    expect(setLiveStart(A, at(25), at(40))).toBeNull()
+  })
+  it('a past workout being logged or edited notes nothing', () => {
+    const B = { ...running([]), backfill: { durationMin: 60 } }
+    noteTick(B, at(5))
+    expect(B.tickedAt).toBeUndefined()
+    expect(anyTicked(running([{ w: 1, r: 1 }]))).toBe(false)
+  })
+})
+
+describe('a time of day on the wheels, where the clocks go back (PR #2117 review)', () => {
+  const tz = process.env.TZ
+  beforeEach(() => { process.env.TZ = 'America/New_York' })
+  afterEach(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz })
+  // 1 November 2026: 02:00 EDT becomes 01:00 EST, so 01:00 to 01:59 happens twice.
+  const EDT = (h, m) => Date.UTC(2026, 10, 1, h + 4, m)
+  const EST = (h, m) => Date.UTC(2026, 10, 1, h + 5, m)
+  const sec = (h, m, s = 0) => h * 3600 + m * 60 + s
+
+  it('a workout begun at 01:50 EDT, the sheet opened at 01:10 EST', () => {
+    const began = EDT(1, 50), now = EST(1, 10)
+    expect(wallSec(began)).toBe(sec(1, 50))
+    // The hour before the change still counts, though the clock now reads 01:10.
+    expect(wallMax(began, now)).toBe(sec(1, 59, 59))
+    // An untouched start is the start; 01:55 is 01:55 EDT; 01:05 is five minutes ago, in EST.
+    expect(wallToMs(began, sec(1, 50), now)).toBe(began)
+    expect(wallToMs(began, sec(1, 55), now)).toBe(EDT(1, 55))
+    expect(wallToMs(began, sec(1, 5), now)).toBe(EST(1, 5))
+    const A = { id: 'w', d: '2026-11-01', start: began, entries: [] }
+    expect(setLiveStart(A, wallToMs(began, sec(1, 55), now), now)).toBeNull()
+    expect(elapsedMs(A, now)).toBe(15 * 60_000)
+  })
+  it('elsewhere in the day there is one moment, and the latest is the clock', () => {
+    const began = EST(9, 0), now = EST(9, 40)
+    expect(wallMax(began, now)).toBe(sec(9, 40))
+    expect(wallToMs(began, sec(9, 20), now)).toBe(EST(9, 20))
+    expect(wallMax(began, now + 24 * 3600e3)).toBe(86399)
   })
 })

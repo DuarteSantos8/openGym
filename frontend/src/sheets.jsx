@@ -52,7 +52,7 @@ import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
-import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, latestStart, setLiveStart } from './lib/workout-pause.js'
+import { canPause, isPaused, elapsedMs, liveStartAt, firstTickAt, anyTicked, latestStart, setLiveStart, wallSec, wallToMs, wallMax } from './lib/workout-pause.js'
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
@@ -3927,21 +3927,24 @@ export const workoutDateSheet = (w, onDone) => ui().openSheet(close => <WorkoutD
 // now, the running pause or the first set. Start now is the quick case: back to 0:00, offered
 // until the first set is ticked.
 function LiveStartEdit({ close }) {
-  const A0 = S().active
-  const began = liveStartAt(A0)
-  const b = new Date(began)
-  const atSec = sec => new Date(b.getFullYear(), b.getMonth(), b.getDate(), Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60).getTime()
-  const secOf = ms => {
-    const d = new Date(ms)
-    if (d.getFullYear() !== b.getFullYear() || d.getMonth() !== b.getMonth() || d.getDate() !== b.getDate()) return ms > began ? 86399 : 0
-    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()
-  }
-  const from = secOf(began)
-  const [sec, setSec] = useState(from)
+  // Bound to the workout it was opened for: if that one goes (discarded on the watch, finished on
+  // another device) or another takes its place, the sheet closes rather than move the new one.
+  const [id] = useState(() => S().active?.id)
+  const [sec, setSec] = useState(() => { const A = S().active; return A ? wallSec(liveStartAt(A)) : 0 })
   const [now, setNow] = useState(Date.now())
-  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv) }, [])
   const read = useRef(null)
-  const max = secOf(latestStart(A0, now))
+  const A0 = S().active
+  const gone = !A0 || A0.id !== id || !canPause(A0)
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv) }, [])
+  useEffect(() => { if (gone) close() }, [gone])
+  if (gone) return null
+  const began = liveStartAt(A0)
+  const from = wallSec(began)
+  const latest = latestStart(A0, now)
+  // The wheels show a time of day; where the clocks go back it is two moments, and these pick the
+  // same one for the greyed times, the read-out and Save (lib/workout-pause.js wallToMs).
+  const max = wallMax(began, latest)
+  const atSec = v => wallToMs(began, v, latest)
   // The way the workout header writes it (components/Elapsed.jsx): minutes and seconds.
   const clockOf = ms => { const v = Math.floor(ms / 1000); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0') }
   // What the clock would read with the time on the wheels; nothing when it cannot be had.
@@ -3950,8 +3953,7 @@ function LiveStartEdit({ close }) {
     return setLiveStart(A, atSec(sec), now) ? null : elapsedMs(A, now)
   })()
   const apply = at => {
-    const id = A0.id
-    let why = null
+    let why = 'gone'
     update(s => { if (s.active?.id === id) why = setLiveStart(s.active, at, Date.now()) })
     if (why === 'future') { toast(t('That’s still in the future. Try an earlier start.')); return }
     if (why === 'afterSet') { toast(t('Your first set was at {0}. Pick that or earlier.', fmtClock(firstTickAt(S().active)))); return }
@@ -3963,7 +3965,7 @@ function LiveStartEdit({ close }) {
     if (v === from) { close(); return }
     apply(atSec(v))
   }
-  const canStartNow = firstTickAt(A0) == null && !isPaused(A0)
+  const canStartNow = firstTickAt(A0) == null && !anyTicked(A0) && !isPaused(A0)
   return <>
     <h3>{t('Adjust start time')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.')}</div>
