@@ -2548,6 +2548,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Gezählt, wie du es eintippst, so wie immer.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Du bist dem Hantelständer entwachsen: {0} {1} ist deine schwerste Kurzhantel, also bleibt das Gewicht.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Du bist dem Hantelständer entwachsen: {0} {1} ist dein schwerstes Kurzhantelpaar ({2} {1} pro Hantel), also bleibt das Gewicht.',
   'Dumbbells': 'Kurzhanteln',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Die Gewichte, die du hast, je eine Hantel. Progression, Deloads, Aufwärmsätze und die Tasten + und − bei Kurzhantelübungen landen nur auf diesen.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Noch keine Liste, also steigen Kurzhantelübungen wie gewohnt in ihrem Schritt.',

@@ -2546,6 +2546,7 @@ export default {
   "Both together, so 40 means two 20s.": "Begge sammen, så 40 betyder to á 20.",
   "Counted as you type it, the way it always was.": "Tælles som du skriver det, sådan som det altid har været.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "Du er vokset fra stativet: {0} {1} er din tungeste håndvægt, så vægten bliver.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "Du er vokset fra stativet: {0} {1} er dit tungeste par håndvægte ({2} {1} hver), så vægten bliver.",
   "Dumbbells": "Håndvægte",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "Vægtene du har, én håndvægt hver. Progression, deloads, opvarmning og knapperne + og − ved håndvægtsøvelser lander kun på disse.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "Ingen liste endnu, så håndvægtsøvelser stiger med deres normale trin.",

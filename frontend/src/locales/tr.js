@@ -2528,6 +2528,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Yazdığın gibi sayılır, her zamanki gibi.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Rafı aştın: en ağır dambılın {0} {1}, bu yüzden ağırlık aynı kalıyor.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Rafı aştın: en ağır dambıl çiftin {0} {1} (her biri {2} {1}), bu yüzden ağırlık aynı kalıyor.',
   'Dumbbells': 'Dambıllar',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Sahip olduğun ağırlıklar, her biri tek dambıl. Dambıl hareketlerinde progresyon, deload, ısınma ve + ile − düğmeleri yalnızca bunlara düşer.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Henüz liste yok, bu yüzden dambıl hareketleri her zamanki artışla ilerler.',

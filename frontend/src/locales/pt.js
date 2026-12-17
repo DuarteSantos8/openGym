@@ -2528,6 +2528,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Contado como o escreves, como sempre foi.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Já superaste o suporte: {0} {1} é o teu haltere mais pesado, por isso o peso fica.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Já superaste o suporte: {0} {1} é o teu par de halteres mais pesado ({2} {1} cada), por isso o peso fica.',
   'Dumbbells': 'Halteres',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Os pesos que tens, um haltere cada. A progressão, as descargas, o aquecimento e os botões + e − dos exercícios com halteres só caem nestes.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Ainda sem lista, por isso os exercícios com halteres sobem pelo incremento de sempre.',

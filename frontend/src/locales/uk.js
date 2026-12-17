@@ -2525,6 +2525,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Рахується так, як ти вводиш, як завжди.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Стійка тобі вже замала: твоя найважча гантель важить {0} {1}, тож вага лишається.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Стійка тобі вже замала: твоя найважча пара гантелей важить {0} {1} (по {2} {1}), тож вага лишається.',
   'Dumbbells': 'Гантелі',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Ваги, які в тебе є, по одній гантелі. Прогресія, розвантаження, розминка і кнопки + та − у вправах з гантелями потрапляють тільки на них.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Списку ще немає, тож вправи з гантелями ростуть на свій звичний крок.',

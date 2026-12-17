@@ -2514,6 +2514,7 @@ export default {
   "Both together, so 40 means two 20s.": "هر دو با هم، پس 40 یعنی دو 20.",
   "Counted as you type it, the way it always was.": "همانطور که شما آن را تایپ می‌کنید، همانطور که همیشه بود، حساب می‌شود.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "به بالاترین وزنه موجود رسیده‌اید: سنگین‌ترین دمبل شما {0} {1} است، پس وزنه تغییر نمی‌کند.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "به بالاترین وزنه موجود رسیده‌اید: سنگین‌ترین جفت دمبل شما {0} {1} است (هر کدام {2} {1})، پس وزنه تغییر نمی‌کند.",
   "Dumbbells": "دمبل",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "وزن هر دمبلی که دارید، به صورت تکی. افزایش وزنه، کاهش بار، گرم‌کردن و دکمه‌های + و − فقط از این وزن‌ها استفاده می‌کنند.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "هنوز فهرستی تعیین نشده است؛ وزنه دمبل مثل همیشه با گام افزایش خودش تغییر می‌کند.",

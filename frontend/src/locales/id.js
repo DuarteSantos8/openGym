@@ -2543,6 +2543,7 @@ export default {
   "Both together, so 40 means two 20s.": "Total kedua dumbbell, jadi 40 berarti sepasang dumbbell 20.",
   "Counted as you type it, the way it always was.": "Dihitung saat kamu mengetiknya, seperti biasanya.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "Bebanmu sudah melampaui rak dumbbell: {0} {1} adalah dumbbell terberatmu, jadi beban tetap di angka ini.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "Bebanmu sudah melampaui rak dumbbell: {0} {1} adalah pasangan dumbbell terberatmu ({2} {1} per dumbbell), jadi beban tetap di angka ini.",
   "Dumbbells": "Dumbbell",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "Koleksi dumbbell milikmu. Progresi beban, deload, pemanasan, serta tombol + dan − pada latihan dumbbell hanya akan menggunakan daftar ini.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "Belum ada daftar khusus, jadi beban dumbbell naik bertahap seperti biasa.",

@@ -2607,6 +2607,7 @@ export default {
   'Counted as you type it, the way it always was.': 'যেমন লেখেন তেমনই গোনা হয়, আগে যেমন হতো।',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'র‍্যাকের সীমা ছুঁয়ে ফেলেছেন: আপনার সবচেয়ে ভারী ডাম্বেল {0} {1}, তাই ওজন একই থাকছে।',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'র‍্যাকের সীমা ছুঁয়ে ফেলেছেন: আপনার সবচেয়ে ভারী ডাম্বেল জোড়া {0} {1} (প্রতিটি {2} {1}), তাই ওজন একই থাকছে।',
   'Dumbbells': 'ডাম্বেল',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'আপনার কাছে যে ডাম্বেলগুলো আছে, প্রতিটি ওজনের একটি করে। ডাম্বেল ব্যায়ামের প্রগ্রেশন, ডিলোড, ওয়ার্ম-আপ আর + ও − বোতাম শুধু এই ওজনগুলোতেই থামে।',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'এখনও কোনো তালিকা নেই, তাই ডাম্বেল ব্যায়াম আগের মতো নিজের ধাপে বাড়ে।',

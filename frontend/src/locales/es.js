@@ -2528,6 +2528,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Se cuenta tal como lo escribes, como siempre.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Se te quedó corto el rack: {0} {1} es tu mancuerna más pesada, así que el peso se queda.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.': 'Se te quedó corto el rack: {0} {1} es tu par de mancuernas más pesado ({2} {1} cada una), así que el peso se queda.',
   'Dumbbells': 'Mancuernas',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Los pesos que tienes, uno por mancuerna. La progresión, las descargas, el calentamiento y los botones + y − de los ejercicios con mancuernas solo usan estos.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Aún no hay lista, así que los ejercicios con mancuernas suben con su incremento de siempre.',

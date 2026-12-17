@@ -2537,6 +2537,7 @@ export default {
   "Both together, so 40 means two 20s.": "Molemmat yhteensä, joten 40 tarkoittaa kahta 20:n painoa.",
   "Counted as you type it, the way it always was.": "Lasketaan juuri niin kuin sen kirjoitat, kuten ennenkin.",
   "You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.": "Telineen painot loppuivat kesken: {0} {1} on painavin käsipainosi, joten paino pysyy samana.",
+  "You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells ({2} {1} each), so the weight stays.": "Telineen painot loppuivat kesken: {0} {1} on painavin käsipainoparisi ({2} {1} kumpikin), joten paino pysyy samana.",
   "Dumbbells": "Käsipainot",
   "The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.": "Omistamasi painot, yksi käsipaino kutakin. Progressio, kevennykset, lämmittelyt sekä käsipainoliikkeiden + ja − -painikkeet käyttävät vain näitä.",
   "No list yet, so dumbbell lifts step by their increment as usual.": "Ei listaa vielä, joten käsipainoliikkeet etenevät tavallisella korotuksella.",
