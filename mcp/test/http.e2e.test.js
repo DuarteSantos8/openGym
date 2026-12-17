@@ -208,6 +208,27 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  test('measurements at apply: log_measurements goes through the token route, and nothing else is offered', async () => {
+    const { token } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    const names = (await client.listTools()).tools.map(t => t.name)
+    expect(names).toContain('log_measurements')
+    expect(names).not.toContain('log_bodyweight')
+    const before = stored(B)
+    const r = await call(client, 'log_measurements', {
+      new_fields: [{ name: 'Muscle mass', unit: 'kg' }],
+      days: [{ date: '2026-10-19', values: { bodyFat: 19.8 } }, { date: '2026-10-20', values: { bodyFat: 19.5, 'Muscle mass': 53.2 } }],
+    })
+    expect(r.saved).toBe(true)
+    const S = stored(B)
+    const day = S.measurements.find(e => e.d === '2026-10-20')
+    expect(day.bodyFat).toBe(19.5)
+    expect(day.other.find(o => o.id === S.customMeasurements.find(c => c.name === 'Muscle mass').id).value).toBe(53.2)
+    expect(S.bodyweight).toEqual(before.bodyweight)
+    expect(S.workouts).toEqual(before.workouts)
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)

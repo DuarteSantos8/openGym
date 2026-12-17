@@ -32,9 +32,11 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
 /**
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back over the
  * revision it read (PUT with baseRev), building again on a conflict. log_bodyweight writes this way too.
- * `exact`: a revision the write must land on, no retry. → the tool's answer.
+ * `exact`: a revision the write must land on, no retry. `exactWid`: with `exact`, the write id that
+ * revision had when it was read (a restore can bring a revision number back for other data; the write
+ * id is random per write). → the tool's answer.
  */
-export async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
+export async function writePlan({ change, exact = null, exactWid = null, dryRun = false, env, fetchImpl, view }) {
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
@@ -54,15 +56,16 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
     const doc = got.body?.state
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
     const rev = got.body.rev ?? 0
-    if (exact != null && rev !== exact) {
+    const wid = typeof got.body.wid === 'string' ? got.body.wid : typeof doc._wid === 'string' ? doc._wid : null
+    if (exact != null && (rev !== exact || (exactWid != null && wid !== exactWid))) {
       return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
     const out = change(S)
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
-    if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
-    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+    if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev, ...(wid ? { write_id: wid } : {}) }
+    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(wid ? { baseWid: wid } : {}) } })
     if (put.status !== 409) {
       invalidate()
       saves.push(now)
