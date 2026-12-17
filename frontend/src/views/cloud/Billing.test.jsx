@@ -117,6 +117,49 @@ test('a delayed failure replaces the waiting message on focus and survives recon
   expect(button('Upgrade to Pro')).toBeUndefined()
 })
 
+test.each(['no-subscriptions', 'no-customer', 'conflict'])('checkout refresh under review (%s) declares neither success nor failure', async reconciliation => {
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active', price_id: monthly.id }],
+  } })
+  expect(host.textContent).toContain('Checkout complete.')
+  reply.data.billing.reconciliation = reconciliation
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  expect(host.querySelector('[role="alert"]').textContent).toContain('Check your subscription in Stripe')
+  expect(host.textContent).not.toMatch(/checkout (complete|did not complete)|try again/i)
+  expect(host.querySelector('[data-current="true"] dt').textContent).toBe('Pro')
+  expect(button('Upgrade to Pro')).toBeUndefined()
+})
+
+test.each([['incomplete_expired', 'Expired'], ['canceled', 'Canceled']])('a pending debit that becomes %s cannot claim checkout success from earlier coverage', async (status, label) => {
+  const { reply } = await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: true, subscriptions: [{ status: 'incomplete', price_id: monthly.id }],
+  } })
+  expect(host.textContent).toContain('Waiting for subscription confirmation')
+  reply.data.billing = { ...reply.data.billing, paymentPending: false, subscriptions: [{ status, price_id: monthly.id }] }
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toBe(label)
+  expect(host.querySelector('[data-current="true"] dt').textContent).toBe('Pro')
+  expect(host.textContent).not.toMatch(/pending|waiting|checkout complete/i)
+  expect(button('Upgrade to Pro')).toBeUndefined()
+  reply.data.billing.reconciliation = 'synced'
+  await act(async () => button('Refresh subscription').click())
+  await settleVerification()
+  delete reply.data.billing.reconciliation
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  await settleVerification()
+  expect(host.querySelector('[role="status"]').textContent).toBe(label)
+})
+
+test('prior coverage and old canceled history do not settle a new checkout', async () => {
+  await locker({ route: 'done', features: ['pro'], billing: {
+    hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'canceled', price_id: annual.id }],
+  } })
+  expect(host.querySelector('[role="status"]').textContent).toContain('Waiting for subscription confirmation')
+  expect(host.textContent).not.toContain('Checkout complete.')
+})
+
 test('pending payment blocks duplicate checkout and does not grant Pro from the return route', async () => {
   const { fn } = await locker({ billing: { paymentPending: true }, route: 'done' })
   expect(button('Upgrade to Pro')).toBeUndefined()

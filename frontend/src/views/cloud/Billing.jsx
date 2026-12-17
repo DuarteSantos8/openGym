@@ -49,7 +49,6 @@ function previousChoice(userId, plans) {
 }
 
 const needsPayment = ['past_due', 'unpaid', 'incomplete']
-const overdue = sub => sub?.status === 'past_due' || sub?.status === 'unpaid'
 // A stalled request must not leave billing actions spinning forever.
 const withTimeout = (promise, ms = 15000) => {
   let timer
@@ -84,6 +83,7 @@ export default function Billing({ client, userId, returnState, verifier = import
     let running = false
     let retries = returnState === 'done' ? 6 : 0
     let retryTimer
+    let pendingPrice
     const current = () => !closed && client.auth.session()?.user?.id === userId
     async function read() {
       if (running || !current() || document.hidden) return
@@ -108,8 +108,16 @@ export default function Billing({ client, userId, returnState, verifier = import
         // The token can cover an earlier payment while a new debit settles.
         const live = billing.subscriptions.filter(s => currentStatus.has(s.status))
         const pending = billing.paymentPending || live.some(s => s.payment_pending || s.status === 'incomplete')
-        const failed = live.length === 1 && overdue(live[0])
-        const polling = !repair && !failed && (!pro || pending) && retries > 0
+        const currentSub = live.length === 1 ? live[0] : null
+        const confirmed = pro && !pending && ['active', 'trialing'].includes(currentSub?.status)
+        const overdue = ['past_due', 'unpaid'].includes(currentSub?.status)
+        // Older canceled rows may predate this checkout. Only attribute an
+        // ending to a pending plan we observed, or an explicit reconciliation.
+        if (live.length || pending) pendingPrice = pending ? currentSub?.price_id : null
+        const only = billing.subscriptions.length === 1 ? billing.subscriptions[0] : null
+        const ended = !pending && ['incomplete_expired', 'canceled'].includes(only?.status)
+        const observedEnd = ended && !!pendingPrice && only.price_id === pendingPrice
+        const polling = !repair && !overdue && !observedEnd && !confirmed && retries > 0
         clearTimeout(retryTimer)
         if (polling) {
           retries--
@@ -122,7 +130,9 @@ export default function Billing({ client, userId, returnState, verifier = import
           const review = empty ? Boolean(billing.subscriptions.length || previous?.subscriptions.length || pro)
             : billing.reconciliation === 'synced' ? false
             : billing.reconciliation ? true : previous?.review
-          return { ...billing, review, pro, polling, live, pending, failed, reconciled: repair || previous?.reconciled }
+          const reconciled = repair || previous?.reconciled
+          const failed = overdue || observedEnd || (ended && reconciled)
+          return { ...billing, review, pro, polling, live, pending, failed, confirmed, reconciled }
         })
         setError(false)
       } catch {
@@ -202,10 +212,11 @@ export default function Billing({ client, userId, returnState, verifier = import
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
     <p role="status">{busy ? t('Opening Stripe…') : error ? '' : !view || refreshing ? t('Loading subscription…')
+      : returnState === 'done' && view.review ? ''
       : showFailure ? t(labels[subscription.status])
-      : returnState === 'done' && view.pro && !pending && !view.review ? t('Checkout complete. Pro is active.')
+      : returnState === 'done' && view.confirmed ? t('Checkout complete. Pro is active.')
       : view.polling ? t('Checkout returned. Waiting for subscription confirmation.')
-      : pending || (returnState === 'done' && !view.reconciled) ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
+      : pending || (returnState === 'done' && !canChoose) ? t('Subscription confirmation is still pending. Refresh subscription to check again.')
       : returnState === 'done' ? t('Checkout did not complete. You can try again.')
       : returnState === 'cancelled' ? t('Checkout canceled.')
       : returnState === 'portal' ? t('Subscription refreshed.') : ''}</p>
