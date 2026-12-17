@@ -167,10 +167,7 @@ object SessionCore {
         // The phone runs a different workout than the one started here: the watch keeps its own.
         if (!same && unconfirmed) return s
         if (!same) s = s.copy(pending = emptyMap(), skipped = emptyList(), efforts = null, entryIndex = next0.cur, noteDraft = null)
-        // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
-        // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put.
         val was = s0.workout?.cur
-        if (same && was != null && was != next0.cur) s = s.copy(entryIndex = next0.cur)
 
         val pending = s.pending.toMutableMap()
         // The phone's `at` is on its clock, a pending tick's on this watch's: `off` brings them together.
@@ -195,12 +192,16 @@ object SessionCore {
             })
         }
         val next = next0.copy(entries = entries)
+        // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
+        // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put,
+        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
+        val followedCur = same && pending.isEmpty() && was != null && was != next0.cur
         // The phone put an exercise in, took one out or moved one (its own `cur` staying put): the
         // watch stays on the exercise it shows, wherever that is now. By the row's index alone the
         // set page would change exercise under the thumb, and Done would log the wrong one.
-        var at = s.entryIndex.coerceIn(0, entries.size)
+        var at = (if (followedCur) next0.cur else s.entryIndex).coerceIn(0, entries.size)
         val shown = s0.workout?.entries?.getOrNull(s0.entryIndex)?.id
-        if (same && was == next0.cur && shown != null && entries.getOrNull(at)?.id != shown) {
+        if (same && !followedCur && shown != null && entries.getOrNull(at)?.id != shown) {
             // The same exercise twice in a workout: the first stays the first, the second the second.
             val nth = s0.workout.entries.take(s0.entryIndex).count { it.id == shown }
             val now = entries.indices.filter { entries[it].id == shown }

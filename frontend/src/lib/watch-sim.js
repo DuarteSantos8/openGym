@@ -126,7 +126,8 @@ export const SessionCore = {
       if (row.done && (row.at ?? Infinity) + off >= p.at) delete s.pending[k]
       else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off })
     }))
-    if (same && s0.workout.cur !== next.cur) s.entryIndex = next.cur
+    // A snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
+    if (same && Object.keys(s.pending).length === 0 && s0.workout.cur !== next.cur) s.entryIndex = next.cur
     s.entryIndex = Math.min(Math.max(0, s.entryIndex), next.entries.length)
     s.workout = next
     return s
