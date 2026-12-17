@@ -170,3 +170,91 @@ test('backoff: a key marked keep is never evicted, even when everything else has
   for (const key of ['a', 'b', 'c']) k.fail(key);
   assert.equal(k.size, 3);
 });
+
+test('backoff: undo after an expired pause restores the old state even above free', () => {
+  for (const viaAttempt of [false, true]) {
+    const c = clock();
+    const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+    for (let i = 0; i < 3; i++) { if (viaAttempt) b.attempt('k'); else b.fail('k'); }
+    assert.equal(b.retryAfter('k'), 10);
+    c.t += 10000;
+    assert.equal(b.retryAfter('k'), 0);
+
+    // A valid attempt above free starts a temporary pause, then undo clears it completely.
+    for (let i = 0; i < 3; i++) {
+      const a = b.attempt('k');
+      assert.equal(a.lock, 20);
+      a.undo();
+      assert.equal(b.retryAfter('k'), 0);
+      c.t += 1000;
+    }
+
+    // Valid attempts did not refresh last, so forgetMs expires from the real failures.
+    c.t += 100000;
+    assert.equal(b.fail('k'), 0, 'expired from the real failure time');
+  }
+
+  // A real failure while an above-free attempt is open keeps its earned pause.
+  const c = clock();
+  const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+  for (let i = 0; i < 3; i++) b.fail('k');
+  c.t += 10000;
+  const a = b.attempt('k');
+  assert.equal(b.fail('k'), 40);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 40);
+});
+
+test('backoff: an older pending attempt cannot undo a newer wave failure pause', () => {
+  // Single newer attempt B fails after A's pause expires; A then succeeds and calls undo().
+  const c1 = clock();
+  const b1 = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c1.now });
+  for (let i = 0; i < 2; i++) b1.fail('k');
+  const a1 = b1.attempt('k');
+  assert.equal(a1.lock, 10);
+  c1.t += 10000;
+  const bAttempt = b1.attempt('k'); // B fails (never calls undo)
+  assert.equal(bAttempt.lock, 20);
+  a1.undo();
+  assert.equal(b1.retryAfter('k'), 20, 'A must not lift B pause');
+
+  // Concurrent newer wave B + C after A's pause expires; C fails while A and B both undo.
+  const c2 = clock();
+  const b2 = createBackoff({ free: 2, baseMs: 10000, maxMs: 120000, forgetMs: 100000, now: c2.now });
+  for (let i = 0; i < 2; i++) b2.fail('k');
+  const a2 = b2.attempt('k');
+  c2.t += 10000;
+  const bWave = b2.attempt('k');
+  const cWave = b2.attempt('k'); // C fails (never calls undo)
+  assert.equal(cWave.lock, 40);
+  a2.undo();
+  bWave.undo();
+  assert.equal(b2.retryAfter('k'), 40, 'A and B undoing must not lift C pause');
+});
+
+test('backoff: undoing an earlier attempt preserves last for a newer counted attempt', () => {
+  const c = clock();
+  const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+  b.fail('k');
+  const a = b.attempt('k'); // A at t=0 (within free)
+  c.t += 90000;
+  const bAttempt = b.attempt('k'); // B fails at t=90000 (never calls undo)
+  assert.equal(bAttempt.lock, 10);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 0, 'n returned to free so the lock is lifted');
+  c.t += 10001; // t=100001: past forgetMs from t=0, still within forgetMs from B at t=90000
+  assert.equal(b.fail('k'), 10, 'B at t=90000 stays counted and triggers the 10s pause');
+
+  // If B is also undone after A, last returns to the remaining failure at t=0.
+  const c2 = clock();
+  const b2 = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c2.now });
+  b2.fail('k');
+  const a2 = b2.attempt('k');
+  c2.t += 90000;
+  const bAttempt2 = b2.attempt('k');
+  a2.undo();
+  bAttempt2.undo();
+  c2.t += 10001; // t=100001: past forgetMs from t=0
+  assert.equal(b2.fail('k'), 0, 'both A and B undone so forgetMs runs from t=0');
+  assert.equal(b2.fail('k'), 0, 'first failure after forgetMs counts as 1 of 2 free');
+});
