@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-18 · Concurrent Stripe webhooks
+
+Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
+
 ### 2026-12-17 · Rep Buddy video review
 
 Implemented on `next/ironvane-repbuddy`, stacked on the exercise load preview. Open Tools → Rep Buddy or More ways to train → Rep Buddy. See [Rep Buddy](REP-BUDDY.md) for the local clip workflow, supported signals, optional analysis cache and validation limits. No data migration or camera permission.
