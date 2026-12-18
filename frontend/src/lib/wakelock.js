@@ -48,11 +48,12 @@ export function releaseWakeLock() {
 }
 
 // Holds the lock for as long as `enabled` stays true.
+let consumers = 0
 export function useWakeLock(enabled) {
   useEffect(() => {
     if (!enabled) return
-    requestWakeLock()
-    return releaseWakeLock
+    if (++consumers === 1) requestWakeLock()
+    return () => { if (--consumers === 0) releaseWakeLock() }
   }, [enabled])
 }
 

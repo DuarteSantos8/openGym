@@ -241,6 +241,9 @@ export default function Addons() {
       animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 }}>
       <h1>{t('More ways to train')}</h1>
       <p>{t('Optional, isolated additions to the tracker. Existing workout records are not changed here.')}</p>
+      <button type="button" className="btn" onClick={() => nav('/tools?repbuddy=addons', { state: { fromRepBuddyLauncher: true } })}>
+        <Icon name="camera" /> Rep Buddy · {t('Video')}
+      </button>
     </motion.header>
     <div className="addons-layout">
       <MovementLab />

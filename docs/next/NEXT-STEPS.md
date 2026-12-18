@@ -2,6 +2,14 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-17 · Rep Buddy video review
+
+Implemented on `next/ironvane-repbuddy`, stacked on the exercise load preview. Open Tools → Rep Buddy or More ways to train → Rep Buddy. See [Rep Buddy](REP-BUDDY.md) for the local clip workflow, supported signals, optional analysis cache and validation limits. No data migration or camera permission.
+
+### 2026-12-17 · Exercise load preview and rep goals
+
+Implemented on `next/ironvane-load-and-rep-tools`. Exercise detail → Est. 1RM now previews the selected percentage alongside the loadable total and per-side or single-stack plates. Exercise history → Set a goal → Rep records drafts an editable target one step beyond the selected record. Existing goals retain their own settings. Both use local data and the current exercise unit. No migration or external assets. Inspired by [GymMane](https://github.com/InlitX/GymMane).
+
 ### 2026-12-17 · IronVane Progress muscle dashboard
 
 Implemented on `next/muscle-insights`. Progress → More → Muscles shares one optional 3D scene across Sets, Fatigue and Strength. The 2D map and muscle selector work without WebGL. The comparison and recovery calculations are unchanged. Open `#/stats?focus=weekly-muscle` to review. Check physical phones before release.

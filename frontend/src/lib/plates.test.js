@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.js'
+import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDeload, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.js'
 import { EXDB } from './exercises-data.js'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
@@ -287,5 +287,18 @@ describe('change plates beyond the standard set', () => {
     expect(plateStack(1.5, inv)).toEqual({ plates: [1.5], missing: 0 })
     const S = { unit: 'kg', plates: withPlatePairs({ unit: 'kg' }, 2, 1, 1000) }
     expect(inventoryFor(S).map(p => p.w)).toEqual([25, 20, 15, 10, 5, 2.5, 2, 1.25])
+  })
+})
+
+test('bounds deload calculations for implausible imported weights', () => {
+  const S = { unit: 'lb', plates: { lb: { 45: 1e10 } } }
+  expect(plateDeload(S, { id: idOf('barbell') }, 1e10, 0.9)).toBe(1e10)
+})
+
+test('large loads count all usable stock without expanding unbounded arrays', () => {
+  const rack = [{ w: 50, n: 240 }]
+  expect(plateStack(12000, rack)).toEqual({ plates: Array(240).fill(50), missing: 0 })
+  expect(plateStack(15001, [{ w: 0.25, n: 60000 }])).toEqual({
+    plates: [], counts: [{ w: 0.25, n: 60000 }], missing: 1,
   })
 })
