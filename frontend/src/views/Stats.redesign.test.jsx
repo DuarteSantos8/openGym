@@ -121,6 +121,21 @@ describe('Stats redesign: Overview', () => {
 describe('Stats redesign: Muscles', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 8, 30, 12)) })
 
+  it('keeps the selected muscle across dashboard metrics without loading 3D', () => {
+    mount(small({ workouts: [done('2026-09-30', 'chest', 8)] }))
+    const select = muscles().querySelector('.muscle-board select')
+    expect(btn(muscles(), 'Show in 3D')).toBeTruthy()
+    act(() => { select.value = 'chest'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(rows().map(r => r.dataset.muscleVolume)).toEqual(['chest'])
+    for (const metric of ['Fatigue', 'Strength', 'Sets']) {
+      click(btn(muscles(), metric))
+      expect(muscles().querySelector('.muscle-board select').value).toBe('chest')
+      expect(mocks.maps.at(-1).selected).toBe('chest')
+    }
+    act(() => { select.value = ''; select.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(rows()).toHaveLength(5)
+  })
+
   it('is one card: the three lists of sets per muscle are gone', () => {
     mount(small({ workouts: [done('2026-09-30', 'chest', 8)] }))
     expect(host.querySelectorAll('[data-muscles]')).toHaveLength(1)

@@ -17,7 +17,8 @@ import { isoRun } from './lib/bidi.js'
 import { fmtDate, fmtClock, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG } from './lib/format.js'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, freestyleConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, setsRepsOf } from './lib/history.js'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.js'
-import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor } from './lib/plates.js'
+import { percentLoad, recordTarget } from './lib/training-tools.js'
+import { inventoryFor, plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor } from './lib/plates.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
 import { cue } from './lib/feedback.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
@@ -1241,6 +1242,33 @@ function BarDefaultsSheet({ close }) {
 export const barDefaultsSheet = () => ui().openSheet(close => <BarDefaultsSheet close={close} />)
 
 /* ============================ exercise detail ============================ */
+function LoadPreview({ st, exId, estimate }) {
+  const [pct, setPct] = useState(75)
+  const kind = loadKindFor(st, exId)
+  const base = baseWeightFor(st, exId)
+  const result = percentLoad(estimate, pct, kind, base, inventoryFor(st))
+  if (!result) return null
+  const weight = value => isoRun(fmtPlate(value) + ' ' + st.unit)
+  return <div data-percent-load="">
+    <h4 className="sec">{t('% of your 1RM')}</h4>
+    <div className="chips" role="group" aria-label={t('% of your 1RM')} style={{ flexWrap: 'wrap' }}>
+      {[50, 60, 70, 75, 80, 85, 90, 95].map(n => <button type="button" key={n}
+        className={'chip nocap' + (pct === n ? ' on' : '')} aria-pressed={pct === n}
+        onClick={() => setPct(n)}>{n}%</button>)}
+    </div>
+    <div className="small" role="status" style={{ marginTop: 8, overflowWrap: 'anywhere' }}>
+      <div>{pct}% × {weight(estimate)} ≈ <b>{weight(result.target)}</b></div>
+      {result.plates && <div style={{ marginTop: 4 }}>
+        {t('Plate loading')} · <b className="accent">{result.total == null ? t('No match') : weight(result.total)}</b>
+        {result.total != null && result.plates.length > 0 && <div>
+          {kind === 'pairs' ? t('Per side') : t('Single stack')} · {isoRun(result.plates.map(fmtPlate).join(' + ') + ' ' + st.unit)}
+        </div>}
+        {base > 0 && <div className="dim">{t('Base weight ({0})', st.unit)} · {fmtPlate(base)}</div>}
+      </div>}
+    </div>
+  </div>
+}
+
 // Estimated 1RM for one exercise (issue #18): what the log already implies, plus a calculator
 // for a set you have not done — so the number is reachable before there is any history.
 function OneRM({ ex }) {
@@ -1268,6 +1296,7 @@ function OneRM({ ex }) {
       : formulaOf(st) === 'weighted'
         ? t('A blend of seven formulas: calculated from one set, not a tested max.')
         : t('{0} formula: calculated from one set, not a tested max.', FORMULA_NAMES[formulaOf(st)])}</div>
+    <LoadPreview st={st} exId={ex.id} estimate={est} />
   </>
 }
 
@@ -1735,13 +1764,16 @@ function ExGoalSheet({ exId, close }) {
   const unit = exUnitOf(st, exId)
   const inc = defaultIncrement(exId, unit)
   const cur = goalOf(st, exId)
-  const start = () => {
-    if (cur) return shownWeight(st, exId, cur.w)
-    // The best done for 5 reps so far, one step up; nothing logged, one step.
-    const best = repRecordTable(st, exId, { as: currentDbLoad(st, exId), formula: formulaOf(st), max: 5 })[4]?.best?.w
-    return best > 0 ? Math.round((shownWeight(st, exId, best) + (isAssisted(exId) ? -inc : inc)) * 100) / 100 : inc
-  }
-  const [w, setW] = useState(start)
+  // A saved goal retains its original dumbbell convention. Offer shortcuts
+  // only when drafting a new goal, in the same units as the editor.
+  const [targets] = useState(() => {
+    if (cur) return []
+    const rows = repRecordTable(st, exId, { as: currentDbLoad(st, exId), formula: formulaOf(st) })
+    return rows.filter(row => row.best).map(row => recordTarget({
+      r: row.r, best: { w: shownWeight(st, exId, row.best.w) },
+    }, inc, isAssisted(exId))).filter(Boolean)
+  })
+  const [w, setW] = useState(() => cur ? shownWeight(st, exId, cur.w) : (targets.find(x => x.r === 5)?.w ?? inc))
   const [r, setR] = useState(cur?.r || 5)
   const [by, setBy] = useState(cur?.by || '')
   const save = () => {
@@ -1758,6 +1790,21 @@ function ExGoalSheet({ exId, close }) {
   return <>
     <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('A weight to lift for a number of reps. Its progress shows in this exercise\'s history, and on Home for a favourite.')}</div>
+    {targets.length > 0 && <details style={{ marginBottom: 10 }}>
+      <summary className="small" style={{ cursor: 'pointer' }}>
+        {t('Rep records')} {isoRun((isAssisted(exId) ? '−' : '+') + fmtPlate(inc) + ' ' + unit)}
+      </summary>
+      <div className="chips" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+        {targets.map(target => {
+          const active = r === target.r && w === target.w
+          return <button type="button" key={target.r} data-goal-reps={target.r}
+            className={'chip nocap' + (active ? ' on' : '')} aria-pressed={active}
+            onClick={() => { setR(target.r); setW(target.w) }}>
+            {isoRun(fmtPlate(target.w) + ' ' + unit + ' × ' + target.r)}
+          </button>
+        })}
+      </div>
+    </details>}
     <Stepper label={t('Weight ({0})', unit)} value={w} step={inc} onChange={setW} />
     <Stepper label={t('Reps')} value={r} step={1} min={1} max={100} decimal={false} onChange={setR} />
     <div className="row" style={{ gap: 8, margin: '10px 0 14px', alignItems: 'center' }}>
