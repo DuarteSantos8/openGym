@@ -51,7 +51,7 @@ import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
 import { AgeQuestion, AgePage, YoungAccountNotice } from './components/AgeQuestion.jsx'
-import { effectiveBand, isBand } from './lib/age-policy.js'
+import { effectiveBand } from './lib/age-policy.js'
 import { persistStorage } from './lib/backup-nudge.js'
 import FirstRep from './first-rep/FirstRep.jsx'
 import Home from './views/Home.jsx'
@@ -287,7 +287,7 @@ function Shell() {
     if (!ready || !linkCode || linkOffered.current || ageBand === 'young' || ageStop) return
     linkOffered.current = true
     openDeviceLinkRedeem()
-  }, [ready, linkCode])
+  }, [ready, linkCode, ageBand, ageStop])
   useEffect(() => {
     const onScroll = () => {
       // Modals pins the body while a sheet is open; scrollY is 0 then, not a position.
@@ -406,13 +406,6 @@ function Shell() {
   // screen's "Not you, or picked the wrong age?" leaves the profile alone, see views/Login.jsx.)
   const ageAnswer = band => { setAgeAgain(false); useStore.getState().setAgeBand(band, { device: !user }) }
   const stopAnswer = band => { useUI.getState().setAgeStop(false); ageAnswer(band) }
-  // Remember the initial answer on the guest profile, including an adult answer.
-  // Later device answers still restrict this session via effectiveBand, but never
-  // replace a previous guest's band or reapply defaults to their profile.
-  useEffect(() => {
-    if (!ready || !authed || user || DEMO || isBand(S.ageBand) || !isBand(ageDevice)) return
-    useStore.getState().setAgeBand(ageDevice, { device: false })
-  }, [ready, !!authed, user?.id, S.ageBand, ageDevice])
   // Ask the browser once to keep this site's storage, so the training on this device is not the
   // first thing cleared when space runs low. Never awaited (lib/backup-nudge.js).
   useEffect(() => { if (ready && authed && !DEMO) persistStorage() }, [ready, !!authed])
