@@ -6138,4 +6138,11 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  "Adjust start time": "تنظیم زمان شروع",
+  "Started {0}": "شروع {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "تمرین را زود شروع کردی؟ زمانی را که واقعاً شروع کردی تنظیم کن. تایمر استراحت و ست‌هایت زمان خودشان را نگه می‌دارند.",
+  "{0} so far": "{0} تا الان",
+  "Your first set was at {0}. Pick that or earlier.": "اولین ستت ساعت {0} بود. همان زمان یا زودتر را انتخاب کن.",
+  "Start time changed": "زمان شروع تغییر کرد",
+  "Start now": "همین حالا شروع کن",
 }

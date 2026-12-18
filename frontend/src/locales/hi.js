@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  "Adjust start time": "शुरू होने का समय बदलें",
+  "Started {0}": "{0} पर शुरू",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "वर्कआउट जल्दी शुरू कर दिया? असल में कब शुरू किया, वह सेट करें। रेस्ट टाइमर और आपके सेट अपना-अपना समय रखते हैं।",
+  "{0} so far": "अब तक {0}",
+  "Your first set was at {0}. Pick that or earlier.": "आपका पहला सेट {0} पर था। वह समय या उससे पहले का चुनें।",
+  "Start time changed": "शुरू होने का समय बदला गया",
+  "Start now": "अभी शुरू करें",
 }

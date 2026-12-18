@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  "Adjust start time": "Başlangıç saatini ayarla",
+  "Started {0}": "{0} başladı",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Antrenmanı çok erken mi başlattın? Gerçekte ne zaman başladığını ayarla. Dinlenme sayacı ve setlerin kendi saatlerini korur.",
+  "{0} so far": "Şu ana kadar {0}",
+  "Your first set was at {0}. Pick that or earlier.": "İlk setin {0} saatindeydi. O saati ya da daha öncesini seç.",
+  "Start time changed": "Başlangıç saati değiştirildi",
+  "Start now": "Şimdi başla",
 }

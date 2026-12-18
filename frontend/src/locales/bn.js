@@ -6251,4 +6251,11 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "Adjust start time": "শুরুর সময় বদলাও",
+  "Started {0}": "শুরু {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "ওয়ার্কআউট আগে শুরু করে ফেলেছ? আসলে কখন শুরু করেছিলে সেটা দাও। বিশ্রামের টাইমার আর তোমার সেটগুলো নিজেদের সময় রাখে।",
+  "{0} so far": "এখন পর্যন্ত {0}",
+  "Your first set was at {0}. Pick that or earlier.": "তোমার প্রথম সেট ছিল {0}-এ। সেটা বা তার আগের সময় বেছে নাও।",
+  "Start time changed": "শুরুর সময় বদলানো হয়েছে",
+  "Start now": "এখনই শুরু",
 }

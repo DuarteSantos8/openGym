@@ -6112,4 +6112,11 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Adjust start time": "Juster starttidspunkt",
+  "Started {0}": "Startet {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Startede du træningen for tidligt? Angiv, hvornår du reelt begyndte. Pausetimeren og dine sæt beholder deres egne tider.",
+  "{0} so far": "{0} indtil nu",
+  "Your first set was at {0}. Pick that or earlier.": "Dit første sæt var kl. {0}. Vælg det eller tidligere.",
+  "Start time changed": "Starttidspunkt ændret",
+  "Start now": "Start nu",
 }

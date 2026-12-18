@@ -3710,6 +3710,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   inset-inline-start:calc(50% + 8px);font-size:var(--fs-body);font-weight:600;color:var(--label);pointer-events:none}
 .dw-read{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:-4px 0 2px}
 .dw-foot{text-align:center;margin:-6px 0 14px;line-height:1.4}
+/* A time of day (TimeOfDayWheel): the numbers centred in their wheel, a colon between the wheels. */
+.dw-clock .dw-it{justify-content:center;padding-inline-end:0}
+.dw-clock .dw-unit{inset-inline-start:auto;inset-inline-end:-4px;font-size:var(--fs-title2);color:var(--label-2)}
 @media (hover:hover){.dw-it:hover{color:var(--label)}}
 
 /* ------------------------------------------------------- Settings (v1.3.11) -- */

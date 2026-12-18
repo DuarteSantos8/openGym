@@ -6168,4 +6168,11 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  "Adjust start time": "Keisti pradžios laiką",
+  "Started {0}": "Pradėta {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Treniruotę pradėjote per anksti? Nustatykite, kada iš tikrųjų pradėjote. Poilsio laikmatis ir jūsų serijos išlaiko savo laikus.",
+  "{0} so far": "Iki šiol {0}",
+  "Your first set was at {0}. Pick that or earlier.": "Jūsų pirmoji serija buvo {0}. Pasirinkite šį ar ankstesnį laiką.",
+  "Start time changed": "Pradžios laikas pakeistas",
+  "Start now": "Pradėti dabar",
 }

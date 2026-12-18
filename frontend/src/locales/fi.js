@@ -6079,4 +6079,11 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "Adjust start time": "Muuta aloitusaikaa",
+  "Started {0}": "Aloitettu {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "Aloititko treenin liian aikaisin? Aseta aika, jolloin oikeasti aloitit. Palautusajastin ja sarjasi pitävät omat aikansa.",
+  "{0} so far": "{0} tähän mennessä",
+  "Your first set was at {0}. Pick that or earlier.": "Ensimmäinen sarjasi oli klo {0}. Valitse se tai aiempi aika.",
+  "Start time changed": "Aloitusaika muutettu",
+  "Start now": "Aloita nyt",
 }
