@@ -1662,6 +1662,10 @@ function ActiveWorkout() {
   // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
   // a weight from its row, a cascade, an added set or warm-up, the watch's numbers.
   const mutEntry = (idx, fn) => update(s => { inEntryUnit(s, idx, fn) }, true)
+  // A tick that comes with its own time (the watch, the Lock Screen, the widget) is the first tick
+  // as of then: noteTick keeps the earliest, so a later correction that moves the row's `at` on
+  // (Wear OS orders its corrections by it) cannot move Adjust start time's limit with it.
+  const noteTickAt = at => { if (at) update(s => { if (s.active) noteTick(s.active, at) }, true) }
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
   const setField = (idx, i, field, v) => mutEntry(idx, e => {
@@ -2637,6 +2641,7 @@ function ActiveWorkout() {
         restFor(before, useUI.getState().timer)
       } else watchRest()
       if (at || hr) mutEntry(idx, en => { const set = en.sets[i]; if (!(oneSide ? set?.sides?.[oneSide]?.done : set?.done)) return; if (at) set.at = at; if (hr) set.hr = hr })
+      if (!wasDone) noteTickAt(at)
     },
     finish: opts => { if (!useStore.getState().S.active?.editingWorkoutId) finishWorkoutNow(opts) },
     discard: () => { if (!useStore.getState().S.active?.editingWorkoutId) discardNow() },
@@ -2691,6 +2696,7 @@ function ActiveWorkout() {
       if (!A || A.editingWorkoutId || A.entries?.[idx]?.sets?.[i]?.done) return
       tickRowRef.current(idx, i, { quiet: true })
       if (at) mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
+      noteTickAt(at)
     },
   }), [])
   useEffect(() => bindLiveActions({
@@ -2704,6 +2710,7 @@ function ActiveWorkout() {
       tickRowRef.current(idx, i)
       if (!at) return
       mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
+      noteTickAt(at)
       // The rest this tick started began at the tap, which the Lock Screen has been counting
       // down since: heard of late, it is shortened by that much, or over already.
       const rest = useUI.getState().timer

@@ -169,6 +169,14 @@ describe('the first tick, whichever way it was ticked (PR #2117 review)', () => 
     expect(setLiveStart(A, at(31), at(40))).toBe('afterSet')
     expect(setLiveStart(A, at(25), at(40))).toBeNull()
   })
+  it('a tick from the watch keeps the time at the wrist, whatever a later correction stamps', () => {
+    const A = running([{ w: 60, r: 8, done: true, at: at(12) }])
+    noteTick(A, at(12))                                        // heard on the phone at 12
+    noteTick(A, at(10))                                        // the watch says it was ticked at 10
+    A.entries[0].sets[0].at = at(16)                           // a Wear OS correction moves the row on
+    expect(firstTickAt(A)).toBe(at(10))
+    expect(setLiveStart(A, at(11), at(20))).toBe('afterSet')
+  })
   it('a past workout being logged or edited notes nothing', () => {
     const B = { ...running([]), backfill: { durationMin: 60 } }
     noteTick(B, at(5))
