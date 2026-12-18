@@ -6168,7 +6168,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "每日生理數據",
   "Keep my daily vitals on my server": "把我的每日生理數據保存在我的伺服器上",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "這樣你自己的工具（例如 API 權杖或 MCP）就能讀取。關閉：它們只留在這支手機上。",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "這樣你自己的工具（例如 API 權杖或 MCP）就能讀取。關閉：不再傳送新的日子，已在你伺服器上的日子會留著，直到你移除。",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "用於統計中的每日狀態卡片和你的簽到。不會再有新資料傳到你的伺服器，但已在上面的日子會留著，直到你移除。",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "用於統計裡的今日狀態卡片和你的打卡。依照下方設定，每天的摘要也會傳送到你的伺服器。",
   "Stop keeping your vitals on your server?": "要停止在你的伺服器上保存生理數據嗎？",
   "The days already there can stay on your server, or be removed from it.": "已經在伺服器上的日期可以保留，也可以從伺服器上刪除。",

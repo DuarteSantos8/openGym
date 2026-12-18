@@ -6140,7 +6140,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "Tanda vital harian",
   "Keep my daily vitals on my server": "Simpan tanda vital harian saya di server saya",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Agar alat milikmu sendiri, seperti token API atau MCP, bisa membacanya. Mati: semuanya tetap di ponsel ini saja.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Agar alat milikmu sendiri, seperti token API atau MCP, bisa membacanya. Mati: tidak ada hari baru yang dikirim, dan yang sudah ada di servermu tetap di sana sampai kamu menghapusnya.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Untuk kartu kondisi harian di Statistik dan check-in-mu. Tidak ada yang baru dikirim ke servermu, tapi hari yang sudah ada di sana tetap ada sampai kamu menghapusnya.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Untuk kartu Kondisi harian di Statistik dan check-in kamu. Ringkasan per hari juga dikirim ke servermu, sesuai pengaturan di bawah.",
   "Stop keeping your vitals on your server?": "Berhenti menyimpan tanda vital di servermu?",
   "The days already there can stay on your server, or be removed from it.": "Hari-hari yang sudah ada di sana bisa tetap di servermu, atau dihapus dari sana.",

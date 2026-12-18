@@ -6082,7 +6082,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "מדדים יומיים",
   "Keep my daily vitals on my server": "לשמור את המדדים היומיים שלי בשרת שלי",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "כדי שהכלים שלך, כמו אסימון API או MCP, יוכלו לקרוא אותם. כבוי: הם נשארים בטלפון הזה בלבד.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "כדי שהכלים שלך, כמו אסימון API או MCP, יוכלו לקרוא אותם. כבוי: לא נשלחים ימים חדשים, והימים שכבר בשרת שלך נשארים שם עד שתסיר אותם.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "לכרטיס הכושר היומי בסטטיסטיקה ולצ׳ק-אין שלך. שום דבר חדש לא נשלח לשרת שלך, אבל הימים שכבר יש בו נשארים עד שתסיר אותם.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "עבור כרטיס \"כושר יומי\" בסטטיסטיקה והצ׳ק-אין שלך. סיכום לכל יום נשלח גם לשרת שלך, כפי שמוגדר למטה.",
   "Stop keeping your vitals on your server?": "להפסיק לשמור את המדדים בשרת שלך?",
   "The days already there can stay on your server, or be removed from it.": "הימים שכבר נמצאים שם יכולים להישאר בשרת שלך, או להימחק ממנו.",

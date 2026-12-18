@@ -6141,7 +6141,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "Chỉ số sức khỏe hằng ngày",
   "Keep my daily vitals on my server": "Giữ chỉ số sức khỏe hằng ngày trên máy chủ của tôi",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Để công cụ riêng của bạn, như token API hoặc MCP, có thể đọc. Tắt: chúng chỉ ở trên điện thoại này.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Để công cụ riêng của bạn, như token API hoặc MCP, có thể đọc chúng. Tắt: không gửi thêm ngày mới, còn những ngày đã có trên máy chủ của bạn vẫn ở đó cho đến khi bạn xóa.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Cho thẻ phong độ hằng ngày trong Thống kê và lần check-in của bạn. Không có gì mới được gửi lên máy chủ, nhưng những ngày đã có ở đó vẫn còn cho đến khi bạn xóa.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Cho thẻ Phong độ hôm nay trong Thống kê và check-in của bạn. Bản tóm tắt mỗi ngày cũng được gửi lên máy chủ của bạn, theo cài đặt bên dưới.",
   "Stop keeping your vitals on your server?": "Ngừng giữ chỉ số sức khỏe trên máy chủ của bạn?",
   "The days already there can stay on your server, or be removed from it.": "Những ngày đã có ở đó có thể giữ lại trên máy chủ của bạn hoặc xóa khỏi đó.",

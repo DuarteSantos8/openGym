@@ -6175,7 +6175,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "Günlük sağlık verileri",
   "Keep my daily vitals on my server": "Günlük sağlık verilerimi sunucumda tut",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Böylece kendi araçların, örneğin bir API token’ı ya da MCP, bunları okuyabilir. Kapalı: yalnızca bu telefonda kalırlar.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Böylece kendi araçların, örneğin bir API token’ı ya da MCP, bunları okuyabilir. Kapalı: yeni gün gönderilmez, sunucunda zaten olan günler ise sen kaldırana kadar orada kalır.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "İstatistikler’deki günlük form kartı ve check-in’in için. Sunucuna yeni bir şey gitmez, ama orada zaten olan günler sen kaldırana kadar kalır.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "İstatistikler’deki Günün formu kartı ve yoklaman için. Günlük bir özet, aşağıdaki ayara göre sunucuna da gider.",
   "Stop keeping your vitals on your server?": "Sağlık verilerin artık sunucunda tutulmasın mı?",
   "The days already there can stay on your server, or be removed from it.": "Zaten orada olan günler sunucunda kalabilir ya da oradan kaldırılabilir.",

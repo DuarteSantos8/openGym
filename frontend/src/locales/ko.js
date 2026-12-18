@@ -6175,7 +6175,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "일일 건강 지표",
   "Keep my daily vitals on my server": "일일 건강 지표를 내 서버에 보관",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "API 토큰이나 MCP 같은 내 도구가 읽을 수 있도록요. 끄면 이 휴대폰에만 남아요.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "API 토큰이나 MCP 같은 내 도구가 읽을 수 있도록요. 끄면 새 날은 보내지 않고, 이미 서버에 있는 날은 직접 지울 때까지 남아 있어요.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "통계의 오늘의 컨디션 카드와 체크인에 쓰여요. 서버로 새로 보내는 건 없지만, 이미 서버에 있는 날은 직접 지울 때까지 남아 있어요.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "통계의 오늘의 컨디션 카드와 체크인에 쓰여요. 아래 설정대로 하루 요약이 내 서버에도 저장돼요.",
   "Stop keeping your vitals on your server?": "서버에 건강 지표 보관을 중단할까요?",
   "The days already there can stay on your server, or be removed from it.": "이미 서버에 있는 날들은 그대로 두거나 서버에서 삭제할 수 있어요.",

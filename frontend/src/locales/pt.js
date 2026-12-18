@@ -6175,7 +6175,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "Sinais vitais diários",
   "Keep my daily vitals on my server": "Guardar os meus sinais vitais diários no meu servidor",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "Para que as tuas próprias ferramentas, como um token de API ou MCP, os possam ler. Desligado: ficam só neste telemóvel.",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Para que as tuas próprias ferramentas, como um token de API ou MCP, os possam ler. Desligado: não são enviados dias novos, e os que já estão no teu servidor ficam lá até os removeres.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Para o cartão de forma diária nas Estatísticas e o teu registo. Nada de novo vai para o teu servidor, mas os dias que já lá estão ficam até os removeres.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Para o cartão Forma do dia nas Estatísticas e o teu check-in. Um resumo por dia vai também para o teu servidor, como definido abaixo.",
   "Stop keeping your vitals on your server?": "Deixar de guardar os teus sinais vitais no teu servidor?",
   "The days already there can stay on your server, or be removed from it.": "Os dias que já lá estão podem ficar no teu servidor ou ser removidos dele.",

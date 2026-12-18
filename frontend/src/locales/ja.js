@@ -6107,7 +6107,8 @@ export default {
   // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
   "Daily vitals": "毎日のバイタル",
   "Keep my daily vitals on my server": "毎日のバイタルを自分のサーバーにも保存する",
-  "So your own tools, like an API token or MCP, can read them. Off: they stay on this phone only.": "API トークンや MCP など、自分のツールから読めるようにします。オフ：このスマートフォンにだけ残ります。",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "API トークンや MCP など、自分のツールから読めるようにします。オフ: 新しい日は送られません。サーバーにすでにある日は、削除するまで残ります。",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "統計の今日のコンディションカードとチェックイン用です。サーバーには新しいものは送られませんが、すでにある日は削除するまで残ります。",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "統計の「日々のコンディション」カードとチェックインに使います。下の設定により、1日ごとの概要がサーバーにも送られます。",
   "Stop keeping your vitals on your server?": "サーバーへのバイタルの保存をやめますか？",
   "The days already there can stay on your server, or be removed from it.": "すでにある日の分は、サーバーに残すことも、削除することもできます。",

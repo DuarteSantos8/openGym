@@ -261,9 +261,13 @@ that.
   (minutes asleep, resting heart rate, HRV with its kind, steps; never the raw samples) also goes
   into the synced state as `vitals`, one stamped entry per day for the last 120 days
   (`vitalsForServer`, lib/vitals.js), so the person's own API tokens and MCP can read it with the
-  **Daily vitals** category (docs/API_TOKENS.md). Turning it off asks whether the days already on
-  the server stay or go; going writes stamped empty days, so the removal syncs to every device.
-  Turning the vitals read off stops the copy too and leaves what is there.
+  **Daily vitals** category (docs/API_TOKENS.md). A phone puts in only what moved since it last
+  did (`vSent` in its file), field by field, so two phones do not undo each other's days. Older
+  days go in every merge and on every write to the server (`settleVitals`). Turning it off asks
+  whether the days already on the server stay or go; going writes one stamped removal marker that
+  takes every day written before it, other phones' included, so the removal syncs to every device.
+  Turning the vitals read off stops the copy too and leaves what is there; the read's line then
+  says so. Turning off has to reach the phone's file: when it cannot be saved, the switch stays on.
 - **No duplicates.** Every record carries openGym's own id as its `clientRecordId`
   (`opengym-w-<workout id>`, `opengym-bw-<day>`), so writing it again replaces it. An edited workout
   or weigh-in is written again; a deleted one is removed from Health Connect.

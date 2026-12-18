@@ -333,6 +333,16 @@ describe('Settings — daily vitals on the server', () => {
     expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
   })
 
+  it('off, with days still on the server: the read no longer says they were never sent', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.S = { ...mocks.S, vitals: { '2026-12-14': { steps: 9000, _ts: 5 } } }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: false }
+    await mount()
+    expect(row('never sent anywhere')).toBeUndefined()
+    expect(row('the days it already has stay until you remove them')).toBeTruthy()
+    expect(row('Off: no new days are sent, and the ones already on your server stay until you remove them')).toBeTruthy()
+  })
+
   it('an off that could not be saved says so and stays on', async () => {
     mocks.user = { id: 'u1' }
     mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
