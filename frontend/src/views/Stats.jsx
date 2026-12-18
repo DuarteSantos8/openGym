@@ -42,8 +42,11 @@ import { TARGET_MUSCLES, targetOf, statusOf, hardSetsOnly } from '../lib/muscle-
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { PlateausCard } from '../components/PlateausCard.jsx'
+import { AnatomyMap } from '../components/AnatomyViewer.jsx'
+import './addons.css'
+import './muscle-board.css'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
-import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
+import { levelsOf, loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
@@ -354,11 +357,19 @@ function MusclesCard({ S, training = S, planFocus = false }) {
   }
   const periodOpts = [{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]
 
+  const load = view === 'sets' ? (planned ? plan : done) : view === 'fatigue' ? fatigue : strength
+  const thresholds = view === 'sets' ? undefined : view === 'fatigue' ? FATIGUE_LEVELS : STRENGTH_LEVELS
+  const palette = 'hm-' + view
+  const reading = !sel ? null
+    : view === 'sets' ? t('{0} sets', fmtNum(rowOf(sel).v))
+    : view === 'fatigue' ? fatigueLabel(selFatigue) + ' · ' + Math.round(selFatigue * 100) + '%'
+    : lastTrained[sel] == null ? t('not trained') : Math.round(strength[sel] * 100) + '%'
+
   return <div className="card muscles-card" id="weekly-volume" data-tour="stats-body" data-muscles>
     <h2>{t('Muscles')}</h2>
     <Segmented className="seg-range" of={t('Muscles')} value={view} onChange={v => { setView(v); setMore(false) }}
       options={[{ value: 'sets', label: t('Sets') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }]} />
-    {view === 'sets' ? <div data-weekly-volume-comparison data-mode={mode} data-week={weekly && !planned ? selectedWeek : undefined}>
+    {view === 'sets' && <div data-weekly-volume-comparison data-mode={mode} data-week={weekly && !planned ? selectedWeek : undefined}>
       {/* One line of controls: what to count, and over which stretch. */}
       <div className="mus-ctl">
         <Segmented className="seg-inline mus-mode" value={mode} onChange={v => { setMode(v); reset() }}
@@ -379,8 +390,22 @@ function MusclesCard({ S, training = S, planFocus = false }) {
             {rated && <Button size="sm" icon="gauge" aria-pressed={on} className={on ? 'mus-hard on' : 'mus-hard'}
               onClick={() => { setHard(h => !h); setSel(null) }}>{on ? t('Hard') : t('All')}</Button>}
           </div>}
-      <BodyMap className="tappable" load={planned ? plan : done} body={S.body} selected={sel} onMuscle={toggleSel} />
-      <BodyMapLegend />
+    </div>}
+    <div className="muscle-board">
+      <div className={'anatomy-card ' + palette}>
+        <AnatomyMap reading={reading} levels={levelsOf(load, thresholds)} palette={palette} selected={sel}
+          onMuscle={m => m ? toggleSel(m) : setSel(null)}
+          fallback={<BodyMap className={'tappable ' + palette} load={load} thresholds={thresholds}
+            body={S.body} selected={sel} onMuscle={toggleSel} />}>
+          <select aria-label={t('Muscles')} value={sel || ''} onChange={e => setSel(e.target.value || null)}>
+            <option value="">{t('All')}</option>
+            {MUSCLES.map(m => <option key={m} value={m}>{t(MUSCLE_NAME[m])}</option>)}
+          </select>
+        </AnatomyMap>
+        {view === 'sets' ? <BodyMapLegend /> : view === 'fatigue' ? <FatigueLegend /> : <StrengthLegend />}
+      </div>
+      <div className="muscle-readout">
+      {view === 'sets' ? <>
       {empty
         ? <div className="muted small">{planned ? t('No muscle volume planned.') : t('No workouts in this period yet.')}</div>
         : <>
@@ -409,9 +434,7 @@ function MusclesCard({ S, training = S, planFocus = false }) {
         {missOpen && <div className="mchips">{missed.map(m => <button type="button" key={m} className="mchip miss" data-muscle={m}
           aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t(MUSCLE_NAME[m])}</button>)}</div>}
       </>}
-    </div> : view === 'fatigue' ? <>
-      <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
-      <FatigueLegend />
+    </> : view === 'fatigue' ? <>
       <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
       {/* Recovery in hours (gm-live 1.4.5): when each tired muscle is ready again, from the same
           half-life model, assuming you rest it. Soonest first; a tap shows it on the map. */}
@@ -432,8 +455,6 @@ function MusclesCard({ S, training = S, planFocus = false }) {
         {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
       </div>}
     </> : <>
-      <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
-      <StrengthLegend />
       <div className="muted small" style={{ marginTop: 10 }}>{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
       {sel && <>
         <h4 className="sec" style={{ marginTop: 14 }}>{t('Exercises')} · {t(MUSCLE_NAME[sel])}</h4>
@@ -455,6 +476,8 @@ function MusclesCard({ S, training = S, planFocus = false }) {
           was last trained, with its sets in the last 90 days when there are any. */}
       {detrainedRows(strength, workouts, now, strengthHint)}
     </>}
+      </div>
+    </div>
   </div>
 }
 
