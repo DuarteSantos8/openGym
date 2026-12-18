@@ -63,6 +63,7 @@ import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
+import { SKINS, skinKey } from '../lib/skins.ts'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
 import { layoutSheet } from '../components/PageLayout.jsx'
 import { checkForUpdate, downloadAndInstall, fetchChecksum, forgetDownloadedUpdate, RELEASES_PAGE } from '../lib/update.js'
@@ -512,7 +513,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
     units: () => (S.unit || 'kg') + ' · ' + (LANGS[lang] || lang),
     equipment: () => (S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything')),
-    look: () => themeLabel + ' · ' + accentLabel(S),
+    look: () => themeLabel + ' · ' + (skinKey(S) ? t(SKINS[skinKey(S)].name) : accentLabel(S)),
     modules: () => { const p = presetOf(S); return p === 'custom' ? t('Custom') : presetCopy()[p][0] },
     coach: () => (coachLocal?.mode === 'server' ? t('Your server') : coachLocal?.mode === 'byok' ? t('Your API key') : t('Off')),
     data: () => '',
@@ -1098,7 +1099,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     look: () => <>
       <Section footer={DEMO || MOBILE || !user ? undefined : t('synced with your profile')}>
-        <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
+        <Row icon="moon" iconTint="var(--indigo)" title={t('Appearance')}>
           <Segmented
             className="seg-inline"
             options={[
@@ -1111,10 +1112,16 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           />
         </Row>
         <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: 14 }}>
+          <span className="lrow-i" style={{ '--tint': 'var(--teal)' }}><Icon name="flag" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('Theme')}</span></span>
+          <span className="lrow-v">{skinKey(S) ? t(SKINS[skinKey(S)].name) : t('None')}</span>
+          <SkinChips S={S} update={update} />
+        </div>
+        <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: skinKey(S) ? undefined : 14 }}>
           <span className="lrow-i" style={{ '--tint': 'var(--purple)' }}><Icon name="palette" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('Accent color')}</span></span>
-          <span className="lrow-v">{accentLabel(S)}</span>
-          <AccentSwatches S={S} update={update} />
+          <span className="lrow-v">{skinKey(S) ? t('Set by the theme') : accentLabel(S)}</span>
+          {!skinKey(S) && <AccentSwatches S={S} update={update} />}
         </div>
         {/* The little pictures in the app (the streak flame, medals, freezes, the advent calendar):
             openGym's own icons by default, which follow the accent and the theme, or the phone's
@@ -1911,6 +1918,22 @@ function seasonWithIcon(S) {
   if (!th?.appIcon) return null
   const prize = APP_ICON_VARIANTS.find(v => v.id === th.appIcon)?.prize
   return prize && !hasPrize(S, prize) ? null : th
+}
+
+// The themes (lib/skins.ts), each chip its flag as hard-stop stripes. An unknown stored skin
+// shows None and stays stored until the person picks.
+function SkinChips({ S, update }) {
+  const on = skinKey(S)
+  const stripes = list => `linear-gradient(${list.map((c, i) => `${c} ${i / list.length * 100}% ${(i + 1) / list.length * 100}%`).join(',')})`
+  const pick = k => update(s => { if (k) s.skin = k; else delete s.skin })
+  return <div className="swatches" role="radiogroup" aria-label={t('Theme')} style={{ flexBasis: '100%', paddingInlineStart: 41 }}>
+    <button role="radio" aria-checked={!on} className={'swatch skin-chip skin-none' + (on ? '' : ' on')}
+      onClick={() => pick(null)} aria-label={t('None')}><Icon name="xmark" /></button>
+    {Object.entries(SKINS).map(([k, sk]) => (
+      <button key={k} role="radio" aria-checked={on === k} className={'swatch skin-chip' + (on === k ? ' on' : '')}
+        style={{ background: stripes(sk.chip || sk.flag.dark) }} onClick={() => pick(k)} aria-label={t(sk.name)} />
+    ))}
+  </div>
 }
 
 function accentLabel(S) {
