@@ -222,6 +222,7 @@ export default function Billing({ client, userId, returnState, verifier = import
   const showFailure = returnState === 'done' && view?.failed && !view.conflict
   const cancellable = live.length === 1 && !cancellationEnd && !subscription.cancel_at_period_end && ['active', 'trialing', 'past_due'].includes(subscription.status)
   const canUpdate = cancellable && subscription.status !== 'past_due' && view.paymentPending === false
+    && price && view.plans.some(plan => plan.id !== price.id)
   const disabled = busy || refreshing
   const shortcuts = !error && !view?.review
   const canChoose = canPay && view && !error && !view.pro && !live.length && !pending && !view.review && (returnState !== 'done' || view.reconciled)

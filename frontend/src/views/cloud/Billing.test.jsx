@@ -231,6 +231,17 @@ test('pending payment without a return route still suppresses checkout', async (
   expect(host.textContent).toContain('Subscription confirmation is still pending')
 })
 
+test.each([['monthly only', [monthly]], ['duplicate price', [monthly, monthly]], ['no prices', []]])(
+  '%s keeps management and cancellation without offering an unavailable plan change', async (_, plans) => {
+    await locker({ features: ['pro'], billing: {
+      plans, hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active', price_id: monthly.id }],
+    } })
+    expect(button('Change plan in Stripe')).toBeUndefined()
+    expect(button('Manage or cancel in Stripe')).toBeDefined()
+    expect(button('Cancel subscription in Stripe')).toBeDefined()
+  },
+)
+
 test('uses confirmed plan coverage, allows updating one subscription and preserves verified state through transient failures', async () => {
   const { fn, go } = await locker({ features: ['pro'], billing: {
     hasCustomer: true, paymentPending: false, subscriptions: [{ status: 'active', price_id: annual.id }],

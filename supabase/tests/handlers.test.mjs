@@ -645,12 +645,61 @@ test('billing refresh repairs missed events only for the verified customer and c
   assert.deepEqual(await failed.json(), { error: 'billing_unavailable' })
 })
 
+test('a stale plan-change shortcut cannot start a single-price Portal update or block cancellation', async () => {
+  const w = world({ STRIPE_PRICE_IDS: 'price_month, price_month' })
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
+  w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const open = action => createPortalSession(post('p', { token: 'tok-a', body: { action } }), w.env, w.fetchImpl)
+  const change = await open('subscription_update')
+  assert.equal(change.status, 409)
+  assert.deepEqual(await change.json(), { error: 'select-in-portal' })
+  assert.equal(w.stripe.portals.length, 0)
+  assert.equal((await open('subscription_cancel')).status, 200)
+  assert.equal((await open('payment_method_update')).status, 200)
+  assert.equal((await open()).status, 200)
+})
+
+test('plan changes retry inconclusive price reads without blocking confirmed choices', async () => {
+  const w = world({ STRIPE_PRICE_IDS: 'price_month,price_year,price_other' })
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
+  w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const month = w.stripe.prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  w.stripe.prices.price_year = { ...month, id: 'price_year', recurring: { interval: 'year', interval_count: 1 } }
+  const change = failed => createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_update' } }), w.env,
+    (url, init) => url.endsWith('/v1/prices/' + failed) ? Response.json({}, { status: 503 }) : w.fetchImpl(url, init))
+  for (const id of ['price_year', 'price_month']) {
+    const retry = await change(id)
+    assert.equal(retry.status, 503)
+    assert.deepEqual(await retry.json(), { error: 'billing_unavailable' })
+  }
+  assert.equal(w.stripe.portals.length, 0)
+  assert.equal((await change('price_other')).status, 200)
+  month.active = false
+  assert.equal((await change('price_other')).status, 409)
+  assert.equal(w.stripe.portals.length, 1)
+})
+
 test('portal plan changes use the single eligible subscription from Stripe', async () => {
   const w = world()
   w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
   w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
   const sub = w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
   const change = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_update', subscription: 'sub_b' } }), w.env, w.fetchImpl)
+  const prices = w.stripe.prices
+  prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  // A missing or archived alternative must leave the regular Portal available.
+  assert.equal((await change()).status, 409)
+  prices.price_year = { ...prices.price_month, id: 'price_year', recurring: { interval: 'year', interval_count: 1 }, active: false }
+  const archived = await change()
+  assert.equal(archived.status, 409)
+  assert.deepEqual(await archived.json(), { error: 'select-in-portal' })
+  prices.price_year.active = true
+  sub.items.data[0].price.id = 'price_retired'
+  assert.equal((await change()).status, 409)
+  assert.equal(w.stripe.portals.length, 0)
+  sub.items.data[0].price.id = 'price_month'
   assert.equal((await change()).status, 200)
   assert.equal(w.stripe.portals[0].params['flow_data[subscription_update][subscription]'], sub.id)
   sub.customer = 'cus_other'
