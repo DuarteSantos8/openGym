@@ -60,6 +60,7 @@ const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-c
 // server as that account again.
 const STASH_KEY = 'gym_stash'
 const GUEST_KEY = 'gym_guest_state'
+const NEW_GUEST_WRITE = 'gym_new_guest_wid'
 // A sign-in (or a phone's pairing) whose question about this device's own entries has not been
 // answered yet (adoptProfile): { uid, rejoined, alwaysAsk }. Until it is, nothing syncs — the copy
 // on this device may still be a guest's, and a pull or push in that window used to send it over the
@@ -1129,8 +1130,14 @@ export const useStore = create((set, get) => {
     nutritionUserChanged(null)
     seenOwner = null   // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
-    const guest = readGuestProfile() || freshState()
-    persist(guest, false)
+    const guest = readGuestProfile()
+    const previousWrite = seenWid
+    persist(guest || freshState(), false)
+    // Sign-out writes even an empty guest. Mark only that exact new copy so a
+    // later guest entry can initialize it, including after a page reload.
+    if (!guest && seenWid && seenWid !== previousWrite) {
+      try { localStorage.setItem(NEW_GUEST_WRITE, seenWid) } catch { /* keep the saved copy unchanged */ }
+    }
     // Today's body picker keeps a photo and the picks outside the state (lib/body-photo.js): a
     // shared device keeps nothing of them either.
     forgetBodyFocus()
@@ -1882,10 +1889,13 @@ export const useStore = create((set, get) => {
       // Initialize a new guest profile once. A returning guest's saved copy,
       // including one from before age bands existed, keeps its own settings.
       const { user, S, ageDevice } = get()
+      const newWrite = v && localStorage.getItem(NEW_GUEST_WRITE)
+      const newGuest = !localStorage.getItem(KEY) || (newWrite && newWrite === readWid())
       if (v && !DEMO && !user && !isBand(S.ageBand) && isBand(ageDevice) &&
-          !readOwner() && !localStorage.getItem(KEY) && !localStorage.getItem(GUEST_KEY) &&
+          !readOwner() && newGuest && !localStorage.getItem(GUEST_KEY) &&
           !S.active && !hasData(S)) {
         get().setAgeBand(ageDevice, { device: false })
+        localStorage.removeItem(NEW_GUEST_WRITE)
       }
       if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest')
       // Going on without an account: an age answered for an account not made is not kept.
@@ -1960,7 +1970,7 @@ export const useStore = create((set, get) => {
             const anyKey = m => !!m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length > 0
             const activityHistory = anyKey(guest.activities)
             // N23: imported days of sleep, heart rate and steps (and their removals) the same way.
-            if (hasData(guest) || activityHistory || anyKey(guest.vitals) || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
+            if (isBand(guest.ageBand) || hasData(guest) || activityHistory || anyKey(guest.vitals) || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
             else localStorage.removeItem(GUEST_KEY)
           } catch {
             // Keep the guest copy in place. Boot must end the new cookie before it can adopt data.
