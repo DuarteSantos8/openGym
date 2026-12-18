@@ -55,8 +55,16 @@ test('Add-ons cards reflow at twice the normal text size', async ({ page }) => {
 test('studio keeps recording optional and replays a saved clip in its own profile', async ({ page, browserName }) => {
   // Only Chromium has Playwright's synthetic camera and video encoder in this matrix.
   test.skip(browserName !== 'chromium', 'requires a synthetic camera')
-  test.setTimeout(90_000)
+  // Two real recordings, encoder shutdown and three reloads share this deadline.
+  test.setTimeout(150_000)
   await page.goto('/kinelab/index.html')
+  // Exercise real capture, encoding and replay within the CPU budget of a hosted runner.
+  await page.locator('#open-settings').click()
+  await page.locator('#cfg-camera-res').selectOption('480p')
+  await page.locator('#close-settings').click()
+  await page.locator('.advanced-controls > summary').click()
+  await page.locator('#model-choice').selectOption('lite')
+  await page.locator('#precision-mode').selectOption('adaptive')
   await page.locator('#start-button').click()
   const record = page.locator('#record-button')
   const video = page.locator('#include-video')
@@ -69,7 +77,9 @@ test('studio keeps recording optional and replays a saved clip in its own profil
     await record.click()
     await expect(video).not.toBeChecked()
     await expect(video).toBeDisabled()
-    await expect(page.locator('#rec-timer')).not.toHaveText('00:00', { timeout: 10_000 })
+    // The elapsed timer can advance before pose inference delivers a second frame.
+    await expect.poll(() => page.locator('#recording-indicator').evaluate(
+      indicator => Number(indicator.dataset.frameCount)), { timeout: 30_000 }).toBeGreaterThan(1)
     await record.click()
     await expect(badge).toHaveText(withVideo ? '2' : '1', { timeout: 12_000 })
     await expect(page.locator('#active-session-title')).toContainText('frames')
@@ -82,6 +92,7 @@ test('studio keeps recording optional and replays a saved clip in its own profil
   await page.locator('#open-recordings').click()
   await page.locator('#session-select-top').selectOption({ index: 1 })
   await expect(page.locator('#replay-video')).toHaveAttribute('src', /^blob:/)
+  await expect.poll(() => page.locator('#timeline-scrubber').evaluate(n => Number(n.max))).toBeGreaterThan(0)
   await page.locator('#play-pause-btn').click()
   await expect.poll(() => page.locator('#timeline-scrubber').evaluate(n => Number(n.value))).toBeGreaterThan(0)
   await page.evaluate(() => {
