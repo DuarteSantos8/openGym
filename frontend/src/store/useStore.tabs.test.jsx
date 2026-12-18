@@ -244,3 +244,32 @@ describe('routines edited on two devices', () => {
     expect(A.getState().S.routines[0]._ts).toBeGreaterThan(0)
   })
 })
+
+
+it('two live appends survive and a queued append after Finish cannot reopen the workout', async () => {
+  const { appendLiveSet } = await import('../lib/rep-live.js')
+  let tail = Promise.resolve()
+  const request = vi.fn((name, job) => { tail = tail.then(job); return tail })
+  const locks = vi.spyOn(navigator, 'locks', 'get').mockReturnValue({ request })
+  try {
+    const workout = { ...w('active'), entries: [] }
+    savedCopy({ ...clone(DEF), active:workout }, 1)
+    const a = await openTab(null)
+    const b = await openTab(null)
+    const append = (tab, key) => tab.getState().withWorkoutLock(() => {
+      tab.getState().update(s => appendLiveSet(s, '0861', 8, 20, key, 'active', 200), false, {
+        guard: ({ S }) => S.active?.id === 'active'
+      })
+    }, true)
+    await Promise.all([append(a,'one'), append(b,'two')])
+    expect(saved().active.entries[0].sets.map(s => s.liveSetId)).toEqual(['one','two'])
+    const finish = a.getState().withWorkoutLock(() => a.getState().update(s => {
+      s.workouts.push(structuredClone(saved().active))
+      s.active = null
+    }, false))
+    await Promise.all([finish, append(b,'late')])
+    expect(saved().active).toBeNull()
+    expect(saved().workouts.at(-1).entries[0].sets).toHaveLength(2)
+    expect(new Set(request.mock.calls.map(([name]) => name)).size).toBe(1)
+  } finally { locks.mockRestore() }
+})

@@ -18,6 +18,9 @@ const messages = {
 function spokenCounts(signal, report) {
   const synth = window.speechSynthesis
   let pending = null
+  let timeout
+  const clear = () => { clearTimeout(timeout); timeout = undefined }
+  signal.addEventListener('abort', clear, { once:true })
   function flush() {
     if (signal.aborted) return
     const local = synth?.getVoices().filter(v => v.localService) || []
@@ -25,9 +28,12 @@ function spokenCounts(signal, report) {
     const voice = local.find(v => v.lang.toLowerCase() === lang) ||
       local.find(v => v.lang.toLowerCase().split('-')[0] === lang.split('-')[0]) || local[0]
     if (!voice || !window.SpeechSynthesisUtterance) {
-      if (pending !== null) report(true)
+      if (pending !== null && timeout === undefined) {
+        timeout = setTimeout(() => { if (!signal.aborted) report(true) }, 1000)
+      }
       return
     }
+    clear()
     report(false)
     if (pending === null) return
     const phrase = new window.SpeechSynthesisUtterance(String(pending))
