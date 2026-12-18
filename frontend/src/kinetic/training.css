@@ -37,7 +37,7 @@
   font-family:var(--iv-display); font-size:clamp(1.8rem,7.8vw,2.6rem); line-height:1.05;
   height:60px; letter-spacing:.01em;
 }
-.iv-kinetic .focus-card [data-tour="tick"] { min-height:54px; font-weight:700 }
+.iv-kinetic .focus-card [data-tour="tick"] { min-height:56px; font-weight:700 }
 
 /* Input is still a native text field. A drag across the number previews
    ticks while vertical panning and focused text selection remain native. */
@@ -56,9 +56,29 @@
 .iv-kinetic #timer.rest { background:var(--surface-raised); box-shadow:0 -8px 24px rgba(0,0,0,.12) }
 .iv-kinetic #timer.rest .bar { height:5px }
 .iv-kinetic #timer.rest .bar i { transition:none }
-.iv-kinetic #timer.rest .acts .btn { min-height:44px }
+.iv-kinetic #timer.rest .acts .btn { min-height:48px }
+@media (min-width:370px) {
+  .iv-kinetic #timer.rest .acts .pause { min-width:48px }
+}
 .iv-kinetic #timer.rest .t { font-weight:700; color:var(--acc-ink) }
 .iv-kinetic #timer.rest.ready .t { color:var(--label) }
+
+/* The rest controls can wrap under doubled text. Keep Undo above the
+   measured dock even while the notification is waiting to dismiss. */
+/* Outside the workout a live Undo must clear both the timer and the tab bar. */
+body.iv-kinetic.resting:not(.no-tabbar) #toast {
+  bottom:calc(var(--tabbar-height) + var(--rest-bar-height) + 10px);
+  flex-wrap:wrap; overflow-wrap:anywhere;
+}
+body.iv-kinetic.resting.totop-on:not(.no-tabbar) #toast {
+  bottom:calc(var(--tabbar-height) + var(--rest-bar-height) + 64px);
+}
+body.iv-kinetic.no-tabbar.resting #toast.has-action {
+  bottom:calc(var(--rest-bar-height) + 10px); flex-wrap:wrap;
+}
+body.iv-kinetic.no-tabbar.resting #toast .toast-msg { flex-basis:9ch; overflow-wrap:anywhere }
+body.iv-kinetic.no-tabbar.resting #toast :is(.toast-act,.toast-x) { min-height:48px; min-width:48px }
+body.iv-kinetic.no-tabbar.resting #toast .toast-act { margin-inline-start:auto; max-width:100%; overflow-wrap:anywhere }
 
 .iv-kinetic .training-record {
   position:fixed; z-index:70; inset-inline:12px; top:calc(var(--sat,0px) + var(--conn,0px) + 10px);
@@ -106,4 +126,121 @@
   from { transform:scale(.78) rotate(-14deg) }
   45% { transform:scale(1.1); filter:drop-shadow(0 0 7px var(--acc)) }
   to { transform:scale(1); filter:none }
+}
+
+
+/* The header stays usable even when the exercise chips are switched off. */
+.iv-kinetic .whdr .iconbtn,
+.iv-kinetic .exhd > .row .iconbtn,
+.iv-kinetic .whdr .whdr-finish,
+.iv-kinetic .wpause .btn { min-width:48px; min-height:48px }
+.iv-kinetic .whdr .whdr-finish::before { inset:0 }
+.iv-kinetic .whdr .wprog-row { height:auto; min-height:1.125rem }
+.iv-kinetic .whdr .wprog-row .wprog { margin-bottom:0 }
+.iv-kinetic .whdr .wchips-row { gap:8px }
+.iv-kinetic .iv-workout-pause {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-width:48px; min-height:48px; max-width:48%; padding:6px 12px;
+  border-radius:var(--r-sm); background:var(--surface-2); color:var(--label);
+  font-size:var(--fs-subhead); font-weight:600; overflow-wrap:anywhere; line-height:1.2;
+}
+.iv-kinetic .iv-workout-pause .icn { flex:none; color:var(--acc-ink) }
+.iv-kinetic .upnext { min-height:64px; border:1px solid var(--sep) }
+.iv-kinetic .upnext-t { white-space:normal; overflow-wrap:anywhere; font-size:var(--fs-body) }
+.iv-kinetic .upnext-k, .iv-kinetic .upnext-c { color:var(--acc-ink) }
+.iv-kinetic .wl-unit .upnext { margin:10px 0 0; background:var(--surface-2) }
+
+/* Give the editable values room before adding another column. Field captions
+   travel with the inputs through phone, foldable and desktop layouts. */
+.iv-kinetic .setcard .sethead,
+.iv-kinetic .setcard .setrow { --column-heading:none; --field-caption:block }
+.iv-kinetic .setcard:not(.has-swap) .sethead { display:none }
+.iv-kinetic .setcard.has-swap .hd-swap { min-height:48px }
+.iv-kinetic .setcard.has-swap .sethead { justify-content:flex-end }
+.iv-kinetic .setcard.has-swap .sethead .r-sp { flex:initial; overflow-wrap:anywhere }
+.iv-kinetic .setcard .setrow {
+  display:flex; flex-wrap:wrap; padding-block:10px; row-gap:10px; align-items:center;
+}
+.iv-kinetic .setcard .setrow .set-fields {
+  flex:1 0 min(100%,160px); display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px;
+}
+.iv-kinetic .setcard .setrow .set-field { display:grid; grid-column:auto; gap:4px }
+.iv-kinetic .setcard .setrow .set-field>span { font-size:var(--fs-subhead); font-weight:600 }
+.iv-kinetic .setcard .setrow .set-field .stp,
+.iv-kinetic .setcard .setrow .set-field .effcell { min-height:52px; min-width:0 }
+.iv-kinetic .setcard .setrow .set-field .stp>button:not(.val) {
+  flex:0 0 48px; min-width:48px; height:52px; font-size:1.125rem;
+}
+.iv-kinetic .setcard .setrow .set-field .stp .num {
+  font-size:1.125rem; min-height:52px; line-height:1.15;
+}
+.iv-kinetic .setcard .setrow .set-field .stp .val { min-width:0; font-size:1.125rem }
+.iv-kinetic .setcard .setrow .set-field .stp button.val { height:50px }
+.iv-kinetic .setcard .setrow .set-field .stp .num:focus-visible { border-radius:6px }
+.iv-kinetic .setcard [data-training-next] .setrow .set-field .stp .num {
+  font-size:clamp(1.125rem, 5.3vw, 1.375rem);
+}
+.iv-kinetic .setcard .setrow.done .set-field>* { opacity:1 }
+.iv-kinetic .setcard .setrow.done .stp, .iv-kinetic .setcard .setrow.done .n {
+  color:var(--label-2); background:var(--surface-2);
+}
+.iv-kinetic .setcard .setrow.done .stp .num { color:var(--label-2) }
+.iv-kinetic .setcard .setrow .n, .iv-kinetic .setcard .setrow-side>.n,
+.iv-kinetic .setcard .setrow .chk, .iv-kinetic .setcard .setrow .setgo {
+  min-height:48px; min-width:48px; font-size:1.125rem;
+}
+.iv-kinetic .setcard .setrow .n::before, .iv-kinetic .setcard .setrow-side>.n::before,
+.iv-kinetic .setcard .setrow .chk::before, .iv-kinetic .setcard .setrow .setgo::before { inset:0 }
+.iv-kinetic .setcard .setrow .iv-set-action {
+  flex:1 1 100%; gap:8px; width:auto; height:auto; min-height:56px; padding:10px 14px;
+  font-size:1.125rem; font-weight:700; line-height:1.2; white-space:normal; overflow-wrap:anywhere;
+  background:var(--acc); color:var(--on-acc); border-radius:var(--r);
+}
+/* Narrow screens use the set number and tick as a rail. This leaves one
+   uninterrupted column for entry without pushing a check to an orphan row. */
+@container (max-width:530px) {
+  .iv-kinetic .setcard .setrow.iv-log-row {
+    display:grid; grid-template-columns:48px minmax(0,1fr);
+    grid-template-rows:repeat(2,auto); row-gap:8px;
+  }
+  .iv-kinetic .iv-log-row .set-fields { grid-column:2; grid-row:1/3 }
+  .iv-kinetic .iv-log-row .chk { grid-column:1 }
+  .iv-kinetic .iv-log-row .iv-set-action { grid-column:1/-1; grid-row:3 }
+  .iv-kinetic [data-training-next] .iv-log-row .n { grid-row:1/3 }
+}
+@container (min-width:307px) and (max-width:412px) {
+  .iv-kinetic .setcard .iv-log-row .set-field {
+    grid-template-columns:minmax(0,1fr) minmax(165px,66%); align-items:center;
+  }
+  .iv-kinetic .setcard .iv-log-row .set-field>span { text-align:start }
+}
+.iv-kinetic .setrow .iv-set-action .icn { flex:none; font-size:1.375rem }
+.iv-kinetic .setrow .iv-set-action:active { transform:scale(.97) }
+.iv-kinetic .wk-add { min-height:48px }
+.iv-kinetic .wl-unit .exhd { overflow-wrap:anywhere }
+
+/* The completion message and both choices are ready while the plates settle. */
+.iv-kinetic .iv-logged-session>div:first-child {
+  align-items:end; min-height:106px; position:relative; isolation:isolate;
+}
+.iv-kinetic .iv-logged-session>div:first-child::before {
+  content:""; position:absolute; z-index:-1; inset:0;
+  background:url("/station/plates.webp") center / contain no-repeat;
+}
+.iv-kinetic .iv-logged-session>div:first-child .icn {
+  background:var(--surface-raised); border-radius:50%; padding:4px;
+}
+.iv-kinetic .iv-logged-session .btn { min-height:56px }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.reduce-motion) .iv-kinetic .iv-logged-session>div:first-child::before {
+    animation:iv-plate-settle 650ms cubic-bezier(.24,.76,.32,1) both;
+  }
+  .iv-kinetic .iv-logged-session>div:first-child .icn { animation:iv-snap-check 300ms 350ms both }
+}
+@keyframes iv-plate-settle {
+  0% { opacity:0; transform:translateY(-12px) rotate(-4deg) }
+  58% { opacity:1; transform:translateY(2px) rotate(1deg) }
+  82% { transform:translateY(-1px) }
+  100% { transform:none }
 }

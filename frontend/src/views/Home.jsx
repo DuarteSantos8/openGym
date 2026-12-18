@@ -3,19 +3,20 @@ import TrainerNotice from '../components/TrainerNotice.jsx'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW, setsDoneActive } from '../lib/history.js'
+import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, setsDoneActive } from '../lib/history.js'
 import { streakInfo } from '../lib/streak.js'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import Anniversary from '../components/Anniversary.jsx'
 import FavLifts from '../components/FavLifts.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
+import { HomeStations, LastSession } from '../kinetic/HomeStations.jsx'
+import { estimateMinutes } from '../lib/session-builder.js'
+import { todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, workoutDetailSheet, exerciseHistorySheet } from '../sheets.jsx'
+import { dayOverrideSheet, calendarSheet, starterPlanSheet, workoutDetailSheet, repeatWorkout, exerciseHistorySheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
-import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import AskCoach from '../components/AskCoach.jsx'
 import CardHead from '../components/CardHead.jsx'
@@ -34,10 +35,6 @@ import { experienceOf } from '../lib/experience.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
-import { weighInAt, trendLines } from '../lib/bodyweight.js'
-import WeightRate from '../components/WeightRate.jsx'
-import WeighInsights from '../components/WeighInsights.jsx'
-import { unusualReadings } from '../lib/weigh-insights.js'
 import { programmeChip } from '../lib/programmes.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { WrappedHomeCard } from '../components/WrappedEntry.jsx'
@@ -110,10 +107,6 @@ export default function Home() {
   // An open editor on a saved workout (lib/session-edit.js) holds S.active too, but it is not a
   // session in progress: the row takes you back to it as an edit, the way the tab bar does.
   const editingSaved = !!S.active?.editingWorkoutId
-  const bw = lastBW(S)
-  const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
-  const delta = bw && prevBW ? bw.w - prevBW.w : null
-
   const ws = weekStartOf(S)
   // The first day of the shown week. Named for the role, not for Monday — which day that is
   // is the setting.
@@ -175,17 +168,6 @@ export default function Home() {
   const streak = useMemo(() => streakInfo(S, todayKey), [S.workouts, S.weekStart, S.streakRule, S.recoverySessions, S.recoveryStreak, S.activities, S.activityStreak, todayKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // Settings → Modules (lib/modules.js): what a module switched off hides here.
   const on = id => isOn(S, id)
-  // The smoothed trend under the weigh-ins (N2), its value in each dot's tooltip.
-  const bwShown = S.bodyweight.slice(-30)
-  const bwTrend = trendLines(S.bodyweight, bwShown)
-  // Its tooltip also says when a weigh-in looks unusual (N17, lib/weigh-insights.js).
-  const bwOdd = useMemo(() => new Set(unusualReadings(S.bodyweight).map(x => x.d)), [S.bodyweight])
-  const bwNote = d => {
-    const note = [bwTrend.byDay.has(d) ? t('trend {0}', fmtNum(Math.round(bwTrend.byDay.get(d) * 10) / 10)) : '', bwOdd.has(d) ? t('Unusual') : ''].filter(Boolean).join(' · ')
-    return note ? { note } : {}
-  }
-  const bwPoints = bwShown.map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ...bwNote(b.d) }))
-
   // today's session shown right under the week strip
   const onToday = () => { if (S.active) nav('/workout'); else if (todayRoutines.length) startOrPreview(effectiveRoutineIds(S, todayISO())); else dayOverrideSheet(todayISO()) }
   // A chip on the coach week's progress row starts that one routine, in any order. A session
@@ -200,11 +182,20 @@ export default function Home() {
   const suggestPlan = !S.active && !S.routines.length
   const canPrep = !S.active && !splitDay && routine && !doneToday && !S.previewStart
 
+  const plannedEntries = routine && !S.active && !doneToday && !splitDay ? todayRoutines.flatMap(r => r.ex || []) : []
+
   return <div className="narrow iv-home">
+    {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
+        arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
+    {on('checkin') && (
+      <div className="card tap-host checkin-card">
+        <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
+          action={<Icon name="chevronRight" className="chev" />} />
+      </div>
+    )}
+    <TrainerNotice />
     <TrainingHeader name={user?.name} date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
       history={S.workouts.length > 0} done={doneThisWeek} planned={plannedPerWeek} trouble={trouble} />
-    <TrainerNotice />
-
     <div className="card iv-home-training">
       {/* Once today's session is logged the row stops asking for it. The week strip already
           knew (its dot goes 'done'); this row did not, so a finished day kept showing the
@@ -231,14 +222,17 @@ export default function Home() {
           <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : routine ? 'var(--acc)' : 'var(--surface-3)',
             // the rest day's moon on the grey square: white on #e3e3e8 vanished in the light theme
             ...(!S.active && !doneToday && !routine ? { color: 'var(--label-2)' } : {}) }}>
-            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : 'moon'}
+            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : suggestPlan && !rotating ? 'calendar' : 'moon'}
               style={doneToday && !S.active ? { color: 'var(--green)' } : undefined} />
           </span>
           <div style={{ minWidth: 0 }}>
             <div className="lbl2">{t('Today')}</div>
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
+              : routine ? todayName : suggestPlan && !rotating ? t('No routines yet.') : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
+            {plannedEntries.length > 0 && <div className="iv-session-time">
+              {tn('{0} exercise', '{0} exercises', plannedEntries.length)} · ≈ {t('{0} min', estimateMinutes(plannedEntries))}
+            </div>}
             {S.active?.entries?.length > 0 && !editingSaved && <div className="ss">{tn('{0} set', '{0} sets', setsDoneActive(S.active))}</div>}
             {!S.active && next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
             {/* A Beginner's rest day says why it is one (EP25): the plan is working, not paused. */}
@@ -279,7 +273,12 @@ export default function Home() {
           <Icon name="camera" /><span>KineLab Motion</span>
         </a>
       </div>
-      <div className="iv-week-block">
+      <SeasonDeco spot="home-hero" />
+    </div>
+    <HomeStations routines={S.routines} planned={plannedPerWeek} done={doneThisWeek} />
+    {on('bodyfocus') && <BodyFocus />}
+    <LastSession workouts={S.workouts} onView={w => workoutDetailSheet(w)} onRepeat={S.active ? null : w => repeatWorkout(w)} />
+    <div className="card iv-week-block">
         {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && <button type="button" className="chip ichip prog-chip nocap" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
         {/* A coach week runs by order, not by weekday, so its progress row stands in for the
@@ -300,8 +299,6 @@ export default function Home() {
         {left && <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
           {left.left > 0 ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of) : t('All done this week. Nice.')}
         </div>}
-      </div>
-      <SeasonDeco spot="home-hero" />
     </div>
 
     {isOn(S, 'nutrition') && <NutritionHomeCard S={S} nav={nav} />}
@@ -334,9 +331,6 @@ export default function Home() {
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <RecapHomeCard S={S} />
 
-    {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
-    <SeasonDeco spot="home-advent" />
-
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
     {on('motivation') && <WrappedHomeCard S={S} />}
 
@@ -349,16 +343,6 @@ export default function Home() {
     {/* This month's three challenges and how far you are (lib/challenges.js). */}
     <ChallengesCard S={S} />
 
-    {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
-        arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
-    {on('checkin') && (
-      <div className="card tap-host checkin-card">
-        <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
-          action={<Icon name="chevronRight" className="chev" />} />
-      </div>
-    )}
-
-
     {/* A Beginner's first month (EP25, lib/wins.js): five wins about turning up, gone once all are in. */}
     {on('motivation') && experienceOf(S) === 'beginner' && <FirstWins S={S} />}
 
@@ -369,41 +353,6 @@ export default function Home() {
 
     {/* The starred lifts with their best and goal (N5, components/FavLifts.jsx); its switch is in Settings → On Home. */}
     <FavLifts S={S} onOpen={id => exerciseHistorySheet(id)} />
-
-    {on('body') && S.showWeightCard !== false && <div className="card iv-home-body">
-      {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
-      <CardHead icon="scale" tint="var(--teal)" title={t('Body weight')} className="bw-head"
-        action={<Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>} />
-      {bw ? <>
-        <div className="row" style={{ gap: 8, alignItems: 'baseline' }}>
-          {/* only when it actually moved — an unchanged weight used to read as "− 0" */}
-          <MetricCard hideLabel label={t('Body weight')} value={fmtNum(bw.w)} unit={S.unit} delta={delta || 0}
-            deltaText={delta ? (delta > 0 ? '+' : '\u2212') + fmtNum(Math.abs(delta)) : undefined} deltaColor={delta ? bwDeltaColor(delta, bw.w, true) : undefined} />
-          <span className="dim small" style={{ marginInlineStart: 'auto' }}>{fmtDate(bw.d, true)}</span>
-        </div>
-        {S.targetW && (
-          <div className="small row" style={{ color: 'var(--gold-ink)', marginTop: 4, gap: 5 }}>
-            <Icon name="target" style={{ fontSize: 'var(--fs-footnote)' }} />
-            <span>{t('Goal')} {fmtNum(S.targetW)} {S.unit} · {Math.abs(S.targetW - bw.w) < 0.05 ? t('reached!') : t(S.targetW > bw.w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(S.targetW - bw.w)) + ' ' + S.unit)}</span>
-          </div>
-        )}
-        <div className="chart" style={{ marginTop: 8 }}><LineChart points={bwPoints} h={130} unit={S.unit} goal={S.targetW} trend={bwTrend.segs} /></div>
-        {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-        <WeightRate S={S} />
-        {/* the weekday pattern and the unusual weigh-ins of the last month (N17) */}
-        <WeighInsights S={S} onOpen={weighInsSheet} />
-        {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-        <div className="row between" style={{ marginTop: 4 }}>
-          <Button size="sm" variant="ghost" icon="target" className="bw-goal" style={S.targetW ? { color: 'var(--gold-ink)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-          <Button size="sm" variant="ghost" trailingIcon="chevronRight" data-tour="home-weighins" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
-        </div>
-      </> : <>
-        <div className="muted small">{S.weighIn === false
-          ? t('No weigh-ins yet. Log your weight to start the curve.')
-          : t("No weigh-ins yet. Log your weight to start the curve (we also ask before every workout).")}</div>
-        <Button size="sm" variant="ghost" icon="target" className="bw-goal" style={{ marginTop: 6, ...(S.targetW ? { color: 'var(--gold-ink)' } : {}) }} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-      </>}
-    </div>}
 
     {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
         party banner are buttons of their own beside it, not inside a card that is a button. */}
@@ -425,9 +374,5 @@ export default function Home() {
     </div>
       // Motivation off: no streak card, but the weekly sets line it carried keeps a card of its own.
       : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?focus=weekly-muscle')} /></div>}
-
-    {/* Exploration follows today's training and its feedback. The same optional picker and
-        personal photo controls remain available, without pushing the dashboard below the fold. */}
-    {on('bodyfocus') && <BodyFocus />}
   </div>
 }

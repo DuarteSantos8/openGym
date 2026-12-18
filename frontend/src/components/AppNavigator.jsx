@@ -17,6 +17,9 @@ import EmptyState from './EmptyState.jsx'
 import ErrorState from './ErrorState.jsx'
 import { afterScrollRestore } from './Modals.jsx'
 import { SearchField } from './ui.jsx'
+import { savedShortcuts, shortcutFor, shortcutState } from '../kinetic/directions.js'
+import { featureArt } from '../kinetic/categories.js'
+import { StationTile } from '../kinetic/Station.jsx'
 import './AppNavigator.css'
 
 let librarySearchSequence = 0
@@ -28,7 +31,7 @@ const standalone = () => {
   try { return !!(window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true) } catch { return false }
 }
 
-function NavigatorSheet({ close, onNavigate }) {
+function NavigatorSheet({ close, onNavigate, overview }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
@@ -43,6 +46,7 @@ function NavigatorSheet({ close, onNavigate }) {
     setSaved(next)
   }
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState(null)
   const [matchHelp, setMatchHelp] = useState(null)
   const [helpFailed, setHelpFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -69,24 +73,37 @@ function NavigatorSheet({ close, onNavigate }) {
   }, [attempt])
   useEffect(() => {
     // Give Modals its opening commit to remember the trigger before moving focus into search.
+    if (overview) return
     const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [overview])
   const words = fold(query).trim().split(/\s+/).filter(Boolean)
   const exact = words.join(' ')
   const rank = item => [item.title, item.alias].some(label => fold(label) === exact) ? 0 : 1
-  const matches = words.length ? destinations.filter(item => {
+  const direct = shortcutFor(query, destinations)
+  const browsing = overview && !words.length
+  const categories = [...new Set(destinations.map(item => item.group))]
+  // Both Train tabs are direct choices, just as on Home. Rebuild from permitted
+  // destinations on each open, including for people with a reduced module set.
+  const matches = browsing ? destinations.filter(item => !category || item.group === category)
+    .flatMap(item => item.id === 'plan' ? savedShortcuts(destinations, ['open-routines', 'open-schedule']) : item)
+    : words.length ? destinations.filter(item => {
     const text = fold([item.title, item.description, item.keywords].join(' '))
     return words.every(word => text.includes(word))
-  }).sort((a, b) => rank(a) - rank(b)) : arrangeFeatures(destinations, shelf.saved, recent)
+  }).sort((a, b) => rank(a) - rank(b)) : arrangeFeatures([...destinations, ...savedShortcuts(destinations, [...saved, ...recent])], shelf.saved, recent)
+  if (direct) {
+    const duplicate = matches.findIndex(item => item.id === direct.parent)
+    if (duplicate >= 0) matches.splice(duplicate, 1)
+    matches.unshift(direct)
+  }
   const help = words.length && matchHelp
     ? matchHelp(query, { S, user, config, sync }).filter(hit => /^\/settings(?:\/|$)/.test(hit.route) || /^\/learn(?:\?|$)/.test(hit.route))
       .filter(hit => !matches.some(item => item.route === hit.route && item.title === hit.title))
     : []
   const groups = [...new Set(matches.map(item => item.group))]
   const go = hit => {
-    if (destinations.some(item => item.id === hit.id && item.route === hit.route)) shelf.visit(hit.id)
-    onNavigate(hit, close)
+    if (destinations.some(item => item.id === (hit.parent || hit.id) && item.route === hit.route)) shelf.visit(hit.id)
+    onNavigate(hit.action ? { ...hit, state: shortcutState(hit.action) } : hit, close)
   }
   // Arrow keys move inside the actual results. Tab and Shift+Tab keep their normal order.
   const move = event => {
@@ -115,7 +132,8 @@ function NavigatorSheet({ close, onNavigate }) {
   const feature = item => {
     const pinned = saved.includes(item.id)
     return <div className="iv-nav-entry" key={item.id}>
-      {result(item)}
+      {browsing ? <StationTile name={featureArt[item.id]} label={item.title} className="app-nav-result"
+        data-navigation-route={item.route} onClick={() => go(item)} /> : result(item)}
       <button type="button" className="iconbtn" data-nav-star={item.id} aria-pressed={pinned}
         aria-label={t('Favourites') + ' · ' + item.title} onClick={() => toggle(item.id)}>
         <Icon name={pinned ? 'starFill' : 'star'} />
@@ -124,18 +142,22 @@ function NavigatorSheet({ close, onNavigate }) {
   }
 
   return <div className="app-navigator" onKeyDown={move} data-nodrag>
-    <div className="app-nav-heading"><h2>{t('Search')}</h2><button type="button" className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button></div>
+    <div className="app-nav-heading"><h2>{overview ? t('Overview') : t('Search')}</h2><button type="button" className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button></div>
     <SearchField ref={field} type="search" aria-label={t('Search')} placeholder={t('Search…')} value={query}
       onChange={event => setQuery(event.target.value)} onClear={() => setQuery('')} maxLength={160} autoComplete="off" />
+    {browsing && <div className="iv-category-tabs" role="group" aria-label={t('Overview')}>
+      {[null, ...categories].map(group => <button type="button" key={group || 'all'} className="chip nocap"
+        aria-pressed={category === group} onClick={() => setCategory(group)}>{group || t('All')}</button>)}
+    </div>}
     <p className="app-nav-status" role="status" aria-live="polite" aria-atomic="true">{words.length && !matchHelp && !helpFailed ? t('Searching…') : tn('{0} result', '{0} results', matches.length + help.length)}</p>
-    <div className="app-nav-results">
+    <div className={'app-nav-results' + (browsing ? ' iv-directory' : '')}>
       {groups.map(group => <section className="app-nav-group" key={group} aria-label={group}>
         <div className="iv-nav-section">
           <h3>{group}</h3>
           {!words.length && group === t('Recent') && <button className="iconbtn" type="button" aria-label={t('Clear') + ' · ' + group}
             onClick={() => { shelf.clear(); setRecent([]); field.current?.focus() }}><Icon name="xmark" /></button>}
         </div>
-        <div className="app-nav-grid">{matches.filter(item => item.group === group).map(feature)}</div>
+        <div className={browsing ? "app-nav-grid iv-stations" : "app-nav-grid"}>{matches.filter(item => item.group === group).map(feature)}</div>
       </section>)}
       {help.length > 0 && <section className="app-nav-group" aria-label={t('App help')}><h3>{t('App help')}</h3><div className="app-nav-grid">{help.map(result)}</div></section>}
       {words.length > 0 && helpFailed && <ErrorState title={t('Could not load')} text={t('App help')} retryLabel={t('Retry')} onRetry={() => setAttempt(n => n + 1)} />}
@@ -181,9 +203,9 @@ export default function AppNavigator({ show = true, measureOnly = false }) {
       navigationWait.current = afterScrollRestore(go)
     } else { close(); go() }
   }, [nav, loc.pathname, loc.search])
-  const open = useCallback(() => {
+  const open = useCallback((overview = false) => {
     if (!allowed || useUI.getState().sheets.length) return
-    ownSheet.current = useUI.getState().openSheet(close => <NavigatorSheet close={close} onNavigate={navigateTo} />)
+    ownSheet.current = useUI.getState().openSheet(close => <NavigatorSheet close={close} onNavigate={navigateTo} overview={overview} />)
   }, [allowed, navigateTo])
   useEffect(() => {
     if (!allowed) return
@@ -199,9 +221,16 @@ export default function AppNavigator({ show = true, measureOnly = false }) {
   }, [allowed, active, open])
   if (!show || (!allowed && !measureOnly)) return null
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
-  return <button type="button" className="app-nav-trigger" data-app-navigator aria-haspopup={measureOnly ? undefined : 'dialog'}
+  return <div className="iv-navigation">
+    <button type="button" className="app-nav-trigger iv-overview" data-app-overview aria-label={t('Overview')}
+      aria-haspopup={measureOnly ? undefined : 'dialog'} aria-hidden={measureOnly || undefined}
+      tabIndex={measureOnly ? -1 : undefined} onClick={measureOnly ? undefined : () => open(true)}>
+      <Icon name="grid" /><span>{t('Overview')}</span>
+    </button>
+    <button type="button" className="app-nav-trigger" data-app-navigator aria-haspopup={measureOnly ? undefined : 'dialog'}
     aria-hidden={measureOnly || undefined} tabIndex={measureOnly ? -1 : undefined}
-    aria-keyshortcuts={active || measureOnly ? undefined : 'Control+k Meta+k'} onClick={measureOnly ? undefined : open}>
+    aria-keyshortcuts={active || measureOnly ? undefined : 'Control+k Meta+k'} onClick={measureOnly ? undefined : () => open()}>
     <Icon name="magnifier" /><span>{t('Search')}</span>{!active && <kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd>}
-  </button>
+    </button>
+  </div>
 }

@@ -34,6 +34,7 @@ import { useTourOffer } from './lib/tour-offer.js'
 import { exitWorkoutEdit } from './sheets.jsx'
 import BrandLogo, { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
+import { pageArt } from './kinetic/categories.js'
 import AppNavigator from './components/AppNavigator.jsx'
 import RouteLoading from './components/RouteLoading.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
@@ -424,12 +425,12 @@ function Shell() {
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
-      <Route path="/plan" element={<Plan />} />
+      <Route path="/plan" element={<Plan entryState={l.state} />} />
       <Route path="/plan/r/:id" element={<RoutineEdit />} />
       <Route path="/plan/programmes" element={<Programmes />} />
       <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
       <Route path="/workout" element={<Workout />} />
-      <Route path="/stats" element={<Stats />} />
+      <Route path="/stats" element={<Stats sectionRequest={l.state?.section} entryKey={l.key} />} />
       <Route path="/history" element={<History />} />
       <Route path="/replacements" element={<Replacements />} />
       <Route path="/library" element={<Library searchRequest={l.state?.librarySearch} />} />
@@ -479,7 +480,7 @@ function Shell() {
           the route again. */}
       <div id="app" className={entrance ? 'rep-entry' : undefined}>
         {(hasToolbar(loc.pathname) || (showPreview && hasToolbar(preview))) && <AppToolbar measureOnly={!hasToolbar(loc.pathname)} />}
-        <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
+        <Page key={loc.pathname} loc={loc} render={view} toolbar={hasToolbar(loc.pathname)} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under toolbar={hasToolbar(preview)} scrollY={scrollPositions.get(preview) || 0} />}
       </div>
       {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
@@ -546,12 +547,14 @@ function Page({ loc, render, under = false, toolbar = false, scrollY = 0, motion
   const wasUnder = useRef(under)
   const arrival = useRef(motion)
   const promoted = wasUnder.current && !under
+  const art = toolbar && pageArt(loc.pathname)
   useLayoutEffect(() => {
     if (under || !wasUnder.current) return
     const el = ref.current
     if (el) { el.style.transform = ''; el.style.transition = ''; el.style.visibility = '' }
   }, [under])
   return <div ref={ref} className={'page' + (under ? ' under' : wasUnder.current ? '' : arrival.current === 'push' ? ' vpush' : arrival.current === 'pop' ? ' vpop' : ' vfade')}
+    data-page-art={art || undefined} style={art ? { '--page-art': 'url("' + new URL('./station/' + art + '.webp', document.baseURI).href + '")' } : undefined}
     data-path={loc.pathname} data-promoted={promoted ? '' : undefined} data-toolbar={under && toolbar ? '' : undefined}
     role={under ? undefined : 'main'} aria-hidden={under || undefined} inert={under || undefined}>
     <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>

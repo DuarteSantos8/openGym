@@ -88,6 +88,8 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
     }
     if (step === 'tick') {
       await click(page.locator('[data-tour="tick"]').first())
+      // The throwaway practice set must leave the next tour card unobstructed.
+      await expect(page.locator('#toast.show.has-action')).toHaveCount(0)
     } else {
       // Each stop renders exactly one forward action: navigate or advance in place.
       await tour.getByRole('button', { name: /^(Show me|Next)$/ }).click()

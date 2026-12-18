@@ -1,5 +1,6 @@
+import { ObjectArt } from '../kinetic/Station.jsx'
 import ScreenGlossary from '../components/ScreenGlossary.jsx'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -142,7 +143,8 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
 // The flash a row lands with when a swipe brought it (a duplicate, an undo): one per new value.
 let flashSeq = 0
 
-export default function Plan() {
+export default function Plan({ entryState }) {
+  const viewRequest = entryState?.planView
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -150,7 +152,15 @@ export default function Plan() {
   const coachMode = useStore(s => s.coachLocal?.mode)
   const user = useStore(s => s.user)
   const fileRef = useRef(null)
-  const [view, setViewState] = useState(readView)
+  const requested = ['schedule', 'routines'].includes(viewRequest?.view) ? viewRequest.view : null
+  const handoff = useRef(viewRequest?.id)
+  const [view, setViewState] = useState(() => requested || readView())
+  useEffect(() => {
+    if (requested && handoff.current !== viewRequest.id) {
+      handoff.current = viewRequest.id
+      setViewState(requested)
+    }
+  }, [requested, viewRequest])
   // The lazy shell can remount a loaded view after closing a sheet. Keep this disclosure open
   // across that handoff, as on Library, rather than losing it under the user's pointer.
   const moreOpen = useUI(s => !!s.planMoreOpen)
@@ -164,6 +174,10 @@ export default function Plan() {
   }
   const setView = v => {
     setViewState(v)
+    // Keep an explicit shortcut in sync when returning from a routine editor.
+    if (requested && v !== requested) {
+      nav('/plan', { replace: true, state: { ...entryState, planView: { ...viewRequest, view: v } } })
+    }
     try { localStorage.setItem(PLAN_VIEW_KEY, v) } catch { /* private mode: the view just isn't remembered */ }
   }
 
@@ -196,6 +210,7 @@ export default function Plan() {
   const mode = scheduleModeOf(S)
   // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
   const progChip = programmeChip(S)
+  const schedule = <div className="iv-plan-schedule"><Schedule S={S} update={update} nav={nav} mode={mode} /></div>
 
   return <div className="narrow plan iv-plan">
     <div className="hdr">
@@ -205,26 +220,31 @@ export default function Plan() {
         onClick={() => nav('/plan/programmes')}>{t('Programmes')}</Button>}
     </div>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
+    <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
+      options={[
+        { value: 'schedule', label: <><ObjectArt name="calendar" />{t('Schedule')}</> },
+        { value: 'routines', label: <><ObjectArt name="notebook" />{t('Routines')}</> },
+      ]} />
     <details className="iv-plan-more" open={moreOpen} onToggle={e => useUI.setState({ planMoreOpen: e.currentTarget.open })}>
       <summary>{t('More')}</summary><div className="iv-plan-more-actions">
         {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
         <Button size="sm" variant="tinted" icon="share" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')}>{t('Plan options')}</Button>
       </div>
     </details>
-    <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
-      options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
     <ScreenGlossary ids={['split', 'rest-day', 'deload']} />
     {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
       <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc nocap">{progChip}</span>
     </button>}
     {view === 'routines'
       ? <Routines S={S} update={update} nav={nav} />
-      : <div className="iv-plan-workspace"><TodayExercises S={S} nav={nav} start={(S.active || canStart) && <div className="iv-plan-start">
+      : <div className="iv-plan-workspace">
+        {requested === 'schedule' && schedule}
+        <TodayExercises S={S} nav={nav} start={(S.active || canStart) && <div className="iv-plan-start">
           {/* In the page, under the session it starts: the tab bar's Start stays the one floating
               action, and nothing here can sit under a rest timer. */}
           <Button variant="tinted" icon="play" aria-label={S.active ? t('Resume workout') : t('Start today’s workout')} onClick={startToday}>
             {S.active ? t('Resume workout') : t('Start today’s workout')}</Button></div>} />
-        <div className="iv-plan-schedule"><Schedule S={S} update={update} nav={nav} mode={mode} /></div></div>}
+        {requested !== 'schedule' && schedule}</div>}
   </div>
 }
 
@@ -258,12 +278,12 @@ function TodayExercises({ S, nav, start }) {
       <div><h2 className="sec" id="iv-plan-today-heading">{t('Today')} · {t('Exercises')}</h2>
         {/* What today asks of you, roughly: work sets and minutes (lib/session-builder estimateMinutes). */}
         {entries.length > 0 && <div className="ss iv-plan-today-sum">{t('{0} sets', sets)} · {t('{0} min', estimateMinutes(entries))}</div>}</div>
-      {routines.length === 1 && <Button size="sm" variant="plain" icon="edit" aria-label={nameIn(routines[0].name, t('Edit'))}
+      {routines.length === 1 && <Button size="sm" variant="plain" icon="edit"
         onClick={() => nav('/plan/r/' + routines[0].id)}>{t('Edit')} · {routines[0].name}</Button>}
     </div>
     {routines.length ? <div className="list iv-plan-today-list">{routines.map(r => <div key={r.id} className="iv-plan-today-routine">
       {routines.length > 1 && <div className="iv-plan-today-group"><div className="tt">{r.name}{done.has(r.id) && <span className="tag iv-plan-done">{t('Done')}</span>}</div>
-        <Button size="sm" variant="plain" icon="edit" aria-label={nameIn(r.name, t('Edit'))}
+        <Button size="sm" variant="plain" icon="edit"
           onClick={() => nav('/plan/r/' + r.id)}>{t('Edit')} · {r.name}</Button></div>}
       {r.ex.map((e, i) => {
         const ex = byId.get(e.id)

@@ -24,6 +24,7 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
 import { experienceOf } from '../lib/experience.js'
+import { StationTile } from '../kinetic/Station.jsx'
 import LibraryRack from './LibraryRack.jsx'
 import './Library.css'
 
@@ -39,7 +40,8 @@ export default function Library({ searchRequest }) {
   const appliedSearch = useRef({ id: requestId, query: requestQuery })
   const [q, setQ] = useState(() => requestQuery ?? '')
   const [bp, setBp] = useState('')
-  const [eq, setEq] = useState('')
+  const bandRequest = ['band', 'resistance band'].includes(searchRequest?.equipment) ? searchRequest.equipment : ''
+  const [eq, setEq] = useState(bandRequest)
   const [cat, setCat] = useState('')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   // "With form guide" (EP23-T05): on for a Beginner, so the Library opens on the exercises that
@@ -62,8 +64,13 @@ export default function Library({ searchRequest }) {
     if (requestQuery === null || (appliedSearch.current?.id === requestId && appliedSearch.current?.query === requestQuery)) return
     appliedSearch.current = { id: requestId, query: requestQuery }
     setQ(requestQuery)
+    if (bandRequest) {
+      setBp('')
+      setCat('')
+      setEq(bandRequest)
+    }
     setShown(40)
-  }, [requestId, requestQuery])
+  }, [requestId, requestQuery, bandRequest])
   // Ids picked with Select, in the order picked. Nothing is picked until the user picks: the Add
   // bar appears with the first one, so no tap can add an exercise nobody chose. Picks survive a
   // new search or filter, so "bench", Select, "row", Select, Add takes both.
@@ -79,14 +86,21 @@ export default function Library({ searchRequest }) {
   // choice the search or body part has narrowed away is ignored for now, never a dead end.
   const { opts: catOpts, on: catOn, list: base } = byCategory(inPart, cat)
   const eqFiltered = (profile && !showAll) ? base.filter(e => exAvailable(S, e)) : base
-  // What a search found that the gym leaves out, counted under the results.
-  const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
-  const eqOpts = equipmentOf(eqFiltered)
-  // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
+  // A direct band request outside this gym still describes the user's intent.
+  // Keep it selected in Filters and offer the normal temporary Show all action.
+  const equipmentOptions = (all, pool, selected) => {
+    const opts = equipmentOf(pool)
+    if (!showAll && profile && selected && selected === bandRequest &&
+        !opts.includes(selected) && all.some(e => e.eq === selected)) return [...opts, selected]
+    return opts
+  }
+  const eqOpts = equipmentOptions(base, eqFiltered, eq)
   const eqOn = eqOpts.includes(eq) ? eq : ''
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order;
   // while searching, the exercises you have logged or planned follow right after them.
   const eqList = eqOn ? eqFiltered.filter(e => e.eq === eqOn) : eqFiltered
+  const gymHidden = eqOn && eqOn === bandRequest ? base.filter(e => e.eq === eqOn).length - eqList.length
+    : q.trim() ? base.length - eqFiltered.length : 0
   // Never a dead end either: a search with nothing guided in it shows what it found.
   const { on: guidedOn, list: narrowedList } = guides ? guides(eqList, guided) : { on: false, list: eqList }
   // Not only while searching: with no query either, what you train comes first, so the list does
@@ -109,7 +123,7 @@ export default function Library({ searchRequest }) {
   const filtersFor = (c, e) => {
     const by = byCategory(inPart, c)
     const pool = (profile && !showAll) ? by.list.filter(x => exAvailable(S, x)) : by.list
-    const opts = equipmentOf(pool)
+    const opts = equipmentOptions(by.list, pool, e)
     return { catOpts: by.opts, catOn: by.on, eqOpts: opts, eqOn: opts.includes(e) ? e : '' }
   }
   const openFilters = () => useUI.getState().openSheet(close => <LibraryFilters close={close} cat={catOn} eq={eqOn} filtersFor={filtersFor}
@@ -167,6 +181,25 @@ export default function Library({ searchRequest }) {
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button type="button" className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
       <ExerciseViewToggle showLabel />
+    </div>
+    <div className="iv-stations iv-browse">
+      {[
+        ['bands', 'resistance band', t('resistance band')],
+        ['mat', 'body weight', t('Bodyweight')],
+        ['treadmill', 'cardio', t('Cardio')],
+        ['roller', 'roller', t('roller')],
+      ].map(([name, key, label]) => {
+        const kind = key === 'cardio'
+        const selected = (kind ? catOn : eqOn) === key
+        if (!selected && !(kind ? catOpts : eqOpts).includes(key)) return null
+        return <StationTile key={key} name={name} label={label} aria-pressed={selected} onClick={() => {
+          if (kind) {
+            setCat(selected ? '' : key)
+            if (!selected && eqOn && !filtersFor(key, eqOn).eqOn) setEq('')
+          } else setEq(selected ? '' : key)
+          setShown(40)
+        }} />
+      })}
     </div>
     <LibraryRack options={eqOpts} active={eqOn} onChange={value => { setEq(value); setShown(40) }} />
     <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
@@ -238,7 +271,7 @@ function LibraryFilters({ close, cat, eq, filtersFor, onChange }) {
         {catOpts.map(x => <button type="button" key={x} className={'chip' + (catOn === x ? ' on' : '')} aria-pressed={catOn === x} onClick={() => set(x, e)}>{t(x)}</button>)}
       </div>
     </>}
-    {eqOpts.length > 1 && <>
+    {(eqOpts.length > 1 || eqOn) && <>
       <h4 className="sec">{t('Equipment')}</h4>
       <div className="chips wrap">
         <button type="button" className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => set(c, '')}>{t('Any equipment')}</button>

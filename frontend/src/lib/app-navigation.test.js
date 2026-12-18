@@ -50,7 +50,7 @@ describe('feature directory availability', () => {
     const S = { modules: { body: false, nutrition: false, checkin: false, coach: false, community: false, integrations: false }, workouts: [{ id: 'kept' }] }
     const before = JSON.stringify(S)
     const found = routes({ S, user: { id: 'one' }, config: { coach: { enabled: true }, shared: { types: [] }, mcp: true } })
-    for (const path of ['/measurements', '/progress-photos', '/nutrition', '/checkin', '/coach', '/community', '/assistants']) expect(found).not.toContain(path)
+    for (const path of ['/stats?section=body', '/measurements', '/progress-photos', '/nutrition', '/checkin', '/coach', '/community', '/assistants']) expect(found).not.toContain(path)
     expect(JSON.stringify(S)).toBe(before)
   })
 
@@ -81,6 +81,14 @@ describe('feature directory availability', () => {
     expect(routes({ user: { id: 'lead' }, config: { trainers: { on: true, roles: { lead: true } } } })).toContain('/trainer')
     expect(routes({ user: { id: 'admin', admin: true } })).toContain('/admin')
     expect(routes({ user: { id: 'admin', admin: true }, config: { trainers: { on: false, roles: { trainer: true } } } })).not.toContain('/trainer')
+  })
+
+  it('groups Rep Buddy with Tools and lets Back return to the launcher', () => {
+    const list = navigationDestinations({}, tr)
+    expect(list.find(item => item.id === 'repbuddy')).toMatchObject({
+      route: '/tools?repbuddy=1', state: { fromRepBuddyLauncher: true }, group: 'Progress',
+      title: 'Video · Rep Buddy',
+    })
   })
 
   it('translates the visible metadata without altering routes', () => {

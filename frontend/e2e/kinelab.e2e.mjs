@@ -1,6 +1,8 @@
 import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
 
 test('Today opens KineLab Motion with the camera off and offers a return to Today', async ({ page }) => {
+  // The welcome tour has its own browser coverage. It can open after Home is ready.
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await enterAsGuest(page)
   await openRoute(page, '/home')
   const shortcut = page.getByRole('link', { name: 'Open KineLab Motion' })

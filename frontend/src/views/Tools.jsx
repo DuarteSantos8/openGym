@@ -7,6 +7,8 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Segmented, Stepper, TextField } from '../components/ui.jsx'
+import { StationTile } from '../kinetic/Station.jsx'
+import './utility-jumps.css'
 import { exercisePicker } from '../sheets.jsx'
 import { best1RM, formulaOf } from '../lib/onerm.js'
 import { lastBW, modeOf } from '../lib/history.js'
@@ -79,12 +81,22 @@ function Calculators() {
     <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Tools')}</h1>
         <div className="sub">{t('Calculators, already filled in from your log.')}</div></div></div>
-    <div className="iv-tools-jump" role="group" aria-label={t('Tools')}>
-      <Button icon="calculator" onClick={() => jump('tools-pct')}>{t('% of your 1RM')}</Button>
-      <Button icon="gauge" onClick={() => jump('tools-rpe')}>{t('Load for reps at an RPE')}</Button>
-      <Button icon="trophy" onClick={() => jump('tools-scores')}>{t('Strength scores')}</Button>
-      <Button icon="figureStrength" onClick={() => jump('tools-body')}>{t('Body')}</Button>
-      <Button icon="figureRun" onClick={() => jump('tools-pace')}>{t('Pace')}</Button>
+    <div className="iv-tools-jump iv-utility-jumps" role="group" aria-label={t('Tools')}>
+      <fieldset>
+        <legend>{t('Strength')}</legend>
+        <div className="iv-stations">
+          <StationTile name="plates" label={t('% of your 1RM')} aria-controls="tools-pct" onClick={() => jump('tools-pct')} />
+          <StationTile name="dumbbell" label={t('Load for reps at an RPE')} aria-controls="tools-rpe" onClick={() => jump('tools-rpe')} />
+          <StationTile name="trophy" label={t('Strength scores')} aria-controls="tools-scores" onClick={() => jump('tools-scores')} />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t('Body and health')}</legend>
+        <div className="iv-stations">
+          <StationTile name="scale" label={t('Body')} aria-controls="tools-body" onClick={() => jump('tools-body')} />
+          <StationTile name="treadmill" label={t('Pace')} aria-controls="tools-pace" onClick={() => jump('tools-pace')} />
+        </div>
+      </fieldset>
     </div>
     <Button icon="camera" onClick={() => nav('/tools?repbuddy=1', { state: { fromRepBuddyLauncher: true } })}>Rep Buddy · {t('Video')}</Button>
     <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />

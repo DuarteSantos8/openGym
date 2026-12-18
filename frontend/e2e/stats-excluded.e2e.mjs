@@ -23,9 +23,10 @@ const log = [workout(0, [lift(SQUAT, 120), lift(BENCH, 100)]), workout(1, [lift(
 // them are both inside it, so the reader opens it the way a person does.
 const openStatsFold = async page => {
   const fold = page.locator('details.iv-stats-more')
-  if (await fold.count() && !(await fold.first().evaluate(el => el.open))) {
-    await click(fold.first().locator('summary'))
-  }
+  // Wait for the lazy Stats view before inspecting its initial disclosure state.
+  await expect(fold).toBeVisible()
+  if (!(await fold.evaluate(el => el.open))) await click(fold.locator('summary'))
+  await expect(fold).toHaveJSProperty('open', true)
 }
 
 const guest = async (page, { off = BENCH, workouts = log, volumeWarmups = false } = {}) => {

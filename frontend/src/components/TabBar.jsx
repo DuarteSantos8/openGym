@@ -35,7 +35,7 @@ const shortcuts = {
   home: ['history', 'nutrition', 'muscles', 'programmes'],
   plan: ['programmes', 'find-plan', 'coach', 'history'],
   library: ['muscles', 'learn', 'kinelab', 'community', 'addons'],
-  stats: ['history', 'measurements', 'journal', 'tools'],
+  stats: ['history', 'weight', 'measurements', 'journal', 'tools'],
   settings: ['modules', 'data', 'help', 'admin'],
 }
 
@@ -165,7 +165,7 @@ export default function TabBar({ onStart, onPick }) {
             onClick={event => {
               if (id === 'kinelab' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
               event.preventDefault()
-              nav(item.route)
+              nav(item.route, item.state && { state: item.state })
             }}>
             <Icon name={item.icon} /><span>{id === 'kinelab' ? 'KineLab Motion' : item.title}</span>
           </a>

@@ -27,21 +27,12 @@ const mountWith = showWeightCard => {
   }))
   act(() => root.render(<Home />))
 }
-const weightHeading = () => [...host.querySelectorAll('.card-head-title')].find(el => el.textContent === 'Body weight')
-
-describe('Home body-weight card preference', () => {
-  it('shows the card for legacy profiles without the preference', () => {
-    mountWith(undefined)
-    expect(weightHeading()).toBeTruthy()
-  })
-
-  it('shows the card when enabled', () => {
-    mountWith(true)
-    expect(weightHeading()).toBeTruthy()
-  })
-
-  it('hides only the Home card when disabled', () => {
-    mountWith(false)
-    expect(weightHeading()).toBeFalsy()
+describe('Body weight lives on Progress', () => {
+  it.each([undefined, true, false])('leaves it off Home for a legacy preference of %s', value => {
+    mountWith(value)
+    expect(host.textContent).not.toContain('Body weight')
+    expect(host.textContent).not.toContain('No weigh-ins yet')
+    expect(host.querySelector('.iv-home-other')).toBeNull()
+    expect(host.querySelector('[data-station="plates"]')).toBeTruthy()
   })
 })

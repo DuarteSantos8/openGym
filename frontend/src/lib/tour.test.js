@@ -11,6 +11,14 @@ beforeEach(() => { localStorage.clear(); closeTour() })
 afterEach(() => { localStorage.clear(); closeTour() })
 
 describe('steps', () => {
+  it('opens weigh-ins and workout history on the same Progress visit', () => {
+    expect(FLOWS.edit.slice(1, 5)).toMatchObject([
+      { id: 'e-go-stats', anchor: 'tab-stats', go: '/stats' },
+      { id: 'e-weighins', route: '/stats', anchor: 'stats-weighins' },
+      { id: 'e-weighin', route: '/stats', anchor: 'weighin-del' },
+      { id: 'e-history', route: '/stats', anchor: 'stats-history' },
+    ])
+  })
   it('gives beginners eight real stops for a first workout and leaves other tours alone', () => {
     const profile = { rest: true, swipe: true, workouts: true, plannedDays: true }
     const beginner = tourSteps({ ...profile, level: 'beginner' })

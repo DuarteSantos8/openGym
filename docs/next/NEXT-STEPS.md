@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-18 · Overview and Add-ons
+
+The combined frontend brings the five Overview groups and Home changes forward onto the load, video and muscle tools. Progress → Video · Rep Buddy opens the same review screen as Explore → More ways to train → Rep Buddy. The shortcut also appears in Search.
+
 ### 2026-12-17 · Rep Buddy video review
 
 Implemented on `next/ironvane-repbuddy`, stacked on the exercise load preview. Open Tools → Rep Buddy or More ways to train → Rep Buddy. See [Rep Buddy](REP-BUDDY.md) for the local clip workflow, supported signals, optional analysis cache and validation limits. No data migration or camera permission.
@@ -13,6 +17,16 @@ Implemented on `next/ironvane-load-and-rep-tools`. Exercise detail → Est. 1RM 
 ### 2026-12-17 · IronVane Progress muscle dashboard
 
 Implemented on `next/muscle-insights`. Progress → More → Muscles shares one optional 3D scene across Sets, Fatigue and Strength. The 2D map and muscle selector work without WebGL. The comparison and recovery calculations are unchanged. Open `#/stats?focus=weekly-muscle` to review. Check physical phones before release.
+
+### 2026-12-16 (UTC) · Home, Progress and the feature overview
+
+Home keeps gym check-in first and the body map directly after the four shortcuts when those modules are enabled. The seasonal invitation and weight card have left Home. Seasonal themes still offers the Advent calendar in season. Progress now owns weight logging, goals, trends and history, including the first weigh-in. Older profiles retain their saved preferences and records.
+
+The grid beside Search opens Overview. Its five groups use the same available destinations as Search. The tour, Help, search results and desktop shortcuts lead to the new weight location. Settings, Tools, Progress and Add-ons use illustrated option groups. Keep the six extra images in the station asset check. Browser verification used local fixtures, with separate December, first-entry and repeat-navigation checks. Physical screen readers and hosted acceptance remain open.
+
+### 2026-12-16 (UTC) · Universal interactive experience
+
+The [frontend review](UNIVERSAL-EXPERIENCE.md) covers Home shortcuts, the five existing navigation destinations, direct exercise and plan search, larger set controls, accessible feedback, local rendering and rollback. The ten synthetic touch paths took 20 taps before and 14 after. Continue with older-adult usability sessions, physical screen readers and hardware checks before drawing field conclusions. The draft changes neither hosting nor account data.
 
 ### 2026-12-16 (UTC) · Assistant sign-in shortcuts
 
