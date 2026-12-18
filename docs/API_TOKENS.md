@@ -31,6 +31,11 @@ Coach's conversation, the workout in progress, linked services and the server's 
 bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
 session.
 
+**Going back to an older server.** A server from before the Daily vitals category (1.4.7 and
+earlier) does not know `vitals` and treats it as a setting, so any token that sees anything would
+read the days stored there. Before you run an older image against the same data, turn the copy off
+with **Stop and remove what it wrote** on the phone and let it sync, or revoke your tokens.
+
 ## The routes
 
 All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `/api/me`, not
