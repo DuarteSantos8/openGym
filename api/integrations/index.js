@@ -224,7 +224,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     /** The callback: the state checked (its profile, its time, once), the code for tokens, the
      *  connection stored (a second sign-in replaces the first). `sessionUid` is the signed-in
      *  profile if the browser sent its cookie, which then has to be the state's. → { uid, connection } */
-    async oauthFinish(query, sessionUid = null) {
+    async oauthFinish(query, sessionUid = null, refuse = () => null) {
       if (!active) off();
       const st = readState(query?.state);
       if (!st || typeof st.u !== 'string' || !(st.e > now())) fail(400, 'that sign-in link is old or not ours, start again', 'state');
@@ -234,7 +234,12 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       usedNonces.set(st.n, st.e);
       const p = providers[st.p];
       if (!p || p.kind !== 'oauth') fail(404, 'no such integration', 'missing');
+      const checkAge = () => {
+        if (refuse({ id: st.u })) fail(403, 'profile cannot connect an integration', 'age');
+      };
+      checkAge();
       const made = await p.callback(query || {});
+      checkAge();
       for (const old of store.list(st.u).filter(r => r.provider === p.id)) { store.remove(st.u, old.id); outbox.dropConnection(st.u, old.id); }
       const id = newId('c');
       const secrets = Object.fromEntries(Object.entries(made.secrets || {}).map(([k, v]) => [k, store.seal(st.u, id, k, v)]));
