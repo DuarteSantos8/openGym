@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-18 · Rep Buddy live camera
+
+Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
+
 ### 2026-12-17 · Rep Buddy video review
 
 Implemented on `next/ironvane-repbuddy`, stacked on the exercise load preview. Open Tools → Rep Buddy or More ways to train → Rep Buddy. See [Rep Buddy](REP-BUDDY.md) for the local clip workflow, supported signals, optional analysis cache and validation limits. No data migration or camera permission.

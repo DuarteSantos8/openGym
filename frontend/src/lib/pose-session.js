@@ -38,26 +38,36 @@ export function kneeFrame(landmarks, side = 'left') {
  * Everything that touches the device is injectable for tests.
  */
 export async function startPoseSession({
-  video, onFrame, side = 'left', base = import.meta.env?.BASE_URL || './',
+  video, onFrame, delegate = 'GPU', facingMode = 'user', signal, onError, side = 'left', base = import.meta.env?.BASE_URL || './',
   media = globalThis.navigator?.mediaDevices, loadVision = () => import('@mediapipe/tasks-vision'),
   raf = f => globalThis.requestAnimationFrame(f), doc = globalThis.document
 }) {
   if (!media || typeof media.getUserMedia !== 'function') throw fail('unavailable')
   let stream
   try {
-    stream = await media.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } })
+    stream = await media.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } } })
   } catch (e) {
     throw fail(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable', e)
   }
-  const release = () => { for (const t of stream.getTracks()) t.stop(); video.srcObject = null }
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    signal?.removeEventListener('abort', release)
+    for (const t of stream.getTracks()) t.stop()
+    if (video.srcObject === stream) video.srcObject = null
+  }
+  signal?.addEventListener('abort', release, { once: true })
+  if (signal?.aborted) { release(); throw fail('cancelled') }
   let landmarker
   try {
     video.srcObject = stream
     await video.play()
+    if (released) throw fail('cancelled')
     const { FilesetResolver, PoseLandmarker } = await loadVision()
     const fileset = await FilesetResolver.forVisionTasks(base + WASM_PATH)
     landmarker = await PoseLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: base + MODEL_PATH, delegate: 'GPU' },
+      baseOptions: { modelAssetPath: base + MODEL_PATH, delegate },
       runningMode: 'VIDEO', numPoses: 1
     })
   } catch (e) {
@@ -65,6 +75,7 @@ export async function startPoseSession({
     throw fail('model', e)
   }
 
+  if (released) { landmarker.close(); throw fail('cancelled') }
   const counter = createRepCounter(SQUAT)
   let stopped = false
   let last = -Infinity
@@ -74,7 +85,12 @@ export async function startPoseSession({
     if (stopped) return
     if (!doc?.hidden && t - last >= FRAME_MS) {
       last = t
-      const res = landmarker.detectForVideo(video, t)
+      let res
+      try { res = landmarker.detectForVideo(video, t) } catch (error) {
+        session.stop()
+        onError?.(error)
+        return
+      }
       const landmarks = res?.landmarks?.[0] || null
       const frame = kneeFrame(landmarks, side)
       if (frame.angle != null) counter.push(frame.angle)
@@ -84,14 +100,17 @@ export async function startPoseSession({
   }
   raf(tick)
 
-  return {
+  const session = {
     stop() {
       if (stopped) return
       stopped = true
+      signal?.removeEventListener('abort', session.stop)
       doc?.removeEventListener?.('visibilitychange', onVisibility)
       try { landmarker.close() } catch { /* already closed */ }
       release()
     },
     reset: () => counter.reset()
   }
+  signal?.addEventListener('abort', session.stop, { once: true })
+  return session
 }

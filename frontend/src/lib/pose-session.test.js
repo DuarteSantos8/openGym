@@ -121,3 +121,13 @@ describe('startPoseSession: camera and model only on request, local files only',
     expect(r.video.srcObject).toBeNull()
   })
 })
+
+it('supports a rear camera and releases it when cancelled during startup', async () => {
+  const { opts, track, media } = rig()
+  const controller = new AbortController()
+  const opening = startPoseSession({ ...opts, facingMode:'environment', signal: controller.signal })
+  controller.abort()
+  await expect(opening).rejects.toThrow()
+  expect(media.getUserMedia).toHaveBeenCalledWith(expect.objectContaining({video: expect.objectContaining({facingMode:'environment'})}))
+  expect(track.stop).toHaveBeenCalledOnce()
+})

@@ -119,6 +119,15 @@ describe('the first-run question waits for an idle app', () => {
     expect(offerBlocked(null)).toBe('workout')
   })
 
+  it('leaves the camera controls accessible until Rep Buddy closes', async () => {
+    route('#/tools?repbuddy=addons')
+    stop = watchTourOffer()
+    await tick(20000)
+    expect(tourState()).toBe(null)
+    route('#/tools')
+    expect(offerBlocked(null)).toBe('')
+  })
+
   // EP22: Find my plan is the person saying what they want. The question waits until Home.
   it('never over Find my plan, and it comes once they are back on Home', async () => {
     route('#/start')
