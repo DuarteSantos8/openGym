@@ -289,10 +289,11 @@ export async function disableHealth({ removeWritten = false } = {}) {
 // Back in the foreground: a change synced from another device while the phone was away, or a
 // permission the user granted again in Health Connect's own settings, is picked up then.
 let started = false
-export function initHealthSync(getState, apply = null) {
+export function initHealthSync(getState, apply = null, saveNow = null) {
   if (!MOBILE || started) return
   started = true
   applyRef = apply
+  saveNowRef = saveNow
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
@@ -334,8 +335,11 @@ const SEEN_KEEP_MS = 60 * 24 * 3600e3
 const srcOf = platform => (platform === 'ios' ? 'ah' : 'hc')
 
 // The store's update, given at launch (initHealthSync): a read result goes into the log the way any
-// other change does, so it is saved, stamped and synced.
+// other change does, so it is saved, stamped and synced. `saveNowRef` (the store's saveNow) resolves
+// once that change is on disk: what this phone put in S.vitals is recorded (vSent) only after it.
 let applyRef = null
+let saveNowRef = null
+const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).catch(() => {})
 let readRunning = null
 let lastWeightRead = 0
 let lastBodyRead = 0
@@ -404,21 +408,32 @@ export async function disableRead(kind) {
  * (a stamped removal marker, so the removal syncs). The choice is saved to the file before anything
  * else happens; when that fails it rejects and nothing changed. Resolves with the file's new content.
  */
-export async function setKeepVitals(on, { clear = false, getState = null, apply = null, now = Date.now() } = {}) {
+export async function setKeepVitals(on, { clear = false, getState = null, apply = null, saveNow = null, now = Date.now() } = {}) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const keep = !!on && !!h.readVitals
   const S = getState?.()
   const fn = apply || applyRef
   const opts = { now, today: isoOf(new Date(now)) }
-  // On: the first copy takes every day this phone has (no `sent` yet), and what went in is kept.
-  // Without a store to put them in, the next read makes that first copy instead.
+  // On: the first copy takes every day this phone has (no `sent` yet), and what went in is recorded,
+  // but only once the log holds it on disk: stopped in between, the file still has no `sent` and the
+  // next read makes the first copy again. Without a store to put them in, the next read makes it.
   const first = keep && fn && S ? vitalsForServer(S.vitals, h.vitals, opts) : null
-  const out = { ...h, keepVitals: keep, vSent: first ? first.sent : null }
+  const out = { ...h, keepVitals: keep, vSent: null }
   await saveChoice(out)
   told(out)
-  if (first?.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
-  else if (!keep && clear && fn) fn(s => { s.vitals = vitalsCleared(s.vitals, now) })
+  if (first) {
+    if (first.map) {
+      fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
+      await durable(saveNow)
+    }
+    // Turned off again meanwhile: that off cleared `sent` and stays so.
+    if (!cached?.keepVitals) return cached || out
+    const done = await savePass({ ...cached, vSent: first.sent }, ['vSent'])
+    told(done)
+    return done
+  }
+  if (!keep && clear && fn) fn(s => { s.vitals = vitalsCleared(s.vitals, now) })
   return out
 }
 
@@ -428,15 +443,15 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
  * once; reads the same thing at most every ten minutes (two after coming back to the foreground,
  * `force`). The log changes only when something new came in.
  */
-export function readHealth(getState, { force = false, now = Date.now(), apply = null } = {}) {
+export function readHealth(getState, { force = false, now = Date.now(), apply = null, saveNow = null } = {}) {
   if (!MOBILE || !cached || !anyRead(cached)) return Promise.resolve(cached)
   if (!isOn(getState?.(), 'health')) return Promise.resolve(cached)   // paused with the Health module
   if (readRunning) return readRunning
-  readRunning = readOnce(getState, force, now, apply || applyRef).finally(() => { readRunning = null })
+  readRunning = readOnce(getState, force, now, apply || applyRef, saveNow).finally(() => { readRunning = null })
   return readRunning
 }
 
-async function readOnce(getState, force, now, applyFn) {
+async function readOnce(getState, force, now, applyFn, saveNow) {
   const p = await plugin()
   if (!p) return cached
   const src = srcOf(p.platform)
@@ -531,8 +546,10 @@ async function readOnce(getState, force, now, applyFn) {
   if (h.readVitals && (cached || h).keepVitals && vitalsReadable(await healthCaps())) {
     const opts = { now, today: isoOf(new Date(now)), sent: h.vSent }
     let sent = null
-    apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
+    const put = apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
       s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
+    // Recorded only once the log holds it on disk (see setKeepVitals).
+    if (put) await durable(saveNow)
     if (sent) h.vSent = sent
   }
 

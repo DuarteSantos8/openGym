@@ -361,6 +361,47 @@ describe('vitals (v1.4.5)', () => {
     await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply })
     expect(S.vitals).toEqual({ _clear: { _ts: NOW + 7 * 60e3 } })
   })
+  // What this phone put in (vSent) is recorded only after the log holds it on disk (saveNow). Killed
+  // in between, the file has no record yet, and the next start makes the copy again.
+  it('records what the first copy put in only after the log saved it, and makes it again when killed before', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    const seen = []
+    const saveNow = () => { seen.push({ vitals: S.vitals, vSent: file().vSent, keep: file().keepVitals }); return new Promise(() => {}) }
+    hs.setKeepVitals(true, { getState, apply, saveNow, now: NOW })
+    await vi.waitFor(() => expect(seen).toHaveLength(1))
+    expect(seen[0]).toEqual({ vitals: { '2026-10-15': expect.objectContaining({ steps: 1200 }) }, vSent: null, keep: true })
+    // The app is killed before the log reached the disk: the change is lost, the switch is on.
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+  })
+  it('a read records what it put in only after the log saved it', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    let saved = 0
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => { saved++ }, now: NOW })
+    expect(saved).toBe(1)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    let release
+    const gate = new Promise(r => { release = r })
+    const read = hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply, saveNow: () => gate })
+    await vi.waitFor(() => expect(S.vitals['2026-10-15'].steps).toBe(1500))
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })   // not yet
+    release()
+    await read
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+    // Nothing moved: nothing to save, and the record stays.
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply, saveNow: () => { throw new Error('not called') } })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+  })
   for (const how of ['the server copy off', 'the vitals read off']) {
     it(`a health write still running when ${how} cannot switch the copy back on`, async () => {
       h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, readVitals: true, keepVitals: true, vitals: { days: {} }, vSent: {} }))
