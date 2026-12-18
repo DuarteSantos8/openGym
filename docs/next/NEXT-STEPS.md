@@ -4,7 +4,7 @@
 
 ### KineLab replay browser validation
 
-The synthetic camera test uses 480p, the Lite model and adaptive precision. Its total time limit accounts for both recordings and profile reloads. In the #314 browser trace, the saved clip had 20 frames and playback advanced after the original 90-second test expired.
+The synthetic camera test uses 480p, the Lite model and adaptive precision. Independent movement-only and video replay cases each keep the original 90-second limit. In the #314 browser trace, the saved clip had 20 frames and playback advanced after the original 90-second test expired.
 
 ### 2026-12-18 · Concurrent Stripe webhooks
 
