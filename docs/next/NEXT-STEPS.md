@@ -2,6 +2,9 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-18 · Rep Buddy live camera
+
+Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
 ### 2026-12-18 · Concurrent Stripe webhooks
 
 Follow-up to #313 on `fix/webhook-lease-confirmation` — webhook inserts reserve the account only through the acquisition deadline. Only a confirmed reservation gets the full lease. Apply migration 20261218151000 before deploying the webhook. It checks expiry after locking the row and grants the service role permission to update only the expiry column. Verify staging can update `billing_operations.expires_at` and repeat the hosted payment checks. No change to client permissions or payment settings.
