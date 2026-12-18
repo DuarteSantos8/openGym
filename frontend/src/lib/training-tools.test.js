@@ -42,7 +42,13 @@ describe('draft goal from a rep record in display units', () => {
   })
 })
 
-it('rejects implausible imported estimates and counts before searching', () => {
+it('rejects implausible estimates and caps imported counts to usable stock', () => {
   expect(percentLoad(1e10, 80, 'pairs')).toBeNull()
-  expect(percentLoad(100, 80, 'pairs', 20, [{ w: 5, n: 1e10 }])).toBeNull()
+  expect(percentLoad(100, 80, 'pairs', 20, [{ w: 5, n: 1e10 }])).toMatchObject({ total: 80, plates: Array(6).fill(5) })
+})
+
+it('preserves custom sizes and large pair counts after single-stack conversion', () => {
+  const inventory = Array.from({ length: 40 }, (_, i) => ({ w: i + 1, n: 201 }))
+  expect(percentLoad(100, 80, 'single', 0, inventory)).toEqual({ target: 80, total: 80, plates: [40, 40] })
+  expect(percentLoad(210, 100, 'single', 0, [{ w: 1, n: 105 }]).plates).toHaveLength(210)
 })
