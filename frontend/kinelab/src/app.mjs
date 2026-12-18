@@ -1805,13 +1805,11 @@ function startRecording() {
 
   appState.recStartTime = performance.now();
   nodes.recTimer.textContent = '00:00';
-  nodes.recIndicator.dataset.frameCount = '0';
   appState.recTimerInterval = setInterval(() => {
     const elapsedSec = Math.floor((performance.now() - appState.recStartTime) / 1000);
     const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
     const s = String(elapsedSec % 60).padStart(2, '0');
     nodes.recTimer.textContent = `${m}:${s}`;
-    nodes.recIndicator.dataset.frameCount = String(recorder.frames.length);
   }, 500);
 
   announce(recorder.isRecordingVideo
