@@ -1,5 +1,8 @@
 begin;
 
+-- Supabase default privileges can grant table-wide UPDATE. A column grant
+-- alone would leave both reservation identifiers writable.
+revoke update on public.billing_operations from service_role;
 grant update (expires_at) on public.billing_operations to service_role;
 
 -- A PostgREST expiry filter uses transaction time. A row-level BEFORE

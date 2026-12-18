@@ -113,6 +113,10 @@ update public.profiles set node_uid = 'api-user-1' where id = 'aaaaaaaa-aaaa-4aa
 select pg_temp.expect((select count(*) = 1 from public.profiles where node_uid = 'api-user-1'), 'the service links a profile to an API user');
 
 -- ───────────────────────────── account deletion ─────────────────────────────
+-- RLS bypass does not grant write access to the reservation's identifiers.
+select pg_temp.denied($$update public.billing_operations set user_id = user_id where false$$, 'the service cannot move a reservation to another user');
+select pg_temp.denied($$update public.billing_operations set operation_id = operation_id where false$$, 'the service cannot replace the reservation owner');
+
 -- The earlier transaction timestamp still passes the REST filter after expiry.
 insert into public.billing_operations values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',clock_timestamp());
