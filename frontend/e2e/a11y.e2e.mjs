@@ -69,6 +69,7 @@ test('axe: signed-out sign-in and profile creation form', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue without account', exact: true })).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Create new profile', exact: true }).click()
+  await page.getByRole('button', { name: '18 or older', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Create your profile', exact: true })).toBeVisible()
   await expectAccessible(page)
@@ -169,7 +170,7 @@ test('axe: Coach proposal announces the selected routine and ordered schedule', 
   const names = ['Upper body strength and controlled pushing practice',
     'DeliberatelyLongUnbrokenPullingRoutineNameForSmallScreens']
   const state = {
-    _ts: Date.now(), lang: 'en', langAuto: false, unit: 'kg', theme: 'dark', gifSize: 'off',
+    _ts: Date.now(), ageBand: 'adult', lang: 'en', langAuto: false, unit: 'kg', theme: 'dark', gifSize: 'off',
     seasonal: { halloween: 'off', christmas: 'off' },
     routines: [{ id: 'existing', name: 'Existing routine', ex: [{ id: '0662', sets: 2, reps: 8 }] }],
     week: { 1: ['existing'] },

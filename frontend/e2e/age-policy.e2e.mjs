@@ -257,8 +257,8 @@ test('18 or older: the app as it always was', async ({ page }) => {
   // No teen defaults: the modules are the app's own defaults, untouched.
   expect(await presetOnTourCard(page)).not.toBe('training')
   expect((await state(page)).modules).toBeUndefined()
-  // The first screen's answer is this device's; the guest profile is not written to only to say so.
-  expect((await state(page)).ageBand).toBeUndefined()
+  // Keep this profile's first answer when the device is shared later.
+  expect((await state(page)).ageBand).toBe('adult')
   await page.evaluate(() => { location.hash = '#/settings/account' })
   await expect(page.getByRole('button', { name: /Age range/ })).toContainText('18 or older')
   await expect(page.getByText('Accounts start at 16', { exact: true })).toHaveCount(0)

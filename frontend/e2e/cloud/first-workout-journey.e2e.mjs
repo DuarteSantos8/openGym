@@ -26,13 +26,15 @@ const inApp = async (page, timeout = 20_000) => {
   if (await asked.isVisible()) await page.getByRole('button', { name: '18 or older' }).click()
   await expect(hi).toBeVisible({ timeout })
 }
-const signIn = async page => {
+const signIn = async (page, returning = false) => {
   await page.fill('input[name="email"]', 'sam@example.com')
   await page.fill('input[name="password"]', 'right-password')
   await page.click('[data-submit]')
   await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
-  await inApp(page)
+  // On the second device a temporary age prompt disappears as the saved profile arrives.
+  if (returning) await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  else await inApp(page)
 }
 
 // Tour is not under test here. Mark it seen before either context boots so its delayed
@@ -134,7 +136,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     expect((await secondPage.request.get('/api/me')).status()).toBe(401)
     await secondPage.getByRole('button', { name: 'Sign in or create account' }).click()
     await answerFirstScreen(secondPage)
-    await signIn(secondPage)
+    await signIn(secondPage, true)
 
     // Verify synced workout in History with real values
     await secondPage.evaluate(() => { location.hash = '#/history' })
@@ -146,7 +148,8 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     await expect(detail).toContainText('82.5×5')
     await expect(detail).toContainText('87.5×5')
     // The detail sheet owns a browser-history entry. Spend that entry before leaving History.
-    await secondPage.goBack()
+    await expect.poll(() => secondPage.evaluate(() => history.state?.openGymSheet)).toBe(true)
+    await secondPage.evaluate(() => history.back())
     await expect(detail).toHaveCount(0)
 
     // Verify Progress updated from synced workout
