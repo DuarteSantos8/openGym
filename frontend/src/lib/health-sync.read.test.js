@@ -16,7 +16,7 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!h.files.has(path)) throw new Error('File does not exist')
       return { data: h.files.get(path) }
     },
-    writeFile: async ({ path, data }) => { h.files.set(path, data); h.saves++ },
+    writeFile: async ({ path, data }) => { if (h.failWrite) throw new Error('disk full'); h.files.set(path, data); h.saves++ },
   },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
@@ -49,7 +49,7 @@ vi.mock('@capacitor/core', () => ({
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return h.vitals || {}
     },
-    write: async () => { h.calls.push(['write']) },
+    write: async () => { h.calls.push(['write']); if (h.gate) await h.gate },
     remove: async () => {},
     openSettings: async () => {},
     setEnabled: async () => {},
@@ -72,7 +72,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.gate = null; h.failWrite = false
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -337,9 +337,29 @@ describe('vitals (v1.4.5)', () => {
     h.vitals = { steps: [{ d: '2026-10-15', n: 9000 }] }
     await hs.readHealth(getState, { force: true, now: NOW + 10 * 60e3, apply })
     expect(S.vitals['2026-10-15'].steps).toBe(8000)
-    // Off and removed: stamped empty days, so the removal syncs.
+    // Off and removed: one stamped marker, so the removal syncs and takes other phones' days too.
     await hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 11 * 60e3 })
-    expect(S.vitals).toEqual({ '2026-10-15': { _ts: NOW + 11 * 60e3 } })
+    expect(S.vitals).toEqual({ _clear: { _ts: NOW + 11 * 60e3 } })
+    expect(file().vSent).toBeNull()
+  })
+  it('a read that brought nothing new never puts this phone\'s day back over another phone\'s', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    // Another phone's later copy of the day arrives through the sync.
+    S = { ...S, vitals: { '2026-10-15': { sleepMin: 420, steps: 8000, _ts: NOW + 60e3 } } }
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 8000, _ts: NOW + 60e3 })
+    // This phone's own count moves: only that goes in, the other phone's sleep stays.
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 1500, _ts: NOW + 6 * 60e3 })
+    // A removal another phone made stays: the unchanged read does not fill the day back in.
+    S = { ...S, vitals: { _clear: { _ts: NOW + 7 * 60e3 } } }
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply })
+    expect(S.vitals).toEqual({ _clear: { _ts: NOW + 7 * 60e3 } })
   })
   it('the vitals read off takes the server copy\'s switch with it, and it cannot go on without the read', async () => {
     h.granted = { heartRate: false, weight: false, vitals: true }

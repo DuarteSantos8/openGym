@@ -84,44 +84,79 @@ describe('the server copy (opt-in)', () => {
     },
     hrvKind: 'sdnn',
   }
-  it('puts each day with numbers in, stamped, with the HRV kind next to an HRV', () => {
-    const out = vitalsForServer(undefined, store, { now: 100, today })
-    expect(out).toEqual({
+  const first = (cur = undefined, at = 100) => vitalsForServer(cur, store, { now: at, today })
+  it('puts each day with numbers in, stamped, with the HRV kind next to an HRV, and says what it sent', () => {
+    const out = first()
+    expect(out.map).toEqual({
       '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120, _ts: 100 },
       '2026-12-15': { steps: 2300, _ts: 100 },
     })
+    expect(out.sent).toEqual({
+      '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120 },
+      '2026-12-15': { steps: 2300 },
+    })
   })
   it('changes nothing when a read brought nothing new, and restamps only the day that moved', () => {
-    const first = vitalsForServer({}, store, { now: 100, today })
-    expect(vitalsForServer(first, store, { now: 200, today })).toBeNull()
+    const a = first({})
+    expect(vitalsForServer(a.map, store, { now: 200, today, sent: a.sent }).map).toBeNull()
     const later = { ...store, days: { ...store.days, '2026-12-15': { steps: 5400 } } }
-    const out = vitalsForServer(first, later, { now: 300, today })
-    expect(out['2026-12-14']._ts).toBe(100)
-    expect(out['2026-12-15']).toEqual({ steps: 5400, _ts: 300 })
+    const out = vitalsForServer(a.map, later, { now: 300, today, sent: a.sent })
+    expect(out.map['2026-12-14']._ts).toBe(100)
+    expect(out.map['2026-12-15']).toEqual({ steps: 5400, _ts: 300 })
+    expect(out.sent['2026-12-15']).toEqual({ steps: 5400 })
+  })
+  it('never puts a phone’s unchanged, older copy of a day back over another phone’s', () => {
+    // Phone B sent 1200 steps; phone A later sent the night's sleep and 8000 steps.
+    const b = vitalsForServer({}, { days: { '2026-12-15': { steps: 1200 } } }, { now: 100, today })
+    const fromA = { '2026-12-15': { sleepMin: 420, steps: 8000, _ts: 200 } }
+    // B's read of the day did not move: nothing written, A's day stays whole.
+    expect(vitalsForServer(fromA, { days: { '2026-12-15': { steps: 1200 } } }, { now: 300, today, sent: b.sent }).map).toBeNull()
+    // B's steps did move: only the steps go in, A's sleep stays.
+    const out = vitalsForServer(fromA, { days: { '2026-12-15': { steps: 1500 } } }, { now: 300, today, sent: b.sent })
+    expect(out.map['2026-12-15']).toEqual({ sleepMin: 420, steps: 1500, _ts: 300 })
+  })
+  it('merges the first copy into a day field by field', () => {
+    const held = { '2026-12-14': { sleepMin: 400, hrv: 60, hrvKind: 'rmssd', _ts: 50 } }
+    const out = vitalsForServer(held, { days: { '2026-12-14': { steps: 7000 } } }, { now: 100, today })
+    expect(out.map['2026-12-14']).toEqual({ sleepMin: 400, hrv: 60, hrvKind: 'rmssd', steps: 7000, _ts: 100 })
+    // An HRV of the other kind replaces it with its own kind, never one number under the other's name.
+    const hrv = vitalsForServer(held, { days: { '2026-12-14': { hrv: 40 } }, hrvKind: 'sdnn' }, { now: 100, today })
+    expect(hrv.map['2026-12-14']).toMatchObject({ hrv: 40, hrvKind: 'sdnn' })
   })
   it('drops days, removals included, once they are older than the window', () => {
     const old = '2026-08-01'
     const out = vitalsForServer({ [old]: { steps: 1, _ts: 1 }, '2026-12-01': { _ts: 5 } }, { days: {} }, { now: 9, today })
-    expect(out).toEqual({ '2026-12-01': { _ts: 5 } })
-    expect(Object.keys(vitalsForServer({}, { days: { [old]: { steps: 1 } } }, { today }) || {})).toEqual([])
+    expect(out.map).toEqual({ '2026-12-01': { _ts: 5 } })
+    expect(Object.keys(vitalsForServer({}, { days: { [old]: { steps: 1 } } }, { today }).map || {})).toEqual([])
     expect(VITALS_KEEP_DAYS).toBeGreaterThan(30)
   })
-  it('clears with stamped empty entries, so the removal wins the merge with the server’s copy', () => {
-    const server = vitalsForServer({}, store, { now: 100, today })
+  it('clears with one stamped marker, which wins the merge over the server’s copy either way round', () => {
+    const server = first({}).map
     const cleared = vitalsCleared(server, 500)
-    expect(cleared).toEqual({ '2026-12-14': { _ts: 500 }, '2026-12-15': { _ts: 500 } })
-    expect(vitalsCleared(cleared, 600)).toBeNull()
-    expect(vitalsCleared(undefined)).toBeNull()
-    // Either way round, the later empty entry wins over the copy that still has numbers.
-    expect(mergeStampedMap(cleared, server)).toEqual(cleared)
-    expect(mergeStampedMap(server, cleared)).toEqual(cleared)
+    expect(cleared).toEqual({ _clear: { _ts: 500 } })
+    // Also over a copy that looks empty here, and always later than the marker it had.
+    expect(vitalsCleared(undefined, 5)).toEqual({ _clear: { _ts: 5 } })
+    expect(vitalsCleared(cleared, 400)).toEqual({ _clear: { _ts: 501 } })
+    expect(serverVitalsDays(mergeStampedMap(cleared, server))).toEqual([])
     expect(serverVitalsDays(mergeStampedMap(server, cleared))).toEqual([])
-    // Turned on again later, the days come back with a newer stamp.
-    const again = vitalsForServer(cleared, store, { now: 700, today })
-    expect(again['2026-12-14']).toMatchObject({ steps: 9120, _ts: 700 })
+  })
+  it('a removal also takes a day this phone never saw, and a phone turned on again writes after it', () => {
+    const mine = first({}).map
+    const other = { ...mine, '2026-12-10': { steps: 3000, _ts: 300 } }      // another phone, offline here
+    const cleared = vitalsCleared(mine, 500)
+    expect(serverVitalsDays(mergeStampedMap(other, cleared))).toEqual([])
+    expect(serverVitalsDays(mergeStampedMap(cleared, other))).toEqual([])
+    // Turned on again later: the first copy goes in after the marker and is read back.
+    const again = vitalsForServer(mergeStampedMap(cleared, other), store, { now: 700, today })
+    expect(again.map['2026-12-10']).toBeUndefined()
+    expect(again.map._clear).toEqual({ _ts: 500 })
+    expect(serverVitalsDays(again.map).map(x => x.d)).toEqual(['2026-12-14', '2026-12-15'])
+    // A phone still on, whose read of a day did not move, does not bring it back over the removal.
+    const sent = first({}).sent
+    expect(vitalsForServer(cleared, store, { now: 800, today, sent }).map).toBeNull()
   })
   it('reads back the days with numbers, oldest first, within a window', () => {
-    const map = { ...vitalsForServer({}, store, { now: 100, today }), '2026-12-10': { _ts: 4 }, junk: { steps: 3 } }
+    const map = { ...first({}).map, '2026-12-10': { _ts: 4 }, junk: { steps: 3 } }
     expect(serverVitalsDays(map)).toEqual([
       { d: '2026-12-14', sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120 },
       { d: '2026-12-15', steps: 2300 },
@@ -129,5 +164,11 @@ describe('the server copy (opt-in)', () => {
     expect(serverVitalsDays(map, { from: '2026-12-15' }).map(x => x.d)).toEqual(['2026-12-15'])
     expect(serverVitalsDays(map, { to: '2026-12-14' }).map(x => x.d)).toEqual(['2026-12-14'])
     expect(serverVitalsDays(null)).toEqual([])
+  })
+  it('with today, never reads back a day older than the window, whatever `from` asks', () => {
+    const map = { '2026-08-01': { steps: 1, _ts: 1 }, '2026-12-01': { steps: 2, _ts: 1 } }
+    expect(serverVitalsDays(map, { today }).map(x => x.d)).toEqual(['2026-12-01'])
+    expect(serverVitalsDays(map, { from: '2026-01-01', today }).map(x => x.d)).toEqual(['2026-12-01'])
+    expect(serverVitalsDays(map, { from: '2026-12-02', today })).toEqual([])
   })
 })

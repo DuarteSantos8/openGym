@@ -14,8 +14,9 @@
 //
 // a stamped map (lib/sync-merge.js STAMPED_MAPS, api/sync-stamps.js), one entry per day, only the
 // last VITALS_KEEP_DAYS. Being in the log, it also rides in a backup export like the rest of it.
-// Turning the switch off can take it off the server again: every day becomes a stamped empty entry
-// (vitalsCleared), so the removal syncs like any other.
+// Turning the switch off can take it off the server again: a stamped removal marker (vitalsCleared)
+// that takes every day written before it, on every copy, so the removal syncs like any other.
+// What a phone puts in is only what moved since it last did (vitalsForServer, `sent`).
 //
 // The native side hands over what the store has from local midnight of `from` on (lib/health-sync.js):
 //
@@ -29,8 +30,9 @@
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
 // 15:00 (a night's sleep, not an afternoon nap).
 import { isoOf } from './format.ts'
+import { VITALS_KEEP_DAYS, VITALS_CLEAR, settleVitals } from './sync-merge.ts'
 
-export const VITALS_KEEP_DAYS = 120
+export { VITALS_KEEP_DAYS }
 const NAP_FROM_HOUR = 15
 const DAY = 86400000
 // Plausible bounds: outside them it is a sensor hiccup or someone else's profile in the hub.
@@ -198,52 +200,72 @@ const sameDay = (a, b) => {
 }
 
 /**
- * S.vitals with the phone's store (`store`, as mergeVitals keeps it) put in: a day whose numbers
- * changed is stamped `now`, one that did not keeps its entry and stamp, so a read that brought
- * nothing new changes nothing. Days older than VITALS_KEEP_DAYS before `today` go, removals too.
- * Returns the new map, or null when it would be the same as `cur`.
+ * S.vitals with what this phone's store (`store`, as mergeVitals keeps it) has new put in.
+ * `sent` is what this phone last put in, per day (kept in its health file): only a number that
+ * moved since then is written, so a phone whose read of a day is older or smaller than another
+ * phone's does not put its unchanged copy back over that one, nor back over a removal. Null `sent`
+ * is the first copy, when the switch is turned on: every day goes in. A day's numbers go in over
+ * what the day already holds, field by field, so a phone without a sleep tracker leaves another's
+ * sleep in place. A changed day is stamped `now`; one that is not keeps its entry and stamp.
+ * Days older than VITALS_KEEP_DAYS before `today` go, and so do days the removal marker took.
+ * Returns { map: the new S.vitals, or null when it would be the same as `cur`, sent: the new record }.
  */
-export function vitalsForServer(cur, store, { now = Date.now(), today = isoOf(new Date()) } = {}) {
+export function vitalsForServer(cur, store, { now = Date.now(), today = isoOf(new Date()), sent = null } = {}) {
   const map = isMap(cur) ? cur : {}
   const days = isMap(store?.days) ? store.days : {}
   const keepFrom = keepFromOf(today)
-  const out = {}
-  let changed = false
-  for (const [d, v] of Object.entries(map)) {
-    if (ISO.test(d) && d >= keepFrom) out[d] = v
-    else changed = true
-  }
+  const settled = settleVitals(map, today)
+  const out = { ...settled }
+  let changed = settled !== map
+  const next = {}
   for (const [d, v] of Object.entries(days)) {
     if (!ISO.test(d) || d < keepFrom || d > today) continue
     const day = serverDay(v, store?.hrvKind)
-    if (!day || sameDay(out[d], day)) continue
-    out[d] = { ...day, _ts: now }
+    if (!day) continue
+    next[d] = day
+    const was = isMap(sent) ? sent[d] : null
+    const moved = {}
+    for (const k of VITAL_FIELDS) {
+      if (day[k] == null || (isMap(was) && was[k] === day[k] && (k !== 'hrv' || was.hrvKind === day.hrvKind))) continue
+      moved[k] = day[k]
+      if (k === 'hrv') { if (day.hrvKind) moved.hrvKind = day.hrvKind }
+    }
+    if (!Object.keys(moved).length) continue
+    const held = isMap(out[d]) ? out[d] : {}
+    const merged = { ...held, ...moved }
+    if (moved.hrv != null && !moved.hrvKind) delete merged.hrvKind
+    delete merged._ts
+    if (sameDay(held, merged) && held._ts != null) continue
+    out[d] = { ...merged, _ts: now }
     changed = true
   }
-  return changed ? out : null
+  return { map: changed ? out : null, sent: next }
 }
 
 /**
- * S.vitals emptied: every day with numbers becomes a stamped empty entry, so the removal wins over
- * the server's copy and every other device's (a missing key would just come back in a merge).
- * Returns the new map, or null when there is nothing to remove.
+ * S.vitals emptied: the removal marker (VITALS_CLEAR) stamped `now`, which takes every day stamped
+ * before it off this copy, the server's and every other device's, days this phone never saw
+ * included (lib/sync-merge.ts settleVitals). Days written after it, by a phone turned on again,
+ * stay. Always written, even over a copy that looks empty here: another phone may have days this
+ * one has not seen yet.
  */
 export function vitalsCleared(cur, now = Date.now()) {
-  const map = isMap(cur) ? cur : {}
-  const out = { ...map }
-  let changed = false
-  for (const [d, v] of Object.entries(map)) {
-    if (isMap(v) && VITAL_FIELDS.some(k => k in v)) { out[d] = { _ts: now }; changed = true }
-  }
-  return changed ? out : null
+  return { [VITALS_CLEAR]: { _ts: Math.max(Number(now) || 0, (Number(cur?.[VITALS_CLEAR]?._ts) || 0) + 1) } }
 }
 
-/** The days S.vitals holds numbers for, oldest first: [{ d, sleepMin?, rhr?, hrv?, hrvKind?, steps? }]. */
-export function serverVitalsDays(map, { from = null, to = null } = {}) {
+/**
+ * The days S.vitals holds numbers for, oldest first: [{ d, sleepMin?, rhr?, hrv?, hrvKind?, steps? }].
+ * With `today`, never a day older than VITALS_KEEP_DAYS before it; never one the removal took.
+ */
+export function serverVitalsDays(map, { from = null, to = null, today = null } = {}) {
   const out = []
-  for (const d of Object.keys(isMap(map) ? map : {}).filter(x => ISO.test(x)).sort()) {
-    if ((from && d < from) || (to && d > to)) continue
-    const day = serverDay(map[d], map[d]?.hrvKind)
+  const src = isMap(map) ? map : {}
+  const clearAt = Number(src[VITALS_CLEAR]?._ts) || 0
+  const lo = today && ISO.test(today) ? (from && from > keepFromOf(today) ? from : keepFromOf(today)) : from
+  for (const d of Object.keys(src).filter(x => ISO.test(x)).sort()) {
+    if ((lo && d < lo) || (to && d > to)) continue
+    if (clearAt && (Number(src[d]?._ts) || 0) <= clearAt) continue
+    const day = serverDay(src[d], src[d]?.hrvKind)
     if (day) out.push({ d, ...day })
   }
   return out

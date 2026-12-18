@@ -35,7 +35,7 @@ import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsRea
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, keepVitals: false, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, keepVitals: false, vSent: null, readSport: false, sCursor: 0 }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -64,10 +64,11 @@ export async function loadHealth() {
   const f = await readJsonFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
   if (!f || typeof f !== 'object') return { ...OFF }
-  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), vSent: f.vSent && typeof f.vSent === 'object' && !Array.isArray(f.vSent) ? f.vSent : null }
   return cached
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
+
 
 /** { status: 'available' | 'update' | 'missing' | 'unsupported', granted, platform } */
 export async function healthStatus() {
@@ -364,7 +365,7 @@ export async function disableRead(kind) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const out = kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
-  if (kind === 'vitals') out.keepVitals = false
+  if (kind === 'vitals') { out.keepVitals = false; out.vSent = null }
   if (!anyRead(out)) out.readError = null
   await saveHealth(out)
   told(out)
@@ -374,25 +375,24 @@ export async function disableRead(kind) {
 /**
  * The second vitals switch: keep the per-day summary on the profile's server as well (S.vitals,
  * lib/vitals.js), off by default. On puts the days this phone has into the log at once; off stops
- * that, and with `clear` also takes the days already there off the server (stamped empty entries,
- * so the removal syncs). Resolves with the file's new content.
+ * that, and with `clear` also takes what was written off the server, every phone's days included
+ * (a stamped removal marker, so the removal syncs). Resolves with the file's new content.
  */
 export async function setKeepVitals(on, { clear = false, getState = null, apply = null, now = Date.now() } = {}) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
-  const out = { ...h, keepVitals: !!on && !!h.readVitals }
-  await saveHealth(out)
-  told(out)
+  const keep = !!on && !!h.readVitals
   const S = getState?.()
   const fn = apply || applyRef
-  if (fn && S) {
-    if (out.keepVitals) {
-      const opts = { now, today: isoOf(new Date(now)) }
-      if (vitalsForServer(S.vitals, out.vitals, opts)) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts); if (next) s.vitals = next })
-    } else if (clear && vitalsCleared(S.vitals, now)) {
-      fn(s => { const next = vitalsCleared(s.vitals, now); if (next) s.vitals = next })
-    }
-  }
+  const opts = { now, today: isoOf(new Date(now)) }
+  // On: the first copy takes every day this phone has (no `sent` yet), and what went in is kept.
+  // Without a store to put them in, the next read makes that first copy instead.
+  const first = keep && fn && S ? vitalsForServer(S.vitals, h.vitals, opts) : null
+  const out = { ...h, keepVitals: keep, vSent: first ? first.sent : null }
+  await saveHealth(out)
+  told(out)
+  if (first?.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
+  else if (!keep && clear && fn) fn(s => { s.vitals = vitalsCleared(s.vitals, now) })
   return out
 }
 
@@ -498,12 +498,15 @@ async function readOnce(getState, force, now, applyFn) {
       h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
     } catch (e) { if (!error) fail(e) }
   }
-  // The opt-in copy on the server (keepVitals, lib/vitals.js vitalsForServer): the days that changed
-  // go into the log, so they sync like any other change. Nothing changed, nothing is written.
+  // The opt-in copy on the server (keepVitals, lib/vitals.js vitalsForServer): what moved since this
+  // phone last put it in goes into the log, so it syncs like any other change. Nothing moved, nothing
+  // is written: an unchanged read never goes back over another phone's day or over a removal.
   if (h.readVitals && h.keepVitals && vitalsReadable(await healthCaps())) {
-    const opts = { now, today: isoOf(new Date(now)) }
-    apply(probe => !!vitalsForServer(probe.vitals, h.vitals, opts),
-      s => { const next = vitalsForServer(s.vitals, h.vitals, opts); if (next) s.vitals = next })
+    const opts = { now, today: isoOf(new Date(now)), sent: h.vSent }
+    let sent = null
+    apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
+      s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
+    if (sent) h.vSent = sent
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
