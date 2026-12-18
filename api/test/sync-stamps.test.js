@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
-import { highestStamp, stampPut } from '../sync-stamps.js';
+import { highestStamp, stampPut, STAMPED_MAPS } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
@@ -460,4 +460,72 @@ test('bandEx is stamped per exercise and stale unstamped values revert per key',
 test('highestStamp reads bodyweight and measurements entry timestamps', () => {
   assert.equal(highestStamp({ bodyweight: [{ d: '2026-10-01', w: 80, t: 15 }] }), 15);
   assert.equal(highestStamp({ measurements: [{ d: '2026-10-02', waist: 80, t: 22 }] }), 22);
+});
+
+// The opt-in server copy of the phone's vitals (frontend lib/vitals.js): a stamped map like dayForm,
+// merged per day by the app, so an older app or a planner that pushes never stamps it as a setting.
+test('vitals is a stamped map: its days carry their own stamps and are never a setting', () => {
+  assert.ok(STAMPED_MAPS.includes('vitals'));
+  const cur = stored();
+  cur.vitals = { '2026-10-01': { steps: 9000, _ts: NOW - 200 } };
+  assert.equal(highestStamp(cur), NOW - 200);
+  const next = clone(cur);
+  delete next.edited; delete next._rev;
+  next.vitals = { '2026-10-01': { _ts: NOW - 100 } };      // cleared on the phone
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.edited?.vitals, undefined);
+  assert.deepEqual(next.vitals, { '2026-10-01': { _ts: NOW - 100 } });
+});
+
+// The stored copy holds the vitals' own two rules (sync-merge.js settleVitals) whoever writes it: an
+// older app's or a planner's copy cannot keep a day past the 120 days, or one a removal took.
+test('a write never stores an expired vitals day or one the removal marker took', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = { ...next.vitals, '2026-08-01': { steps: 9, _ts: NOW - 5 }, '2026-12-10': { steps: 3, _ts: NOW - 60 } };
+  stampPut(cur, next, { overRead: true, stamped: false, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } });
+});
+
+// A day's numbers carry their own stamps (`_f`): the removal marker takes the ones stamped up to
+// it, hrvKind with its hrv, and the day keeps a number a phone wrote after it.
+test('a write keeps only the numbers of a vitals day written after the removal marker', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = {
+    _clear: { _ts: NOW - 50 },
+    '2026-12-14': { sleepMin: 400, hrv: 40, hrvKind: 'sdnn', steps: 1500, _f: { sleepMin: NOW - 60, hrv: NOW - 70, steps: NOW - 10 }, _ts: NOW - 10 },
+  };
+  stampPut(cur, next, { overRead: true, stamped: true, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 1500, _f: { steps: NOW - 10 }, _ts: NOW - 10 } });
+});
+
+// An app from before the vitals copy keeps the field as it last downloaded it: merging that stale map
+// after a 409, it sends the days without the removal marker the server has since taken. The stored
+// marker stays, and so does the removal; a day written after it still lands.
+test('a write that lacks the stored vitals removal marker keeps it, and the days it took stay gone', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { _clear: { _ts: NOW - 50 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = { '2026-12-13': { steps: 3, _ts: NOW - 90 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  stampPut(cur, next, { overRead: true, stamped: false, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } });
+  // An older marker in the write gives way to the stored one; a write with no vitals keeps it too.
+  const older = clone(cur);
+  delete older._rev;
+  older.vitals = { _clear: { _ts: NOW - 500 }, '2026-12-13': { steps: 3, _ts: NOW - 90 } };
+  stampPut(cur, older, { overRead: true, stamped: true, now });
+  assert.deepEqual(older.vitals, { _clear: { _ts: NOW - 50 } });
+  const none = clone(cur);
+  delete none._rev;
+  delete none.vitals;
+  stampPut(cur, none, { overRead: true, stamped: false, now });
+  assert.deepEqual(none.vitals, { _clear: { _ts: NOW - 50 } });
 });

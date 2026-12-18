@@ -6280,13 +6280,14 @@ components:
         src: { type: string, description: Only on your own items. }
     TokenScopes:
       type: object
-      description: Per category `off`, `view` or `apply` (notes at most `view`). Missing is `off`.
+      description: Per category `off`, `view` or `apply` (notes and vitals at most `view`). Missing is `off`.
       properties:
         workouts: { type: string, enum: [off, view, apply] }
         plans: { type: string, enum: [off, view, apply] }
         bodyweight: { type: string, enum: [off, view, apply] }
         measurements: { type: string, enum: [off, view, apply] }
         notes: { type: string, enum: [off, view] }
+        vitals: { type: string, enum: [off, view], description: 'Daily sleep, resting heart rate, HRV and steps (`vitals` in the document), there only when a phone was asked to keep them on the server.' }
     CalendarFeed:
       type: object
       properties:

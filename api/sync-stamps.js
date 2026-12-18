@@ -67,16 +67,59 @@ const capStamps = m => {
 const OWN_MERGE = new Set([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
-  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
+  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals',
 ]);
 // `modules` (frontend lib/modules.js) per module, `bandEx` (frontend lib/bands.js) per exercise,
 // `dayPlanIds` (frontend lib/day-pick.ts) per date like dayPlan, as the app stamps them.
 const PER_KEY = new Set(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx']);
 // The maps whose every entry carries its own edit time (sync-merge.js STAMPED_MAPS): merged per
 // key by the app, so never stamped here as a whole setting. dayNotes is a note per day off,
-// dayPhotos a progress photo filed under a day (#557), one entry per photo.
-export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities'];
+// dayPhotos a progress photo filed under a day (#557), one entry per photo, vitals a day's sleep,
+// resting heart rate, HRV and steps that a phone was asked to keep on the server (opt-in).
+export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals'];
 const ENTRY_META = new Set(['id', '_ts', '_f', '_u']);
+
+// The daily vitals a phone keeps on the server (sync-merge.js settleVitals): a day older than
+// VITALS_KEEP_DAYS goes, and so does every day stamped at or before the removal marker. Applied to
+// every write, so the stored copy never holds a day an older copy brought back.
+export const VITALS_KEEP_DAYS = 120;
+export const VITALS_CLEAR = '_clear';
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const stampOf = v => (isMap(v) ? Number(v._ts) || 0 : 0);
+export const isoDaysBefore = (today, n) => new Date(Date.parse(today + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
+// Each number of a day carries its own stamp in the day's `_f` (sync-merge.js vitalsAfter): the
+// removal marker takes the numbers stamped up to it, a day keeps the ones written after.
+export const VITALS_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps'];
+const vitalsFieldStamp = (v, k) => (isMap(v) && isMap(v._f) && Number(v._f[k])) || stampOf(v);
+export function vitalsAfter(v, clearAt) {
+  if (!isMap(v)) return null;
+  if (!clearAt) return v;
+  if (stampOf(v) <= clearAt) return null;
+  if (!isMap(v._f)) return v;
+  const gone = VITALS_FIELDS.filter(k => k in v && vitalsFieldStamp(v, k) <= clearAt);
+  if (!gone.length) return v;
+  const out = { ...v };
+  const f = { ...v._f };
+  for (const k of gone) { delete out[k]; delete f[k]; if (k === 'hrv') delete out.hrvKind; }
+  if (!VITALS_FIELDS.some(k => k in out)) return null;
+  out._f = f;
+  out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)));
+  return out;
+}
+export function settleVitals(map, today) {
+  if (!isMap(map)) return {};
+  if (!ISO_DAY.test(String(today))) return map;
+  const keepFrom = isoDaysBefore(today, VITALS_KEEP_DAYS);
+  const clearAt = stampOf(map[VITALS_CLEAR]);
+  const out = {};
+  let changed = false;
+  for (const [k, v] of Object.entries(map)) {
+    const kept = k === VITALS_CLEAR ? (isMap(v) ? v : null) : ISO_DAY.test(k) && k >= keepFrom ? vitalsAfter(v, clearAt) : null;
+    if (kept) out[k] = kept;
+    if (kept !== v) changed = true;
+  }
+  return changed ? out : map;
+}
 const ENTRY_LISTS = ['routines', 'customEx', 'equipProfiles', 'gymCards', 'workouts'];
 
 // Whether removal record `v` replaces `cur`: the later stamp, and on a tie the add-back.
@@ -625,6 +668,16 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     if (before != null && content(next) !== before) report.changed = true;
   }
   keepHeld(next, t);
+  // The stored removal marker outlives a write that lacks it or holds an older one: an app from before
+  // the vitals copy, merging a stale map after a 409, sends the field whole without the marker it
+  // never knew, and would otherwise bring back the days a removal took.
+  const keptClear = cur && isMap(cur.vitals) ? cur.vitals[VITALS_CLEAR] : null;
+  if (stampOf(keptClear) > stampOf(isMap(next.vitals) ? next.vitals[VITALS_CLEAR] : null)) {
+    next.vitals = { ...(isMap(next.vitals) ? next.vitals : {}), [VITALS_CLEAR]: keptClear };
+  }
+  // The server's day is UTC; a phone's own may be a day either side, which only moves when the
+  // oldest day goes, by hours.
+  if (isMap(next.vitals)) next.vitals = settleVitals(next.vitals, new Date(Number(now) || Date.now()).toISOString().slice(0, 10));
   if (cur && !reset) notePrior(cur, next);
   return next;
 }

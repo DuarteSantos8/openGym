@@ -16,7 +16,7 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!h.files.has(path)) throw new Error('File does not exist')
       return { data: h.files.get(path) }
     },
-    writeFile: async ({ path, data }) => { h.files.set(path, data); h.saves++ },
+    writeFile: async ({ path, data }) => { h.onWrite?.(); if (h.failWrite) throw new Error('disk full'); h.files.set(path, data); h.saves++ },
   },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
@@ -46,10 +46,11 @@ vi.mock('@capacitor/core', () => ({
     },
     readVitals: async arg => {
       h.calls.push(['readVitals', arg])
+      if (h.vGate) await h.vGate
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return h.vitals || {}
     },
-    write: async () => { h.calls.push(['write']) },
+    write: async () => { h.calls.push(['write']); if (h.gate) await h.gate },
     remove: async () => {},
     openSettings: async () => {},
     setEnabled: async () => {},
@@ -68,11 +69,13 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs, S, applied
 const getState = () => S
 const apply = fn => { applied++; const next = JSON.parse(JSON.stringify(S)); fn(next); S = next }
+// The store's saveNow: true once the change is on disk.
+const saved = async () => true
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.gate = null; h.failWrite = false; h.vGate = null; h.onWrite = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -314,6 +317,339 @@ describe('vitals (v1.4.5)', () => {
     const off = await hs.disableRead('vitals')
     expect(off.readVitals).toBe(false)
     expect(off.vitals.days['2026-10-15'].steps).toBe(6400)
+  })
+  it('keeps them off the log until the second switch, then a day at a time, and can take them off again', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { rhr: [{ t: NOW - 3600e3 * 10, v: 54 }], steps: [{ d: '2026-10-15', n: 6400 }], hrvKind: 'rmssd' }
+    await hs.enableRead('vitals', getState, { apply })
+    expect(file().keepVitals).toBe(false)
+    expect(S.vitals).toBeUndefined()
+    // On: what this phone has goes into the log at once.
+    const on = await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(on.keepVitals).toBe(true)
+    expect(S.vitals).toEqual({ '2026-10-15': { rhr: 54, steps: 6400, _f: { rhr: NOW, steps: NOW }, _ts: NOW } })
+    // A read that brings nothing new changes nothing; a new step count restamps that day only.
+    const before = applied
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(applied).toBe(before)
+    h.vitals = { steps: [{ d: '2026-10-15', n: 8000 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    expect(S.vitals['2026-10-15']).toEqual({ rhr: 54, steps: 8000, _f: { rhr: NOW, steps: NOW + 6 * 60e3 }, _ts: NOW + 6 * 60e3 })
+    // Off, keeping what is there: the log keeps the days, no further ones arrive.
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 7 * 60e3 })
+    h.vitals = { steps: [{ d: '2026-10-15', n: 9000 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 10 * 60e3, apply })
+    expect(S.vitals['2026-10-15'].steps).toBe(8000)
+    // Off and removed: one stamped marker, so the removal syncs and takes other phones' days too.
+    await hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 11 * 60e3 })
+    expect(S.vitals).toEqual({ _clear: { _ts: NOW + 11 * 60e3 } })
+    expect(file().vSent).toBeNull()
+  })
+  it('a read that brought nothing new never puts this phone\'s day back over another phone\'s', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, saveNow: saved, now: NOW })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    // Another phone's later copy of the day arrives through the sync.
+    S = { ...S, vitals: { '2026-10-15': { sleepMin: 420, steps: 8000, _ts: NOW + 60e3 } } }
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply, saveNow: saved })
+    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 8000, _ts: NOW + 60e3 })
+    // This phone's own count moves: only that goes in, the other phone's sleep stays.
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply, saveNow: saved })
+    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 1500, _f: { sleepMin: NOW + 60e3, steps: NOW + 6 * 60e3 }, _ts: NOW + 6 * 60e3 })
+    // A removal another phone made stays: the unchanged read does not fill the day back in.
+    S = { ...S, vitals: { _clear: { _ts: NOW + 7 * 60e3 } } }
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply })
+    expect(S.vitals).toEqual({ _clear: { _ts: NOW + 7 * 60e3 } })
+  })
+  // What this phone put in (vSent) is recorded only after the log holds it on disk (saveNow). Killed
+  // in between, the file has no record yet, and the next start makes the copy again.
+  it('records what the first copy put in only after the log saved it, and makes it again when killed before', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    const seen = []
+    const saveNow = () => { seen.push({ vitals: S.vitals, vSent: file().vSent, keep: file().keepVitals }); return new Promise(() => {}) }
+    hs.setKeepVitals(true, { getState, apply, saveNow, now: NOW })
+    await vi.waitFor(() => expect(seen).toHaveLength(1))
+    expect(seen[0]).toEqual({ vitals: { '2026-10-15': expect.objectContaining({ steps: 1200 }) }, vSent: null, keep: true })
+    // The app is killed before the log reached the disk: the change is lost, the switch is on.
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply, saveNow: saved })
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+  })
+  it('a read records what it put in only after the log saved it', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    let saves = 0
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => { saves++; return true }, now: NOW })
+    expect(saves).toBe(1)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    let release
+    const gate = new Promise(r => { release = r })
+    const read = hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply, saveNow: () => gate })
+    await vi.waitFor(() => expect(S.vitals['2026-10-15'].steps).toBe(1500))
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })   // not yet
+    release(true)
+    await read
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+    // Nothing moved: nothing to save, and the record stays.
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply, saveNow: () => { throw new Error('not called') } })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+  })
+  // A save that failed (the file write said false, or it threw) records nothing: the change is in
+  // the log in memory only, and a later pass records it once a save lands, though nothing moved.
+  for (const [how, fail] of [['false', async () => false], ['rejected', async () => { throw new Error('disk full') }]]) {
+    it(`a failed save (${how}) records nothing, and a later save records it`, async () => {
+      h.granted = { heartRate: false, weight: false, vitals: true }
+      h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+      await hs.enableRead('vitals', getState, { apply })
+      // The first copy: in the log, not recorded.
+      await hs.setKeepVitals(true, { getState, apply, saveNow: fail, now: NOW })
+      expect(S.vitals['2026-10-15'].steps).toBe(1200)
+      expect(file().keepVitals).toBe(true)
+      expect(file().vSent).toBeNull()
+      // A read: nothing new to put in, the save fails again, still nothing recorded.
+      await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply, saveNow: fail })
+      expect(file().vSent).toBeNull()
+      // The save lands: recorded now.
+      let saves = 0
+      await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply, saveNow: async () => { saves++; return true } })
+      expect(saves).toBe(1)
+      expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+      // A change whose save fails keeps the old record, so the next pass puts it in again.
+      h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+      await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply, saveNow: fail })
+      expect(S.vitals['2026-10-15'].steps).toBe(1500)
+      expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+      await hs.readHealth(getState, { force: true, now: NOW + 12 * 60e3, apply, saveNow: saved })
+      expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+    })
+  }
+  it('a first copy whose save failed, turned off and on again, records nothing until a save lands', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => false, now: NOW })
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 60e3 })
+    // On again: the days are already in the log (in memory), so nothing moves, but the save fails.
+    const before = applied
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => false, now: NOW + 2 * 60e3 })
+    expect(applied).toBe(before)
+    expect(file().vSent).toBeNull()
+    // The save lands: recorded now.
+    let saves = 0
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => { saves++; return true }, now: NOW + 3 * 60e3 })
+    expect(saves).toBe(1)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+  })
+  // The tour's practice copy (useStore's sandbox): a change put in then goes with that copy, while
+  // saveNow saves the real one. Nothing is read or recorded until the tour is over.
+  it('reads nothing and records nothing while the tour\'s practice copy stands in', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })   // the launch read stays parked
+    vi.setSystemTime(NOW)
+    let tour = false
+    hs.initHealthSync(getState, apply, saved, () => tour)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    tour = true
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    const before = reads('readVitals').length
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3 })
+    expect(reads('readVitals')).toHaveLength(before)
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    // Turned off and on in the tour: no first copy is made or recorded.
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 7 * 60e3 })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW + 8 * 60e3 })
+    expect(file().vSent).toBeNull()
+    // The tour over: the next pass reads and puts it in.
+    tour = false
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1500)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+  })
+  // The tour begun while a read waits on the hub: what comes back goes neither into the practice
+  // copy nor into `sent`, and the next pass after the tour reads it again into the real log.
+  it('a read the tour began under puts nothing in and records nothing', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })   // the launch read stays parked
+    vi.setSystemTime(NOW)
+    let tour = false
+    hs.initHealthSync(getState, apply, saved, () => tour)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    let release
+    h.vGate = new Promise(r => { release = r })
+    const before = applied
+    const read = hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3 })
+    await vi.waitFor(() => expect(reads('readVitals')).toHaveLength(2))
+    tour = true
+    release()
+    await read
+    h.vGate = null
+    expect(applied).toBe(before)
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    // The tour over: the next pass, though within the usual wait, reads it again and puts it in.
+    tour = false
+    await hs.readHealth(getState, { force: true, now: NOW + 7 * 60e3 })
+    expect(reads('readVitals')).toHaveLength(3)
+    expect(S.vitals['2026-10-15'].steps).toBe(1500)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+  })
+  it('a first copy the tour began under, while the choice was saved, puts nothing in', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let tour = false
+    hs.initHealthSync(getState, apply, saved, () => tour)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    const before = applied
+    h.onWrite = () => { tour = true }
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    h.onWrite = null
+    expect(file().keepVitals).toBe(true)
+    expect(applied).toBe(before)
+    expect(S.vitals).toBeUndefined()
+    expect(file().vSent).toBeNull()
+    // The tour over: the next read makes the first copy.
+    tour = false
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+  })
+  for (const how of ['the server copy off', 'the vitals read off']) {
+    it(`a health write still running when ${how} cannot switch the copy back on`, async () => {
+      h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, readVitals: true, keepVitals: true, vitals: { days: {} }, vSent: {} }))
+      await hs.loadHealth()
+      let release
+      h.gate = new Promise(r => { release = r })
+      const sync = hs.syncHealth(S)
+      await vi.waitFor(() => expect(reads('write')).toHaveLength(1))
+      if (how === 'the server copy off') await hs.setKeepVitals(false, { getState, apply, now: NOW })
+      else await hs.disableRead('vitals')
+      release()
+      await sync
+      expect(file().keepVitals).toBe(false)
+      expect(file().written).not.toEqual({})               // the write itself was kept
+      expect((await hs.loadHealth()).keepVitals).toBe(false)
+    })
+  }
+  it('an off that could not be saved says so and changes nothing, the removal included', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 6400 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const had = S.vitals
+    h.failWrite = true
+    await expect(hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 60e3 })).rejects.toThrow()
+    await expect(hs.disableRead('vitals')).rejects.toThrow()
+    expect(S.vitals).toEqual(had)
+    expect((await hs.loadHealth()).keepVitals).toBe(true)
+    h.failWrite = false
+    expect(file().keepVitals).toBe(true)
+    // Once the file can be written again, the same choice goes through.
+    expect((await hs.setKeepVitals(false, { getState, apply, now: NOW + 2 * 60e3 })).keepVitals).toBe(false)
+    expect(file().keepVitals).toBe(false)
+  })
+  it('the vitals read off takes the server copy\'s switch with it, and it cannot go on without the read', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 6400 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const off = await hs.disableRead('vitals')
+    expect(off.keepVitals).toBe(false)
+    expect(S.vitals['2026-10-15'].steps).toBe(6400)   // what is there stays, as the user's data
+    expect((await hs.setKeepVitals(true, { getState, apply, now: NOW })).keepVitals).toBe(false)
+  })
+  // The health file is the phone's and outlives a sign-out: the copy's switch and what it sent belong
+  // to the profile it was turned on for (vOwner). Another one, or none, sees it off and sends nothing.
+  it('sends nothing to a profile signed in after the one the copy was turned on for', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })   // the launch read stays parked
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file()).toMatchObject({ keepVitals: true, vOwner: owner, vSent: { '2026-10-15': { steps: 1200 } } })
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(true)
+    // Signed out, then B signs in on the same phone: the switch reads off, and no read puts anything in.
+    owner = null
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(false)
+    expect((await hs.setKeepVitals(true, { getState, apply, now: NOW + 60e3 })).keepVitals).toBe(false)
+    owner = 'https://gym.example|B'
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3 })
+    expect(S.vitals).toBeUndefined()
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(false)
+    // B turns it on: a first copy of its own, every day, not cut short by what A was sent.
+    await hs.setKeepVitals(true, { getState, apply, now: NOW + 4 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1500)
+    expect(file()).toMatchObject({ keepVitals: true, vOwner: owner, vSent: { '2026-10-15': { steps: 1500 } } })
+    // Back to A: the copy is B's now, A's log gets nothing.
+    owner = 'https://gym.example|A'
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1800 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 7 * 60e3 })
+    expect(S.vitals).toBeUndefined()
+  })
+  // "Stop and remove" is saved with the choice (vClear): stopped before the log reached the disk,
+  // the next launch puts the removal in again, with its own stamp, and only for its own profile.
+  it('a removal the app was stopped in the middle of is put in again at the next launch', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const onDisk = JSON.parse(JSON.stringify(S))
+    const at = NOW + 60e3
+    hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => new Promise(() => {}), now: at })
+    await vi.waitFor(() => expect(file().vClear).toEqual({ at, owner }))
+    expect(file().keepVitals).toBe(false)
+    expect(hs.vitalsClearing(file())).toBe(true)
+    // Killed before the log was saved: it is back as it was, with a day another phone wrote since.
+    const later = { '2026-10-14': { steps: 700, _ts: at + 60e3 } }
+    const relaunch = async who => {
+      vi.resetModules()
+      hs = await import('./health-sync.js')
+      owner = who
+      S = { ...JSON.parse(JSON.stringify(onDisk)), vitals: { ...onDisk.vitals, ...later } }
+      hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+      await vi.advanceTimersByTimeAsync(3000)
+    }
+    // Another profile signed in at that launch: nothing of it, and still owed.
+    await relaunch('https://gym.example|B')
+    await vi.waitFor(() => expect(reads('readVitals').length).toBeGreaterThan(1))
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vClear).toEqual({ at, owner: 'https://gym.example|A' })
+    // Its own profile: the marker goes in at the stamp chosen, the later day stays, and it is done.
+    await relaunch('https://gym.example|A')
+    await vi.waitFor(() => expect(file().vClear).toBeNull())
+    expect(S.vitals).toEqual({ _clear: { _ts: at }, ...later })
+    const before = applied
+    await hs.setKeepVitals(false, { getState, apply, now: at + 3 * 60e3 })
+    expect(applied).toBe(before)
   })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }

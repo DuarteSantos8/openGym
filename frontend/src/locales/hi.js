@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "रोज़ के वाइटल्स",
+  "Keep my daily vitals on my server": "मेरे रोज़ के वाइटल्स मेरे सर्वर पर रखें",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "ताकि तुम्हारे अपने टूल, जैसे API टोकन या MCP, इन्हें पढ़ सकें। बंद: कोई नया दिन नहीं भेजा जाता, और जो दिन पहले से तुम्हारे सर्वर पर हैं वे तब तक रहते हैं जब तक तुम उन्हें हटा न दो।",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "आँकड़ों में रोज़ की फ़ॉर्म कार्ड और तुम्हारे चेक-इन के लिए। तुम्हारे सर्वर पर कुछ नया नहीं जाता, पर जो दिन वहाँ पहले से हैं वे तब तक रहते हैं जब तक तुम उन्हें हटा न दो।",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "आँकड़ों में रोज़ की फ़ॉर्म कार्ड और तुम्हारे चेक-इन के लिए। तुम्हारे सर्वर के दिन हटाए जा रहे हैं, यह openGym के अगली बार सेव करने पर पूरा होगा।",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Stats में आज की फ़ॉर्म कार्ड और तुम्हारे चेक-इन के लिए। हर दिन का सार भी तुम्हारे सर्वर पर जाता है, जैसा नीचे सेट है।",
+  "Stop keeping your vitals on your server?": "अपने सर्वर पर वाइटल्स रखना बंद करें?",
+  "The days already there can stay on your server, or be removed from it.": "जो दिन पहले से वहाँ हैं, वे तुम्हारे सर्वर पर रह सकते हैं या वहाँ से हटाए जा सकते हैं।",
 }

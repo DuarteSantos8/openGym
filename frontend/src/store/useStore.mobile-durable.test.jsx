@@ -135,8 +135,28 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     await useStore.getState().boot()
     useStore.getState().update(s => { s.restSec = 75 })
     expect(readFile('opengym-state.json').restSec).not.toBe(75)
-    await useStore.getState().saveNow()
+    expect(await useStore.getState().saveNow()).toBe(true)
     expect(readFile('opengym-state.json').restSec).toBe(75)
+  })
+
+  // What waits for saveNow before it records a change as kept (lib/health-sync.js vSent) hears
+  // when the file write failed, and the next save that lands says so again.
+  it('saveNow resolves false when the file write failed', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const { writeFile, rename } = Filesystem
+    Filesystem.writeFile = async () => { throw new Error('No space left on device') }
+    try {
+      useStore.getState().update(s => { s.restSec = 70 })
+      expect(await useStore.getState().saveNow()).toBe(false)
+    } finally {
+      Filesystem.writeFile = writeFile
+      Filesystem.rename = rename
+    }
+    expect(await useStore.getState().saveNow()).toBe(true)
+    expect(readFile('opengym-state.json').restSec).toBe(70)
   })
 
   it('going to the background (Capacitor\'s pause) writes a change still waiting', async () => {

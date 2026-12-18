@@ -4574,6 +4574,14 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Keep my daily vitals on my server": "Manter meus sinais vitais diários no meu servidor",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Para que suas próprias ferramentas, como um token de API ou MCP, possam lê-los. Desligado: nenhum dia novo é enviado, e os que já estão no seu servidor ficam lá até você removê-los.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Para o cartão Forma do dia nas Estatísticas e o seu check-in. Nada de novo vai para o seu servidor, mas os dias que já estão lá ficam até você removê-los.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Para o cartão Forma do dia nas Estatísticas e o seu check-in. Os dias no seu servidor estão sendo removidos, e isso termina na próxima vez que o openGym salvar.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Para o cartão Forma do dia nas Estatísticas e o seu check-in. Um resumo por dia também vai para o seu servidor, como definido abaixo.",
+  "Stop keeping your vitals on your server?": "Parar de manter seus sinais vitais no seu servidor?",
+  "The days already there can stay on your server, or be removed from it.": "Os dias que já estão lá podem ficar no seu servidor ou ser removidos dele.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

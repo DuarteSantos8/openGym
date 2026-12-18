@@ -26,7 +26,7 @@ export default function Connect() {
       setReq(r)
       // What the assistant asked for, else enough to read the training and plan it.
       const asked = r.scopes && Object.values(r.scopes).some(v => v !== 'off')
-      setScopes(asked ? r.scopes : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' })
+      setScopes(asked ? r.scopes : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off', vitals: 'off' })
     }).catch(() => setGone(true))
   }, [id])
 

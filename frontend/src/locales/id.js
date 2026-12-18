@@ -6137,4 +6137,13 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Tanda vital harian",
+  "Keep my daily vitals on my server": "Simpan tanda vital harian saya di server saya",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Agar alat milikmu sendiri, seperti token API atau MCP, bisa membacanya. Mati: tidak ada hari baru yang dikirim, dan yang sudah ada di servermu tetap di sana sampai kamu menghapusnya.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Untuk kartu kondisi harian di Statistik dan check-in-mu. Tidak ada yang baru dikirim ke servermu, tapi hari yang sudah ada di sana tetap ada sampai kamu menghapusnya.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Untuk kartu kondisi harian di Statistik dan check-in-mu. Hari-hari di servermu sedang dihapus, dan selesai saat openGym menyimpan berikutnya.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Untuk kartu Kondisi harian di Statistik dan check-in kamu. Ringkasan per hari juga dikirim ke servermu, sesuai pengaturan di bawah.",
+  "Stop keeping your vitals on your server?": "Berhenti menyimpan tanda vital di servermu?",
+  "The days already there can stay on your server, or be removed from it.": "Hari-hari yang sudah ada di sana bisa tetap di servermu, atau dihapus dari sana.",
 };

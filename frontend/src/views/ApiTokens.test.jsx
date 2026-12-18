@@ -63,8 +63,11 @@ describe('API tokens page', () => {
     expect(host.textContent).toContain('No tokens yet')
     await click(byText(host, 'New token'))
     const sheet = await openSheet()
+    // Daily vitals (health data) starts off like the other personal categories, and says so.
+    const vitalsRow = [...sheet.querySelectorAll('.lrow')].find(r => r.textContent.includes('Daily vitals'))
+    expect(vitalsRow.textContent).toContain('Off')
     await click(byText(sheet, 'Make token'))
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 }])
+    expect(mocks.calls.at(-1)).toEqual(['/api/tokens', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', vitals: 'off' }, days: 90 }])
     expect(sheet.querySelector('.intg-secret').textContent).toBe('ogt_' + 'x'.repeat(43))
     expect(sheet.textContent).toContain('only time openGym shows it')
     expect(host.textContent).toContain('Claude')

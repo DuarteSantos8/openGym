@@ -254,6 +254,24 @@ that.
   iPhone sleep analysis, resting heart rate, HRV (SDNN) and step count from Apple Health. Each is
   asked for only when its switch is turned on, after an explanation in the app.
   No background permission.
+- **Vitals on your own server (opt-in).** Under the vitals switch, a second one, **Keep my daily
+  vitals on my server**, is offered only while the vitals read is on and the profile is connected
+  to a server (never local-only, never the demo). It is off by default and lives in
+  `opengym-health.json` (`keepVitals`), so it is a choice of this phone. On, the per-day summary
+  (minutes asleep, resting heart rate, HRV with its kind, steps; never the raw samples) also goes
+  into the synced state as `vitals`, one stamped entry per day for the last 120 days
+  (`vitalsForServer`, lib/vitals.js), so the person's own API tokens and MCP can read it with the
+  **Daily vitals** category (docs/API_TOKENS.md). A phone puts in only what moved since it last
+  did (`vSent` in its file), field by field, so two phones do not undo each other's days. Older
+  days go in every merge and on every write to the server (`settleVitals`). Turning it off asks
+  whether the days already on the server stay or go; going writes one stamped removal marker that
+  takes every day written before it, other phones' included, so the removal syncs to every device.
+  Turning the vitals read off stops the copy too and leaves what is there; the read's line then
+  says so. Turning off has to reach the phone's file: when it cannot be saved, the switch stays on.
+  The switch and what was sent belong to the profile they were set for (`vOwner`, the server and
+  the account): signed out or signed in to another profile, the copy is off until that profile
+  turns it on. A removal is saved with the choice (`vClear`) and put in again at the next launch
+  until the log holds it on disk; the read's line says it is on its way meanwhile.
 - **No duplicates.** Every record carries openGym's own id as its `clientRecordId`
   (`opengym-w-<workout id>`, `opengym-bw-<day>`), so writing it again replaces it. An edited workout
   or weigh-in is written again; a deleted one is removed from Health Connect.

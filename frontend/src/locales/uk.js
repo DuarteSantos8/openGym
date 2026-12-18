@@ -6169,4 +6169,13 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Щоденні показники",
+  "Keep my daily vitals on my server": "Зберігати мої щоденні показники на моєму сервері",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Щоб твої власні інструменти, як-от API-токен або MCP, могли їх читати. Вимкнено: нові дні не надсилаються, а ті, що вже є на твоєму сервері, лишаються там, доки ти їх не видалиш.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Для картки денної форми в статистиці та твоєї відмітки самопочуття. На сервер нічого нового не надходить, але дні, що вже там є, лишаються, доки ти їх не видалиш.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Для картки денної форми в статистиці та твоєї відмітки самопочуття. Дні на твоєму сервері видаляються, це завершиться під час наступного збереження openGym.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Для картки «Форма дня» у Статистиці та твоєї відмітки. Підсумок за кожен день також надходить на твій сервер, як налаштовано нижче.",
+  "Stop keeping your vitals on your server?": "Більше не зберігати показники на твоєму сервері?",
+  "The days already there can stay on your server, or be removed from it.": "Дні, які вже там є, можуть залишитися на твоєму сервері або бути видалені з нього.",
 }
