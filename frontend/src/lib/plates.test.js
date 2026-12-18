@@ -294,3 +294,11 @@ test('bounds deload calculations for implausible imported weights', () => {
   const S = { unit: 'lb', plates: { lb: { 45: 1e10 } } }
   expect(plateDeload(S, { id: idOf('barbell') }, 1e10, 0.9)).toBe(1e10)
 })
+
+test('large loads count all usable stock without expanding unbounded arrays', () => {
+  const rack = [{ w: 50, n: 240 }]
+  expect(plateStack(12000, rack)).toEqual({ plates: Array(240).fill(50), missing: 0 })
+  expect(plateStack(15001, [{ w: 0.25, n: 60000 }])).toEqual({
+    plates: [], counts: [{ w: 0.25, n: 60000 }], missing: 1,
+  })
+})
