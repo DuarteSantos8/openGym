@@ -121,3 +121,24 @@ describe('startPoseSession: camera and model only on request, local files only',
     expect(r.video.srcObject).toBeNull()
   })
 })
+
+it('supports a rear camera and releases it when cancelled during startup', async () => {
+  const { opts, track, media } = rig()
+  const controller = new AbortController()
+  const opening = startPoseSession({ ...opts, facingMode:'environment', signal: controller.signal })
+  controller.abort()
+  await expect(opening).rejects.toThrow()
+  expect(media.getUserMedia).toHaveBeenCalledWith(expect.objectContaining({video: expect.objectContaining({facingMode:'environment'})}))
+  expect(track.stop).toHaveBeenCalledOnce()
+})
+
+it('reports track loss while the model is loading and releases the late model', async () => {
+  const r = rig()
+  const track = Object.assign(new EventTarget(), { stop: vi.fn() })
+  const onError = vi.fn()
+  const loadVision = async () => { track.dispatchEvent(new Event('ended')); return r.vision }
+  await expect(startPoseSession({ ...r.opts, media:{getUserMedia:async () => ({getTracks:() => [track]})}, loadVision, onError })).rejects.toMatchObject({code:'cancelled'})
+  expect(onError).toHaveBeenCalledTimes(1)
+  expect(track.stop).toHaveBeenCalledTimes(1)
+  expect(r.landmarker.close).toHaveBeenCalledTimes(1)
+})
