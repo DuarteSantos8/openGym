@@ -24,6 +24,7 @@
  * written (READ_ONLY_DATA); the server's own bookkeeping (BOOK) is read along and never written;
  * the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { validateSetting, PRIVATE_SETTINGS } from './settings-schema.js';
 import {
   validateMeasurements, validateCustomMeasurements, validateMeasurementEnabled, validateVitals,
@@ -303,6 +304,31 @@ const DATA_CHECKS = {
   heightCm: validateHeightCm, birthYear: validateBirthYear, sex: validateSex, activityLevel: validateActivityLevel,
 };
 
+// Devices merge vitals by each day's clock. A scoped replacement has no device clocks of its own.
+// Keep unchanged days intact and represent a removed day with the same tombstone as the app.
+function stampTokenVitals(previous, incoming) {
+  const before = previous && typeof previous === 'object' ? previous : {};
+  const days = new Set([...Object.keys(before), ...Object.keys(incoming)]);
+  const now = Date.now();
+  const entries = [];
+  for (const day of days) {
+    const old = before[day];
+    const hasDay = Object.hasOwn(incoming, day);
+    if (hasDay && isDeepStrictEqual(old, incoming[day])) {
+      entries.push([day, old]);
+      continue;
+    }
+    const { _ts: previousClock, ...previousData } = old || {};
+    const { _ts: clientClock, ...data } = hasDay ? incoming[day] : {};
+    if (Object.hasOwn(before, day) && isDeepStrictEqual(previousData, data)) {
+      entries.push([day, old]);
+    } else {
+      entries.push([day, { ...data, _ts: Math.max(now, (Number(previousClock) || 0) + 1) }]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
 /**
  * The document after a token's write: a copy of `cur` with every key `sent` carries that the
  * token may write put in. A key it may only read has to come back as it is (a client sends the
@@ -341,7 +367,11 @@ export function mergeScoped(cur, sent, scopes) {
           const ok = check(v, base[k], after);
           if (!ok.ok) { const e = new ScopeError(400, 'bad-data', ok.reason); e.key = k; throw e; }
         }
-        if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));
+        if (k === 'vitals') {
+          const vitals = stampTokenVitals(base.vitals, v);
+          if (isDeepStrictEqual(base.vitals, vitals)) continue;
+          next.vitals = structuredClone(vitals);
+        } else if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));
         for (const cat of categoriesOf(k)) if (allows(scopes, cat, 'apply')) touched.add(cat);
         keys.push(k);
       }
