@@ -1,0 +1,175 @@
+.anatomy-ui {
+  --anatomy-surface: #101724;
+  --anatomy-control: #151f2f;
+  --anatomy-text: #f5f7ff;
+  --anatomy-note: #c2cfdf;
+  --anatomy-border: #808da5;
+  --anatomy-focus: #88f5df;
+  --anatomy-target: 2.75rem;
+  display: grid;
+  gap: .75rem;
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  min-inline-size: 0;
+  padding: .875rem;
+  border: 1px solid var(--anatomy-border);
+  border-radius: .75rem;
+  background: var(--anatomy-surface);
+  color: var(--anatomy-text);
+  color-scheme: dark;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.anatomy-ui,
+.anatomy-ui * {
+  box-sizing: border-box;
+}
+
+.anatomy-ui [hidden] {
+  display: none !important;
+}
+
+.anatomy-ui :is(.anatomy-ui__stack, .anatomy-ui__options, fieldset) {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+
+.anatomy-ui :is(fieldset, details) {
+  margin: 0;
+  padding: .75rem;
+  border: 1px solid var(--anatomy-border);
+  border-radius: .5rem;
+}
+
+.anatomy-ui :is(legend, summary) {
+  font-weight: 650;
+}
+
+.anatomy-ui legend {
+  max-inline-size: 100%;
+  padding-inline: .25rem;
+}
+
+.anatomy-ui p {
+  margin: 0;
+}
+
+.anatomy-ui .anatomy-ui__field {
+  display: grid;
+  gap: .125rem;
+  min-inline-size: 0;
+}
+
+.anatomy-ui .anatomy-ui__choice {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-block-size: var(--anatomy-target);
+  padding-inline: .25rem;
+  cursor: pointer;
+}
+
+.anatomy-ui :is(input[type="radio"], input[type="checkbox"]) {
+  flex: 0 0 auto;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--anatomy-focus);
+}
+
+.anatomy-ui :is(button, select, summary, input[type="range"]) {
+  min-block-size: var(--anatomy-target);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.anatomy-ui :is(button, select) {
+  padding: .5rem .7rem;
+  border: 1px solid var(--anatomy-border);
+  border-radius: .375rem;
+  background: var(--anatomy-control);
+  color: inherit;
+}
+
+.anatomy-ui button {
+  justify-self: start;
+  text-align: start;
+}
+
+.anatomy-ui :is(button, select):disabled {
+  opacity: 1;
+  color: var(--anatomy-note);
+  cursor: not-allowed;
+}
+
+.anatomy-ui summary {
+  display: list-item;
+  padding: .625rem .25rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.anatomy-ui .anatomy-ui__options {
+  margin-block-start: .5rem;
+}
+
+.anatomy-ui input[type="range"] {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--anatomy-focus);
+}
+
+.anatomy-ui .anatomy-ui__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-ui .anatomy-ui__note {
+  color: var(--anatomy-note);
+}
+
+.anatomy-ui :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--anatomy-focus);
+  outline-offset: 3px;
+}
+
+.anatomy-ui .anatomy-ui__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  pointer-events: none;
+}
+
+.anatomy-ui .anatomy-ui__labels > span {
+  max-inline-size: 100%;
+  padding: .2rem .5rem;
+  border: 1px solid var(--anatomy-border);
+  border-radius: .375rem;
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-ui,
+  .anatomy-ui * {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .anatomy-ui {
+    color-scheme: light dark;
+    --anatomy-surface: Canvas;
+    --anatomy-control: Canvas;
+    --anatomy-text: CanvasText;
+    --anatomy-note: CanvasText;
+    --anatomy-border: CanvasText;
+    --anatomy-focus: Highlight;
+  }
+
+  .anatomy-ui :is(button, select):disabled {
+    border-color: GrayText;
+  }
+}

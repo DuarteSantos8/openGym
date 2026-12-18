@@ -3,14 +3,14 @@
 # native Android, iOS or watch builds), so this runs the local web checks from
 # .github/workflows/test.yml and the weekly dependency audit. The separate CI layout and
 # container-image jobs are not run here.
-# The local bundle budget is stricter than CI, which reports bundle size without enforcing it.
+# The local and CI gates enforce the same bundle budget and translated-source coverage.
 #
 # What is in, per area:
 #   api:      the api test suite + the domain code plain-Node import check
 #   mcp:      the MCP test suite + check:node-loadable (the bare-node import check)
 #   frontend: the unit/component suite (vitest, including Safari 15.5 bundle syntax), the
 #             fatigue probe, the web build, and the bundle budget and season-clock checks
-#   strings:  locale packs in sync + source strings (report-only, as in CI: a known backlog)
+#   strings:  locale packs in sync + every source string present in all packs
 #   data:     catalogue validation, generated files current, the 180 px media licence checks,
 #             the domain assets and the API docs current
 #   audit:    npm registry advisories for frontend, api and mcp, using the weekly CI policy
@@ -46,7 +46,7 @@ step "mcp loads in plain node"
 
 # --- frontend unit and component suite and property probe ---------------
 step "frontend unit and component tests"
-(cd frontend && npm test)
+(cd frontend && npm test -- --maxWorkers=8)
 step "fatigue model property probe"
 (cd frontend && npm run test:fatigue-probe)
 
@@ -55,15 +55,14 @@ step "frontend web build"
 (cd frontend && npm run build)
 step "season clock compiled out of the build"
 (cd frontend && node scripts/check-season-clock.mjs dist)
-step "bundle size budget (local gate; CI reports size only)"
+step "bundle size budget"
 (cd frontend && node scripts/check-bundle-budget.mjs dist)
 
 # --- strings ------------------------------------------------------------
 step "locale packs in sync"
 (cd frontend && node scripts/check-locales.mjs)
-# Report-only in CI (a known backlog of demo strings); it prints, it does not fail the gate.
-step "source strings (report only, as in CI)"
-(cd frontend && node scripts/check-source-strings.mjs)
+step "source strings present in every locale"
+(cd frontend && node scripts/check-source-strings.mjs --strict)
 
 # --- catalogue, domain assets, api docs ---------------------------------
 step "catalogue valid"

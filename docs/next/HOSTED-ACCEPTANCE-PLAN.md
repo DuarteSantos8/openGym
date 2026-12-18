@@ -1,5 +1,11 @@
 # Hosted acceptance plan
 
+> Historical setup plan, written 2026-12-12. Its placeholder-origin observations below are no
+> longer current: staging health and discovery were verified on 2026-12-15. Use
+> [the release operations runbook](HOSTED-RELEASE-OPERATIONS.md) for current resource IDs,
+> deployment ordering and isolation checks, and [release blockers](../acceptance/RELEASE_BLOCKERS.md)
+> for acceptance status. A healthy existing staging deployment is not acceptance of a new candidate.
+
 A plan for a **separate staging environment** that can prove the whole product works end to end
 without any possibility of overwriting the production Cloudflare Worker or changing
 `ironvane.sorensadr.com`.
@@ -33,7 +39,8 @@ authentication and real storage, using test data only.
 - Deleting the unused Cloudflare Pages project. It is a cleanup candidate only.
 - Deciding whether the Vercel frontend, the Render services or the Railway candidate is the one
   that survives. This plan provisions staging; it does not consolidate.
-- Treating a GitHub merge as a deployment. In this repository a merge is a merge.
+- Merging to `main` during staging acceptance. The production Supabase GitHub integration can
+  deploy on a merge, even when other platforms have automatic deployments disabled.
 
 ---
 

@@ -5,7 +5,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { APP_NAME } from '../lib/brand.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -83,7 +82,10 @@ describe('Use your subscription', () => {
     expect(host.querySelector('.as-addr code').textContent).toBe(location.origin + '/mcp')
     expect([...host.querySelectorAll('.as-card-t')].map(e => e.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini'])
     expect(host.textContent).toContain('Where available')
+    expect(host.querySelector('.as-card').hasAttribute('role')).toBe(false)
     await click(byText(host, 'Claude'))
+    expect(host.querySelector('.as-card').getAttribute('aria-expanded')).toBe('true')
+    expect(host.querySelector('.as-card').getAttribute('aria-controls')).toBe(host.querySelector('.as-detail').id)
     expect(host.querySelectorAll('.as-steps li')).toHaveLength(3)
     expect(host.textContent).toContain('Not connected yet')
     await click(byText(host, 'Copy server address'))
@@ -148,21 +150,50 @@ describe('Use your subscription', () => {
     expect(host.textContent).toContain('Nothing yet.')
   })
 
-  it('is honest when there is no server: a server of your own instead, nothing to copy', async () => {
+  it('shows no Coach or connector address for guests', async () => {
     mocks.user = null
     await render(<Assistants />)
     expect(host.querySelector('.as-addr')).toBe(null)
-    expect(host.textContent).toContain('What works right now')
-    expect(host.textContent).toContain(`Run your own ${APP_NAME} server`)
     // The AI Coach and its sign-ins are gone: nothing here leads to them.
     expect(host.textContent).not.toContain('OpenRouter')
     expect(host.textContent).not.toContain('Got Claude Max?')
+  })
+
+  it.each(['guest', 'disabled', 'connected'])('links to official sign-ins without claiming profile access (%s)', async state => {
+    if (state === 'guest') mocks.user = null
+    if (state === 'disabled') mocks.config.mcp = false
+    await render(<Assistants />)
+    const links = [...host.querySelectorAll('.as-signins a')]
+    expect(links.map(a => a.href)).toEqual([
+      'https://chatgpt.com/auth/login', 'https://claude.ai/login', 'https://grok.com/sign-in',
+    ])
+    for (const [i, name] of ['ChatGPT', 'Claude', 'Grok'].entries()) {
+      expect(links[i].textContent).toContain('Sign in to ' + name)
+      expect(links[i].target).toBe('_blank')
+      expect(links[i].relList.contains('noopener')).toBe(true)
+      expect(links[i].relList.contains('noreferrer')).toBe(true)
+    }
+    expect(host.textContent).not.toMatch(/A model on your network|Run your own|Ollama|LM Studio|Docker/)
+    expect(host.querySelector('.as-status')).toBeNull()
+    expect(host.querySelector('.as-ok')).toBeNull()
+    if (state !== 'connected') expect(mocks.calls).toEqual([])
+  })
+
+  it('keeps local account sign-in separate', async () => {
+    mocks.user = null
+    await render(<Assistants />)
+    expect(host.querySelector('.as-addr')).toBe(null)
+    await click(byText(host, 'Sign in or create account'))
+    expect(mocks.navs).toEqual(['/settings/account'])
+    expect(byText(host, 'Sign in with OpenRouter')).toBeUndefined()
+    expect(byText(host, 'Use an API key')).toBeUndefined()
     expect(mocks.calls).toEqual([])
   })
 
-  it('names the switch when the server has connectors off', async () => {
+  it('shows the disabled state without asking signed-in people to sign in again', async () => {
     mocks.config = { api_tokens: true }
     await render(<Assistants />)
-    expect(host.textContent).toContain('MCP=on')
+    expect(host.textContent).toContain('Connectors are off on this server.')
+    expect(byText(host, 'Sign in or create account')).toBeUndefined()
   })
 })

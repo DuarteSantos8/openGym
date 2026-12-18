@@ -1,0 +1,104 @@
+/* Search and the model are primary destinations. Keep the optional shelves scrollable. */
+.iv-kinetic .iv-explore-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:8px 0 18px}
+.iv-kinetic .iv-explore-head .lib-hdr{flex:1 1 260px;margin:0;min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .iv-explore-head .iv-map-entry{
+  flex:1 1 180px;min-height:48px;min-width:0;gap:10px;padding:12px 16px;overflow-wrap:anywhere;text-align:start}
+.iv-kinetic .iv-map-entry span{flex:1}
+.iv-kinetic .iv-map-entry .icn{flex:none}
+.iv-kinetic .iv-library .iv-lib-shortcuts{border-block-end:1px solid var(--sep);padding-block:0 12px}
+.iv-kinetic .iv-lib-shortcuts .chip{background:transparent;border:1px solid var(--sep);color:var(--label)}
+.iv-kinetic .iv-lib-shortcuts .chip .icn{color:var(--acc-ink)}
+.iv-kinetic .iv-library .ex-new{background:transparent;box-shadow:none;border:1px dashed var(--sep)}
+.iv-kinetic .iv-library .iv-lib-row .ss{font-size:var(--fs-subhead)}
+.iv-kinetic .iv-library .iv-lib-select[aria-pressed="true"]{background:var(--acc);color:var(--on-acc)}
+
+/* Use the interactive map and keyboard list while the model loads or if WebGL is unavailable. */
+.iv-kinetic .iv-muscles{max-width:var(--iv-workspace-max);margin-inline:auto}
+.iv-kinetic .iv-muscles .hdr{align-items:flex-start}
+.iv-kinetic .iv-muscles .hdr>div{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .iv-muscles .hdr .sub{max-width:56ch;line-height:1.45}
+.iv-kinetic .iv-muscles .hdr button{min-width:44px;min-height:44px}
+.iv-kinetic .iv-mx-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.iv-kinetic .iv-mx-stage>*{min-width:0}
+.iv-kinetic .iv-muscles .explore-static{pointer-events:auto}
+.iv-kinetic .explore-map .anatomy-controls{align-items:center;justify-content:space-between}
+.iv-kinetic .explore-map .anatomy-controls .btn{
+  flex:0 1 auto;min-height:44px;background:var(--acc-soft);color:var(--acc-ink);padding:10px 16px}
+.iv-kinetic .explore-map :is(.addon-note,.addon-error,.addon-footnote){
+  font-size:var(--fs-footnote);line-height:1.45;overflow-wrap:anywhere;margin:8px 0 0}
+.iv-kinetic .iv-mx-stage .chips{margin-inline:0;padding:0;gap:8px}
+.iv-kinetic .iv-mx-stage .chip{min-height:44px;padding-inline:14px}
+.iv-kinetic .iv-mx-stage .mx-groups{border-block-end:1px solid var(--sep);padding-bottom:12px}
+.iv-kinetic .iv-mx-stage .mx-targets .chip{font-variant-numeric:tabular-nums}
+.iv-kinetic .iv-mx-stage .chip:focus-visible{outline:2px solid var(--label);outline-offset:-3px}
+.iv-kinetic .iv-mx-stage .mx-build{min-height:48px;margin-top:14px}
+.iv-kinetic .iv-muscles>.row{flex-wrap:wrap;gap:6px}
+.iv-kinetic .iv-muscles>.row .sec{overflow-wrap:anywhere;flex:1 1 200px}
+.iv-kinetic .iv-muscles>.row button{min-height:44px;white-space:normal}
+.iv-kinetic .addons-page{padding-inline:0}
+.iv-kinetic .addons-layout .addon-card{border-radius:var(--r-card);box-shadow:none}
+
+/* Surface the identity first. Keep destinations focusable from the group index. */
+.iv-kinetic .iv-you .sp-root-title{margin-block:4px 16px;overflow-wrap:anywhere}
+.iv-kinetic .iv-you .iv-you-profile{margin-block-end:14px}
+.iv-kinetic .iv-you-profile .sect-b{border:1px solid var(--sep)}
+.iv-kinetic .iv-you-profile .sp-acct{padding-block:18px}
+.iv-kinetic .iv-you .lrow-m{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .iv-you-profile .lrow-t{font-size:var(--fs-title2);font-weight:700}
+.iv-kinetic .iv-you-profile .lrow-s{margin-top:4px;color:var(--label-2)}
+.iv-kinetic .iv-you-profile .lrow-c{color:var(--acc-ink)}
+.iv-kinetic .iv-you .sp-search{margin-bottom:12px}
+.iv-kinetic .iv-you .sp-search .input{min-height:48px}
+.iv-kinetic .iv-settings-jumps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.iv-kinetic .iv-settings-jumps .chip{
+  flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;white-space:normal;overflow-wrap:anywhere;
+  background:var(--acc-soft);color:var(--acc-ink);font-size:var(--fs-subhead);font-weight:600}
+.iv-kinetic .iv-settings-groups .sect-t{color:var(--label-2)}
+.iv-kinetic .iv-settings-groups .sp-root-row{min-height:56px}
+.iv-kinetic .iv-settings-groups .sp-root-row:focus{outline:2px solid var(--acc-ink);outline-offset:-3px}
+.iv-kinetic .iv-settings-groups .sp-root-row .lrow-v{overflow-wrap:anywhere}
+@media(min-width:741px){
+  .iv-kinetic .iv-explore-head .iv-map-entry{flex-grow:0;flex-basis:auto;width:auto;max-width:46%}
+  .iv-kinetic .addons-layout .anatomy-card{grid-row:span 2}
+}
+@media(min-width:900px){
+  .iv-kinetic .iv-mx-stage{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:24px;align-items:start}
+  .iv-kinetic .iv-mx-stage .chips{flex-wrap:wrap;overflow:visible}
+  .iv-kinetic .iv-mx-stage .chip{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .iv-kinetic #app .narrow.iv-you{max-width:var(--iv-workspace-max)}
+  .iv-kinetic .iv-settings-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  .iv-kinetic .iv-settings-groups .sect{min-width:0}
+  .iv-kinetic .iv-settings-groups .sp-root-row:has(.lrow-v){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px}
+  .iv-kinetic .iv-settings-groups .sp-root-row:has(.lrow-v) .lrow-i{grid-column:1;grid-row:1/3}
+  .iv-kinetic .iv-settings-groups .sp-root-row:has(.lrow-v) .lrow-c{grid-column:3;grid-row:1/3}
+  .iv-kinetic .iv-settings-groups .sp-root-row .lrow-v{grid-column:2;grid-row:2;max-width:none;text-align:start}
+}
+
+/* Nutrition keeps the diary date separate from the intake action. */
+.iv-kinetic .nutrition .nutrition-header.hdr{align-items:center;gap:10px}
+.iv-kinetic .nutrition .hdr h1{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .nutrition .hdr .iconbtn{min-width:44px;min-height:44px}
+.iv-kinetic .nutrition .hdr .btn{width:auto;max-width:100%;flex:1 1 auto}
+.iv-kinetic .iv-nutrition-day{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.iv-kinetic .iv-nutrition-day .datef{flex:1 1 13em;min-height:48px;margin:0;height:auto}
+.iv-kinetic .iv-nutrition-day .datef time{white-space:normal;overflow-wrap:anywhere}
+.iv-kinetic .iv-nutrition-day [role="group"]{flex:1 1 12rem;display:grid;gap:6px;grid-template-columns:48px minmax(0,1fr) 48px}
+.iv-kinetic .iv-nutrition-day .btn{padding:10px 6px;min-height:48px;overflow-wrap:anywhere}
+.iv-kinetic .nutrition-summary .metric{border-radius:var(--r-sm)}
+.iv-kinetic .nutrition .nutrition-week-totals{color:var(--label-2);line-height:1.5}
+.iv-kinetic .nutrition .nutrition-meal-totals{font-variant-numeric:tabular-nums}
+
+/* Adjacent body check-ins remain separate from the comparison picker. */
+.iv-kinetic :is(.iv-measurements,.iv-progress-photos) .hdr{gap:4px;align-items:center;margin-bottom:6px}
+.iv-kinetic :is(.iv-measurements,.iv-progress-photos) .hdr>div{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic :is(.iv-measurements,.iv-progress-photos) .iconbtn{min-width:44px;min-height:44px}
+.iv-kinetic .iv-checkin-link.btn{display:flex;min-height:44px;margin-block:0 14px;margin-inline-start:auto;max-width:100%;overflow-wrap:anywhere}
+.iv-kinetic .measure-latest>.row,.iv-kinetic .measure-history>.row{gap:12px;flex-wrap:wrap}
+.iv-kinetic .measure-latest>.row>div{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .measure-latest .big{font-variant-numeric:tabular-nums;line-height:1.2;margin-bottom:4px}
+.iv-kinetic .measure-latest .btn{min-height:44px}
+.iv-kinetic .iv-progress-photos{max-width:var(--iv-workspace-max);margin-inline:auto}
+.iv-kinetic .iv-progress-photos .hdr .btn{min-height:44px;flex-shrink:1;max-width:37%;overflow-wrap:anywhere}
+.iv-kinetic .iv-progress-photos .pp-actions{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.iv-kinetic .iv-progress-photos .pp-actions .btn{overflow-wrap:anywhere}
+.iv-kinetic .iv-progress-photos .pp-grid{grid-template-columns:repeat(auto-fill,minmax(clamp(82px,15vw,164px),1fr))}

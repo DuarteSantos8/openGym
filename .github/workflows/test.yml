@@ -210,7 +210,7 @@ jobs:
       - name: Unit and component tests
         working-directory: frontend
         run: >
-          npx vitest run
+          npx vitest run --maxWorkers=8
           --reporter=default --reporter=json --outputFile.json=test-results.json
           --reporter=junit --outputFile.junit=junit.xml
           --coverage --coverage.provider=v8 --coverage.include='src/**'
@@ -226,13 +226,16 @@ jobs:
       - name: Bundle size
         run: node scripts/bundle-size.mjs --out bundle-size.json
         working-directory: frontend
+      - name: Initial bundle stays within its budget
+        run: node scripts/check-bundle-budget.mjs dist
+        working-directory: frontend
       - name: Locale packs are in sync
         run: node scripts/check-locales.mjs
         working-directory: frontend
       # check-locales compares the packs to each other, so a key missing from ALL of them is
-      # invisible to it. This walks src/ instead. Report-only (a known backlog of demo strings).
-      - name: Untranslated strings in src (report only)
-        run: node scripts/check-source-strings.mjs
+      # invisible to it. The source backlog is cleared; missing keys now fail the gate.
+      - name: Every source string is translated
+        run: node scripts/check-source-strings.mjs --strict
         working-directory: frontend
       # The fatigue model must never read higher after a rest day than before it.
       # Property probe over ~108k comparisons; too slow for the unit suite, cheap here.

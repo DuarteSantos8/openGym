@@ -44,7 +44,7 @@ function openMenu() {
 }
 
 beforeEach(() => {
-  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+  useUI.setState({ sheets: [], toastMsg: '', toastAction: null, timer: null, work: null })
 })
 
 afterEach(() => {
@@ -57,6 +57,69 @@ afterEach(() => {
 })
 
 describe('Focus workout view', () => {
+  const twoSets = () => mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [{ w: 95, r: 5, done: false }, { w: 105, r: 5, done: false }] }, { restSec: 90 })
+  const complete = () => act(() => container.querySelector('[data-tour="tick"]').click())
+  const currentLoad = () => container.querySelector('.focus-set input[aria-label="load"]').value
+  it('undo after auto-advance returns to the logged row and lets a correction advance again', () => {
+    twoSets()
+    complete()
+    expect(currentLoad()).toBe('105')
+    expect(useUI.getState().timer).toMatchObject({ forIdx: 0, forSet: 0 })
+    expect(useUI.getState().toastAction?.label).toBe('Undo')
+    act(() => useUI.getState().toastAction.run())
+    expect(useStore.getState().S.active.entries[0].sets[0]).toEqual({ w: 95, r: 5, done: false })
+    expect(currentLoad()).toBe('95')
+    expect(useUI.getState().timer).toBeNull()
+    complete()
+    expect(currentLoad()).toBe('105')
+  })
+
+  it.each([false, true])('undo restores an interrupted pause unless the clock changed later (%s)', later => {
+    twoSets()
+    const pausedAt = Date.now() - 5000
+    act(() => useStore.getState().update(s => { s.active.start = pausedAt - 8000; s.active.pausedAt = pausedAt }))
+    complete()
+    const undo = useUI.getState().toastAction.run
+    expect(useStore.getState().S.active.pausedAt).toBeUndefined()
+    if (later) act(() => useStore.getState().update(s => { s.active.pausedAt = pausedAt + 5000 }))
+    act(() => undo())
+    const session = useStore.getState().S.active
+    expect(session.pausedAt).toBe(later ? pausedAt + 5000 : pausedAt)
+    expect(session.entries[0].sets[0].done).toBe(false)
+    if (!later) {
+      expect(session.start).toBe(pausedAt - 8000)
+      expect(session.pauses).toBeUndefined()
+      expect(session.pausedMs).toBeUndefined()
+    }
+  })
+
+  it('undo cannot revert a set changed since the tap or interrupt a newer timer', () => {
+    twoSets()
+    complete()
+    const undo = useUI.getState().toastAction?.run
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].r = 6 }))
+    act(() => useUI.getState().startRest(45, 1, { forSet: 0 }))
+    act(() => undo())
+    expect(useStore.getState().S.active.entries[0].sets[0]).toMatchObject({ r: 6, done: true })
+    expect(useUI.getState().timer.forIdx).toBe(1)
+  })
+
+  it.each(['load', 'reps'])('discards a %s drag if the next set has the same values', field => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [{ w: 95, r: 5, done: false }, { w: 95, r: 5, done: false }] })
+    const input = () => container.querySelector(`.focus-set input[aria-label="${field}"]`)
+    const pointer = (type, x) => act(() => input().dispatchEvent(new PointerEvent('pointer' + type, {
+      bubbles: true, pointerId: 1, button: 0, clientX: x, clientY: 100, isPrimary: true, pointerType: 'touch',
+    })))
+    const initial = input().value
+    pointer('down', 100)
+    pointer('move', 140)
+    expect(input().value).not.toBe(initial)
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    pointer('up', 140)
+    expect(input().value).toBe(initial)
+    expect(useStore.getState().S.active.entries[0].sets[1]).toMatchObject({ w: 95, r: 5 })
+  })
+
   // TestFlight 11-08: the band chips were on the set list only.
   it('picks the bands of the set on screen, as the list does', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] }, {

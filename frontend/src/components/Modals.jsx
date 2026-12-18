@@ -172,11 +172,22 @@ function Sheet({ sheet }) {
   )
 }
 
+// history.go() is asynchronous. A second action can replace the closing sheet's
+// entry before WebKit returns to the page underneath. Run that action on the
+// matching popstate instead, and allow the caller to cancel on unmount.
+let rewinding = null
+export function afterSheetRewind(fn) {
+  const pending = rewinding
+  if (!pending) { fn(); return }
+  pending.actions.add(fn)
+  return () => pending.actions.delete(fn)
+}
+
 export default function Modals() {
   const sheets = useUI(s => s.sheets)
   const closeSheet = useUI(s => s.closeSheet)
   const prevLen = useRef(0)
-  const suppressPop = useRef(false)
+  const rewindActions = useRef(null)
   const pushedEntries = useRef(0)
   const sheetEntries = useRef([])
   // What the restore sequence below has armed and not yet run, so none of it runs once this
@@ -207,7 +218,8 @@ export default function Modals() {
         entry.live && !(typeof entry.openedAt === 'string' && location.href !== entry.openedAt)).length
       if (rewind > 0) {
         pushedEntries.current = Math.max(0, pushedEntries.current - rewind)
-        suppressPop.current = true
+        rewinding = { from: location.href, actions: new Set() }
+        rewindActions.current = rewinding
         history.go(-rewind)
       }
       // Entries skipped because the app moved on remain in pushedEntries as deliberate
@@ -217,7 +229,15 @@ export default function Modals() {
 
   useEffect(() => {
     const onPop = () => {
-      if (suppressPop.current) { suppressPop.current = false; return }
+      if (rewindActions.current) {
+        const pending = rewindActions.current
+        rewindActions.current = null
+        if (rewinding === pending) rewinding = null
+        if (location.href === pending.from) {
+          for (const run of pending.actions) run()
+        }
+        return
+      }
       if (pushedEntries.current <= 0) return
       pushedEntries.current--
       // The browser has already spent one pushed entry. Mark the latest live active
@@ -321,6 +341,7 @@ export default function Modals() {
   // layout effect's, so it cancels the one that cleanup arms on its way out as well. In the app
   // Modals is mounted for the life of the page, so a normal close is never cancelled.
   useEffect(() => () => {
+    if (rewinding === rewindActions.current) rewinding = null
     for (const timer of restoreTimers.current) window.clearTimeout(timer)
     restoreTimers.current.clear()
     if (typeof window.cancelAnimationFrame === 'function') {

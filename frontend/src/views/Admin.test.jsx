@@ -64,6 +64,31 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('Admin user drill-down', () => {
+  it('filters the local user directory from the count buttons and clears the filter', async () => {
+    mocks.answers['/api/admin/users'].users.push({ id: 'u2', name: 'Lee', workouts: 0, disabled: true })
+    const page = render(<Admin />)
+    await settle()
+    const filter = [...page.querySelectorAll('button.tile')].find(b => b.textContent.includes('Disabled'))
+    act(() => filter.click())
+    expect(page.querySelectorAll('button.item')).toHaveLength(1)
+    expect(page.querySelector('button.item').textContent).toContain('Lee')
+    expect(mocks.sheets).toHaveLength(0)
+    act(() => [...page.querySelectorAll('button')].find(b => b.textContent === 'Clear filters').click())
+    expect(page.querySelectorAll('button.item')).toHaveLength(2)
+  })
+  it('matches displayed email addresses locally without opening a profile', async () => {
+    mocks.answers['/api/admin/users'].users.push({ id: 'u2', name: 'Lee', email: 'member@example.invalid', workouts: 0 })
+    const page = render(<Admin />)
+    await settle()
+    const input = page.querySelector('[aria-label="Search users"]')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ' MEMBER@ ')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(page.querySelectorAll('button.item')).toHaveLength(1)
+    expect(page.querySelector('button.item').textContent).toContain('Lee')
+    expect(mocks.sheets).toHaveLength(0)
+  })
   it('opens a profile with malformed workout entries and still offers "Disable account"', async () => {
     const page = render(<Admin />)
     await settle()

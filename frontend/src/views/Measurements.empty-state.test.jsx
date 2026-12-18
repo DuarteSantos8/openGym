@@ -29,6 +29,15 @@ beforeEach(() => { useUI.setState({ sheets: [] }) })
 afterEach(() => { act(() => root.unmount()); host.remove(); useUI.setState({ sheets: [] }) })
 
 describe('Measurements — empty state', () => {
+  it('keeps logging available and shows a dated chart only after the first reading', () => {
+    mount([])
+    expect(host.querySelector('.measure-select')).toBeTruthy()
+    expect(host.querySelector('.chart')).toBeNull()
+    expect(host.querySelector('.iv-checkin-link')?.textContent).toBe('Progress photos')
+    act(() => useStore.setState(s => ({ S: { ...s.S, measurements: [{ d: '2026-01-02', waist: 93 }] } })))
+    expect(host.querySelector('.chart')).toBeTruthy()
+    expect(host.querySelector('.measure-latest time')?.dateTime).toBe('2026-01-02')
+  })
   it('says what measurements are for and opens the log sheet from the spot', () => {
     mount([])
     const empty = host.querySelector('.empty-state')

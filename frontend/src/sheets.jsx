@@ -6,6 +6,7 @@ import { Fragment, Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef,
 import { useStore } from './store/useStore.js'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight, storedWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
+import { openStartSheet } from './components/openStartSheet.jsx'
 import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf, byCategory, smOf, searchExercises, similarExercises, exOr, isAssisted, beatsWeight, isCustomEx, staplesFirst } from './lib/exercises.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
@@ -13,7 +14,7 @@ import { machinePickerSheet, NotHereButton } from './components/MachinePicker.js
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack } from './lib/gym-inventory.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun } from './lib/bidi.js'
-import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG } from './lib/format.js'
+import { fmtDate, fmtClock, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG } from './lib/format.js'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, freestyleConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, setsRepsOf } from './lib/history.js'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.js'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor } from './lib/plates.js'
@@ -25,6 +26,7 @@ import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
 import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
+import { hasPilot, pilotClip } from './lib/visual-pilot.js'
 import ExercisePictures, { useDemoMedia } from './components/ExercisePictures.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
@@ -65,12 +67,7 @@ import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
 import { exerciseMuscleSnapshot, loadOfWorkouts, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
-import { mergeImport, importHasWeighIn } from './lib/import-csv.js'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.js'
-import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/import-apps.js'
-import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from './lib/import-hevy.js'
-import { aliasMatches, choiceOpts, combineNames, rememberPicks } from './lib/import-choices.js'
-import ImportChoices, { freshChoices, choicesChanged } from './components/ImportChoices.jsx'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
 import PrintPlanSheet from './components/PrintPlanSheet.jsx'
 import { printWorkout } from './lib/report-print.js'
@@ -101,7 +98,7 @@ import { RecordBadge, recordKindLabel } from './components/SetRecord.jsx'
 import { motionRecordList, motionRecordValue } from './lib/motion-records.js'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
 import { refillAfter } from './lib/rotation.js'
-import { isWarmupRow, hasCompletedWork, isSideSet, blockOf } from './lib/workout-model.js'
+import { isWarmupRow, hasCompletedWork, isSideSet, blockOf, isRecoveryBlockEntry } from './lib/workout-model.js'
 import { BLOCKS, BLOCK_NAME } from './lib/routine-blocks.js'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
@@ -138,7 +135,7 @@ import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { unusualReadings } from './lib/weigh-insights.js'
 import { workoutText } from './lib/workout-text.js'
-import ShareWorkout from './components/ShareWorkout.jsx'
+import DeferredSheet from './components/DeferredSheet.jsx'
 import { streakWeeks } from './lib/streak-explain.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { recoveryDays, recoveryOn } from './lib/recovery-sessions.js'
@@ -152,6 +149,9 @@ import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, c
 import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import DailyCheckin from './components/DailyCheckin.jsx'
+
+// The canvas editor and its styles are only needed after an explicit Share action.
+const loadShareWorkout = () => import('./components/ShareWorkout.jsx')
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -211,8 +211,8 @@ export function addDeviceSetupMessage(routines) {
 }
 export function askAddDeviceData(extras) {
   const logged = extras.workouts || extras.bodyweight || extras.customEx
-  // Water logs live in the nutrition diary, so they count as its entries in the question.
-  const diary = (Number(extras.nutritionEntries) || 0) + (Number(extras.hydrationEntries) || 0)
+  // Water logs and saved foods live in the nutrition diary, so they count as its entries in the question.
+  const diary = (Number(extras.nutritionEntries) || 0) + (Number(extras.hydrationEntries) || 0) + (Number(extras.nutritionFoods) || 0)
   return new Promise(resolve => confirmSheet({
     title: diary ? t('Add this device’s data to your profile?') : logged ? t('Add this device\'s workouts to your profile?') : t('Add this device\'s plan to your profile?'),
     message: diary ? t('This device has {0} nutrition entries logged while signed out. Add them and any other local entries, or keep the profile as it is on the server.', diary) : logged ? addDeviceDataMessage(extras.workouts, extras.bodyweight) : addDeviceSetupMessage(extras.routines),
@@ -330,8 +330,8 @@ export function loadStarterPlan(planId, profile) {
     })
     plan.schedule.forEach(({ day, routineId }) => { st.week[day] = [idOf[routineId]] })
   })
-  if (plan.fit) toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped))
-  else toast(t('{0} loaded', PLAN_COPY[planId]().name))
+  if (plan.fit) ui().toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped), { starterPlan: 'fitted' })
+  else ui().toast(t('{0} loaded', PLAN_COPY[planId]().name), { starterPlan: 'loaded' })
   return true
 }
 
@@ -522,8 +522,8 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   </>
 }
 export function bwSheet(opts = {}) {
-  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
-  return h
+  const open = opts.required ? openStartSheet : ui().openSheet
+  return open(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
 }
 
 // One weigh-in with its delete button, in the log sheet's recent three and in the full list.
@@ -623,396 +623,8 @@ function WeighIns() {
 const dailyLabel = (mode, w) => (mode === 'avg' ? t('Day average {0}', w) : mode === 'last' ? t('Last value {0}', w) : t('Morning value {0}', w))
 export const weighInsSheet = () => ui().openSheet(close => <WeighIns close={close} />)
 
-/* ============================ import from another app ============================ */
-// "12 sets bring an RPE with them": the file rated its sets. The column is off by default, so
-// with it off the line says where to switch it on.
-const effortLine = (effort, n, scale) => effort === 'none'
-  ? tn('{0} set brings an {1} with it. Switch on Effort per set in Settings to see it.', '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.', n, scale)
-  : tn('{0} set brings an {1} with it.', '{0} sets bring an {1} with them.', n, scale)
-// Shows what a parsed export would actually do before anything is written. An import is
-// the one action where "just try it" is expensive — it's someone's entire training
-// history — so the numbers, the unit conversion and the exercises we couldn't recognise
-// are all on screen before the confirm button.
-function ImportSummary({ parsed: initial, read, close }) {
-  const st = useStore(s => s.S)
-  // What you chose under "Check and choose" (#931, #849): the file is read again with it, so the
-  // tiles and lines below show what Import will do. Nothing is written before Import.
-  const [choices, setChoices] = useState(freshChoices)
-  const parsed = useMemo(() => {
-    if (read == null || !choicesChanged(choices)) return initial
-    try {
-      const p = read(choiceOpts(S(), choices))
-      return p && !p.error ? p : initial
-    } catch { return initial }
-  }, [read, choices, initial])
-  const isBW = parsed.kind === 'bodyweight'
-  // Our own body CSV brings measurement check-ins along (#718); a day that has one keeps it.
-  const checkIns = isBW ? parsed.measurements || [] : []
-  const haveM = checkIns.filter(m => (st.measurements || []).some(x => x.d === m.d)).length
-  const have = (isBW
-    ? parsed.bodyweight.filter(b => importHasWeighIn(st, b)).length
-    : parsed.workouts.filter(w => st.workouts.some(x => x.d === w.d)).length) + haveM
-  // Liftosaur and Liftoff bring plans as well (lib/import-apps.js); one already imported stays as it is.
-  const plans = !isBW && parsed.routines?.routines?.length ? parsed.routines : null
-  const newPlans = plans ? freshRoutines(st, plans) : 0
-  // Activities from an Apple Health export (lib/activities.js): one already here is not new.
-  const newActs = (parsed.activities || []).filter(a => !Object.hasOwn(st.activities || {}, a.id)).length
-  const fresh = (isBW ? parsed.bodyweight.length + checkIns.length : parsed.workouts.length) - have + newPlans + newActs
-  const hasWorkouts = isBW || parsed.workouts.length > 0
-  const unmatched = [...new Set([...(isBW ? [] : parsed.unmatchedNames), ...(plans?.unmatchedNames || [])])].sort()
-
-  const doImport = () => {
-    let res, planRes
-    update(s => {
-      res = mergeImport(s, parsed)
-      if (plans) planRes = mergeImportedRoutines(s, plans)
-      rememberPicks(s, choices.picks)
-    })
-    close()
-    const measured = res.measurements ? tn('{0} measurement check-in imported', '{0} measurement check-ins imported', res.measurements) : ''
-    const routinesLine = planRes?.added ? tn('{0} routine imported', '{0} routines imported', planRes.added) : ''
-    // Runs and matches (lib/activities.js): the export's workouts, or sessions that were only sport.
-    const sportLine = res.activities ? tn('{0} activity imported', '{0} activities imported', res.activities) : ''
-    toast(isBW
-      ? [res.added || (!measured && !sportLine) ? tn('{0} weigh-in imported', '{0} weigh-ins imported', res.added) : '', measured, sportLine].filter(Boolean).join(' · ')
-      : [res.added || (!routinesLine && !sportLine) ? tn('{0} workout imported', '{0} workouts imported', res.added) : '', routinesLine, sportLine].filter(Boolean).join(' · '))
-  }
-
-  return <>
-    <h3>{parsed.source ? t('Import from {0}', parsed.source) : t('Import history')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>
-      {hasWorkouts && fmtDateRange(parsed.from, parsed.to, true)}
-    </div>
-
-    <div className="tiles" style={{ textAlign: 'start' }}>
-      {isBW ? <>
-        <div className="tile"><div className="l">{t('Weigh-ins')}</div><div className="v v-sm">{parsed.bodyweight.length}</div></div>
-        {parsed.activities?.length > 0 && <div className="tile"><div className="l">{t('Activities')}</div><div className="v v-sm">{parsed.activities.length}</div></div>}
-        {checkIns.length > 0 && <div className="tile"><div className="l">{t('Body measurements')}</div><div className="v v-sm">{checkIns.length}</div></div>}
-        <div className="tile"><div className="l">{t('New')}</div><div className="v v-sm">{fresh}</div></div>
-      </> : <>
-        {hasWorkouts && <>
-          <div className="tile"><div className="l">{t('Workouts')}</div><div className="v v-sm">{parsed.workouts.length}</div></div>
-          <div className="tile"><div className="l">{t('Sets')}</div><div className="v v-sm">{parsed.sets}</div></div>
-        </>}
-        {plans && <div className="tile"><div className="l">{t('Routines')}</div><div className="v v-sm">{plans.routines.length}</div></div>}
-        <div className="tile"><div className="l">{t('Exercises matched')}</div><div className="v v-sm">{plans ? new Set([...(parsed.matchedIds || []), ...plans.matchedIds]).size : parsed.matched}</div></div>
-        <div className="tile"><div className="l">{t('Added as your own')}</div><div className="v v-sm">{plans ? unmatched.length : parsed.created}</div></div>
-      </>}
-    </div>
-
-    {parsed.mixedUnits ? <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
-      {t('The file mixes kg and lb, so each set is converted to {0}.', st.unit)}
-    </div> : parsed.converted ? <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
-      {t('The file is in {0} and your profile is in {1}, so weights get converted.', parsed.fileUnit, st.unit)}
-    </div> : null}
-    {hasWorkouts && !isBW && !parsed.fileUnit && !parsed.mixedUnits && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('The file doesn’t say which unit it uses, so numbers are imported as they are.')}
-    </div>}
-    {have > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('{0} days already have data here and will be left alone.', have)}
-    </div>}
-    {/* The file rated its sets. Say so: the column is off by default, so the ratings would
-        otherwise arrive invisibly and look like they had been dropped. */}
-    {!isBW && (parsed.rirSets + parsed.rpeSets) > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {effortLine(effortOf(st), parsed.rirSets || parsed.rpeSets, parsed.rirSets ? 'RIR' : 'RPE')}
-    </div>}
-    {/* Rows the parser could not use (no date or name, nothing measured, impossible numbers)
-        are left out; say how many, so a short history does not look like a lost one. */}
-    {!isBW && parsed.skipped > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {tn('{0} row skipped (couldn’t read it)', '{0} rows skipped (couldn’t read them)', parsed.skipped)}
-    </div>}
-    {/* A Liftosaur plan's progression is a script; it arrives as a note on each exercise. */}
-    {plans?.scripted > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('Liftoscript progressions come along as notes on the exercises. openGym doesn’t run them.')}
-    </div>}
-    {plans && newPlans < plans.routines.length && <div className="small dim" style={{ marginBottom: 10 }}>
-      {tn('{0} routine is already here and will be left alone.', '{0} routines are already here and will be left alone.', plans.routines.length - newPlans)}
-    </div>}
-    {!isBW && unmatched.length > 0 && <>
-      <h4 className="sec">{t('Not in the library, so they’re added as your own exercises')}</h4>
-      <div className="mchips" style={{ marginBottom: 12 }}>
-        {unmatched.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
-        {unmatched.length > 12 && <span className="mchip">+{unmatched.length - 12}</span>}
-      </div>
-    </>}
-    {!isBW && <ImportChoicesFor parsed={parsed} plans={plans} bounds={initial} choices={choices} setChoices={setChoices} st={st} />}
-
-    <Button variant="primary" onClick={doImport} disabled={!fresh}>
-      {fresh ? t('Import') : t('Nothing new to import')}
-    </Button>
-    <div style={{ height: 8 }} />
-    <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
-  </>
-}
-
-// The summaries' "Check and choose", for a parse: its names with the plans' beside them.
-function ImportChoicesFor({ parsed, plans, bounds, choices, setChoices, st, extraNames }) {
-  const names = combineNames(parsed.names, plans?.names, extraNames)
-  const remembered = useMemo(() => new Set(aliasMatches(st).keys()), [st.exAliases, st.customEx]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!names.length) return null
-  return <ImportChoices names={names} choices={choices} setChoices={setChoices}
-    remembered={new Set(names.filter(n => remembered.has(n.key)).map(n => n.key))}
-    bounds={{ from: bounds?.from || '', to: bounds?.to || '' }}
-    notesSeen={parsed.notesSeen || 0} effortSeen={parsed.effortSeen || 0}
-    onMenu={menuSheet}
-    onLibrary={cb => { const picker = exercisePicker(ex => { picker.close(); cb(ex) }, { title: t('Pick from the library'), actionIcon: 'check' }) }} />
-}
-
-/** Read a CSV/XML/JSON export or a Garmin .fit activity, then show what it would do. */
-export function importFromApp(file, onDone) {
-  if (/\.fit$/i.test(file?.name || '')) { importFitFile(file, onDone); return }
-  const rd = new FileReader()
-  rd.onload = () => {
-    const text = String(rd.result)
-    showImport(opts => parseImportFile(text, opts), onDone)
-  }
-  rd.onerror = () => toast(t('Could not read that file'))
-  rd.readAsText(file)
-}
-
-// A .fit file is binary: decoded once (lib/import-fit.js, loaded only now), then read like the
-// others whenever "Check and choose" changes.
-function importFitFile(file, onDone) {
-  const rd = new FileReader()
-  rd.onload = async () => {
-    let fit, parseFit
-    try {
-      const mod = await import('./lib/import-fit.js')
-      parseFit = mod.parseFit
-      fit = await mod.readFitFile(rd.result)
-    } catch { toast(t('Could not read that file')); return }
-    if (fit?.error) { toast(t('Could not read that file')); return }
-    showImport(opts => parseFit(fit, opts), onDone)
-  }
-  rd.onerror = () => toast(t('Could not read that file'))
-  rd.readAsArrayBuffer(file)
-}
-
-// `read(opts)` parses the file with the given choices; the summary calls it again as they change.
-function showImport(read, onDone) {
-  let parsed
-  // Read with the names you already gave exercises, so a pick made on an earlier import holds.
-  try { parsed = read(choiceOpts(S(), freshChoices())) }
-  catch (e) { toast(t('Could not read that file')); return }
-  if (parsed.error === 'empty') { toast(t('That file is empty')); return }
-  // It looks like that app's export but does not read as one: say so rather than guess.
-  if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
-  if (parsed.error === 'opengym') { toast(t('That’s an openGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
-  if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
-  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
-    toast(t('Nothing to import from that file')); return
-  }
-  ui().openSheet(close => <ImportSummary parsed={parsed} read={read} close={close} />)
-  onDone && onDone()
-}
-
-/* ============================ import from Hevy API ============================ */
-// The key lives in React state for this sheet only — dismissed with the sheet, never
-// written to the store / localStorage / the server. After a successful fetch the user
-// picks workouts and/or weigh-ins before anything is merged.
-
-export function importFromHevy() {
-  ui().openSheet(close => <HevyImportSheet close={close} />)
-}
-
-function hevyProgressLabel(p) {
-  if (!p) return t('Fetching from Hevy…')
-  if (p.stage === 'templates') return t('Fetching exercises… ({0}/{1})', p.page, p.pageCount)
-  if (p.stage === 'workouts') return t('Fetching workouts… ({0}/{1})', p.page, p.pageCount)
-  if (p.stage === 'routines') return t('Fetching routines… ({0}/{1})', p.page, p.pageCount)
-  if (p.stage === 'body') return t('Fetching weigh-ins… ({0}/{1})', p.page, p.pageCount)
-  if (p.stage === 'parse') return t('Matching exercises…')
-  return t('Fetching from Hevy…')
-}
-
-function HevyImportSheet({ close }) {
-  const st = useStore(s => s.S)
-  const [apiKey, setApiKey] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [progress, setProgress] = useState(null)
-  const [payload, setPayload] = useState(null) // { workouts, routines, bodyweight, raw }
-  const [choices, setChoices] = useState(freshChoices)
-  // Read again from what Hevy sent when a choice changes (#931, #849); the key is long gone.
-  const view = useMemo(() => {
-    if (!payload || !choicesChanged(choices)) return payload
-    try { return parseHevyAccount(payload.raw, choiceOpts(S(), choices)) } catch { return payload }
-  }, [payload, choices])
-  const [wantWorkouts, setWantWorkouts] = useState(true)
-  const [wantRoutines, setWantRoutines] = useState(true)
-  const [wantBody, setWantBody] = useState(true)
-  const keyRef = useRef(null)
-
-  // Drop the key from memory when the sheet goes away (unmount or successful import).
-  useEffect(() => () => { setApiKey('') }, [])
-
-  const wipeKey = () => { setApiKey(''); if (keyRef.current) keyRef.current.value = '' }
-
-  const fetchAccount = async () => {
-    const key = apiKey.trim()
-    if (!key) { toast(t('Paste your Hevy API key first')); return }
-    setBusy(true)
-    setProgress({ stage: 'templates', page: 1, pageCount: 1 })
-    setPayload(null)
-    try {
-      const data = await importHevyData(key, { ...choiceOpts(S(), freshChoices()), onProgress: setProgress })
-      wipeKey()
-      const empty = !data.workouts.workouts.length && !data.routines.routines.length && !data.bodyweight.bodyweight.length
-      if (empty) {
-        toast(t('Nothing to import from Hevy'))
-        return
-      }
-      setWantWorkouts(!!data.workouts.workouts.length)
-      setWantRoutines(!!data.routines.routines.length)
-      setWantBody(!!data.bodyweight.bodyweight.length)
-      setChoices(freshChoices())
-      setPayload(data)
-    } catch (e) {
-      if (e instanceof HevyApiError && e.message === 'auth') toast(t('That Hevy API key was refused'))
-      else if (e instanceof HevyApiError && e.message === 'rate-limit') toast(t('Hevy is rate-limiting requests. Wait a minute and try again'))
-      else if (e instanceof HevyApiError && e.message === 'empty') toast(t('Paste your Hevy API key first'))
-      else toast(t('Couldn’t reach Hevy. Check the key and try again'))
-    } finally {
-      setBusy(false)
-      setProgress(null)
-    }
-  }
-
-  const doImport = () => {
-    if (!view) return
-    const payload = view
-    const parts = []
-    let addedW = 0, addedR = 0, addedB = 0
-    update(s => {
-      if (wantWorkouts && payload.workouts.workouts.length) {
-        const res = mergeImport(s, payload.workouts)
-        addedW = res.added
-        parts.push(tn('{0} workout imported', '{0} workouts imported', res.added))
-      }
-      if (wantRoutines && payload.routines.routines.length) {
-        const res = mergeHevyRoutines(s, payload.routines)
-        addedR = res.added
-        parts.push(tn('{0} routine imported', '{0} routines imported', res.added))
-      }
-      if (wantBody && payload.bodyweight.bodyweight.length) {
-        const res = mergeImport(s, payload.bodyweight)
-        addedB = res.added
-        parts.push(tn('{0} weigh-in imported', '{0} weigh-ins imported', res.added))
-      }
-      rememberPicks(s, choices.picks)
-    })
-    close()
-    if (!addedW && !addedR && !addedB) toast(t('Nothing new to import'))
-    else toast(parts.join(' · '))
-  }
-
-  if (!payload) {
-    return <>
-      <h3>{t('Import from Hevy')}</h3>
-      <div className="muted small" style={{ marginBottom: 14, lineHeight: 1.5 }}>
-        {t('Pull your history with a Hevy Pro API key. The key is only used for this import and is not saved.')}
-      </div>
-      <label className="small dim" style={{ display: 'block', marginBottom: 6 }}>{t('Hevy API key')}</label>
-      <TextField
-        ref={keyRef}
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-        value={apiKey}
-        disabled={busy}
-        onChange={e => setApiKey(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && !busy) fetchAccount() }}
-      />
-      <div className="small" style={{ margin: '10px 0 16px', lineHeight: 1.45 }}>
-        <a href={HEVY_DEV_SETTINGS} target="_blank" rel="noopener noreferrer">{t('Get your API key')}</a>
-        <span className="dim"> · {t('Hevy → Settings → Developer')}</span>
-      </div>
-      {busy && <div className="small dim" style={{ marginBottom: 12 }}>{hevyProgressLabel(progress)}</div>}
-      <Button variant="primary" onClick={fetchAccount} disabled={busy || !apiKey.trim()}>
-        {busy ? t('Fetching from Hevy…') : t('Fetch from Hevy')}
-      </Button>
-      <div style={{ height: 8 }} />
-      <Button variant="ghost" className="dim" onClick={close} disabled={busy}>{t('Cancel')}</Button>
-    </>
-  }
-
-  const w = view.workouts
-  const r = view.routines
-  const b = view.bodyweight
-  const haveW = w.workouts.filter(x => st.workouts.some(y => y.d === x.d)).length
-  const freshW = w.workouts.length - haveW
-  const haveB = b.bodyweight.filter(x => importHasWeighIn(st, x)).length
-  const freshB = b.bodyweight.length - haveB
-  // Routines are always added as new copies (same as plan import).
-  const freshR = r.routines.length
-  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && freshR > 0) || (wantBody && freshB > 0)
-  const unmatched = [...new Set([
-    ...(wantWorkouts ? w.unmatchedNames : []),
-    ...(wantRoutines ? r.unmatchedNames : []),
-  ])].sort()
-  const counts = hevySummaryCounts(w, r, { workouts: wantWorkouts, routines: wantRoutines })
-
-  return <>
-    <h3>{t('Import from Hevy')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>
-      {w.from && (w.from === w.to ? fmtDate(w.from, true) : fmtDate(w.from, true) + ' – ' + fmtDate(w.to, true))}
-      {!w.from && b.from && (b.from === b.to ? fmtDate(b.from, true) : fmtDate(b.from, true) + ' – ' + fmtDate(b.to, true))}
-    </div>
-
-    <div className="tiles" style={{ textAlign: 'start' }}>
-      <div className="tile"><div className="l">{t('Workouts')}</div><div className="v v-sm">{w.workouts.length}</div></div>
-      <div className="tile"><div className="l">{t('Routines')}</div><div className="v v-sm">{r.routines.length}</div></div>
-      <div className="tile"><div className="l">{t('Exercises matched')}</div><div className="v v-sm">{counts.matched}</div></div>
-      <div className="tile"><div className="l">{t('Added as your own')}</div><div className="v v-sm">{counts.created}</div></div>
-    </div>
-
-    {w.workouts.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
-      <div>
-        <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import workouts')}</div>
-        <div className="small dim">{t('{0} new · {1} days already here', freshW, haveW)}</div>
-      </div>
-      <Switch checked={wantWorkouts} onChange={setWantWorkouts} />
-    </div>}
-    {r.routines.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
-      <div>
-        <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import routines')}</div>
-        <div className="small dim">{t('{0} routines · {1} exercises, added as new plans', freshR, r.exerciseCount)}</div>
-      </div>
-      <Switch checked={wantRoutines} onChange={setWantRoutines} />
-    </div>}
-    {b.bodyweight.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', gap: 12, marginBottom: 8 }}>
-      <div>
-        <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import weigh-ins')}</div>
-        <div className="small dim">{t('{0} new · {1} days already here', freshB, haveB)}</div>
-      </div>
-      <Switch checked={wantBody} onChange={setWantBody} />
-    </div>}
-    {!b.bodyweight.length && <div style={{ borderBottom: '1px solid var(--sep)', marginBottom: 8 }} />}
-
-    {(w.converted || r.converted) && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
-      {t('Hevy stores weights in kg, so they’ll be converted to {0}.', st.unit)}
-    </div>}
-    {wantWorkouts && (w.rirSets + w.rpeSets) > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {effortLine(effortOf(st), w.rirSets || w.rpeSets, w.rirSets ? 'RIR' : 'RPE')}
-    </div>}
-    {unmatched.length > 0 && <>
-      <h4 className="sec">{t('Not in the library, so they’re added as your own exercises')}</h4>
-      <div className="mchips" style={{ marginBottom: 12 }}>
-        {unmatched.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
-        {unmatched.length > 12 && <span className="mchip">+{unmatched.length - 12}</span>}
-      </div>
-    </>}
-    {(wantWorkouts || wantRoutines) && <ImportChoicesFor parsed={wantWorkouts ? w : { names: [] }} plans={wantRoutines ? r : null}
-      bounds={payload.workouts} choices={choices} setChoices={setChoices} st={st} />}
-
-    <Button variant="primary" onClick={doImport} disabled={!canImport}>
-      {canImport ? t('Import') : t('Nothing new to import')}
-    </Button>
-    <div style={{ height: 8 }} />
-    <Button variant="ghost" className="dim" onClick={() => { setPayload(null); wipeKey() }}>{t('Back')}</Button>
-  </>
-}
+// The import UI and format-specific parsers load only when an import is requested.
+export { importFromApp, importFromHevy } from './components/import-entry.js'
 
 /* ============================ target weight ============================ */
 // `ink`: the text-safe pair (--acc-ink / --red-ink, 4.5:1 on the light theme) for small text.
@@ -1750,14 +1362,23 @@ function lastTopSet(exId, last, st) {
 // Only what the exercise has is offered; with one there is no switch. Video and Steps come from
 // catalogue/demos and catalogue/photos (components/ExercisePictures.jsx), free licences, credited
 // under each file. Animation / Yours is the same choice the flip on the picture made, and is kept
-// (setExMediaShow); Video / Steps hold for the session, so the next sheet opens on them too.
-let demoPick = null
+// (setExMediaShow); Video / Steps hold for the session per exercise, so reopening the same sheet
+// keeps them without carrying a pick onto a different exercise's personal media.
+const demoPicks = Object.create(null)
+const undefinedMedia = { sequences: [], steps: [] }
 function ExerciseMediaSwitch({ ex }) {
   const entry = useStore(s => (ex && !isCustomEx(ex) ? s.S.exMedia?.[ex.id] : undefined))
   const own = !isCustomEx(ex) && entry ? exMediaOf({ exMedia: { [ex.id]: entry } }, ex.id) : null
-  const demo = useDemoMedia(ex)
+  const demo = useDemoMedia(ex, undefined, undefinedMedia)
+  const [pick, setPick] = useState(() => demoPicks[ex.id] ?? null)
+  const [waited, setWaited] = useState(false)
+  const waiting = demo === undefinedMedia && !own && hasPilot(ex.id)
+  useEffect(() => {
+    if (!waiting) return
+    const timeout = setTimeout(() => { setWaited(true) }, 1200)
+    return () => clearTimeout(timeout)
+  }, [waiting])
   const hasSteps = !!demo && (demo.sequences.length > 0 || demo.steps.length > 0)
-  const [pick, setPick] = useState(demoPick)
   const segs = [
     demo?.video && { value: 'video', label: t('Video') },
     hasSteps && { value: 'steps', label: t('Steps') },
@@ -1765,17 +1386,22 @@ function ExerciseMediaSwitch({ ex }) {
     own && { value: 'own', label: t('Yours') },
   ].filter(Boolean)
   const picture = own && (own.show === 'own' || !ex.gif) ? 'own' : 'stock'
-  const showing = segs.some(sg => sg.value === pick) ? pick : picture
+  // A late-loaded pilot still becomes the default when the user has not chosen a tab.
+  const preferred = !own && pick == null && pilotClip(ex.id, demo?.video) ? 'video' : picture
+  const showing = own && own.show === 'own' && pick !== 'video' && pick !== 'steps' ? 'own'
+    : segs.some(sg => sg.value === pick) && !(own && pick === 'stock') ? pick
+    : segs.some(sg => sg.value === preferred) ? preferred : segs[0]?.value
   const choose = v => {
-    if (v === 'video' || v === 'steps') { demoPick = v; setPick(v); return }
-    demoPick = null; setPick(null)
+    if (v === 'video' || v === 'steps') { demoPicks[ex.id] = v; setPick(v); return }
+    demoPicks[ex.id] = null; setPick(own || v === 'own' ? null : v)
     update(s => { setExMediaShow(s, ex.id, v) })
   }
   return <>
     {segs.length > 1 && <Segmented className="ex-media-seg" options={segs} value={showing} onChange={choose} />}
-    {showing === 'video' || showing === 'steps'
+    {waiting && !waited ? <div role="status" className="iv-film-wait">{t('Loading…')}</div>
+      : showing === 'video' || showing === 'steps'
       ? <ExercisePictures ex={ex} only={showing} media={demo} />
-      : <Media ex={ex} noFlip />}
+      : <Media ex={ex} noFlip detail />}
   </>
 }
 
@@ -1842,7 +1468,7 @@ function ExerciseDetail({ ex, close }) {
         return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
       })}
     </div>
-    <ExerciseMediaSwitch ex={ex} />
+    <ExerciseMediaSwitch key={ex.id} ex={ex} />
     {/* Your numbers, one tile each. Last opens the history; the estimated 1RM opens the
         calculator for a set you have not done (issue #18), so it is there before any history.
         Each button's name starts with the words on it and then says where it leads, so someone
@@ -4436,7 +4062,7 @@ function WorkoutDetail({ w, close }) {
 // The workout as a picture (#453, redone in 1.4.5): "Share" on the finish summary and "Share as
 // image" in a past workout's options open components/ShareWorkout.jsx: four templates, your own
 // photo, a switch per element, story, 4:5 or square.
-export const shareWorkoutSheet = w => ui().openSheet(close => <ShareWorkout w={w} close={close} />)
+export const shareWorkoutSheet = w => ui().openSheet(close => <DeferredSheet title={t('Share workout')} load={loadShareWorkout} showTitle={false} w={w} close={close} />)
 // The .fit file goes out the way a backup does: the share sheet in the phone app (Files, Drive,
 // Garmin Connect itself), a download in the browser.
 async function saveFitFile(blob, name) {
@@ -4630,7 +4256,7 @@ function VariantPick({ routines, onStart, close }) {
 }
 function variantPickSheet(routineIds, opts) {
   const routines = variantRoutines(S(), routineIds)
-  ui().openSheet(close => <VariantPick routines={routines} close={close}
+  openStartSheet(close => <VariantPick routines={routines} close={close}
     onStart={picked => startFlow(routineIds, { ...opts, variants: picked })} />)
 }
 function dailyCheckinSheet(routineIds, opts) {
@@ -4642,7 +4268,7 @@ function dailyCheckinSheet(routineIds, opts) {
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js).
   const sleep = null
   const go = more => startFlow(routineIds, { ...opts, checked: true, ...more })
-  ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
+  openStartSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
       if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })
@@ -4762,6 +4388,8 @@ function LogPastWorkout({ initial, close }) {
   const regCell = useRef(null)
   if (!regCell.current) regCell.current = { current: createRegistry() }
   const subRef = useRef(null)
+  // Keep only the chosen review snapshots, never a copy in saved history.
+  const reviewedTargets = useRef(new Map())
   if (!subRef.current) subRef.current = { decisions: {}, outcomes: {}, sameDay: {}, corrections: {}, saving: false, rows: null, sessions: null, finals: null, decisionFor: {}, outcomeFor: {}, sameDayFor: {}, stateFor: {}, revisedSaved: {}, pendingRegistry: null, pendingCorrections: null, pendingSameDay: null, pendingSameDayFor: null }
   const today = todayISO()
   const options = [
@@ -4800,6 +4428,7 @@ function LogPastWorkout({ initial, close }) {
   // unit; a day already holding a workout asks per session what to do.
   const fromText = () => {
     if (!valid()) return
+    const owner = useStore.getState().user?.id
     const picked = date
     const startTime = time
     const duration = Math.max(1, dur)
@@ -5007,12 +4636,14 @@ function LogPastWorkout({ initial, close }) {
       for (const r of sub.rows) {
         if (decisionOf(r.key)) carried[r.key] = sub.decisions[r.key]
       }
-      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={decided => {
+      ui().openSheet(c => <LogTextDecisions rows={sub.rows} decisions={carried} days={sub.finals} onSubmit={(decided, labels) => {
         try {
           let next = sub.decisions
           for (const r of sub.rows) {
             if (decided[r.key]) {
               next = recordDecision(next, r.key, decided[r.key])
+              const id = decided[r.key].replaceId
+              if (id) reviewedTargets.current.set(r.key, { workout: r.candidates.find(w => w.id === id), label: labels.get(id) })
               sub.decisionFor[r.key] = r.session
               sub.stateFor[r.key] = stateOf(r)
             }
@@ -5053,8 +4684,9 @@ function LogPastWorkout({ initial, close }) {
         sub.pendingCorrections = null
         sub.pendingSameDay = null
         sub.pendingSameDayFor = null
-      }} onReplace={id => {
+      }} onReplace={(id, label) => {
         c()
+        reviewedTargets.current.set(key, { workout: existing.find(w => w.id === id), label })
         sub.pendingSameDay[key] = id
         sub.pendingSameDayFor[key] = sub.rows[i].session
         // The day this answer anchors is held back with the submission too, so a cancelled
@@ -5070,6 +4702,13 @@ function LogPastWorkout({ initial, close }) {
       }} />, { kind: 'center', locked: true })
     }
     const doSave = (closeText, onlyFailed) => {
+      // An account change can leave a review of the previous history on screen.
+      // Even matching workout ids do not authorize carrying that review across.
+      if (useStore.getState().user?.id !== owner) {
+        sub.saving = false
+        ui().closeAll()
+        return
+      }
       try {
         const rows = sub.rows
         const n = rows.length
@@ -5100,7 +4739,7 @@ function LogPastWorkout({ initial, close }) {
           toast(t('Two sessions would write to the same workout. Pick different targets.'))
           return
         }
-        const targets = new Set((S().workouts || []).map(w => w.id))
+        const targets = new Map((S().workouts || []).map(w => [w.id, w]))
         for (let i = 0; i < n; i++) {
           const key = rows[i].key
           if (decisionOf(key) && decisionOf(key).action === 'skip') continue
@@ -5108,9 +4747,17 @@ function LogPastWorkout({ initial, close }) {
           if (settled(rows[i], i)) continue
           if (onlyFailed && (!outcome || outcome.status !== 'failed')) continue
           const replaceId = (decisionOf(key) && decisionOf(key).action === 'replace' && decisionOf(key).replaceId) || sameDayOf(key) || null
-          if (replaceId && !targets.has(replaceId)) {
+          // Another tab can edit a record without changing its id. Compare
+          // the complete saved row, including any notes and attachments.
+          if (replaceId && (!targets.has(replaceId) ||
+            JSON.stringify(targets.get(replaceId)) !== JSON.stringify(reviewedTargets.current.get(key)?.workout))) {
+            delete sub.decisions[key]
+            delete sub.decisionFor[key]
+            dropSameDay(key)
+            reviewedTargets.current.delete(key)
             sub.saving = false
-            toast(t('A workout to replace no longer exists. Nothing was written.'))
+            toast(targets.has(replaceId) ? t('Workout updated') + ' · ' + t('Review the import')
+              : t('A workout to replace no longer exists. Nothing was written.'))
             return
           }
           const iso = finalIsoOf(i)
@@ -5185,6 +4832,7 @@ function LogPastWorkout({ initial, close }) {
             }
             if (r.status === 'saved' || r.status === 'skipped') {
               sub.outcomes = markSaved(sub.outcomes, key, r.id)
+              if (payloads[k].replaceId) sub.outcomes[key].replacedLabel = reviewedTargets.current.get(key)?.label
               if (rows[order[k]].revised) sub.revisedSaved[key] = finalIsoOf(order[k])
             } else sub.outcomes = markFailed(sub.outcomes, key, r.reason || 'save failed')
             sub.outcomeFor[key] = rows[order[k]].session
@@ -5208,7 +4856,7 @@ function LogPastWorkout({ initial, close }) {
         if (decision && decision.action === 'skip') return { index: i, id: r.id, status: 'skipped' }
         if (outcome && outcome.status === 'saved') {
           const replaceId = (decision && decision.action === 'replace' && decision.replaceId) || sameDayOf(key) || null
-          return { index: i, id: outcome.id, status: 'saved', kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
+          return { index: i, id: outcome.id, status: 'saved', replacedLabel: outcome.replacedLabel, kind: replaceId ? 'replaced' : (decision ? 'new' : 'unchanged') }
         }
         if (outcome && outcome.status === 'failed') return { index: i, id: r.id, status: 'failed', reason: outcome.reason }
         return { index: i, id: r.id, status: 'skipped' }
@@ -5282,7 +4930,44 @@ const decidedExName = id => {
 // The day, the name and the understood exercises of a saved workout or a reviewed
 // session, for the replace comparison. Only what would actually be logged is shown.
 const decidedLines = session => (session.items || []).filter(it => it && it.kind === 'exercise' && it.id).map(it => decidedExName(it.id))
-const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
+function ReplacementDetails({ workout }) {
+  const speed = speedUnitOf(S())
+  return <>
+    {(workout.entries || []).map((e, k) => <div key={k} className="small">
+      <bdi>{decidedExName(e.id)}</bdi>
+      <div className="dim">{(e.sets || []).filter(s => s.done).map(s => setLabel(e.id, s, e.target, speed)).join(' · ')}</div>
+    </div>)}
+    {typeof workout.note === 'string' && workout.note.trim() && <div className="small"><bdi>{workout.note}</bdi></div>}
+  </>
+}
+const replacementTitle = w => (typeof w.name === 'string' && w.name.trim()) || t('Freestyle')
+// Display only. The saved id remains the value of the native select. Keep the
+// common case short and only add a time/ordinal where labels would collide.
+function replacementLabels(workouts) {
+  const labels = new Map()
+  const groups = new Map()
+  for (const w of workouts) {
+    const title = replacementTitle(w)
+    const first = w.entries?.find(e => e?.id)
+    const sets = w.entries?.every(e => Array.isArray(e?.sets)) ? setsDone(w) : null
+    const label = [title, fmtDate(w.d, true, true), first && decidedExName(first.id),
+      sets != null && tn('{0} set', '{0} sets', sets)].filter(Boolean).join(' · ')
+    if (!groups.has(label)) groups.set(label, [])
+    groups.get(label).push(w)
+  }
+  for (const [base, group] of groups) {
+    const twins = new Map()
+    for (const w of group) {
+      const label = group.length > 1 && w.start > 0 ? base + ' · ' + fmtClock(w.start) : base
+      if (!twins.has(label)) twins.set(label, [])
+      twins.get(label).push(w.id)
+    }
+    for (const [label, ids] of twins) {
+      ids.sort().forEach((id, i) => labels.set(id, ids.length === 1 ? label : label + ' · #' + (i + 1)))
+    }
+  }
+  return labels
+}
 // The explicit review before Log all writes anything: every reconciled row the core
 // reports as unmatched or ambiguous gets its decision here (new, replace a saved
 // workout, or skip), with the existing workout and the edited session side by side for
@@ -5296,6 +4981,10 @@ const decidedWorkoutLines = w => (w.entries || []).map(e => decidedExName(e.id))
 function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   const list = Array.isArray(rows) ? rows : []
   const [local, setLocal] = useState(decisions || {})
+  // All rows were reconciled against the same history snapshot.
+  const candidates = list[0]?.candidates
+  const replacing = Object.values(local).some(d => d.action === 'replace')
+  const labels = useMemo(() => replacing && replacementLabels(candidates || []), [candidates, replacing])
   const dayOf = i => (Array.isArray(days) && days[i] != null ? days[i] : (list[i] && list[i].session && list[i].session.iso) || null)
   const needs = r => r.status === 'unmatched' || r.status === 'ambiguous' || r.revised === true || r.obsolete === true
   const complete = r => {
@@ -5313,7 +5002,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
   })
   const setReplace = (key, replaceId) => setLocal(u => ({ ...u, [key]: { action: 'replace', ...(replaceId ? { replaceId } : {}) } }))
   const radio = (r, value, label, hint) => <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 6 }}>
-    <input type="radio" name={'ltd-' + r.key} value={value} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
+    <input type="radio" name={'ltd-' + r.key} value={value} disabled={value === 'replace' && !candidates?.length} checked={(local[r.key] || {}).action === value} onChange={() => setAction(r.key, value)} style={{ marginTop: 2 }} />
     <span><b>{label}</b> <span className="dim">{hint}</span></span>
   </label>
   return <div data-log-decisions style={{ padding: '4px 0' }}>
@@ -5329,23 +5018,23 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
       return <fieldset key={r.key} data-log-decision style={{ marginBottom: 12 }}>
         <legend className="small"><b>{title}</b>{sub ? ` ${sub}` : ''}</legend>
         {radio(r, 'new', t('New workout'), t('Import it as a separate workout.'))}
-        {radio(r, 'replace', t('Replace existing workout'), t('Pick the saved workout it replaces.'))}
+        {radio(r, 'replace', t('Replace existing workout'), candidates?.length ? t('Pick the saved workout it replaces.') : t('No workouts yet. Your first one will land here.'))}
         {d.action === 'replace' && <>
           <div className="small dim" style={{ marginBottom: 6 }}>{t('Replacing re-logs the sets. The replaced workout’s photos, videos and note move onto the new record.')}</div>
-          <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+          <label className="small" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, marginBottom: 6 }}>
             <span>{t('Workout to replace')}</span>
             <select data-log-replace-pick value={d.replaceId || ''} onChange={e => setReplace(r.key, e.target.value)}>
               <option value="">{t('Choose a workout')}</option>
-              {(r.candidates || []).map(w => <option key={w.id} value={w.id}>{`${fmtDate(w.d, true)} · ${w.name}`}</option>)}
+              {(r.candidates || []).map(w => <option key={w.id} value={w.id} dir="auto">{labels.get(w.id)}</option>)}
             </select>
           </label>
-          {picked && <div data-log-replace-compare style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
-            <div style={{ flex: '1 1 140px' }}>
+          {picked && <div data-log-replace-compare>
+            <div>
               <div className="small"><b>{t('Existing workout')}</b></div>
-              <div className="small dim">{`${fmtDate(picked.d, true, true)} · ${picked.name}`}</div>
-              {decidedWorkoutLines(picked).map((name, k) => <div key={k} className="small">{name}</div>)}
+              <div className="small dim"><bdi>{labels.get(picked.id)}</bdi></div>
+              <ReplacementDetails workout={picked} />
             </div>
-            <div style={{ flex: '1 1 140px' }}>
+            <div>
               <div className="small"><b>{t('Edited session')}</b></div>
               <div className="small dim">{`${iso ? fmtDate(iso, true, true) : ''} · ${session.name || t('Freestyle')}`}</div>
               {decidedLines(session).map((name, k) => <div key={k} className="small">{name}</div>)}
@@ -5357,7 +5046,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
     })}
     {collides && <div className="small ltx-out" style={{ marginBottom: 8 }}>{t('Two sessions would write to the same workout. Pick different targets.')}</div>}
     {!done && <div className="small dim" style={{ marginBottom: 8 }}>{t('Decide for every workout to continue.')}</div>}
-    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local)}>{t('Import')}</Button>
+    <Button variant="primary" disabled={!done || collides} onClick={() => onSubmit(local, labels)}>{t('Import')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
   </div>
@@ -5367,6 +5056,7 @@ function LogTextDecisions({ rows, decisions, days, onSubmit, onCancel }) {
 // they come along. `label` names which reviewed session the question is for (Log all); without
 // it the prompt reads exactly as the single-session one does.
 function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
+  const labels = replacementLabels(existing)
   return <div style={{ textAlign: 'center', padding: '4px 0' }}>
     {label && <div className="muted small" style={{ marginBottom: 4 }}>{label}</div>}
     <h3 style={{ marginBottom: 8 }}>{fmtDate(iso, true)}</h3>
@@ -5375,7 +5065,11 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close, label }) {
       // Replacing re-logs the sets; the photos and videos move to the new record (completeBackfill).
       const n = workoutMediaOf(w, Infinity).length
       return <div key={w.id} style={{ marginBottom: 8 }}>
-        <button className="btn danger" onClick={() => onReplace(w.id)}>{existing.length > 1 ? t('Replace') + ' · ' + w.name : t('Replace')}</button>
+        <div id={'replace-' + w.id} className="small dim" style={{ overflowWrap: 'anywhere' }}>
+          <bdi>{labels.get(w.id)}</bdi>
+          {existing.length > 1 && <ReplacementDetails workout={w} />}
+        </div>
+        <button className="btn danger" aria-describedby={'replace-' + w.id} onClick={() => onReplace(w.id, labels.get(w.id))}>{existing.length > 1 ? t('Replace') + ' · ' + replacementTitle(w) : t('Replace')}</button>
         {n > 0 && <div className="small dim samed-media" style={{ marginTop: 4 }}>{tn('Its photo or video moves to the new workout.', 'Its {0} photos or videos move to the new workout.', n)}</div>}
       </div>
     })}
@@ -5421,7 +5115,7 @@ function LogTextSummary({ results, total, onRetry, onDone }) {
     </div>}
     {replaced.length > 0 && <div style={{ marginBottom: 12 }}>
       {replaced.map(r => <div key={r.index} className="small" data-log-all-replaced style={{ marginBottom: 4 }}>
-        {nameOf(r)}: {t('Replaced')}
+        {nameOf(r)}: {t('Replaced')}{r.replacedLabel && <> · <bdi>{r.replacedLabel}</bdi></>}
       </div>)}
     </div>}
     {unchanged.length > 0 && <div style={{ marginBottom: 12 }}>
@@ -5955,7 +5649,29 @@ function KeepInRoutine({ additions }) {
   </div>
 }
 
-function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
+// Only a saved working set can finish a lift goal. Compare the final session
+// with the history before it, never the estimate, progress percentage or draft.
+// Use the stored units and dumbbell convention on both sides of the comparison.
+function reachedGoals(before, w) {
+  if (!before.exGoals || !liveRecordsOn(before) || !isOn(before, 'motivation')) return []
+  const entries = w.entries.filter(e => !isRecoveryBlockEntry(e))
+  const saved = { ...before, workouts: [{ ...w, entries }] }
+  const reached = []
+  for (const id of new Set(entries.map(e => e.id))) {
+    if (isStatsExcluded(before, id) || !goalOf(before, id)) continue
+    const progress = goalProgress(saved, id)
+    if (progress?.done && !goalProgress(before, id)?.done) reached.push({ id, text: goalLineText(before, id, progress) })
+  }
+  return reached
+}
+
+function FinishSummary({ w, prs: lifts, e1prs: estimates = [], goals = [], additions = [], close }) {
+  // Repeated exercise blocks can each exceed the same baseline. Show each lift
+  // once and only its best estimate if no weight record superseded that line.
+  const prs = [...new Set(lifts)]
+  const byLift = new Map()
+  for (const p of estimates) if (!prs.includes(p.id) && p.est > (byLift.get(p.id)?.est || 0)) byLift.set(p.id, p)
+  const e1prs = [...byLift.values()]
   const st = useStore(s => s.S)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
@@ -5972,6 +5688,14 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
     {(prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
+    </div>}
+    {goals.length > 0 && <div role="status">
+      {goals.map(({ id, text }) => <div className="training-goal" key={id}>
+        <Icon name="target" />
+        <div><strong className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</strong>
+          <div>{text}</div>
+        </div>
+      </div>)}
     </div>}
     <CircuitResults w={w} />
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
@@ -6096,7 +5820,8 @@ function doFinishWorkout() {
   // into s.active, which is gone. What it held is not logged, like any set left unchecked.
   useUI.getState().stopWork()
   cue('session-done', st)
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  const goals = past ? [] : reachedGoals(st, shown)
+  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} goals={goals} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
 }
 
 // "Ended by itself" on the summary and in History. Nothing ends a workout that way any more

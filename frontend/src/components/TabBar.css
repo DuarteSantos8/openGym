@@ -9,9 +9,6 @@
 #tabbar button.start-picker:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px}
 
 @media (max-width:999.98px){
-  /* The bar keeps its one row of five and its raised Start (FE-3 review): the picker floats in the
-     raised band just past Start's column, and its bottom
-     stays inside the bar's top padding, so it never covers the Library tab's target. */
   /* Keep every tab clear of side safe areas (landscape notch, native insets), picker or not, so the
      picker itself never narrows Start. nav#tabbar: outranks the base bar padding in index.css. */
   nav#tabbar{
@@ -21,17 +18,6 @@
     padding-left:var(--tb-pl);padding-right:var(--tb-pr);
   }
   [dir="rtl"] nav#tabbar{--tb-ps:var(--tb-pr)}
-  #tabbar button.start-picker{
-    /* Start is the third of five equal columns: anchor just past its end, whatever the side insets. */
-    position:absolute;inset-inline-start:calc(var(--tb-ps) + .6 * (100% - var(--tb-pl) - var(--tb-pr)));
-    bottom:calc(100% - 6px);z-index:1;
-    /* Opaque: content scrolling under the raised picker must not show through. */
-    /* Safari 15 has no color-mix: it keeps the plain opaque backdrop. */
-    background:var(--bg-el);background:color-mix(in srgb,var(--acc) 16%,var(--bg-el));
-    flex:none;width:44px;height:44px;padding:0;justify-content:center;
-    box-shadow:0 0 0 var(--hair) var(--sep-op);
-  }
-  #tabbar button.start-picker > span{display:none}
 }
 
 @media (min-width:1000px){
@@ -72,4 +58,97 @@
 @media (min-width:1000px) and (prefers-reduced-motion:reduce){
   body #tabbar button{transition:none}
   body #tabbar button.start.rec .cir::after{animation:none}
+}
+
+.iv-weight{display:none}
+.iv-kinetic .iv-context{display:none}
+
+
+.iv-kinetic #tabbar button[data-tour^="tab-"]{position:relative}
+.iv-marker{position:absolute;background:var(--acc-ink);border-radius:3px;pointer-events:none}
+.iv-kinetic #tabbar button.on:not(.start){box-shadow:none;color:var(--acc-ink)}
+.iv-kinetic #tabbar button.start:not(.rec){background:var(--acc);color:var(--on-acc)}
+.iv-kinetic #tabbar button.start:not(.rec) span{color:inherit}
+.iv-kinetic #tabbar button.start .cir{background:transparent;box-shadow:none;width:24px;height:24px}
+.iv-kinetic #tabbar button.start.rec{background:var(--bg-el);outline:1px solid var(--orange-ink);outline-offset:-1px}
+.iv-kinetic #tabbar button.start.rec .cir{background:var(--orange)}
+.iv-kinetic #tabbar button.start .cir .icn{font-size:1.125rem}
+@media (max-width:999.98px){
+  .iv-kinetic nav#tabbar button.start-picker>span{display:none}
+  /* Five peers followed by the two workout actions. The dedicated last track
+     also keeps Start stationary when the picker is dismissed or disabled. */
+  .iv-kinetic nav#tabbar{
+    --launch:48px;
+    display:grid;grid-template-columns:repeat(5,minmax(44px,1fr)) var(--launch) 44px;
+    background:var(--bg-el);align-items:center;box-shadow:0 -8px 28px #0002;
+    border-top:1px solid var(--iv-edge);padding-top:5px
+  }
+  .iv-kinetic #tabbar button[data-tour^="tab-"]{
+    min-height:48px;padding:4px 1px 1px;justify-content:flex-start;line-height:1.2;align-self:stretch
+  }
+  .iv-kinetic #tabbar button .tab-ic .icn{font-size:1.35rem}
+  .iv-marker{inset-block-start:-6px;width:30px;height:3px}
+  .iv-kinetic nav#tabbar button.start,.iv-kinetic nav#tabbar button.start-picker{
+    position:relative;bottom:auto;inset-inline-start:auto;height:auto;min-height:46px;margin:0;
+    padding:0;flex-direction:row;justify-content:center;box-shadow:none;
+    font:700 var(--fs-subhead)/1.15 var(--font-display);order:1
+  }
+  .iv-kinetic nav#tabbar button.start{
+    margin-inline-start:4px;gap:5px;border-radius:12px 0 0 12px;min-width:44px
+  }
+  .iv-kinetic nav#tabbar button.start-picker{
+    order:2;border-radius:0 12px 12px 0;background:var(--acc);color:var(--on-acc);
+    box-shadow:inset 1px 0 0 #10151040
+  }
+  [dir="rtl"] .iv-kinetic nav#tabbar button.start{border-radius:0 12px 12px 0}
+  [dir="rtl"] .iv-kinetic nav#tabbar button.start-picker{border-radius:12px 0 0 12px;box-shadow:inset -1px 0 0 #10151040}
+  .iv-kinetic nav#tabbar button.start.rec{
+    grid-column:6/8;border-radius:12px;gap:3px;flex-wrap:wrap;padding:4px 2px;font-size:var(--fs-caption)
+  }
+  .iv-kinetic nav#tabbar button.start .cir{flex:none}
+  .iv-kinetic nav#tabbar button.start .tab-time{font-size:var(--fs-caption2)}
+  .iv-kinetic nav#tabbar button.start-picker:focus-visible{outline-color:var(--on-acc);outline-offset:-4px}
+}
+@media (min-width:366px) and (max-width:539.98px){
+  .iv-kinetic nav#tabbar button.start:not(.rec)>span:last-child{
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
+  }
+}
+@media (max-width:365.98px){
+  .iv-kinetic nav#tabbar{grid-template-columns:repeat(5,minmax(44px,1fr));row-gap:7px;grid-template-rows:auto minmax(44px,auto)}
+  .iv-kinetic nav#tabbar button.start,.iv-kinetic nav#tabbar button.start.rec{
+    grid-row:2;grid-column:1/5;margin:0;padding:4px;min-height:44px
+  }
+  .iv-kinetic nav#tabbar button.start.rec{grid-column:1/-1}
+  .iv-kinetic nav#tabbar button.start-picker{grid-row:2;grid-column:5;min-height:44px;width:100%}
+}
+@media (min-width:540px) and (max-width:999.98px){
+  .iv-kinetic nav#tabbar{--launch:clamp(100px,16vw,142px)}
+  .iv-kinetic nav#tabbar button.start{padding:4px}
+  .iv-kinetic #tabbar button[data-tour^="tab-"]{font-size:var(--fs-footnote)}
+}
+@media (min-width:800px) and (max-width:999.98px){
+  .iv-kinetic #tabbar button[data-tour^="tab-"]{flex-direction:row;align-items:center;justify-content:center;gap:7px}
+}
+@media (min-width:1000px){
+  .iv-kinetic #tabbar{gap:4px;background:var(--bg-el)}
+  .iv-kinetic #tabbar button{min-height:48px;font:600 1rem/1.25 var(--font-display)}
+  .iv-kinetic #tabbar button .tab-ic .icn{font-size:1.3rem}
+  .iv-kinetic #tabbar .iv-marker{inset-inline-start:0;width:3px;height:24px}
+  .iv-kinetic #tabbar button.start{order:1;margin-block-start:18px;justify-content:center}
+  .iv-kinetic #tabbar button.start-picker{order:2;margin:0;min-height:44px;font-size:var(--fs-subhead);justify-content:center}
+  .iv-kinetic #tabbar .tabbar-brand{font-size:1.35rem!important}
+  .iv-kinetic #tabbar .iv-context{
+    order:3;margin-block-start:16px;padding-top:12px;border-top:1px solid var(--iv-edge)
+  }
+  .iv-kinetic .iv-context a{
+    display:flex;align-items:center;min-height:44px;gap:12px;color:var(--label-2);padding:6px 12px;
+    font-size:var(--fs-subhead);font-weight:500;overflow-wrap:anywhere;text-decoration:none
+  }
+  .iv-kinetic .iv-context a:hover,.iv-kinetic .iv-context a:focus-visible{color:var(--acc-ink)}
+}
+@media (min-width:1240px){.iv-kinetic .iv-context{display:block}}
+@media (min-width:1000px) and (max-width:1239.98px){
+  .iv-kinetic #tabbar button{font-size:var(--fs-footnote);gap:5px;padding:6px;min-height:60px}
+  .iv-kinetic #tabbar button.start-picker{font-size:var(--fs-caption)}
 }

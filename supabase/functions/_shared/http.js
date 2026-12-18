@@ -19,17 +19,34 @@ export const cors = env => ({
 export const json = (env, status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(env) } })
 export const fail = (env, status, code) => json(env, status, { error: code })
 
+// Each Edge request receives a fresh env object. Keep local measurements
+// out of the environment strings and out of provider requests.
+export const dbTiming = Symbol('dbTiming')
+
 /* A small PostgREST client for the secret key. Every call names its table and filter outright. */
 export function database(env, fetchImpl) {
   const key = secretKey(env)
   const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/'
   const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
   const call = async (method, path, { body, prefer } = {}) => {
-    const res = await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
-    return res
+    const timing = env[dbTiming]
+    const started = performance.now()
+    try {
+      return await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+    } finally {
+      if (timing) {
+        timing.calls++
+        timing.ms += performance.now() - started
+      }
+    }
   }
-  const must = async res => { if (!res.ok) throw new Error('database ' + res.status); return res }
+  const must = res => { if (!res.ok) throw new Error('database ' + res.status); return res }
   return {
+    async applyStripe(user, operation, customer, rows) {
+      await must(await call('POST', 'rpc/apply_stripe_snapshot', {
+        body: { p_user: user, p_operation: operation, p_customer: customer, p_rows: rows },
+      }))
+    },
     async select(table, query) { return (await must(await call('GET', `${table}?${query}`))).json() },
     async upsert(table, rows, onConflict) { await must(await call('POST', `${table}?on_conflict=${onConflict}`, { body: rows, prefer: 'resolution=merge-duplicates,return=minimal' })) },
     /** Inserts a row that must be new. False when it already exists (409), true when inserted. */
@@ -51,9 +68,10 @@ export async function userOf(req, env, fetchImpl) {
   const auth = req.headers.get('authorization') || ''
   if (!/^Bearer\s+\S+/i.test(auth)) return null
   const res = await fetchImpl(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: secretKey(env), Authorization: auth } })
-  if (!res.ok) return null
+  if (res.status === 401 || res.status === 403) return null
+  if (!res.ok) throw new Error('auth unavailable')
   const u = await res.json().catch(() => null)
-  if (!u || typeof u.id !== 'string') return null
+  if (!u || typeof u.id !== 'string' || !u.id) throw new Error('invalid auth response')
   return { id: u.id, email: typeof u.email === 'string' && u.email ? u.email : null, anonymous: u.is_anonymous === true }
 }
 
@@ -61,7 +79,9 @@ export async function userOf(req, env, fetchImpl) {
 export async function enter(req, env, fetchImpl) {
   if (req.method === 'OPTIONS') return { response: new Response(null, { status: 204, headers: cors(env) }) }
   if (req.method !== 'POST') return { response: fail(env, 405, 'method') }
-  const user = await userOf(req, env, fetchImpl)
+  let user
+  try { user = await userOf(req, env, fetchImpl) }
+  catch { return { response: fail(env, 503, 'auth_unavailable') } }
   if (!user) return { response: fail(env, 401, 'unauthorized') }
   return { user }
 }

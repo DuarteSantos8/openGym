@@ -28,7 +28,7 @@ export function copiedPaths(dockerfile) {
 export function reachable(entry) {
   const seen = new Set();
   const visit = file => {
-    const rel = path.relative(API, file);
+    const rel = path.relative(API, file).split(path.sep).join('/');
     if (seen.has(rel)) return;
     seen.add(rel);
     const src = fs.readFileSync(file, 'utf8');

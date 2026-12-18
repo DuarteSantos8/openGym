@@ -97,3 +97,8 @@ describe('build-capabilities', () => {
     assert.match(r.errors.join('\n'), /no_such_tool/)
   })
 })
+
+it('lists connection metadata without requiring a category grant', async () => {
+  const { mcpTools } = await loadRegistries()
+  assert.deepEqual(mcpTools.find(t => t.name === 'get_access'), { name: 'get_access', scopes: [], write: false })
+})

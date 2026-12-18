@@ -10,6 +10,8 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, vibrate } from '../lib/sound.js'
 
+const context = vi.hoisted(() => vi.fn())
+vi.mock('gsap', () => ({ gsap: { context } }))
 vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -55,16 +57,31 @@ describe('records on the set in the workout', () => {
     expect(rec.textContent).toContain('Heaviest yet')
     expect(rec.textContent).toContain('Best e1RM')
     expect(rec.textContent).toContain('Biggest set')
+    expect(container.querySelector('.training-record')?.textContent).toContain('Heaviest yet')
     expect(vibrate).toHaveBeenCalledWith([40, 60, 40, 60, 120])
     expect(vi.mocked(beep).mock.calls.some(c => c[1] === 1760)).toBe(true)
     // The hint moved to the next open set: 70 × 6, under the 8 reps done at 80.
     expect(container.querySelector('.setrec-hint').textContent).toMatch(/% of your best e1RM/)
+  })
+  it('keeps a genuine record readable without GSAP when app motion is reduced', async () => {
+    document.documentElement.classList.add('reduce-motion')
+    try {
+      context.mockClear()
+      mount()
+      act(() => container.querySelectorAll('.setrow')[1].querySelector('[role="checkbox"]').click())
+      await act(async () => { await vi.dynamicImportSettled() })
+      expect(container.querySelector('.training-record')?.textContent).toContain('Heaviest yet')
+      expect(context).not.toHaveBeenCalled()
+    } finally {
+      document.documentElement.classList.remove('reduce-motion')
+    }
   })
   it('the switches hide the trophy and the hint, and keep the sound out', () => {
     mount({ liveRecords: false, recordHints: false })
     const tick = container.querySelectorAll('.setrow')[1].querySelector('[role="checkbox"], input[type="checkbox"], button.ck, .ck')
     act(() => { tick.click() })
     expect(container.querySelectorAll('.setrec, .setrec-hint')).toHaveLength(0)
+    expect(container.querySelector('.training-record')).toBeNull()
     expect(vibrate).not.toHaveBeenCalledWith([40, 60, 40, 60, 120])
   })
 })

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { navigationDestinations, navigationSettingsContext } from '../lib/app-navigation.js'
+import { arrangeFeatures, featureShelf, navigationDestinations, navigationSettingsContext } from '../lib/app-navigation.js'
 import { webauthnOK, IS_ANDROID, IS_APPLE } from '../lib/api.js'
 import { pushSupported } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
@@ -33,6 +33,15 @@ function NavigatorSheet({ close, onNavigate }) {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const sync = useStore(s => s.sync)
+  // Keep the ordering fixed while the sheet is open, including when starring a result.
+  const [shelf] = useState(() => featureShelf(user))
+  const [saved, setSaved] = useState(shelf.saved)
+  const [recent, setRecent] = useState(shelf.recent)
+  const toggle = id => {
+    const next = saved.includes(id) ? saved.filter(x => x !== id) : [id, ...saved]
+    shelf.save(next)
+    setSaved(next)
+  }
   const [query, setQuery] = useState('')
   const [matchHelp, setMatchHelp] = useState(null)
   const [helpFailed, setHelpFailed] = useState(false)
@@ -64,16 +73,38 @@ function NavigatorSheet({ close, onNavigate }) {
     return () => cancelAnimationFrame(frame)
   }, [])
   const words = fold(query).trim().split(/\s+/).filter(Boolean)
+  const exact = words.join(' ')
+  const rank = item => [item.title, item.alias].some(label => fold(label) === exact) ? 0 : 1
   const matches = words.length ? destinations.filter(item => {
     const text = fold([item.title, item.description, item.keywords].join(' '))
     return words.every(word => text.includes(word))
-  }) : destinations
+  }).sort((a, b) => rank(a) - rank(b)) : arrangeFeatures(destinations, shelf.saved, recent)
   const help = words.length && matchHelp
     ? matchHelp(query, { S, user, config, sync }).filter(hit => /^\/settings(?:\/|$)/.test(hit.route) || /^\/learn(?:\?|$)/.test(hit.route))
       .filter(hit => !matches.some(item => item.route === hit.route && item.title === hit.title))
     : []
   const groups = [...new Set(matches.map(item => item.group))]
-  const go = hit => onNavigate(hit, close)
+  const go = hit => {
+    if (destinations.some(item => item.id === hit.id && item.route === hit.route)) shelf.visit(hit.id)
+    onNavigate(hit, close)
+  }
+  // Arrow keys move inside the actual results. Tab and Shift+Tab keep their normal order.
+  const move = event => {
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
+    const fieldEl = field.current
+    const options = [...event.currentTarget.querySelectorAll('.app-nav-result')]
+    const index = options.indexOf(event.target)
+    if (!options.length || (event.target !== fieldEl && index < 0)) return
+    if (event.key === 'Enter' && index < 0 && words.length) {
+      event.preventDefault()
+      options[0].click()
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      const next = index < 0 && step < 0 ? options.length - 1 : index + step
+      ;(options[next] || fieldEl).focus()
+    }
+  }
   const result = item => <button type="button" key={item.id || item.route + item.title} className="app-nav-result"
     data-navigation-route={item.route} onClick={() => go(item)}>
     <span className="app-nav-icon" aria-hidden="true"><Icon name={item.icon || 'info'} /></span>
@@ -81,14 +112,30 @@ function NavigatorSheet({ close, onNavigate }) {
     <Icon name="chevronRight" className="app-nav-chevron" />
   </button>
 
-  return <div className="app-navigator" data-nodrag>
+  const feature = item => {
+    const pinned = saved.includes(item.id)
+    return <div className="iv-nav-entry" key={item.id}>
+      {result(item)}
+      <button type="button" className="iconbtn" data-nav-star={item.id} aria-pressed={pinned}
+        aria-label={t('Favourites') + ' · ' + item.title} onClick={() => toggle(item.id)}>
+        <Icon name={pinned ? 'starFill' : 'star'} />
+      </button>
+    </div>
+  }
+
+  return <div className="app-navigator" onKeyDown={move} data-nodrag>
     <div className="app-nav-heading"><h2>{t('Search')}</h2><button type="button" className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button></div>
     <SearchField ref={field} type="search" aria-label={t('Search')} placeholder={t('Search…')} value={query}
       onChange={event => setQuery(event.target.value)} onClear={() => setQuery('')} maxLength={160} autoComplete="off" />
     <p className="app-nav-status" role="status" aria-live="polite" aria-atomic="true">{words.length && !matchHelp && !helpFailed ? t('Searching…') : tn('{0} result', '{0} results', matches.length + help.length)}</p>
     <div className="app-nav-results">
       {groups.map(group => <section className="app-nav-group" key={group} aria-label={group}>
-        <h3>{group}</h3><div className="app-nav-grid">{matches.filter(item => item.group === group).map(result)}</div>
+        <div className="iv-nav-section">
+          <h3>{group}</h3>
+          {!words.length && group === t('Recent') && <button className="iconbtn" type="button" aria-label={t('Clear') + ' · ' + group}
+            onClick={() => { shelf.clear(); setRecent([]); field.current?.focus() }}><Icon name="xmark" /></button>}
+        </div>
+        <div className="app-nav-grid">{matches.filter(item => item.group === group).map(feature)}</div>
       </section>)}
       {help.length > 0 && <section className="app-nav-group" aria-label={t('App help')}><h3>{t('App help')}</h3><div className="app-nav-grid">{help.map(result)}</div></section>}
       {words.length > 0 && helpFailed && <ErrorState title={t('Could not load')} text={t('App help')} retryLabel={t('Retry')} onRetry={() => setAttempt(n => n + 1)} />}
@@ -119,6 +166,10 @@ export default function AppNavigator({ show = true, measureOnly = false }) {
   }, [])
   useEffect(() => dismiss, [dismiss, allowed, session, loc.pathname, loc.search])
   const navigateTo = useCallback((hit, close) => {
+    if (hit.id === 'kinelab') {
+      window.location.assign(hit.route)
+      return
+    }
     const same = hit.route === loc.pathname + loc.search
     if (same && !hit.state) { close(); return }
     const replace = onSheetEntry()

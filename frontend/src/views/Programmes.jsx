@@ -101,7 +101,13 @@ function RunningCard({ S, nav }) {
       </div>
       <span className="tag acc nocap">{programmeChip(S)}</span>
     </div>
-    {!st.done && <div className="prog-bar" aria-hidden="true"><span style={{ width: `${(through / st.weeks) * 100}%` }} /></div>}
+    {!st.done && <div className="prog-bar" role="progressbar" aria-label={t('Programme')} style={{ '--iv-weeks': st.weeks }}
+      aria-valuenow={through} aria-valuemin={0} aria-valuemax={st.weeks}
+      aria-valuetext={st.sessions
+        ? t('Week {0} of {1}', st.week, st.weeks) + ' · ' + t('Sessions done: {0} of {1}', st.sessions.done, st.sessions.of)
+        : t('Week {0} of {1}', st.week, st.weeks)}>
+      <span style={{ width: `${(through / st.weeks) * 100}%` }} />
+    </div>}
     {st.sessions && <div className="small" style={{ marginTop: 6 }}>{t('Sessions done: {0} of {1}', st.sessions.done, st.sessions.of)}</div>}
     {/* By each scheduled routine (B10): what this week still owes, routine by routine. */}
     {st.sessions?.remaining?.length > 0 && <div className="small" style={{ marginTop: 4 }}>
@@ -153,7 +159,7 @@ export default function Programmes() {
     nav('/plan/prog/' + built.programme.id)
   }
 
-  return <div className="narrow">
+  return <div className="narrow iv-programmes">
     <div className="hdr">
       <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}><h1>{t('Programmes')}</h1>
@@ -275,7 +281,7 @@ export function ProgrammeEdit() {
     onConfirm: () => { update(s => { deleteProgramme(s, id) }); nav('/plan/programmes') },
   })
 
-  return <div className="narrow">
+  return <div className="narrow iv-programmes">
     <div className="hdr">
       <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}>

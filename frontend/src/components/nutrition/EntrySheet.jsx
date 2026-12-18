@@ -9,12 +9,15 @@ import DateField from '../DateField.jsx'
 import ErrorState from '../ErrorState.jsx'
 import { nutrientLabels } from './DiarySummary.jsx'
 import SourceSnapshot from './SourceSnapshot.jsx'
+import FavouriteToggle from './FavouriteToggle.jsx'
+import { useReturnFocus } from './useReturnFocus.js'
 export const mealLabels = () => ({ breakfast: t('Breakfast'), lunch: t('Lunch'), dinner: t('Dinner'), snack: t('Snack') })
 export default function EntrySheet({ entry, prefill, day, owner, close }) {
   const currentOwner = useStore(s => s.user?.id || null)
   const enabled = useStore(s => isOn(s.S, 'nutrition'))
   const allowed = enabled && currentOwner === owner
   useEffect(() => { if (!allowed) close() }, [allowed, close])
+  useReturnFocus()
   const source = entry || prefill
   const [values, setValues] = useState(() => ({
     label: source?.label || '', meal: source?.meal || 'snack',
@@ -95,6 +98,8 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
     <h2>{entry ? t('Edit food') : t('Add food')}</h2>
     {source?.sourceSnapshot !== undefined && <SourceSnapshot value={source.sourceSnapshot} />}
     {source?.editedFromSource && <p className="ss">{t('You changed these totals. The source stays as it was.')}</p>}
+    {/* The food as it was saved or reused, not the form: a favourite is saved content. */}
+    {source && <FavouriteToggle food={source} owner={owner} />}
     {field('label', t('Food name'))}
     <label className="nutrition-field"><span>{t('Meal')}</span><select name="meal" value={values.meal} onChange={e => set('meal', e.target.value)}>
       {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}
@@ -118,7 +123,7 @@ export default function EntrySheet({ entry, prefill, day, owner, close }) {
       <div className="nutrition-pair">{OPTIONAL_NUTRIENTS.map(k => field(k, labels[k], true))}</div>
     </fieldset>
     {entry && <fieldset><legend>{t('Copy to')}</legend>
-      <div className="nutrition-pair">
+      <div className="nutrition-datepair">
         <DateField value={copyDay} onChange={setCopyDay} label={t('Date')} />
         <label className="nutrition-field"><span>{t('Meal')}</span><select name="copyMeal" value={copyMeal} onChange={e => setCopyMeal(e.target.value)}>
           {MEALS.map(m => <option key={m} value={m}>{meals[m]}</option>)}

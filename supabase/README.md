@@ -1,5 +1,9 @@
 # Ironvane Cloud edition: Supabase and Stripe
 
+For the current rollout use the [Cloud contract](INTEGRATION.md),
+[sandbox and migration guide](OPERATIONS.md) and [verification record](VERIFICATION.md).
+Historical hosted checks below do not establish current readiness.
+
 Only the hosted service uses this folder. A self-hosted or offline openGym / Ironvane never
 touches it: the default build makes no third-party request and has no paid tier
 (`docs/next/adr/0008-cloud-edition.md`). The decisions behind what is here are ADR 0008 to 0011.
@@ -11,8 +15,8 @@ touches it: the default build makes no third-party request and has no paid tier
 | `migrations/` | The schema: `profiles`, `customers`, `subscriptions`, `entitlements`, `webhook_events`, `content_items`, each with row level security |
 | `tests/rls.sql` | Proves the security rules: who can read and write what, as two users, a visitor and the service |
 | `tests/run-rls-local.sh` | Runs `rls.sql` on a throwaway PostgreSQL. No Supabase, no Docker |
-| `functions/_shared/` | The functions' logic as plain modules: Stripe signature check and requests, subscription to entitlement, the signed entitlement token, the four handlers |
-| `functions/<name>/index.ts` | Three lines each: hand the request to the handler |
+| `functions/_shared/` | Account and billing handlers, SDK adapter, reconciliation, entitlement signing and timing |
+| `functions/<name>/index.ts` | Edge entry points and safe response logging |
 | `tests/*.test.mjs` | Every handler path against a pretend project and a pretend Stripe |
 | `functions/_shared/account.js`, `http.js` | Account export and deletion, and what every function shares (replies, the secret-key database client, "who is calling") |
 | `tests/live*.test.mjs` | The same things against a real project. Skipped unless one is named in the environment |
@@ -179,15 +183,14 @@ The branch `next/cloud-preview` is the Cloud edition's preview deployment. Verce
 2. `supabase link --project-ref <ref>` then `supabase db push` (applies `migrations/`).
 3. Run `tests/rls.sql` against the project's database before any user exists:
    `psql "<connection string>" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql` (it rolls back).
-4. Set the secrets above. In Stripe: one product, a monthly and a yearly price; put both ids in `STRIPE_PRICE_IDS`.
+4. Set the secrets above. Use only approved recurring prices in `STRIPE_PRICE_IDS`.
 5. Deploy: `supabase functions deploy create-checkout-session create-portal-session entitlement-token`
    and `supabase functions deploy stripe-webhook --no-verify-jwt` (Stripe sends no Supabase token;
    the function checks Stripe's own signature instead).
 6. In Stripe, add the webhook endpoint `https://<ref>.supabase.co/functions/v1/stripe-webhook` for
-   `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`,
+   the event types in [the rollout guide](OPERATIONS.md),
    and set its signing secret as `STRIPE_WEBHOOK_SECRET`.
-7. Try it with the Stripe CLI and test cards before any live key exists:
-   `stripe listen --forward-to https://<ref>.supabase.co/functions/v1/stripe-webhook`.
+7. Run the isolated [Stripe sandbox checks](OPERATIONS.md) before considering activation.
 
 ## Checked here, and not checked here
 

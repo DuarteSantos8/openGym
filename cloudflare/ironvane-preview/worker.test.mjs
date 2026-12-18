@@ -217,7 +217,7 @@ test('static asset configuration preserves explicit HTML requests', () => {
 })
 
 test('mutable photo and demo indexes must revalidate', () => {
-  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8')
+  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   for (const prefix of ['exercise-photos', 'exercise-demos']) {
     assert.ok(headers.includes(`/${prefix}/index.json\n  Cache-Control: no-cache, must-revalidate`))
     assert.ok(headers.includes(`/${prefix}/files/*\n  Cache-Control: public, max-age=2592000, immutable`))

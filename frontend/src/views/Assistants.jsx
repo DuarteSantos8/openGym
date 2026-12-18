@@ -13,8 +13,9 @@ import { t } from '../lib/i18n.js'
 import { copyText } from '../lib/clipboard.js'
 import { fmtAgo } from '../lib/format.js'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.js'
-import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, SELF_HOSTING_DOCS, MCP_REMOTE_DOCS } from '../lib/assistants.js'
+import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, PROVIDER_SIGN_INS, MCP_REMOTE_DOCS } from '../lib/assistants.js'
 import { confirmSheet } from '../sheets.jsx'
+import { DEMO } from '../lib/demo.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
 import TokenActivity from '../components/TokenActivity.jsx'
@@ -77,9 +78,19 @@ export default function Assistants() {
       <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Use your subscription')}</h1></div>
     </div>
-    <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
+    <p className="as-lead" id="as-privacy">{t('Each site opens in a new tab. Signing in there does not share your training.')}</p>
+    <div className="as-signins" role="group" aria-label={t('Sign in')} aria-describedby="as-privacy">
+      {PROVIDER_SIGN_INS.map(({ name, url, icon, tint }) =>
+        <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-describedby="as-privacy">
+          <span className="as-provider-icon" style={{ backgroundColor: tint }}><Icon name={icon} /></span>
+          <span className="as-provider-name">{t('Sign in to {0}', name)} <bdi dir="ltr">{new URL(url).hostname}</bdi></span>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 16 16 4M5 4h11v11"/>
+          </svg>
+        </a>)}
+    </div>
 
-    {!mcp ? <Unavailable user={user} config={config} /> : <>
+    {!mcp ? <Unavailable user={user} config={config} nav={nav} /> : <>
       <Section title={t('Your server address')} footer={reach === 'public'
         ? t('Paste it where the app asks for a connector or MCP server URL.')
         : <span className="as-warn">{reach === 'http'
@@ -96,10 +107,12 @@ export default function Assistants() {
       </Section>
 
       <Section title={t('Pick your assistant')}>
-        <div className="as-cards" role="list">
+        <div className="as-cards" role="group" aria-label={t('Pick your assistant')}>
           {ASSISTANTS.map(a => {
             const c = tokens ? connectionOf(tokens, a.id) : null
-            return <button key={a.id} type="button" role="listitem" className={'as-card' + (pick === a.id ? ' on' : '')} aria-pressed={pick === a.id} onClick={() => setPick(p => (p === a.id ? null : a.id))}>
+            return <button key={a.id} type="button" className={'as-card' + (pick === a.id ? ' on' : '')}
+              aria-expanded={pick === a.id} aria-controls={pick === a.id ? 'assistant-steps' : undefined}
+              onClick={() => setPick(p => (p === a.id ? null : a.id))}>
               <span className="as-card-i" style={{ color: a.tint }} aria-hidden="true"><Icon name="chat" /></span>
               <span className="as-card-t">{a.name}</span>
               <span className="as-card-s">{c?.used ? <span className="as-ok"><Icon name="checkCircle" /> {t('Connected')}</span> : a.limited ? t('Where available') : t('Connector')}</span>
@@ -108,7 +121,7 @@ export default function Assistants() {
         </div>
       </Section>
 
-      {picked && <div className="as-detail" key={picked.id}>
+      {picked && <div id="assistant-steps" className="as-detail" key={picked.id}>
         <p className="as-plan"><b>{t('What you need')}</b> {picked.plan()}</p>
         <ol className="as-steps">
           {picked.steps().map((s, i) => <li key={i}><span className="as-n" aria-hidden="true">{i + 1}</span><span>{s}</span></li>)}
@@ -145,17 +158,21 @@ export default function Assistants() {
   </div>
 }
 
-// Honest about why nothing here can work yet, and what makes it work.
-function Unavailable({ user, config }) {
+function Unavailable({ user, config, nav }) {
   const why = !user
-    ? (t('Sign in first: the assistant connects to your profile on this server.'))
-    : config == null ? t('Loading…')
-      : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
+    ? t('Sign in to openGym to connect a supported assistant.')
+    : config == null ? t('Loading…') : t('Connectors are off on this server.')
   return <>
-    <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
-    <Section title={t('What works right now')}>
-      <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own openGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
-    </Section>
+    <div className="as-none">
+      <Icon name="info" />
+      <div>
+        <p>{why}</p>
+        {!user && !DEMO && <Button variant="tinted" size="sm"
+          onClick={() => nav(import.meta.env.VITE_EDITION === 'cloud' ? '/account' : '/settings/account')}>
+          {t('Sign in or create account')}
+        </Button>}
+      </div>
+    </div>
   </>
 }
 

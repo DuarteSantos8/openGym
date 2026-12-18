@@ -63,7 +63,8 @@ const capStamps = m => {
 };
 // Optional records retain their field evidence even while deleted. Consumers MUST use
 // visibleOptionalEntries, not read these arrays directly. See DATA_CONTRACTS.md.
-export const OPTIONAL_COLLECTIONS = ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']
+// nutritionFoods (lib/nutrition/foods.js): saved favourites and recipes, merged like the diary.
+export const OPTIONAL_COLLECTIONS = ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries', 'nutritionFoods']
 const optionalKey = k => !['__proto__', 'constructor', 'prototype'].includes(k)
 const optionalTime = v => typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
 const optionalRows = xs => list(xs).filter(x => isMap(x) && typeof x.id === 'string' && x.id.length > 0 && optionalKey(x.id))
@@ -85,12 +86,16 @@ function optionalRecord(x) {
 
 const amountFields = ['amountG', 'amountMl', 'serving']
 // A cleared or partly cleared portion is still a portion: its members move together.
-function amountGroup(x) {
+// A recipe's yield (servings, ingredients, cooked total) is one portion too: its members depend on
+// each other, and a merge field by field made a recipe nobody wrote (lib/nutrition/foods.js).
+// A saved food is either a favourite (the amount fields) or a recipe (these), so one group holds both.
+const foodFields = [...amountFields, 'servings', 'ingredients', 'preparedTotal']
+function amountGroup(x, fields = amountFields) {
   const group = {}
-  for (const key of amountFields) if (Object.hasOwn(x, key)) group[key] = clone(x[key])
+  for (const key of fields) if (Object.hasOwn(x, key)) group[key] = clone(x[key])
   return group
 }
-function settleAmountGroup(a, b, out) {
+function settleAmountGroup(a, b, out, fields = amountFields) {
   // Settle every pair of known-schema rows as whole portions: coherent, cleared or malformed.
   // Any exception lets the field merge mix members of different copies, and then the result
   // depends on which device synced first. The newest portion wins whole; a malformed portion is
@@ -104,10 +109,10 @@ function settleAmountGroup(a, b, out) {
     // it. The newest copy wins whole, with its schema, fields and clocks, so replaying an old
     // quantity cannot hide a later future edit and a restored backup (stamped now) still lands.
     // A tie keeps the future copy.
-    const portionClock = row => Math.max(...['schemaVersion', ...amountFields].map(key => optionalTime(row._f?.[key])))
+    const portionClock = row => Math.max(...['schemaVersion', ...fields].map(key => optionalTime(row._f?.[key])))
     const future = knownA ? b : a, current = knownA ? a : b
     const take = portionClock(current) > portionClock(future) ? current : future
-    for (const key of ['schemaVersion', ...amountFields]) {
+    for (const key of ['schemaVersion', ...fields]) {
       if (Object.hasOwn(take, key)) out[key] = clone(take[key])
       else delete out[key]
       if (Object.hasOwn(take._f || {}, key)) out._f[key] = take._f[key]
@@ -117,11 +122,11 @@ function settleAmountGroup(a, b, out) {
   }
   // A change or removal of any member dates the whole portion, including after
   // earlier merges. Keeping the maximum makes this choice independent of grouping.
-  const clock = row => Math.max(...amountFields.map(key => optionalTime(row._f?.[key])))
+  const clock = row => Math.max(...fields.map(key => optionalTime(row._f?.[key])))
   const ta = clock(a), tb = clock(b)
-  const ga = amountGroup(a), gb = amountGroup(b)
+  const ga = amountGroup(a, fields), gb = amountGroup(b, fields)
   const take = ta > tb ? ga : tb > ta ? gb : optionalJSON(ga) >= optionalJSON(gb) ? ga : gb
-  for (const key of amountFields) delete out[key]
+  for (const key of fields) delete out[key]
   Object.assign(out, take)
 }
 
@@ -143,7 +148,9 @@ export function mergeOptionalEntries(a, b, key = 'nutritionEntries') {
     }
     out._ts = Math.max(old._ts, x._ts)
     if (Object.keys(f).length) out._f = f
+    // A favourite's portion is a diary portion, and a recipe's yield is one too: each moves whole.
     if (key === 'nutritionEntries') settleAmountGroup(old, x, out)
+    else if (key === 'nutritionFoods') settleAmountGroup(old, x, out, foodFields)
     byId.set(x.id, out)
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -261,16 +268,37 @@ const laterDel = (v, cur) => {
   const x = Number(v) || 0, y = Number(cur) || 0;
   return Math.abs(x) > Math.abs(y) || (Math.abs(x) === Math.abs(y) && x < y);
 };
+// A record of removals from a collection this version does not know (a later app's) is kept as
+// stored and merged the same way, the later stamp per entry. Dropped, a server or an app one
+// release behind lost the later app's removals and the rows came back (hydrationEntries did, before
+// this version knew it). Nothing here reads such a map, so it hides no row of a collection this
+// version knows. Only plain names, finite non-zero stamps (an add-back is negative) and the bound
+// the known records have are kept, and at most UNKNOWN_DELETED_MAX such maps.
+const UNKNOWN_DELETED = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+export const UNKNOWN_DELETED_MAX = 64;
+const delStamp = v => typeof v === 'number' && Number.isFinite(v) && v !== 0;
 /** Both records of removals: per entry, the later stamp. */
 export function mergeDeletions(a, b) {
-  const out = {};
-  for (const f of [...Object.keys(DEL_LISTS), ...OPTIONAL_COLLECTIONS]) {
+  const out = {}, later = {};
+  const known = [...Object.keys(DEL_LISTS), ...OPTIONAL_COLLECTIONS];
+  const unknown = [...new Set([...Object.keys(isMap(a) ? a : {}), ...Object.keys(isMap(b) ? b : {})])]
+    .filter(f => !known.includes(f) && UNKNOWN_DELETED.test(f) && (isMap(a?.[f]) || isMap(b?.[f]))).sort().slice(0, UNKNOWN_DELETED_MAX);
+  for (const f of unknown) {
+    const m = {};
+    for (const side of [a?.[f], b?.[f]]) {
+      if (!isMap(side)) continue;
+      for (const [k, v] of Object.entries(side)) if (optionalKey(k) && delStamp(v) && (!(k in m) || laterDel(v, m[k]))) m[k] = v;
+    }
+    if (Object.keys(m).length) later[f] = capStamps(m);
+  }
+  for (const f of known) {
     const x = isMap(a?.[f]) ? a[f] : {}, y = isMap(b?.[f]) ? b[f] : {};
     const m = { ...x };
     // On equal stamps the add-back (negative) wins, whichever copy is first (as the app's).
     for (const [k, v] of Object.entries(y)) if (!(k in m) || laterDel(v, m[k])) m[k] = v;
     if (Object.keys(m).length) out[f] = OPTIONAL_COLLECTIONS.includes(f) ? m : capStamps(m);
   }
+  Object.assign(out, later);
   return Object.keys(out).length ? out : null;
 }
 

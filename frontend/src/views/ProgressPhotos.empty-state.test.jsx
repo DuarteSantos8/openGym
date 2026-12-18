@@ -32,7 +32,8 @@ describe('ProgressPhotos — empty state', () => {
     const empty = host.querySelector('.empty-state')
     expect(empty).toBeTruthy()
     expect(empty.textContent).toContain('No progress photos yet.')
-    // The same first step as the header: the primary camera button, camera or not.
+    expect([...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Take photo')).toHaveLength(1)
+    expect(host.querySelector('.iv-checkin-link')?.textContent).toBe('Body measurements')
     const cta = [...empty.querySelectorAll('button')].find(b => b.textContent.trim() === 'Take photo')
     expect(cta).toBeTruthy()
   })

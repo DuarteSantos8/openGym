@@ -1,0 +1,12 @@
+{
+  "name": "ironvane-stripe-acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test sdk.test.mjs",
+    "test:sandbox": "node --test sandbox.test.mjs"
+  },
+  "dependencies": {
+    "stripe": "23.3.0"
+  }
+}

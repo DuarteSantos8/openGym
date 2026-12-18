@@ -20,62 +20,15 @@
 // The rows here are read, edited and removed where they are, and no component writes a new one:
 // the source-text test in nutrition-diary.test.js keeps it that way.
 
-import { diaryDays, mealOf } from './nutrition/diary.js'
-import { normalizeEntry } from './nutrition/entry.js'
-
-export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
-export const NUTRIENTS = ['kcal', 'proteinG', 'carbohydrateG', 'fatG']
-export const AMOUNT_MAX = 5000
-const ISO = /^\d{4}-\d{2}-\d{2}$/
-const BASES = new Set(['g', 'ml'])
-// Per 100 g or ml: no food has more than 100 g of a macro in 100 g, nor more energy than pure fat.
-const LIMIT = { kcal: 900, proteinG: 100, carbohydrateG: 100, fatG: 100 }
-const LABEL = { kcal: 'Energy', proteinG: 'Protein', carbohydrateG: 'Carbohydrate', fatG: 'Fat' }
+import { nutritionDays } from './nutrition/diary.js'
+import { MEALS, LEGACY_NUTRIENTS as NUTRIENTS, NUTRIENTS as CANONICAL,
+  LEGACY_LIMIT as LIMIT, legacyNumber as num, legacyFoodProblem as foodEntryProblem, readLegacyFood as readFood,
+  nutritionValues, nutritionTotals } from '../../../api/domain/nutrition-read.js'
+export { MEALS, LEGACY_NUTRIENTS as NUTRIENTS, LEGACY_AMOUNT_MAX as AMOUNT_MAX,
+  legacyFoodProblem as foodEntryProblem, readLegacyFood as readFood } from '../../../api/domain/nutrition-read.js'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-const num = v => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : NaN)
-const round1 = v => Math.round(v * 10) / 10
-const validDay = d => ISO.test(String(d)) && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d
-
-/** Why `input` cannot be a diary entry, in plain words, or null when it can. */
-export function foodEntryProblem(input) {
-  if (!isMap(input)) return 'Nothing to log'
-  if (!text(input.name, 80)) return 'Give the food a name'
-  if (!validDay(input.d)) return 'Pick a valid date'
-  if (!MEALS.includes(input.meal)) return 'Pick a meal'
-  const amount = num(input.amount)
-  if (!(amount > 0) || amount > AMOUNT_MAX) return `Enter an amount between 1 and ${AMOUNT_MAX}`
-  if (!BASES.has(input.basis)) return 'Pick grams or millilitres as the unit'
-  const per = isMap(input.per100) ? input.per100 : {}
-  for (const k of NUTRIENTS) {
-    const v = num(per[k])
-    if (v === null) continue
-    if (Number.isNaN(v) || v < 0 || v > LIMIT[k]) return `${LABEL[k]} per 100 must be between 0 and ${LIMIT[k]}`
-  }
-  return null
-}
-
-const readSource = src => {
-  if (src?.kind === 'off' && /^\d{8,14}$/.test(String(src.code))) return { kind: 'off', code: String(src.code) }
-  if (src?.kind === 'nutritrace' && typeof src.id === 'string' && src.id && src.id.length <= 64) return { kind: 'nutritrace', id: src.id }
-  return { kind: 'manual' }
-}
-
-/** One stored entry read back, cleaned, or null for a removed or malformed one. */
-export function readFood(entry, id) {
-  if (!isMap(entry) || foodEntryProblem(entry)) return null
-  const per = {}
-  for (const k of NUTRIENTS) per[k] = num(entry.per100?.[k])
-  const src = readSource(entry.src)
-  return {
-    ...(id != null ? { id } : {}),
-    d: entry.d, meal: entry.meal, name: text(entry.name, 80),
-    ...(text(entry.brand, 60) ? { brand: text(entry.brand, 60) } : {}),
-    amount: num(entry.amount), basis: entry.basis, per100: per, src,
-    _ts: Number(entry._ts) || 0,
-  }
-}
 
 const mapOf = S => (isMap(S?.foodLog) ? S.foodLog : {})
 const newId = now => 'f' + now.toString(36) + Math.random().toString(36).slice(2, 8)
@@ -120,49 +73,20 @@ export function foodDays(S) {
   return [...days].sort().reverse()
 }
 
-/** What one entry gave, scaled from per-100 to its amount. kcal whole, grams to a tenth. */
+/** What one entry gave, at the same precision as the canonical diary's saved-entry values. */
 export function nutrientsOf(entry) {
-  // An entry of the canonical diary knows its own totals already: they are not scaled again.
-  if (entry?.canonical) {
-    const known = k => entry[k] == null ? null : (k === 'energyKcal' ? Math.round(entry[k]) : round1(entry[k]))
-    return { kcal: known('energyKcal'), proteinG: known('proteinG'), carbohydrateG: known('carbohydrateG'), fatG: known('fatG') }
-  }
-  const out = {}
-  for (const k of NUTRIENTS) {
-    const v = num(entry?.per100?.[k])
-    if (v == null || Number.isNaN(v)) { out[k] = null; continue }
-    const scaled = v * num(entry.amount) / 100
-    out[k] = k === 'kcal' ? Math.round(scaled) : round1(scaled)
-  }
-  return out
+  const values = entry?.nutrients || nutritionValues(entry, entry?.canonical ? 'canonical' : 'legacy', entry?.supported !== false)
+  return Object.fromEntries(NUTRIENTS.map((k, i) => [k, values[CANONICAL[i]] ?? null]))
 }
 
 /** A day's totals, and per nutrient how many entries had no value for it. */
 export function dayTotals(entries) {
-  const sum = { kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0 }
-  const missing = { kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0 }
   const list = Array.isArray(entries) ? entries : []
-  for (const e of list) {
-    const n = nutrientsOf(e)
-    for (const k of NUTRIENTS) { if (n[k] == null) missing[k]++; else sum[k] += n[k] }
-  }
-  for (const k of NUTRIENTS) sum[k] = k === 'kcal' ? Math.round(sum[k]) : round1(sum[k])
-  return { ...sum, entries: list.length, missing }
+  const totals = nutritionTotals(list.map(entry => ({ nutrients: entry?.nutrients ||
+    nutritionValues(entry, entry?.canonical ? 'canonical' : 'legacy', entry?.supported !== false) })))
+  return { ...Object.fromEntries(NUTRIENTS.map((k, i) => [k, totals[CANONICAL[i]].value])), entries: list.length,
+    missing: Object.fromEntries(NUTRIENTS.map((k, i) => [k, totals[CANONICAL[i]].unknown])) }
 }
-
-// The canonical diary's entries of a day, as the food diary shows a food: its name, its amount,
-// its source. A copy: the saved entry itself is never changed by it.
-const canonicalRows = (S, d) => (diaryDays(S)[d] || [])
-  .filter(e => normalizeEntry(e).supported)
-  .map(e => ({
-    ...e, canonical: true, name: e.label, meal: mealOf(e),
-    ...(e.sourceSnapshot?.brand ? { brand: e.sourceSnapshot.brand } : {}),
-    // An entry nobody weighed (a serving an older app's AI Coach filed, say) has no amount:
-    // it is unknown, never zero grams.
-    amount: e.amountG ?? e.amountMl ?? null, basis: e.amountMl != null ? 'ml' : 'g',
-    src: { kind: e.source === 'open-food-facts' ? 'off' : 'manual' },
-  }))
-  .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
 
 /**
  * The rows of one day: the canonical diary's entries first, then the rows of the old diary.
@@ -170,17 +94,31 @@ const canonicalRows = (S, d) => (diaryDays(S)[d] || [])
  * Nothing is hidden. A day that has both keeps both, and the old rows stay where they were.
  */
 export function dayRows(S, d) {
-  return [...canonicalRows(S, d), ...foodsOn(S, d)]
+  const rows = nutritionDays(S, { from: d, to: d, includeUndated: false })[d] || []
+  // Unsupported records stay opaque: coercing an arbitrary saved value can throw.
+  const createdAt = row => typeof row.entry.createdAt === 'string' ? row.entry.createdAt : ''
+  const canonical = rows.filter(row => row.kind === 'canonical')
+    .sort((a, b) => createdAt(a).localeCompare(createdAt(b)))
+  return [...canonical, ...rows.filter(row => row.kind === 'legacy')].map(row => {
+    const e = row.entry
+    if (row.kind === 'legacy') return { ...e, key: row.key, nutrients: row.nutrients }
+    return { ...e, key: row.key, nutrients: row.nutrients, supported: row.supported, canonical: true,
+      name: row.supported ? e.label : null, meal: row.meal,
+      ...(row.supported && e.sourceSnapshot?.brand ? { brand: e.sourceSnapshot.brand } : {}),
+      amount: row.supported ? e.amountG ?? e.amountMl ?? null : null, basis: e.amountMl != null ? 'ml' : 'g',
+      src: { kind: row.supported && e.source === 'open-food-facts' ? 'off' : 'manual' },
+    }
+  })
 }
 
 /**
- * The day's totals for the food diary card: every visible supported canonical entry of the day,
+ * The day's totals for the food diary card: every visible canonical entry of the day,
  * plus every visible row of the old diary.
  *
  * A day kept in both diaries is counted in both. The rows of the old diary are food the person
  * ate, and nothing links them to an entry of the new one, so none of them is left out: a day
  * that gets one new snack on top of what it already had is worth more than the snack. An entry
- * this app cannot read is left out of both, exactly as the list leaves it out.
+ * this app cannot read stays visible and contributes unknown counts, never numeric values.
  */
 export function dayTotalsFor(S, d) {
   return dayTotals(dayRows(S, d))

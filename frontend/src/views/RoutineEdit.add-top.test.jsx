@@ -36,6 +36,15 @@ beforeEach(() => { vi.clearAllMocks() })
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 describe('RoutineEdit — Add exercise at the top', () => {
+  it('shows the current workload and jumps to the editing controls', () => {
+    mount([{ id: '0025', sets: 4, mode: 'reps', reps: 6, weight: 80 }])
+    const overview = host.querySelector('.iv-routine-summary')
+    expect(overview.textContent).toContain('4 sets')
+    expect(document.getElementById(overview.getAttribute('aria-describedby'))).toBe(addButton())
+    act(() => overview.click())
+    expect(document.activeElement).toBe(addButton())
+  })
+
   it('sits above the first exercise, with the list heading', () => {
     mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }, { id: '0025', sets: 3, mode: 'reps', reps: 8, weight: 60 }])
     const add = addButton()

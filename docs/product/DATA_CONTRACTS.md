@@ -60,9 +60,9 @@ stateDiagram-v2
 | `S._ts` | Document edit clock, not record creation time or event occurrence time. `stampChange` lifts time above all known stamps. |
 | `S.edited[field]` | Top-level setting edits, including an omitted value's deletion. `PER_KEY` expands week, dayPlan, exNotes, barWeights, exAliases, programmes and modules into dotted per-key stamps. |
 | `record._ts`, `record._f[field]` | Entry edit time and independent top-level field clocks. Nested objects/arrays are atomic fields. Existing `stampEntry` is reused. No second vector clock or deletion mechanism. |
-| `S.deleted[collection][id]` | Positive deletion time; negative deliberate add-back time. Greater absolute time wins; a negative value wins an equal-time tie. |
+| `S.deleted[collection][id]` | Positive deletion time; negative deliberate add-back time. Greater absolute time wins; a negative value wins an equal-time tie. A record for a collection this version does not know (a later app's) is kept and merged the same way on client and server (`mergeDeletions`): plain names only, finite non-zero stamps, the same 5,000-entry bound, at most 64 such maps. Nothing reads it, so it hides no row of a known collection; a full reset still drops it. |
 | `resetAt`, `resetIds` | Reset epoch and exact ids removed. A legacy reset without ids uses timestamps. Reset inventories now include registered optional collections, and the replacement maps: the lineage claims and the conflict records the reset wiped. |
-| `OPTIONAL_COLLECTIONS` | Explicit reserved keys: `nutritionEntries`, `importedActivities`, `providerLinks`, `hydrationEntries`, mirrored in client/API. No keys materialize in a legacy profile. Later collections require registry/parity tests; arbitrary unknown arrays are not automatically mergeable. |
+| `OPTIONAL_COLLECTIONS` | Explicit reserved keys: `nutritionEntries`, `importedActivities`, `providerLinks`, `hydrationEntries`, `nutritionFoods`, mirrored in client/API. No keys materialize in a legacy profile. Later collections require registry/parity tests; arbitrary unknown arrays are not automatically mergeable. |
 | `mergeOptionalEntries` | Generic id union with per-field clocks. UTF-16 string ordering and recursively sorted JSON break equal-time value ties; no locale-sensitive comparator. A positively stamped omission beats a value at the same stamp. Unstamped absence is not deletion. |
 | `visibleOptionalEntries(S, key)` | Mandatory read projection for these collections. Positive tombstones hide retained rows, regardless of later incidental edits. Re-add requires an explicit negative stamp. Never render or total the raw arrays. |
 | `S.modules` | Only explicit choices are saved. Existing entries default on, except existing check-in fallback; `optIn: true` entries default off. No new entries added in EP-01. |
@@ -313,7 +313,45 @@ and `km`. The current FIT/GPX/TCX import into History writes to this map via
 Secrets, full capability URLs, access/refresh tokens and live "connected" assertions do not
 belong in the profile or backup. Query the authenticated server for current availability.
 
-Fixtures: `nutrition-entry.json`, `activity.json`, `provider-link.json`,
+`nutritionFoods` holds saved favourites and recipes (`frontend/src/lib/nutrition/foods.js`), one
+collection with a `kind`, merged with the same per-field clocks and deletion stamps as the diary
+(a favourite's `amountG`, `amountMl` and `serving` settle as one portion, as an entry's do, and a
+recipe's `servings`, `ingredients` and `preparedTotal` settle as one yield: the copy that changed any
+of them last wins all three, while `label` merges on its own; a later schema and a current one settle
+the group whole with its `schemaVersion`, as a portion does):
+
+- `{ schemaVersion: 1, id, kind: 'favorite', label, createdAt, ... }`: a portion snapshot with the
+  diary's own fields (`amountG` | `amountMl` | `serving`, the nutrients, `source`, `externalId`,
+  `contentFingerprint`, `sourceSnapshot`, `editedFromSource`) and none of its filing fields
+  (`day`, `meal`, `timeZone`, `occurredAt`, `createdBy`). The same content (name ignoring case
+  and spacing, portion, totals, provenance) is saved once; two offline devices' copies are shown
+  once, and a removal stamps every copy with that content that the removing device holds. A copy
+  another device saved offline arrives unstamped, so on read a favourite is hidden while a removed
+  copy with the same content has a deletion stamp at or after the copy's `_ts`: a copy saved after
+  the removal (newer `_ts`) is a new favourite and shows.
+- `{ schemaVersion: 1, id, kind: 'recipe', label, createdAt, servings, ingredients, preparedTotal? }`:
+  `servings` is a positive finite yield (fractions allowed, at most 1,000; a new or edited recipe
+  needs at least 0.01, and one serving must fit one diary entry: each nutrient and the amount at
+  most 1,000,000, and an amount that rounds above zero when the recipe has a total). `ingredients` is 1 to
+  100 snapshots `{ label, amountG | amountMl | serving, <nutrients> }`, each with a positive amount
+  of at most 100,000 g or mL; an ingredient never carries `id`, `kind` or `ingredients`, so a
+  recipe cannot contain a recipe. `preparedTotal` `{ amount, unit: 'g' | 'mL' }` is the cooked
+  weight or volume the person entered.
+- Logging N servings (0 < N <= 100) writes an ordinary v1 `nutritionEntries` record with
+  `source: 'recipe'`. A nutrient is the unrounded ingredient sum times N over the yield, rounded once;
+  a nutrient any ingredient lacks is omitted, never zero. Its amount is N over the yield of the recipe's
+  total (`preparedTotal`, else the ingredient sum when every ingredient is in the same unit), from
+  unrounded numbers, rounded once. It is written as a `serving` of the recipe when the rounded serving
+  times N gives exactly that amount, else as a plain `amountG` or `amountMl` (3 of 3 servings of
+  100 g log 100 g, not 99.999). An amount that rounds to zero is refused, not logged without one.
+  Grams and millilitres are never added, so a mixed recipe without a cooked total logs an entry
+  with no amount, which `canonicalSupported` allows. Nothing points back at the recipe: editing or deleting it never
+  changes a logged entry.
+- Unreadable records (a later schema, malformed fields) stay opaque: retained, counted, never listed,
+  edited or removed by a favourite's removal. The collection never enters the Coach payload
+  (`api/test/coach-nutrition-context.test.js`).
+
+Fixtures: `nutrition-entry.json`, `activity.json`, `provider-link.json`, `nutrition-foods.json`,
 `tombstoned-profile.json`, `older-nutrition-entry.json` under
 `frontend/src/lib/__fixtures__/contracts/`. The older fixture deliberately lacks nutrients
 and timezone. The tombstoned profile shows both retained payload and positive deletion stamp.

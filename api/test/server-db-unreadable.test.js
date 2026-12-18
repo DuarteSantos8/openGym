@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkServerMode, modeProbe } from './file-modes.mjs';
 import { boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,8 +25,8 @@ function dataDir(t) {
   fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
   return d;
 }
-function start(t, d, env = {}) {
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+function start(t, d, env = {}, preload = []) {
+  const child = spawn(process.execPath, [...preload, 'server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: d, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env } });
   const h = { log: '', child };
   child.stdout.on('data', x => h.log += x); child.stderr.on('data', x => h.log += x);
@@ -64,7 +65,7 @@ test('db.json cut short after a save: the copy kept with it is used, and every a
 // lost whatever that save wrote, such as the profile just created.
 test('db.json unreadable after a sign-up: the copy kept is the last save, so the new profile is still there', async t => {
   const d = dataDir(t);
-  let h = start(t, d, { PASSWORD_LOGIN: '1' });
+  let h = start(t, d, { PASSWORD_LOGIN: '1' }, modeProbe);
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
   const r = await fetch(`${base}/api/register/password`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:8080' },
     body: JSON.stringify({ name: 'Carla', password: 'correct horse battery 1' }) });
@@ -73,7 +74,7 @@ test('db.json unreadable after a sign-up: the copy kept is the last save, so the
   assert.ok(carla);
   h.child.kill('SIGKILL'); await h.exit;
   assert.equal(fs.readFileSync(path.join(d, 'db.json.bak'), 'utf8'), fs.readFileSync(path.join(d, 'db.json'), 'utf8'));
-  assert.equal((fs.statSync(path.join(d, 'db.json.bak')).mode & 0o777), 0o600);
+  checkServerMode(d, path.join(d, 'db.json.bak'), 0o600);
   fs.writeFileSync(path.join(d, 'db.json'), '{"users":[{"id"');
   h = start(t, d, { PASSWORD_LOGIN: '1' });
   const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;

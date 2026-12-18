@@ -2,34 +2,37 @@ import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.js'
 import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
+import { openStartSheet } from './openStartSheet.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
-import { setLabel } from '../lib/history.js'
+import { setLabel, setsFromRows } from '../lib/history.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
-import { exOr } from '../lib/exercises.js'
+import { estimateMinutes } from '../lib/session-builder.js'
+import { fmtRest } from '../lib/duration.js'
+import { exOr, equipmentOf } from '../lib/exercises.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 
-const ui = () => useUI.getState()
 const S = () => useStore.getState().S
 
 // Settings → Workout → "Preview before starting" (#976): a planned session opens on what it
-// holds, with Start at its foot, instead of starting on the tap. Off (the default) starts at once,
+// holds, with Start above the list, instead of starting on the tap. Off (the default) starts at once,
 // the way it always did. Every start of a planned session goes through here.
-export function startOrPreview(routineIds) {
+export function startOrPreview(routineIds, { preview = false, confirmed = false } = {}) {
   const ids = [].concat(routineIds || [])
+  // Peeking at the kit never answers or consumes the previous workout's leftovers.
+  if (preview) return ids.length ? previewSheet(ids) : undefined
   // #985: the last session ended before its routine did. Asked once per such session, then the
   // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
   if (left) return askLeftovers(left, ids)
-  if (S().previewStart === true && ids.length) { previewSheet(ids); return }
+  if (!confirmed && S().previewStart === true && ids.length) { previewSheet(ids); return }
   startFlow(ids)
 }
 
@@ -101,7 +104,7 @@ function StartPicker({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
-export const startPickerSheet = () => ui().openSheet(close => <StartPicker close={close} />)
+export const startPickerSheet = () => openStartSheet(close => <StartPicker close={close} />)
 
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.js), so
@@ -111,7 +114,12 @@ function setsLine(entry, speedUnit) {
   const sets = entry.sets || []
   const work = sets.filter(s => !isWarmupRow(s))
   const warm = sets.length - work.length
-  const labels = work.map(s => setLabel(entry.id, s, entry.target, speedUnit))
+  // Leave an unassigned load open instead of prescribing a zero-weight lift.
+  const labels = work.map(s => {
+    const label = setLabel(entry.id, s, entry.target, speedUnit)
+    return s.r > 0 && !s.w && label.replace(/[\u2066-\u2069]/g, '') === '0×' + s.r
+      ? tn('{0} rep', '{0} reps', s.r) : label
+  })
   const same = labels.length > 0 && labels.every(l => l === labels[0])
   const body = !labels.length ? '' : same ? `${tn('{0} set', '{0} sets', labels.length)} · ${labels[0]}` : labels.join(', ')
   return [body, warm ? t('warm-ups: {0}', String(warm)) : ''].filter(Boolean).join(' · ')
@@ -122,15 +130,29 @@ function Preview({ ids, close }) {
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
-  const start = () => { close(); startFlow(built.routineIds) }
+  const kit = equipmentOf(built.entries.map(e => exOr(e.id)))
+  const minutes = estimateMinutes(built.entries.map(e => ({
+    restSec: st.restSec, ...e.target, sets: setsFromRows(e.target, e.sets.filter(s => !isWarmupRow(s)).length),
+  })))
+  const start = () => {
+    if (!built.entries.length) return
+    close()
+    if (!S().active) startOrPreview(built.routineIds, { confirmed: true })
+  }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ marginBottom: 2 }}>{name}</h3>
-        <div className="muted small">{exCount(built.entries.length)}</div>
+        <div className="muted small">{built.entries.length && minutes > 0
+          ? t('About {0} min, {1}.', minutes, exCount(built.entries.length)) : exCount(built.entries.length)}</div>
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
+    </div>
+    <Button variant="primary" icon="play" disabled={!built.entries.length} onClick={start}>{t('Start {0}', name)}</Button>
+    <div className="iv-prep small">
+      <div><Icon name="timer" />{t('Rest timer')} · {t('Default ({0})', fmtRest(st.restSec))} · {st.unit}</div>
+      {kit.length > 0 && <div><Icon name="dumbbell" />{t('Equipment')} · {kit.map(eq => t(eq)).join(' · ')}</div>}
     </div>
     {built.entries.length
       ? <ol className="list preview-list" style={{ margin: '12px 0 16px' }} aria-label={t('In this workout')}>
@@ -145,9 +167,8 @@ function Preview({ ids, close }) {
         })}
       </ol>
       : <div className="muted small" style={{ margin: '12px 0 16px' }}>{t('No exercises in it yet. You can add them once it runs.')}</div>}
-    <Button variant="primary" icon="play" onClick={start}>{t('Start {0}', name)}</Button>
-    <div style={{ height: 8 }} />
+
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = ids => ui().openSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
+export const previewSheet = ids => openStartSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)

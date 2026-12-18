@@ -4,13 +4,14 @@ import { api } from '../../lib/api.js'
 import { isOn } from '../../lib/modules.js'
 import { t } from '../../lib/i18n.js'
 import { sourceSnapshot, sourceFingerprint, validateBarcode, lookupInput } from '../../lib/nutrition/food-source.js'
-import { createEntry, MEALS, NUTRIENTS } from '../../lib/nutrition/entry.js'
+import { createEntry, MEALS, NUTRIENTS, ALL_NUTRIENTS, servingAmount } from '../../lib/nutrition/entry.js'
 import { addEntry } from '../../lib/nutrition/diary.js'
 import { formatNutrition } from '../../lib/nutrition/format.js'
 import { mealLabels } from './EntrySheet.jsx'
 import { nutrientLabels } from './DiarySummary.jsx'
 import ErrorState from '../ErrorState.jsx'
 import SourceSnapshot from './SourceSnapshot.jsx'
+import FavouriteToggle from './FavouriteToggle.jsx'
 
 function unavailable(state) {
   if (!state.user?.id) return t('Sign in to look up food.')
@@ -76,6 +77,13 @@ export default function FoodLookup({ day }) {
   }
   let input
   if (preview) try { input = lookupInput(preview.snapshot, amount, unit) } catch { /* invalid amounts cannot be saved */ }
+  // The previewed portion as a favourite: the same food the Save button would log, without a day.
+  let favourite = null
+  if (input) try {
+    const p = preview.snapshot
+    favourite = { label: input.label, ...servingAmount(input), source: p.source, externalId: p.externalId, contentFingerprint: preview.fingerprint, sourceSnapshot: p }
+    for (const k of ALL_NUTRIENTS) if (input[k] !== undefined) favourite[k] = input[k]
+  } catch { favourite = null }
   const save = () => {
     if (submitting.current || !preview || preview.generation !== generation.current || !input || !allowed()) return
     submitting.current = true
@@ -112,7 +120,7 @@ export default function FoodLookup({ day }) {
       <h3>{t('Totals for this entry')}</h3>
       {input ? <dl className="nutrition-source-values">{NUTRIENTS.map(k => <div key={k}><dt>{labels[k]}</dt><dd>{input[k] === undefined ? t('Unknown') : formatNutrition(input[k])}</dd></div>)}</dl> : <p role="status">{t('Check the amount and calculated totals.')}</p>}
       <p className="ss">{t('Save keeps this source snapshot. You can edit the entry later without refreshing it.')}</p>
-      <button className="btn primary" type="button" disabled={!input} onClick={save}>{t('Save')}</button>
+      <div className="nutrition-actions">{favourite && <FavouriteToggle food={favourite} owner={owner} />}<button className="btn primary" type="button" disabled={!input} onClick={save}>{t('Save')}</button></div>
     </div>}
   </section>
 }

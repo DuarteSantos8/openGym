@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useSearchParams } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -25,7 +25,7 @@ const mounted = []
 function render(node = <MemoryRouter initialEntries={['/library']}>
   <Routes>
     <Route path="/library" element={<Library />} />
-    <Route path="/muscles" element={<h1>Muscle explorer route</h1>} />
+    <Route path="/muscles" element={<MuscleDestination />} />
     <Route path="/community" element={<h1>Community route</h1>} />
     <Route path="/addons" element={<h1>Addons route</h1>} />
   </Routes>
@@ -41,6 +41,10 @@ const rows = host => [...host.querySelectorAll('.iv-lib-row')]
 const primary = host => host.querySelector('.iv-lib-primary .btn.primary')
 const select = row => row.querySelector('.iv-lib-select')
 const shortcuts = host => host.querySelector('nav[aria-label="Library"]')
+function MuscleDestination() {
+  const [params] = useSearchParams()
+  return <h1>{params.get('view') === '3d' ? '3D muscle map' : 'Muscle explorer route'}</h1>
+}
 const controls = host => [...(shortcuts(host)?.querySelectorAll('a, button') ?? [])]
 const labels = host => controls(host).map(el => el.textContent)
 function enableCommunity() {
@@ -58,6 +62,75 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('approved Library layout', () => {
+  it('lifts exact catalogue filters from the rack, keeping focus, the demo and any picks', () => {
+    const host = render()
+    const rack = host.querySelector('.iv-rack[role="group"][aria-label="Equipment"]')
+    expect(rack).toBeTruthy()
+    const labels = ['dumbbell', 'barbell', 'cable', 'kettlebell', 'body weight', 'leverage machine']
+    const slots = [...rack.querySelectorAll('button')]
+    expect(slots.map(el => el.textContent)).toEqual(labels)
+    act(() => select(rows(host)[0]).click())
+    slots.forEach((slot, i) => {
+      slot.focus()
+      act(() => slot.click())
+      expect(document.activeElement).toBe(slot)
+      expect(slot.getAttribute('aria-pressed')).toBe('true')
+      expect(rack.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1)
+      expect(primary(host)).toBeTruthy()
+      expect(rows(host).length).toBeGreaterThan(0)
+      expect(rows(host).every(row => row.querySelector('.ss').textContent.endsWith(labels[i]))).toBe(true)
+      act(() => rows(host)[0].querySelector('.item-open').click())
+      expect(exerciseDetailSheet.mock.calls.at(-1)[0].eq).toBe(labels[i])
+    })
+    act(() => slots.at(-1).click())
+    expect(rack.querySelector('[aria-pressed="true"]')).toBeNull()
+    expect(host.querySelector('.lib-fn')).toBeNull()
+  })
+
+  it('offers only objects left by the gym profile and search, retaining the full filter sheet', () => {
+    Object.assign(mocks.S, {
+      activeEquipId: 'home', equipFilterOn: true,
+      equipProfiles: [{ id: 'home', name: 'Home', equipment: ['kettlebell'] }],
+    })
+    const host = render(<MemoryRouter><Library searchRequest={{ query: 'kettlebell' }} /></MemoryRouter>)
+    expect([...host.querySelectorAll('.iv-rack button')].map(el => el.textContent)).toEqual(['kettlebell'])
+    expect(host.querySelector('.lib-fbtn').getAttribute('aria-haspopup')).toBe('dialog')
+  })
+
+  it('reveals an offscreen object to the left in a right-to-left rack without moving the page', () => {
+    const host = render()
+    const rack = host.querySelector('.iv-rack')
+    const last = rack.querySelector('button:last-child')
+    rack.dir = 'rtl'
+    rack.getBoundingClientRect = () => ({ left: 16, right: 304, width: 288 })
+    last.getBoundingClientRect = () => ({ left: -180, right: -60, width: 120 })
+    rack.scrollBy = vi.fn()
+    act(() => last.click())
+    expect(rack.scrollBy).toHaveBeenCalledWith({ left: -196 })
+  })
+
+  it('stars the named exercise in place without opening details, moving focus or picking it', () => {
+    const page = () => <MemoryRouter><Library /></MemoryRouter>
+    const host = render(page())
+    const row = rows(host)[3]
+    const star = row.querySelector('.iv-lib-star')
+    expect(star).toBeTruthy()
+    expect(star.getAttribute('aria-label')).toBe(capWords(row.querySelector('.tt').textContent) + ': Add to favourites')
+    expect(star.getAttribute('aria-pressed')).toBe('false')
+    star.focus()
+    act(() => star.click())
+    expect(mocks.S.favEx).toHaveLength(1)
+    expect(star.getAttribute('aria-pressed')).toBe('true')
+    expect(rows(host)[3]).toBe(row)
+    expect(document.activeElement).toBe(star)
+    expect(exerciseDetailSheet).not.toHaveBeenCalled()
+    expect(primary(host)).toBeNull()
+    act(() => star.click())
+    act(() => mounted.at(-1).render(page()))
+    expect(mocks.S.favEx).toEqual([])
+    expect(star.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('continues a directory query and keeps selected exercises when another query arrives', () => {
     const page = searchRequest => <MemoryRouter><Library searchRequest={searchRequest} /></MemoryRouter>
     const host = render(page({ query: 'bench press' }))
@@ -72,6 +145,20 @@ describe('approved Library layout', () => {
     act(() => primary(host).click())
     expect(addToRoutineSheet).toHaveBeenCalledTimes(1)
     expect(addToRoutineSheet.mock.calls[0][0].n).toBe(selected)
+  })
+
+  it('does not replay the initial directory query over an edit made before passive effects', () => {
+    function EditImmediately() {
+      React.useLayoutEffect(() => {
+        const field = document.querySelector('#iv-library-search')
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+        set.call(field, 'cable row')
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }, [])
+      return <Library searchRequest={{ id: 'quick', query: 'bench press' }} />
+    }
+    const host = render(<MemoryRouter><EditImmediately /></MemoryRouter>)
+    expect(host.querySelector('#iv-library-search').value).toBe('cable row')
   })
 
   it('preserves edited search text when the same handoff is restored, but accepts a new handoff of the same query', () => {
@@ -165,6 +252,14 @@ describe('approved Library layout', () => {
     expect(view.getAttribute('aria-label')).toBe('Cards')
     act(() => view.click())
     expect(mocks.S.exerciseView).toBe('cards')
+  })
+
+  it('can open the 3D explorer directly without changing the normal By muscle destination', () => {
+    const host = render()
+    const map = [...host.querySelectorAll('button')].find(b => b.textContent === '3D muscle map')
+    expect(map).toBeTruthy()
+    act(() => map.click())
+    expect(host.querySelector('h1').textContent).toBe('3D muscle map')
   })
 
   it('shows all four shortcuts without expanding a disclosure', () => {

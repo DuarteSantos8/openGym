@@ -243,13 +243,13 @@ export default function Addons() {
       <p>{t('Optional, isolated additions to the tracker. Existing workout records are not changed here.')}</p>
     </motion.header>
     <div className="addons-layout">
+      <MovementLab />
+      <AnatomyViewer onExplore={id => nav('/muscles?m=' + id, { state: { from: '/addons' } })} />
       <FoodDiary day={day} setDay={setDay} openManual={manual} />
       <TrainingInsights S={S} workouts={workouts} unit={S?.unit || 'kg'} />
-      <AnatomyViewer />
       <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(n => n + 1)} />
       {signedIn && config?.integrations?.providers?.includes('nutritrace') && <NutriTraceCard day={day} />}
       <ActivityPreview />
-      <MovementLab />
       {/* The rule editor and the roadmap are for tinkerers: folded away so the page reads as a few
           clear tools first (release pass). */}
       <details className="addon-card addon-advanced">

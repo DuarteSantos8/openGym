@@ -26,6 +26,7 @@ import { starterPlanName, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import CardHead from '../components/CardHead.jsx'
 import Term from '../components/Term.jsx'
+import { afterSheetRewind } from '../components/Modals.jsx'
 import { Button } from '../components/ui.jsx'
 import './onboarding.css'
 
@@ -111,22 +112,39 @@ function Options({ name, value, options, onPick }) {
 
 export default function Onboarding() {
   const nav = useNavigate()
+  const cancelPending = useRef()
+  useEffect(() => () => cancelPending.current?.(), [])
+  const afterGlossary = action => {
+    cancelPending.current?.()
+    cancelPending.current = afterSheetRewind(action)
+  }
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Answers from the last time, so "Change my answers" months later starts from what was said.
   // The limitations are never among them: they are not kept anywhere.
   // A first visit starts with nothing chosen: a highlighted answer nobody gave would lead.
   const [a, setA] = useState(() => draft?.a || (S.quiz ? cleanAnswers({ ...DEFAULT_ANSWERS, ...S.quiz, limits: [] }) : { goal: null, days: null, minutes: null, equipment: null, experience: null, limits: [] }))
-  const [step, setStep] = useState(() => draft?.step || 0)
-  useEffect(() => { draft = { a, step } }, [a, step])
+  const [position, setPosition] = useState(() => draft?.position || 0)
+  // A single edit from the result keeps the completed quiz as the return destination.
+  const [revision, setRevision] = useState(() => draft?.revision || null)
+  const step = revision ? QUESTIONS.indexOf(revision) : position
+  useEffect(() => { draft = { a, position, revision } }, [a, position, revision])
   const heading = useRef(null)
   const done = step >= QUESTIONS.length
   // Each new question is announced and takes the focus, so a keyboard or screen reader follows.
   useEffect(() => { heading.current?.focus() }, [step])
 
-  const answer = (key, value) => { setA(x => ({ ...x, [key]: value })); setStep(s => s + 1) }
+  const answer = (key, value) => {
+    setA(x => ({ ...x, [key]: value }))
+    if (revision) setRevision(null)
+    else setPosition(s => s + 1)
+  }
   const toggleLimit = l => setA(x => ({ ...x, limits: x.limits.includes(l) ? x.limits.filter(v => v !== l) : [...x.limits, l] }))
-  const back = () => { if (step === 0) { forgetQuizDraft(); nav(-1) } else setStep(s => s - 1) }
+  const back = () => {
+    if (revision) setRevision(null)
+    else if (step === 0) { forgetQuizDraft(); nav(-1) }
+    else setPosition(s => s - 1)
+  }
 
   const plan = useMemo(() => (done ? planFor(a, planOptsFor(S)) : null), [done, a, S])
 
@@ -152,17 +170,19 @@ export default function Onboarding() {
       })
       forgetQuizDraft()
       useUI.getState().toast(t('{0} loaded', name))
-      nav('/home', { replace: true })
+      afterGlossary(() => nav('/home', { replace: true }))
     }
     const taken = day => [].concat(S.week?.[day] || []).some(id => S.routines.some(r => r.id === id))
     if (!plan.weekdays.some(taken)) { load(); return }
     const days = new Intl.ListFormat(dateLocale()).format(plan.weekdays.map(d => t(DAYN[d])))
-    confirmSheet({
+    // Opening a confirmation before the glossary pops would stack a new sheet
+    // on an entry that is already on its way out.
+    afterGlossary(() => confirmSheet({
       title: t('Load {0}?', name),
       message: t('The new plan goes on {0}. Your existing routines stay; only those days of the weekly plan change.', days),
       confirmText: t('Load plan'),
       onConfirm: load,
-    })
+    }))
   }
 
   const header = <div className="hdr">
@@ -204,7 +224,7 @@ export default function Onboarding() {
             {a.limits.includes(l) && <Icon name="check" className="chev" />}
           </button>)}
         </div>
-        <Button variant="primary" className="iv-quiz-next" onClick={() => setStep(s => s + 1)}>{t('Show my plan')}</Button>
+        <Button variant="primary" className="iv-quiz-next" onClick={() => setPosition(s => s + 1)}>{t('Show my plan')}</Button>
       </>}
     </div>
   }
@@ -216,7 +236,12 @@ export default function Onboarding() {
     {header}
     <div className="card iv-quiz-plan" data-plan={plan.planId}>
       <CardHead icon="clipboard" tint="var(--green)" eyebrow={levelName(plan.level)} title={<span tabIndex={-1} ref={heading} className="iv-quiz-focus">{name}</span>}
-        sub={<>{t('{0} days per week', plan.days)} · {t('about {0} min', plan.minutes)}</>} />
+        sub={<span className="iv-quiz-revise">
+          <button type="button" data-revise="days" onClick={() => setRevision('days')}>
+            {t('{0} days per week', plan.days)} <Icon name="pencil" /></button>
+          <button type="button" data-revise="minutes" onClick={() => setRevision('minutes')}>
+            {t('about {0} min', plan.minutes)} <Icon name="pencil" /></button>
+        </span>} />
       <p className="iv-quiz-dose">
         {/* a generated plan gives each exercise its own sets, shown in the week below */}
         {generated
@@ -258,7 +283,7 @@ export default function Onboarding() {
 
     <Button variant="primary" icon="check" className="iv-quiz-use" onClick={use}>{t('Use this plan')}</Button>
     <div style={{ height: 8 }} />
-    <Button onClick={() => setStep(0)}>{t('Change my answers')}</Button>
+    <Button onClick={() => setPosition(0)}>{t('Change my answers')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" icon="lightbulb" onClick={() => nav('/learn')}>{t('Learn the basics')}</Button>
     <p className="small dim iv-quiz-foot">{t('General training information for healthy adults, not medical advice.')}</p>

@@ -55,7 +55,7 @@ export default function CheckIn() {
     const rail = railRef.current
     if (!rail || !cards.length) return
     const idx = Math.max(0, cards.findIndex(c => c.id === lastId))
-    rail.scrollLeft = idx * rail.clientWidth
+    rail.scrollLeft = idx * rail.clientWidth * (document.documentElement.dir === 'rtl' ? -1 : 1)
     setActive(idx)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId, cards.length])
@@ -65,11 +65,18 @@ export default function CheckIn() {
   const onScroll = () => {
     const rail = railRef.current
     if (!rail) return
-    const i = Math.round(rail.scrollLeft / rail.clientWidth)
+    if (!rail.clientWidth) return
+    const i = Math.min(cards.length, Math.round(Math.abs(rail.scrollLeft) / rail.clientWidth))
     if (i === active) return
     setActive(i)
     const card = cards[i]
     if (card && card.id !== lastId) update(s => { s.lastGymCardId = card.id }, false)
+  }
+
+  const jumpTo = i => {
+    const rail = railRef.current
+    rail.scrollLeft = i * rail.clientWidth * (document.documentElement.dir === 'rtl' ? -1 : 1)
+    onScroll()
   }
 
   return <div className="narrow">
@@ -95,9 +102,13 @@ export default function CheckIn() {
     </div>
 
     {(cards.length > 0) && <div className="ci-dots">
-      {cards.map((c, i) => <span key={c.id} className={'ci-dot' + (i === active ? ' on' : '')} />)}
-      {/* the add card is a slide too, so it gets a dot */}
-      <span className={'ci-dot' + (active >= cards.length ? ' on' : '')} />
+      {cards.map((c, i) => <button key={c.id} type="button" aria-current={i === active || undefined}
+        aria-label={c.label || t('{0} of {1}', String(i + 1), String(cards.length))} onClick={() => jumpTo(i)}>
+        <span className={'ci-dot' + (i === active ? ' on' : '')} />
+      </button>)}
+      <button type="button" aria-label={t('Add a card')} onClick={() => jumpTo(cards.length)} aria-current={active >= cards.length || undefined}>
+        <span className={'ci-dot' + (active >= cards.length ? ' on' : '')} />
+      </button>
     </div>}
 
     {!cards.length && <div className="muted small" style={{ textAlign: 'center', marginTop: 18, lineHeight: 1.5 }}>

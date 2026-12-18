@@ -46,6 +46,58 @@ function withWebGL(on) {
 const fakeScene = () => ({ play: vi.fn(), pause: vi.fn(), dispose: vi.fn(), setPattern: vi.fn() })
 
 describe('MannequinDemo', () => {
+  it.each([['isolation', '0585'], ['core', '0463'], ['squat', '0739'], ['hinge', '2471'], ['isolation', 'future']])(
+    'hides unsuited %s example for %s without probing graphics', (pattern, exerciseId) => {
+      const c = mount(<MannequinDemo pattern={pattern} exerciseId={exerciseId} />)
+      expect(c.innerHTML).toBe('')
+      expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled()
+    })
+
+  it('allows deliberate pose changes without playback when motion is off', () => {
+    withReducedMotion(true)
+    const c = mount(<MannequinDemo pattern="squat" exerciseId="1197" />)
+    const still = c.querySelector('.mm-still')
+    const first = still.innerHTML
+    const view = still.getAttribute('viewBox')
+    act(() => c.querySelector('[data-mm-next]').click())
+    expect(still.innerHTML).not.toBe(first)
+    expect(still.getAttribute('viewBox')).toBe(view)
+    expect(c.querySelector('.mm-demo-text').textContent).toBe(poseFor('squat')[3].note)
+    expect(c.querySelector('canvas,.mm-demo-play')).toBeNull()
+  })
+
+  it('labels only the bodyweight squat example as unequipped', () => {
+    withReducedMotion(true)
+    const bodyweight = mount(<MannequinDemo pattern="squat" exerciseId="1197" />)
+    expect(bodyweight.textContent).toContain('No equipment')
+    for (const id of ['0043', '1760', '1004']) {
+      const equipped = mount(<MannequinDemo pattern="squat" exerciseId={id} />)
+      expect(equipped.textContent, id).not.toContain('No equipment')
+    }
+  })
+
+  it('applies view, speed and manual frame controls without recreating a scene', async () => {
+    withWebGL(true)
+    const scene = { ...fakeScene(), view: vi.fn(), speed: vi.fn(), seek: vi.fn() }
+    const createScene = vi.fn(() => Promise.resolve(scene))
+    const c = mount(<MannequinDemo pattern="isolation" exerciseId="0294" createScene={createScene} />)
+    await settleUntil(() => createScene.mock.calls.length > 0)
+    expect(createScene.mock.calls[0][1].exerciseId).toBe('0294')
+    act(() => c.querySelector('.mm-demo-play').click())
+    const choose = (name, value) => act(() => {
+      const control = c.querySelector('[data-mm-' + name + ']')
+      control.value = value
+      control.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    choose('view', 'front')
+    choose('speed', '0.5')
+    expect(scene.view).toHaveBeenCalledWith('front')
+    expect(scene.speed).toHaveBeenCalledWith(0.5)
+    act(() => c.querySelector('[data-mm-next]').click())
+    expect(scene.seek).toHaveBeenCalledWith(0)
+    expect(scene.pause).toHaveBeenCalled()
+    expect(createScene).toHaveBeenCalledTimes(1)
+  })
   beforeEach(() => {
     withReducedMotion(false)
     withWebGL(false)
@@ -90,6 +142,20 @@ describe('MannequinDemo', () => {
     const head = Number(still.querySelector('.mm-still-head').getAttribute('cy'))
     const floor = Number(still.querySelector('.mm-still-floor').getAttribute('y1'))
     expect(head).toBeLessThan(floor)
+  })
+
+  it('releases a playing scene when the app switches to reduced motion', async () => {
+    withWebGL(true)
+    const scene = fakeScene()
+    const c = mount(<MannequinDemo pattern="squat" createScene={async () => scene} />)
+    await settleUntil(() => c.querySelector('.mm-rig'))
+    act(() => c.querySelector('.mm-demo-play').click())
+    try {
+      document.documentElement.classList.add('reduce-motion')
+      await settleUntil(() => c.querySelector('.mm-still'))
+      expect(scene.dispose).toHaveBeenCalledTimes(1)
+      expect(c.querySelector('.mm-demo-play')).toBeNull()
+    } finally { document.documentElement.classList.remove('reduce-motion') }
   })
 
   it('runs the rig when the device can show it', async () => {

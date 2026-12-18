@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { navigationDestinations, navigationParent, navigationSettingsContext } from './app-navigation.js'
+import { featureShelf, navigationDestinations, navigationParent, navigationSettingsContext } from './app-navigation.js'
 import { searchSettings } from '../views/settings-pages.js'
 import de from '../locales/de.js'
 
@@ -8,10 +8,10 @@ const routes = context => navigationDestinations(context, tr).map(item => item.r
 
 describe('navigation context', () => {
   it.each([
-    ['/home', 'home'], ['/settings', 'home'], ['/settings/workout', 'home'],
-    ['/app-help', 'home'], ['/account', 'home'], ['/admin', 'home'],
-    ['/checkin', 'home'], ['/nutrition', 'home'], ['/assistants', 'home'],
-    ['/connect/one', 'home'], ['/trainer/m/one', 'home'],
+    ['/home', 'home'], ['/settings', 'settings'], ['/settings/workout', 'settings'],
+    ['/app-help', 'settings'], ['/account', 'settings'], ['/admin', 'settings'],
+    ['/checkin', 'home'], ['/nutrition', 'home'], ['/assistants', 'settings'],
+    ['/connect/one', 'settings'], ['/trainer/m/one', 'settings'],
     ['/plan', 'plan'], ['/plan/r/one', 'plan'], ['/plan/programmes', 'plan'],
     ['/plan/prog/one', 'plan'], ['/start', 'plan'],
     ['/library', 'library'], ['/muscles', 'library'], ['/learn', 'library'],
@@ -91,7 +91,8 @@ describe('feature directory availability', () => {
   it('translates the visible metadata without altering routes', () => {
     const list = navigationDestinations({ S: {} }, key => 'translated:' + key)
     for (const item of list) {
-      expect(item.route.startsWith('/')).toBe(true)
+      if (item.id === 'kinelab') expect(item.route).toBe('./kinelab/index.html#home')
+      else expect(item.route.startsWith('/')).toBe(true)
       expect(item.title.startsWith('translated:')).toBe(true)
       expect(item.description.startsWith('translated:')).toBe(true)
       expect(item.group.startsWith('translated:')).toBe(true)
@@ -159,5 +160,25 @@ describe('shared settings search context', () => {
       expect(visibleRows(navigationSettingsContext(context, supported))).toContain(title)
     }
     expect(visibleRows(navigationSettingsContext({ ...context, S: { modules: { checkin: false } } }, supported))).not.toContain('Set up an NFC sticker')
+  })
+})
+
+describe('feature shelf recent history', () => {
+  it('does not restore cleared entries on a later visit from the same shelf', () => {
+    const store = new Map()
+    vi.stubGlobal('sessionStorage', {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    })
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
+    try {
+      const shelf = featureShelf({ guest: true })
+      shelf.visit('tools')
+      shelf.visit('library')
+      shelf.clear()
+      shelf.visit('muscles')
+      expect(shelf.recent).toEqual(['muscles'])
+      expect(JSON.parse([...store.values()][0])).toEqual(['muscles'])
+    } finally { vi.unstubAllGlobals() }
   })
 })

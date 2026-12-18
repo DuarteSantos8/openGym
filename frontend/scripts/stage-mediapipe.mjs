@@ -29,18 +29,35 @@ for (const f of RUNTIME) {
   copyFileSync(from, join(out, 'wasm', f))
 }
 
-const modelPath = join(out, MODEL.file)
-if (existsSync(modelPath) && sha(readFileSync(modelPath)) === MODEL.sha256) {
-  console.log('stage-mediapipe: runtime copied, model already in place')
-  process.exit(0)
-}
-try {
-  const res = await fetch(MODEL.url, { signal: AbortSignal.timeout(90_000) })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+// Heavy exceeds the static host's single-file limit. The studio joins the two
+// local parts on demand, while the ordinary squat counter only ever asks for Lite.
+const studioModel = (name, bytes, sha256, split = false) => ({
+  file: 'pose_landmarker_' + name + '.task',
+  url: MODEL.url.replaceAll('_lite', '_' + name),
+  bytes, sha256, split,
+})
+const models = [
+  MODEL,
+  studioModel('full', 9398198, '5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1'),
+  studioModel('heavy', 30664242, '64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b', true),
+]
+
+async function stage(model) {
+  const paths = (model.split ? ['.0', '.1'] : ['']).map(suffix => join(out, model.file + suffix))
+  if (paths.every(existsSync) && sha(Buffer.concat(paths.map(p => readFileSync(p)))) === model.sha256) return
+  const res = await fetch(model.url, { signal: AbortSignal.timeout(90_000) })
+  if (!res.ok) throw new Error('HTTP ' + res.status)
   const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.length !== MODEL.bytes || sha(buf) !== MODEL.sha256) throw new Error('checksum mismatch')
-  writeFileSync(modelPath, buf)
-  console.log(`stage-mediapipe: runtime copied, model downloaded and verified (${(buf.length / 1e6).toFixed(1)} MB)`)
-} catch (e) {
-  console.warn(`stage-mediapipe: model not staged (${e.message}). The build continues; the Movement Lab will say the model is missing.`)
+  if (buf.length !== model.bytes || sha(buf) !== model.sha256) throw new Error('checksum mismatch')
+  const chunk = Math.ceil(buf.length / paths.length)
+  paths.forEach((p, i) => writeFileSync(p, buf.subarray(i * chunk, (i + 1) * chunk)))
+}
+
+for (const model of models) {
+  try {
+    await stage(model)
+    console.log('stage-mediapipe: verified ' + model.file)
+  } catch (e) {
+    console.warn('stage-mediapipe: ' + model.file + ' unavailable (' + e.message + '). Only staged models can run.')
+  }
 }

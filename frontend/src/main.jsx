@@ -5,9 +5,6 @@ import { useStore } from './store/useStore.js'
 import { startMediaSync } from './lib/media-sync.js'
 import { startNativeKeyboard } from './lib/native-keyboard.js'
 import { registerDailyFormSource } from './lib/daily-form.js'
-// The admin dashboard's styles stay in the main stylesheet, in the place they always had
-// (before index.css), although its screen is now loaded on demand (App.jsx).
-import './admin.css'
 import './assistants.css'
 import './index.css'
 import './adaptive.css'

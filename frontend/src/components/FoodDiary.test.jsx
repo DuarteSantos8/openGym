@@ -59,7 +59,7 @@ describe('food diary', () => {
     expect(entry.proteinG).toBe(8.1)
     expect(mocks.S.foodLog).toBeUndefined()
     expect(host.querySelector('.diary-meal h3').textContent).toBe('Breakfast')
-    expect(host.textContent).toContain('223 kcal')
+    expect(host.textContent).toContain('223.2 kcal')
     expect(host.textContent).toContain('8.1 g')
     // Carbs and fat were left blank: said, not counted as zero.
     expect($('[data-gaps]').textContent).toContain('carbs on 1 entry')

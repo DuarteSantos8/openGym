@@ -3112,6 +3112,8 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
+    // A slow upload may have outlived its session. Recheck before committing.
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
     // An object with nothing of the profile in it empties the document with the counter left
     // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and
@@ -3121,7 +3123,7 @@ const routes = {
     // shipped sends either: the web and mobile clients push a state built on DEF
     // (frontend/src/store/useStore.js), which always carries its keys. An array is a document
     // loss of its own and is left to the `invalid state` check below, which already refuses it.
-    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => k !== '_rev' && k !== '_ts')) {
+    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => !['_rev', '_ts', '_wid', '_wids', 'active'].includes(k))) {
       return json(res, 400, { error: 'state required' });
     }
     // The reminder tick and the admin routes iterate these two on the server's side, so a truthy
@@ -3154,6 +3156,9 @@ const routes = {
     if ((body.baseRev != null && body.baseRev !== curRev) ||
         (body.baseRev != null && typeof body.baseWid === 'string' && cur?._wid && body.baseWid !== cur._wid)) {
       return json(res, 409, { error: 'conflict', rev: curRev, state: forClient(cur) });
+    }
+    if (addsDuplicateIds(body.state.workouts, cur?.workouts) || addsDuplicateIds(body.state.routines, cur?.routines)) {
+      return json(res, 400, { error: 'invalid state' });
     }
     const done = commitState(user.id, cur, body.state, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });
     json(res, done.status, done.body);
@@ -3487,7 +3492,7 @@ const routes = {
   'POST /api/admin/invites/revoke': async (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
     const body = await readBody(req);
-    const inv = db.invites.find(i => i.code === text(body.code).toUpperCase());
+    const inv = db.invites.find(i => i.code === text(body.code).trim().toUpperCase()); // read as sign-up reads it
     if (!inv) return json(res, 404, { error: 'no such code' });
     if (inv.usedBy) return json(res, 400, { error: 'already used, cannot revoke' });
     db.invites = db.invites.filter(i => i.code !== inv.code);
@@ -3595,6 +3600,35 @@ const corsAllowed = (origin, target) =>
   CORS_ORIGINS.has(normalOrigin(origin)) || CORS_PUBLIC.test(String(target || '').split('?')[0]);
 
 let draining = false;
+// Compare multiplicities only if an id actually repeats. Old imports containing
+// duplicates can still sync, be edited or be repaired without a data migration.
+function addsDuplicateIds(next, previous) {
+  if (!next?.length) return false;
+  const seen = new Map();
+  let existing;
+  for (const { id } of next) {
+    if (typeof id !== 'string' || !id) continue;
+    const count = (seen.get(id) || 0) + 1;
+    seen.set(id, count);
+    if (count === 1) continue;
+    if (!existing) {
+      existing = new Map();
+      for (const row of records(previous)) existing.set(row.id, (existing.get(row.id) || 0) + 1);
+    }
+    if (count > (existing.get(id) || 0)) return true;
+  }
+  return false;
+}
+
+// No request metadata goes to the optional host log. A route can contain
+// secrets, so log fixed categories only, including on error.
+const operationLog = process.env.API_OPERATION_LOG === '1';
+const operations = new Map([
+  ['GET /api/me', 'session'], ['POST /api/login/password', 'sign-in'],
+  ['POST /api/login/verify', 'sign-in'], ['POST /api/register/password', 'registration'],
+  ['POST /api/register/verify', 'registration'], ['POST /api/logout', 'sign-out'],
+  ['POST /api/logout/all', 'sign-out'], ['GET /api/data', 'load'], ['PUT /api/data', 'save']
+]);
 const server = http.createServer(async (req, res) => {
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
   // for a caller on another known origin. It carries no cookie (auth is the Authorization header
@@ -3656,6 +3690,16 @@ const server = http.createServer(async (req, res) => {
   if (lu) { key = req.method + ' /api/admin/users/{uid}/sharing'; req.targetUid = lu[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
+  if (operationLog) {
+    const started = performance.now();
+    const operation = operations.get(key);
+    res.once('finish', () => {
+      const status = res.statusCode;
+      if (operation || status >= 500) console.info('api-operation', JSON.stringify({
+        operation: operation || 'other', status, ms: Math.round(performance.now() - started)
+      }));
+    });
+  }
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return;
   if (!csrfOk(req, key)) {
     // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
@@ -3733,6 +3777,10 @@ const adminSocket = startAdminSocket({
     return { ...row(u), code, expires: link.exp };
   }
 });
+// Windows has no socket here (admin-socket.js: nothing there is shown to be private to this user,
+// and a TCP port would be open to every local process). Said once at boot, so an operator learns
+// it before the day they need the command; recover.js says the same when it is run.
+if (process.platform === 'win32') console.log('admin socket: not opened on Windows, so recover.js cannot reach this server; run the server in the Docker image for it (docs/SELF_HOSTING.md, Recovery codes)');
 
 // Stop accepting work on SIGTERM, but let accepted requests finish reading and saving their
 // bodies. Node 22 closes idle HTTP connections in server.close(); active ones can still reply.

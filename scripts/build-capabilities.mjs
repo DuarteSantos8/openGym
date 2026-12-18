@@ -83,6 +83,7 @@ function loadApi () {
 }
 
 function needsOf (need) {
+  if (need === 'any') return { scopes: [], write: false }
   const list = Array.isArray(need[0]) ? need : [need]
   return {
     scopes: sortStr(list.map(([cat]) => cat)),
@@ -93,6 +94,7 @@ function needsOf (need) {
 function mcpFallback (text) {
   const block = /TOOL_NEEDS\s*=\s*\{([\s\S]*?)\n\}/.exec(text)?.[1] || ''
   const out = []
+  for (const m of block.matchAll(/\b(\w+):\s*'any'/g)) out.push({ name: m[1], ...needsOf('any') })
   // \b: a name starts at a word boundary, so a long word is not rescanned from every letter.
   for (const m of block.matchAll(/\b(\w+):\s*(\[(?:[^\][]|\[[^\]]*\])*\])/g)) {
     const pairs = [...m[2].matchAll(/\['([^']+)',\s*'([^']+)'\]/g)].map(x => [x[1], x[2]])

@@ -1,6 +1,9 @@
 .nutrition { padding-bottom: 24px; }
 .nutrition h1 { font-size: 1.5rem; margin: 0; }
-.nutrition h2, .nutrition-form h2 { font-size: 1.125rem; margin-bottom: 12px; }
+.nutrition h2 { font-size: 1.125rem; margin-bottom: 12px; }
+/* A sheet title is the size of the other sheets' titles; what sits under it (Totals, Per serving) reads as a legend. */
+.nutrition-form h2 { font-size: var(--fs-title3); margin-bottom: 12px; }
+.sheet .nutrition-form h3 { font-size: var(--fs-body); font-weight: 700; margin-bottom: 8px; }
 .nutrition-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .nutrition-summary, .nutrition-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
 .nutrition-summary { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
@@ -18,12 +21,38 @@
 .nutrition-entry { flex: 1 1 140px; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
 .nutrition-actions, .nutrition-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
 .nutrition-suggestions .btn { max-width: 100%; overflow-wrap: anywhere; }
+/* .btn is width:100% app-wide, which gave every row action a line of its own. The compact ones (quick add,
+   Favourite, Edit, Delete, Undo, New recipe, remove) size to their label and share a line where they fit,
+   44px tall from the rule above. Page and form actions (Add food, Save, Cancel) stay full width. */
+.nutrition-actions .btn, .nutrition-suggestions .btn, .nutrition-list li > .btn:not(.nutrition-pick),
+.nutrition-header.card > .btn, .card .nutrition-header > .btn { width: auto; }
+.nutrition-ingredients > li > .btn { align-self: flex-end; }
+.nutrition-ingredients { margin-bottom: 4px; }
+.nutrition .card h2 { font-weight: 600; color: var(--label); }
+.ss + .nutrition-field, .ss + .nutrition-pair, .nutrition-form > p + .nutrition-field { margin-top: 12px; }
+/* A field right after a row of buttons (quick add, Add water) starts a new group: it keeps the 14px a field leaves under itself. */
+.nutrition-suggestions + .nutrition-field, .nutrition .card > .btn + .nutrition-field { margin-top: 14px; }
+/* A button that ends a group (Copy to, Add by hand, Add ingredient), or the note that ends the Totals,
+   keeps off the next legend or button. */
+.nutrition-form fieldset > .btn:last-child, .nutrition-hand > .btn:last-child, .nutrition-form section > :last-child { margin-bottom: 16px; }
+/* The date field has no label above it, and its text and icon need about 11.5em. Beside its select it stands on the select's line while
+   both fit and stacks when they do not, on a narrow screen as at a large text size: at 351 to 413 px, side by side, the
+   date was cut to "Tue, 15 D...". */
+.nutrition-datepair { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; margin-bottom: 16px; }
+.nutrition-datepair > * { flex: 1 1 11.5em; min-width: 0; }
+.nutrition-datepair > .datef { margin-bottom: 14px; }
 @media (max-width: 350px) { .nutrition-pair { grid-template-columns: minmax(0,1fr); } }
 .nutrition-lookup-form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .nutrition-lookup-form .nutrition-field { flex: 1 1 150px; margin: 0; }
 .nutrition-source { overflow-wrap: anywhere; border-bottom: 1px solid var(--sep); margin-bottom: 16px; padding-bottom: 8px; }
 .nutrition-source h3 { font-size: 1rem; margin-bottom: 8px; }
 .nutrition-source a { text-decoration: underline; display: inline-block; min-height: 44px; padding-block: 10px; }
-.nutrition-source-values { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 12px; margin-block: 12px 16px; }
-.nutrition-source-values dt { font-size: .875rem; color: var(--label-2); }
-.nutrition-source-values dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+/* The column minimum is in em, like the text in it: at a large text size the values go one to a row instead of running past the sheet's edge. */
+.nutrition-source-values { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8em),1fr)); gap: 12px; margin-block: 12px 16px; }
+.nutrition-source-values dt { font-size: .875rem; color: var(--label-2); overflow-wrap: anywhere; }
+.nutrition-source-values dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nutrition-fav[aria-pressed="true"] span, .nutrition-fav[aria-pressed="true"] { color: var(--acc); }
+.nutrition-pick { flex: 1 1 140px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; max-width: 100%; overflow-wrap: anywhere; }
+.nutrition-qty { flex: 0 1 9rem; margin: 0; }
+.nutrition-subhead { font-size: .9375rem; margin-block: 12px 4px; }
+.nutrition-form .nutrition-list li > .btn:focus-visible, .nutrition-form input:focus-visible, .nutrition-form select:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }

@@ -4003,7 +4003,7 @@ paths:
       tags: [admin]
       operationId: adminInviteRevoke
       summary: 'Admin: revoke an unused invite code'
-      description: Deletes an unused code. A code that was already redeemed cannot be revoked.
+      description: Deletes an unused code. A code that was already redeemed cannot be revoked. The code is read the way sign-up reads it, in any case and with spaces around it ignored.
       requestBody:
         required: true
         content:
