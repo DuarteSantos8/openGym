@@ -28,7 +28,7 @@ export const LANG_CODES = ['en', 'de', 'de-CH', 'es', 'fr', 'it', 'pt', 'pt-BR',
 export const MODULE_IDS = ['effort', 'plates', 'strength', 'videos', 'checkin', 'bodyfocus', 'body', 'nutrition', 'health',
   'motivation', 'integrations', 'community', 'seasonal'];
 // frontend/src/lib/format.js ACCENT_NAMES. 'custom' needs a colour of the user's own (accentCustom), which a token cannot set.
-export const ACCENT_IDS = ['ironvane', 'brand', 'lime', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold'];
+export const ACCENT_IDS = ['kinetic', 'ironvane', 'brand', 'lime', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold'];
 // frontend/src/lib/workout-controls.js WC_DEFAULT
 export const WC_KEYS = ['steppers', 'setShortcuts', 'pairButtons', 'exerciseButtons', 'exerciseChips', 'muscleMap', 'swipeSets'];
 // frontend/src/lib/share-card.js SHARE_ELEMENTS

@@ -16,7 +16,7 @@ const rules = css => {
   while ((m = re.exec(flat))) out.push({ sel: m[1].trim(), body: m[2] })
   return out
 }
-const FILES = ['./index.css', './assistants.css', './admin.css']
+const FILES = ['./index.css', './assistants.css', './admin.css', './components/ShareWorkout.css']
 const all = FILES.flatMap(f => rules(readFileSync(here(f), 'utf8')).map(r => ({ ...r, file: f })))
 const shared = all.find(r => /overflow-y:\s*hidden/.test(r.body) && /touch-action:\s*pan-x pan-y/.test(r.body))
 const sharedSel = shared ? shared.sel.split(',').map(s => s.trim()) : []
