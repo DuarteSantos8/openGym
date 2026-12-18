@@ -1,6 +1,20 @@
 # Rep Buddy in IronVane
 
-Open **Tools → Rep Buddy** or **More ways to train → Rep Buddy**. Choose the movement first, then select a local first-person video of one set, up to three minutes long. Select the set number, target and rest time yourself. These values label the replay. They do not change a workout.
+Open **Tools → Rep Buddy** or **More ways to train → Rep Buddy**. Choose a seated cable row, rope hammer curl or cable pulldown.
+
+## Track a live set
+
+1. Use HTTPS or localhost. Choose **Live camera**, place the phone to your side and select the visible arm (left by default). The browser chooses a camera based on your front or rear preference.
+2. Set rest seconds and optionally enable local spoken counts. To log automatically, enter the weight and enable automatic logging. Otherwise review the count and enter the weight before adding it.
+3. Tap **Start camera**. Only video is requested. Begin with an extended arm. Keep your shoulder, elbow and wrist visible. The line follows the selected arm. The angle, excursion and pull/return times are estimates from its 2D projection. The model runs locally and the app does not save frames.
+4. Stop manually or wait ten seconds after a rep. Rest starts from the last completed rep. Leaving the page stops the camera. An interrupted set requires manual review if still on screen. Start each new set yourself.
+5. Logging appends the completed set to the matching exercise in the current workout, preserving its programmed rows. A new exercise entry is created on its first use. If no workout was open when you started the set, logging starts a freestyle workout. If another tab finishes the workout first, the set stays in review. Finish it in the normal workout screen. Logged weights and counts follow your usual sync settings.
+
+The counter requires an elbow angle of at least 150°, a bend to 80° for curls, 100° for rows or 105° for pulldowns, and extension again. These detection thresholds are not training recommendations. Camera angle, obstruction and limited range can cause missed counts. Validate on real devices and compare with manually counted sets before relying on automatic logging.
+
+## Video replay
+
+Select a local first-person video of one set, up to three minutes long. Select the set number, target and rest time yourself. These values label the replay. They do not change a workout.
 
 ## Review a set
 

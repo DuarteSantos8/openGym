@@ -1536,6 +1536,18 @@ export const useStore = create((set, get) => {
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
+    // Serialize camera appends with Finish in other tabs. Refresh the copy while holding the
+    // lock, before the caller reads its active workout or materializes a completed session.
+    withWorkoutLock(action, requireLock = false) {
+      const run = () => {
+        if (!sandbox && (handedOver || !savedIsMine())) return
+        syncFromSaved()
+        return action()
+      }
+      if (navigator.locks?.request) return navigator.locks.request('opengym-active-workout', run)
+      if (!requireLock) return run()
+      throw new Error('workout-lock-unavailable')
+    },
     update(mut, push = true, { checkSyncLimit = false, at = null, guard = null } = {}) {
       let canPersist
       if (guard) {

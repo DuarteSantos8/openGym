@@ -5803,6 +5803,13 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
 // app and the tests of the finish path both go through that sheet now, so no second way into
 // the save is left (ADR 0016 took the watch link away).
 function doFinishWorkout() {
+  const id = S().active?.id
+  const owner = useStore.getState().user?.id
+  return useStore.getState().withWorkoutLock(() => {
+    if (S().active?.id === id && useStore.getState().user?.id === owner) finishLockedWorkout()
+  })
+}
+function finishLockedWorkout() {
   // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
