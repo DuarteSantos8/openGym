@@ -5,6 +5,7 @@ import { MAX_SECONDS, importTracks, summarize, markRep, measure, atTime } from '
 import { inspectFrame } from '../lib/repbuddy-vision.js'
 import { clock, paint } from '../lib/repbuddy-hud.js'
 import { useWakeLock } from '../lib/wakelock.js'
+import LiveSet from './LiveSet.jsx'
 import Icon from './Icon.jsx'
 import './repbuddy.css'
 
@@ -24,18 +25,22 @@ function FileButton({ label, accept, onFile, disabled }) {
 }
 
 export default function RepBuddy({ back }) {
+  const [live, setLive] = useState(false)
   const [file, setFile] = useState(null)
   const [mode, setMode] = useState('row')
   return <div className="rb">
-    <button type="button" data-back="" className="sp-back" onClick={back}><Icon name="chevronLeft" />{t('Back')}</button>
+    <button type="button" data-back="" className="sp-back" onClick={live ? () => setLive(false) : back}><Icon name="chevronLeft" />{t('Back')}</button>
     <header><span className="rb-light" />{t('Movement · on this device')}</header>
     <h1>Rep Buddy</h1>
-    {!file ? <div className="rb-start">
+    {live ? <LiveSet mode={mode} id={exercises[mode]} name={nameOf(mode)} /> : !file ? <div className="rb-start">
       <h2>{t('Exercise')}</h2>
       <div className="rb-options">{Object.keys(exercises).map(key =>
         <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
           {nameOf(key)}<Icon name={mode === key ? 'check' : 'chevronRight'} />
         </button>)}</div>
+      <div className="rb-actions"><button className="rb-primary" type="button" onClick={() => setLive(true)}>
+        <Icon name="camera" />{t('Live camera')}
+      </button></div>
       <p>{t('Pick one of yours. It stays on this device.')}</p>
       <FileButton label={t('Choose from your videos')} accept="video/*" onFile={setFile} />
       <p>POV · 1 {t('Set')} · ≤ {clock(MAX_SECONDS)}</p>

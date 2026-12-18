@@ -2,6 +2,9 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-18 · Rep Buddy live camera
+
+Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
 ### KineLab replay browser validation
 
 The synthetic camera test uses 480p, the Lite model and adaptive precision. Independent movement-only and video replay cases each keep the original 90-second limit. In the #314 browser trace, the saved clip had 20 frames and playback advanced after the original 90-second test expired.
