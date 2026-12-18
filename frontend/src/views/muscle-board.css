@@ -1,45 +1,156 @@
-.muscles-card { container-type: inline-size }
-.muscle-board {
-  display: grid;
-  gap: 16px;
-  margin-top: 12px;
-  align-items: start;
-}
-.muscle-board > * { min-width: 0 }
-.muscle-board .anatomy-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-}
-.muscle-board .addon-state { display: none }
-.muscle-board select {
-  min-width: 0;
-  padding: 0 10px;
-  font: inherit;
-  color: inherit;
-  background: var(--surface-2);
-  border: 1px solid var(--sep);
-  border-radius: 12px;
-}
-.muscle-board .anatomy-stage {
-  background: radial-gradient(ellipse at 50% 42%, var(--acc-soft), transparent 72%), var(--surface-2);
-}
-.muscle-board .stats-static { pointer-events: auto }
-.muscle-board .hm-fatigue .hm-c.l1 { background: var(--yellow); background: color-mix(in srgb,var(--yellow) 32%,var(--surface-2)) }
-.muscle-board .addon-footnote { font-size: 12px; line-height: 1.45 }
-@container (min-width: 620px) {
-  .muscle-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px }
-  .muscle-readout { padding-top: 4px }
-}
-.muscle-board .anatomy-stage[data-state="closed"] { height: clamp(238px, 36vh, 340px) }
-.muscle-board .stats-static .bm-v { max-height: min(32vh, 300px) }
-.muscle-board .addon-footnote { margin-block: 10px }
-.muscle-reading {
-  display: block;
-  text-align: end;
-  color: var(--acc);
-  font-weight: 650;
+.card.muscles-card {
+  --panel: #151b24;
+  --track: #242e39;
+  --board-accent: #73f1c1;
+  --sub: #aab8c9;
+  --ink: #f3f7fa;
+  --edge: #ffffff1c;
+  --chip: #233e39;
+  --on-chip: #081e19;
+  --acc-ink: var(--board-accent);
+  container-type: inline-size;
+  padding: clamp(14px, 2vw, 28px);
+  background: linear-gradient(125deg,#161e28,#0e1219 62%);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
   font-variant-numeric: tabular-nums;
-  margin-bottom: 8px;
 }
-.muscle-reading:empty { display: none }
+:root[data-theme="light"] .card.muscles-card {
+  --panel: #fff;
+  --track: #e4ebf1;
+  --board-accent: #006e59;
+  --sub: #526075;
+  --ink: #132332;
+  --edge: #152a4326;
+  --chip: #d8f4ea;
+  --on-chip: #fff;
+  background: #f5f8fb;
+}
+.muscles-card .muscle-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.65rem,3vw,2.25rem);
+  font-weight: 720;
+  letter-spacing: -.045em;
+  line-height: 1.18;
+}
+.muscle-head { display:grid; gap:14px; align-items:center; margin-bottom:16px }
+:root .card.muscles-card .seg {
+  margin:0;
+  background:var(--panel);
+  box-shadow:inset 0 0 0 1px var(--edge);
+  border-radius:14px;
+}
+:root .card.muscles-card .seg-sel { background:var(--chip); border-radius:12px; box-shadow:none }
+.card.muscles-card .seg button { min-height:40px; padding:6px; font-size:.85rem; color:var(--sub) }
+.card.muscles-card .seg button.on { color:var(--board-accent); font-weight:650 }
+:root .card.muscles-card .muscle-head .seg-sel { background:var(--board-accent) }
+.card.muscles-card .muscle-head .seg button.on { color:var(--on-chip) }
+.muscles-card [data-weekly-volume-comparison] {
+  border-block:1px solid var(--edge);
+  padding-block:10px;
+  display:grid;
+  align-items:center;
+  gap:6px;
+}
+.muscles-card :is(.mus-week,.mus-ctl,.mus-cap) { margin:0 }
+.muscles-card .mus-week .small { color:var(--ink); font-size:.875rem }
+.muscles-card .mus-week .iconbtn { border:1px solid var(--edge); border-radius:50% }
+.muscle-board { display:grid; gap:18px; margin-top:16px; align-items:start }
+.muscle-board > * { min-width:0 }
+.muscle-board .anatomy-card { --anatomy-stage-h:clamp(320px,45vh,430px); display:flex; flex-direction:column }
+.muscle-board .anatomy-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:10px }
+.muscle-board .addon-state { display:none }
+.muscle-board select,.muscle-board .anatomy-controls .btn,.muscle-board .anatomy-camera-tools .btn {
+  min-width:0;
+  padding:0 14px;
+  font-size:.875rem;
+  font-weight:600;
+  color:var(--ink);
+  background:var(--panel);
+  border:1px solid var(--edge);
+  border-radius:12px;
+}
+.muscle-board .anatomy-controls .btn { background:var(--chip); color:var(--board-accent) }
+.muscles-card .mus-ctl .menu-btn,.muscles-card .mus-key .btn { color:var(--board-accent) }
+.muscles-card .mus-week .iconbtn { background:var(--panel) }
+.muscle-board .anatomy-stage {
+  background:radial-gradient(ellipse 24% 3% at 50% 95%,#77ffde36,transparent),
+    radial-gradient(ellipse at 50% 38%,#264342 0%,#15242e 39%,#0a1018 78%);
+  border:1px solid #819cb34d;
+  border-radius:20px;
+}
+.muscle-board .anatomy-stage::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#a9d4ff0c 1px,transparent 1px),linear-gradient(90deg,#a9d4ff0c 1px,transparent 1px);
+  background-size:36px 36px; background-position:center;
+}
+.muscle-board .anatomy-stage[data-state="ready"]::after {
+  content:""; position:absolute; inset:12% 5%; pointer-events:none;
+  background:repeating-linear-gradient(#b8e5ff52 0 1px,transparent 1px 14px) left / 6px 100% no-repeat,
+    repeating-linear-gradient(#b8e5ff52 0 1px,transparent 1px 14px) right / 6px 100% no-repeat;
+}
+.muscle-board .anatomy-stage[data-state="closed"] { height:clamp(255px,38vh,340px) }
+.muscle-board .stats-static { pointer-events:auto }
+.muscle-board .stats-static .bm-v { max-height:min(34vh,300px) }
+.muscle-board .hm-c.l0 { background:#58657a }
+.muscle-board .stats-static .bm-m.l0 { fill:#58657a }
+.muscle-board .hm-sets .hm-c.l1 { background:#23756c }
+.muscle-board .hm-sets .hm-c.l2 { background:#23aa90 }
+.muscle-board .hm-sets .hm-c.l3 { background:#42dba6 }
+.muscle-board .hm-sets .hm-c.l4 { background:#88ffbd }
+.muscle-board .hm-sets .bm-m.l1 { fill:#23756c }
+.muscle-board .hm-sets .bm-m.l2 { fill:#23aa90 }
+.muscle-board .hm-sets .bm-m.l3 { fill:#42dba6 }
+.muscle-board .hm-sets .bm-m.l4 { fill:#88ffbd }
+.muscle-board .hm-fatigue .hm-c.l1 { background:#927c39 }
+.muscle-board .hm-legend { margin:12px auto 0; color:var(--sub) }
+.muscle-board .model-info { order:2; color:var(--sub); font-size:.78rem; line-height:1.5 }
+.muscle-board .model-info summary { text-align:center; padding:12px; cursor:pointer }
+.muscle-reading { display:block; color:var(--board-accent); font-weight:650; margin:2px 0 12px }
+.muscle-reading:empty { display:none }
+.volume-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:4px 0 12px }
+.volume-head h3 { margin:0; font-size:1.15rem; color:var(--ink); letter-spacing:-.025em }
+.volume-head span { color:var(--sub); font-size:.8rem }
+.volume-head b { color:var(--board-accent); font-size:1rem; margin-inline-start:4px }
+.muscle-readout [data-muscle-volume].sbar-row {
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"n v" "t t";
+  gap:10px;
+  margin:0; padding:12px 4px 14px; border:0;
+}
+.muscle-readout [data-muscle-volume] .sbar-n { grid-area:n; font-weight:550; color:var(--ink); font-size:.95rem }
+.muscle-readout [data-muscle-volume] .sbar-v { grid-area:v; font-size:.9rem }
+.muscle-readout [data-muscle-volume] .sbar-v b { font-size:1.08rem; color:var(--ink) }
+.muscle-readout .sbar-of { color:var(--sub) }
+.muscle-readout [data-muscle-volume] .sbar-t { grid-area:t; height:10px; border-radius:6px; background:var(--track) }
+.muscle-readout [data-muscle-volume] .sbar-band { background:#56cfaa42; border-inline:1px solid var(--board-accent) }
+.muscle-readout [data-muscle-volume] .sbar-f { background:linear-gradient(90deg,#299e96,var(--board-accent)); inset-block:1px }
+.muscle-readout [data-muscle-volume].above .sbar-f { background:var(--orange-ink) }
+.muscle-readout .weekly-volume-toggle { width:100%; background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:12px }
+.muscle-readout .rec-eta { min-height:48px; padding-inline:10px; font-size:.9rem }
+.muscle-readout .rec-eta + .rec-eta { border-top:1px solid var(--edge) }
+.muscle-readout .rec-at { font-size:.8rem; color:var(--sub) }
+.muscle-readout .rec-t { font-weight:650; color:var(--ink) }
+.muscle-readout .rec-eta.on { background:var(--chip) }
+.muscle-readout .fdetail { background:var(--panel); padding:16px; border-radius:16px }
+.muscle-readout .fname { font-size:1.25rem; letter-spacing:-.02em }
+@media (hover:hover) {
+  .muscle-readout [data-muscle-volume]:hover,.muscle-board .anatomy-camera-tools button:hover { background:var(--chip) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .muscle-readout .sbar-f { transition:width .32s ease-out }
+}
+@container (min-width:660px) {
+  .muscle-head { grid-template-columns:1fr minmax(340px,44%); margin-bottom:22px }
+  .muscles-card [data-weekly-volume-comparison] { grid-template-columns:1fr 1fr; gap:32px }
+  .muscle-board { grid-template-columns: minmax(0, .94fr) minmax(0,1.06fr); gap:32px; margin-top:22px }
+  .muscle-readout { padding-top:6px }
+  .muscle-readout [data-muscle-volume].sbar-row { padding-block:16px }
+}
+@container (max-width:320px) {
+  .muscles-card .seg button { padding-inline:2px; font-size:.78rem; overflow-wrap:anywhere }
+  .muscle-board .anatomy-controls { grid-template-columns:1fr }
+  .muscle-board .anatomy-controls select { width:100% }
+}

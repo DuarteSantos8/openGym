@@ -22,7 +22,7 @@ function disposeModel(model) {
   for (const m of materials) m.dispose()
 }
 
-export async function createAnatomyScene(container, { url, colors, onPick, reduceMotion = false, signal }) {
+export async function createAnatomyScene(container, { url, colors, onPick, studio = false, reduceMotion = false, signal }) {
   if (signal?.aborted) throw abortError()
   let renderer
   try {
@@ -111,6 +111,16 @@ export async function createAnatomyScene(container, { url, colors, onPick, reduc
   const paint = () => {
     if (disposed) return
     for (const [name, m] of meshes) {
+      if (studio) {
+        const level = name === NEUTRAL ? 0 : Math.max(0, Math.min(4, levels[name] | 0))
+        const active = name === selected && name !== NEUTRAL
+        const mat = m.material
+        if (level) mat.color.setRGB(...colors[level]).convertSRGBToLinear()
+        else mat.color.setHex(0x58657a)
+        if (active) mat.color.lerp(SELECTED, 0.18)
+        mat.emissive.copy(mat.color).multiplyScalar(active ? 0.48 : level ? 0.13 : 0.02)
+        continue
+      }
       m.material.color.setRGB(...colors[name === NEUTRAL ? 0 : Math.max(0, Math.min(4, levels[name] | 0))])
       if (name === selected && name !== NEUTRAL) m.material.color.lerp(SELECTED, 0.45)
       m.material.emissive.setHex(name === selected && name !== NEUTRAL ? 0x222222 : 0x000000)
@@ -139,17 +149,30 @@ export async function createAnatomyScene(container, { url, colors, onPick, reduc
     model.traverse(o => {
       if (!o.isMesh) return
       for (const m of materialsOf(o)) if (m) originals.add(m)
-      o.material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, color: new THREE.Color(...colors[0]),
-        ...(o.name === NEUTRAL ? { transparent: true, opacity: 0.55, depthWrite: false } : {}) })
+      o.material = new THREE.MeshStandardMaterial({ roughness: studio ? 0.46 : 0.62, metalness: studio ? 0.14 : 0, color: new THREE.Color(...colors[0]),
+        ...(o.name === NEUTRAL ? { transparent: true, opacity: studio ? 0.9 : 0.55, depthWrite: studio } : {}) })
       if (o.name === NEUTRAL) o.renderOrder = 1
       meshes.set(o.name, o)
     })
     for (const material of originals) material.dispose()
     pickable = [...meshes.values()].filter(m => m.name !== NEUTRAL)
     scene.add(model)
-    scene.add(new THREE.HemisphereLight(0xf4f8ff, 0x70796a, 2.1))
-    const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(1.5, 2.5, 3); scene.add(key)
-    const rim = new THREE.DirectionalLight(0xddffa9, 3.2); rim.position.set(-2, 1.5, -3); scene.add(rim)
+    if (studio) {
+      // Keep the soft key and edge highlights consistent as the camera orbits.
+      scene.add(camera)
+      camera.add(new THREE.HemisphereLight(0xe4edff, 0x737fa2, 1.05))
+      for (const [hex, intensity, x, y, z] of [
+        [0xfffaff, 2.65, -3, 4, 4], [0x99c9ff, 3.8, 4, 2, -3], [0x73f6dd, 2.6, -4, 0, -3],
+      ]) {
+        const light = new THREE.DirectionalLight(hex, intensity)
+        light.position.set(x, y, z)
+        camera.add(light, light.target)
+      }
+    } else {
+      scene.add(new THREE.HemisphereLight(0xf4f8ff, 0x70796a, 2.1))
+      const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(1.5, 2.5, 3); scene.add(key)
+      const rim = new THREE.DirectionalLight(0xddffa9, 3.2); rim.position.set(-2, 1.5, -3); scene.add(rim)
+    }
     const box = new THREE.Box3().setFromObject(model)
     mid = box.getCenter(new THREE.Vector3()); size = box.getSize(new THREE.Vector3())
     camera.position.set(mid.x, mid.y, mid.z + size.y * 2.1)

@@ -121,6 +121,16 @@ describe('Stats redesign: Overview', () => {
 describe('Stats redesign: Muscles', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 8, 30, 12)) })
 
+  it('links chart rows to the anatomy selection and restores the comparison', () => {
+    mount(small({ workouts: [done('2026-09-30', 'chest', 8)] }))
+    click(rowOf('chest'))
+    expect(muscles().querySelector('select').value).toBe('chest')
+    expect(muscles().querySelector('.muscle-reading').textContent).toBe('8 sets')
+    expect(rowOf('chest').getAttribute('aria-pressed')).toBe('true')
+    click(rowOf('chest'))
+    expect(rows()).toHaveLength(5)
+  })
+
   it('keeps the selected muscle across dashboard metrics without loading 3D', () => {
     mount(small({ workouts: [done('2026-09-30', 'chest', 8)] }))
     const select = muscles().querySelector('.muscle-board select')

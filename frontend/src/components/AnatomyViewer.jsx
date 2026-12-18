@@ -22,6 +22,7 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
   const [open, setOpen] = useState(start3d)
   const [status, setStatus] = useState(start3d ? 'loading' : 'closed') // closed | loading | ready | error
   const [problem, setProblem] = useState('')
+  const studio = !!fallback
   const picker = Array.isArray(selected)
   const canvasId = fallback ? 'stats-anatomy-canvas' : picker ? 'explore-anatomy-canvas' : 'addon-anatomy-canvas'
   const pick = useRef(onMuscle)
@@ -47,7 +48,7 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
     Promise.resolve().then(() => {
       if (!alive) return null
       return createScene(target, {
-        url: base() + MODEL_URL, colors: levelColors(), reduceMotion, signal: abort.signal,
+        url: base() + MODEL_URL, colors: levelColors(), studio, reduceMotion, signal: abort.signal,
         onPick: ({ id, lost }) => {
           if (!alive || failed) return
           if (lost) { fail(t('The 3D view stopped. Close it and open it again.')); return }
@@ -64,7 +65,7 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
       fail(e?.code === 'webgl' ? t('This device or browser cannot show 3D. The list below has the same information.') : t('The 3D body could not load. The list below has the same information.'))
     })
     return () => { alive = false; clearTimeout(deadline); abort.abort(); release() }
-  }, [open, createScene])
+  }, [open, createScene, studio])
 
   useEffect(() => {
     if (!ready || !palette) return
@@ -105,7 +106,11 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
       </div>
       {!fallback && <p className="addon-footnote">{t('Drag to turn the body; tap a muscle to find it in the list.')}</p>}
     </>}
-    {open && (picker || fallback) && <ModelCredit />}
+    {open && picker && <ModelCredit />}
+    {open && fallback && <details className="model-info">
+      <summary>{t('3D muscle map')} · {t('About')}</summary>
+      <ModelCredit />
+    </details>}
   </>
 }
 
