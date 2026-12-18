@@ -336,10 +336,11 @@ const srcOf = platform => (platform === 'ios' ? 'ah' : 'hc')
 
 // The store's update, given at launch (initHealthSync): a read result goes into the log the way any
 // other change does, so it is saved, stamped and synced. `saveNowRef` (the store's saveNow) resolves
-// once that change is on disk: what this phone put in S.vitals is recorded (vSent) only after it.
+// true once that change is on disk: what this phone put in S.vitals is recorded (vSent) only then.
+// A failed write (false, or a rejection) records nothing, so the next read puts the same in again.
 let applyRef = null
 let saveNowRef = null
-const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).catch(() => {})
+const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).then(ok => ok === true, () => false)
 let readRunning = null
 let lastWeightRead = 0
 let lastBodyRead = 0
@@ -425,7 +426,8 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   if (first) {
     if (first.map) {
       fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
-      await durable(saveNow)
+      // Not on disk: `sent` stays empty, and the next read makes the first copy again.
+      if (!(await durable(saveNow))) return cached || out
     }
     // Turned off again meanwhile: that off cleared `sent` and stays so.
     if (!cached?.keepVitals) return cached || out
@@ -548,9 +550,9 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
     let sent = null
     const put = apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
       s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
-    // Recorded only once the log holds it on disk (see setKeepVitals).
-    if (put) await durable(saveNow)
-    if (sent) h.vSent = sent
+    // Recorded only once the log holds it on disk (see setKeepVitals), also when an earlier pass put
+    // it in and that save failed: the log already holds it then, and `put` is false.
+    if (sent && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow))) h.vSent = sent
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),

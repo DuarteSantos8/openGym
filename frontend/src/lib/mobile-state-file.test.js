@@ -32,7 +32,7 @@ beforeEach(async () => {
 
 describe('the state file', () => {
   it('lands under its own name, with nothing left beside it', async () => {
-    await M.nativeSave({ _ts: 1, workouts: ['a'] })
+    expect(await M.nativeSave({ _ts: 1, workouts: ['a'] })).toBe(true)
     expect([...h.files.keys()]).toEqual(['opengym-state.json'])
     expect(await M.nativeLoad()).toEqual({ _ts: 1, workouts: ['a'] })
   })
@@ -41,7 +41,8 @@ describe('the state file', () => {
     await M.nativeSave({ _ts: 1, workouts: ['a'] })
     h.failRename = true
     h.failWrite.add('opengym-state.json')          // and the plain write after it fails too
-    await M.nativeSave({ _ts: 2, workouts: ['a', 'b'] })
+    // Not under its name: the caller hears it did not land.
+    expect(await M.nativeSave({ _ts: 2, workouts: ['a', 'b'] })).toBe(false)
     expect(JSON.parse(h.files.get('opengym-state.json'))._ts).toBe(1)
     expect(await M.nativeLoad()).toEqual({ _ts: 2, workouts: ['a', 'b'] })
   })

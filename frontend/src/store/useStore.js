@@ -636,14 +636,16 @@ export const useStore = create((set, get) => {
   // restoreFromMirror takes the file back only for that account, and only while the two agree,
   // so a mirror write that failed, or a kill between the two writes, leaves a file that is never
   // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
-  // can never land after a later one.
+  // can never land after a later one. Resolves true only when both writes landed: the file is then
+  // one restoreFromMirror takes back.
   const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
     const S = live()
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
-    await nativeSave(S)
-    await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-  }).catch(() => {}))
+    const saved = await nativeSave(S)
+    const owned = await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
+    return saved === true && owned === true
+  }).catch(() => false))
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.
@@ -1615,9 +1617,10 @@ export const useStore = create((set, get) => {
     // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
     // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
-    // queues) waits for this before it lets go of it.
+    // queues) waits for this before it lets go of it. Resolves true when the copy is on disk, false
+    // when the phone's file write failed.
     saveNow() {
-      return MOBILE ? nativePersist(true) : Promise.resolve()
+      return MOBILE ? nativePersist(true) : Promise.resolve(true)
     },
     update(mut, push = true) {
       const prev = get().S
