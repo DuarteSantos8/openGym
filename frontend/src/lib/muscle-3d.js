@@ -37,11 +37,11 @@ export function parseCssColor(s) {
 
 const FALLBACK = [[0.32, 0.33, 0.36], [0.42, 0.52, 0.22], [0.52, 0.68, 0.18], [0.62, 0.82, 0.14], [0.66, 0.9, 0.12]]
 /** The five shades of the activity heatmap / 2D map (.hm-c.l0…l4) in the current theme. */
-export function levelColors(doc = globalThis.document) {
+export function levelColors(doc = globalThis.document, container = doc?.body) {
   if (!doc?.body || typeof getComputedStyle !== 'function') return FALLBACK
   const probe = doc.createElement('span')
   probe.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none'
-  doc.body.append(probe)
+  container.append(probe)
   const out = FALLBACK.map((fb, i) => { probe.className = 'hm-c l' + i; return parseCssColor(getComputedStyle(probe).backgroundColor) || fb })
   probe.remove()
   return out
