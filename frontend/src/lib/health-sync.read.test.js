@@ -433,6 +433,23 @@ describe('vitals (v1.4.5)', () => {
       expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
     })
   }
+  it('a first copy whose save failed, turned off and on again, records nothing until a save lands', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => false, now: NOW })
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 60e3 })
+    // On again: the days are already in the log (in memory), so nothing moves, but the save fails.
+    const before = applied
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => false, now: NOW + 2 * 60e3 })
+    expect(applied).toBe(before)
+    expect(file().vSent).toBeNull()
+    // The save lands: recorded now.
+    let saves = 0
+    await hs.setKeepVitals(true, { getState, apply, saveNow: async () => { saves++; return true }, now: NOW + 3 * 60e3 })
+    expect(saves).toBe(1)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+  })
   for (const how of ['the server copy off', 'the vitals read off']) {
     it(`a health write still running when ${how} cannot switch the copy back on`, async () => {
       h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, readVitals: true, keepVitals: true, vitals: { days: {} }, vSent: {} }))

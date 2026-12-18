@@ -424,11 +424,10 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   await saveChoice(out)
   told(out)
   if (first) {
-    if (first.map) {
-      fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
-      // Not on disk: `sent` stays empty, and the next read makes the first copy again.
-      if (!(await durable(saveNow))) return cached || out
-    }
+    if (first.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
+    // Not on disk: `sent` stays empty, and the next read makes the first copy again. Saved also when
+    // no day moved: the log may hold them in memory only, from an earlier copy whose save failed.
+    if (!(await durable(saveNow))) return cached || out
     // Turned off again meanwhile: that off cleared `sent` and stays so.
     if (!cached?.keepVitals) return cached || out
     const done = await savePass({ ...cached, vSent: first.sent }, ['vSent'])
