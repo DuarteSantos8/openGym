@@ -20,11 +20,13 @@ vi.mock('../lib/pose-session.js', () => ({
 afterEach(() => {
   act(() => root.unmount())
   vi.useRealTimers()
+  vi.restoreAllMocks()
   localStorage.clear()
 })
 
 it.each([true,false])('ends after inactivity and respects auto-log %s', async auto => {
   vi.useFakeTimers()
+  vi.spyOn(navigator, "locks", "get").mockReturnValue({ request: async (_name, fn) => fn() })
   useStore.setState({ S:structuredClone(DEF), ready:true, user:null })
   const host = document.createElement('div')
   root = createRoot(host)
@@ -45,7 +47,7 @@ it.each([true,false])('ends after inactivity and respects auto-log %s', async au
     act(() => { vi.advanceTimersByTime(300); emit({landmarks}) })
   }
   expect(useStore.getState().S.active).toBeNull()
-  act(() => vi.advanceTimersByTime(10250))
+  await act(async () => vi.advanceTimersByTime(10250))
   expect(signal.aborted).toBe(true)
   expect(host.textContent).toContain('Rest · 80s')
   if (!auto) {
@@ -53,5 +55,5 @@ it.each([true,false])('ends after inactivity and respects auto-log %s', async au
     await click('Add to workout')
   }
   expect(host.textContent).toContain('Set added')
-  expect(useStore.getState().S.active.entries[0].sets).toEqual([{w:15,r:1,done:true}])
+  expect(useStore.getState().S.active.entries[0].sets).toEqual([{w:15,r:1,done:true,at:expect.any(Number),liveSetId:expect.any(String)}])
 })

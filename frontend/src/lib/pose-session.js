@@ -49,16 +49,29 @@ export async function startPoseSession({
   } catch (e) {
     throw fail(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable', e)
   }
+  let session
+  const tracks = stream.getTracks()
+  const ended = () => {
+    if (released) return
+    if (session) session.stop()
+    else release()
+    onError?.(fail('unavailable'))
+  }
   let released = false
   const release = () => {
     if (released) return
     released = true
     signal?.removeEventListener('abort', release)
-    for (const t of stream.getTracks()) t.stop()
+    for (const track of tracks) {
+      track.removeEventListener?.('ended', ended)
+      track.stop()
+    }
     if (video.srcObject === stream) video.srcObject = null
   }
   signal?.addEventListener('abort', release, { once: true })
   if (signal?.aborted) { release(); throw fail('cancelled') }
+  for (const track of tracks) track.addEventListener?.('ended', ended)
+  if (tracks.some(track => track.readyState === 'ended')) { ended(); throw fail('unavailable') }
   let landmarker
   try {
     video.srcObject = stream
@@ -98,9 +111,8 @@ export async function startPoseSession({
     }
     raf(tick)
   }
-  raf(tick)
 
-  const session = {
+  session = {
     stop() {
       if (stopped) return
       stopped = true
@@ -112,5 +124,6 @@ export async function startPoseSession({
     reset: () => counter.reset()
   }
   signal?.addEventListener('abort', session.stop, { once: true })
+  raf(tick)
   return session
 }

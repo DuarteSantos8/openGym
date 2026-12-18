@@ -18,16 +18,20 @@ it('corrects aspect ratio and ignores obscured arms', () => {
   points[15].visibility=.2
   expect(armFrame(points,2,1,0)).toBeNull()
 })
-it('groups sets without modifying planned rows or an edited workout', () => {
-  const planned = { id:'0861',sets:[{done:false}] }
-  const state={active:{id:'a',entries:[planned]}}
-  const save=()=>appendLiveSet(state,'0861',8,20,'group','a')
-  save()
-  save()
-  expect(state.active.entries).toHaveLength(2)
-  expect(state.active.entries[0].sets[0].done).toBe(false)
-  expect(state.active.entries[1].sets).toEqual(Array(2).fill({r:8,w:20,done:true}))
-  state.active.editingWorkoutId='history'
-  expect(save()).toBe(false)
-  expect(state.active.entries[1].sets).toHaveLength(2)
+it('keeps planned rows and includes live rows across visits at their completion times', () => {
+  const planned = { id:'0861', target:{ sets:1 }, sets:[{done:false}] }
+  const state = { active:{ id:'a', entries:[planned] } }
+  expect(appendLiveSet(state,'0861',8,20,'visit1','a',100)).toBe(true)
+  expect(appendLiveSet(state,'0861',10,30,'visit2','a',200)).toBe(true)
+  expect(state.active.entries).toHaveLength(1)
+  expect(planned.sets).toEqual([{done:false},{r:8,w:20,at:100,liveSetId:'visit1',done:true},{r:10,w:30,at:200,liveSetId:'visit2',done:true}])
+  expect(planned.target.sets).toBe(1)
+  state.active.editingWorkoutId = 'history'
+  expect(appendLiveSet(state,'0861',10,30,'visit2','a',300)).toBe(false)
+})
+it('counts a continuously observed slow rep', () => {
+  const track = liveCounter('curl')
+  track(165,0)
+  for (let i=1; i<80; i++) track(i<40 ? 120 : 65, i*250)
+  expect(track(165,20000)).toMatchObject({range:100})
 })

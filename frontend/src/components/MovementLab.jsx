@@ -54,6 +54,14 @@ export default function MovementLab({ startSession = startPoseSession }) {
     try {
       const active = await startSession({
         video: video.current, side,
+        onError: e => {
+          if (request !== generation.current) return
+          release()
+          setFrame(null)
+          draw(canvas.current, null)
+          setState('error')
+          setError(MSG()[e?.code] || MSG().model)
+        },
         onFrame: f => { if (request !== generation.current) return; setFrame({ angle: f.angle, problem: f.problem, reps: f.reps }); draw(canvas.current, f.landmarks) }
       })
       if (request !== generation.current) { active.stop(); return }

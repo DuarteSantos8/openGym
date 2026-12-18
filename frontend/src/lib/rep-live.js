@@ -18,7 +18,7 @@ export function liveCounter(mode) {
     previous = time
     if (angle >= 150) {
       const hit = bottom && time - bottom.time >= 120 && bottom.time - start.time >= 120 &&
-        time - start.time <= 15000 && {
+        {
           range: Math.round(Math.max(angle,start.angle) - bottom.angle),
           pull: bottom.time - start.time, lower: time - bottom.time
         }
@@ -31,21 +31,22 @@ export function liveCounter(mode) {
   }
 }
 
-// Keep estimates separate from programmed rows, including supersets and warmups.
-export function appendLiveSet(s, id, r, w, group, expected) {
+// Append a completed row without overwriting any prescribed sets or targets.
+export function appendLiveSet(s, id, r, w, group, expected, at = Date.now()) {
   const a = s.active
   if (a?.id !== expected || a?.editingWorkoutId || a?.backfill || a?.learnSession ||
       !Number.isInteger(r) || r < 1 || r > 999 || !Number.isFinite(w) || w < 0 || w > 9999) return false
-  if (!a) s.active = { id:uid(), d:todayISO(), start:Date.now(), routineIds:[], name:'Rep Buddy',
+  if (!a) s.active = { id:uid(), d:todayISO(), start:at, routineIds:[], name:'Rep Buddy',
     bw:null, cur:0, entries:[], workoutView:s.workoutView || 'cards' }
   const entries = s.active.entries
-  let entry = entries.find(e => e.liveGroup === group && e.id === id)
+  let entry = entries.find(e => e.id === id)
   if (!entry) {
     entry = { id, liveGroup:group, target:{ id, mode:'reps', sets:1, reps:r }, sets:[] }
     entries.push(entry)
   }
-  entry.sets.push({ r, w, done:true })
-  entry.target.sets = entry.sets.length
+  if (entry.sets.some(set => set.liveSetId === group)) return false
+  entry.sets.push({ r, w, at, liveSetId:group, done:true })
+  if (entry.liveGroup) entry.target.sets = entry.sets.length
   entry.topW = Math.max(entry.topW || 0, w) || null
   return true
 }

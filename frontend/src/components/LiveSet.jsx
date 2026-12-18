@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
 import { uid } from '../lib/format.js'
 import { exUnitOf, storedWeight } from '../lib/ex-unit.js'
 import { startPoseSession } from '../lib/pose-session.js'
@@ -15,19 +15,35 @@ const messages = {
   lost: 'Camera stopped. Check your count before saving.'
 }
 
-function announce(n) {
-  if (!window.SpeechSynthesisUtterance) return false
-  const voice = window.speechSynthesis?.getVoices().find(v => v.localService && v.lang.startsWith(navigator.language.split('-')[0]))
-  if (!voice) return false
-  const phrase = new SpeechSynthesisUtterance(String(n))
-  phrase.voice = voice
-  try { window.speechSynthesis.speak(phrase) } catch { return false }
-  return true
+function spokenCounts(signal, report) {
+  const synth = window.speechSynthesis
+  let pending = null
+  function flush() {
+    if (signal.aborted) return
+    const local = synth?.getVoices().filter(v => v.localService) || []
+    const lang = getLang().toLowerCase()
+    const voice = local.find(v => v.lang.toLowerCase() === lang) ||
+      local.find(v => v.lang.toLowerCase().split('-')[0] === lang.split('-')[0]) || local[0]
+    if (!voice || !window.SpeechSynthesisUtterance) {
+      if (pending !== null) report(true)
+      return
+    }
+    report(false)
+    if (pending === null) return
+    const phrase = new window.SpeechSynthesisUtterance(String(pending))
+    phrase.voice = voice
+    try { synth.speak(phrase); pending = null } catch { report(true) }
+  }
+  synth?.addEventListener('voiceschanged', flush, { signal })
+  flush()
+  return n => { pending = n; flush() }
 }
 
 export default function LiveSet({ mode, id, name }) {
   const video = useRef(null)
   const run = useRef(null)
+  const saving = useRef(false)
+  const completedAt = useRef(0)
   const restEnd = useRef(0)
   const group = useRef(null)
   const expected = useRef(null)
@@ -58,23 +74,29 @@ export default function LiveSet({ mode, id, name }) {
     return () => clearTimeout(timer)
   }, [remaining])
 
-  function save(reps) {
+  async function save(reps) {
+    if (saving.current) return
+    saving.current = true
     const key = group.current
     const { workout, owner } = expected.current
+    const at = completedAt.current
     const guard = ({ S, user }) => user?.id === owner && S.active?.id === workout &&
       exUnitOf(S,id) === unit && !S.active?.editingWorkoutId && !S.active?.backfill && !S.active?.learnSession
-    const length = s => s.active?.entries.find(e => e.liveGroup === key)?.sets.length || 0
-    const before = length(useStore.getState().S)
     try {
-      useStore.getState().update(s => {
-        appendLiveSet(s,id,reps,storedWeight(s,id,+weight),key,workout)
-      }, true, { guard, checkSyncLimit:true })
-      if (length(useStore.getState().S) === before + 1) {
+      const saved = await useStore.getState().withWorkoutLock(() => {
+        useStore.getState().update(s => {
+          appendLiveSet(s,id,reps,storedWeight(s,id,+weight),key,workout,at)
+        }, true, { guard, checkSyncLimit:true })
+        return useStore.getState().S.active?.entries.some(entry =>
+          entry.id === id && entry.sets.some(set => set.liveSetId === key))
+      }, true)
+      if (saved) {
         setPhase('saved')
         setError('')
         return
       }
     } catch { /* preserve the review on storage failure */ }
+    finally { saving.current = false }
     setError('save')
   }
 
@@ -82,12 +104,13 @@ export default function LiveSet({ mode, id, name }) {
     if (run.current) return
     const { S, user } = useStore.getState()
     expected.current = { workout:S.active?.id, owner:user?.id }
-    group.current ??= uid()
+    group.current = uid()
     const controller = new AbortController()
     run.current = { abort:() => controller.abort(), finish:() => finish('') }
     const { signal } = controller
     const player = video.current
     const track = liveCounter(mode)
+    const announce = speech ? spokenCounts(signal, setSilent) : null
     let hits = [], lastRep = 0
     setRows([])
     setCount(0)
@@ -124,15 +147,15 @@ export default function LiveSet({ mode, id, name }) {
           if (!sample) return
           const hit = track(sample.angle,now)
           if (!hit) return
+          completedAt.current = Date.now()
           lastRep = now
           hits = [...hits,hit]
           setRows(hits)
           setCount(hits.length)
-          if (speech && !announce(hits.length)) setSilent(true)
+          announce?.(hits.length)
         }
       })
       if (signal.aborted) return
-      player.srcObject.getVideoTracks()[0].addEventListener('ended', () => finish('lost'), { signal })
       setPhase('tracking')
       const timer = setInterval(() => {
         if (hits.length && performance.now() - lastRep >= 10000) finish('')
@@ -195,7 +218,7 @@ export default function LiveSet({ mode, id, name }) {
         </>}
       </>}
       <p>{t('Camera frames stay on this device. A set ends 10 seconds after the last rep or when you stop the camera.')}</p>
-      <p>{t('Logging adds a separate exercise to your active workout or starts a new one. Enter the weight to log a set.')}</p>
+      <p>{t('Logging adds a set to your active workout or starts a new one. Enter the weight to log a set.')}</p>
     </section>
   </div>
 }
