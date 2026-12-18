@@ -7,6 +7,8 @@
 Implemented on `next/premium-muscle-dashboard`. Open `#/stats?focus=weekly-muscle`. Chart rows select and clear muscles, recovery details precede the ETA list, and the Progress viewer uses camera-relative studio lighting. Exercise selection and extension views keep their existing lighting. No changes to saved data or recovery calculations. Verify touch rotation and contrast on physical phones before release.
 ### 2026-12-18 · Concurrent Stripe webhooks
 
+Follow-up to #313 on `fix/webhook-lease-confirmation` — webhook inserts reserve the account only through the acquisition deadline. Only a confirmed reservation gets the full lease. Apply migration 20261218151000 before deploying the webhook. It checks expiry after locking the row and grants the service role permission to update only the expiry column. Verify staging can update `billing_operations.expires_at` and repeat the hosted payment checks. No change to client permissions or payment settings.
+
 Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease expiry and share a single acquisition deadline. If an insert times out, cleanup targets only this request's lock. This follow-up has been tested locally. The staging result below covers the original fix.
 
 Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.

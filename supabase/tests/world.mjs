@@ -28,6 +28,7 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       let m
       if ((m = /^eq\.(.*)$/.exec(v))) tests.push(r => String(k === 'source' ? r[k] ?? 'stripe' : r[k]) === m[1])
       else if ((m = /^lt\.(.*)$/.exec(v))) tests.push(r => String(r[k]) < m[1])
+      else if (v === 'gt.now') tests.push(r => Date.parse(r[k]) > Date.now())
       else if ((m = /^in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => set.includes(String(r[k]))) }
       else if ((m = /^not\.in\.\((.*)\)$/.exec(v))) { const set = m[1].split(','); tests.push(r => !set.includes(String(r[k]))) }
       else throw new Error('world: filter not supported: ' + k + '=' + v)
@@ -72,7 +73,11 @@ export function makeWorld({ users: seed = {}, env: extra = {} } = {}) {
       }
       return reply(201)
     }
-    if (init.method === 'PATCH') { for (const r of rows.filter(match)) Object.assign(r, body); return reply(204) }
+    if (init.method === 'PATCH') {
+      const updated = rows.filter(match)
+      for (const r of updated) Object.assign(r, body)
+      return init.headers.Prefer === 'return=representation' ? reply(200, updated) : reply(204)
+    }
     if (init.method === 'DELETE') { tables[table] = rows.filter(r => !match(r)); return reply(204) }
     return reply(405, {})
   }
