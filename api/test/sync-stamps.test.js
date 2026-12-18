@@ -504,3 +504,28 @@ test('a write keeps only the numbers of a vitals day written after the removal m
   stampPut(cur, next, { overRead: true, stamped: true, now });
   assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 1500, _f: { steps: NOW - 10 }, _ts: NOW - 10 } });
 });
+
+// An app from before the vitals copy keeps the field as it last downloaded it: merging that stale map
+// after a 409, it sends the days without the removal marker the server has since taken. The stored
+// marker stays, and so does the removal; a day written after it still lands.
+test('a write that lacks the stored vitals removal marker keeps it, and the days it took stay gone', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { _clear: { _ts: NOW - 50 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = { '2026-12-13': { steps: 3, _ts: NOW - 90 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  stampPut(cur, next, { overRead: true, stamped: false, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } });
+  // An older marker in the write gives way to the stored one; a write with no vitals keeps it too.
+  const older = clone(cur);
+  delete older._rev;
+  older.vitals = { _clear: { _ts: NOW - 500 }, '2026-12-13': { steps: 3, _ts: NOW - 90 } };
+  stampPut(cur, older, { overRead: true, stamped: true, now });
+  assert.deepEqual(older.vitals, { _clear: { _ts: NOW - 50 } });
+  const none = clone(cur);
+  delete none._rev;
+  delete none.vitals;
+  stampPut(cur, none, { overRead: true, stamped: false, now });
+  assert.deepEqual(none.vitals, { _clear: { _ts: NOW - 50 } });
+});

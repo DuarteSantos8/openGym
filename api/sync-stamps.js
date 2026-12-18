@@ -668,6 +668,13 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     if (before != null && content(next) !== before) report.changed = true;
   }
   keepHeld(next, t);
+  // The stored removal marker outlives a write that lacks it or holds an older one: an app from before
+  // the vitals copy, merging a stale map after a 409, sends the field whole without the marker it
+  // never knew, and would otherwise bring back the days a removal took.
+  const keptClear = cur && isMap(cur.vitals) ? cur.vitals[VITALS_CLEAR] : null;
+  if (stampOf(keptClear) > stampOf(isMap(next.vitals) ? next.vitals[VITALS_CLEAR] : null)) {
+    next.vitals = { ...(isMap(next.vitals) ? next.vitals : {}), [VITALS_CLEAR]: keptClear };
+  }
   // The server's day is UTC; a phone's own may be a day either side, which only moves when the
   // oldest day goes, by hours.
   if (isMap(next.vitals)) next.vitals = settleVitals(next.vitals, new Date(Number(now) || Date.now()).toISOString().slice(0, 10));
