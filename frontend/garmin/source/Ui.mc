@@ -17,6 +17,11 @@ module Ui {
     var accS = null;
     var accV = null;
     var inkV = null;
+    //! What the screen is (AMOLED, its shape, touch), asked once: it never changes, and each
+    //! System.getDeviceSettings() builds a new object, many times a frame.
+    var amo = null;
+    var shape = null;
+    var touch = null;
 
     //! "#30d158" as 0x30D158, or null.
     function hex(v) {
@@ -89,8 +94,11 @@ module Ui {
     //! Screens that stay lit (AMOLED): filled boxes, a smooth 3-2-1. MIP and mono: outlines, steps.
     (:color)
     function amoled() {
-        var ds = System.getDeviceSettings();
-        return (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        if (amo == null) {
+            var ds = System.getDeviceSettings();
+            amo = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        }
+        return amo;
     }
     (:mono)
     function amoled() {
@@ -382,12 +390,22 @@ module Ui {
     }
 
     function isRound() {
-        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+        return shapeOf() == System.SCREEN_SHAPE_ROUND;
+    }
+
+    function shapeOf() {
+        if (shape == null) {
+            shape = System.getDeviceSettings().screenShape;
+        }
+        return shape;
     }
 
     function isTouch() {
-        var ds = System.getDeviceSettings();
-        return (ds has :isTouchScreen) && ds.isTouchScreen;
+        if (touch == null) {
+            var ds = System.getDeviceSettings();
+            touch = (ds has :isTouchScreen) && ds.isTouchScreen;
+        }
+        return touch;
     }
 
     function clear(dc) {
@@ -448,7 +466,7 @@ module Ui {
     //! How far the Instinct's semi-octagon cuts into the screen at height y, on each side (its
     //! corners are cut off at 45 degrees); 0 elsewhere.
     function cut(dc, y) {
-        if (System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        if (shapeOf() != System.SCREEN_SHAPE_SEMI_OCTAGON) {
             return 0;
         }
         var c = (dc.getWidth() * 0.16).toNumber();
