@@ -28,11 +28,11 @@ export function database(env, fetchImpl) {
   const key = secretKey(env)
   const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/'
   const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
-  const call = async (method, path, { body, prefer } = {}) => {
+  const call = async (method, path, { body, prefer, signal } = {}) => {
     const timing = env[dbTiming]
     const started = performance.now()
     try {
-      return await fetchImpl(base + path, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+      return await fetchImpl(base + path, { method, signal, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     } finally {
       if (timing) {
         timing.calls++
@@ -50,14 +50,14 @@ export function database(env, fetchImpl) {
     async select(table, query) { return (await must(await call('GET', `${table}?${query}`))).json() },
     async upsert(table, rows, onConflict) { await must(await call('POST', `${table}?on_conflict=${onConflict}`, { body: rows, prefer: 'resolution=merge-duplicates,return=minimal' })) },
     /** Inserts a row that must be new. False when it already exists (409), true when inserted. */
-    async insertOnce(table, row) {
-      const res = await call('POST', table, { body: row, prefer: 'return=minimal' })
+    async insertOnce(table, row, signal) {
+      const res = await call('POST', table, { body: row, signal, prefer: 'return=minimal' })
       if (res.status === 409) return false
       await must(res)
       return true
     },
     async update(table, query, patch) { await must(await call('PATCH', `${table}?${query}`, { body: patch, prefer: 'return=minimal' })) },
-    async remove(table, query) { await must(await call('DELETE', `${table}?${query}`, { prefer: 'return=minimal' })) },
+    async remove(table, query, signal) { await must(await call('DELETE', `${table}?${query}`, { signal, prefer: 'return=minimal' })) },
   }
 }
 
