@@ -213,7 +213,9 @@ export function withSummary(l, sum, now = Date.now()) {
   return { ...l, days, fasting: sum.fasting, at: now, error: null }
 }
 
-let running = null
+// One request per requested range. A wider request (for example the 28-day Coach window) must
+// not join an in-flight 14-day screen refresh and then believe it fetched the wider range.
+const running = new Map()
 /**
  * Bring the cache up to date for [from, to] (default: the last 14 days), at most every FRESH_MS
  * unless `force`. Never throws: a failure is kept on the link as `error` and the old numbers stay.
@@ -224,8 +226,9 @@ export function refresh({ from, to, force = false, now = Date.now(), fetchFn = d
   const f = from || isoAt(now - 13 * DAY), t2 = to || isoAt(now)
   const covered = l.at > now - FRESH_MS && l.from <= f && l.to >= t2
   if (covered && !force) return Promise.resolve(l)
-  if (running) return running
-  running = secureGet(TOKEN_KEY)
+  const key = f + '|' + t2
+  if (running.has(key)) return running.get(key)
+  const p = secureGet(TOKEN_KEY)
     .then(token => { if (!token) throw new LinkError('revoked'); return readSummary(l.url, token, f, t2, fetchFn) })
     .then(sum => {
       const cur = loadLink()
@@ -236,8 +239,9 @@ export function refresh({ from, to, force = false, now = Date.now(), fetchFn = d
       const cur = loadLink()
       return cur ? saveLink({ ...cur, error: e?.code || 'failed', errorAt: now }) : null
     })
-    .finally(() => { running = null })
-  return running
+    .finally(() => { running.delete(key) })
+  running.set(key, p)
+  return p
 }
 
 /* ----------------------------------------------------------------- reading ---- */
