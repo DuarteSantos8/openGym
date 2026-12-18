@@ -14,7 +14,7 @@ const loadScene = async (...args) => (await import('../lib/anatomy-scene.js')).c
 
 // The heat map and the exercise picker share one renderer lifecycle. Only a deliberate
 // Show in 3D action (or the Library's direct 3D link) requests the model.
-function AnatomyMap({ body, levels, selected, onMuscle, createScene = loadScene, start3d = false, children }) {
+export function AnatomyMap({ reading, fallback, palette, body, levels, selected, onMuscle, createScene = loadScene, start3d = false, children }) {
   const host = useRef(null)
   const scene = useRef(null)
   const toggle = useRef(null)
@@ -23,7 +23,7 @@ function AnatomyMap({ body, levels, selected, onMuscle, createScene = loadScene,
   const [status, setStatus] = useState(start3d ? 'loading' : 'closed') // closed | loading | ready | error
   const [problem, setProblem] = useState('')
   const picker = Array.isArray(selected)
-  const canvasId = picker ? 'explore-anatomy-canvas' : 'addon-anatomy-canvas'
+  const canvasId = fallback ? 'stats-anatomy-canvas' : picker ? 'explore-anatomy-canvas' : 'addon-anatomy-canvas'
   const pick = useRef(onMuscle)
   useEffect(() => { pick.current = onMuscle }, [onMuscle])
   const ready = open && status === 'ready'
@@ -63,6 +63,9 @@ function AnatomyMap({ body, levels, selected, onMuscle, createScene = loadScene,
     return () => { alive = false; abort.abort(); release() }
   }, [open, createScene])
 
+  useEffect(() => {
+    if (ready && palette) scene.current?.setColors(levelColors(document, host.current))
+  }, [ready, palette])
   useEffect(() => { if (ready) scene.current?.setLevels(levels) }, [levels, ready])
   useEffect(() => { if (ready) scene.current?.highlight(picker ? null : selected) }, [selected, picker, ready])
 
@@ -77,8 +80,9 @@ function AnatomyMap({ body, levels, selected, onMuscle, createScene = loadScene,
       <span className="addon-state">{ready ? t('3D on') : t('3D off')}</span>
       <button ref={toggle} type="button" className="btn" aria-expanded={open} aria-controls={canvasId} onClick={toggle3d}>{open ? t('Close 3D') : t('Show in 3D')}</button>
     </div>
+    {fallback && <output className="muscle-reading">{reading}</output>}
     <div className="anatomy-stage" data-state={status}>
-      {!ready && (picker
+      {!ready && (fallback ? <div className="anatomy-static stats-static">{fallback}</div> : picker
         ? <div className="anatomy-static explore-static"><BodyMap className="tappable" body={body} selected={selected} onMuscle={onMuscle} /></div>
         : <div className="anatomy-static" aria-hidden="true"><BodyMap body={body} levels={levels} selected={selected} decorative /></div>)}
       <div id={canvasId} ref={host} className="addon-3d" aria-hidden="true" hidden={!open} />
@@ -90,9 +94,9 @@ function AnatomyMap({ body, levels, selected, onMuscle, createScene = loadScene,
         <button type="button" className="btn" onClick={() => scene.current?.setView?.('front')}>{t('Front view')}</button>
         <button type="button" className="btn" onClick={() => scene.current?.setView?.('back')}>{t('Back view')}</button>
       </div>
-      <p className="addon-footnote">{t('Drag to turn the body; tap a muscle to find it in the list.')}</p>
+      {!fallback && <p className="addon-footnote">{t('Drag to turn the body; tap a muscle to find it in the list.')}</p>}
     </>}
-    {open && picker && <ModelCredit />}
+    {open && (picker || fallback) && <ModelCredit />}
   </>
 }
 

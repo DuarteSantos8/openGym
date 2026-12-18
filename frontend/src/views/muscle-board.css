@@ -1,0 +1,45 @@
+.muscles-card { container-type: inline-size }
+.muscle-board {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+  align-items: start;
+}
+.muscle-board > * { min-width: 0 }
+.muscle-board .anatomy-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.muscle-board .addon-state { display: none }
+.muscle-board select {
+  min-width: 0;
+  padding: 0 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-2);
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+}
+.muscle-board .anatomy-stage {
+  background: radial-gradient(ellipse at 50% 42%, var(--acc-soft), transparent 72%), var(--surface-2);
+}
+.muscle-board .stats-static { pointer-events: auto }
+.muscle-board .hm-fatigue .hm-c.l1 { background: var(--yellow); background: color-mix(in srgb,var(--yellow) 32%,var(--surface-2)) }
+.muscle-board .addon-footnote { font-size: 12px; line-height: 1.45 }
+@container (min-width: 620px) {
+  .muscle-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px }
+  .muscle-readout { padding-top: 4px }
+}
+.muscle-board .anatomy-stage[data-state="closed"] { height: clamp(238px, 36vh, 340px) }
+.muscle-board .stats-static .bm-v { max-height: min(32vh, 300px) }
+.muscle-board .addon-footnote { margin-block: 10px }
+.muscle-reading {
+  display: block;
+  text-align: end;
+  color: var(--acc);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.muscle-reading:empty { display: none }

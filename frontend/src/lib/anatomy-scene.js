@@ -175,6 +175,7 @@ export async function createAnatomyScene(container, { url, colors, onPick, reduc
     resize(); updateVisibility()
     return {
       meshNames: [...meshes.keys()],
+      setColors(next) { colors = next; paint() },
       setLevels(next) { levels = next || {}; paint() },
       highlight(id) { selected = id || null; paint() },
       setView(view) {
