@@ -9,21 +9,39 @@ export async function guardBilling(db, env, userId, operation, { waitForLease = 
   const now = Date.now()
   const owner = crypto.randomUUID()
   const account = `user_id=eq.${q(userId)}`
-  await db.remove('billing_operations', `${account}&expires_at=lt.${q(new Date(now).toISOString())}`)
-  // A single Checkout can send several webhooks together. Retry only the
-  // unique insert, never the operation. Leave time for the Stripe read and write.
+  // All attempts share one acquisition deadline. Never cancel or retry the
+  // protected operation because a timer for the lock fired after acquisition.
+  const budget = 4500
+  const signal = waitForLease ? AbortSignal.timeout(budget) : undefined
+  const expired = () => waitForLease && (signal.aborted || Date.now() >= now + budget)
+  const busy = () => fail(env, 409, 'billing_in_progress')
+  // A failed release must not hide a completed operation. The lease expires on its own.
+  const release = cleanupSignal => db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`, cleanupSignal).catch(() => {})
   const lease = { user_id: userId, operation_id: owner, expires_at: new Date(now + 600000).toISOString() }
-  for (let attempt = 0; !(await db.insertOnce('billing_operations', lease)); attempt++) {
-    if (!waitForLease || attempt >= 6) return fail(env, 409, 'billing_in_progress')
-    const delay = Math.min(100 * 2 ** attempt, 1000) + Math.floor(Math.random() * 125)
-    if (Date.now() + delay > now + 4500) return fail(env, 409, 'billing_in_progress')
-    await new Promise(resolve => setTimeout(resolve, delay))
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (expired()) return busy()
+      // A previous owner's lease can expire while this delivery is waiting.
+      await db.remove('billing_operations', `${account}&expires_at=lt.${q(new Date().toISOString())}`, signal)
+      if (expired()) return busy()
+      if (await db.insertOnce('billing_operations', lease, signal)) break
+      if (!waitForLease || attempt >= 6) return busy()
+      const delay = Math.min(100 * 2 ** attempt, 1000) + Math.floor(Math.random() * 125)
+      if (Date.now() + delay >= now + budget) return busy()
+      await new Promise(resolve => setTimeout(resolve, delay))
+    }
+  } catch (error) {
+    if (!signal?.aborted) throw error
+    // An insert may have committed before its response timed out. Only this
+    // attempt's UUID can match, even if another webhook has since taken over.
+    await release(AbortSignal.timeout(500))
+    return busy()
   }
   try {
+    if (expired()) return busy()
     return await operation(owner)
   } finally {
-    // A failed release must not hide a completed operation. The lease expires on its own.
-    await db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`).catch(() => {})
+    await release()
   }
 }
 

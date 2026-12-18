@@ -7,6 +7,8 @@
 Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
 ### 2026-12-18 · Concurrent Stripe webhooks
 
+Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease expiry and share a single acquisition deadline. If an insert times out, cleanup targets only this request's lock. This follow-up has been tested locally. The staging result below covers the original fix.
+
 Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
 
 ### 2026-12-17 · Rep Buddy video review

@@ -590,7 +590,7 @@ test('delayed Checkout resolves from Stripe, including failures and stale events
   assert.equal(w.table('entitlements').length, 0)
 })
 
-test('overlapping Stripe deliveries finish on their first request and read the latest paid state', async () => {
+test('overlapping Stripe deliveries finish on their first request and read the latest paid state', { timeout: 10_000 }, async () => {
   const w = world()
   const sub = w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
   w.table('customers').push({ user_id: A, stripe_customer_id: sub.customer })
@@ -615,8 +615,7 @@ test('overlapping Stripe deliveries finish on their first request and read the l
     }
     return res
   }
-  const timeout = setTimeout(release, 2500)
-  const results = await Promise.all(events.map(e => hook(w, e))).finally(() => clearTimeout(timeout))
+  const results = await Promise.all(events.map(e => hook(w, e)))
   assert.ok(collisions >= 2)
   assert.deepEqual(results.map(r => r.status), [200, 200, 200])
   assert.equal(w.table('webhook_events').filter(e => e.processed_at).length, 3)
@@ -625,6 +624,58 @@ test('overlapping Stripe deliveries finish on their first request and read the l
   assert.equal(w.table('entitlements').length, 1)
   assert.equal(w.table('billing_operations').length, 0)
   assert.equal((await (await hook(w, events[2])).json()).duplicate, true)
+})
+
+test('a webhook can claim a lease that expires after its first conflict', async () => {
+  const w = world()
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  w.table('billing_operations').push({ user_id: A, operation_id: 'busy', expires_at: iso(Date.now() / 1000 + 60) })
+  const provider = w.fetchImpl
+  let conflicts = 0
+  w.fetchImpl = async (url, init) => {
+    const res = await provider(url, init)
+    if (String(url).endsWith('/billing_operations') && init.method === 'POST' && res.status === 409) {
+      conflicts++
+      w.table('billing_operations')[0].expires_at = iso(0)
+    }
+    return res
+  }
+  const res = await hook(w, subEvent('evt_expiring', 'customer.subscription.updated', 'sub_1'))
+  assert.equal(res.status, 200)
+  assert.equal(conflicts, 1)
+  assert.equal(w.table('billing_operations').length, 0)
+  assert.equal(w.table('entitlements').length, 1)
+})
+
+test('the webhook lock deadline cancels a stalled insert and leaves the event retryable', async t => {
+  const w = world()
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  const event = subEvent('evt_stalled', 'customer.subscription.updated', 'sub_1')
+  const controller = new AbortController()
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    assert.equal(ms, 4500)
+    return controller.signal
+  }, { times: 1 })
+  const provider = w.fetchImpl
+  w.fetchImpl = async (url, init) => {
+    const response = await provider(url, init)
+    if (String(url).endsWith('/billing_operations') && init.method === 'POST') {
+      // PostgREST committed the insert but its reply never reached the caller.
+      assert.equal(init.signal, controller.signal)
+      controller.abort()
+      init.signal.throwIfAborted()
+    }
+    return response
+  }
+  const busy = await hook(w, event)
+  assert.equal(busy.status, 503)
+  assert.deepEqual(await busy.json(), { error: 'billing_in_progress' })
+  assert.equal(w.table('webhook_events')[0].processed_at, null)
+  assert.equal(w.table('subscriptions').length, 0)
+  assert.equal(w.table('billing_operations').length, 0)
+  w.fetchImpl = provider
+  assert.equal((await hook(w, event)).status, 200)
+  assert.equal(w.table('entitlements').length, 1)
 })
 
 test('a persistent lock remains retryable and cannot apply a stale snapshot', async () => {
