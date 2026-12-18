@@ -24,6 +24,7 @@ import { t, tn } from './i18n.js'
 import { snapshotKey } from './sync-merge.js'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.js'
+import { canHaveAccount } from './age-policy.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -64,8 +65,14 @@ const coachOf = s => (s.coach = s.coach || emptyCoach())
 // paired to a self-hosted server is an ordinary signed-in profile and takes the web rule; a
 // phone that brought its own API key runs the Coach itself (lib/coach-local.js). Nothing
 // chosen means nothing shown — the same "invisible unless configured" promise the web keeps.
-export const coachAvailable = (config, user, { demo, mobile, coachMode } = {}) =>
-  mobile ? (coachMode === 'byok' || !!(config?.coach?.enabled && user))
+//
+// `band`: the age band deciding for whoever uses the app (lib/use-age-band.js). The Coach starts
+// at 16, like accounts (lib/age-policy.js canHaveAccount): 13 to 15 sees no Coach anywhere, the
+// running workout's "Ask the Coach" included. The server refuses its jobs too (api/coach/jobs.js
+// checkAccess). No band yet is a profile from before the question, and is not cut off.
+export const coachAvailable = (config, user, { demo, mobile, coachMode, band } = {}) =>
+  !canHaveAccount(band) ? false
+    : mobile ? (coachMode === 'byok' || !!(config?.coach?.enabled && user))
     : demo ? true : !!(config?.coach?.enabled && user)
 
 // What each data category means, in the user's words. Rendered from the same list the payload

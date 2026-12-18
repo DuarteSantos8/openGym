@@ -91,7 +91,7 @@ const actionFailures = {
   'already-subscribed': 'Check your subscription in Stripe before making changes.',
 }
 
-export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK, go = url => window.location.assign(url) }) {
+export default function Billing({ client, userId, returnState, verifier = import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK, canPay = true, onAskAge, go = url => window.location.assign(url) }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -225,7 +225,7 @@ export default function Billing({ client, userId, returnState, verifier = import
     && price && view.plans.some(plan => plan.id !== price.id)
   const disabled = busy || refreshing
   const shortcuts = !error && !view?.review
-  const canChoose = view && !error && !view.pro && !live.length && !pending && !view.review && (returnState !== 'done' || view.reconciled)
+  const canChoose = canPay && view && !error && !view.pro && !live.length && !pending && !view.review && (returnState !== 'done' || view.reconciled)
   const choice = canChoose && returnState === 'cancelled' && previousChoice(userId, view.plans)
   return <section className="iv-acct-block iv-billing" aria-labelledby="iv-billing-title">
     <h2 id="iv-billing-title">{t('Subscription')}</h2>
@@ -242,6 +242,9 @@ export default function Billing({ client, userId, returnState, verifier = import
     {actionError && <p role="alert">{t(actionError)}</p>}
     {view?.review && <p role="alert">{t('Check your subscription in Stripe before making changes.')}</p>}
     {view && <>
+      {!canPay && !live.length && !view.pro && (onAskAge
+        ? <p data-age-ask=""><Button type="button" variant="tinted" onClick={onAskAge}>{t('Tell us your age range to see the plans')}</Button></p>
+        : <p>{t('Paid plans start at 18.')}</p>)}
       <dl className="iv-locker">
         <div className="iv-locker-card" data-current={!view.pro}>
           <dt>{t('Free')}</dt>
@@ -281,11 +284,11 @@ export default function Billing({ client, userId, returnState, verifier = import
           <p>{t('Update your payment method in Stripe to recover your subscription.')}</p>}
       </div>}
       {view.hasCustomer && <div className="iv-acct-actions">
-        {live.length === 1 && needsPayment.includes(subscription.status) && shortcuts &&
+        {canPay && live.length === 1 && needsPayment.includes(subscription.status) && shortcuts &&
           <Button type="button" variant="primary" disabled={disabled} onClick={() => portal('pay_open_invoice')}>{t('Pay outstanding invoice')}</Button>}
         <Button type="button" disabled={disabled} onClick={() => portal()}>{t('Manage or cancel in Stripe')}</Button>
-        {canUpdate && shortcuts && <Button type="button" disabled={disabled} onClick={() => portal('subscription_update')}>{t('Change plan in Stripe')}</Button>}
-        {shortcuts && live.some(s => needsPayment.includes(s.status)) &&
+        {canPay && canUpdate && shortcuts && <Button type="button" disabled={disabled} onClick={() => portal('subscription_update')}>{t('Change plan in Stripe')}</Button>}
+        {canPay && shortcuts && live.some(s => needsPayment.includes(s.status)) &&
           <Button type="button" disabled={disabled} onClick={() => portal('payment_method_update')}>{t('Update payment method')}</Button>}
         {cancellable && shortcuts &&
           <Button type="button" disabled={disabled} onClick={() => portal('subscription_cancel')}>{t('Cancel subscription in Stripe')}</Button>}

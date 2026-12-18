@@ -41,6 +41,15 @@ describe('gating', () => {
     expect(coachAvailable({ coach: { enabled: true } }, null)).toBe(false)
   })
 
+  it('shows nothing to 13 to 15, on any build; 16 or older and no band yet are not touched', () => {
+    const on = { coach: { enabled: true } }
+    expect(coachAvailable(on, { id: 'u' }, { band: 'young' })).toBe(false)
+    expect(coachAvailable(on, { id: 'u' }, { band: 'young', mobile: true })).toBe(false)
+    expect(coachAvailable(null, null, { band: 'young', mobile: true, coachMode: 'byok' })).toBe(false)
+    expect(coachAvailable(null, null, { band: 'young', demo: true })).toBe(false)
+    for (const band of ['teen', 'adult', null, undefined]) expect(coachAvailable(on, { id: 'u' }, { band })).toBe(true)
+  })
+
   it('is off in the mobile build until a mode is chosen in Settings', () => {
     expect(coachAvailable(null, null, { mobile: true })).toBe(false)
     expect(coachAvailable(null, null, { mobile: true, coachMode: 'off' })).toBe(false)
