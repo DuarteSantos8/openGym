@@ -1,0 +1,23 @@
+{
+  "id": "12037",
+  "name": "smith incline chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "smith machine",
+  "machineKind": "smith",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A chest-supported incline shrug using a Smith machine bar. Trains the middle traps and rhomboids while the bar follows its fixed path.",
+  "instructions": [
+    "Set an incline bench inside the Smith machine with space for the bar to travel below your shoulders.",
+    "Set the safety stops just below your intended range, then rest your chest on the pad and plant your feet.",
+    "Take an overhand grip with straight arms and release the bar from its hooks.",
+    "Keep your chest supported and draw your shoulder blades together to raise the bar slightly.",
+    "Pause without bending your elbows, then let your shoulder blades spread slowly.",
+    "Keep the bar clear of the bench throughout and return it to the hooks when you finish."
+  ],
+  "textSource": "opengym"
+}

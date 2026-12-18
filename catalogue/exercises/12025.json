@@ -1,0 +1,22 @@
+{
+  "id": "12025",
+  "name": "barbell incline chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "barbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A overhand-grip barbell shrug using shoulder-blade retraction with straight arms. Trains the middle traps and rhomboids.",
+  "instructions": [
+    "Set a bench to a low incline and lie face down with your chest on the pad and your feet firmly planted.",
+    "Hold the bar with a shoulder-width overhand grip and let your arms hang straight down.",
+    "Keep your elbows straight and draw your shoulder blades together to lift the bar slightly.",
+    "Pause briefly without lifting your shoulders toward your ears or bending your elbows into a row.",
+    "Let your shoulder blades spread apart slowly to lower the bar.",
+    "Keep your chest against the pad and leave clearance for the bar throughout the movement."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "12021",
+  "name": "dumbbell single arm incline chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "dumbbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A one-arm shrug that brings one shoulder blade toward the spine. Works the middle traps and rhomboids on each side separately.",
+  "instructions": [
+    "Set a bench to a low incline and lie face down with your chest on the pad and your feet firmly planted.",
+    "Hold a dumbbell in one hand with your palm facing inward and let that arm hang down.",
+    "Keep your elbow straight and pull that shoulder blade toward your spine without turning your torso.",
+    "Pause briefly, keeping your shoulder away from your ear.",
+    "Slowly let the shoulder blade move forward to lower the dumbbell.",
+    "Keep your chest on the pad and finish your repetitions before changing arms."
+  ],
+  "textSource": "opengym"
+}

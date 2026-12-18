@@ -1,0 +1,21 @@
+{
+  "id": "12032",
+  "name": "cable incline chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "cable",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A cable shrug with your chest resting on an incline bench. Works the middle traps and rhomboids against a forward cable pull.",
+  "instructions": [
+    "Position an incline bench facing a low cable pulley so the cable and handle can move without hitting the bench.",
+    "Rest your chest against the pad and hold the handle with both arms extended toward the pulley.",
+    "Keep your chest supported and your elbows straight as you draw your shoulder blades together.",
+    "Pause briefly without pulling the handle into a row or raising your shoulders toward your ears.",
+    "Slowly let the cable draw your shoulder blades forward while your torso stays still."
+  ],
+  "textSource": "opengym"
+}

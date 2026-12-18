@@ -1,0 +1,22 @@
+{
+  "id": "12028",
+  "name": "barbell reverse grip flat bench chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "barbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A underhand-grip barbell shrug using shoulder-blade retraction with straight arms. Trains the middle traps and rhomboids.",
+  "instructions": [
+    "Lie face down on a flat bench designed with enough clearance for the weights to hang freely beneath you.",
+    "Hold the bar with a shoulder-width underhand grip and let your arms hang straight down.",
+    "Keep your elbows straight and draw your shoulder blades together to lift the bar slightly.",
+    "Pause briefly without lifting your shoulders toward your ears or bending your elbows into a row.",
+    "Let your shoulder blades spread apart slowly to lower the bar.",
+    "Keep your chest against the pad and leave clearance for the bar throughout the movement."
+  ],
+  "textSource": "opengym"
+}

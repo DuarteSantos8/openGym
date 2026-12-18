@@ -1,0 +1,23 @@
+{
+  "id": "12038",
+  "name": "smith bent over kelso shrug",
+  "bodyPart": "back",
+  "equipment": "smith machine",
+  "machineKind": "smith",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A bent-over shrug with a Smith machine bar. Trains the middle traps and rhomboids while your legs and trunk hold the hinge position.",
+  "instructions": [
+    "Set the Smith machine safety stops just below the bottom of your intended range.",
+    "Take an overhand grip, release the bar and hinge forward with soft knees so your arms hang down.",
+    "Hold your torso steady and keep your elbows straight as you draw your shoulder blades together.",
+    "Pause briefly without standing up or pulling the bar into a row.",
+    "Let your shoulder blades spread slowly to lower the bar, then repeat.",
+    "Return the bar to its hooks when you finish."
+  ],
+  "textSource": "opengym"
+}

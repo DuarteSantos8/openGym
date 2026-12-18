@@ -1,0 +1,22 @@
+{
+  "id": "12024",
+  "name": "dumbbell pronated grip incline chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "dumbbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A chest-supported incline shrug with the palms facing behind you. Trains the middle traps and rhomboids while the elbows stay straight.",
+  "instructions": [
+    "Set a bench to a low incline and lie face down with your chest on the pad and your feet firmly planted.",
+    "Hold a dumbbell in each hand with your arms hanging down and your palms facing behind you.",
+    "Keep your elbows straight and draw your shoulder blades together, moving the weights through a short range.",
+    "Pause briefly without lifting your shoulders toward your ears or bending your elbows into a row.",
+    "Slowly let your shoulder blades spread apart and lower the weights under control.",
+    "Keep your chest resting on the pad throughout."
+  ],
+  "textSource": "opengym"
+}
