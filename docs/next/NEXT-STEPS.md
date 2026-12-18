@@ -5,6 +5,9 @@
 ### 2026-12-18 · Overview and Add-ons
 
 The combined frontend brings the five Overview groups and Home changes forward onto the load, video and muscle tools. Progress → Video · Rep Buddy opens the same review screen as Explore → More ways to train → Rep Buddy. The shortcut also appears in Search.
+### 2026-12-18 · Concurrent Stripe webhooks
+
+Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
 
 ### 2026-12-17 · Rep Buddy video review
 
