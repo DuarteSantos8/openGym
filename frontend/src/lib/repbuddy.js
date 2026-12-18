@@ -9,7 +9,9 @@ const median = values => {
 export function summarize(rows, mode) {
   const depth = median(rows.map(r => r.depth).filter(n => n > 0))
   const baseline = median(rows.slice(1, 5).map(r => r.pull).filter(n => n > 0))
-  const cadence = median(rows.slice(1).map((r, i) => r.t - rows[i].t))
+  const gaps = rows.slice(1).map((r, i) => r.t - rows[i].t)
+  // With only two intervals the longer one can mask its own pause.
+  const cadence = gaps.length === 2 ? Math.min(...gaps) : median(gaps)
   return rows.map((r, i) => {
     const range = mode !== 'lat' && depth && r.depth > 0 ? r.depth / depth : null
     const pause = i > 0 && r.t - rows[i - 1].t > 1.8 * cadence

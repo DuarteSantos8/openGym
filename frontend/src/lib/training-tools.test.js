@@ -41,3 +41,8 @@ describe('draft goal from a rep record in display units', () => {
     expect(recordTarget(row, 100, true)).toBeNull()
   })
 })
+
+it('rejects implausible imported estimates and counts before searching', () => {
+  expect(percentLoad(1e10, 80, 'pairs')).toBeNull()
+  expect(percentLoad(100, 80, 'pairs', 20, [{ w: 5, n: 1e10 }])).toBeNull()
+})

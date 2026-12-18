@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { exOr } from '../lib/exercises.js'
@@ -35,10 +35,11 @@ const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overwe
 const RepBuddy = lazy(() => import('../components/RepBuddy.jsx'))
 
 export default function Tools() {
+  const { state } = useLocation()
   const [query] = useSearchParams()
   const nav = useNavigate()
   if (query.has('repbuddy')) return <Suspense fallback={<p>{t('Loading')}</p>}>
-    <RepBuddy back={() => nav(query.get('repbuddy') === 'addons' ? '/addons' : '/tools', { replace: true })} />
+    <RepBuddy back={() => state?.fromRepBuddyLauncher ? nav(-1) : nav(query.get('repbuddy') === 'addons' ? '/addons' : '/tools', { replace: true })} />
   </Suspense>
   return <Calculators />
 }
@@ -85,7 +86,7 @@ function Calculators() {
       <Button icon="figureStrength" onClick={() => jump('tools-body')}>{t('Body')}</Button>
       <Button icon="figureRun" onClick={() => jump('tools-pace')}>{t('Pace')}</Button>
     </div>
-    <Button icon="camera" onClick={() => nav('/tools?repbuddy=1')}>Rep Buddy · {t('Video')}</Button>
+    <Button icon="camera" onClick={() => nav('/tools?repbuddy=1', { state: { fromRepBuddyLauncher: true } })}>Rep Buddy · {t('Video')}</Button>
     <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />
     <RpeCard S={S} lifts={lifts} unit={unit} />
     <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} />

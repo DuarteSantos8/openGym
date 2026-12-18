@@ -65,3 +65,7 @@ it('integrates the optional analyzer flow without accumulating camera drift', ()
   expect(reps.map(r => Math.round(r.t))).toEqual([1, 3, 5, 7])
   expect(reps.every(r => r.range === null)).toBe(true)
 })
+
+it('recognizes a pause even when there are only two intervals', () => {
+  expect(summarize([0, 1, 5].map(t => ({ t })), 'row').map(r => r.pause)).toEqual([false, false, true])
+})

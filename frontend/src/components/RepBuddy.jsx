@@ -4,6 +4,7 @@ import { exOr } from '../lib/exercises.js'
 import { MAX_SECONDS, importTracks, summarize, markRep, measure, atTime } from '../lib/repbuddy.js'
 import { inspectFrame } from '../lib/repbuddy-vision.js'
 import { clock, paint } from '../lib/repbuddy-hud.js'
+import { useWakeLock } from '../lib/wakelock.js'
 import Icon from './Icon.jsx'
 import './repbuddy.css'
 
@@ -26,7 +27,7 @@ export default function RepBuddy({ back }) {
   const [file, setFile] = useState(null)
   const [mode, setMode] = useState('row')
   return <div className="rb">
-    <button type="button" className="sp-back" onClick={back}><Icon name="chevronLeft" />{t('Back')}</button>
+    <button type="button" data-back="" className="sp-back" onClick={back}><Icon name="chevronLeft" />{t('Back')}</button>
     <header><span className="rb-light" />{t('Movement · on this device')}</header>
     <h1>Rep Buddy</h1>
     {!file ? <div className="rb-start">
@@ -56,6 +57,8 @@ function Studio({ file, mode, close }) {
   const [output, setOutput] = useState(null)
   const [settings, setSettings] = useState({ set: 1, target: 11, rest: mode === 'curl' ? 60 : 90 })
   const [cutoff, setCutoff] = useState(null)
+  const probe = useRef(null)
+  useWakeLock(phase === 'play' || phase === 'scan' || phase === 'export')
   const busy = phase !== 'idle'
   const locked = phase === 'export' || phase === 'scan' || phase === 'import'
   const labels = { set: t('Set'), target: t('Target'), rest: t('Rest (s)') }
@@ -81,6 +84,7 @@ function Studio({ file, mode, close }) {
   function cancel() {
     if (running.current === 'scan') frames.current = []
     stop()
+    if (video.current) setTime(video.current.currentTime)
     setPhase('idle')
   }
   useEffect(() => {
@@ -90,6 +94,8 @@ function Studio({ file, mode, close }) {
     const interrupt = () => { if (document.hidden) cancel() }
     document.addEventListener('visibilitychange', interrupt)
     return () => {
+      clearTimeout(probe.current)
+      probe.current = null
       document.removeEventListener('visibilitychange', interrupt)
       stop()
       audio.current?.context.close().catch(() => {})
@@ -114,6 +120,8 @@ function Studio({ file, mode, close }) {
     setOutput(null)
   }
   function fail(message) {
+    clearTimeout(probe.current)
+    probe.current = null
     cancel()
     setError(message)
   }
@@ -234,6 +242,17 @@ function Studio({ file, mode, close }) {
     } else setTime(duration)
     setPhase('idle')
   }
+  function prepare(v) {
+    if (!Number.isFinite(v.duration) || v.duration <= 0 || !v.videoWidth || !v.videoHeight) return fail(t('Could not read that file'))
+    if (v.duration > MAX_SECONDS) return fail(t('That video is too long. Max {0} seconds.', MAX_SECONDS))
+    const ratio = v.videoWidth / v.videoHeight
+    if (ratio < 0.2 || ratio > 4) return fail(t('Not supported in this browser.'))
+    const width = Math.min(960, Math.round(1280 * ratio / 2) * 2)
+    canvas.current.width = width
+    canvas.current.height = Math.round(width / ratio / 2) * 2
+    setDuration(v.duration)
+  }
+
   const near = rows.some(r => Math.abs(r.t - time) < 0.25)
   const state = atTime(rows, time, settings.rest)
   return <div className="rb-work">
@@ -241,14 +260,22 @@ function Studio({ file, mode, close }) {
       <video ref={video} muted playsInline preload="auto" aria-hidden="true" onEnded={finish}
         onError={() => fail(t('Could not read that file'))}
         onLoadedMetadata={({ currentTarget: v }) => {
-          if (!Number.isFinite(v.duration) || v.duration <= 0 || !v.videoWidth || !v.videoHeight) return fail(t('Could not read that file'))
-          if (v.duration > MAX_SECONDS) return fail(t('That video is too long. Max {0} seconds.', MAX_SECONDS))
-          const ratio = v.videoWidth / v.videoHeight
-          if (ratio < 0.2 || ratio > 4) return fail(t('Not supported in this browser.'))
-          const width = Math.min(960, Math.round(1280 * ratio / 2) * 2)
-          canvas.current.width = width
-          canvas.current.height = Math.round(width / ratio / 2) * 2
-          setDuration(v.duration)
+          if (Number.isFinite(v.duration)) return prepare(v)
+          // Local WebM recordings may lack a duration header. Seek past the
+          // permitted end to make the browser discover the actual timeline.
+          probe.current = setTimeout(() => {
+            probe.current = null
+            fail(t('Could not read that file'))
+          }, 10000)
+          try { v.currentTime = MAX_SECONDS + 1 } catch { fail(t('Could not read that file')) }
+        }}
+        onDurationChange={({ currentTarget: v }) => {
+          if (probe.current != null && Number.isFinite(v.duration)) {
+            clearTimeout(probe.current)
+            probe.current = null
+            v.currentTime = 0
+            prepare(v)
+          }
         }} onLoadedData={draw} onSeeked={draw} />
       <canvas ref={canvas} hidden={!duration} aria-label={name} />
       {!!duration && <div className="rb-transport">

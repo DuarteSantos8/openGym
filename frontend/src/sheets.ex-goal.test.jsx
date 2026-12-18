@@ -63,17 +63,19 @@ describe('a goal in the exercise history sheet (N3)', () => {
     act(() => button(calc, '80%').click())
     expect(button(calc, '80%').getAttribute('aria-pressed')).toBe('true')
     expect(calc.textContent).toContain('84 kg')
+    expect(calc.querySelector('.accent').textContent).toBe('82.5 kg')
+    expect(calc.textContent).toContain('Per side · 25 + 5 + 1.25 kg')
     expect(useStore.getState().S.workouts[0].entries[0].sets[0].w).toBe(90)
   })
 
   it('uses the pinned unit’s bar and inventory, leaving the kg rack alone', () => {
-    setState({ exUnit: withExUnit({}, lift, 'lb', 1), plates: { kg: { 20: 2 }, lb: { 45: 1 } } })
+    setState({ exUnit: withExUnit({}, lift, 'lb', 1), plates: { kg: { 20: 2 }, lb: { 37: 1 } } })
     exerciseDetailSheet(EXDB.find(ex => ex.id === lift))
     const host = mountTopSheet()
     act(() => host.querySelector('.ex-num[aria-expanded]').click())
     const calc = host.querySelector('[data-percent-load]')
-    expect(calc.textContent).toContain('135 lb')
-    expect(calc.textContent).toContain('45 lb')
+    expect(calc.textContent).toContain('119 lb')
+    expect(calc.textContent).toContain('Per side · 37 lb')
     expect(calc.textContent).not.toContain('kg')
   })
 

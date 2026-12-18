@@ -148,10 +148,17 @@ const q = w => Math.round(w * Q)
  * heavier plates on ties. When nothing hits it, the closest load BELOW and what is missing.
  *   → { plates: [w, …] heaviest first, missing: number }   (missing 0 = exact)
  */
+// Imports bypass the rack editor. Bound both the greedy output and DP work.
+export function validRack(inv) {
+  return Array.isArray(inv) && inv.length <= 32 && inv.every(p =>
+    Number.isFinite(p?.w) && p.w >= 0.25 && p.w <= 1000 &&
+    Number.isInteger(p.n) && p.n >= 0 && p.n <= 200)
+}
+
 export function plateStack(weight, inv) {
   const requested = Math.max(0, num(weight))
   const target = Math.floor(requested * Q)
-  if (target === 0) return { plates: [], missing: requested }
+  if (target === 0 || !Number.isSafeInteger(target) || !validRack(inv)) return { plates: [], missing: requested }
   const items = (inv || []).filter(p => p.w > 0 && p.n > 0).sort((a, b) => b.w - a.w)
   // 1. greedy
   const greedy = []
@@ -165,7 +172,7 @@ export function plateStack(weight, inv) {
   // missing. The search below would only find that again, with a table as long as the target:
   // a typo like 9999 in a weight field built it on every keystroke.
   const all = items.reduce((sum, p) => sum + q(p.w) * p.n, 0)
-  if (left === 0 || target >= all) return { plates: greedy, missing: requested - (target - left) / Q }
+  if (left === 0 || target >= all || target > 10000 * Q || target * items.reduce((sum, p) => sum + p.n, 0) > 8_000_000) return { plates: greedy, missing: requested - (target - left) / Q }
   // 2. exact fit with the fewest plates: f[i][s] = min plates using sizes i.. to make s
   const n = items.length
   const INF = 1e9
