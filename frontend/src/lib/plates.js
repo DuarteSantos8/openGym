@@ -141,6 +141,18 @@ export const pairsOf = (S, w) => inventoryFor(S).find(p => p.w === w)?.n || 0
 const Q = 4
 const q = w => Math.round(w * Q)
 
+// Coalesce the editor's quarter-grid sizes without expanding imported counts.
+export function boundedRack(inv, multiplier = 1) {
+  const counts = new Map()
+  for (const p of Array.isArray(inv) ? inv : []) {
+    if (!Number.isFinite(p?.w) || !isPlateSize(p.w) || !Number.isFinite(p.n) || p.n < 1) continue
+    const w = q(p.w) / Q
+    if (!w) continue
+    counts.set(w, Math.min(Number.MAX_SAFE_INTEGER, (counts.get(w) || 0) + Math.floor(p.n) * multiplier))
+  }
+  return Array.from(counts, ([w, n]) => ({ w, n }))
+}
+
 /**
  * Plates for `weight`, from `inv` ([{ w, n }], heaviest first). Heaviest-first greedy when that
  * lands exactly — the way a bar is loaded in practice. When greedy misses (a home gym with one
@@ -151,21 +163,27 @@ const q = w => Math.round(w * Q)
 export function plateStack(weight, inv) {
   const requested = Math.max(0, num(weight))
   const target = Math.floor(requested * Q)
-  if (target === 0) return { plates: [], missing: requested }
-  const items = (inv || []).filter(p => p.w > 0 && p.n > 0).sort((a, b) => b.w - a.w)
-  // 1. greedy
-  const greedy = []
-  let left = target
+  if (target === 0 || !Number.isSafeInteger(target)) return { plates: [], missing: requested }
+  const items = boundedRack(inv).filter(p => q(p.w) <= target).sort((a, b) => b.w - a.w)
+  // Count first. A large target can use the full rack even when expanding
+  // every plate into a separate UI element would exhaust memory.
+  const counts = []
+  let left = target, count = 0, all = 0, work = 0
   for (const p of items) {
     const unit = q(p.w)
-    let k = Math.min(p.n, Math.floor(left / unit))
-    while (k-- > 0) { greedy.push(p.w); left -= unit }
+    p.n = Math.min(p.n, Math.floor(target / unit))
+    all += unit * p.n
+    work += target * p.n
+    const n = Math.min(p.n, Math.floor(left / unit))
+    if (n) counts.push({ w: p.w, n })
+    left -= n * unit
+    count += n
   }
-  // At or beyond everything you own, greedy has already put every plate on and the rest is
-  // missing. The search below would only find that again, with a table as long as the target:
-  // a typo like 9999 in a weight field built it on every keystroke.
-  const all = items.reduce((sum, p) => sum + q(p.w) * p.n, 0)
-  if (left === 0 || target >= all) return { plates: greedy, missing: requested - (target - left) / Q }
+  if (left === 0 || target >= all || target > 10000 * Q || work > 8_000_000) {
+    const missing = requested - (target - left) / Q
+    if (count > 40000) return { plates: [], counts, missing }
+    return { plates: counts.flatMap(p => Array(p.n).fill(p.w)), missing }
+  }
   // 2. exact fit with the fewest plates: f[i][s] = min plates using sizes i.. to make s
   const n = items.length
   const INF = 1e9
@@ -265,8 +283,9 @@ export function rowLoad(kind, weight, base, inv) {
   const perSide = Math.round(((w - b) / (kind === 'pairs' ? 2 : 1)) * 100) / 100
   // The inventory counts pairs. A bar takes one plate of a pair per side; a single stack can
   // take both, so one pair of 20s is two 20s on a sled, not one.
-  const stock = kind === 'single' ? (inv || []).map(p => ({ ...p, n: p.n * 2 })) : inv
-  const { plates, missing } = plateStack(perSide, stock)
+  const stock = boundedRack(inv, kind === 'single' ? 2 : 1)
+  const { plates, missing, counts } = plateStack(perSide, stock)
+  if (counts) return null // An unrenderable stack must not appear as an empty bar.
   return { kind, barOnly: false, perSide, plates, missing }
 }
 
@@ -292,9 +311,11 @@ export function dropGrid(S, cfg) {
     const base = baseWeightFor(S, cfg?.id)
     const inv = inventoryFor(S)
     const per = kind === 'pairs' ? 2 : 1
+    const stock = boundedRack(inv, per === 2 ? 1 : 2)
     return w => {
       if (w <= base) return base > 0 ? base : w
-      const { perSide, missing } = rowLoad(kind, w, base, inv)
+      const perSide = Math.round((w - base) / per * 100) / 100
+      const { missing } = plateStack(perSide, stock)
       return base + per * Math.max(0, perSide - missing)
     }
   }
@@ -318,9 +339,9 @@ export function plateDeload(S, cfg, weight, factor) {
   if (base > 0 && w <= base) return base
   const per = kind === 'pairs' ? 2 : 1
   const limit = Math.floor(((w - base) / per) * Q - 1e-6)
-  if (limit < 0) return w
+  if (limit < 0 || limit > 10000 * Q) return w
   const rawInv = inventoryFor(S)
-  const stock = (kind === 'single' ? rawInv.map(p => ({ ...p, n: p.n * 2 })) : rawInv).filter(p => p.w > 0 && p.n > 0)
+  const stock = boundedRack(rawInv, kind === 'single' ? 2 : 1)
   const all = stock.reduce((sum, p) => sum + q(p.w) * p.n, 0)
   const cap = Math.min(limit, all)
   const minS = base > 0 ? 0 : 1
