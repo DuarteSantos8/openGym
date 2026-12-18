@@ -88,6 +88,24 @@ describe('Stats sections (P5)', () => {
       expect(window.location.hash).toBe('#/stats?section=body')
     }
   })
+  it('clears only the stale Body request when a reader chooses a different section', () => {
+    window.history.replaceState({ idx: 2, usr: { section: 'body', from: '/home' } }, '', '#/stats?section=body')
+    mount()
+    act(() => index()[2].click())
+    expect(window.location.hash).toBe('#/stats?section=lifts')
+    expect(window.history.state).toEqual({ idx: 2, usr: { from: '/home' } })
+  })
+  it('lets keyboard scrolling cancel the delayed shortcut adjustment', async () => {
+    window.history.replaceState(null, '', '#/stats?section=body')
+    mount()
+    const into = vi.fn()
+    host.querySelector('#stats-body').scrollIntoView = into
+    await vi.waitFor(() => expect(into).toHaveBeenCalled())
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }))
+    into.mockClear()
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
+    expect(into).not.toHaveBeenCalled()
+  })
   it('opens on the part the address names', () => {
     window.history.replaceState(null, '', '#/stats?section=body')
     mount()

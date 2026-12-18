@@ -74,7 +74,11 @@ function NavigatorSheet({ close, onNavigate, overview }) {
   useEffect(() => {
     // Give Modals its opening commit to remember the trigger before moving focus into search.
     if (overview) return
-    const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
+    const frame = requestAnimationFrame(() => {
+      // A keyboard user may have already moved from the dialog to a result.
+      const input = field.current
+      if (input?.closest('[role="dialog"]') === document.activeElement) input.focus({ preventScroll: true })
+    })
     return () => cancelAnimationFrame(frame)
   }, [overview])
   const words = fold(query).trim().split(/\s+/).filter(Boolean)
@@ -195,7 +199,9 @@ export default function AppNavigator({ show = true, measureOnly = false }) {
     const same = hit.route === loc.pathname + loc.search
     if (same && !hit.state) { close(); return }
     const replace = onSheetEntry()
-    const go = () => nav(hit.route, { ...(replace ? { replace: true } : {}), ...(hit.state ? { state: hit.state } : {}) })
+    // After a same-page sheet closes, a different Plan view needs its own Back entry.
+    const keepPlan = same && hit.state?.planView
+    const go = () => nav(hit.route, { ...(replace && !keepPlan ? { replace: true } : {}), ...(hit.state ? { state: hit.state } : {}) })
     if (same && replace) {
       // Closing a sheet at the same URL rewinds its history entry. Apply the Settings highlight
       // after that restoration, otherwise the rewind would replace the newly selected row.

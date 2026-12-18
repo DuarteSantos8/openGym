@@ -36,7 +36,7 @@
 body.resting .iv-lib-primary{bottom:calc(var(--tabbar-height) + var(--rest-bar-height) + 12px)}
 body.resting .iv-library{padding-bottom:calc(180px + var(--rest-bar-height) + var(--sab))}
 /* Undo and the selection actions must both stay tappable while the timer runs. */
-body.iv-kinetic:has(.page:not(.under) .iv-lib-primary) #toast{top:calc(var(--sat) + 8px);bottom:auto}
+body.iv-kinetic:has(.page:not(.under) .iv-lib-primary) #toast{top:calc(var(--sat) + var(--conn) + var(--iv-toolbar-space,0px) + 12px);bottom:auto}
 .iv-lib-primary{display:flex;gap:8px;align-items:stretch}
 .iv-lib-primary .btn.primary{flex:1 1 auto}
 .iv-lib-primary .iv-lib-unpick{flex:0 0 auto;width:auto;min-width:88px;background:var(--surface-raised);box-shadow:0 8px 30px rgba(0,0,0,.3)}

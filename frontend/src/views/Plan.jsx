@@ -155,11 +155,11 @@ export default function Plan({ entryState }) {
   const requested = ['schedule', 'routines'].includes(viewRequest?.view) ? viewRequest.view : null
   const handoff = useRef(viewRequest?.id)
   const [view, setViewState] = useState(() => requested || readView())
+  const originalView = useRef(view)
   useEffect(() => {
-    if (requested && handoff.current !== viewRequest.id) {
-      handoff.current = viewRequest.id
-      setViewState(requested)
-    }
+    if (handoff.current === viewRequest?.id) return
+    handoff.current = viewRequest?.id
+    setViewState(requested || originalView.current)
   }, [requested, viewRequest])
   // The lazy shell can remount a loaded view after closing a sheet. Keep this disclosure open
   // across that handoff, as on Library, rather than losing it under the user's pointer.
@@ -174,6 +174,7 @@ export default function Plan({ entryState }) {
   }
   const setView = v => {
     setViewState(v)
+    if (!requested) originalView.current = v
     // Keep an explicit shortcut in sync when returning from a routine editor.
     if (requested && v !== requested) {
       nav('/plan', { replace: true, state: { ...entryState, planView: { ...viewRequest, view: v } } })

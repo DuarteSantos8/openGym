@@ -165,7 +165,7 @@ export default function TabBar({ onStart, onPick }) {
             onClick={event => {
               if (id === 'kinelab' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
               event.preventDefault()
-              nav(item.route, item.state && { state: item.state })
+              nav(item.route, item.state ? { state: item.state } : undefined)
             }}>
             <Icon name={item.icon} /><span>{id === 'kinelab' ? 'KineLab Motion' : item.title}</span>
           </a>

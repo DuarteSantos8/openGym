@@ -2559,8 +2559,10 @@ function ActiveWorkout() {
       // or a different timer started for this exact row in the same turn.
       let earnedRestId
       const startEarnedRest = (seconds, options) => {
+        const previous = useUI.getState().timer?.id
         startRest(seconds, idx, { forSet: i, ...options })
-        earnedRestId = useUI.getState().timer?.id
+        const current = useUI.getState().timer?.id
+        if (current !== previous) earnedRestId = current
       }
 
       // A direct, manual reps check can be reversed, including its timestamp,

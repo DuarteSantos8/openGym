@@ -114,6 +114,21 @@ describe('app navigator', () => {
     expect(mocks.nav).toHaveBeenCalledWith(route, { state: { section: 'body' } })
   })
 
+  it('does not take focus back from a result selected before the first search frame', async () => {
+    const frames = []
+    vi.stubGlobal('requestAnimationFrame', callback => frames.push(callback))
+    try {
+      await open()
+      const star = dialog().querySelector('[data-nav-star="library"]')
+      star.focus()
+      expect(frames.length).toBeGreaterThan(0)
+      await act(async () => frames.splice(0).forEach(run => run(16)))
+      expect(document.activeElement).toBe(star)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('keeps a star in place during selection, promotes it on reopen, and records no search terms', async () => {
     await open()
     const star = dialog().querySelector('[data-nav-star="tools"]')

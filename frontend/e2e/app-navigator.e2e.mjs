@@ -68,6 +68,21 @@ test('Overview links to Body weight in Progress even on a repeat visit', async (
   await expect(page.locator('.iv-plan-schedule')).toBeVisible()
 })
 
+test('Back restores the original Train view and desktop shortcuts work without state', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await seed(page, {}, '/plan')
+  const view = page.locator('.plan-views button.on')
+  await expect(view).toHaveText('Schedule')
+  await page.locator('[data-app-overview]').click()
+  await sheet(page).getByRole('button', { name: 'Routines', exact: true }).click()
+  await closed(page)
+  await expect(view).toHaveText('Routines')
+  await page.goBack()
+  await expect(view).toHaveText('Schedule')
+  await page.locator('#tabbar a[href="#/history"]').click()
+  await expect(page).toHaveURL(/#\/history$/)
+})
+
 test('plain questions open the exact section without editing the plan or starting a workout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await seed(page)

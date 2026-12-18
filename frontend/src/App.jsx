@@ -519,7 +519,7 @@ function AppToolbar({ measureOnly = false }) {
     const measure = () => {
       const css = getComputedStyle(el)
       const space = el.getBoundingClientRect().height + (parseFloat(css.marginTop) || 0) + (parseFloat(css.marginBottom) || 0)
-      app.style.setProperty('--iv-toolbar-space', `${space}px`)
+      document.body.style.setProperty('--iv-toolbar-space', `${space}px`)
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
@@ -528,7 +528,7 @@ function AppToolbar({ measureOnly = false }) {
     return () => {
       observer?.disconnect()
       window.removeEventListener('resize', measure)
-      app.style.removeProperty('--iv-toolbar-space')
+      document.body.style.removeProperty('--iv-toolbar-space')
     }
   }, [measureOnly])
   return <div ref={ref} className={'iv-app-toolbar' + (measureOnly ? ' is-measuring' : '')} inert={measureOnly || undefined} aria-hidden={measureOnly || undefined}>

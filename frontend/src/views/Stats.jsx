@@ -648,7 +648,12 @@ function jumpToStatsSection(section, behavior) {
   document.getElementById('stats-' + section)?.scrollIntoView?.({ block: 'start', behavior })
   try {
     const base = (window.location.hash || '#/stats').split('?')[0]
-    window.history.replaceState(window.history.state, '', base + (section === 'overview' ? '' : '?section=' + section))
+    let state = window.history.state
+    if (section !== 'body' && state?.usr?.section === 'body') {
+      state = { ...state, usr: { ...state.usr } }
+      delete state.usr.section
+    }
+    window.history.replaceState(state, '', base + (section === 'overview' ? '' : '?section=' + section))
   } catch { /* a sandboxed frame: the scroll is what matters */ }
 }
 
@@ -665,13 +670,25 @@ export function StatsIndex({ sections, sectionRequest, entryKey }) {
     if (!asked || !sections.some(x => x.value === asked)) return
     // Once now, and once more when the cards above have drawn their charts and grown: the first
     // jump alone landed a screen short. Not again if the reader has started scrolling by then.
-    const frame = window.requestAnimationFrame(() => go(asked, false))
     let moved = false
     const mark = () => { moved = true }
+    const adjust = () => { if (!moved) go(asked, false) }
+    const frame = window.requestAnimationFrame(adjust)
+    const byKey = event => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab'].includes(event.key)) mark()
+    }
+    window.addEventListener('keydown', byKey)
+    window.addEventListener('pointerdown', mark, { once: true })
     window.addEventListener('touchstart', mark, { passive: true, once: true })
     window.addEventListener('wheel', mark, { passive: true, once: true })
-    const settle = window.setTimeout(() => { if (!moved) go(asked, false) }, 450)
-    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(settle); window.removeEventListener('touchstart', mark); window.removeEventListener('wheel', mark) }
+    const done = () => {
+      window.removeEventListener('keydown', byKey)
+      window.removeEventListener('pointerdown', mark)
+      window.removeEventListener('touchstart', mark)
+      window.removeEventListener('wheel', mark)
+    }
+    const settle = window.setTimeout(() => { done(); adjust() }, 450)
+    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(settle); done() }
   // A shortcut can target Progress again without remounting the route.
   }, [sectionRequest, entryKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
