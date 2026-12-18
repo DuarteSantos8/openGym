@@ -193,3 +193,22 @@ it('keeps an adult guest profile intact when the device answer later changes', a
   expect(current.experience).toBe(experience)
   expect(current.modules).toEqual(modules)
 })
+
+it('does not stamp a later device answer onto a returning legacy guest', async () => {
+  const S = profile({ active: true })
+  localStorage.setItem('gym_state_v1', JSON.stringify(S))
+  useStore.setState({ S, user: null, ready: true, boot: vi.fn(), ageDevice: 'young' })
+  useStore.getState().setGuest(true)
+  await open('/workout')
+  expect(useStore.getState().S.ageBand).toBeUndefined()
+  expect(useStore.getState().S.active).toBeTruthy()
+})
+
+it('offers a pending device link once when the session stop is lifted', async () => {
+  useStore.setState({ S: profile({ ageBand: 'adult' }), user: { id: 'u', name: 'A' }, ready: true, boot: vi.fn(), linkCode: 'pending' })
+  useUI.setState({ ageStop: true })
+  await open('/home')
+  expect(useUI.getState().sheets).toHaveLength(0)
+  await act(async () => useUI.getState().setAgeStop(false))
+  expect(useUI.getState().sheets).toHaveLength(1)
+})
