@@ -141,8 +141,8 @@ export const NOTE_MAX = 2000
  * moment of writing, when they are the only one who knows. Pinned notes surface again the next
  * time the exercise comes up; unpinned ones stay in that day's history.
  *
- * Only the newest pinned note is returned: a pin is a message to your next self, and a stack of
- * them from six sessions ago is noise, not context.
+ * Only the latest completed workout for this exercise can carry a pin forward. Once another
+ * workout logs the exercise, an older pin stays in history but is no longer a reminder.
  */
 export function pinnedNoteFor(S: State | null | undefined, exId: string): { note: string; d: ISODate } | null {
   const workouts = S?.workouts || []
@@ -153,9 +153,16 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]!
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = (w.entries || []).find(e => e && e.id === exId)
-    const note = (en?.note || '').trim()
-    if (note && en!.notePin) return { note, d: workouts[i]!.d }
+    // Combined routines can log the same exercise in more than one slot.
+    let logged = false
+    for (const entry of w.entries || []) {
+      if (!entry || entry.id !== exId) continue
+      logged = true
+      if (!entry.notePin) continue
+      const note = (entry.note || '').trim()
+      if (note) return { note, d: w.d }
+    }
+    if (logged) return null
   }
   return null
 }

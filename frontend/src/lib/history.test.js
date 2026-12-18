@@ -1396,6 +1396,26 @@ describe('pinnedNoteFor', () => {
     expect(pinnedNoteFor(S, '0025')).toEqual({ note: 'go narrower', d: '2026-08-15' })
   })
 
+  it('does not carry a pin beyond the next completed workout for that exercise', () => {
+    const source = { d: '2026-08-15', entries: [{ id: '0025', note: 'go narrower', notePin: true }] }
+    const other = { d: '2026-08-22', entries: [{ id: '0293' }] }
+    const next = { d: '2026-08-23', entries: [{ id: '0025' }] }
+    const exNotes = { '0025': 'seat 4' }
+    expect(pinnedNoteFor({ workouts: [source, other] }, '0025')?.note).toBe('go narrower')
+    const S = { workouts: [source, other, next], exNotes }
+    expect(pinnedNoteFor(S, '0025')).toBeNull()
+    expect(exNoteFor(S, '0025')).toBe('seat 4')
+    expect(source.entries[0].note).toBe('go narrower')
+  })
+
+  it('does not revive an older pin when the latest workout has an unpinned note', () => {
+    const workouts = [
+      { d: '2026-08-15', entries: [{ id: '0025', note: 'go narrower', notePin: true }] },
+      { d: '2026-08-22', entries: [{ id: '0025', note: 'felt good' }] },
+    ]
+    expect(pinnedNoteFor({ workouts }, '0025')).toBeNull()
+  })
+
   it('ignores notes that were not pinned', () => {
     expect(pinnedNoteFor({ workouts: [{ d: '2026-08-08', entries: [{ id: '0025', note: 'diary' }] }] }, '0025')).toBeNull()
   })
