@@ -131,8 +131,13 @@ export async function createPortalSession(req, env, fetchImpl = fetch, sdk = nul
       if (action === 'subscription_update') {
         if (!['active', 'trialing'].includes(current.status)) return fail(env, 409, 'select-in-portal')
         const price = current.items?.data?.[0]?.price?.id
-        const { plans } = await configuredPlans(env, fetchImpl)
-        if (!plans.some(p => p.id === price) || !plans.some(p => p.id !== price)) return fail(env, 409, 'select-in-portal')
+        const { plans, unresolved } = await configuredPlans(env, fetchImpl)
+        const available = plans.map(p => p.id)
+        const canChange = ids => ids.includes(price) && ids.some(id => id !== price)
+        if (!canChange(available)) {
+          if (canChange([...available, ...unresolved])) return fail(env, 503, 'billing_unavailable')
+          return fail(env, 409, 'select-in-portal')
+        }
       }
       params.flow_data[action] = { subscription: rows[0].id }
     }
@@ -204,10 +209,14 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
 }
 
 async function configuredPlans(env, fetchImpl) {
-  const prices = await Promise.allSettled(priceIds(env).map(id => configuredPrice(id, env, fetchImpl)))
+  const ids = priceIds(env)
+  const prices = await Promise.allSettled(ids.map(id => configuredPrice(id, env, fetchImpl)))
   const pricingUnavailable = prices.some(p => p.status === 'rejected')
   const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
-  return { plans, pricingUnavailable }
+  // A missing price is conclusive. Other failures may hide an eligible choice.
+  const unresolved = prices.flatMap((p, i) => p.status === 'rejected' &&
+    !(p.reason instanceof StripeApiError && p.reason.status === 404) ? [ids[i]] : [])
+  return { plans, pricingUnavailable, unresolved }
 }
 
 const priceCache = new Map()

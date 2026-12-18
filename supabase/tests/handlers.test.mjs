@@ -660,6 +660,27 @@ test('a stale plan-change shortcut cannot start a single-price Portal update or 
   assert.equal((await open()).status, 200)
 })
 
+test('plan changes retry inconclusive price reads without blocking confirmed choices', async () => {
+  const w = world({ STRIPE_PRICE_IDS: 'price_month,price_year,price_other' })
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
+  w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const month = w.stripe.prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  w.stripe.prices.price_year = { ...month, id: 'price_year', recurring: { interval: 'year', interval_count: 1 } }
+  const change = failed => createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_update' } }), w.env,
+    (url, init) => url.endsWith('/v1/prices/' + failed) ? Response.json({}, { status: 503 }) : w.fetchImpl(url, init))
+  for (const id of ['price_year', 'price_month']) {
+    const retry = await change(id)
+    assert.equal(retry.status, 503)
+    assert.deepEqual(await retry.json(), { error: 'billing_unavailable' })
+  }
+  assert.equal(w.stripe.portals.length, 0)
+  assert.equal((await change('price_other')).status, 200)
+  month.active = false
+  assert.equal((await change('price_other')).status, 409)
+  assert.equal(w.stripe.portals.length, 1)
+})
+
 test('portal plan changes use the single eligible subscription from Stripe', async () => {
   const w = world()
   w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
