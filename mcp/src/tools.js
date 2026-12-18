@@ -23,6 +23,7 @@ import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.
 import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
 import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
 import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
+import { plainNote } from '../../api/coach/core/note-format.js'
 import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
@@ -97,7 +98,7 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
       // The set's own note (set menu → Note in the app), when it has one.
-      ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
+      ...(setNoteOf(s) ? { note: plainNote(setNoteOf(s)) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
       ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {}),
       // When the set was ticked, ms since epoch (#1837): the one timestamp the app keeps per set,
@@ -115,7 +116,7 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
     ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
   }
 }
-const noteOf = v => (typeof v === 'string' ? v.trim() : '')
+const noteOf = v => (typeof v === 'string' ? plainNote(v).trim() : '')
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -257,7 +258,7 @@ export const getRoutine = {
       name: r.name,
       folder: shownFolders(S)(r),
       // The note for the whole routine (#1742), null when it has none.
-      note: routineNoteOf(r) || null,
+      note: plainNote(routineNoteOf(r)) || null,
       emoji: r.emoji || null,
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
@@ -620,7 +621,7 @@ export const getMeasurements = {
         units[key] = customUnitOf(fieldUnit)
         labels[key] = name
       }
-      if (Object.keys(values).length) entries.push({ date: e.d, values, ...(e.note ? { note: e.note } : {}) })
+      if (Object.keys(values).length) entries.push({ date: e.d, values, ...(e.note ? { note: plainNote(e.note) } : {}) })
     }
     const keys = [...new Set(entries.flatMap(e => Object.keys(e.values)))]
     const change = {}

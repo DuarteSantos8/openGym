@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -8,6 +8,8 @@ import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { SPORTS, SPORT_LABEL, SPORT_ICON, SPORT_PRESETS, ACTIVITY_MIN_MAX, activitiesOf, withActivity, activityName } from '../lib/activities.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import NoteField from './NoteField.jsx'
+import NoteText from './NoteText.jsx'
 import { Button, Stepper } from './ui.jsx'
 
 // Activities (lib/activities.js): a run, a ride, a padel match. Most arrive by themselves from
@@ -68,10 +70,10 @@ function ActivityLog({ id = null, day = null, close }) {
       <span>{t('Date')}</span>
       <DateField value={d} max={todayISO()} onChange={setD} label={t('Date')} />
     </label>
-    <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
-      placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
+    <NoteField ref={noteRef} rows={2} maxLength={NOTE_MAX} value={note}
+      placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onSave={min >= 1 ? save : undefined} />
     <div style={{ height: 16 }} />
-    <Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
+    <Button variant="primary" className="note-sheet-save" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove')}</Button></>}
   </>
 }
@@ -86,7 +88,7 @@ export function ActivityRow({ a, showDate = true }) {
   return <div className="item act-row" data-activity={a.id} {...tappable(() => activitySheet({ id: a.id }))}>
     <span className="lrow-i act-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={SPORT_ICON[a.sport] || 'flag'} /></span>
     <div className="grow"><div className="tt">{activityName(a, t)}</div>
-      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note].filter(Boolean).join(' · ')}</div></div>
+      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note?.trim() && <NoteText inline text={a.note} />].filter(Boolean).map((p, k) => <Fragment key={k}>{k ? ' · ' : ''}{p}</Fragment>)}</div></div>
     <Icon name="chevronRight" className="chev" />
   </div>
 }

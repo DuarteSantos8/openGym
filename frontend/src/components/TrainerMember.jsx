@@ -10,6 +10,7 @@ import { categoryLabel } from '../lib/sharing-api.js'
 import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '../lib/trainer-api.js'
 import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
+import NoteText from './NoteText.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
 
@@ -111,9 +112,9 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {w.entries.map((e, i) => { const b = bestSet(e); return <div key={i} className="tr-line">
         <span className="tr-line-t">{exName(e.id, d.customEx)}{w.prs?.includes(String(e.id)) && <Icon name="trophy" className="tr-pr" />}</span>
         <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{t('{0} sets', e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
-        {e.note && <span className="tr-note">{e.note}</span>}
+        {e.note && <span className="tr-note"><NoteText inline text={e.note} /></span>}
       </div> })}
-      {w.note && <p className="tr-note">{w.note}</p>}
+      {w.note && <div className="tr-note"><NoteText text={w.note} /></div>}
     </div>}
     {mine.map(c => <div key={c.id} className="tr-comment"><Icon name="chat" /><span>{c.text}</span><span className="tr-tile-s">{c.seen ? t('Seen') : t('Sent')}</span></div>)}
     {w._by && <div className="tr-by">{t('Logged by {0}', w._by.name)}</div>}
@@ -196,7 +197,7 @@ function Notes({ d }) {
   const days = Object.entries(d.notes?.days || {}).sort((a, b) => (a[0] < b[0] ? 1 : -1))
   if (!days.length) return <p className="tr-empty">{t('No notes in the last 90 days.')}</p>
   return <div className="tr-card">{days.map(([day, n]) => <div key={day} className="tr-line">
-    <span className="tr-line-t">{fmtDate(day)}</span><span className="tr-line-v">{n.text || n.tag}</span>
+    <span className="tr-line-t">{fmtDate(day)}</span><span className="tr-line-v">{n.text ? <NoteText inline text={n.text} /> : n.tag}</span>
   </div>)}</div>
 }
 

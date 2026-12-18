@@ -6172,4 +6172,14 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  // --- note formatting bar ---
+  "Format note": "메모 서식",
+  "Bold": "굵게",
+  "Italic": "기울임꼴",
+  "Strikethrough": "취소선",
+  "Bulleted list": "글머리 기호 목록",
+  "Cancel link": "링크 취소",
+  "Link address": "링크 주소",
+  "Insert link": "링크 삽입",
+  "No room left in this note": "이 메모에 더 이상 공간이 없습니다",
 }

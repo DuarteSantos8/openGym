@@ -6182,4 +6182,14 @@ export default {
   "Hold each rep (s)": "Tenuta per ripetizione (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Ogni ripetizione: in posizione, tieni {0} s, torna a riposo. Durante l’allenamento una guida conta per te.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per riabilitazione e lavoro controllato: fermati in posizione a ogni ripetizione. 0 è spento.",
+  // --- note formatting bar ---
+  "Format note": "Formatta la nota",
+  "Bold": "Grassetto",
+  "Italic": "Corsivo",
+  "Strikethrough": "Barrato",
+  "Bulleted list": "Elenco puntato",
+  "Cancel link": "Annulla link",
+  "Link address": "Indirizzo del link",
+  "Insert link": "Inserisci link",
+  "No room left in this note": "Non c'è più spazio in questa nota",
 }

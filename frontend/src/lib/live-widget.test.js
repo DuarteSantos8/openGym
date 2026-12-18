@@ -39,6 +39,10 @@ describe('tile texts', () => {
     entry('0043', [set({ w: 100, r: 5 })], { sg: 'g' }),
     entry('0001', [set()], { sg: 'g' }),
   ] }
+  it('shows the notes tile as plain text, without markers', () => {
+    const A2 = { ...A, entries: [entry('0025', [set({ w: 80, r: 6, note: '**slow** down\n- elbows' })])] }
+    expect(T.setValues(S(A2), A2, 0, 0, ['notes']).notes).toBe('slow down - elbows')
+  })
   it('works out the set tiles of one set, leaving out what it has nothing to say about', () => {
     const v = T.setValues(S(A, { bands: [{ id: 'b-red', name: 'Red', color: '#eb5757' }] }), A, 0, 1, ['weight', 'reps', 'effort', 'warm', 'band', 'notes', 'speed', 'dist', 'next', 'partner', 'equip'])
     expect(v.weight).toBe('80 kg')

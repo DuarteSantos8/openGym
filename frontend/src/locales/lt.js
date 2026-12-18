@@ -6168,4 +6168,14 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  // --- note formatting bar ---
+  "Format note": "Formatuoti pastabą",
+  "Bold": "Pusjuodis",
+  "Italic": "Kursyvas",
+  "Strikethrough": "Perbrauktas",
+  "Bulleted list": "Sąrašas su ženklais",
+  "Cancel link": "Atšaukti nuorodą",
+  "Link address": "Nuorodos adresas",
+  "Insert link": "Įterpti nuorodą",
+  "No room left in this note": "Šioje pastaboje vietos nebėra",
 }

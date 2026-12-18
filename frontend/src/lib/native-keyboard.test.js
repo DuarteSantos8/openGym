@@ -86,6 +86,14 @@ describe('keeping the focused field above the keyboard', () => {
     expect(input.getBoundingClientRect().bottom).toBeLessThanOrEqual(579 - 16)
   })
 
+  it('keeps a sticky foot clear too: footInset raises the line the field must clear', () => {
+    setKeyboard(336)
+    const { sheet, input } = sheetWithField(800, 200, 379)
+    const moved = revealAboveKeyboard(input, window, 54)
+    expect(moved).toBe(800 + 44 - (579 - 16 - 54))
+    expect(sheet.scrollTop).toBe(moved)
+  })
+
   it('leaves a field that is already clear alone', () => {
     setKeyboard(336)
     const { sheet, input } = sheetWithField(260, 200, 379)
@@ -124,8 +132,8 @@ describe('the two halves agree', () => {
 
   it('every sheet stands on the keyboard and the picker takes the larger lift', () => {
     expect(css).toMatch(/:root\[data-native-kb\] \.sheet\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
-    // The connect sheet (.kb-lift) stands on the keyboard the way the picker does.
-    expect(css).toMatch(/\.sheet:has\(\.picker-search\),\.sheet:has\(\.kb-lift\)\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
+    // The connect sheet (.kb-lift) and a note sheet showing its formatting foot stand on the keyboard the way the picker does.
+    expect(css).toMatch(/\.sheet:has\(\.picker-search\),\.sheet:has\(\.kb-lift\),\.sheet:has\(\.note-foot\)\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
     expect(css).toMatch(/max-height:min\(90vh,calc\(100dvh - var\(--sat\) - 8px - var\(--native-kb,0px\)\)\)/)
   })
 

@@ -28,6 +28,7 @@ import { sessionHistory } from './backfill.js'
 import { entryDbLoad } from './dumbbells.ts'
 import { formulaOf } from './onerm.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.js'
+import { plainNote } from '../../../api/coach/core/note-format.js'
 
 export const TEXT_MAX = 40
 export const NOTE_MAX = 60
@@ -182,7 +183,7 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
         case 'band': put(k, bandsText(S, s, cfg)); break
         case 'equip': { const eq = EXIDX[e.id]?.eq; if (eq) put(k, t(eq)); break }
         case 'partner': put(k, partnerOf(A, entryIdx)); break
-        case 'notes': put(k, s.note || e.note || exNoteFor(S, e.id) || ''); break
+        case 'notes': put(k, plainNote(s.note || e.note || exNoteFor(S, e.id) || '')); break
         case 'pr': put(k, opts.hint ?? recordLine(S, e, s)); break
         case 'next': put(k, nextNameOf(A, entryIdx)); break
         default: break

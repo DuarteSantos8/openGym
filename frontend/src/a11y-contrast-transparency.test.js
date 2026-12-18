@@ -141,7 +141,8 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
 
   it('search placeholders read on the grey field', () => {
     expect(text(token(dark, '--label-2'), hex(token(dark, '--surface-2')))).toBeGreaterThanOrEqual(4.5)
-    const v = rule(css, ':root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder')
+    // one rule serves the search boxes and the note foot/bar (their selectors are folded together in index.css)
+    const v = rule(css, [':root[data-theme="light"] .search .input::placeholder', ':root[data-theme="light"] .searchf .field::placeholder', ':root[data-theme="light"] .note-foot .input::placeholder', ':root[data-theme="light"] .note-bar .input::placeholder'].join(','))
     const field = over({ rgb: [118, 118, 128], a: 0.12 }, hex(token(light, '--bg')))
     expect(text(v.match(/color:\s*(rgba\([^)]+\))/)[1], field)).toBeGreaterThanOrEqual(4.5)
   })

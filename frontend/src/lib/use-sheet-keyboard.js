@@ -29,8 +29,9 @@ export function sheetKeyboardInsets(win) {
    `reveal`: also scroll the sheet itself so the focused field inside it sits above the keyboard,
    for a sheet that stands on the keyboard (a `.kb-lift` inside it, see index.css) and holds more
    than one field: the second field is under the keys until the sheet scrolls, and left to iOS,
-   it scrolls the pinned page instead. */
-export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = {}) {
+   it scrolls the pinned page instead. `inset`: a function giving the height of something that sticks to the
+   sheet's foot (the note formatting foot), kept clear as well. */
+export function useSheetKeyboard(inputRef, enabled = true, { reveal = false, inset } = {}) {
   const sync = useCallback(() => {
     const input = inputRef.current
     const sheet = input?.closest?.('.sheet')
@@ -44,9 +45,9 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
     if (active && active !== sheet && sheet.contains(active)) {
       // After the sheet has taken its new bottom and height.
       const raf = window.requestAnimationFrame || (f => setTimeout(f, 16))
-      raf(() => { if (document.activeElement === active) revealAboveKeyboard(active, window) })
+      raf(() => { if (document.activeElement === active) revealAboveKeyboard(active, window, inset?.() || 0) })
     }
-  }, [inputRef, reveal])
+  }, [inputRef, reveal, inset])
 
   useEffect(() => {
     if (!enabled) return

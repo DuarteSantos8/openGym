@@ -6175,4 +6175,14 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- note formatting bar ---
+  "Format note": "Jegyzet formázása",
+  "Bold": "Félkövér",
+  "Italic": "Dőlt",
+  "Strikethrough": "Áthúzott",
+  "Bulleted list": "Felsorolás",
+  "Cancel link": "Link mégse",
+  "Link address": "Link címe",
+  "Insert link": "Link beszúrása",
+  "No room left in this note": "Nincs több hely ebben a jegyzetben",
 }

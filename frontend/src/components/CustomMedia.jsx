@@ -24,7 +24,7 @@ import { clampView, pinchTo, dragTo } from '../lib/photo-zoom.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.ts'
-import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.js'
+import { mediaOf, cleanUrl, linkKind, openExternal } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore, mayFetch } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.js'
@@ -32,13 +32,6 @@ import { LOOP_MAX_SEC } from '../lib/media-limits.js'
 import Icon from './Icon.jsx'
 import { youtubeId } from '../lib/youtube.js'
 import YouTubeVideo from './YouTubeVideo.jsx'
-
-/** Opens a link after a tap: sanitised again here, since plan files and backups can bring any
- *  string in, and in a new browsing context with no opener and no Referer. */
-export function openExternal(url) {
-  const u = cleanUrl(url)
-  if (u) window.open(u, '_blank', 'noopener,noreferrer')
-}
 
 /**
  * A URL for one stored file ({ hash, mime, size } — a MediaRef or its poster), from the local

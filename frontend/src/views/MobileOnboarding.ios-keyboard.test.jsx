@@ -85,6 +85,6 @@ describe('the connect sheet and the iOS keyboard', () => {
 
   it('index.css lifts a .kb-lift sheet the way it lifts the picker', () => {
     const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8')
-    expect(css).toMatch(/\.sheet:has\(\.picker-search\),\.sheet:has\(\.kb-lift\)\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
+    expect(css).toMatch(/\.sheet:has\(\.picker-search\),\.sheet:has\(\.kb-lift\),\.sheet:has\(\.note-foot\)\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
   })
 })
