@@ -153,10 +153,16 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]!
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = (w.entries || []).find(e => e && e.id === exId)
-    if (!en) continue
-    const note = (en.note || '').trim()
-    return note && en.notePin ? { note, d: w.d } : null
+    // Combined routines can log the same exercise in more than one slot.
+    let logged = false
+    for (const entry of w.entries || []) {
+      if (!entry || entry.id !== exId) continue
+      logged = true
+      if (!entry.notePin) continue
+      const note = (entry.note || '').trim()
+      if (note) return { note, d: w.d }
+    }
+    if (logged) return null
   }
   return null
 }
