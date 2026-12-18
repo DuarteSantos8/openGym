@@ -15,6 +15,7 @@
  * app brings in hundreds of "new" workouts that are not news. The hub also skips anything older
  * than the connection itself. Pure, so the tests can feed it documents. */
 import { libraryName } from '../coach/core/library.js';
+import { plainNote } from '../coach/core/note-format.js';
 
 export const EVENTS = ['workout.started', 'workout.finished', 'workout.pr', 'weighin.logged'];
 export const RECENT_MS = 7 * 86400_000;
@@ -117,7 +118,7 @@ export function workoutPayload(w, doc) {
     const parts = s.sides ? [s.sides.left, s.sides.right] : [s];
     for (const p of parts) { reps += p.reps || 0; volume += (p.weight || 0) * (p.reps || 0); }
   }
-  const start = num(w.start), end = num(w.end);
+  const start = num(w.start), end = num(w.end), note = text(plainNote(w.note), NOTE_MAX);
   return {
     id: String(w.id).slice(0, 80),
     name: text(w.name, NAME_MAX) || null,
@@ -131,7 +132,7 @@ export function workoutPayload(w, doc) {
     totals: { exercises: exercises.length, sets, reps, volume: Math.round(volume * 10) / 10 },
     exercises,
     records: (Array.isArray(w.prs) ? w.prs : []).slice(0, MAX_EXERCISES).map(id => ({ id: String(id).slice(0, 40), name: exerciseName(id, doc) })),
-    ...(text(w.note, NOTE_MAX) ? { note: text(w.note, NOTE_MAX) } : {}),
+    ...(note ? { note } : {}),
   };
 }
 

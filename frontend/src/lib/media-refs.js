@@ -4,7 +4,7 @@
  * The state never carries the bytes, only a MediaRef of a few hundred bytes (see the shape
  * below). The bytes live in the device's local media store (lib/media-store.js) and, signed in,
  * on the server under DATA_DIR/uploads/<uid>/<sha256>.<ext> (api/media.js). Everything here is
- * pure and has no imports, so the store, the sync, the editor and the tests can all use it.
+ * pure (except openExternal, which opens a window) and has no imports, so the store, the sync, the editor and the tests can all use it.
  *
  *   MediaRef = { kind: 'image'|'gif'|'video'|'audio', hash, mime, size, width, height,
  *                dur?, codec?, poster?: { hash, mime, size, width, height }, at, local? }
@@ -279,6 +279,13 @@ function plausibleHost(host) {
 // Hosts whose pages are, in practice, a video: the card then says "Watch video" instead of
 // "Open link". Only the wording changes — nothing is fetched or embedded either way.
 const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'vimeo.com', 'tiktok.com', 'instagram.com']
+
+/** Opens a link after a tap: sanitised again here, since plan files and backups can bring any
+ *  string in, and in a new browsing context with no opener and no Referer. */
+export function openExternal(url) {
+  const u = cleanUrl(url)
+  if (u) window.open(u, '_blank', 'noopener,noreferrer')
+}
 
 /** 'video' for a link to a video site, 'link' for anything else, null for no usable link. */
 export function linkKind(url) {

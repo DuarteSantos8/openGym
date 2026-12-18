@@ -16,6 +16,7 @@
 // skip it, and the issue asked for nothing that nudges towards procrastination.
 import { NOTE_MAX } from './history.ts'
 import { todayISO } from './format.ts'
+import { plainNote } from '../../../api/coach/core/note-format.js'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */
 export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured']
@@ -57,5 +58,6 @@ export function withDayNote(map, iso, note, now = Date.now()) {
 export function dayNoteLine(note, tr = s => s) {
   if (!note) return ''
   const label = note.tag ? tr(DAY_NOTE_LABEL[note.tag]) : ''
-  return label && note.text ? `${label} · ${note.text}` : label || note.text
+  const text = plainNote(note.text)
+  return label && text ? `${label} · ${text}` : label || text
 }

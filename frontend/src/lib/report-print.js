@@ -3,6 +3,7 @@
 // The numbers come from lib/report.js; the page shell, the page-break rules and the printing from
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
+import { plainNote } from '../../../api/coach/core/note-format.js'
 import { EXIDX } from './exercises.ts'
 import { setLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
@@ -322,7 +323,7 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
     const sum = [t('{0} sets', done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
     return `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>`
       + setsHTML(viewEntry(S, e), speedUnit, exUnitOf(S, e.id))
-      + (e.note ? `<div class="wx-note">${esc(e.note)}</div>` : '') + '</div>'
+      + (e.note ? `<div class="wx-note">${esc(plainNote(e.note))}</div>` : '') + '</div>'
   }
   const units = workoutUnits(w)
   const blocks = units.map((u, i) => {
@@ -330,7 +331,7 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
     const head = i === 0 ? `${m.h('x0')}<h3 class="sec-h">${esc(t('Exercises'))}</h3>` : ''
     return `<div class="keep">${m.s('x' + i)}${head}${inner}${m.e('x' + i)}</div>`
   }).join('')
-  const note = w.note ? `<div class="keep">${m.s('note')}<h3 class="sec-h">${esc(t('Session note'))}</h3><div class="session-note">${esc(w.note)}</div>${m.e('note')}</div>` : ''
+  const note = w.note ? `<div class="keep">${m.s('note')}<h3 class="sec-h">${esc(t('Session note'))}</h3><div class="session-note">${esc(plainNote(w.note))}</div>${m.e('note')}</div>` : ''
   const facts = [day ? paperDate(day) : '', [clock(w.start), clock(w.end)].filter(Boolean).join(' – ')]
   const body = `<div class="keep">${m.s('cards')}<div class="cards">${cards.join('')}</div>${m.e('cards')}</div>`
     + (blocks || `<p class="none">${esc(t('no sets'))}</p>`) + note
@@ -469,7 +470,7 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
     if (!sets.length) return ''
     return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
   }).join('')
-  const note = w.note ? `<tr><td colspan="2" class="wk-note">${esc(w.note)}</td></tr>` : ''
+  const note = w.note ? `<tr><td colspan="2" class="wk-note">${esc(plainNote(w.note))}</td></tr>` : ''
   // One table per workout: it stays on one page when it fits; a workout longer than a page
   // breaks between exercises, and its header row (date, name, totals) comes along to the next.
   // The probe id starts with T-: the check allows such a block to run over, but only from the

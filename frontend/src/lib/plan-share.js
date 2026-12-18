@@ -8,6 +8,7 @@
 //  2. A clean, printable page (Save as PDF) where a single exercise never splits across
 //     a page break — each exercise, and each routine that fits, stays in one place.
 
+import { plainNote } from '../../../api/coach/core/note-format.js'
 import { cleanCircuit } from './circuit.js'
 import { normalizeTempo } from './tempo.js'
 import { cleanRepHold } from './rep-hold.ts'
@@ -635,7 +636,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
   return `<div class="ex"><div class="ex-num">${n}</div><div class="ex-main">`
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
+    + (e.note ? `<div class="ex-note">${esc(plainNote(e.note))}</div>` : '')
     + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
 }
 
@@ -644,7 +645,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
 // the first block, so it can never be stranded at the bottom of a page with its exercises overleaf.
 // The routine itself may run over a page: holding all of it together left whole pages blank.
 // The routine's own note (#1742), under its heading, as written.
-const noteHTML = r => (routineNoteOf(r) ? `<div class="r-note">${esc(routineNoteOf(r))}</div>` : '')
+const noteHTML = r => (routineNoteOf(r) ? `<div class="r-note">${esc(plainNote(routineNoteOf(r)))}</div>` : '')
 
 function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '', m, key, state }) {
   let n = 0
@@ -742,7 +743,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
     + rest
-    + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
+    + (e.note ? `<div class="ex-note">${esc(plainNote(e.note))}</div>` : '')
     + boxes
     + `</div></div></div>`
 }

@@ -599,3 +599,13 @@ describe('mergePlan with rename', () => {
     expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
   })
 })
+
+describe('plan export keeps note markers', () => {
+  it('a **bold** exercise note and routine note survive export then import unchanged', () => {
+    const src = stateWith({ note: '**a** note' })
+    src.routines[0].note = '**r** note'
+    const [r] = parsePlan(JSON.stringify(buildPlanBundle(src, 'Plan'))).routines
+    expect(r.ex[0].note).toBe('**a** note')
+    expect(r.note).toBe('**r** note')
+  })
+})
