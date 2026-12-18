@@ -7,7 +7,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({ S: { workouts: [] } }))
 vi.mock('../store/useStore.js', () => ({ useStore: sel => sel({ S: mocks.S }) }))
 vi.mock('./BodyMap.jsx', () => ({ default: ({ selected }) => <div data-static-selected={selected || ''} /> }))
-import AnatomyViewer from './AnatomyViewer.jsx'
+import AnatomyViewer, { AnatomyMap } from './AnatomyViewer.jsx'
 import { muscleLevels3d } from '../lib/muscle-3d.js'
 import { EXDB } from '../lib/exercises.js'
 import { MUSCLES } from '../lib/muscles.js'
@@ -122,4 +122,33 @@ describe('the 3D muscle map (EP12)', () => {
     expect(host.querySelector('[role="alert"]').textContent).toMatch(/cannot show 3D/)
     expect(host.querySelectorAll('.addon-muscles li')).toHaveLength(MUSCLES.length)
   })
+})
+
+it('aborts a stalled model and keeps the fallback available', async () => {
+  vi.useFakeTimers()
+  try {
+    createScene.mockImplementation(() => new Promise(() => {}))
+    await mount(); await click(btn('Show in 3D'))
+    await act(async () => vi.advanceTimersByTimeAsync(30000))
+    expect(createScene.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(host.querySelector('[role=alert]').textContent).toContain('could not load')
+    expect(host.querySelector('.anatomy-static')).toBeTruthy()
+  } finally { vi.useRealTimers() }
+})
+
+it('resamples the active palette after applied theme and accent changes', async () => {
+  scene.setColors = vi.fn()
+  await act(async () => root.render(<AnatomyMap palette="hm-load" start3d createScene={createScene} />))
+  const html = document.documentElement
+  try {
+    for (const change of [() => { html.dataset.theme = 'dark' }, () => html.style.setProperty('--accent', 'red')]) {
+      scene.setColors.mockClear()
+      change()
+      await vi.waitFor(() => expect(scene.setColors).toHaveBeenCalled())
+    }
+    expect(createScene).toHaveBeenCalledTimes(1)
+  } finally {
+    delete html.dataset.theme
+    html.style.removeProperty('--accent')
+  }
 })
