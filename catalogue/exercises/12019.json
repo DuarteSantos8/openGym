@@ -1,0 +1,22 @@
+{
+  "id": "12019",
+  "name": "dumbbell incline kelso shrug",
+  "bodyPart": "back",
+  "equipment": "dumbbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A chest-supported shrug that moves the shoulder blades together while the arms stay straight. Trains the middle traps and rhomboids.",
+  "instructions": [
+    "Set a bench to a low incline and lie face down with your chest supported and your feet planted on the floor.",
+    "Hold a dumbbell in each hand with your palms facing each other and let your arms hang below your shoulders.",
+    "Keep your chest on the pad and your elbows straight as you draw your shoulder blades together.",
+    "Pause briefly with your shoulder blades squeezed together, without lifting your shoulders toward your ears.",
+    "Slowly let your shoulder blades spread apart to lower the dumbbells, keeping your torso still.",
+    "Repeat without bending your elbows into a row."
+  ],
+  "textSource": "opengym"
+}
