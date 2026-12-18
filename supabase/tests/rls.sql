@@ -113,6 +113,17 @@ update public.profiles set node_uid = 'api-user-1' where id = 'aaaaaaaa-aaaa-4aa
 select pg_temp.expect((select count(*) = 1 from public.profiles where node_uid = 'api-user-1'), 'the service links a profile to an API user');
 
 -- ───────────────────────────── account deletion ─────────────────────────────
+-- The earlier transaction timestamp still passes the REST filter after expiry.
+insert into public.billing_operations values
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',clock_timestamp());
+do $$
+begin
+  update public.billing_operations set expires_at = now() + interval '10 minutes'
+    where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and expires_at > now();
+  perform pg_temp.expect(not found, 'an expired reservation cannot be extended after a wait');
+end;
+$$;
+delete from public.billing_operations where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 insert into public.billing_operations values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',now() + interval '5 minutes');
 do $$

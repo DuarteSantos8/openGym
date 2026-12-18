@@ -711,6 +711,11 @@ test('a webhook cannot confirm or release a replacement lease', async () => {
   const other = { user_id: A, operation_id: 'next-owner', expires_at: iso(Date.now() / 1000 + 60) }
   w.fetchImpl = async (url, init) => {
     if (String(url).includes('/billing_operations') && init.method === 'PATCH') {
+      const [reservation] = w.table('billing_operations')
+      assert.ok(reservation, 'the POST acquired a reservation before confirmation')
+      assert.equal(reservation.user_id, A)
+      assert.equal(new URL(url).searchParams.get('operation_id'), 'eq.' + reservation.operation_id)
+      assert.notEqual(reservation.operation_id, other.operation_id)
       w.table('billing_operations')[0] = { ...other }
     }
     return provider(url, init)
