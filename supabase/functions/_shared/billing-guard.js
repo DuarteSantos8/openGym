@@ -4,7 +4,7 @@ import { stripeRequest } from './stripe.js'
 export const liveBilling = ['active', 'trialing', 'past_due', 'unpaid', 'paused', 'incomplete']
 
 // Serialize billing writes and account deletion across tabs and Edge Function instances.
-// The lease outlives a Supabase Edge invocation. Its owner alone can release it early.
+// A confirmed lease outlives an Edge invocation. Only its owner can release it early.
 export async function guardBilling(db, env, userId, operation, { waitForLease = false } = {}) {
   const now = Date.now()
   const owner = crypto.randomUUID()
@@ -17,7 +17,10 @@ export async function guardBilling(db, env, userId, operation, { waitForLease = 
   const busy = () => fail(env, 409, 'billing_in_progress')
   // A failed release must not hide a completed operation. The lease expires on its own.
   const release = cleanupSignal => db.remove('billing_operations', `${account}&operation_id=eq.${q(owner)}`, cleanupSignal).catch(() => {})
-  const lease = { user_id: userId, operation_id: owner, expires_at: new Date(now + 600000).toISOString() }
+  // A timed-out POST may commit after cleanup. Reserve only until the acquisition
+  // deadline, then extend the exact row after the server acknowledges our insert.
+  const fullExpiry = new Date(now + 600000).toISOString()
+  const lease = { user_id: userId, operation_id: owner, expires_at: waitForLease ? new Date(now + budget).toISOString() : fullExpiry }
   try {
     for (let attempt = 0; ; attempt++) {
       if (expired()) return busy()
@@ -30,11 +33,16 @@ export async function guardBilling(db, env, userId, operation, { waitForLease = 
       if (Date.now() + delay >= now + budget) return busy()
       await new Promise(resolve => setTimeout(resolve, delay))
     }
+    if (waitForLease && (expired() || !await db.confirmWebhookLease(userId, owner, fullExpiry, signal))) {
+      await release(AbortSignal.timeout(500))
+      return busy()
+    }
   } catch (error) {
-    if (!signal?.aborted) throw error
-    // An insert may have committed before its response timed out. Only this
-    // attempt's UUID can match, even if another webhook has since taken over.
-    await release(AbortSignal.timeout(500))
+    // Either write may have committed before the transport failed. A late
+    // confirmation cannot recreate a reservation that was already deleted.
+    const timedOut = signal?.aborted
+    if (waitForLease) await release(AbortSignal.timeout(500))
+    if (!timedOut) throw error
     return busy()
   }
   try {
