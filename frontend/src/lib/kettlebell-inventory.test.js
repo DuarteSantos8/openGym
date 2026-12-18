@@ -1,7 +1,7 @@
 // The kettlebells you own, with a count per size (lib/kettlebells.ts), as the rest of the app reads
 // them through lib/dumbbells.js ownedWeightsFor: the stepper, progression, warm-ups, drops, sync.
 import { describe, expect, it } from 'vitest'
-import { ownedWeightsFor, ownedKindFor, bellPairFor, bellPairForRow, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.ts'
+import { ownedWeightsFor, ownedKindFor, bellPairFor, bellPairForRow, stepOwned, withDbLoad, rowsOnOwned, entryAs } from './dumbbells.ts'
 import { withKettlebells, withNoKettlebells, ownsNoKettlebells, pairTotals } from './kettlebells.ts'
 import { nextPrescription, readSession } from './progression.ts'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
@@ -231,6 +231,22 @@ describe('warm-ups and drops over owned kettlebells', () => {
     const plain = buildPlannedEntry(state([]), cfg(SWING, { sets: 3, reps: 8, weight: 24, backoff: true }), null)
     expect(plain.target.rowWeights).toBeUndefined()
     expect(readSession({ ...plain, sets: [24, 16, 16].map(w => ({ w, r: 8, done: true })) }).reps).toEqual([8, 0, 8])
+  })
+
+  it('reads those back-off sets as done after the weight meaning changes', () => {
+    // Pairs of 16, 32 and 40, both bells together, a 4 kg step: 64 → 48 → 48 (no 60 or 56).
+    const S = state(bells([2, 16], [2, 32], [2, 40]))
+    const built = buildPlannedEntry(S, cfg(PRESS, { sets: 3, reps: 8, weight: 64, backoff: true, dbLoad: 'total' }), null)
+    expect(built.target.rowWeights).toEqual([64, 48, 48])
+    const logged = { ...built, sets: [64, 48, 48].map(w => ({ w, r: 8, done: true })) }
+    // Read as each bell: rows, stamps and step all halve together.
+    const each = entryAs(logged, 'each')
+    expect(each.sets.map(s => s.w)).toEqual([32, 24, 24])
+    expect(each.target.rowWeights).toEqual([32, 24, 24])
+    expect(each.target.backoffStep).toBe(2)
+    expect(readSession(each).reps).toEqual([8, 8, 8])
+    // The same meaning is the entry itself.
+    expect(entryAs(logged, 'total')).toBe(logged)
   })
 })
 

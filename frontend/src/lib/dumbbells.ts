@@ -143,7 +143,11 @@ export function entryAs(entry: Entry, to: string): Entry {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  const target: ExerciseCfg = { ...(entry.target || {}), dbLoad: to }
+  // The back-off stamps (session-start.js) are weights too: readSession compares them with the rows.
+  if (Number(target.backoffStep) > 0) target.backoffStep = tidy(Number(target.backoffStep) * f)
+  if (Array.isArray(target.rowWeights)) target.rowWeights = (target.rowWeights as unknown[]).map(w => (Number(w) > 0 ? tidy(Number(w) * f) : w))
+  const out: Entry = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
 }
