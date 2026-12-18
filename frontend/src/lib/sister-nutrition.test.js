@@ -104,6 +104,21 @@ describe('sister-nutrition: linking', () => {
   })
 })
 
+describe('sister-nutrition: concurrent ranges', () => {
+  it('does not let one requested range join another in-flight refresh', async () => {
+    const m = mockNutrition()
+    await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
+    const before = m.asked.length
+    await Promise.all([
+      refresh({ from: '2026-10-01', to: '2026-10-14', force: true, now: NOW + 1000, fetchFn: m.fetchFn }),
+      refresh({ from: '2026-11-01', to: '2026-11-04', force: true, now: NOW + 1000, fetchFn: m.fetchFn }),
+    ])
+    const urls = m.asked.slice(before).map(a => new URL(a.url).searchParams.toString())
+    expect(urls).toContain('from=2026-10-01&to=2026-10-14')
+    expect(urls).toContain('from=2026-11-01&to=2026-11-04')
+  })
+})
+
 describe('sister-nutrition: where it shows', () => {
   const days = [
     { date: '2026-11-02', kcal: 2400, protein: 160, target: { kcal: 2500, protein: 150 }, proteinMeals: 4, partial: false },
