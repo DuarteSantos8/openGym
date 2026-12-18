@@ -6143,6 +6143,7 @@ export default {
   "Keep my daily vitals on my server": "Uchovávat mé denní vitální údaje na mém serveru",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Aby je mohly číst tvé vlastní nástroje, třeba API token nebo MCP. Vypnuto: žádné nové dny se neodesílají a ty, které už jsou na tvém serveru, tam zůstanou, dokud je neodstraníš.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Pro kartu denní formy ve Statistikách a tvůj check-in. Na tvůj server už nic nového nejde, ale dny, které tam už jsou, zůstanou, dokud je neodstraníš.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Pro kartu denní formy ve Statistikách a tvůj check-in. Dny na tvém serveru se odstraňují, dokončí se to při příštím uložení v openGym.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Pro kartu Denní forma ve Statistikách a tvůj check-in. Souhrn za každý den jde také na tvůj server, jak je nastaveno níže.",
   "Stop keeping your vitals on your server?": "Přestat uchovávat vitální údaje na tvém serveru?",
   "The days already there can stay on your server, or be removed from it.": "Dny, které už tam jsou, mohou na tvém serveru zůstat, nebo z něj být odstraněny.",

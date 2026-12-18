@@ -6187,6 +6187,7 @@ export default {
   "Keep my daily vitals on my server": "Conserva i miei parametri giornalieri sul mio server",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Così i tuoi strumenti, come un token API o MCP, possono leggerli. Disattivato: non vengono inviati nuovi giorni, e quelli già sul tuo server restano lì finché non li rimuovi.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Per la scheda della forma del giorno in Statistiche e il tuo check-in. Al tuo server non arriva nulla di nuovo, ma i giorni che ha già restano finché non li rimuovi.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Per la scheda della forma del giorno in Statistiche e il tuo check-in. I giorni sul tuo server vengono rimossi, e finisce al prossimo salvataggio di openGym.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Per la scheda Forma del giorno in Statistiche e il tuo check-in. Un riepilogo per giorno va anche al tuo server, come impostato sotto.",
   "Stop keeping your vitals on your server?": "Smettere di conservare i parametri sul tuo server?",
   "The days already there can stay on your server, or be removed from it.": "I giorni già presenti possono restare sul tuo server o esserne rimossi.",

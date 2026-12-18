@@ -6177,6 +6177,7 @@ export default {
   "Keep my daily vitals on my server": "把我的每日生理数据保存在我的服务器上",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "这样你自己的工具（比如 API 令牌或 MCP）就能读取。关闭：不再发送新的日子，已在你服务器上的日子会保留，直到你移除。",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "用于统计中的每日状态卡片和你的签到。不会再有新内容发到你的服务器，但已在上面的日子会保留，直到你移除。",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "用于统计中的每日状态卡片和你的签到。正在移除你服务器上的日子，openGym 下次保存时完成。",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "用于统计里的今日状态卡片和你的打卡。按下方设置，每天的摘要也会发送到你的服务器。",
   "Stop keeping your vitals on your server?": "要停止在你的服务器上保存生理数据吗？",
   "The days already there can stay on your server, or be removed from it.": "已经在服务器上的日期可以保留，也可以从服务器上删除。",

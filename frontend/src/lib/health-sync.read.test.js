@@ -611,6 +611,46 @@ describe('vitals (v1.4.5)', () => {
     await hs.readHealth(getState, { force: true, now: NOW + 7 * 60e3 })
     expect(S.vitals).toBeUndefined()
   })
+  // "Stop and remove" is saved with the choice (vClear): stopped before the log reached the disk,
+  // the next launch puts the removal in again, with its own stamp, and only for its own profile.
+  it('a removal the app was stopped in the middle of is put in again at the next launch', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const onDisk = JSON.parse(JSON.stringify(S))
+    const at = NOW + 60e3
+    hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => new Promise(() => {}), now: at })
+    await vi.waitFor(() => expect(file().vClear).toEqual({ at, owner }))
+    expect(file().keepVitals).toBe(false)
+    expect(hs.vitalsClearing(file())).toBe(true)
+    // Killed before the log was saved: it is back as it was, with a day another phone wrote since.
+    const later = { '2026-10-14': { steps: 700, _ts: at + 60e3 } }
+    const relaunch = async who => {
+      vi.resetModules()
+      hs = await import('./health-sync.js')
+      owner = who
+      S = { ...JSON.parse(JSON.stringify(onDisk)), vitals: { ...onDisk.vitals, ...later } }
+      hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+      await vi.advanceTimersByTimeAsync(3000)
+    }
+    // Another profile signed in at that launch: nothing of it, and still owed.
+    await relaunch('https://gym.example|B')
+    await vi.waitFor(() => expect(reads('readVitals').length).toBeGreaterThan(1))
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    expect(file().vClear).toEqual({ at, owner: 'https://gym.example|A' })
+    // Its own profile: the marker goes in at the stamp chosen, the later day stays, and it is done.
+    await relaunch('https://gym.example|A')
+    await vi.waitFor(() => expect(file().vClear).toBeNull())
+    expect(S.vitals).toEqual({ _clear: { _ts: at }, ...later })
+    const before = applied
+    await hs.setKeepVitals(false, { getState, apply, now: at + 3 * 60e3 })
+    expect(applied).toBe(before)
+  })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')

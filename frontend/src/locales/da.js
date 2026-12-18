@@ -6117,6 +6117,7 @@ export default {
   "Keep my daily vitals on my server": "Gem mine daglige vitale værdier på min server",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Så dine egne værktøjer, som et API-token eller MCP, kan læse dem. Fra: der sendes ingen nye dage, og dem, der allerede er på din server, bliver der, indtil du fjerner dem.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Til kortet med dagsform i Statistik og dit check-in. Intet nyt sendes til din server, men de dage, den allerede har, bliver, indtil du fjerner dem.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Til kortet med dagsform i Statistik og dit check-in. Dagene på din server bliver fjernet, og det bliver færdigt, næste gang openGym gemmer.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Til Dagsform-kortet i Statistik og dit check-in. Et resumé pr. dag sendes også til din server, som indstillet nedenfor.",
   "Stop keeping your vitals on your server?": "Stop med at gemme dine vitale værdier på din server?",
   "The days already there can stay on your server, or be removed from it.": "De dage, der allerede er der, kan blive på din server eller fjernes fra den.",

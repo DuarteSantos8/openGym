@@ -263,6 +263,17 @@ export function vitalsCleared(cur, now = Date.now()) {
 }
 
 /**
+ * A removal chosen earlier, put in again (lib/health-sync.js, `vClear`): the marker stamped `at`
+ * added to S.vitals, which keeps every day written after it (another phone's, synced in since).
+ * null when the copy already holds that marker or a later one, so replaying it twice changes nothing.
+ */
+export function vitalsClearAgain(cur, at, today) {
+  const was = Number(cur?.[VITALS_CLEAR]?._ts) || 0
+  if (!(Number(at) > was)) return null
+  return settleVitals({ ...(cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {}), [VITALS_CLEAR]: { _ts: Number(at) } }, today)
+}
+
+/**
  * The days S.vitals holds numbers for, oldest first: [{ d, sleepMin?, rhr?, hrv?, hrvKind?, steps? }].
  * With `today`, never a day older than VITALS_KEEP_DAYS before it; never one the removal took.
  */

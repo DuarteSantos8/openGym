@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setKeepVitals, vitalsKept, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setKeepVitals, vitalsKept, vitalsClearing, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { serverVitalsDays } from '../lib/vitals.js'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
@@ -2350,7 +2350,9 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {/* Vitals (v1.4.5, lib/vitals.js): what the Daily form card and the check-in use. Explained
           before the system's own dialog, which asks for each of the four on its own. */}
       {vitalsReadable(caps) && <Row icon="moon" iconTint="var(--indigo)" title={t('Sleep, resting heart rate, HRV and steps')}
-        subtitle={vitalsKept(h) && onServer
+        subtitle={onServer && vitalsClearing(h)
+          ? t('For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.')
+          : vitalsKept(h) && onServer
           ? t('For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.')
           : onServer && vitalsOnServer
             ? t('For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.')

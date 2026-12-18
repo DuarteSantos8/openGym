@@ -6173,6 +6173,7 @@ export default {
   "Keep my daily vitals on my server": "Laikyti mano dienos gyvybinius rodiklius mano serveryje",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Kad tavo paties įrankiai, pvz., API žetonas ar MCP, galėtų juos skaityti. Išjungta: nauji dienos duomenys nesiunčiami, o jau esantys tavo serveryje lieka, kol juos pašalinsi.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Dienos formos kortelei statistikoje ir tavo savijautos įrašui. Į tavo serverį nieko naujo nesiunčiama, bet jau esančios dienos lieka, kol jas pašalinsi.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Dienos formos kortelei statistikoje ir tavo savijautos įrašui. Dienos tavo serveryje šalinamos, tai baigsis kitą kartą openGym išsaugojus.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Dienos formos kortelei Statistikoje ir tavo pasižymėjimui. Kiekvienos dienos santrauka keliauja ir į tavo serverį, kaip nustatyta žemiau.",
   "Stop keeping your vitals on your server?": "Nebelaikyti gyvybinių rodiklių tavo serveryje?",
   "The days already there can stay on your server, or be removed from it.": "Jau ten esančios dienos gali likti tavo serveryje arba būti iš jo pašalintos.",

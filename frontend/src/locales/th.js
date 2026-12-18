@@ -6188,6 +6188,7 @@ export default {
   "Keep my daily vitals on my server": "เก็บสัญญาณชีพรายวันของฉันไว้บนเซิร์ฟเวอร์ของฉัน",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "เพื่อให้เครื่องมือของคุณเอง เช่น โทเคน API หรือ MCP อ่านได้ ปิด: จะไม่ส่งวันใหม่ และวันที่อยู่บนเซิร์ฟเวอร์ของคุณแล้วจะยังอยู่จนกว่าคุณจะลบ",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "สำหรับการ์ดฟอร์มประจำวันในสถิติและการเช็กอินของคุณ ไม่มีอะไรใหม่ส่งไปยังเซิร์ฟเวอร์ แต่วันที่อยู่ที่นั่นแล้วจะยังอยู่จนกว่าคุณจะลบ",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "สำหรับการ์ดฟอร์มประจำวันในสถิติและการเช็กอินของคุณ กำลังลบวันที่อยู่บนเซิร์ฟเวอร์ของคุณ และจะเสร็จเมื่อ openGym บันทึกครั้งถัดไป",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "สำหรับการ์ดฟอร์มวันนี้ในสถิติและเช็กอินของคุณ สรุปรายวันจะถูกส่งไปยังเซิร์ฟเวอร์ของคุณด้วย ตามที่ตั้งไว้ด้านล่าง",
   "Stop keeping your vitals on your server?": "หยุดเก็บสัญญาณชีพไว้บนเซิร์ฟเวอร์ของคุณไหม",
   "The days already there can stay on your server, or be removed from it.": "วันที่อยู่บนนั้นแล้วจะเก็บไว้บนเซิร์ฟเวอร์ของคุณต่อ หรือลบออกก็ได้",

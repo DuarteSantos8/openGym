@@ -6084,6 +6084,7 @@ export default {
   "Keep my daily vitals on my server": "Säilytä päivittäiset elintoimintoni palvelimellani",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Jotta omat työkalusi, kuten API-token tai MCP, voivat lukea ne. Pois: uusia päiviä ei lähetetä, ja palvelimellasi jo olevat päivät pysyvät siellä, kunnes poistat ne.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Tilastojen päivän kunto -korttia ja check-iniäsi varten. Palvelimellesi ei lähetetä mitään uutta, mutta siellä jo olevat päivät pysyvät, kunnes poistat ne.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Tilastojen päivän kunto -korttia ja check-iniäsi varten. Palvelimellasi olevia päiviä poistetaan, ja se valmistuu, kun openGym seuraavan kerran tallentaa.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Tilastojen Päivän kunto -korttia ja tilannekatsaustasi varten. Päiväkohtainen yhteenveto menee myös palvelimellesi, kuten alla on asetettu.",
   "Stop keeping your vitals on your server?": "Lopetetaanko elintoimintojen säilytys palvelimellasi?",
   "The days already there can stay on your server, or be removed from it.": "Jo siellä olevat päivät voivat jäädä palvelimellesi tai ne voidaan poistaa sieltä.",

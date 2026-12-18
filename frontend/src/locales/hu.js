@@ -6180,6 +6180,7 @@ export default {
   "Keep my daily vitals on my server": "A napi életjeleim megőrzése a saját szerveremen",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Hogy a saját eszközeid, például egy API-token vagy az MCP, olvashassák őket. Ki: új napok nem mennek el, a szervereden már meglévők pedig ott maradnak, amíg el nem távolítod őket.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "A Statisztika napi forma kártyájához és a bejelentkezésedhez. Semmi új nem megy a szerveredre, de a már ott lévő napok megmaradnak, amíg el nem távolítod őket.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "A Statisztika napi forma kártyájához és a bejelentkezésedhez. A szervereden lévő napok törlése folyamatban van, az openGym következő mentésekor fejeződik be.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "A Statisztika Napi forma kártyájához és a bejelentkezésedhez. Napi összesítés a szerveredre is kerül, ahogy lent beállítottad.",
   "Stop keeping your vitals on your server?": "Leállítod az életjelek megőrzését a szervereden?",
   "The days already there can stay on your server, or be removed from it.": "A már ott lévő napok maradhatnak a szervereden, vagy törölhetők onnan.",

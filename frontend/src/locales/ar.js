@@ -6232,6 +6232,7 @@ export default {
   "Keep my daily vitals on my server": "الاحتفاظ بمؤشراتي الحيوية اليومية على خادمي",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "لتتمكن أدواتك الخاصة، مثل رمز API أو MCP، من قراءتها. عند الإيقاف: لا تُرسل أيام جديدة، وتبقى الأيام الموجودة على خادمك حتى تزيلها.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "لبطاقة الجاهزية اليومية في الإحصاءات وتسجيل حالتك. لا يُرسل شيء جديد إلى خادمك، لكن الأيام الموجودة عليه تبقى حتى تزيلها.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "لبطاقة الجاهزية اليومية في الإحصاءات وتسجيل حالتك. تُزال الأيام الموجودة على خادمك، وينتهي ذلك عند الحفظ التالي في openGym.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "لبطاقة لياقة اليوم في الإحصاءات ولتسجيل حالتك. يُرسل ملخص لكل يوم إلى خادمك أيضًا، كما هو محدد أدناه.",
   "Stop keeping your vitals on your server?": "إيقاف الاحتفاظ بمؤشراتك الحيوية على خادمك؟",
   "The days already there can stay on your server, or be removed from it.": "يمكن أن تبقى الأيام الموجودة هناك على خادمك، أو أن تُزال منه.",

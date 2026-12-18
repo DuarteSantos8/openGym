@@ -6143,6 +6143,7 @@ export default {
   "Keep my daily vitals on my server": "نگه داشتن علائم حیاتی روزانه‌ام روی سرور خودم",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "تا ابزارهای خودت، مثل توکن API یا MCP، بتوانند آن‌ها را بخوانند. خاموش: روز تازه‌ای فرستاده نمی‌شود و روزهایی که از قبل روی سرورت هستند تا وقتی حذفشان نکنی می‌مانند.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "برای کارت آمادگی روزانه در آمار و ثبت حالت. چیز تازه‌ای به سرورت نمی‌رود، اما روزهایی که از قبل آنجا هستند تا وقتی حذفشان نکنی می‌مانند.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "برای کارت آمادگی روزانه در آمار و ثبت حالت. روزهای روی سرورت در حال حذف‌اند و با ذخیرهٔ بعدی openGym تمام می‌شود.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "برای کارت فرم روز در آمار و ثبت حالت. خلاصه‌ای از هر روز هم، طبق تنظیم پایین، به سرور تو می‌رود.",
   "Stop keeping your vitals on your server?": "دیگر علائم حیاتی روی سرورت نگه داشته نشود؟",
   "The days already there can stay on your server, or be removed from it.": "روزهایی که الان آنجا هستند می‌توانند روی سرورت بمانند یا از آن حذف شوند.",

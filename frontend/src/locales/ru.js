@@ -6181,6 +6181,7 @@ export default {
   "Keep my daily vitals on my server": "Хранить мои ежедневные показатели на моём сервере",
   "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Чтобы твои собственные инструменты, например API-токен или MCP, могли их читать. Выкл.: новые дни не отправляются, а те, что уже есть на твоём сервере, остаются там, пока ты их не удалишь.",
   "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Для карточки дневной формы в статистике и твоей отметки самочувствия. На сервер ничего нового не уходит, но дни, которые там уже есть, остаются, пока ты их не удалишь.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Для карточки дневной формы в статистике и твоей отметки самочувствия. Дни на твоём сервере удаляются, это завершится при следующем сохранении openGym.",
   "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Для карточки «Форма дня» в Статистике и твоей отметки. Сводка за каждый день также уходит на твой сервер, как настроено ниже.",
   "Stop keeping your vitals on your server?": "Больше не хранить показатели на твоём сервере?",
   "The days already there can stay on your server, or be removed from it.": "Дни, которые уже там, могут остаться на твоём сервере или быть удалены с него.",

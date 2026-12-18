@@ -1,7 +1,7 @@
 // Vitals from the phone's health store (lib/vitals.js): sleep merged as time, never summed; a day
 // a read covered is rewritten, older ones kept; the card's summary against your own usual.
 import { describe, it, expect } from 'vitest'
-import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS, vitalsForServer, vitalsCleared, serverVitalsDays } from './vitals.js'
+import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS, vitalsForServer, vitalsCleared, vitalsClearAgain, serverVitalsDays } from './vitals.js'
 import { mergeStampedMap } from './sync-merge.ts'
 
 const at = (iso, h, m = 0) => new Date(`${iso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
@@ -140,6 +140,17 @@ describe('the server copy (opt-in)', () => {
     expect(vitalsCleared(cleared, 400)).toEqual({ _clear: { _ts: 501 } })
     expect(serverVitalsDays(mergeStampedMap(cleared, server))).toEqual([])
     expect(serverVitalsDays(mergeStampedMap(server, cleared))).toEqual([])
+  })
+  // A removal the app was stopped in the middle of (lib/health-sync.js vClear) is put in again at the
+  // next launch, with the stamp it was chosen at: the days after it stay, and twice changes nothing.
+  it('a removal put in again keeps the days written after it and is put in once', () => {
+    const today = '2026-12-15'
+    const cur = { '2026-12-13': { steps: 3, _ts: 400 }, '2026-12-14': { steps: 4, _ts: 600 } }
+    const again = vitalsClearAgain(cur, 500, today)
+    expect(again).toEqual({ _clear: { _ts: 500 }, '2026-12-14': { steps: 4, _ts: 600 } })
+    expect(vitalsClearAgain(again, 500, today)).toBeNull()
+    expect(vitalsClearAgain({ _clear: { _ts: 700 } }, 500, today)).toBeNull()
+    expect(vitalsClearAgain(undefined, 500, today)).toEqual({ _clear: { _ts: 500 } })
   })
   it('a removal also takes a day this phone never saw, and a phone turned on again writes after it', () => {
     const mine = first({}).map

@@ -68,6 +68,7 @@ vi.mock('../lib/health-sync.js', () => ({
   setKeepVitals: (...a) => mocks.setKeepVitals(...a),
   // Bound to the profile it was turned on for (health-sync.js): 'other' stands for another one here.
   vitalsKept: h => !!h?.keepVitals && h.vOwner !== 'other',
+  vitalsClearing: h => !!h?.vClear,
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
@@ -351,6 +352,16 @@ describe('Settings — daily vitals on the server', () => {
     await mount()
     expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
     expect(row('A summary per day also goes to your server')).toBeUndefined()
+  })
+
+  it('a removal still on its way says so, not that the days stay', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.S = { ...mocks.S, vitals: { '2026-12-14': { steps: 9000, _ts: 5 } } }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: false, vClear: { at: 9, owner: 'u1' } }
+    await mount()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(row('The days on your server are being removed')).toBeTruthy()
+    expect(row('the days it already has stay until you remove them')).toBeUndefined()
   })
 
   it('an off that could not be saved says so and stays on', async () => {
