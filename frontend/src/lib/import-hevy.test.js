@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import {
   matchHevyTemplate, buildHevyExerciseMap, parseHevyWorkouts, parseHevyBodyweight,
-  parseHevyRoutines, mergeHevyRoutines, localWhen, importHevyData, HevyApiError, HEVY_ID_MAP, hevySummaryCounts,
+  parseHevyRoutines, mergeHevyRoutines, hevyRoutinesHere, localWhen, importHevyData, HevyApiError, HEVY_ID_MAP, hevySummaryCounts,
 } from './import-hevy.js'
 import { EXIDX } from './exercises.js'
 import { mergeImport } from './import-csv.js'
@@ -322,6 +322,66 @@ describe('parseHevyRoutines', () => {
     const S = { routines: [], customEx: [] }
     mergeHevyRoutines(S, parsed); mergeHevyRoutines(S, parsed)
     expect(S.routines).toHaveLength(2)
+  })
+
+  // One Hevy routine is one routine here: an account that lists the same id twice is read once, the
+  // last copy standing where it stands in the list, so the sheet's number, hevyRoutinesHere and
+  // mergeHevyRoutines all work from the same list.
+  describe('the same Hevy routine twice in one account', () => {
+    const only = (title, ...exercises) => ({ id: 'h1', title, exercises })
+    const pull = ROUTINE.exercises[1]
+    const other = { ...ROUTINE, id: 'h2', title: 'Other' }
+
+    it('is one routine: the last copy, in the order of the list', () => {
+      const parsed = parseHevyRoutines([only('First copy', pull), other, only('Last copy', pull)], TEMPLATES, { unit: 'kg' })
+      expect(parsed.routines.map(r => [r.hevyId, r.name])).toEqual([['h2', 'Other'], ['h1', 'Last copy']])
+      expect(parsed.exerciseCount).toBe(parsed.routines.reduce((n, r) => n + r.ex.length, 0))
+    })
+    it('leaves routines with no Hevy id alone, however many there are, and the ones with different ids', () => {
+      const bare = title => ({ ...ROUTINE, id: undefined, title })
+      const parsed = parseHevyRoutines([bare('Bare 1'), only('A', pull), bare('Bare 2'), { ...bare('Bare 3'), id: '' }, only('A again', pull), other], TEMPLATES, { unit: 'kg' })
+      expect(parsed.routines.map(r => r.name)).toEqual(['Bare 1', 'Bare 2', 'Bare 3', 'A again', 'Other'])
+    })
+    it('does not bring the exercises of the copy that was dropped: not counted, not invented', () => {
+      const mine = { title: 'Twist', exercise_template_id: 'DEADBEEF', superset_id: null, sets: [{ type: 'normal', weight_kg: 20, reps: 12 }] }
+      const dropped = only('Dropped', mine)
+      const lastWins = parseHevyRoutines([dropped, only('Kept', pull)], TEMPLATES, { unit: 'kg' })
+      expect(lastWins.routines.map(r => r.name)).toEqual(['Kept'])
+      expect(lastWins).toMatchObject({ customEx: [], created: 0, unmatchedNames: [], exerciseCount: 1 })
+      expect(lastWins.names.map(n => n.id)).toEqual(lastWins.routines[0].ex.map(e => e.id))
+      const theOther = parseHevyRoutines([only('Kept', pull), dropped], TEMPLATES, { unit: 'kg' })
+      expect(theOther.routines.map(r => r.name)).toEqual(['Dropped'])
+      expect(theOther.customEx).toHaveLength(1)
+      expect(theOther.created).toBe(1)
+    })
+    it('on an empty profile it is added once, and the number the sheet shows is the number merged', () => {
+      const parsed = parseHevyRoutines([only('First copy', pull), only('Last copy', pull)], TEMPLATES, { unit: 'kg' })
+      const S = { routines: [], customEx: [] }
+      expect(parsed.routines).toHaveLength(1)
+      expect(hevyRoutinesHere(S, parsed)).toBe(0)
+      expect(mergeHevyRoutines(S, parsed)).toEqual({ added: 1, updated: 0 })
+      expect(S.routines.map(r => r.name)).toEqual(['Last copy'])
+    })
+    it('with one imported before it is replaced once, and counted once', () => {
+      const parsed = parseHevyRoutines([only('First copy', pull), only('Last copy', pull)], TEMPLATES, { unit: 'kg' })
+      const S = { routines: [{ id: 'x', hevyId: 'h1', name: 'old', ex: [] }], customEx: [] }
+      expect(hevyRoutinesHere(S, parsed)).toBe(1)
+      expect(mergeHevyRoutines(S, parsed)).toEqual({ added: 0, updated: 1 })
+      expect(S.routines).toHaveLength(1)
+      expect(S.routines[0]).toMatchObject({ id: 'x', name: 'Last copy' })
+    })
+    it('a list that did not come from the parse is read the same way: the count, the merge and the result agree', () => {
+      const list = { routines: [{ hevyId: 'h1', name: 'A', ex: [] }, { hevyId: 'h2', name: 'B', ex: [] }, { hevyId: 'h1', name: 'A dup', ex: [] }, { hevyId: null, name: 'Bare', ex: [] }], customEx: [] }
+      const fresh = { routines: [], customEx: [] }
+      expect(hevyRoutinesHere(fresh, list)).toBe(0)
+      expect(mergeHevyRoutines(fresh, list)).toEqual({ added: 3, updated: 0 })
+      expect(fresh.routines.map(r => r.name)).toEqual(['B', 'A dup', 'Bare'])
+      const had = { routines: [{ id: 'x', hevyId: 'h1', name: 'old', ex: [] }], customEx: [] }
+      expect(hevyRoutinesHere(had, list)).toBe(1)
+      expect(mergeHevyRoutines(had, list)).toEqual({ added: 2, updated: 1 })
+      expect(had.routines.map(r => r.name)).toEqual(['A dup', 'B', 'Bare'])
+      expect(list.routines).toHaveLength(4)                                          // the caller's list is not edited
+    })
   })
 })
 

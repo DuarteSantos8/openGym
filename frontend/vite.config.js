@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +6,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { noMediapipeTelemetry } from './scripts/vite-no-mediapipe-telemetry.mjs'
+import { picturesFor } from './src/lib/exercise-pictures.js'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -17,17 +18,84 @@ const apiOrigin = process.env.API_ORIGIN || 'http://localhost:8080'
 // Exercise media: served straight from catalogue/media in dev (see catalogueMedia below), or
 // proxied to a server of your choice with MEDIA_TARGET.
 const media = process.env.MEDIA_TARGET
+const catalogue = resolve(fileURLToPath(new URL('.', import.meta.url)), '../catalogue')
+
+// In dev use the same validated rows as the sheet. Resolve paths from those
+// records only, never by appending arbitrary URLs to the catalogue directory.
+function extraMedia(folder) {
+  const root = join(catalogue, folder)
+  const path = join(root, 'index.json')
+  if (!existsSync(path)) return
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  const index = {}
+  const files = new Map()
+  for (const id of Object.keys(manifest)) {
+    if (!/^\d{4,5}$/.test(id) || !existsSync(join(catalogue, 'exercises', id + '.json'))) continue
+    for (const row of picturesFor(manifest, id)) {
+      if (row.kind === 'video' && folder !== 'demos') continue
+      const names = [row.f, row.poster].filter(Boolean)
+      if (!names.every(name => lstatSync(join(root, name), { throwIfNoEntry: false })?.isFile())) continue
+      for (const name of names) files.set(name, join(root, name))
+      ;(index[id] ||= []).push(row)
+    }
+  }
+  return { files, json: JSON.stringify(index) }
+}
+
+function serveExtra(req, res, assets, name) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end()
+  if (!assets) return res.writeHead(404).end()
+  res.setHeader('Cache-Control', 'no-cache')
+  if (name === 'index.json') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Content-Length', Buffer.byteLength(assets.json))
+    return res.end(req.method === 'HEAD' ? undefined : assets.json)
+  }
+  const path = assets.files.get(name)
+  const stat = path && lstatSync(path, { throwIfNoEntry: false })
+  if (!stat?.isFile()) return res.writeHead(404).end()
+  const { size } = stat
+  let start = 0, end = size - 1
+  res.setHeader('Accept-Ranges', 'bytes')
+  const range = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+    if (range[1] && range[2]) end = Math.min(end, Number(range[2]))
+    if (start > end) return res.writeHead(416, { 'Content-Range': 'bytes */' + size }).end()
+    res.statusCode = 206
+    res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
+  }
+  res.setHeader('Content-Type', name.endsWith('.webp') ? 'image/webp' : name.endsWith('.webm') ? 'video/webm' : 'video/mp4')
+  res.setHeader('Content-Length', end - start + 1)
+  if (req.method === 'HEAD') return res.end()
+  const stream = createReadStream(path, { start, end })
+  res.on('close', () => stream.destroy())
+  stream.on('error', () => res.destroy()).pipe(res)
+}
+
 const catalogueMedia = {
   name: 'opengym-catalogue-media',
   configureServer(server) {
-    if (media) return
+    const cloud = server.config.env.VITE_EDITION === 'cloud'
+    const extras = new Map()
     const dirs = { '/exercise-media/still/': ['still', '.webp'], '/exercise-media/clip/': ['clip', '.mp4'] }
-    const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '../catalogue/media')
+    const root = join(catalogue, 'media')
     server.middlewares.use((req, res, next) => {
+      const path = req.url.split('?')[0]
+      if (!/^\/exercise-(media|photos|demos)(\/|$)/.test(path)) return next()
+      // No commercial manifest is approved here. Block before the optional proxy too.
+      if (cloud) return res.writeHead(404).end()
+      const extra = /^\/exercise-(photos|demos)\/(.*)$/.exec(path)
+      if (extra) {
+        const [, folder, name] = extra
+        if (!extras.has(folder)) extras.set(folder, extraMedia(folder))
+        return serveExtra(req, res, extras.get(folder), name)
+      }
+      if (media) return next()
       const prefix = Object.keys(dirs).find(p => req.url.startsWith(p))
       if (!prefix) return next()
       const [dir, ext] = dirs[prefix]
-      const name = decodeURIComponent(req.url.slice(prefix.length).split('?')[0])
+      const name = path.slice(prefix.length)
       const file = join(root, dir, name)
       if (!/^\d{4,5}\.(webp|mp4)$/.test(name) || !name.endsWith(ext) || !existsSync(file)) { res.statusCode = 404; return res.end() }
       res.setHeader('Content-Type', ext === '.mp4' ? 'video/mp4' : 'image/webp')
@@ -114,6 +182,8 @@ export default defineConfig({
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
   plugins: [publicCloudConfig, react(), umami, swStamp, catalogueMedia, noMediapipeTelemetry()],
+  // Vite builds the second pose worker with a separate plugin pipeline.
+  worker: { plugins: () => [noMediapipeTelemetry()] },
   // The Movement Lab's MediaPipe bundle goes through the plugins in dev too (no pre-bundling), so its
   // usage logging is stripped there as well (scripts/vite-no-mediapipe-telemetry.mjs).
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
@@ -122,7 +192,8 @@ export default defineConfig({
     // The Coach's core (payload, validator, prompts, HTTP adapters) lives in ../api/coach/core
     // and is imported by the phone build. vite build and vitest already reach it; the dev
     // server needs to be told the workspace is wider than frontend/.
-    fs: { allow: ['..'] },
+    // Keep the catalogue out of Vite's general file server, including in Cloud dev.
+    fs: { allow: ['.', '../api/coach/core'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },
       ...(media ? {
@@ -134,7 +205,17 @@ export default defineConfig({
   // Vite's own default is Safari 16.4: syntax newer than 15.5 went out unlowered and one regex
   // lookbehind kept 1.4.2 on its splash there. What the transpiler cannot lower,
   // scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
-  build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
+  build: {
+    chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'],
+    rolldownOptions: {
+      input: ['index.html', 'kinelab/index.html', 'kinelab/export.html']
+        .map(file => fileURLToPath(new URL(file, import.meta.url))),
+    },
+  },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./src/test-setup.js'] }
+  // 20 s a test, not the default 5: CI runners differ by half in speed, and tests that take 2 to 4 s
+  // on one timed out on the next. A test that hangs still fails.
+  // Console output goes straight out, not as a message to the main process: one still on its way when
+  // a worker closed failed a run in which every test passed. Unhandled errors still fail the run.
+  test: { setupFiles: ['./src/test-setup.js'], testTimeout: 20000, disableConsoleIntercept: true }
 })

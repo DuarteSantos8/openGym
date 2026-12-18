@@ -1,3 +1,4 @@
+import { canRack, loadBarSheet } from '../kinetic/LoadBar.jsx'
 import { TempoTag, tempoGuideSheet } from '../components/Tempo.jsx'
 import { tempoOf, guideReps } from '../lib/tempo.js'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -31,6 +32,7 @@ import { BandChips } from '../components/Bands.jsx'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import Glyph from '../components/Glyph.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
+import { TrainingStepper } from '../kinetic/TrainingInput.jsx'
 import './FocusView.css'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
@@ -117,15 +119,22 @@ function PlanBadge({ entry, mode }) {
   return <span className="focus-badge plan">{t('Plan: {0}', setsRepsOf({ ...planned, mode }))}</span>
 }
 
-function PlateBadge({ S, entry, set }) {
+function PlateBadge({ S, entry, set, entryIdx, setIdx, onField }) {
   if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
   const base = baseWeightFor(S, entry.id)
   const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))
-  if (!load) return null
+  const cfg = { ...entry.target, id: entry.id }
+  const open = onField && canRack(set, cfg) && loadKindFor(S, cfg) !== 'none'
+    ? () => loadBarSheet(S, entryIdx, setIdx, onField, () => barWeightSheet(entry.id, cfg)) : null
+  if (!load && !open) return null
   // One set at a time here, so the bar it counts with is always named (lib/plate-text.js).
   const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
-  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}</span>
+  const Badge = open ? 'button' : 'span'
+  return <Badge className="focus-badge plate" type={open ? 'button' : undefined} onClick={open || undefined}>
+    <Icon name="plate" />{text || t('Plates')}{load?.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}
+    {open && <Icon name="chevronRight" />}
+  </Badge>
 }
 
 export default function FocusView({
@@ -148,6 +157,8 @@ export default function FocusView({
   const pointers = pointerState.epoch === pointerEpoch ? pointerState.pointers : new Map()
   const stored = pointers.get(entryIdx)
   const setIdx = clampSet(entry, Number.isInteger(stored) ? stored : firstIncomplete(entry))
+  // A gesture is owned by one set, even when the next load and reps match.
+  const inputKey = `${pointerEpoch}:${entryIdx}:${setIdx}`
   const set = entry.sets[setIdx]
   const firstOpenSet = firstIncomplete(entry)
   const locked = !set.done && setIdx > firstOpenSet
@@ -348,7 +359,7 @@ export default function FocusView({
       </div>
       <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec}>
         <PlanBadge entry={entry} mode={mode} />
-        <PlateBadge S={S} entry={entry} set={set} />
+        <PlateBadge S={S} entry={entry} set={set} entryIdx={entryIdx} setIdx={setIdx} onField={readOnly ? null : onField} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
@@ -369,7 +380,7 @@ export default function FocusView({
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
           </> : <>
-            <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
+            <TrainingStepper key={inputKey + ':load'} label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
               onChange={value => onField(setIdx, 'w', value)} />
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
@@ -381,7 +392,7 @@ export default function FocusView({
               onChange={value => onField(setIdx, 'm', fromLen(value, 'yd'))} />
             : <Stepper label={t('Metres')} ariaLabel="metres" value={set.m || 0} step={5} decimal={false} disabled={readOnly}
               onChange={value => onField(setIdx, 'm', value)} />)
-            : <Stepper label={t('Reps')} ariaLabel="reps" value={set.r || 0} step={1} decimal={false} disabled={readOnly}
+            : <TrainingStepper key={inputKey + ':reps'} label={t('Reps')} ariaLabel="reps" value={set.r || 0} step={1} decimal={false} disabled={readOnly}
             onChange={value => onField(setIdx, 'r', value)} />}</>}
         </>}
         <div className="focus-extras">

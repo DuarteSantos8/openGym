@@ -24,10 +24,10 @@ const mintSession = (uid, sv = 0) => {
 };
 const CODE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
-async function startServer(t, { env = {}, users = [], creds = [] } = {}) {
+async function startServer(t, { env = {}, users = [], creds = [], deviceLinks } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rec-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [] }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [], ...(deviceLinks ? { deviceLinks } : {}) }));
   // Password sign-in OFF: recovery has to work without it.
   const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', PASSWORD_LOGIN: '', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env };
   const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
@@ -139,9 +139,31 @@ test('a profile full of passkeys still gets back in: the one used longest ago ma
   assert.ok(h.audit().some(e => e.ev === 'auth.recovery.ok' && /replaced Key 0/.test(e.msg || '')));
 });
 
+// The server's command is Unix only, on purpose (admin-socket.js): its one guard is a socket in a
+// 0700 directory of the server's own user. A server run straight on Windows opens none, and
+// recover.js says so there instead of asking. Each platform's contract is asserted on that platform;
+// the Linux half is what CI and the Docker image run.
+const WINDOWS = process.platform === 'win32';
+const NO_SOCKET = /cannot reach the server from Windows[\s\S]*docker compose exec api node recover\.js[\s\S]*admin dashboard/;
+
 test('recover.js asks the running server for the owner’s code, by name or by id', async t => {
   const fresh = softPasskey();
   const h = await startServer(t, { users: [OWNER, ADMIN, ANA, user('u9', 'Ana')] });
+  if (WINDOWS) {
+    for (const args of [['Olga'], ['ana'], ['--id', 'u9']]) {
+      const r = await h.cli(...args);
+      assert.equal(r.code, 1, args.join(' '));
+      assert.match(r.err, NO_SOCKET);
+      assert.equal(r.out, '');
+    }
+    assert.equal((await h.cli()).code, 2, 'usage still comes first');
+    assert.deepEqual(h.db().deviceLinks || [], [], 'no code made');
+    assert.ok(!h.audit().some(e => e.ev === 'server.recovery.create'));
+    assert.match(h.log, /admin socket: not opened on Windows/, 'the operator is told at boot');
+    // The dashboard's way still works there, for anyone but the owner.
+    assert.equal((await h.req('POST', '/api/admin/user/recovery', { body: { id: 'u1' }, cookie: mintSession('o1') })).status, 200);
+    return;
+  }
   const r = await h.cli('Olga');
   assert.equal(r.code, 0, r.err);
   const code = r.out.match(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/)?.[0];
@@ -149,6 +171,8 @@ test('recover.js asks the running server for the owner’s code, by name or by i
   assert.match(r.out, /owner/);
   assert.deepEqual(h.db().deviceLinks.map(l => [l.userId, l.kind, l.by]), [['o1', 'recovery', 'server']]);
   assert.ok(h.audit().some(e => e.ev === 'server.recovery.create' && e.tgt === 'o1'));
+  assert.ok(!h.log.includes(code), 'printed by the command only, never by the server');
+  assert.ok(!JSON.stringify(h.audit()).includes(code), 'nor in the activity log');
   assert.equal((await redeem(h, code, fresh)).done.body.user.id, 'o1');
 
   const two = await h.cli('ana');
@@ -161,12 +185,24 @@ test('recover.js asks the running server for the owner’s code, by name or by i
 
   assert.equal((await h.cli('Nobody')).code, 1);
   assert.equal((await h.cli()).code, 2);
+  assert.doesNotMatch(h.log, /admin socket: not/);
 });
 
 test('the admin socket is private, and recover.js says so when no server runs', async t => {
   const h = await startServer(t, { users: [OWNER] });
   const { socketDir, socketPath } = await import('../admin-socket.js');
   const dir = socketDir(h.env);
+  if (WINDOWS) {
+    // Nothing is opened at all: no directory, no socket, no pipe, no port.
+    assert.equal(fs.existsSync(dir), false);
+    assert.equal(fs.existsSync(socketPath(h.env)), false);
+    h.child.kill('SIGKILL');
+    await new Promise(r => h.child.once('exit', r));
+    const r = await h.cli('Olga');
+    assert.equal(r.code, 1);
+    assert.match(r.err, NO_SOCKET);
+    return;
+  }
   const st = fs.statSync(dir);
   assert.equal(st.mode & 0o777, 0o700);
   assert.equal(fs.statSync(socketPath(h.env)).mode & 0o777, 0o600);
@@ -175,4 +211,60 @@ test('the admin socket is private, and recover.js says so when no server runs', 
   const r = await h.cli('Olga');
   assert.equal(r.code, 1);
   assert.match(r.err, /not running|Could not ask/);
+});
+
+test('a recovery code is bound to its profile, dies when expired, replaced or used, and is shown only to whoever made it', async t => {
+  const STALE = 'ABCD-EFGH-JKLM';
+  const h = await startServer(t, {
+    users: [OWNER, ADMIN, ANA, BEA],
+    deviceLinks: [{ h: hashLinkCode(STALE), userId: 'u1', exp: Date.now() - 1000, created: Date.now() - 86401000, kind: 'recovery', by: 'a1' }]
+  });
+  const make = id => h.req('POST', '/api/admin/user/recovery', { body: { id }, cookie: mintSession('a1') });
+  // Past its day: the same answer as a wrong code, and the dashboard shows none.
+  assert.equal((await redeem(h, STALE, softPasskey())).opt.body.code, 'link-invalid');
+  assert.equal((await h.req('GET', '/api/admin/user?id=u1', { cookie: mintSession('a1') })).body.user.recoveryUntil, null);
+
+  // A second code replaces the first.
+  const first = (await make('u1')).body.code;
+  const anas = (await make('u1')).body.code;
+  assert.notEqual(first, anas);
+  assert.equal((await redeem(h, first, softPasskey())).opt.body.code, 'link-invalid', 'replaced');
+  const beas = (await make('u2')).body.code;
+
+  // Ana's ceremony cannot be finished with Bea's code, nor Bea's with Ana's: a code opens only the
+  // profile it was made for.
+  const fresh = softPasskey();
+  const opt = await h.req('POST', '/api/device-link/options', { body: { code: anas }, ip: '198.51.100.30' });
+  assert.equal(opt.body.id, 'u1');
+  const crossed = await h.req('POST', '/api/device-link/verify', { body: { code: beas, cid: opt.body.cid, credential: fresh.attestation(opt.body.options.challenge), name: 'Phone' }, ip: '198.51.100.30' });
+  assert.equal(crossed.status, 400);
+  assert.equal(crossed.body.code, 'challenge-expired');
+  assert.equal(crossed.cookie, null);
+  assert.deepEqual(h.db().creds, [], 'no passkey on either profile');
+  assert.equal(h.db().deviceLinks.length, 2, 'and neither code used up');
+
+  // Used once, for Ana; the same request again is refused.
+  const opt2 = await h.req('POST', '/api/device-link/options', { body: { code: anas }, ip: '198.51.100.31' });
+  const body = { code: anas, cid: opt2.body.cid, credential: fresh.attestation(opt2.body.options.challenge), name: 'Phone' };
+  const done = await h.req('POST', '/api/device-link/verify', { body, ip: '198.51.100.31' });
+  assert.equal(done.status, 200);
+  assert.equal(done.body.user.id, 'u1');
+  const replay = await h.req('POST', '/api/device-link/verify', { body, ip: '198.51.100.31' });
+  assert.equal(replay.status, 400);
+  assert.equal(replay.cookie, null);
+  assert.deepEqual(h.db().creds.map(c => [c.userId, c.id]), [['u1', fresh.id]]);
+  // Bea's is untouched by all of it.
+  assert.equal((await redeem(h, beas, softPasskey())).done.body.user.id, 'u2');
+
+  // The code appears in the answer to the admin who made it and nowhere else: not in the server's
+  // output, the activity log, db.json, the dashboard, or the profile's own answers.
+  const seen = [
+    h.log,
+    JSON.stringify(h.audit()),
+    fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'),
+    JSON.stringify((await h.req('GET', '/api/admin/users', { cookie: mintSession('o1') })).body),
+    JSON.stringify((await h.req('GET', '/api/admin/user?id=u2', { cookie: mintSession('o1') })).body),
+    JSON.stringify((await h.req('GET', '/api/me', { cookie: done.cookie })).body)
+  ].join('\n').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  for (const c of [first, anas, beas]) assert.ok(!seen.includes(c.replace(/-/g, '')), 'code leaked');
 });

@@ -1,0 +1,20 @@
+/* A readable schedule at phone width; names and ordinals remain in proposal order. */
+.coach-plan-preview{min-width:0}
+.coach-schedule{padding:10px 18px 4px;min-width:0}
+.coach-schedule-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:6px}
+.coach-schedule-h h3{margin:0;font-size:var(--fs-subhead);font-weight:600;color:var(--label)}
+.coach-schedule-h>span,.coach-schedule-count{font-size:var(--fs-caption);color:var(--label-2)}
+.coach-schedule-note{margin:0 0 8px;font-size:var(--fs-footnote);line-height:1.45;color:var(--label-2)}
+.coach-schedule-days{display:grid;gap:5px;margin:0}
+.coach-schedule-day{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);align-items:baseline;gap:10px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2);min-width:0}
+.coach-schedule-day .pcard-wd{margin:0;padding:0;flex:none;text-align:start;font-size:var(--fs-footnote);line-height:1.45;background:transparent;color:var(--label-2);overflow-wrap:anywhere}
+.coach-schedule-day .pcard-wd.on{background:transparent;color:var(--acc-ink)}
+.coach-schedule-day dd{min-width:0;margin:0}
+.coach-schedule-routines,.coach-rotation-list{margin:3px 0 0;padding-inline-start:1.4em;font-size:var(--fs-subhead);line-height:1.45;color:var(--label)}
+.coach-schedule-routines li,.coach-rotation-list li{padding-inline-start:2px;overflow-wrap:anywhere}
+.coach-schedule-routines li+li,.coach-rotation-list li+li{margin-top:3px}
+.coach-schedule-empty{font-size:var(--fs-footnote);line-height:1.45;color:var(--label-2)}
+.coach-plan-preview .pcard-tab{min-height:var(--iv-control-min,44px)}
+.coach-plan-preview .pcard-rt-h{flex-wrap:wrap}
+.coach-plan-preview .pcard-rt-h b{min-width:0;overflow-wrap:anywhere}
+.pdetail .coach-schedule,.pdetail .coach-plan-preview .pcard-tabs{padding-inline:0}

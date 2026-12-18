@@ -203,6 +203,8 @@ export default function Plan() {
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
       <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
+      {!progChip && <Button className="iv-plan-programmes" size="sm" variant="tinted" icon="calendar"
+        onClick={() => nav('/plan/programmes')}>{t('Programmes')}</Button>}
     </div>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
     <details className="iv-plan-more" open={moreOpen} onToggle={e => useUI.setState({ planMoreOpen: e.currentTarget.open })}>

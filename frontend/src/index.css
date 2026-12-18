@@ -84,9 +84,14 @@
   --lh-tight:1.06; --lh-title:1.2; --lh-body:1.29; --lh-small:1.38;
   --ls-large:-.028em; --ls-title:-.021em; --ls-body:-.01em; --ls-small:-.004em;
 
-  /* motion */
-  --ease:cubic-bezier(.32,.72,0,1);
-  --fast:140ms; --med:220ms;
+  /* Motion roles: input feedback, contextual changes, spatial moves and earned rewards.
+     The legacy aliases keep existing controls on the same timings. System and in-app
+     reduced-motion rules below override every role; no motion delays a state update. */
+  --motion-press:140ms; --motion-context:220ms; --motion-spatial:340ms;
+  --motion-enter:380ms; --motion-dialog:280ms; --motion-reward:550ms;
+  --motion-ease:cubic-bezier(.32,.72,0,1);
+  --ease:var(--motion-ease);
+  --fast:var(--motion-press); --med:var(--motion-context);
   /* Pressed states (P13), one rule per tier, so a press feels the same wherever it lands:
      - rows (.item, .lrow.tap, .menu-item) fill with --press-fill and do not move: the iPhone's
        highlight for a table cell;
@@ -356,8 +361,8 @@ body.no-tabbar.resting #app{padding-bottom:calc(var(--rest-bar-height) + 16px)}
    box: for as long as the page was open in 1.4.3, and for the length of the slide in build 45. */
 @keyframes viewpush{from{transform:translateX(100%)}to{transform:none}}
 @keyframes viewpop{from{transform:translateX(-28%);opacity:.7}to{transform:none;opacity:1}}
-#app > .page.vpush{animation:viewpush .38s cubic-bezier(.32,.72,0,1)}
-#app > .page.vpop{animation:viewpop .34s cubic-bezier(.32,.72,0,1)}
+#app > .page.vpush{animation:viewpush var(--motion-enter) var(--ease)}
+#app > .page.vpop{animation:viewpop var(--motion-spatial) var(--ease)}
 [dir="rtl"] #app > .page.vpush{animation-name:viewpush-rtl}
 [dir="rtl"] #app > .page.vpop{animation-name:viewpop-rtl}
 @keyframes viewpush-rtl{from{transform:translateX(-100%)}to{transform:none}}
@@ -767,10 +772,10 @@ h4.sec{
 #tabbar button.start.rec .cir{background:var(--orange);color:#000;box-shadow:0 6px 18px -4px var(--orange);box-shadow:0 6px 18px -4px color-mix(in srgb,var(--orange) 55%,transparent)}
 #tabbar button.start.rec span{color:var(--orange-ink)}   /* the running clock is read: #ff9500 was 2.1:1 on the light bar */
 #tabbar button.start.rec .cir::after{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid var(--orange);animation:ping 1.9s var(--ease) infinite;
+  /* The bar remounts on each return from Workout. Keep the cue steady. */
+  content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
+  border:2px solid var(--orange);
 }
-@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
 
 /* NOTE on every backdrop-filter pair in this file: the -webkit- line comes first and the
    standard property last, which is the order a prefixed/standard pair wants — whichever is
@@ -1811,6 +1816,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    in the faded colours instead, so the set-vs-last arrow and the failure mark on it stay readable
    (at .45 the light theme's arrow was 2:1). The look is the same as the old row opacity. */
 .setrow.done>*:not(.n){opacity:.6}
+/* The field wrappers have no box in the wide layout. Fade each control
+   exactly once in either layout, keeping the set number at full strength. */
+.setrow.done .set-fields{opacity:1}
+.setrow.done .set-field>*{opacity:.6}
 /* .45 left the text at 1.8 to 3.1:1. At .6 the --label text holds 5.7:1 (light) and the units and
    empty cells, which are --label-2 and would fade to ~2.5:1, take --label so they land the same. */
 .setrow.done .stp .val i,.setrow.done .effcell.is-empty{color:var(--label)}
@@ -1989,7 +1998,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .focus-cardio-eff{display:flex;justify-content:center;margin-top:10px}
 .focus-cardio-eff .cardio-eff{height:34px;padding:0 14px 0 12px;font-size:var(--fs-subhead)}
 @media (prefers-reduced-motion:reduce){.cardio-eff{transition:none}}
-.subrow{display:flex;align-items:center;gap:6px;padding-block:3px;padding-inline:32px 0}
+.subrow{display:var(--mini-layout,flex);align-items:center;gap:6px;padding-block:3px;padding-inline:32px 0;
+  grid-template-columns:46px minmax(0,1fr) 26px}
+.subrow .subn{grid-area:1/1}
+.subrow .iconbtn{grid-area:1/3}
+.subrow .dim{grid-area:2/1}
 /* A done set's drops and bursts are done with it (Discord, dark._.ninja): greyed like the row. */
 .subrow.done>*{opacity:.6}
 /* Under an L/R row the set number already sits outside the .side-rows box, so the indent that
@@ -1997,11 +2010,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    fields of a per-side drop collapsed to 0 px (QA C3). The label starts under the badge instead. */
 .setrow-side .side-rows .subrow{padding-inline-start:0}
 .subrow .subn{font-size:var(--fs-caption2);color:var(--label-3);flex:none;width:46px}
-/* the number outranks the buttons here as in the row above: room for "227.5" (a drop's weight)
-   or "100" (the second mini is always reps) at 13 px, and the buttons shrink to 16 px first */
-.subrow .stp.mini{flex:1;--num:38px;min-width:calc(var(--num) + 32px)}
-.subrow .stp.mini+.stp.mini{--num:28px}
-.subrow .stp.mini button{width:26px;height:30px;flex:0 1 auto;min-width:16px}
+/* Keep the number and both controls intact. Narrow cards stack the two
+   steppers in the middle column, with Remove against the outer edge. */
+.subrow .stp.mini{flex:1;grid-column:2;--num:calc(40px * max(1,var(--text-k,1)));min-width:calc(var(--num) + 48px)}
+.subrow .stp.mini+.stp.mini{--num:calc(30px * max(1,var(--text-k,1)))}
+.subrow .stp.mini button{width:32px;height:44px;flex:0 1 auto;min-width:24px}
 .subrow .stp.mini .val{min-width:var(--num)}
 .subrow .stp.mini .num{font-size:var(--fs-footnote);min-height:30px}
 .subrow .iconbtn{width:26px;height:26px;font-size:var(--fs-caption2);flex:none}
@@ -2054,7 +2067,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    quieter still, the same size and colour as the plan line. */
 .setrec{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 2px;padding-inline:32px 4px;
   font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);animation:setrec-in var(--med) var(--ease) both}
-.setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop 360ms var(--ease) both}
+.setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop var(--motion-spatial) var(--ease) both}
 .setrec b{color:var(--gold-ink);font-weight:600}
 .setrec span{min-width:0}
 .setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:32px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
@@ -2305,7 +2318,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   /* overflow-y:auto alone makes overflow-x auto as well, so one child wider than the sheet (the
      iOS 27 date input, #809) turned into a sideways scrollbar. A sheet only ever scrolls down. */
   overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:calc(20px + var(--sab));
-  animation:sheetup .34s var(--ease);
+  animation:sheetup var(--motion-spatial) var(--ease);
   overscroll-behavior:contain;touch-action:pan-y;will-change:transform;
 }
 /* A sheet with a field (.picker-search) or marked .kb-lift (the connect sheet) stands on the
@@ -2349,7 +2362,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   width:min(84vw,300px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
   max-height:calc(100dvh - 2*var(--sat) - 24px);overflow-y:auto;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
-  animation:pop .28s var(--ease);
+  animation:pop var(--motion-dialog) var(--ease);
 }
 :root[data-theme="light"] .center{background:#fff}
 /* a dialog with real content in it (the workout summary) takes the width of the phone */
@@ -2523,63 +2536,13 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .share-card img{max-height:52vh}
 .share-opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .share-opts .seg{flex:1 1 140px;min-width:0}
-/* The workout share sheet (components/ShareWorkout.jsx, 1.4.5): the card is a live canvas, scaled
-   to the sheet. A sticker sits on a checkerboard, the usual way to say "this part is see-through".
-   With a photo behind it the canvas takes the finger (drag, pinch), so the sheet must not scroll. */
-.sharew-stage{display:flex;justify-content:center;margin:0 auto 14px;max-width:420px}
-.sharew-canvas{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:18px;
-  box-shadow:0 10px 30px rgba(0,0,0,.30),0 0 0 .5px var(--sep);background:var(--surface-2)}
-.sharew-stage.is-sticker .sharew-canvas{width:100%;max-height:40vh;object-fit:contain;
-  background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
-.sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
-.sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
-.sharew-photo{margin-bottom:4px}
-.sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
-.sharew-pick::-webkit-scrollbar{display:none}
-.sharew-thumb,.sharew-add{flex:none;width:72px;height:72px;border-radius:14px;overflow:hidden;background:var(--surface-2);
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-thumb:active,.sharew-add:active{transform:scale(var(--press-scale-card))}
-.sharew-thumb .thumb{width:100%;height:100%;object-fit:cover;border-radius:0}
-.sharew-thumb.on{box-shadow:0 0 0 3px var(--acc) inset}
-.sharew-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
-  font-size:var(--fs-caption2);color:var(--label-2);line-height:1.15;text-align:center}
-.sharew-add .icn{width:24px;height:24px;color:var(--acc-ink)}
-.sharew-add:disabled,.sharew-thumb:disabled{opacity:.5}
-.sharew-zoom{display:flex;align-items:center;gap:6px;margin:2px 0 0}
-.sharew-zoom .sld{flex:1;min-width:0}
-.sharew-zoom .btn{flex:none;width:44px;height:44px;padding:0;justify-content:center}
-.sharew .share-opts{flex-direction:column}
-.sharew .share-opts .seg{flex:none}
-.sharew-h{margin:2px 2px 8px}
+/* Recap and year cards share these actions without loading the workout editor. */
 .sharew-actions{display:flex;gap:10px}
 .sharew-actions .btn{flex:1;min-width:0;justify-content:center}
-.sharew-colors{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
-.sharew-swatches{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
-.sharew-swatches::-webkit-scrollbar{display:none}
-.sharew-sw{flex:none;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;
-  background:var(--surface-2);color:var(--label-2);font-size:var(--fs-footnote);white-space:nowrap;
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-sw:active{transform:scale(var(--press-scale-sm))}
-.sharew-sw.on{box-shadow:0 0 0 2px var(--acc) inset;color:var(--label);font-weight:500}
-.sharew-dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--raised-line) inset;background:var(--surface-3)}
-.sharew-dot.is-auto{background:linear-gradient(135deg,var(--label) 0 50%,var(--bg) 50% 100%)}
-.sharew-dot.is-clear{background:repeating-conic-gradient(#8e8e93 0 25%,#d1d1d6 0 50%) 0 0/10px 10px}
-.sharew-stage.is-clear .sharew-canvas{background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-dot.is-custom:not([style]){background:conic-gradient(#ff453a,#ffd60a,#30d158,#64d2ff,#bf5af2,#ff453a)}
-.sharew-cpick{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
-.sharew-fit{margin-top:-8px}
-.sharew-fit.warn{color:var(--orange)}
-.sharew-els .chip.cut{display:inline-flex;align-items:center;box-shadow:0 0 0 1px var(--orange) inset;color:var(--orange);gap:6px}
-.sharew-els .chip.cut .icn{width:15px;height:15px}
-.sharew-els,.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.folder-chips{margin-top:10px}
-/* On reads as a quiet tint of the accent, off as plain and dimmed: eleven solid green pills
-   shouted louder than the card they configure. */
-.sharew-els .chip,.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
-.sharew-els .chip.on,.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
-@media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
+/* Routine-folder controls are also used without opening the workout share sheet. */
+.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
+.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
@@ -2877,7 +2840,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .streak-party.gold{background:rgba(255,214,10,.18)}
 .streak-party.is-week{background:var(--flame-soft)}
 .streak-party-icon{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);font-size:1.875rem}
-.streak-party-art{display:inline-flex;animation:party-pop .55s cubic-bezier(.34,1.56,.64,1) .08s both}
+.streak-party-art{display:inline-flex;animation:party-pop var(--motion-reward) cubic-bezier(.34,1.56,.64,1) .08s both}
 .streak-party-text{min-width:0;text-wrap:pretty}
 .streak-party.still,.streak-party.still .streak-party-art{animation:none}
 .streak-party .sparks,.burst{position:absolute;inset:50% auto auto 50%;pointer-events:none}
@@ -3310,6 +3273,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
+.today-row [data-active-session]{background:rgba(255,149,0,.16);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+/* Light tinted controls need darker ink than the same accent on white. */
+:root[data-theme="light"] .today-row [data-active-session]{--orange-ink:#914600;background:#efdec9}
+:root[data-theme="light"] .bf-tools .btn.tinted{color:color-mix(in srgb,var(--acc-ink) 82%,black)}
+@supports not (color:color-mix(in srgb,red,blue)){
+  :root[data-theme="light"] .bf-tools .btn.tinted{color:var(--label)}
+}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
@@ -4704,6 +4674,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ltx-ex b{min-width:0;overflow-wrap:anywhere}
 .ltx-sets{overflow-wrap:anywhere}
 .ltx-out{color:var(--orange)}
+[data-log-decision],[data-log-replace-compare]>div,[data-log-all-replaced]{min-width:0;overflow-wrap:anywhere}
+[data-log-replace-pick]{width:100%;min-width:0;min-height:44px}
+[data-log-replace-compare]{display:grid;gap:12px;margin-top:8px}
+@media (min-width:768px){[data-log-replace-compare]{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}}
 .ltx-pick{flex:none}
 
 /* ------------------------------------------------------------ Ironvane looks --
@@ -4751,13 +4725,44 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Last time's set, lined up with the row it is for. The card measures itself: below 300 px of
    row width the steppers need the room, so the column steps aside (the "Last time" line above
    the card still says it). */
-.setcard.roomy{container-type:inline-size}
+.setcard{container-type:inline-size}
 .setrow .last,.sethead .last-sp{display:none;flex:none;width:44px;text-align:center;font-size:var(--fs-footnote);
   color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sethead .last-sp{font-size:var(--fs-caption)}
 /* Shown only where the card reports its width: a WebView without container queries (iOS 15)
    keeps the column hidden instead of squeezing the row. */
-@container (min-width: 300px){.setrow .last,.sethead .last-sp{display:block}}
+@container (min-width: 342px){.setrow .last,.sethead .last-sp{display:block}}
+/* Each field keeps its number and two real touch targets. Stack inside the
+   number and Done columns when the card runs out of room, including split
+   views and the extra insets of per-side sets in a superset. */
+.set-fields,.set-field{display:var(--set-layout,contents)}
+/* The set menu reaches 10px past its disc and the check reaches 7px.
+   Leave that space clear on both sides of the steppers in either direction. */
+.setcard.stepped .setrow:not(.side),.setcard.stepped .sethead:not(.per-side){column-gap:10px}
+.setcard.stepped .setrow-side .setrow.side,.setcard.stepped .sethead.per-side{column-gap:8px}
+.set-fields{flex:1;min-width:0;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))}
+.set-field{min-width:0;gap:2px;align-content:end}
+.set-field:first-child,.set-field:last-child:nth-child(2){grid-column:1/-1}
+.set-field>span{display:var(--field-caption,none);font-size:var(--fs-caption);color:var(--label-2);text-align:center;overflow-wrap:anywhere}
+.setcard.stepped .setrow .set-field .stp>button:not(.val){min-width:24px}
+.setcard.stepped .setrow .set-field .stp:not(.effcell-stp){min-width:calc(var(--num) + 48px)}
+.setcard.stepped .setrow .set-field .effcell-stp{min-width:80px}
+.setcard.stepped .effcell-stp>button:not(.val){flex:0 1 32px}
+.setcard.stepped:not(.has-swap) .sethead{display:var(--column-heading,flex)}
+.setcard.has-swap .sethead>span:not(.r-sp),.setcard.has-swap .sethead>.inc-sp{display:var(--column-heading,block)}
+@container (max-width:291px){
+  .stepped .setrow,.stepped .sethead{--set-layout:grid;--field-caption:block;--column-heading:none}
+}
+@container (max-width:379px){
+  .stepped.extra-controls .setrow,.stepped.extra-controls .sethead{--set-layout:grid;--field-caption:block;--column-heading:none}
+}
+@container (max-width:322px){.subrow{--mini-layout:grid}}
+/* Safari 15.5 cannot query the card. Allow for the page and card padding. */
+@supports not (container-type:inline-size){
+  @media (max-width:429px){.subrow{--mini-layout:grid}}
+  @media (max-width:375px){.setcard.stepped{--set-layout:grid;--field-caption:block;--column-heading:none}}
+  @media (max-width:479px){.setcard.stepped.extra-controls{--set-layout:grid;--field-caption:block;--column-heading:none}}
+}
 /* Done, on the Cards page: a square on the thumb side, filled when ticked; the tap area stays
    44 px (::before). It grows to 36 px only in the plain two-column rows, where the room is: an
    effort, per-side or timed row keeps the 30 px its tuned widths count on. */
@@ -4793,7 +4798,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* no overshoot: the sheet rises from the bottom edge, so a value past 1 would lift it off the edge */
 @supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.6 12%,.88 26%,.97 40%,.995 56%,1 72%,1)}.sheet{animation-timing-function:var(--spring)}}
 /* EP-02 primitives (components/MetricCard, Skeleton, ErrorState). Existing tokens only. */
-.metric{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start;animation:viewfade .16s var(--ease) both}
+.metric{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start;animation:viewfade var(--motion-press) var(--ease) both}
 button.metric{min-height:44px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .metric-l{font-size:var(--fs-footnote);color:var(--label-2)}
 .metric-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}

@@ -48,16 +48,17 @@ export function subscriptionRow(sub, userId, paidThrough = null) {
 }
 
 export const endSecOf = row => {
-  const end = row?.status === 'past_due' ? row.paid_through : row?.current_period_end
-  return end ? Date.parse(end) / 1000 : null
+  const end = row?.status === 'past_due' || row?.payment_pending ? row.paid_through : row?.current_period_end
+  if (!end) return null
+  return Math.min(...[end, row.current_period_end, row.cancel_at].filter(Boolean).map(d => Date.parse(d) / 1000))
 }
 
 /** Whether one public.subscriptions row grants anything at `nowSec`. */
 export function rowIsLive(row, nowSec = Math.floor(Date.now() / 1000)) {
   if (!row || !LIVE.has(row.status)) return false
   // A past-due subscription keeps what was paid for, and nothing beyond it.
-  if (row.status === 'past_due') { const end = endSecOf(row); return end != null && end > nowSec }
-  return true
+  const end = endSecOf(row)
+  return end == null ? !row.payment_pending && row.status !== 'past_due' : end > nowSec
 }
 
 /**

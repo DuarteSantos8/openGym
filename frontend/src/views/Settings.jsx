@@ -18,6 +18,7 @@ import { dumbbellsOf, ownsNoDumbbells, namedStacksOf } from '../lib/dumbbells.js
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
 import { effortOf } from '../lib/history.js'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.jsx'
+import ExerciseNameSettings from '../components/ExerciseNameSettings.jsx'
 import { figureOf } from '../lib/exercises.js'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.js'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
@@ -129,7 +130,7 @@ export function SettingsRoute({ appHelp = false }) {
   const young = !canHaveAccount(useAgeBand())
   const ctx = { user: useStore(s => s.user), offline: false, demo: DEMO, trainers, apiTokens, young, mod: id => isOn({ modules, checkIn }, id) }
   if (!DEMO && ctx.user && young && (appHelp || page !== 'account')) return <Navigate to="/settings/account" replace />
-  if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
+  if (page && (!Object.hasOwn(PAGES, page) || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   return <Settings appHelp={appHelp} key={page || 'root'} page={page || null} find={loc.state?.find || null} via={loc.state?.via || null} entryKey={loc.key} />
 }
 
@@ -796,6 +797,8 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
           deleted; the account screen offers nothing else to a 13 to 15 year old. */}
       {isCloud() && (!young || cloudWho) && <Section>
         <Row icon="person" iconTint="var(--acc)" title={t('Account')} subtitle={cloudWho ? t('Signed in as {0}', whoIs(cloudWho)) : undefined} accessory="chevron" onClick={() => nav('/account')} />
+        {import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK && <Row icon="star" iconTint="var(--acc)" title={t('Subscription')}
+          accessory="chevron" onClick={() => nav('/account?billing=plans')} />}
       </Section>}
     </>,
 
@@ -809,19 +812,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't translated into this language yet, so they stay in English."),
           }))}
         />
-        {ctx.nameLang && <>
-          <Row icon="globe" iconTint="var(--purple)" title={t('English exercise names')}
-            subtitle={t('Show the English name in parentheses next to the translated one.')}>
-            <Switch checked={S.enParens?.[baseLang(lang)] ?? true}
-              disabled={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v } })} />
-          </Row>
-          <Row icon="globe" iconTint="var(--purple)" title={t('English names only')}
-            subtitle={t('Replace the translated names with the original English ones.')}>
-            <Switch checked={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v } })} />
-          </Row>
-        </>}
+        {ctx.nameLang && <ExerciseNameSettings S={S} lang={lang} update={update} />}
       </Section>
       <Section footer={t('Switching the unit offers to convert every stored weight.')}>
         <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
@@ -1301,11 +1292,27 @@ function SettingsRoot({ level, showAll, toggleAll, ctx, preview, open, user, syn
   // it the admin dashboard has no Coach card to land on.
   const config = useStore(s => s.config)
   const adminCoach = !DEMO && !!user?.admin && coachAvailable(config, user) && (!ctx.mod || ctx.mod('coach'))
-  return <div className="narrow">
+  const groups = ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => rootPages.includes(id)) })).filter(g => g.ids.length)
+  const jump = (button, id) => {
+    // Scope to this page. During an edge swipe the previous view may still be mounted.
+    const target = button.closest('.iv-you').querySelector('[data-tour="settings-' + id + '"]')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ block: 'center' })
+  }
+  return <div className="narrow iv-you">
     <div className="sp-nav">
       <button className="sp-back" data-back="/home" onClick={home} aria-label={t('Today')}><Icon name="chevronLeft" /><span>{t('Today')}</span></button>
     </div>
     <h1 className="sp-root-title">{t('Settings')}</h1>
+    {!hits && <Section className="iv-you-profile">
+        <button className="lrow tap sp-acct" data-tour="settings-account" onClick={() => open('account')}>
+          <AvatarFace name={faceName} />
+          <span className="lrow-m"><span className="lrow-t">{acct.title}</span><span className="lrow-s">{acct.sub}</span></span>
+          {/* Badges pinned to the profile (lib/levels.js), from Stats → Week streak → Level. */}
+          {ctx.mod('motivation') && <PinnedBadges />}
+          <Icon name="chevronRight" className="lrow-c" />
+        </button>
+      </Section>}
     <div className="sp-search">
       <SearchField value={q} onChange={e => set(e.target.value)} onClear={() => set('')}
         placeholder={t('Search…')} aria-label={t('Search settings')} inputMode="search" enterKeyHint="search" autoComplete="off" />
@@ -1315,30 +1322,27 @@ function SettingsRoot({ level, showAll, toggleAll, ctx, preview, open, user, syn
         <Row key={h.page + ':' + h.title} icon={h.icon} iconTint={h.tint} title={h.label} subtitle={h.trail} accessory="chevron" onClick={() => go(h)} />
       ))}
     </Section> : <div className="sp-empty">{t('No setting matches “{0}”.', q.trim())}</div>) : <>
-      <Section>
-        <button className="lrow tap sp-acct" data-tour="settings-account" onClick={() => open('account')}>
-          <AvatarFace name={faceName} />
-          <span className="lrow-m"><span className="lrow-t">{acct.title}</span><span className="lrow-s">{acct.sub}</span></span>
-          {/* Badges pinned to the profile (lib/levels.js), from Stats → Week streak → Level. */}
-          {ctx.mod('motivation') && <PinnedBadges />}
-          <Icon name="chevronRight" className="lrow-c" />
-        </button>
-      </Section>
-      {ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => rootPages.includes(id)) })).filter(g => g.ids.length).map(g => (
-        <Section key={g.ids[0]} title={g.title && t(g.title)}>
-          {g.ids.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
-            value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" tour={'settings-' + id} />)}
-          {/* The phone app sets up its own Coach on the Coach page in Connections; in a hosted app the
-              Coach is the server's, set up by an admin on the admin dashboard. Its admins get the
-              same row, in the same place, straight to that card; nobody else has anything to set. */}
-          {g.title === 'Connections' && adminCoach && <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')}
-            value={t('Admin')} accessory="chevron" onClick={() => nav('/admin', { state: { section: 'coach' } })} className="sp-root-row" />}
-          {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
-              connector (views/Assistants.jsx). Everywhere but the offline build and the demo. */}
-          {g.title === 'Connections' && !DEMO && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
-            accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
-        </Section>
-      ))}
+      {groups.length > 2 && <div className="iv-settings-jumps" role="group" aria-label={t('Settings')}>
+        {groups.filter(g => g.title).map(g => <button type="button" className="chip nocap" key={g.title}
+          onClick={e => jump(e.currentTarget, g.ids[0])}>{t(g.title)}</button>)}
+      </div>}
+      <div className="iv-settings-groups">
+        {groups.map(g => (
+            <Section key={g.ids[0]} title={g.title && t(g.title)}>
+              {g.ids.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
+                value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" tour={'settings-' + id} />)}
+              {/* The phone app sets up its own Coach on the Coach page in Connections; in a hosted app the
+                  Coach is the server's, set up by an admin on the admin dashboard. Its admins get the
+                  same row, in the same place, straight to that card; nobody else has anything to set. */}
+              {g.title === 'Connections' && adminCoach && <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')}
+                value={t('Admin')} accessory="chevron" onClick={() => nav('/admin', { state: { section: 'coach' } })} className="sp-root-row" />}
+              {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
+                  connector (views/Assistants.jsx). Everywhere but the offline build and the demo. */}
+              {g.title === 'Connections' && !DEMO && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
+                accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
+            </Section>
+        ))}
+      </div>
       {level === 'beginner' && <Section><Row title={showAll ? t('Show fewer') : t('Show all settings')}
         onClick={toggleAll} /></Section>}
       <Section><Row icon="magnifier" title={t('App help')} accessory="chevron" onClick={() => nav('/app-help')} /></Section>

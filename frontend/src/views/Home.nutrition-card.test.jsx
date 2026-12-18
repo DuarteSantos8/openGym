@@ -29,7 +29,7 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 const food = (patch = {}) => createEntry({ label: 'Oats', day: localDay(), meal: 'breakfast', energyKcal: 228, proteinG: 8, ...patch })
 const mountWith = (extra = {}) => {
   useStore.setState(s => ({
-    S: { ...s.S, routines: [], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, homeMuscleSets: false, foodTargetKcal: undefined, foodTargetProteinG: undefined, ...extra },
+    S: { ...s.S, routines: [], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, homeMuscleSets: false, foodLog: {}, foodTargetKcal: undefined, foodTargetProteinG: undefined, ...extra },
     user: null,
   }))
   act(() => root.render(<Home />))
@@ -117,5 +117,12 @@ describe('Home nutrition Today card', () => {
     expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['228', '8'])
     const notes = [...card().querySelectorAll('.metric')].map(m => m.querySelector('.muted.small')?.textContent ?? null)
     expect(notes).toEqual(['1 entry unknown', '1 entry unknown'])
+  })
+
+  it('shows the same totals as the diary when today includes earlier food records', () => {
+    mountWith({ modules: { nutrition: true }, nutritionEntries: [food({ energyKcal: 228.125, proteinG: 8.024 })],
+      foodLog: { earlier: { d: localDay(), meal: 'lunch', name: 'Lentils', amount: 100, basis: 'g',
+        per100: { kcal: 120.125, proteinG: 9.024 }, _ts: 1 } } })
+    expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['348.25', '17.048'])
   })
 })

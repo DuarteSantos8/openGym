@@ -7,6 +7,7 @@ which was written before rounds 1 to 3 of the feature roadmap were built.
 | | |
 |---|---|
 | Written | 2026-12-09 |
+| Updated | 2026-12-15: sections 2.1, 2.7, 2.9, 2.11, 2.22 and 4a for the completion work (favourites and recipes, water in mL or US fl oz, a gear session counted once when at least half of the shorter of a watch activity and a workout lies inside the other, the admin invite tests, recovery on Windows, the Settings screen). The code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b` and nothing is deployed; the results of the runs on it are in the [readiness record](acceptance/RELEASE-READINESS-2026-12-15.md). The test counts in 2.21 and the appendix are from the original run and were not redone |
 | Commit | `6f9895d3c` for the capability map; section 4 and the appendix updated after the two wrap-up rounds on the same branch (PR #244) |
 | Method | Every capability below was looked up in the code at that commit; the file named is where it lives. Counts come from commands run on that tree (listed in the appendix). Where a doc claims something the code does not show, section 6 says so. |
 | Not looked at | The hosted deployment, real phones, browsers other than Chromium, the exercise media themselves (they are never opened or fed to an AI tool). A headless Chromium check of the round 3 screens against a local API is in [next/evidence/2026-12-09-round3-browser-acceptance.md](next/evidence/2026-12-09-round3-browser-acceptance.md). |
@@ -63,7 +64,7 @@ build.
 | Use the app without an account ("Continue without account"), then carry the guest's workouts and weigh-ins into an account later | `lib/guest.js`, `lib/sync-merge.js` (`adoptWeighIns`, guest adoption), `docs/dev/WEIGH_IN_ADOPTION.md` | Built (`ALLOW_GUEST`, on by default) |
 | Sign in through an OIDC identity provider (the hosted deployment uses its Supabase project as one), with group to role mapping, link and unlink | `api/oidc/` (`config.js`, `provider.js`, `accounts.js`, `routes.js`), `api/role-claims.js`, `components/OidcAccount.jsx`, `components/AdminOidc.jsx` | Off by default (`OIDC_ISSUER`) |
 | Pair a new device with a one-time code or QR from a signed-in one | `api/device-link.js`, `lib/device-link.js`, `views/Login.jsx` | Built |
-| Get back in when every passkey is lost (an admin or `node recover.js` hands out a one-time code) | `api/recover.js`, `api/admin-socket.js`, `components/LostAccess.jsx` | Built |
+| Get back in when every passkey is lost (an admin or `node recover.js` hands out a one-time code) | `api/recover.js`, `api/admin-socket.js`, `components/LostAccess.jsx`, `docs/SELF_HOSTING.md` | Built and tested on Windows and on Linux CI (run 49653467260, 2026-12-15). A server run directly on Windows opens no admin socket by design, so `recover.js` does not work there (it says so; an admin can still make a code for anyone but the owner) |
 | Sign out everywhere; sessions last `SESSION_DAYS` | `api/server.js` (signed session cookie, HMAC with `DATA_DIR/secret`) | Built |
 | Delete my account and all its data | `components/DeleteAccount.jsx`, `api/server.js` | Built |
 | Invite-only sign-up with invite codes | `api/server.js` (invites in `db.json`) | Off by default (`INVITE_ONLY`) |
@@ -175,8 +176,9 @@ build.
 | What a person can do | Where it lives | Status |
 |---|---|---|
 | Food diary with portions | `views/Nutrition.jsx`, `components/FoodDiary.jsx`, `components/nutrition/`, `lib/nutrition/diary.js`, `lib/nutrition/entry.js` | Built (module `nutrition`) |
+| Favourites and recipes: save a food once from a diary row or a lookup; build a recipe from favourites, past foods or ingredients typed in; log some servings of it, after a preview, as an ordinary diary entry | `lib/nutrition/foods.js`, `components/nutrition/SavedFoods.jsx`, `components/nutrition/RecipeSheet.jsx`, `components/nutrition/RecipeLogSheet.jsx`, `components/nutrition/FavouriteToggle.jsx` | Built (module `nutrition`): one optional synced collection, `nutritionFoods`, kept out of the Coach's payload; a nutrient an ingredient lacks stays unknown and grams are never converted to millilitres |
 | Barcode and name lookup through the server (Open Food Facts) | `api/food-lookup.js`, `lib/barcode.js`, `components/ScanCode.jsx`, `components/nutrition/FoodLookup.jsx` | Off by default (`FOOD_LOOKUP`) |
-| Water with an own daily goal | `lib/nutrition/hydration.js`, `components/nutrition/HydrationCard.jsx` | Built; the owner's phone and desktop check is still owed |
+| Water with an own daily goal, shown and typed in mL or US fl oz (stored in whole mL) | `lib/nutrition/hydration.js`, `components/nutrition/HydrationCard.jsx` | Built; the owner's phone and desktop check is still owed |
 | Calorie and macro targets, empty until set (R8, D20) | `lib/nutrition/targets.js`, `components/nutrition/FoodTargets.jsx` | Built |
 | Import an OpenNutriTracker export | `lib/nutrition/ont-import.js`, `components/nutrition/OntImport.jsx` | Built |
 | Read-only link to openNutrition or NutriTrace | `lib/sister-nutrition.js`, `api/sources/nutrition.js`, `components/NutriTraceCard.jsx` | Off by default (`NUTRITION_SOURCE`); not checked end to end |
@@ -199,7 +201,7 @@ the server holds only until a device collects it.
 | Import activities and vitals from a FIT, GPX or TCX file, an Apple Health export, a Health Connect export, a Gadgetbridge database or a CSV (N23) | `lib/health-records.js`, `lib/fit-decode.js` (own FIT decoder), `lib/fit-health.js`, `lib/track-files.js`, `lib/apple-health.js`, `lib/health-connect.js`, `lib/gadgetbridge.js`, `lib/health-csv.js`, `lib/sqlite-read.js`, `lib/unzip.js`, `components/HealthImportSheet.jsx` | Built, needs real-file acceptance for Health Connect and Gadgetbridge (D17). On Safari before 16.4 a zip must be unzipped first (D14) |
 | Daily vitals (resting HR, HRV, sleep, steps, weight, body fat) kept and synced, or kept on this device only | `lib/vitals.js` (`S.vitals`) | Built |
 | Activity history with laps (R12) and a gear picker | `lib/activities.js`, `lib/activity-laps.js`, `components/ActivitySheet.jsx` | Built: laps from FIT, TCX, Apple Health and Health Connect (Health Connect lap names inferred, needs real-file acceptance, D17); a hand-entered activity can carry a distance |
-| Shoes and gear with distance, time and an expected life (R13) | `lib/gear.js`, `lib/gear-totals.js`, `components/Gear.jsx`, MCP `list_gear` | Partial: life is distance only (no hours); gear is in the workout and activities CSV |
+| Shoes and gear with distance, time and an expected life in distance, hours or both (R13); a watch activity and a workout on the same gear are one session, counted once with the larger distance and the longer time of the two, when at least half of the shorter of the two lies inside the other (the same run from two sources counts once too); otherwise it is a session of its own with its full distance and time | `lib/gear.js`, `lib/gear-totals.js` (`sameSession`), `components/Gear.jsx`, MCP `list_gear` | Built; gear is in the workout and activities CSV and in the JSON backup. The period goals keep their own rule, any overlap with a workout |
 | An upload address FitoTrack or any app can POST a GPX, TCX or FIT file to (R14, ADR 0017) | `api/inbox.js`, `api/inbox-routes.js`, `kind: 'inbox'` tokens in `api/tokens.js`, `lib/activity-inbox.js`, `lib/activity-inbox-run.js`, `components/ActivityInbox.jsx` | Off by default (`ACTIVITY_UPLOADS`, needs `API_TOKENS`); not tried against a real FitoTrack |
 | Garmin `.fit` strength sets into workouts (O9) | `lib/import-fit.js`, `lib/fit-exercise-names.js` | Built, needs real-file acceptance (D5) |
 | Flex `graphs.csv` (O8) | `lib/import-apps.js` | Built, needs real-file acceptance (D5) |
@@ -221,7 +223,7 @@ the server holds only until a device collects it.
 | What a person can do | Where it lives | Status |
 |---|---|---|
 | Use the app offline: service worker app shell and media cache, local state, a sync banner | `public/sw.js`, `lib/media-store-idb.js`, `components/SyncBanner.jsx`, `store/useStore.js` (`gym_state_v1`) | Built |
-| Two devices editing at once: one document per profile with a revision; a 409 returns the server copy, the client merges field by field and retries. Stamped maps (`exGoals`, `vitals`, `periodGoals`, `exStatsOff`, `gear`, `stacks`) merge entry by entry, deletions stay deleted | `lib/sync-merge.js`, `api/sync-stamps.js` (parity test), `lib/sync-changes.js`, `lib/queue.js` | Built |
+| Two devices editing at once: one document per profile with a revision; a 409 returns the server copy, the client merges field by field and retries. Stamped maps (`exGoals`, `vitals`, `periodGoals`, `exStatsOff`, `gear`, `stacks`) merge entry by entry, deletions stay deleted, and the deletion maps of collections a version does not know yet are kept; a saved recipe's servings, ingredients and cooked total settle as one group | `lib/sync-merge.js`, `api/sync-stamps.js` (parity test), `lib/sync-changes.js`, `lib/queue.js` | Built |
 | Media (custom exercise photos and videos) sync owed uploads | `lib/media-sync.js`, `lib/media-owed.js` | Built |
 
 ### 2.12 AI Coach
@@ -357,6 +359,14 @@ the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
 
 Test files counted: 970 frontend files named `*.test.*` under `frontend/src` and `frontend/scripts` (969 ran in Vitest), 167 api,
 13 mcp, 31 Playwright specs in `frontend/e2e`.
+
+### 2.22 Settings
+
+| What a person can do | Where it lives | Status |
+|---|---|---|
+| Open Settings at `/settings`: an account card, a search over every row, and a row per page in four groups (Training, Set once, Connections, then Data and About); a beginner sees five pages until the full list is asked for | `views/Settings.jsx` (`SettingsRoute`), `views/settings-pages.js` (`PAGES`, `ROOT_GROUPS`, `BEGINNER_ROOT`, `searchSettings`) | Built |
+| Open one page at `/settings/:page`: modules, workout, alerts, reminders, plan, units, equipment, look, integrations, data, about and account, and five sub-pages under a parent: advanced (workout), voice (alerts), api-tokens (integrations), trainer (account) and themes (look) | `views/Settings.jsx`, `views/settings-pages.js` | Built |
+| A page that does not apply is not offered, and its address goes back to `/settings`: reminders needs a signed-in profile; trainer needs `TRAINERS`, a signed-in profile and not the demo; api-tokens needs `API_TOKENS`, a signed-in profile and not the demo; a page of a module that is switched off is gone from the root and the search | `pageVisible` in `views/settings-pages.js`, `lib/modules.js` | Built; the redirect and the back arrow are tested in `views/Settings.route.test.jsx` |
 
 ---
 
@@ -529,12 +539,30 @@ Same rule: each confirmed in the code first, then fixed with a test that failed 
 | A timed hold per side, and a band name that was not set up, were shown as not understood | Holds per side read onto the existing side-tagged rows; an unfamiliar band is named with the band editor one tap away, and nothing is created silently | `lib/log-text.js`, `components/LogFromText.jsx` |
 | A second session in one text had to be logged on its own | Every session is reviewed on its own tab and one submission saves them all, with a day check and a same-day question per session, no duplicate writes on retry, and a summary of what was saved, failed or skipped | `lib/log-text-sessions.js`, `components/LogFromText.jsx`, `sheets.jsx` |
 
+#### Fixed in the completion work (2026-12-15)
+
+Each was read from the code and its commit first. The code changes reached `main` with PR #286
+(merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and
+PR #291 (merge commit `bae13fe3b`, which holds the gear rule below), the last two merged on
+2026-12-16. `main` is at `bae13fe3b` and nothing is deployed. The results of the runs on it are in the
+[readiness record](acceptance/RELEASE-READINESS-2026-12-15.md).
+
+| What was wrong | What changed | Where |
+|---|---|---|
+| This list held an open item for gear life measured in hours (R13) | It was already built on 2026-12-11: an item's expected life can be in distance, in hours or both (`lifeKm`, `lifeMin`; the gear sheet shows hours). The line is gone from Still open | `lib/gear.js`, `components/Gear.jsx` |
+| A watch activity lying over a workout on the same gear counted that session twice | It counts once when at least half of the shorter of the two lies inside the other: it adds no session, and the gear gets the larger distance and the longer time of the two, so a timer started late or stopped early no longer cuts a run down. Within one workout, copies of a run count once and the parts add up. A time-only record cannot combine two distances, and a missing duration cannot combine two times. An activity that only brushes a workout (a run that starts as a lift ends) is a session of its own with its full distance and time. The period goals keep their own rule, any overlap | `lib/gear-totals.js` (`sameSession`), MCP `list_gear` |
+| The food diary could not save a favourite or build a recipe | One optional synced collection, `nutritionFoods`. Favourites are saved from a diary row or a lookup; a recipe holds ingredient snapshots and logs as an ordinary diary entry. None of it reaches the Coach | `lib/nutrition/foods.js`, `components/nutrition/SavedFoods.jsx` |
+| Water could be shown and typed only in mL | A Water unit choice on the Water card, mL or US fl oz (`S.waterUnit`). Amounts and the goal stay whole mL | `lib/nutrition/hydration.js`, `components/nutrition/HydrationCard.jsx` |
+| A server one release behind lost the removals of a collection it did not know | The app and the server keep the deletion maps of collections they do not know (plain names, at most 64) | `lib/sync-merge.js`, `api/sync-stamps.js` |
+| A pasted invite code with a space around it could be used to sign up but not revoked | Revoke reads a code the way sign-up does. The admin list, make and revoke now have their own tests, including two people racing with one code | `api/server.js`, `api/test/server-invites.test.js` |
+| `recover.js` on Windows said the server was not running, though a server run there is running | A server run directly on Windows opens no admin socket, by design. `recover.js` says so and where the command works, the server says so once at start, and the recovery tests assert the contract of each platform; they passed on Windows and in the Linux api job of CI run 49653467260 | `api/recover.js`, `api/server.js`, `docs/SELF_HOSTING.md`, `api/test/server-recovery.test.js` |
+| `/settings` and `/settings/:page` belonged to no capability in the manifest | They are the capability `settings.pages`, with their page ids and tests, among them a test of the route itself (`views/Settings.route.test.jsx`) | `docs/acceptance/ironvane-capabilities.source.json` |
+
 #### Still open
 
 | What | Why it matters | Where | Who, size |
 |---|---|---|---|
 | Stats "Recent workouts" and History count a workout with a left-out exercise differently (10 sets, 0 kg against 15 sets, 2,125 kg) | Two screens disagree; may be intended, owner to say (4b) | `views/Stats.jsx` | owner call, then agent S |
-| Gear life is distance only (R13) | Shoes are fine; kit measured in hours is not | `lib/gear.js`, `lib/gear-totals.js` | agent, S (needs an owner yes on the design) |
 | Plan files, routine links and the printout carry variant A only (N21) | A shared routine loses its B to D | `lib/plan-share.js`, `lib/routine-link.js` | agent, M (format change, owner call) |
 | Health Connect lap table and column names (`exercise_laps_table`, `parent_key`, `lap_start_time`, `lap_end_time`, `lap_length`) are inferred, not read from a real export | A real export may name them differently; without the table a file reads as before, with no laps | `lib/health-connect.js` | owner provides a file (4c), agent S |
 | The a11y e2e was not run on WebKit here (the container has no WebKit) | Safari users are the ones the baseline protects most | `e2e/a11y.e2e.mjs` | CI or owner, S |
@@ -586,7 +614,7 @@ users ask; EP15 (rehab) only with a named licensed reviewer.
 | D5: a real Flex `graphs.csv` and a real Garmin strength `.fit` | O8 and O9 were built against the formats, not against real exports | owner provides files, agent runs them, S |
 | D17: a real Health Connect export and a Gadgetbridge database (plus a running FIT, GPX/TCX with heart rate, an Apple Health excerpt) | The readers have only seen synthetic files | owner provides files, agent runs them, S to M |
 | FitoTrack against the upload address (R14) | Not tried against the real app; also check a proxy outside the bundled nginx does not log the address | owner on a phone, S |
-| Real phones (iPhone Safari, Android Chrome) with the checklist in `docs/next/devices.md` | Emulated WebKit and Pixel are all that ran; push, install, camera and body photos need real devices | owner, M |
+| Real phones (iPhone Safari, Android Chrome) with the checklist in `docs/next/devices.md` | [Samsung checks](acceptance/KINELAB-DEVICE-CHECKS.md) cover a subset. Mid-range Android, iPhone, spoken accessibility and complete camera acceptance remain open | owner, M |
 | Two signed-in devices: hydration sync, offline workout durability, guest weigh-in adoption (PR #214), push teardown on navigation | Tier A store and sync changes need the owner's phone and desktop journey (`docs/next/START-HERE.md` evidence tiers) | owner, M |
 | `npm run web-acceptance` with WebKit on a local machine | Last full local gate is from 2026-12-05; CI ran on #238's head without it | agent on a machine with browsers, S |
 | `docker compose up` of the actual containers | CI boots the images, but nobody ran the stack locally for rounds 1 to 3 | agent or owner, S |

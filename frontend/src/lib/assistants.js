@@ -1,15 +1,13 @@
-// "Use your subscription" (views/Assistants.jsx, sub-connect-146): openGym as a connector inside
-// the assistant apps people already pay for. Not a sign-in to their subscription: Anthropic's
-// terms forbid third-party apps from using claude.ai logins, and OpenAI's plan sharing is for
-// approved apps. What every one of them does allow is adding a remote MCP server, so the
-// assistant comes to openGym (docs/MCP_REMOTE.md), signs in with openGym's own OAuth
-// (api/oauth.js) and gets a scoped token the person picks on the consent screen.
-//
-// The pure half of the screen: the three assistants with their steps and plans, which of the
-// profile's tokens are connectors, and whether this server can be reached from the internet at all.
+// Provider sign-in happens on the provider's website. These links carry no
+// profile info and never establish a connection. Only MCP activity below
+// can mark an assistant as connected to an IronVane profile.
 import { t } from './i18n.js'
 
-export const SELF_HOSTING_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/SELF_HOSTING.md'
+export const PROVIDER_SIGN_INS = [
+  { name: 'ChatGPT', url: 'https://chatgpt.com/auth/login', icon: 'chat', tint: '#087e67' },
+  { name: 'Claude', url: 'https://claude.ai/login', icon: 'sparkles', tint: '#ae492b' },
+  { name: 'Grok', url: 'https://grok.com/sign-in', icon: 'bolt', tint: '#353a43' },
+]
 export const MCP_REMOTE_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md'
 
 // Where each app adds a connector, as its makers document it (checked 2026-11-08):

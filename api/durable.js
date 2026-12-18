@@ -10,6 +10,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Windows can report EPERM while a just-written file is briefly held open.
+// Retry only the atomic rename, never unlink the prior revision. These writes
+// are synchronous, so limit the added wait to 30 ms even for a permanent denial.
+export function replaceTempFile(tmp, file) {
+  for (let delay = 2; ; delay *= 2) {
+    try { return fs.renameSync(tmp, file); }
+    catch (error) {
+      if (process.platform !== 'win32' || error.code !== 'EPERM' || delay > 16) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+    }
+  }
+}
+
 /** fsync of a directory, so a rename inside it is on disk. Best effort: some filesystems refuse. */
 export function syncDir(dir) {
   let fd = null;
@@ -33,6 +46,6 @@ export function atomicWrite(file, content, mode) {
     fs.fsyncSync(fd);
   } finally { fs.closeSync(fd); }
   if (mode != null) { try { fs.chmodSync(tmp, mode); } catch { /* a host filesystem that refuses chmod */ } }
-  fs.renameSync(tmp, file);
+  replaceTempFile(tmp, file);
   syncDir(path.dirname(file));
 }

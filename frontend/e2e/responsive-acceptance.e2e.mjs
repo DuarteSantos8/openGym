@@ -349,11 +349,21 @@ async function assertDialogFits(page, trigger) {
   expect(metrics.top).toBeGreaterThanOrEqual(-1)
   expect(metrics.bottom).toBeLessThanOrEqual(metrics.innerHeight + 1)
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2)
-  await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
-  // The DOM closes first; Modals then rewinds the sheet's history entry asynchronously.
-  // Don't let that pending traversal take the next screen's hash navigation back with it.
-  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
+  // WebKit can expose the restored history.state before dispatching popstate.
+  // Observe the traversal itself before assigning the next screen's hash.
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet)).toBe(true)
+  const traversal = await page.evaluateHandle(() => {
+    const marker = { returned: false }
+    window.addEventListener('popstate', () => { marker.returned = true }, { once: true })
+    return marker
+  })
+  try {
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(() => traversal.evaluate(m => m.returned && !history.state?.openGymSheet)).toBe(true)
+  } finally {
+    await traversal.dispose()
+  }
 }
 
 for (const vp of VIEWPORTS) {

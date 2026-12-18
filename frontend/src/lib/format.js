@@ -203,10 +203,10 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 // is the brand's own green, the logo's #a3e635, and what a new profile starts on (lib/accent.js
 // NEW_ACCENT); 'lime' is the iOS green every profile wore before 1.4.5, kept as "Classic green"
 // and still what a profile that never picked one draws (DEFAULT_ACCENT).
-export const ACCENT_NAMES = { ironvane: 'Ironvane orange', brand: 'openGym green', lime: 'Classic green', sky: 'Blue', orange: 'Orange', violet: 'Purple', pink: 'Pink', red: 'Red', teal: 'Teal', gold: 'Yellow' }
-export const ACCENTS = { ironvane: '#ff6b2c', brand: '#a3e635', lime: '#30d158', sky: '#0a84ff', orange: '#ff9f0a', violet: '#bf5af2', pink: '#ff375f', red: '#ff453a', teal: '#40c8e0', gold: '#ffd60a' }
+export const ACCENT_NAMES = { kinetic: 'First Rep', ironvane: 'Ironvane orange', brand: 'openGym green', lime: 'Classic green', sky: 'Blue', orange: 'Orange', violet: 'Purple', pink: 'Pink', red: 'Red', teal: 'Teal', gold: 'Yellow' }
+export const ACCENTS = { kinetic: '#c7ff38', ironvane: '#ff6b2c', brand: '#a3e635', lime: '#30d158', sky: '#0a84ff', orange: '#ff9f0a', violet: '#bf5af2', pink: '#ff375f', red: '#ff453a', teal: '#40c8e0', gold: '#ffd60a' }
 // Text drawn on top of that swatch. Matches the --on-acc values in index.css.
-export const ACCENT_INK = { ironvane: '#000000', brand: '#0c0e12', lime: '#000000', sky: '#ffffff', orange: '#000000', violet: '#ffffff', pink: '#ffffff', red: '#ffffff', teal: '#000000', gold: '#000000' }
+export const ACCENT_INK = { kinetic: '#080a09', ironvane: '#000000', brand: '#0c0e12', lime: '#000000', sky: '#ffffff', orange: '#000000', violet: '#ffffff', pink: '#ffffff', red: '#ffffff', teal: '#000000', gold: '#000000' }
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 export const argb = hex => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0
 

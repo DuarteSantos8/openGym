@@ -2,7 +2,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Stats, { monthSummary } from './Stats.jsx'
+import Stats, { monthSummary, monthData } from './Stats.jsx'
+import { calendarSheet } from '../sheets.jsx'
 import { buildDemoState } from '../lib/demoSeed.js'
 import { DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -40,13 +41,22 @@ const mount = (S = demo()) => { mocks.S = S; act(() => root.render(<Stats />)) }
 const click = element => act(() => element.click())
 
 describe('approved Progress layout', () => {
-  it('leads with real exercise progress, then this month, with one labelled History action', () => {
+  it('opens the month calendar from the first elapsed week, even before training', () => {
+    mount(clone(DEF))
+    const weeks = host.querySelectorAll('.iv-stats-weeks button')
+    expect(weeks.length).toBeGreaterThan(0)
+    expect(weeks[0].textContent).toContain('0 workouts')
+    click(weeks[0])
+    expect(calendarSheet).toHaveBeenCalledWith(expect.stringMatching(/-01$/))
+  })
+
+  it('leads with this month, then real exercise progress, with one labelled History action', () => {
     mount()
     const lifts = host.querySelector('#stats-lifts')
     const month = host.querySelector('[data-month-summary]')
     expect(host.querySelectorAll('h1')).toHaveLength(1)
     expect(host.querySelector('h1').textContent).toBe('Progress')
-    expect(lifts.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(month.compareDocumentPosition(lifts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(month.textContent).toContain('Workouts')
     expect(month.textContent).toContain('Time')
     expect(month.textContent).toContain('Consistency')
@@ -99,6 +109,14 @@ describe('approved Progress layout', () => {
 })
 
 describe('monthSummary', () => {
+  it('plots only elapsed weeks of this month and counts two workouts in one day', () => {
+    const days = ['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-02', '2026-11-19']
+    expect(monthData(days.map(d => ({ d })), '2026-11-17', 1).weeks).toEqual([
+      { date: '2026-11-01', count: 1 }, { date: '2026-11-02', count: 2 },
+      { date: '2026-11-09', count: 0 }, { date: '2026-11-16', count: 0 },
+    ])
+  })
+
   it('counts month-to-date sessions, valid durations and trained elapsed weeks', () => {
     const workout = (id, d, minutes) => ({
       id, d, start: new Date(d + 'T12:00:00').getTime(),

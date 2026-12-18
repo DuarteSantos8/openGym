@@ -10,7 +10,7 @@ import { NotHereButton } from '../components/MachinePicker.jsx'
 import { bestWeightFor } from '../lib/history.js'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.js'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -19,11 +19,12 @@ import GymHiddenLine from '../components/GymHiddenLine.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { useAutoMore } from '../lib/use-auto-more.js'
-import { isFav, sortYoursFirst, usageOf } from '../lib/favourites.js'
+import { isFav, sortYoursFirst, toggleFav, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
 import { experienceOf } from '../lib/experience.js'
+import LibraryRack from './LibraryRack.jsx'
 import './Library.css'
 
 export default function Library({ searchRequest }) {
@@ -33,7 +34,9 @@ export default function Library({ searchRequest }) {
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
   const requestQuery = typeof searchRequest?.query === 'string' ? searchRequest.query.trim().slice(0, 160) : null
   const requestId = typeof searchRequest?.id === 'string' ? searchRequest.id : null
-  const appliedSearch = useRef(null)
+  // The state initializer already applies this request. Reapplying it in the
+  // first passive effect can overwrite an edit made just after paint.
+  const appliedSearch = useRef({ id: requestId, query: requestQuery })
   const [q, setQ] = useState(() => requestQuery ?? '')
   const [bp, setBp] = useState('')
   const [eq, setEq] = useState('')
@@ -91,9 +94,16 @@ export default function Library({ searchRequest }) {
   const usage = useMemo(() => usageOf(S), [S.routines, S.workouts])
   // Nothing trained or planned yet: the common lifts lead, after any favourites (release pass).
   const fresh = !q.trim() && !Object.keys(usage).length
-  const f = sortYoursFirst(fresh ? staplesFirst(narrowedList) : narrowedList, S, usage)
+  // Star immediately, but leave the row under the finger until the next search or filter.
+  const [heldOrder, setHeldOrder] = useState(null)
+  useEffect(() => setHeldOrder(null), [q, bp, catOn, eqOn, guidedOn, profile?.id, showAll])
+  const flipStar = id => {
+    setHeldOrder(previous => previous || { favEx: S.favEx })
+    useStore.getState().update(s => { toggleFav(s, id) })
+  }
+  const f = sortYoursFirst(fresh ? staplesFirst(narrowedList) : narrowedList, heldOrder || S, usage)
   useRevealActiveChip(bpStrip, bp)
-  // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
+  // The full type and equipment list is in the Filters sheet. It works out its options from the same
   // search and body part, so a choice it offers is never a dead end either.
   const sheetOn = (catOn ? 1 : 0) + (eqOn ? 1 : 0)
   const filtersFor = (c, e) => {
@@ -121,38 +131,50 @@ export default function Library({ searchRequest }) {
   const row = e => {
     const best = bestWeightFor(S, e.id)
     const chosen = picked.includes(e.id)
+    const favourite = isFav(S, e.id)
     // The exercise name opens Details. A separate, visible Select control chooses what the one
     // primary action below adds; neither action overlaps or relies on a swipe/long-press.
     return <div key={e.id} className={'item tap-host iv-lib-row' + (chosen ? ' is-selected' : '')}>
       <Thumb ex={e} />
-      <button type="button" className="grow item-open" aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
+      <button type="button" className="grow item-open" aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e)}><span className={`tt ${exerciseNameClass(e)}`}>{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
       {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
       {profile && !showAll && <NotHereButton profile={profile} ex={e} showLabel />}
-      <Button size="sm" variant={chosen ? 'tinted' : 'plain'} icon={chosen ? 'check' : undefined} className="iv-lib-select"
-        aria-label={t('Select') + ': ' + said(exerciseNameText(e))} aria-pressed={chosen} onClick={() => togglePick(e.id)}>{t('Select')}</Button>
+      <div className="iv-lib-actions">
+        <button type="button" className="iv-lib-star" aria-pressed={favourite}
+          aria-label={nameIn(exerciseNameText(e), favourite ? t('Remove from favourites') : t('Add to favourites'))}
+          onClick={() => flipStar(e.id)}><Icon className={favourite ? 'fav-star' : undefined} name={favourite ? 'starFill' : 'star'} /></button>
+        <Button size="sm" variant={chosen ? 'tinted' : 'plain'} icon={chosen ? 'check' : undefined} className="iv-lib-select"
+          aria-label={t('Select') + ': ' + said(exerciseNameText(e))} aria-pressed={chosen} onClick={() => togglePick(e.id)}>{t('Select')}</Button>
+      </div>
     </div>
   }
 
   return <div className="iv-library">
     {/* in season, a string of lights or a few bats along the header (components/Seasonal.jsx) */}
-    <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Library')}</h1></div>
-      <div className="sub lib-count">{ownCount
-        ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
-        : t('{0} exercises with animations', EXDB.length)}</div>
+    <div className="iv-explore-head">
+      <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Library')}</h1></div>
+        <div className="sub lib-count">{ownCount
+          ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
+          : t('{0} exercises with animations', EXDB.length)}</div>
+      </div>
+      <button type="button" className="btn tinted iv-map-entry" onClick={() => nav('/muscles?view=3d')}>
+        <Icon name="figureStrength" /><span>{t('3D muscle map')}</span><Icon name="chevronRight" />
+      </button>
     </div>
-    <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
-      <button type="button" className="chip nocap ichip" onClick={() => nav('/muscles')}><Icon name="figureStrength" />{t('By muscle')}</button>
-      <button type="button" className="chip nocap ichip" aria-haspopup="dialog" onClick={laddersSheet} data-ladders><Icon name="stairs" />{t('Ladders')}</button>
-      {community && <button type="button" className="chip nocap ichip" onClick={() => nav('/community')}><Icon name="globe" />{t('Community')}</button>}
-      <button type="button" className="chip nocap ichip" onClick={() => nav('/addons')}><Icon name="dumbbell" />{t('More ways to train')}</button>
-    </nav>
-    <label className="iv-lib-search-label" htmlFor="iv-library-search">{t('Search')}</label>
+    <label className="iv-lib-search-label vh" htmlFor="iv-library-search">{t('Search')}</label>
     <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input id="iv-library-search" className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button type="button" className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
       <ExerciseViewToggle showLabel />
     </div>
+    <LibraryRack options={eqOpts} active={eqOn} onChange={value => { setEq(value); setShown(40) }} />
+    <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/muscles')}><Icon name="figureStrength" />{t('By muscle')}</button>
+      <button type="button" className="chip nocap ichip" aria-haspopup="dialog" onClick={laddersSheet} data-ladders><Icon name="stairs" />{t('Ladders')}</button>
+      {community && <button type="button" className="chip nocap ichip" onClick={() => nav('/community')}><Icon name="globe" />{t('Community')}</button>}
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/addons')}><Icon name="dumbbell" />{t('More ways to train')}</button>
+    </nav>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
       {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
@@ -178,10 +200,10 @@ export default function Library({ searchRequest }) {
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{t(b)}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
-    <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
+    <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')} data-equipment={eqOn || undefined}>
       <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
-        <div className="thumb thumb-x"><Icon name="plusCircle" /></div>
-        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, and a photo or video if you like')}</div></div><Icon name="plus" className="chev" />
+        <Icon name="plusCircle" />
+        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss vh">{t('name + body part, and a photo or video if you like')}</div></div>
       </div>
       {f.slice(0, shown).map(row)}
       {f.length === 0 && !similar.length && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}

@@ -82,8 +82,10 @@ describe('the budget', () => {
     expect(b.entryJsGzip).toBeGreaterThan(100000)
     expect(b.entryCssGzip).toBeGreaterThan(10000)
     expect(b.lazyOnly.length).toBeGreaterThanOrEqual(2)
-    const src = ['src/content/exercise-guides.js', 'src/content/learn.js'].map(f => readFileSync(join(frontend, f), 'utf8')).join('\n')
-    for (const { marker } of b.lazyOnly) expect(src.includes(marker), marker).toBe(true)
+    for (const { marker, source } of b.lazyOnly) {
+      expect(typeof source).toBe('string')
+      expect(readFileSync(join(frontend, source), 'utf8').includes(marker), marker).toBe(true)
+    }
     for (const { marker } of b.absent) expect(readFileSync(join(frontend, 'src/lib/cloud/auth.js'), 'utf8').includes(marker), marker).toBe(true)
   })
 })

@@ -37,6 +37,19 @@ it('shows at most eight actions, keeps Account and App help, and searches the fu
   expect(host.querySelector('output').textContent).toBe('/settings/integrations')
 })
 
+it('places identity above search and lets expanded settings jump directly to a group', () => {
+  mount()
+  const account = host.querySelector('[data-tour="settings-account"]')
+  const search = host.querySelector('input')
+  expect(account.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(host.querySelector('.iv-settings-jumps')).toBeNull()
+  click(row('Show all settings'))
+  const jump = [...host.querySelectorAll('.iv-settings-jumps button')].find(b => b.textContent === 'Set once')
+  expect(jump).toBeTruthy()
+  click(jump)
+  expect(document.activeElement).toBe(row('Units & language'))
+})
+
 it('persists the expanded choice in the profile, and can switch it back after a reload', () => {
   mount()
   click(row('Show all settings'))

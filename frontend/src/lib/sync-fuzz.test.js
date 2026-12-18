@@ -137,6 +137,14 @@ function run(seed, opts = {}) {
   const canonW = (w, unit = 'kg') => { const x = clone(w); delete x._ts; delete x._f; delete x.media; delete x.note; for (const e of x.entries || []) for (const st of e.sets || []) st.w = unit === 'lb' ? st.w / 2.2046226218 : st.w; return x }
   const sameW = (a, b) => { const ws = [], wt = []; const sa = JSON.stringify(a, (k, v) => (k === 'w' && typeof v === 'number' ? (ws.push(v), 0) : v)); const sb = JSON.stringify(b, (k, v) => (k === 'w' && typeof v === 'number' ? (wt.push(v), 0) : v)); return sa === sb && ws.every((x, i) => Math.abs(x - wt[i]) < 0.4) }
   const canonR = x => { const y = clone(x); delete y._ts; delete y._f; return y }
+  // sameValue: an op that would write the value the field already has is no change at all, so
+  // it is skipped like setRest's. The app stamps only what a save changed (stampChange,
+  // stampEntry and stampEdits compare the values; re-stamping an untouched entry brought deleted
+  // ones back, sync-merge.property.test.js), so such a save cannot outrank a removal made
+  // meanwhile on another device. Recorded as an edit, it made the oracle expect a gym card
+  // deleted offline to come back after the other device saved its label unchanged (seed 26284,
+  // long gaps: the second label drawn was the one the card had). The values are drawn as
+  // before, so every other seed replays the same.
   const ops = {
     addWorkout(r) {
       const id = uid('w')
@@ -198,8 +206,9 @@ function run(seed, opts = {}) {
     },
     editCustom(r) {
       if (!r.S.customEx.length) return null
-      const id = pick(r.S.customEx).id; let rec
-      update(r, S => { rec = S.customEx.find(x => x.id === id); rec.name = 'C' + id + '-' + ri(1000) })
+      const id = pick(r.S.customEx).id; const v = 'C' + id + '-' + ri(1000); let rec
+      if (r.S.customEx.find(x => x.id === id).name === v) return null   // see sameValue above
+      update(r, S => { rec = S.customEx.find(x => x.id === id); rec.name = v })
       note('c:' + id, rec.name, r.i)
       if (truth.get('cm:' + id)?.val === DEL && rec.media) note('cm:' + id, rec.media.hash, r.i)
       return `editCustom ${id}`
@@ -243,6 +252,7 @@ function run(seed, opts = {}) {
     setNote(r) {
       const ex = pick(EXS); const v = R() < 0.3 ? null : 'n' + ri(1000)
       if (v == null && !(ex in r.S.exNotes)) return null
+      if (v != null && r.S.exNotes[ex] === v) return null   // see sameValue above
       update(r, S => { if (v == null) delete S.exNotes[ex]; else S.exNotes[ex] = v })
       note('note:' + ex, v == null ? DEL : v, r.i); return `note ${ex}=${v}`
     },
@@ -259,6 +269,7 @@ function run(seed, opts = {}) {
     noteWorkout(r) {
       const W = r.S.workouts; if (!W.length) return null
       const id = pick(W).id; const v = 'n' + ri(1000)
+      if (W.find(x => x.id === id).note === v) return null   // see sameValue above
       let rec
       update(r, (S, now) => { rec = S.workouts.find(x => x.id === id); rec.note = v; stampWorkout(rec, now) })
       note('wn:' + id, v, r.i)
@@ -268,6 +279,7 @@ function run(seed, opts = {}) {
     renameRoutine(r) {
       if (!r.S.routines.length) return null
       const id = pick(r.S.routines).id; const v = 'R' + id + '-' + ri(1000); let rec
+      if (r.S.routines.find(x => x.id === id).name === v) return null   // see sameValue above
       update(r, S => { rec = S.routines.find(x => x.id === id); rec.name = v })
       note('rn:' + id, v, r.i)
       { const was = truth.get('r:' + id); note('r:' + id, was && was.val !== DEL ? was.val : clone(rec.ex), r.i) }
@@ -284,6 +296,7 @@ function run(seed, opts = {}) {
     editCard(r) {
       if (!r.S.gymCards.length) return null
       const id = pick(r.S.gymCards).id; const v = 'L' + ri(1000)
+      if (r.S.gymCards.find(x => x.id === id).label === v) return null   // see sameValue above
       update(r, S => { S.gymCards.find(x => x.id === id).label = v })
       note('gl:' + id, v, r.i); note('g:' + id, true, r.i)
       return `editCard ${id}`
@@ -416,6 +429,39 @@ describe('sync fuzz: clocks up to a day apart still converge, with nothing dupli
     }
     expect(bad.slice(0, 5)).toEqual([])
   }, 120000)
+})
+
+// Seeds the weekly run reported, replayed every time. These were the model's fault, not the
+// app's (see sameValue in run): a rename or label saved unchanged, then a removal or another
+// rename from a device that was offline. Their runs must stay clean.
+const PINNED = [
+  { seed: 26284, opts: CASES[1].opts },   // a gym card's label
+  { seed: 14204, opts: CASES[1].opts },   // a routine's name against a rename elsewhere
+  { seed: 52261, opts: CASES[3].opts },   // a routine's name against a removal elsewhere
+]
+
+describe('sync fuzz: pinned seeds', () => {
+  it('replay clean', () => {
+    const bad = PINNED.map(({ seed, opts }) => ({ seed, problems: run(seed, opts).problems })).filter(x => x.problems.length)
+    expect(bad).toEqual([])
+  })
+
+  // Seed 26284 cut down: a card removed on one device, then saved with its label unchanged on
+  // another that had not seen the removal. A save that changes nothing is no edit and leaves the
+  // card's stamps alone, so the removal is the last change and the card stays gone. A real
+  // change of the label after the removal brings it back.
+  it('a card saved unchanged after a removal elsewhere stays removed; a real edit keeps it', () => {
+    const t0 = 1_700_000_000_000
+    const base = Object.assign(DEF(), { gymCards: [{ id: 'g6', name: 'g6', label: 'L459', _ts: t0, _f: { label: t0 } }] })
+    const change = (S, mut, at) => { const N = clone(S); mut(N); N._ts = M.stampChange(S, N, at); return N }
+    const A = change(base, S => { S.gymCards = [] }, t0 + 1000)
+    expect(A.deleted.gymCards.g6).toBe(t0 + 1000)
+    const same = change(base, S => { S.gymCards[0].label = 'L459' }, t0 + 2000)
+    expect(same.gymCards[0]._ts).toBe(t0)
+    for (const [x, y] of [[A, same], [same, A]]) expect(mergeStates(x, y).gymCards).toEqual([])
+    const edited = change(base, S => { S.gymCards[0].label = 'L460' }, t0 + 2000)
+    for (const [x, y] of [[A, edited], [edited, A]]) expect(mergeStates(x, y).gymCards.map(g => g.label)).toEqual(['L460'])
+  })
 })
 
 describe('sync fuzz: every device converges on every last change', () => {

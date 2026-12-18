@@ -1,0 +1,221 @@
+.dev-study {
+  --study-surface: #101925;
+  --study-deep: #0b1320;
+  --study-raised: #172638;
+  --study-text: #f0f5ff;
+  --study-muted: #b9c9dd;
+  --study-line: #657e98;
+  --study-accent: #93f0db;
+  --study-accent-ink: #082b28;
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: clamp(.875rem, 2.6vw, 1.75rem);
+  border: 1px solid var(--study-line);
+  border-radius: 1rem;
+  background: var(--study-surface);
+  color: var(--study-text);
+  color-scheme: dark;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dev-study, .dev-study * { box-sizing: border-box; }
+.dev-study [hidden] { display: none !important; }
+.dev-study :is(h2, h3, h4, p, figure, fieldset) { margin: 0; }
+.dev-study :is(h2, h3, h4, summary, legend) { color: inherit; }
+.dev-study h2 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem); line-height: 1.2; }
+.dev-study h3 { font-size: 1.175rem; }
+.dev-study h4 { font-size: 1.05rem; }
+
+.dev-study :is(.dev-study__header, .dev-study__toolbar, .dev-study__buttons) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .625rem;
+}
+.dev-study :is(.dev-study__header, .dev-study__toolbar) { justify-content: space-between; }
+.dev-study .dev-study__heading { min-inline-size: 0; }
+.dev-study .dev-study__eyebrow { margin-block-end: .25rem; color: var(--study-accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; }
+.dev-study :is(.dev-study__muted, .dev-study__status) { color: var(--study-muted); }
+.dev-study .dev-study__status { font-size: .94rem; }
+.dev-study .dev-study__notice {
+  display: grid;
+  gap: .25rem;
+  padding: .7rem .85rem;
+  border-inline-start: .2rem solid var(--study-accent);
+  background: var(--study-deep);
+}
+
+.dev-study :is(.dev-study__content, .dev-study__atlas, .dev-study__viewport, .dev-study__explorer, .dev-study__practical) {
+  display: grid;
+  align-content: start;
+  gap: .8rem;
+  min-inline-size: 0;
+}
+.dev-study .dev-study__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.dev-study :is(.dev-study__viewport, .dev-study__explorer, .dev-study__practical, .dev-study__text-map) {
+  padding: .875rem;
+  border: 1px solid var(--study-line);
+  border-radius: .75rem;
+  background: var(--study-deep);
+}
+.dev-study .dev-study__figure { display: grid; gap: .5rem; min-inline-size: 0; }
+.dev-study .dev-study__scene {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--study-line);
+  border-radius: .625rem;
+  background: radial-gradient(circle at 50% 42%, #1b2c40 0%, #101a2b 65%, #0c1523 100%);
+}
+.dev-study .dev-study__orbit { touch-action: pinch-zoom; cursor: grab; }
+.dev-study .dev-study__orbit:active { cursor: grabbing; }
+.dev-study .dev-study__link { stroke: #a9bcce; stroke-width: 2.5; stroke-linecap: round; }
+.dev-study .dev-study__facet { stroke: #091828; stroke-width: 1.15; stroke-linejoin: round; }
+.dev-study .dev-study__cue-target .dev-study__facet { stroke: #e3f0fa; stroke-width: 1.6; }
+.dev-study .dev-study__mark { stroke: #f5fbff; stroke-width: 2.3; stroke-dasharray: 5 4; }
+.dev-study :is(.dev-study__link, .dev-study__facet, .dev-study__mark) { vector-effect: non-scaling-stroke; }
+.dev-study .dev-study__viewpoint { margin-block-start: .6rem; font-variant-numeric: tabular-nums; }
+.dev-study .dev-study__detail { display: grid; gap: .35rem; padding-block-start: .55rem; border-block-start: 1px solid var(--study-line); }
+.dev-study .dev-study__detail p:empty, .dev-study .dev-study__validation:empty { margin: 0; }
+
+.dev-study :is(button, select, input[type='search']) {
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .5rem .7rem;
+  border: 1px solid var(--study-line);
+  border-radius: .4rem;
+  background: var(--study-raised);
+  color: var(--study-text);
+  font: inherit;
+}
+.dev-study button { justify-self: start; text-align: start; }
+.dev-study button:not(:disabled):hover { border-color: var(--study-accent); }
+.dev-study button[aria-pressed='true'] { border-color: var(--study-accent); outline: 1px solid var(--study-accent); font-weight: 700; }
+.dev-study button.dev-study__primary { border-color: var(--study-accent); background: var(--study-accent); color: var(--study-accent-ink); font-weight: 700; }
+.dev-study :is(button, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--study-accent); outline-offset: 3px; }
+.dev-study :is(.dev-study__nav, .dev-study__answers) { min-inline-size: 0; padding: .6rem .7rem; border: 1px solid var(--study-line); border-radius: .5rem; }
+.dev-study legend { max-inline-size: 100%; padding-inline: .25rem; font-weight: 650; }
+.dev-study .dev-study__field { display: grid; gap: .25rem; min-inline-size: 0; font-weight: 650; }
+.dev-study :is(input[type='search'], select, input[type='range']) { inline-size: 100%; }
+.dev-study input[type='range'] { min-block-size: 2.75rem; margin: 0; accent-color: var(--study-accent); }
+.dev-study .dev-study__structures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.dev-study .dev-study__structures button { inline-size: 100%; }
+.dev-study summary { min-block-size: 2.75rem; padding-block: .55rem; font-weight: 700; cursor: pointer; }
+.dev-study .dev-study__text-map ul { margin-block-end: 0; padding-inline-start: 1.4rem; }
+.dev-study .dev-study__text-map li + li { margin-block-start: .45rem; }
+.dev-study .dev-study__credits { padding-inline: .6rem; border-inline-start: 2px solid var(--study-line); }
+.dev-study .dev-study__credits ul { margin-block: 0 .4rem; padding-inline-start: 1.4rem; }
+
+.dev-study .dev-study__practical { inline-size: 100%; max-inline-size: 52rem; }
+.dev-study .dev-study__practical figure { inline-size: 100%; max-inline-size: 30rem; }
+.dev-study .dev-study__release-practical { container: study-practical / inline-size; }
+.dev-study .dev-study__release-practical figure { max-inline-size: max(204px, 30rem); }
+/* The serialized cue is checked for a 200px effective plot. Do not show an
+   inadequate view if the container is narrower (or unsupported). The markup
+   defaults to text if this stylesheet itself is missing. */
+@container study-practical (min-width: 204px) {
+  .dev-study .dev-study__release-practical .dev-study__small-cue { display: none; }
+  .dev-study .dev-study__release-practical figure.dev-study__responsive-cue:not([hidden]) { display: grid !important; }
+  .dev-study .dev-study__release-practical label.dev-study__responsive-cue:not([hidden]) { display: flex !important; }
+  .dev-study .dev-study__release-practical span.dev-study__responsive-cue:not([hidden]) { display: inline !important; }
+}
+.dev-study :is(.dev-study__mode, .dev-study__answer) { display: flex; align-items: center; gap: .65rem; min-block-size: 2.75rem; cursor: pointer; }
+.dev-study .dev-study__mode { justify-self: start; }
+.dev-study :is(input[type='radio'], input[type='checkbox']) { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--study-accent); }
+.dev-study .dev-study__cue { color: var(--study-text); }
+.dev-study .dev-study__result { padding: .75rem; border-inline-start: .2rem solid var(--study-accent); background: var(--study-raised); }
+.dev-study .dev-study__validation { color: #ffd3a8; }
+.dev-study .dev-study__validation:empty { block-size: 0; }
+
+/* The source atlas has its own content and resource lifecycle. No video or
+   Motion controls are repositioned by these rules. */
+.dev-study .dev-study__reference-entry {
+  display: grid;
+  gap: .8rem;
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  border: 1px solid var(--study-accent);
+  border-radius: .9rem;
+  background: linear-gradient(135deg, #132d36, var(--study-deep) 70%);
+  min-inline-size: 0;
+}
+.reference-atlas { display: grid; gap: 1rem; min-inline-size: 0; }
+.reference-atlas [hidden] { display: none !important; }
+.reference-atlas :is(.reference-atlas__heading, .reference-atlas__details, .reference-atlas__sources,
+  .reference-atlas__field, .reference-atlas__viewport) { display: grid; gap: .5rem; min-inline-size: 0; }
+.reference-atlas :is(.reference-atlas__toolbar, .reference-atlas__controls, .reference-atlas__layers) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem;
+}
+.reference-atlas .reference-atlas__toolbar { align-items: end; }
+.reference-atlas .reference-atlas__field { flex: 1 1 9rem; font-weight: 650; }
+.reference-atlas .reference-atlas__content {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(13rem, 1fr); gap: 1rem; align-items: start;
+}
+.reference-atlas .reference-atlas__canvas {
+  display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3;
+  min-inline-size: 0; border: 1px solid var(--study-line); border-radius: .75rem;
+  background: radial-gradient(ellipse at 45% 40%, #203646, #0b1320 75%);
+  touch-action: none; cursor: grab;
+}
+.reference-atlas .reference-atlas__canvas:active { cursor: grabbing; }
+.reference-atlas .reference-atlas__controls { justify-content: flex-start; }
+.reference-atlas .reference-atlas__controls button { min-inline-size: 2.75rem; text-align: center; }
+.reference-atlas :is(.reference-atlas__notice, .reference-atlas__status, .reference-atlas__fallback) {
+  color: var(--study-muted); font-size: .94rem; line-height: 1.5;
+}
+.reference-atlas .reference-atlas__notice {
+  border-inline-start: .2rem solid var(--study-accent); padding: .65rem .8rem; background: var(--study-deep);
+}
+.reference-atlas .reference-atlas__layers {
+  border: 1px solid var(--study-line); border-radius: .5rem; margin: 0; padding: .55rem .75rem;
+}
+.reference-atlas .reference-atlas__layers label { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 2.75rem; }
+.reference-atlas .reference-atlas__structures { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.reference-atlas .reference-atlas__structures button { inline-size: 100%; text-align: start; }
+.reference-atlas .reference-atlas__details { padding: .85rem; border-radius: .65rem; background: var(--study-raised); }
+.reference-atlas .reference-atlas__sources { border-block-start: 1px solid var(--study-line); padding-block-start: .65rem; }
+.reference-atlas a { color: var(--study-accent); text-decoration-thickness: .08em; text-underline-offset: .15em; }
+.reference-atlas a:focus-visible { outline: 3px solid var(--study-accent); outline-offset: 3px; }
+.reference-atlas .reference-atlas__fallback { padding: .85rem; border: 1px dashed var(--study-line); border-radius: .65rem; }
+
+@media (max-width: 54rem) {
+  .reference-atlas .reference-atlas__content { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 36rem) {
+  /* Long-bone regions need vertical space to remain inspectable on a phone. */
+  .reference-atlas .reference-atlas__canvas { aspect-ratio: 3 / 4; min-block-size: 18rem; }
+}
+@media (forced-colors: active) {
+  .dev-study .dev-study__reference-entry, .reference-atlas .reference-atlas__canvas { background: Canvas; }
+}
+
+@media (max-width: 54rem) {
+  .dev-study .dev-study__layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .dev-study {
+    --study-surface: Canvas;
+    --study-deep: Canvas;
+    --study-raised: ButtonFace;
+    --study-text: CanvasText;
+    --study-muted: CanvasText;
+    --study-line: ButtonText;
+    --study-accent: Highlight;
+    --study-accent-ink: HighlightText;
+    color-scheme: light dark;
+  }
+  .dev-study .dev-study__link, .dev-study .dev-study__facet { stroke: CanvasText; }
+  .dev-study .dev-study__facet { fill: Canvas; }
+  .dev-study .dev-study__mark { stroke: Highlight; }
+  .dev-study .dev-study__validation { color: CanvasText; }
+}

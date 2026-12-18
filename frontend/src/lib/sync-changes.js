@@ -47,6 +47,9 @@ export function syncFingerprint(S) {
   // fingerprints for profiles that already have tombstones from older collections.
   const waterDeleted = S?.deleted?.hydrationEntries
   if (waterDeleted && Object.keys(waterDeleted).length) rest['deleted:hydrationEntries'] = waterDeleted
+  // Removing or restoring a saved favourite or recipe also changes only its stamp.
+  const foodsDeleted = S?.deleted?.nutritionFoods
+  if (foodsDeleted && Object.keys(foodsDeleted).length) rest['deleted:nutritionFoods'] = foodsDeleted
   fp.s = hash(rest)
   return fp
 }

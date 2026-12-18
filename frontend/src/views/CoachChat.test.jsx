@@ -145,6 +145,17 @@ afterEach(async () => {
 })
 
 describe('the Coach chat', () => {
+  it('opens saved proposals directly from the header without sending a message', async () => {
+    const S = state()
+    S.coach.log.push({ id: 'r', kind: 'revert', at: 1 })
+    await mount(null, null, { S })
+    const before = structuredClone(S)
+    await click(container.querySelector('.chat-hdr [aria-label="Everything the Coach proposed"]'))
+    const history = mocks.openSheet.mock.calls.at(-1)[0]
+    await act(async () => { root.render(history()) })
+    expect(container.querySelector('.chat-menu h3').textContent).toBe('Everything the Coach proposed')
+    expect(S).toEqual(before)
+  })
   it('opens the editable composer with the Home starter and sends nothing', async () => {
     const starter = 'Make today shorter'
     await mount(null, null, { starter })
@@ -182,7 +193,7 @@ describe('the Coach chat', () => {
     const p = await pushPullProposal(S, 'first')
     await mount(p, null, { S })
     expect({ routines: S.routines, week: S.week }).toEqual(before)
-    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Tu', 'We'])
+    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Tuesday', 'Wednesday'])
     await click(byText(/Import this plan/))
     for (const [day, name] of [[2, 'Push'], [3, 'Pull']]) {
       expect(S.week[day].map(id => S.routines.find(r => r.id === id)?.name)).toEqual([name])
@@ -209,7 +220,13 @@ describe('the Coach chat', () => {
     const S = withMonday()
     const note = 'Add push and pull together on Tuesday'
     await mount(await pushPullProposal(S, 'first', note, [2, 2]), null, { S })
-    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Tu'])
+    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Tuesday'])
+    const tuesday = container.querySelector('.coach-schedule-day[data-weekday="2"]')
+    expect(tuesday.textContent).toContain('2 routines')
+    expect([...tuesday.querySelectorAll('ol li')].map(li => li.textContent)).toEqual(['Push', 'Pull'])
+    expect(container.querySelector('.coach-schedule-day[data-weekday="1"]').textContent).toContain('Unchanged')
+    expect(container.querySelector('.coach-schedule').textContent).not.toContain('Rest day')
+    expect(container.querySelector('[role="switch"]').getAttribute('aria-label')).toBe('Schedule')
     await click(byText(/Import this plan/))
     expect(S.week[2].map(id => S.routines.find(r => r.id === id)?.name)).toEqual(['Push', 'Pull'])
     expect(S.week[1]).toEqual(['old'])
@@ -249,8 +266,95 @@ describe('the Coach chat', () => {
     expect(container.textContent).toContain('3 days a week')
     expect(container.querySelectorAll('.pcard-tab').length).toBe(2)
     expect(container.textContent).toContain('because')
+    expect(container.querySelector('.coach-schedule').getAttribute('aria-label')).toBe('Week schedule')
+    expect(container.querySelector('.pcard-rt').getAttribute('aria-label')).toBe('Full body A')
+    expect([...container.querySelectorAll('.pcard-tab')].map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
     await click([...container.querySelectorAll('.pcard-tab')][1])
     expect(container.querySelector('.pcard-rt-h b').textContent).toContain('Full body B')
+    expect(container.querySelector('.pcard-rt').getAttribute('aria-label')).toBe('Full body B')
+    expect([...container.querySelectorAll('.pcard-tab')].map(b => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    const selected = container.querySelector('.pcard-tab[aria-pressed="true"]')
+    expect(document.getElementById(selected.getAttribute('aria-controls'))).toBe(container.querySelector('.pcard-rt'))
+  })
+
+  it('shows each day’s routine count and order before approval, including legacy single IDs', async () => {
+    const S = withMonday()
+    const before = structuredClone(S)
+    const p = { id: 'p1', kind: 'create', bundle: bundle({ 2: ['x2', 'x1'], 4: 'x1' }) }
+    const proposalBefore = structuredClone(p)
+    await mount(p, null, { S })
+    const tuesday = container.querySelector('.coach-schedule-day[data-weekday="2"]')
+    expect(tuesday.textContent).toContain('2 routines')
+    expect([...tuesday.querySelectorAll('ol li')].map(li => li.textContent)).toEqual(['Full body B', 'Full body A'])
+    const thursday = container.querySelector('.coach-schedule-day[data-weekday="4"]')
+    expect(thursday.textContent).toContain('1 routine')
+    expect([...thursday.querySelectorAll('ol li')].map(li => li.textContent)).toEqual(['Full body A'])
+    expect(container.querySelector('.coach-schedule-day[data-weekday="1"]').textContent).toContain('Rest day')
+    expect(container.querySelector('[role="switch"]').getAttribute('aria-label')).toBe('Use this weekly schedule')
+    await click(container.querySelectorAll('.pcard-tab')[1])
+    expect(S).toEqual(before)
+    expect(p).toEqual(proposalBefore)
+  })
+
+  it('previews an owned rotation in import order rather than assigning its routines to weekdays', async () => {
+    const S = withMonday()
+    S.rotation = { id: 'loop', sequence: ['old'], at: 0 }
+    S.queue = { ids: ['old'], since: 1, startsOn: '2026-01-01', rotationId: 'loop' }
+    await mount({ id: 'p1', kind: 'create', bundle: bundle({ 2: ['x2', 'x1'] }) }, null, { S })
+    expect(container.querySelectorAll('.coach-schedule-day')).toHaveLength(0)
+    expect(container.querySelector('.coach-schedule').getAttribute('aria-label')).toBe('Rotation')
+    expect([...container.querySelectorAll('.coach-rotation-list li')].map(li => li.textContent)).toEqual(['Full body A', 'Full body B'])
+    expect(container.querySelector('[role="switch"]').getAttribute('aria-label')).toBe('Use this plan in your rotation')
+    await click(byText(/Import this plan/))
+    expect(S.rotation.sequence.map(id => S.routines.find(r => r.id === id)?.name)).toEqual(['Full body A', 'Full body B'])
+    expect(S.coach.log.at(-1).rotation).toBe(true)
+  })
+
+  it('offers the weekly schedule while leaving an external planner’s queue untouched', async () => {
+    const S = withMonday()
+    S.rotation = { id: 'loop', sequence: ['old'], at: 0 }
+    S.queue = { ids: ['old'], since: 1, startsOn: '2026-01-01', label: 'Planner' }
+    const before = structuredClone({ rotation: S.rotation, queue: S.queue })
+    await mount({ id: 'p1', kind: 'create', bundle: bundle({ 2: ['x2', 'x1'] }) }, null, { S })
+    expect(container.querySelector('.coach-rotation-list')).toBeNull()
+    expect(container.querySelector('[role="switch"]').getAttribute('aria-label')).toBe('Use this weekly schedule')
+    expect(container.textContent).toContain('Your planner’s queue stays unchanged.')
+    await click(byText(/Import this plan/))
+    expect(S.week[2].map(id => S.routines.find(r => r.id === id)?.name)).toEqual(['Full body B', 'Full body A'])
+    expect({ rotation: S.rotation, queue: S.queue }).toEqual(before)
+    expect(S.coach.log.at(-1).rotation).toBeUndefined()
+  })
+
+  it('does not offer a no-op rotation switch for a planner queue and a plan without weekdays', async () => {
+    const S = withMonday()
+    S.queue = { ids: ['old'], since: 1, startsOn: '2026-01-01', label: 'Planner' }
+    const before = structuredClone({ week: S.week, queue: S.queue })
+    await mount({ id: 'p1', kind: 'create', bundle: bundle({}) }, null, { S })
+    expect(container.querySelector('[role="switch"]')).toBeNull()
+    expect(container.querySelector('.coach-schedule')).toBeNull()
+    await click(byText(/Import this plan/))
+    expect({ week: S.week, queue: S.queue }).toEqual(before)
+  })
+
+  it('uses the same ordered, accessible preview for an imported proposal from history', async () => {
+    const S = withMonday()
+    const p = { id: 'p1', kind: 'create', from: 'ask', bundle: bundle({ 2: ['x2', 'x1'], 4: 'x1' }) }
+    await mount(p, null, { S })
+    await click(byText(/Import this plan/))
+    mocks.pending = null
+    await act(async () => { root.render(<CoachChat />) })
+    await click(container.querySelector('.recap'))
+    const showDetail = mocks.openSheet.mock.calls.at(-1)[0]
+    const before = structuredClone(S)
+    await act(async () => { root.render(showDetail()) })
+    const tuesday = container.querySelector('.coach-schedule-day[data-weekday="2"]')
+    expect(tuesday.textContent).toContain('2 routines')
+    expect([...tuesday.querySelectorAll('ol li')].map(li => li.textContent)).toEqual(['Full body B', 'Full body A'])
+    expect(container.querySelector('.coach-schedule-day[data-weekday="1"]').textContent).toContain('Unchanged')
+    await click(container.querySelectorAll('.pcard-tab')[1])
+    expect([...container.querySelectorAll('.pcard-tab')].map(b => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(container.querySelector('.pcard-rt-h b').textContent).toContain('Full body B')
+    expect(S).toEqual(before)
   })
 
   it('imports the plan through the store, records it in the thread, and leaves today startable', async () => {
@@ -363,11 +467,11 @@ describe('the Coach chat', () => {
   it('lays the plan’s week out from the day the week is set to start on', async () => {
     const days = () => [...container.querySelectorAll('.pcard-wd')].map(d => d.textContent)
     await mount({ id: 'p1', kind: 'create', bundle: bundle({ 0: 'x1', 1: 'x2' }) })
-    expect(days()).toEqual(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
+    expect(days()).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
     const sunday = state(); sunday.weekStart = 0
     await mount({ id: 'p1', kind: 'create', bundle: bundle({ 0: 'x1', 1: 'x2' }) }, null, { S: sunday })
-    expect(days()).toEqual(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'])
-    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Su', 'Mo'])
+    expect(days()).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])
+    expect([...container.querySelectorAll('.pcard-wd.on')].map(d => d.textContent)).toEqual(['Sunday', 'Monday'])
   })
 
   it('offers the quick actions only when nothing is running', async () => {

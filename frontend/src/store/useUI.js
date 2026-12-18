@@ -118,9 +118,10 @@ const runToast = set => {
   toastPaused = false
   toastT0 = Date.now()
   clearTimeout(toastTm)
-  toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null }), toastLeft)
+  toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null, starterToast: null }), toastLeft)
 }
 let timerInt = null
+let restTimerSeq = 0
 let timerTick = null
 let workInt = null
 let workTick = null
@@ -281,6 +282,7 @@ function sessionStore() {
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
   toastMsg: '',
+  starterToast: null,
   toastAction: null,   // { label, run, id } while the toast offers an action (Undo)
   swipeHint: null,     // { idx, i, id }: the set row showing the one-time swipe hint (Workout.jsx)
   setFlash: null,      // { idx, i, id }: the set row a copy or an undo just brought, flashed once
@@ -321,13 +323,24 @@ export const useUI = create((set, get) => ({
   // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
   // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
   // undone stays done. The action runs once at most, and the toast goes with it.
-  toast(msg, { action, onAction, ms } = {}) {
+  toast(msg, { action, onAction, ms, starterPlan } = {}) {
     const withAction = !!(action && typeof onAction === 'function')
     clearTimeout(toastTm)
     toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
     toastSeq += 1
-    set({ toastMsg: msg, toastAction: withAction ? { label: action, run: onAction, id: toastSeq } : null })
+    set({
+      toastMsg: msg, toastAction: withAction ? { label: action, run: onAction, id: toastSeq } : null,
+      starterToast: starterPlan && !withAction ? { id: toastSeq, fitted: starterPlan === 'fitted' } : null,
+    })
     runToast(set)
+  },
+  // Keep the status announcement and its timer alive. Only retire the visual
+  // copy of this particular plan confirmation. A newer toast always wins.
+  retireStarterToast() {
+    const { starterToast, toastMsg, toastAction } = get()
+    if (!toastMsg || toastAction || starterToast?.id !== toastSeq || starterToast.retired) return null
+    set({ starterToast: { ...starterToast, retired: true } })
+    return starterToast.fitted ? toastMsg : null
   },
   runToastAction() {
     const act = get().toastAction
@@ -340,7 +353,7 @@ export const useUI = create((set, get) => ({
   dismissToast() {
     clearTimeout(toastTm)
     toastPaused = false
-    set({ toastMsg: '', toastAction: null })
+    set({ toastMsg: '', toastAction: null, starterToast: null })
   },
   pauseToast() {
     if (!get().toastAction || toastPaused) return
@@ -379,7 +392,7 @@ export const useUI = create((set, get) => ({
     // `autoNext`: the hold that counts in once this rest is over (lib/auto-holds.js), for the bar.
     const next = get().countIn ? null : autoPeek()
     get().stopCountIn()
-    set({ timer: { left: sec, total: sec, endsAt, forIdx, ...(forSet != null ? { forSet } : {}), ...(kind === 'switch' ? { kind } : {}), ...(kind !== 'switch' && REST_KINDS.includes(rest) ? { rk: rest } : {}), ...(next ? { autoNext: next.label } : {}) } })
+    set({ timer: { id: ++restTimerSeq, left: sec, total: sec, endsAt, forIdx, ...(forSet != null ? { forSet } : {}), ...(kind === 'switch' ? { kind } : {}), ...(kind !== 'switch' && REST_KINDS.includes(rest) ? { rk: rest } : {}), ...(next ? { autoNext: next.label } : {}) } })
     bookRestEnd(endsAt, sec, kind)
     runRest(set, get)
     // Spoken cues: the next set, said as the rest begins (lib/spoken-cues.js).

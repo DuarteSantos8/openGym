@@ -46,10 +46,11 @@ test('a bounded window: old, future, removed and malformed entries are left out'
   assert.equal(out.at(-1).d, day(0));
   assert.ok(out.every(r => r.d >= day(MAX_NUTRITION_DAYS - 1) && r.d <= day(0)));
   const d4 = out.find(r => r.d === day(4));
-  assert.equal(d4.entries, 2);
-  assert.equal(d4.unknown, 1, 'a value beyond what food can hold is unknown, not added');
+  assert.equal(d4.entries, 1, 'an implausible legacy row is refused by the shared diary reader');
+  assert.equal(d4.unknown, undefined);
   assert.equal(d4.kcal, 190);
-  assert.equal(out.find(r => r.d === day(3)).entries, 1, 'malformed entries do not count');
+  assert.equal(out.find(r => r.d === day(3)).entries, 2, 'a missing per100 label is an unknown food, as shown in the diary');
+  assert.equal(out.find(r => r.d === day(3)).unknown, 1);
   assert.equal(nutritionOf({}, NOW), null);
   assert.equal(nutritionOf({ foodLog: [] }, NOW), null);
 });
@@ -137,20 +138,18 @@ test('a day whose canonical entries are all deleted falls back to the legacy row
   ]);
 });
 
-test('canonical entries outside the window, without an id or day, or of a shape this app cannot read are left out', () => {
+test('canonical dates and visibility bound the window; an unreadable visible row contributes only unknown counts', () => {
   const S = { nutritionEntries: [
     canon(30), canon(-2), { day: day(1), meal: 'lunch', label: 'no id', energyKcal: 10 },
     canon(1, { day: '2026-13-40' }),
     canon(3, { energyKcal: 2000000, proteinG: 5, carbohydrateG: 5, fatG: 5 })
   ] };
-  // An entry this app cannot read is not an entry: the app leaves it out of the diary, so the
-  // Coach leaves it out of the day's totals too.
-  assert.equal(nutritionOf(S, NOW), null);
+  // The dedicated diary preserves the visible row as unsupported. Its purported nutrients
+  // are opaque, so every surface counts the row as unknown and uses none of its numbers.
+  assert.deepEqual(nutritionOf(S, NOW), [{ d: day(3), kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0, entries: 1, unknown: 1 }]);
 });
 
-test('the Coach counts exactly the entries the app can read (parity)', () => {
-  // The API image cannot import the frontend, so the app's own reader is copied
-  // (core/context.js canonicalSupported). These are the shapes the two must agree on.
+test('the shared canonical reader accepts only the saved shapes both runtimes support', () => {
   const cases = [
     canon(1),
     { ...canon(1), schemaVersion: 2 },
@@ -181,7 +180,13 @@ test('the Coach counts exactly the entries the app can read (parity)', () => {
     { ...canon(1), serving: { label: 'bowl', count: -1, size: 100, unit: 'g' }, amountG: 0 },
     { ...canon(1), serving: { label: 'bowl', count: Number.NaN, size: 100, unit: 'g' } },
   ];
-  for (const e of cases) assert.equal(canonicalSupported(e), normalizeEntry(e).supported, JSON.stringify(e));
+  // A plain entry, a valid instant, a correctly weighed serving, and a rounded serving are
+  // supported. All other fixtures deliberately violate the saved-entry contract.
+  const supported = new Set([0, 9, 17, 20]);
+  for (let i = 0; i < cases.length; i++) {
+    assert.equal(canonicalSupported(cases[i]), supported.has(i), JSON.stringify(cases[i]));
+    assert.equal(normalizeEntry(cases[i]).supported, supported.has(i), JSON.stringify(cases[i]));
+  }
 });
 
 test('the food diary card and the Coach read the same day totals (parity)', () => {
@@ -224,4 +229,33 @@ test('canonical entries reach the payload only when nutrition is switched on', (
   const on = { ...S, coach: { share: { nutrition: true } } };
   assert.equal(build(on, { ...H, kind: 'review' }).nutrition.length, 1);
   assert.equal(build(on, { ...H, kind: 'create' }).nutrition, undefined, 'a new plan reads none of it');
+});
+
+test('mixed fractional totals keep canonical precision and only the existing aggregate fields leave', () => {
+  const S = { nutritionEntries: [canon(1, { energyKcal: 100.125, proteinG: 0.024 })],
+    foodLog: { legacy: food(1, { amount: 25, per100: { kcal: 10, proteinG: 0.4 } }) } };
+  assert.deepEqual(nutritionOf(S, NOW), [{ d: day(1), kcal: 102.625, proteinG: 0.124, carbohydrateG: 60, fatG: 7, entries: 2, unknown: 1 }]);
+  const opaque = { ...canon(1), schemaVersion: 99, label: { private: 'opaque-private-label' }, id: 'opaque-private-id', energyKcal: 999 };
+  const onlyOpaque = nutritionOf({ nutritionEntries: [opaque] }, NOW);
+  assert.deepEqual(onlyOpaque, [{ d: day(1), kcal: 0, proteinG: 0, carbohydrateG: 0, fatG: 0, entries: 1, unknown: 1 }]);
+  assert.deepEqual(Object.keys(onlyOpaque[0]).sort(), ['carbohydrateG', 'd', 'entries', 'fatG', 'kcal', 'proteinG', 'unknown']);
+  assert.ok(!JSON.stringify(onlyOpaque).includes('opaque-private'));
+});
+
+/* Saved favourites and recipes (frontend/src/lib/nutrition/foods.js, S.nutritionFoods) are the
+ * person's own library, not intake: they never reach the Coach, with nutrition shared or not. */
+test('saved favourites and recipes never reach the payload', () => {
+  const foods = [
+    { id: '33333333-3333-4333-8333-000000000001', schemaVersion: 1, kind: 'favorite', label: 'Secret favourite', createdAt: '2026-11-01T10:00:00.000Z', amountG: 50, energyKcal: 9999 },
+    { id: '33333333-3333-4333-8333-000000000002', schemaVersion: 1, kind: 'recipe', label: 'Secret recipe', createdAt: '2026-11-01T10:00:00.000Z', servings: 1,
+      ingredients: [{ label: 'Secret ingredient', amountG: 100, energyKcal: 8888 }] },
+  ];
+  const base = { coach: { share: { nutrition: true } }, nutritionEntries: [canon(1)] };
+  for (const kind of ['review', 'ask', 'create']) {
+    const without = build(base, { ...H, kind, note: 'how is my protein?' });
+    const withFoods = build({ ...base, nutritionFoods: foods, deleted: { nutritionFoods: { x: 1 } } }, { ...H, kind, note: 'how is my protein?' });
+    assert.deepEqual(withFoods, without, kind);
+    const text = JSON.stringify(withFoods);
+    for (const s of ['nutritionFoods', 'Secret', '9999', '8888']) assert.ok(!text.includes(s), `${kind}: ${s}`);
+  }
 });

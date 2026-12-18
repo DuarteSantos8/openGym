@@ -8,13 +8,25 @@
 .addon-card{min-width:0;border:1px solid var(--sep,rgba(255,255,255,.12));border-radius:20px;padding:clamp(17px,2.4vw,26px);background:var(--surface);box-shadow:0 14px 34px rgba(0,0,0,.08)}
 .addon-card h2{font-size:21px;letter-spacing:-.02em;margin:0;font-weight:720}
 .addon-card p{color:var(--label-2,#98a1aa);line-height:1.5;font-size:13px;margin:12px 0}
-.addon-headline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.addon-state{white-space:nowrap;padding:6px 9px;border-radius:30px;border:1px solid var(--sep,rgba(255,255,255,.14));font-size:var(--fs-caption2);color:var(--label-2,#a4abb1)}
+.addon-headline{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.addon-state{max-width:100%;overflow-wrap:anywhere;padding:6px 9px;border-radius:30px;border:1px solid var(--sep,rgba(255,255,255,.14));font-size:var(--fs-caption2);color:var(--label-2,#a4abb1)}
 .addon-note{padding:11px 12px;border-radius:10px;background:var(--surface-2);overflow-wrap:anywhere}
 .addon-note code{font-size:12px}
 .addon-form label{display:block;font-size:12px;font-weight:650;margin:17px 0 9px}
-.addon-input-row{display:flex;gap:8px}
-.addon-input-row input{min-width:0;flex:1;padding:12px;border:1px solid var(--sep,rgba(255,255,255,.15));border-radius:11px;background:var(--surface-2);color:inherit;font:inherit}
+.addon-input-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.addon-input-row > *{min-width:0;max-width:100%}
+.addon-input-row .addon-field{flex:1 1 10em}
+.addon-input-row .addon-field input{width:100%;flex:none}
+.addon-input-row .addon-field .addon-outcomes{padding-inline:7px;font-family:ui-monospace,Consolas,monospace;letter-spacing:-.02em}
+.addon-card :is(h2,p,label,button,.addon-kicker,.addon-roadmap-row){overflow-wrap:anywhere}
+.addon-card :is(button,.btn){white-space:normal;height:auto;min-height:44px}
+.addon-card :is(input,select,textarea){max-width:100%;min-width:0}
+.addon-roadmap-row{flex-wrap:wrap}
+.motion-studio{margin-top:18px;padding-top:16px;border-top:1px solid var(--sep)}
+.motion-studio .btn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--acc-ink);background:var(--surface-2);padding:12px 16px;overflow-wrap:anywhere}
+.motion-studio .btn:focus-visible{outline:2px solid var(--acc-ink);outline-offset:3px}
+.motion-studio p{margin-bottom:0}
+.addon-input-row input{min-width:0;flex:1 1 8rem;padding:12px;border:1px solid var(--sep,rgba(255,255,255,.15));border-radius:11px;background:var(--surface-2);color:inherit;font:inherit}
 .addon-input-row button,.addon-picker{padding:12px 17px;border-radius:11px;border:0;background:var(--acc);color:var(--on-acc);font-size:13px;font-weight:740;cursor:pointer}
 .addon-input-row button:disabled{opacity:.5;cursor:not-allowed}
 .addon-picker{display:inline-block;margin-top:12px;position:relative;overflow:hidden}
@@ -37,7 +49,7 @@
 .addon-roadmap-row small{color:var(--label-2,#98a1aa);font-size:var(--fs-caption2);text-align:right;max-width:110px}
 .addon-chart{height:215px;width:100%;margin-top:14px}
 .addon-chart-fallback{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:740px){.addons-layout{grid-template-columns:1fr}.addons-page{padding-left:15px;padding-right:15px}.addon-headline{flex-wrap:wrap}}
+@media(max-width:740px){.addons-layout{grid-template-columns:1fr}.addons-page{padding-left:15px;padding-right:15px}}
 @media(prefers-reduced-motion:reduce){.addons-page *, .addons-page *::before,.addons-page *::after{transition:none!important;animation:none!important}}
 /* Food diary (components/FoodDiary.jsx) */
 .addons-back{margin:0 0 6px -6px}

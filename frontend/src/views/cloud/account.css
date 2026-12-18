@@ -49,9 +49,41 @@
   .iv-acct-panel{animation:iv-acct-in var(--med) var(--ease) both}
   @keyframes iv-acct-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
-.iv-billing{display:grid;gap:.75rem;overflow-wrap:anywhere}
+/* The inset rails and three recessed vents echo the First Rep plate. */
+.iv-acct:has(.iv-billing){max-width:630px}
+.iv-billing{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin-bottom:14px;overflow-wrap:anywhere;container-type:inline-size}
 .iv-billing h2,.iv-billing p,.iv-billing dl,.iv-billing dd{margin:0}
-.iv-billing dt{font-weight:600}
-.iv-billing dd+dt{margin-top:.5rem}
+.iv-billing h2{font-size:var(--fs-title2);line-height:var(--lh-tight)}
+.iv-billing p:empty{position:absolute}
+.iv-billing [role="alert"]{padding-inline-start:10px;border-inline-start:3px solid var(--red)}
+.iv-billing-period{display:grid;gap:4px}
+.iv-locker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:10px}
+@container (min-width:31rem){
+  .iv-locker{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
+}
+.iv-locker-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;
+  border:1px solid var(--sep);border-radius:var(--r-lg);
+  background:linear-gradient(122deg,var(--surface-2),var(--bg-el) 85%);
+  box-shadow:inset 0 1px rgba(255,255,255,.1),inset 0 -3px rgba(0,0,0,.14)}
+.iv-locker-card::before{content:"";position:absolute;inset-block-start:20px;inset-inline-end:16px;width:32px;height:14px;
+  background:repeating-linear-gradient(to bottom,var(--label-2) 0 2px,transparent 2px 6px);opacity:.42;transform:skewX(-13deg)}
+.iv-locker-card[data-current=true]{border-color:var(--acc-line);
+  background:linear-gradient(125deg,var(--acc-soft),transparent 60%),linear-gradient(122deg,var(--surface-2),var(--bg-el))}
+.iv-locker-card dt{font:400 1.65rem/1.25 var(--iv-display,Rep,Impact,'Arial Narrow',sans-serif);padding-inline-end:40px}
+.iv-locker-card dd{width:100%;font-size:var(--fs-subhead);line-height:var(--lh-small);color:var(--label-2)}
+.iv-locker-card .iv-locker-tag,.iv-locker-card .iv-locker-price{font-weight:700;color:var(--acc-ink)}
+.iv-locker-card .iv-locker-price{font-size:var(--fs-body);font-variant-numeric:tabular-nums}
 .iv-billing-plans{display:grid;gap:.5rem;padding:0;margin:0;list-style:none}
-.iv-billing .btn{max-width:100%;white-space:normal}
+.iv-billing .btn{max-width:100%;white-space:normal;min-height:44px;padding-inline:10px;text-wrap:balance}
+.iv-billing .btn:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
+.iv-billing .btn>span{min-width:0}
+.iv-billing-plans .btn{font-variant-numeric:tabular-nums}
+.iv-billing+.iv-acct-actions [data-continue]{background:var(--surface-2);color:var(--label);white-space:normal;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:no-preference){
+  .iv-locker-card{animation:iv-acct-in var(--med) var(--ease) backwards}
+  .iv-locker-card+.iv-locker-card{animation-delay:45ms}
+}
+@media (prefers-reduced-motion:reduce){
+  .iv-billing .btn{transition:none}
+  .iv-billing .btn:active{transform:none}
+}

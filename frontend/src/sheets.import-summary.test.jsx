@@ -16,8 +16,7 @@ let root, host
 
 async function summaryFor(text) {
   const file = new File([text], 'export.csv', { type: 'text/csv' })
-  importFromApp(file)
-  for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+  await importFromApp(file)
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   host = document.createElement('div')
@@ -99,8 +98,7 @@ describe('the import summary with routines', () => {
 
   it('shows the routines, says the script stays a note, and imports both', async () => {
     const file = new File([liftosaur], 'liftosaur.json', { type: 'application/json' })
-    importFromApp(file)
-    for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+    await importFromApp(file)
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -122,8 +120,7 @@ describe('the import summary with routines', () => {
     const bytes = workoutFit({ id: 'g', d: '2026-11-01', start: t0, end: t0 + 1800000,
       entries: [{ id: 'x', sets: [{ w: 60, r: 5, done: true, at: t0 + 120000 }, { w: 65, r: 5, done: true, at: t0 + 300000 }] }] },
     { exOf: () => ({ n: 'Barbell Bench Press', tg: 'pectorals' }) })
-    importFromApp(new File([bytes], 'Strength.fit', { type: 'application/octet-stream' }))
-    for (let i = 0; i < 200 && !useUI.getState().sheets.length && !useUI.getState().toastMsg; i++) await new Promise(r => setTimeout(r, 5))
+    await importFromApp(new File([bytes], 'Strength.fit', { type: 'application/octet-stream' }))
     expect(useUI.getState().toastMsg || '').toBe('')
     host = document.createElement('div')
     document.body.appendChild(host)
@@ -138,15 +135,13 @@ describe('the import summary with routines', () => {
   })
 
   it('says it cannot read a .fit file that is not one', async () => {
-    importFromApp(new File(['Date,Exercise\n'], 'broken.fit', { type: 'application/octet-stream' }))
-    for (let i = 0; i < 200 && !useUI.getState().toastMsg; i++) await new Promise(r => setTimeout(r, 5))
+    await importFromApp(new File(['Date,Exercise\n'], 'broken.fit', { type: 'application/octet-stream' }))
     expect(useUI.getState().toastMsg).toBe('Could not read that file')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
   it('says so when a file looks like an app’s export and does not read as one', async () => {
-    importFromApp(new File(['Date (yyyy/mm/dd),Workout,Exercise,Set 1 (Reps)\n2026/02/03,1,Squat,5'], 'sl.csv', { type: 'text/csv' }))
-    for (let i = 0; i < 50 && !useUI.getState().toastMsg; i++) await new Promise(r => setTimeout(r, 5))
+    await importFromApp(new File(['Date (yyyy/mm/dd),Workout,Exercise,Set 1 (Reps)\n2026/02/03,1,Squat,5'], 'sl.csv', { type: 'text/csv' }))
     expect(useUI.getState().toastMsg).toBe('This looks like a StrongLifts export, but we couldn’t read it. Nothing was imported.')
     expect(useUI.getState().sheets).toHaveLength(0)
   })

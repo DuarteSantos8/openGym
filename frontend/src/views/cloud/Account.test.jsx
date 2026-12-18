@@ -69,6 +69,23 @@ describe('wordFor', () => {
 })
 
 describe('Account', () => {
+  it('prioritizes the membership comparison after ordinary sign-in without starting a purchase', async () => {
+    vi.stubEnv('VITE_ENTITLEMENT_PUBLIC_JWK', '{}')
+    try {
+      const c = fakeClient()
+      await mount(c, { url: '/account?billing=plans' })
+      expect(container.textContent).toContain('Sign in to view plans and manage your subscription.')
+      expect(c.fn).not.toHaveBeenCalled()
+      await type('email', 'a@example.com')
+      await type('password', 'right-password')
+      await submit()
+      expect(mode()).toBe('account')
+      expect($('.iv-billing').nextElementSibling.querySelector('[data-continue]')).toBeTruthy()
+      expect($('[data-continue]').textContent).toBe('Continue to IronVane')
+      expect(c.fn.mock.calls).toEqual([['entitlement-token', { billing: true }]])
+    } finally { vi.unstubAllEnvs() }
+  })
+
   it('signs in, shows who is signed in, and signs out again', async () => {
     const c = fakeClient()
     await mount(c)

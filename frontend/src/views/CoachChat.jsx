@@ -18,13 +18,14 @@ import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.js'
-import { exLine } from '../lib/history.js'
+import { fmtDate, fmtNum, fmtChatTimestamp, weekStartOf, isoOf } from '../lib/format.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
 import { scheduleModeOf } from '../lib/rotation.js'
+import { queueOf } from '../lib/queue.js'
 import ChatInput from '../components/ChatInput.jsx'
-import { hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines, markStale, applicable, applyChangeSet, applyCreatedPlan, addsWeekdays, recordDismissal, recordDebrief, logEntry, changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast } from '../lib/coach.js'
+import CoachPlanPreview from '../components/CoachPlanPreview.jsx'
+import { hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines, markStale, applicable, applyChangeSet, applyCreatedPlan, addsWeekdays, recordDismissal, recordDebrief, logEntry, changeTitle, changeValues, changeMeaning, canRevert, revertLast } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
 import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, ensureAiConsent, isDeclined } from '../lib/coach-api.js'
@@ -234,8 +235,10 @@ export default function CoachChat({ starter = '' }) {
       <div className="chat-av"><Icon name="sparkles" /></div>
       <div className="grow">
         <h1>{t('Coach')}</h1>
-        <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
+        <div className={'chat-st' + (job ? ' live' : '')} role="status">{status}</div>
       </div>
+      {!!coach.log?.length && <button type="button" className="iconbtn" onClick={showHistory}
+        aria-label={t('Everything the Coach proposed')} aria-haspopup="dialog"><Icon name="history" /></button>}
       <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
     </div>
 
@@ -345,15 +348,16 @@ function Typing({ S, kind, coachLocal, config }) {
 
 function PlanCard({ p, S, update, toast, nav, refresh }) {
   const b = p.bundle
-  const [tab, setTab] = useState(0)
   const weekDays = useMemo(() => new Set(Object.keys(b.week || {}).map(Number)), [b])
   // Routines asked for in the chat ("make me 3 routines") come with no week. Switched on, an empty
   // week replaced yours with rest days, so there is nothing to switch then. A rotation still takes them.
   const additive = addsWeekdays(p)
-  const inRotation = !additive && scheduleModeOf(S) === 'rotation'
+  const queue = queueOf(S)
+  const externalQueue = !!queue && (!S.rotation || queue.rotationId !== S.rotation.id)
+  // Match applyCreatedPlan's ownership guard: only a rotation managed here can be replaced.
+  const inRotation = !additive && !externalQueue && scheduleModeOf(S) === 'rotation'
   const canSchedule = inRotation || weekDays.size > 0
   const [schedule, setSchedule] = useState(canSchedule)
-  const r = b.routines[Math.min(tab, b.routines.length - 1)]
 
   const accept = () => {
     try {
@@ -392,21 +396,18 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
         {!!b.basedOn && <p className="pcard-sum" style={{ fontSize: 'var(--fs-footnote)' }}>{b.basedOn}</p>}
       </div>
 
-      <WeekStrip days={weekDays} ws={weekStartOf(S)} />
+      <CoachPlanPreview bundle={b} weekStart={weekStartOf(S)} additive={additive} rotation={inRotation}
+        unit={S.unit} speedUnit={speedUnitOf(S)} />
 
-      {b.routines.length > 1 && <div className="pcard-tabs">
-        {b.routines.map((x, i) => <button key={x.id || i} className={'pcard-tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}><Icon name={glyphOf(x.emoji)} />{x.name}</button>)}
-      </div>}
-
-      {r && <RoutineBlock r={r} unit={S.unit} speedUnit={speedUnitOf(S)} />}
-
+      {externalQueue && <p className="pcard-sum" style={{ padding: '0 18px 12px', fontSize: 'var(--fs-footnote)' }}>{t('Your planner’s queue stays unchanged.')}</p>}
       {canSchedule && <div className="pcard-row">
         {/* In rotation mode the plan goes into the loop, which is what Home reads (#778). */}
         {inRotation
           ? <span className="lrow-m"><span className="lrow-t">{t('Use this plan in your rotation')}</span><span className="lrow-s">{t('Replaces the sessions in your rotation and starts it over with the first one.')}</span></span>
           : additive ? <span className="lrow-t">{t('Schedule')}</span>
           : <span className="lrow-m"><span className="lrow-t">{t('Use this weekly schedule')}</span><span className="lrow-s">{t('Replaces your current week. Days this plan leaves empty become rest days.')}</span></span>}
-        <Switch checked={schedule} onChange={setSchedule} />
+        <Switch checked={schedule} onChange={setSchedule}
+          aria-label={inRotation ? t('Use this plan in your rotation') : additive ? t('Schedule') : t('Use this weekly schedule')} />
       </div>}
       <div className="pcard-note">{t('The Coach is not a doctor or a physiotherapist. If something hurts, ask a professional.')}</div>
       <div className="pcard-ft">
@@ -417,24 +418,6 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
     <div className="msg-t">{t('Not quite right? Say what to change below and I will revise the whole plan.')}</div>
   </div>
 }
-
-// In the order the week is set to start on (Settings), like the Plan's own week.
-const WeekStrip = ({ days, ws }) => <div className="pcard-week">
-  {weekOrder(ws).map(d => <div key={d} className={'pcard-wd' + (days.has(d) ? ' on' : '')}>{t(DAYS[d])}</div>)}
-</div>
-
-const RoutineBlock = ({ r, unit, speedUnit }) => <div className="pcard-rt">
-  <div className="pcard-rt-h"><b><Icon name={glyphOf(r.emoji)} />{r.name}</b><span>{tn('{0} exercise', '{0} exercises', r.ex.length)}</span></div>
-  {!!r.why && <div className="pcard-why">{r.why}</div>}
-  {r.ex.map((e, i) => <div key={i} className="pcard-ex">
-    <div className="pcard-ex-r"><span className={'pcard-ex-n' + typed(e.id)}>{exName(e.id)}</span><span className="pcard-ex-l">{exLine(e, unit, speedUnit)}</span></div>
-    {!!e.why && <div className="pcard-ex-w">{e.why}</div>}
-    {/* What the routine keeps (#1003): the cue shown under the exercise in every workout, and
-        the backups a swap offers first. */}
-    {!!e.note && <div className="pcard-ex-x"><Icon name="info" />{e.note}</div>}
-    {Array.isArray(e.subs) && e.subs.length > 0 && <div className="pcard-ex-x"><Icon name="swap" />{t('Backups: {0}', e.subs.map(exName).join(', '))}</div>}
-  </div>)}
-</div>
 
 /* ---------------------------------- a review ---------------------------------- */
 
@@ -682,10 +665,8 @@ function Recap({ entry, S, openSheet }) {
 
 /** The whole proposal, as it was, read-only. */
 function ProposalDetail({ entry, S }) {
-  const [tab, setTab] = useState(0)
   const kind = entry.kind
   const b = entry.bundle
-  const r = b?.routines?.[Math.min(tab, (b?.routines?.length || 1) - 1)]
   const weekDays = useMemo(() => new Set(Object.keys(b?.week || {}).map(Number)), [b])
   return <div className="pdetail">
     <div className="pcard-hd" style={{ paddingInline: 0 }}>
@@ -706,11 +687,8 @@ function ProposalDetail({ entry, S }) {
     </>}
 
     {kind === 'create' && b && <>
-      <WeekStrip days={weekDays} ws={weekStartOf(S)} />
-      {b.routines.length > 1 && <div className="pcard-tabs" style={{ paddingInline: 0 }}>
-        {b.routines.map((x, i) => <button key={x.id || i} className={'pcard-tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}><Icon name={glyphOf(x.emoji)} />{x.name}</button>)}
-      </div>}
-      {r && <RoutineBlock r={r} unit={S.unit} speedUnit={speedUnitOf(S)} />}
+      <CoachPlanPreview bundle={b} weekStart={weekStartOf(S)} additive={entry.additive} rotation={entry.rotation}
+        unit={S.unit} speedUnit={speedUnitOf(S)} />
       <p className="pcard-sum" style={{ fontSize: 'var(--fs-footnote)' }}>{entry.rotation ? t('Your rotation was set to this plan.') : entry.additive && entry.scheduled ? tn('scheduled on {0} day', 'scheduled on {0} days', weekDays.size) : entry.scheduled ? t('Your week was set to this schedule.') : t('Imported without changing your week.')}</p>
     </>}
     {kind === 'create' && !b && <p className="pcard-sum">{t('This plan was imported before the app kept proposals; only its summary is left.')}</p>}

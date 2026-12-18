@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.jsx'
+import Modals, { afterSheetRewind, afterScrollRestore, scrollRestorePending } from './Modals.jsx'
 
 const mocks = vi.hoisted(() => {
   const listeners = new Set()
@@ -99,6 +99,27 @@ afterEach(async () => {
 })
 
 describe('Modals sheet history accounting', () => {
+  it('runs queued navigation once and drops cancelled or superseded actions', async () => {
+    await setSheets([sheet('term')])
+    await setSheets([])
+    const cancelled = vi.fn(), completed = vi.fn()
+    const cancel = afterSheetRewind(cancelled)
+    afterSheetRewind(completed)
+    cancel()
+    expect(completed).not.toHaveBeenCalled()
+    await popstate()
+    await popstate()
+    expect(cancelled).not.toHaveBeenCalled()
+    expect(completed).toHaveBeenCalledTimes(1)
+    await setSheets([sheet('next')])
+    await setSheets([])
+    const stale = vi.fn()
+    afterSheetRewind(stale)
+    locationMock.href = 'https://opengym.test/#/history'
+    await popstate()
+    expect(stale).not.toHaveBeenCalled()
+  })
+
   it('does not rewind a real page after back spends a locked FinishSummary entry', async () => {
     const confirm = sheet('confirm')
     const summary = sheet('summary', { locked: true })

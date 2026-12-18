@@ -1,5 +1,7 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
-import { NUTRIENTS, ALL_NUTRIENTS, OPTIONAL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { NUTRIENTS, ALL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
+import { readNutritionDays, nutritionTotals, optionalNutritionTotals } from '../../../../api/coach/core/nutrition-read.js'
+export { mealOf } from '../../../../api/coach/core/nutrition-read.js'
 import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {
@@ -61,8 +63,14 @@ export function diaryDays(S) {
   }
   return days
 }
+// The common display/read model includes the earlier diary without moving any saved record.
+// diaryDays above remains the canonical collection view used by storage/backup callers.
+export function nutritionDays(S, range) {
+  return readNutritionDays(S, visibleOptionalEntries(S, key), range)
+}
+const rowsOn = (S, day) => nutritionDays(S, { from: day, to: day, includeUndated: false })[day] || []
 export function dailyTotals(S, day) {
-  return totalsOf((diaryDays(S)[day] || []).map(e => normalizeEntry(e)))
+  return nutritionTotals(rowsOn(S, day))
 }
 /**
  * The optional nutrients of a day, or of one meal: the ones at least one entry knows, with the
@@ -70,38 +78,13 @@ export function dailyTotals(S, day) {
  * of the totals altogether: it is unknown, not zero.
  */
 export function optionalTotals(S, day, meal = null) {
-  const rows = (diaryDays(S)[day] || []).filter(e => meal == null || mealOf(e) === meal).map(e => normalizeEntry(e))
-  const out = {}
-  for (const k of OPTIONAL_NUTRIENTS) {
-    let value = 0, unknown = 0, known = 0
-    for (const { entry, supported } of rows) {
-      if (!supported || entry[k] == null) unknown++
-      else { value += entry[k]; known++ }
-    }
-    if (known > 0) out[k] = { value: roundAmount(value), unknown }
-  }
-  return out
+  return optionalNutritionTotals(rowsOn(S, day).filter(row => meal == null || row.meal === meal))
 }
-// The totals of a set of entries: the known numbers added up, and how many entries were
-// missing a value for each nutrient. A missing value is never counted as zero.
-function totalsOf(rows) {
-  return Object.fromEntries(NUTRIENTS.map(k => {
-    let value = 0, unknown = 0
-    for (const { entry, supported } of rows) {
-      if (!supported || entry[k] == null) unknown++
-      else value += entry[k]
-    }
-    return [k, { value: roundAmount(value), unknown }]
-  }))
-}
-// The meal an entry is filed under. An entry that names no meal is a snack.
-export const mealOf = entry => (MEALS.includes(entry?.meal) ? entry.meal : 'snack')
 // One meal of one day: the same numbers the day sums, over the entries of that meal alone.
 export function mealTotals(S, day, meal) {
-  const rows = (diaryDays(S)[day] || []).filter(e => mealOf(e) === meal)
-  return totalsOf(rows.map(e => normalizeEntry(e)))
+  return nutritionTotals(rowsOn(S, day).filter(row => row.meal === meal))
 }
-const addDays = (iso, n) => {
+export const addDays = (iso, n) => {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() + n)
   return isoOf(d)
@@ -144,12 +127,12 @@ function averagesOf(days) {
 export function weekTotals(S, anyDayInWeek, weekStart) {
   const start = startOfTheWeek(S, anyDayInWeek, weekStart)
   if (!start) return { weekStart: null, days: [], loggedDays: 0, averages: null }
-  const byDay = diaryDays(S)
+  const byDay = nutritionDays(S, { from: start, to: addDays(start, 6), includeUndated: false })
   const days = []
   for (let i = 0; i < 7; i++) {
     const day = addDays(start, i)
     const rows = byDay[day] || []
-    days.push({ day, logged: rows.length > 0, entries: rows.length, totals: rows.length ? totalsOf(rows.map(e => normalizeEntry(e))) : null })
+    days.push({ day, logged: rows.length > 0, entries: rows.length, totals: rows.length ? nutritionTotals(rows) : null })
   }
   const logged = days.filter(d => d.logged)
   return { weekStart: start, days, loggedDays: logged.length, averages: logged.length ? averagesOf(logged) : null }

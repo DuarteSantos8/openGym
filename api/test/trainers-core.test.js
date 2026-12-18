@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { privateFileCheck } from './file-modes.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanScopes, leadScopes, sharesNothing, TRAINER_DEFAULTS, CATEGORY_IDS } from '../trainers/scopes.js';
@@ -173,7 +174,8 @@ test('OIDC claims: the role map, and syncing only what claims gave', () => {
   assert.equal(roles.freeTrainer, false);
 });
 
-test('share log: append only, looks folded per day, newest first, retention, anonymize, remove', () => {
+test('share log: append only, looks folded per day, newest first, retention, anonymize, remove', ctx => {
+  const checkPrivate = privateFileCheck(ctx);
   const dir = tmp();
   let t = Date.parse('2026-11-05T10:00:00Z');
   const log = createShareLog({ dir, now: () => t, keepDays: 30, maxEntries: 50 });
@@ -197,7 +199,7 @@ test('share log: append only, looks folded per day, newest first, retention, ano
   assert.equal(log.all('m').find(e => e.ev === 'grant.create').actor.name, 'Lea', 'the member keeps their own name');
   t += 31 * 86400000; log.append('m', { ev: 'grant.end' });
   assert.equal(log.all('m').length, 1, 'older than keepDays went');
-  assert.equal(fs.statSync(path.join(dir, 'm.json')).mode & 0o777, 0o600);
+  checkPrivate(path.join(dir, 'm.json'));
   log.remove('m');
   assert.equal(fs.existsSync(path.join(dir, 'm.json')), false);
   assert.equal(log.all('m').length, 0);

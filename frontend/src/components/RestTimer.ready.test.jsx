@@ -34,6 +34,25 @@ afterEach(() => {
 const mount = () => act(() => root.render(<RestTimer />))
 
 describe('RestTimer Ready and overtime display', () => {
+  it('plays one smooth countdown to the real deadline and stops it on pause', () => {
+    const cancel = vi.fn()
+    const animate = vi.fn(() => ({ cancel }))
+    const prior = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
+    try {
+      useUI.setState({ timer: { left: 15, total: 30, endsAt: Date.now() + 14_800 } })
+      mount()
+      expect(animate).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ duration: 14_800 }))
+      act(() => useUI.setState(s => ({ timer: { ...s.timer, left: 14 } })))
+      expect(animate).toHaveBeenCalledTimes(1)
+      act(() => useUI.getState().pauseRest())
+      expect(cancel).toHaveBeenCalledOnce()
+    } finally {
+      if (prior) Object.defineProperty(HTMLElement.prototype, 'animate', prior)
+      else delete HTMLElement.prototype.animate
+    }
+  })
+
   it('keeps Ready and its Dismiss action across a remount', () => {
     act(() => useUI.getState().startRest(1, 4))
     act(() => vi.advanceTimersByTime(1000))
@@ -111,5 +130,46 @@ describe('RestTimer switch-sides pause', () => {
     expect(useUI.getState().timer).toBeNull()
     expect(useUI.getState().toastMsg).toBe('')
     expect(host.querySelector('#timer')).toBeNull()
+  })
+})
+
+describe('rest dial', () => {
+  function open() {
+    mount()
+    act(() => host.querySelector('#timer .tclock').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    return () => act(() => host.querySelector('.iv-rest-reset').click())
+  }
+  it('resets without unpausing or losing the owning set', () => {
+    act(() => useUI.getState().startRest(60, 3, { forSet: 4 }))
+    act(() => vi.advanceTimersByTime(10_000))
+    act(() => useUI.getState().pauseRest())
+    const reset = open()
+    reset()
+    expect(useUI.getState().timer).toMatchObject({ paused: true, left: 60, forIdx: 3, forSet: 4 })
+    act(() => useUI.getState().resumeRest())
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(useUI.getState().timer.left).toBe(59)
+  })
+  it('resets a running countdown to its start after the sheet has been open', () => {
+    act(() => useUI.getState().startRest(60, 3, { forSet: 4 }))
+    const reset = open()
+    act(() => vi.advanceTimersByTime(10_000))
+    reset()
+    expect(useUI.getState().timer).toMatchObject({ left: 60, endsAt: Date.now() + 60_000, forIdx: 3, forSet: 4 })
+  })
+
+  it('never resets a different rest or restarts one during a hold', () => {
+    act(() => useUI.getState().startRest(60, 3))
+    const reset = open()
+    act(() => useUI.getState().startRest(30, 4))
+    reset()
+    expect(useUI.getState().timer).toMatchObject({ left: 30, forIdx: 4 })
+    const resetAgain = open()
+    act(() => useUI.getState().startWork(12, 'Hold', vi.fn()))
+    resetAgain()
+    expect(useUI.getState().timer).toBeNull()
+    expect(useUI.getState().work).toBeTruthy()
   })
 })

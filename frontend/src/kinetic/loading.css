@@ -1,0 +1,125 @@
+/* The plate breakdown opens the rack for pending rows. Keep completed
+   rows, drops and per-limb loads as the original plain text. */
+.iv-kinetic button.plateline {
+  width:100%; min-height:40px; padding-block:4px; text-align:start;
+  color:var(--acc-ink); background:transparent; border:0;
+  overflow-wrap:anywhere; white-space:normal;
+}
+.iv-kinetic button.plateline .moves { white-space:normal; text-align:end; color:var(--label-2) }
+.iv-kinetic button.focus-badge.plate {
+  min-height:44px; white-space:normal; overflow-wrap:anywhere;
+  color:var(--acc-ink); background:var(--acc-soft);
+}
+.iv-loader { font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.iv-loader h3 { margin-block-end:4px }
+.iv-loader .dim { text-align:center }
+.iv-bar {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:flex; justify-content:center; align-items:center; gap:24%;
+  height:clamp(76px,14svh,122px); margin-block:12px; border-radius:var(--r);
+  background:radial-gradient(ellipse at 50% -12%,#465252 0%,#1c2225 48%,#0d1012 100%);
+  box-shadow:inset 0 0 0 1px #ffffff12,inset 0 -8px 18px #05070861;
+}
+.iv-bar::before,.iv-bar::after {
+  position:absolute; content:""; z-index:-1;
+  background:linear-gradient(to bottom,#819195,#e5eded 16%,#b1bfc0 27%,#566166 47%,#2a3034 74%,#828f93 90%,#202729);
+  border-radius:2px; box-shadow:0 4px 9px #0007;
+}
+.iv-bar::before { width:93%; height:15px }
+.iv-bar::after {
+  width:24%; height:9px; box-shadow:0 0 0 3px #12191c,0 0 0 4px #8e9ba1;
+  background:repeating-linear-gradient(60deg,#0003 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(-60deg,#0003 0 1px,transparent 1px 3px),
+    linear-gradient(#c0cccf,#f1f4f5 14%,#8a989d 41%,#42494a 72%,#c1cdcf);
+}
+.iv-sleeve {
+  position:relative; display:flex; align-items:center; width:32%; height:80%;
+  filter:drop-shadow(1px 5px 3px #0008);
+}
+.iv-sleeve.left { flex-direction:row-reverse }
+.iv-sleeve::before {
+  content:""; flex:none; width:6px; height:26%;
+  background:linear-gradient(#656a6b,#f6fbfc 20%,#808789 46%,#383e41 79%,#a9b5b7);
+  border-radius:2px; box-shadow:0 0 0 1px #0f1216;
+}
+.iv-sleeve i {
+  width:clamp(10px,3.8vw,19px); min-width:0; border-radius:4px;
+  background:linear-gradient(90deg,#101415,#3b4245 9%,transparent 20% 78%,#161a1c 92%,#050708),
+    linear-gradient(#566260,#333c40 4%,#5b6364 12%,#303639 27%,#272c2e 50%,#141719 82%,#343a3d 96%,#141718);
+  box-shadow:inset 0 1px 1px #aebcbc91,inset 0 -1px 1px #79858a55;
+}
+.iv-sleeve i:last-child { border-right:2px solid var(--acc) }
+.iv-sleeve.left i:last-child { border-left:2px solid var(--acc); border-right:0 }
+.iv-bar.single::before { width:54% }
+.iv-bar.single::after { width:5%; height:31% }
+.iv-bar.single .iv-sleeve { width:44%; translate:9% 0; justify-content:center }
+.iv-loader-total,.iv-loader-apply,.iv-rest-actions,.iv-loader-stock {
+  display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.iv-loader-total label,.iv-loader-total button {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:space-between;
+  gap:3px; text-align:start; font-size:var(--fs-footnote); color:var(--label-2);
+}
+.iv-loader-total input,.iv-loader-total strong {
+  display:flex; align-items:center; gap:4px; min-width:0; width:100%; min-height:44px;
+  font:1.75rem/1.1 var(--iv-display); color:var(--label); border-radius:var(--r-sm); padding:6px 10px;
+}
+.iv-loader-total input { border:1px solid var(--acc-line); background:var(--acc-soft); color:var(--acc-ink) }
+.iv-loader-total strong { background:var(--surface-2) }
+.iv-loader-total strong .icn { margin-inline-start:auto; font-size:1rem }
+.iv-loader-fit { width:100%; color:var(--acc-ink); min-height:44px; font-weight:600 }
+.iv-loader fieldset { margin:14px 0; padding:0; border:0; min-width:0 }
+.iv-loader legend { margin-bottom:6px; font-size:var(--fs-footnote); color:var(--label-2) }
+.iv-loader-stock { grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)) }
+.iv-loader-stock>div {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center;
+  border-radius:var(--r); background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--sep);
+}
+.iv-loader-stock span { text-align:center; padding-block:4px; line-height:1.2 }
+.iv-loader-stock small { display:block; font-size:var(--fs-caption); color:var(--label-2) }
+.iv-loader-stock button {
+  display:grid; place-content:center; height:100%; min-height:48px;
+  color:var(--acc-ink); font-size:1.2rem; border-radius:var(--r-sm);
+}
+.iv-loader-stock button:disabled { opacity:.32 }
+.iv-loader-stock button:enabled:active { background:var(--acc-soft) }
+.iv-loader-apply { grid-template-columns:minmax(0,1fr) minmax(0,2fr); padding-block-end:8px }
+.iv-loader-apply .btn,.iv-rest-actions .btn {
+  min-height:48px; height:auto; white-space:normal; padding-inline:8px; overflow-wrap:anywhere;
+}
+.iv-loader-apply .btn span,.iv-rest-actions .btn span { white-space:normal; overflow:visible }
+.iv-rest-actions { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) }
+
+/* Stopwatch face on the existing duration wheel. Its preview describes
+   the draft only. The dock continues counting using the real deadline. */
+.dw-read.iv-rest-dial {
+  display:grid; place-content:center; position:relative; isolation:isolate;
+  width:max(4.3em,116px); max-width:100%; aspect-ratio:1; margin:20px auto 10px;
+  border:4px solid #414a4b; border-radius:50%; color:#f6fbf8;
+  font:2.05rem/1 var(--iv-display); letter-spacing:.025em;
+  background:radial-gradient(circle at center,#202728 52%,transparent 53%),
+    repeating-conic-gradient(#e1e8e7bb 0deg 1deg,transparent 1deg 6deg),
+    linear-gradient(#303939,#0d1214);
+  box-shadow:0 0 0 1px #a1acab,0 2px 0 2px #303a39,0 7px 12px #0003,inset 0 4px 6px #0008;
+}
+.iv-rest-dial::before {
+  position:absolute; content:""; inset:15%; border-radius:50%; z-index:-1;
+  background:conic-gradient(var(--acc) calc(360deg * var(--left)),#485251 0);
+  mask:radial-gradient(circle,#0000 62%,#000 64%);
+}
+.iv-rest-dial::after {
+  position:absolute; content:""; left:42%; top:-15px; width:16%; height:10px;
+  background:repeating-linear-gradient(90deg,#566260 0 2px,#919d9c 2px 3px);
+  border:1px solid #2e3534; border-radius:3px;
+}
+@media (max-height:540px) {
+  .dw-read.iv-rest-dial { font-size:1.5rem; width:100px }
+}
+@media (forced-colors:active) {
+  .iv-loader-stock button,.iv-rest-dial,.iv-loader-total strong { border:1px solid ButtonText }
+}
+
+.iv-kinetic .iv-next-plates{
+  display:flex;align-items:center;gap:5px;min-height:44px;margin-inline-start:26px;
+  background:none;color:var(--acc-ink);font-size:var(--fs-footnote);overflow-wrap:anywhere
+}

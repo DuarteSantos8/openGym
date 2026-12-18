@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <title>KineLab — Export your sessions</title>
+  <link rel="icon" href="data:," />
+  <!--
+    Continuity export page. It is served on the canonical origin and, through
+    the D-M1 path exception, on the legacy Motion origin; see
+    docs/continuity-export-import.md.
+    No camera, no Anatomy, no upload: this page downloads this origin's
+    settings/sessions/videos as one local file for import on the current
+    KineLab address.
+  -->
+  <script type="module" src="./src/sessions/continuity-export-page.mjs"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #080c16; color: #e8edf7;
+           margin: 0; padding: 2rem 1rem; display: grid; place-items: start center; }
+    main { max-width: 36rem; }
+    h1 { font-size: 1.4rem; }
+    p, li { line-height: 1.55; color: #b9c4da; }
+    button { font: inherit; padding: .6rem 1.1rem; border-radius: .5rem; border: 0;
+             background: #4f7cff; color: #fff; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    label { display: block; margin: 1rem 0; }
+    #export-status { min-height: 1.5em; }
+    code { color: #e8edf7; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Export your KineLab sessions</h1>
+    <p>Sessions, settings, and videos do not carry over to a new address
+       automatically. To recover them, use the original browser profile and
+       the exact origin (scheme, hostname, and port) where they were saved.
+       Export there, then import the file from the Sessions panel on the
+       current KineLab address.</p>
+    <p id="export-summary">Checking this browser for saved sessions…</p>
+    <label>
+      <input type="checkbox" id="export-include-videos" checked />
+      Include session videos (larger zip file)
+    </label>
+    <button type="button" id="export-all-btn">Export all</button>
+    <p id="export-status" role="status"></p>
+    <p>The export file contains your movement data and possibly video of you.
+       It is created on this device and never uploaded; keep it somewhere
+       private. Anatomy development replay data is not included.</p>
+    <p><strong>Preserve site data.</strong> Do not clear site data or browser
+       storage. Do not use a private window for recovery. Another hostname
+       cannot read the recordings saved at the original address. If you are
+       redirected, stop. Continue only with an owner-verified same-origin
+       export route in your original browser profile.</p>
+  </main>
+</body>
+</html>

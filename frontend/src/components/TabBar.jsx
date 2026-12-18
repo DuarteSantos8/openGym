@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.js'
@@ -10,7 +10,8 @@ import Elapsed from './Elapsed.jsx'
 import BrandLogo from './BrandLogo.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
-import { navigationParent } from '../lib/app-navigation.js'
+import { moveMarker } from '../kinetic/motion.js'
+import { navigationDestinations, navigationParent } from '../lib/app-navigation.js'
 import './TabBar.css'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
@@ -20,6 +21,7 @@ import './TabBar.css'
 function Tab({ active, icon, label, onClick, dot, tour }) {
   return (
     <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-current={active ? 'page' : undefined} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
+      {active && <i className="iv-marker" aria-hidden="true" />}
       <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span><span>{label}</span>
     </button>
   )
@@ -28,15 +30,32 @@ function Tab({ active, icon, label, onClick, dot, tour }) {
 // How long a press on Start is held before it opens the picker instead (#930).
 export const START_HOLD_MS = 450
 
+// Only items in the capability-filtered directory can become shortcuts.
+const shortcuts = {
+  home: ['history', 'nutrition', 'muscles', 'programmes'],
+  plan: ['programmes', 'find-plan', 'coach', 'history'],
+  library: ['muscles', 'learn', 'kinelab', 'community', 'addons'],
+  stats: ['history', 'measurements', 'journal', 'tools'],
+  settings: ['modules', 'data', 'help', 'admin'],
+}
+
 export default function TabBar({ onStart, onPick }) {
   const nav = useNavigate()
   const hold = useRef(null)
   const bar = useRef(null)
+  const lastTab = useRef(null)
   const loc = useLocation()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
+  const config = useStore(s => s.config)
   const shown = !!user || isGuest
+  useLayoutEffect(() => {
+    const current = bar.current?.querySelector('button.on:not(.start)')
+    const stop = moveMarker(lastTab.current, current)
+    lastTab.current = current
+    return stop
+  }, [loc.pathname, shown])
   const canPick = !S.active && !!onPick
   useEffect(() => {
     const el = bar.current
@@ -71,6 +90,8 @@ export default function TabBar({ onStart, onPick }) {
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
   const parent = navigationParent(loc.pathname, loc.state)
   const on = k => cur === k || parent === k
+  const links = shortcuts[parent] || shortcuts.home
+  const directory = navigationDestinations({ S, user, config })
 
   // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
   // on takes you to the top of its page instead (lib/scroll-top.js).
@@ -111,13 +132,13 @@ export default function TabBar({ onStart, onPick }) {
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
 
   return (
-    <nav id="tabbar" className={canPick ? 'has-start-picker' : undefined} ref={bar}>
+    <nav id="tabbar" data-home={cur === 'home' || undefined} className={canPick ? 'has-start-picker' : undefined} ref={bar}>
       <BrandLogo size={28} className="tabbar-brand" />
-      {/* Ironvane: Today · Plan · Start · Library · Progress. The routes keep their names (/home,
-          /stats, /library), so links, shortcuts, the tour and back buttons still land; Library sits
-          next to Start because it is opened mid-workout, Progress at the edge, checked least. */}
-      <Tab active={on('home')} icon="house" label={t('Today')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
-      <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+      <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
+      <Tab active={on('plan')} icon="calendar" label={t('Train')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+      <Tab active={on('library')} icon="dumbbell" label={t('Explore')} onClick={() => switchTab('/library')} tour="tab-library" />
+      <Tab active={on('stats')} icon="chart" label={t('Progress')} onClick={() => switchTab('/stats')} tour="tab-stats" />
+      <Tab active={on('settings')} icon="personCircle" label={t('You')} onClick={() => switchTab('/settings')} tour="tab-you" />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
           were on — the marker is kept in S.active.cur and never moves on its own (#21). The
@@ -136,8 +157,20 @@ export default function TabBar({ onStart, onPick }) {
       {canPick && <button type="button" className="start-picker" aria-label={pickLabel} aria-haspopup="dialog" onClick={() => onPick()}>
         <Icon name="chevronDown" /><span>{pickLabel}</span>
       </button>}
-      <Tab active={on('library')} icon="dumbbell" label={t('Library')} onClick={() => switchTab('/library')} tour="tab-library" />
-      <Tab active={on('stats')} icon="chart" label={t('Progress')} onClick={() => switchTab('/stats')} tour="tab-stats" />
+      <div className="iv-context">
+        {links.map(id => {
+          const item = directory.find(entry => entry.id === id)
+          if (!item || loc.pathname === item.route) return null
+          return <a key={id} href={id === 'kinelab' ? item.route : '#' + item.route}
+            onClick={event => {
+              if (id === 'kinelab' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              nav(item.route)
+            }}>
+            <Icon name={item.icon} /><span>{id === 'kinelab' ? 'KineLab Motion' : item.title}</span>
+          </a>
+        })}
+      </div>
     </nav>
   )
 }

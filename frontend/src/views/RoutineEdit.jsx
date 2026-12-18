@@ -1,11 +1,12 @@
 import { isFavRoutine, toggleFavRoutine } from '../lib/routine-favs.js'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { uid, exerciseNameText } from '../lib/format.js'
+import { uid, exerciseNameText, exCount } from '../lib/format.js'
+import { estimateMinutes } from '../lib/session-builder.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.js'
@@ -383,6 +384,8 @@ export function undoRemoveRoutineExercise({ routineId, i, before, after, base, d
 }
 
 export default function RoutineEdit() {
+  const addRef = useRef(null)
+  const addId = useId()
   const nav = useNavigate()
   const { id } = useParams()
   const S = useStore(s => s.S)
@@ -561,7 +564,7 @@ export default function RoutineEdit() {
   })
   const upNext = variants.length > 1 ? variants.find(v => v.id === nextVariant(S, stored)) : null
 
-  return <div className="narrow">
+  return <div className="narrow iv-routine-edit">
     <div className="hdr">
       <button className="iconbtn" data-back="/plan" data-tour="routine-back" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, margin: '0 12px' }}>
@@ -575,6 +578,15 @@ export default function RoutineEdit() {
         <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} /></button>
       <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
     </div>
+
+    {r.ex.length > 0 && <button className="iv-routine-summary" type="button" aria-describedby={addId}
+      onClick={() => addRef.current?.focus()}>
+      <strong>{exCount(r.ex.length)}</strong>
+      <span>{routineType === 'regular'
+        ? [t('{0} sets', r.ex.reduce((n, e) => n + Math.max(1, Number(e.sets) || 1), 0)), t('{0} min', estimateMinutes(r.ex))].join(' · ')
+        : typeName(routineType)}</span>
+      <Icon name="chevronDown" />
+    </button>}
 
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
@@ -631,7 +643,7 @@ export default function RoutineEdit() {
         had to be scrolled to the bottom before anything could be added. */}
     <div className="row between plan-sec-h routine-ex-h">
       <h4 className="sec">{t('Exercises')}</h4>
-      <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>{t('Add exercise')}</Button>
+      <Button ref={addRef} id={addId} size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>{t('Add exercise')}</Button>
     </div>
     {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
       className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}>{r.ex.map((e, i) => {

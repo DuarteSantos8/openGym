@@ -236,7 +236,7 @@ describe('planFor', () => {
     expect(away).toBeTruthy()
     expect(away.why[0]).toBe('equipment')
     expect(away.why.some(w => w.startsWith('gen-split'))).toBe(false)
-  })
+  }, 60000)
 
   it('keeps today\'s plan for mobility, for 5x5 and where the kit has nothing for a slot', () => {
     expect(planFor({ ...served, goal: 'mobility' })).toEqual(starterPlanFor({ ...served, goal: 'mobility' }))

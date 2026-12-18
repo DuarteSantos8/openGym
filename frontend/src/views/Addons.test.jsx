@@ -121,6 +121,16 @@ describe('Add-on lab is opt-in and read-only', () => {
 })
 
 describe('Add-on lab navigation and labelling', () => {
+  it('opens exercises for the muscle chosen from the accessible map list', async () => {
+    await mount()
+    const quads = [...host.querySelectorAll('.addon-muscles button')].find(b => b.textContent.startsWith('Quads'))
+    await act(async () => quads.click())
+    const explore = [...host.querySelectorAll('button')].find(b => b.textContent === 'Exercises for Quads')
+    expect(explore).toBeTruthy()
+    await act(async () => explore.click())
+    expect(mocks.navs).toEqual(['/muscles?m=quadriceps'])
+  })
+
   it('uses the same page name as its Library and Settings entry points', async () => {
     await mount()
     expect(host.querySelector('h1').textContent).toBe('More ways to train')
@@ -180,7 +190,7 @@ describe('a looked-up product goes into the diary', () => {
     expect(entries[0].sourceSnapshot).toMatchObject({ source: 'open-food-facts', externalId: '3017620422003',
       label: 'Nutella', brand: 'Ferrero', per100: { basis: 'g', energyKcal: 539 } })
     expect(entries[0].contentFingerprint).toMatch(/^sha256:[a-f0-9]{64}$/)
-    expect(host.querySelector('.diary').textContent).toContain('81 kcal')
+    expect(host.querySelector('.diary').textContent).toContain('80.85 kcal')
     expect(host.textContent).toContain('Logged 15 g of Nutella to snacks.')
   })
 

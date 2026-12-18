@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
@@ -12,6 +12,7 @@ import { recoverySessionsOf } from '../lib/recovery-sessions.js'
 import { recoverySheet, RecoveryRow } from '../components/RecoverySheet.jsx'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
+import { monthLabel } from '../lib/month-story.js'
 
 // Newest first: every workout, and in between them the days off you left a note on (#261) and the
 // recovery sessions (sauna, ice bath, lib/recovery-sessions.js). A note on a day that has a workout
@@ -32,10 +33,18 @@ export function historyRows(S) {
 export const HISTORY_PAGE = 60
 let grownTo = HISTORY_PAGE
 
+// Malformed imported dates still appear in All, without a fabricated month.
+const monthOf = row => /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(row?.d) ? row.d.slice(0, 7) : ''
+
 export default function History() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const rows = historyRows(S)
+  const allRows = historyRows(S)
+  const months = [...new Set(allRows.map(monthOf).filter(Boolean))]
+  const [selection, setSelection] = useState('')
+  const month = months.length > 1 && months.includes(selection) ? selection : ''
+  // Filter before paging so an older month is reachable in a single action.
+  const rows = month ? allRows.filter(row => monthOf(row) === month) : allRows
   const [shown, setShown] = useState(() => Math.max(HISTORY_PAGE, grownTo))
   const end = useRef(null)
   const more = rows.length > shown
@@ -49,7 +58,7 @@ export default function History() {
     if (end.current) io.observe(end.current)
     return () => io.disconnect()
   }, [more, shown])
-  return <>
+  return <div className="iv-history narrow">
     <div className="hdr"><button className="iconbtn" data-back="/stats" data-tour="history-back" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('History')}</h1><div className="sub">{tn('{0} workout', '{0} workouts', S.workouts.length)}</div></div>
       {/* A sauna, an ice bath (components/RecoverySheet.jsx): logged from here, listed below with the workouts. */}
@@ -58,16 +67,27 @@ export default function History() {
     {rows.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {/* A session two devices logged differently, waiting to be settled (views/Replacements.jsx). */}
     {Object.keys(S.replaceConflicts || {}).length > 0 && <Button icon="flag" onClick={() => nav('/replacements')} style={{ marginBottom: 12 }}>{t('Replaced workouts')}</Button>}
-    {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w
-      ? <WorkoutRow key={r.w.id} w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
-      : r.rec ? <RecoveryRow key={'rec-' + r.rec.id} r={r.rec} />
-      : r.act ? <ActivityRow key={'act-' + r.act.id} a={r.act} />
-      : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}</div>
+    {months.length > 1 && <label className="iv-history-month">
+      <span>{t('Date')}</span>
+      <select value={month} onChange={event => setSelection(event.target.value)}>
+        <option value="">{t('All')}</option>
+        {months.map(key => <option key={key} value={key}>{monthLabel(key)}</option>)}
+      </select>
+    </label>}
+    {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => <Fragment
+      key={r.w ? 'w-' + r.w.id : r.rec ? 'rec-' + r.rec.id : r.act ? 'act-' + r.act.id : 'note-' + r.d}>
+      {!month && monthOf(r) && monthOf(r) !== monthOf(rows[i - 1]) && <h2 className="iv-history-date">{monthLabel(monthOf(r))}</h2>}
+      {r.w
+        ? <WorkoutRow w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
+        : r.rec ? <RecoveryRow r={r.rec} />
+        : r.act ? <ActivityRow a={r.act} />
+        : <DayNoteRow iso={r.d} note={r.note} />}
+    </Fragment>)}</div>
       {more && <div ref={end} aria-hidden="true" style={{ height: 1 }} />}</>
       : <EmptyState icon="history" text={t('No workouts yet. Your first one will land here.')}>
         <Button variant="tinted" icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet}>{t('Log a past workout')}</Button>
         <div style={{ height: 8 }} />
         <Button variant="ghost" icon="sparkles" onClick={() => recoverySheet()}>{t('Log recovery')}</Button>
       </EmptyState>}
-  </>
+  </div>
 }

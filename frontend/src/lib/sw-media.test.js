@@ -26,7 +26,7 @@ class OrderedCache {
 }
 // `all` carries the caches over from an earlier worker: the browser stops an idle worker and
 // starts a fresh one, and the caches are what survives.
-function worker(all = new Map()) {
+function worker(all = new Map(), base = '/') {
   const handlers = {}
   const caches = {
     open: async n => { if (!all.has(n)) all.set(n, new OrderedCache()); return all.get(n) },
@@ -44,7 +44,7 @@ function worker(all = new Map()) {
     return new Response('GIF89a' + url, { status: 200, headers: { 'content-type': 'image/gif', 'content-length': String(40 * 1024 * 1024) } })
   }
   const self = { addEventListener: (t, f) => { handlers[t] = f }, skipWaiting: () => {}, clients: { claim: async () => {} }, registration: {} }
-  new Function('self', 'caches', 'fetch', 'location', SW)(self, caches, fetch, new URL(ORIGIN + '/sw.js'))
+  new Function('self', 'caches', 'fetch', 'location', SW)(self, caches, fetch, new URL(ORIGIN + base + 'sw.js'))
   env.get = async (path, headers) => {
     const pending = []
     let responded = null
@@ -212,6 +212,55 @@ describe('sw.js exercise media', () => {
       expect((await w.get('/exercise-media/clip/0003.mp4', { range: 'bytes=0-' })).status).toBe(206)
       expect(w.media().urls()).toEqual([])
     })
+  })
+
+  it.each(['mp4', 'webm'])('saves a complete %s demonstration for offline seeking under the app subpath', async ext => {
+    const w = worker(new Map(), '/gym/')
+    const path = '/gym/exercise-demos/files/video-0025.' + ext
+    w.net.answer = () => new Response('0123456789', { headers: { 'content-type': 'video/' + ext } })
+    const first = await w.get(path, { range: 'bytes=0-1' })
+    expect(first.status).toBe(206)
+    expect(await first.text()).toBe('01')
+    expect(w.ranges).toEqual([''])
+    expect((await w.media().match(ORIGIN + path)).status).toBe(200)
+    w.net.up = false
+    const seek = await w.get(path, { range: 'bytes=3-6' })
+    expect(seek.headers.get('content-range')).toBe('bytes 3-6/10')
+    expect(await seek.text()).toBe('3456')
+    expect(w.fetched).toHaveLength(1)
+  })
+
+  it('leaves signed or private requests alone and never stores a wrong type, partial or no-store response', async () => {
+    const w = worker()
+    const path = '/exercise-demos/files/video-0025.mp4'
+    expect(await w.get(path + '?expires=10')).toBeNull()
+    expect(await w.get(path, { authorization: 'private' })).toBeNull()
+    expect(await w.get('/exercise-demos/index.json?expires=10')).toBeNull()
+    expect(await w.get('/exercise-demos/files/unexpected.mkv')).toBeNull()
+    expect(w.fetched).toEqual([])
+    for (const control of ['no-store', 'private, max-age=0']) {
+      w.net.answer = () => new Response('0123', { headers: { 'content-type': 'video/mp4', 'cache-control': control } })
+      expect((await w.get(path, { range: 'bytes=0-1' })).status).toBe(206)
+    }
+    w.net.answer = () => new Response('01', { headers: { 'content-type': 'video/mp4' }, status: 206 })
+    await w.get(path)
+    w.net.answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+    await w.get(path)
+    expect(w.media().urls()).toEqual([])
+  })
+
+  it('refreshes indexes from the network and never replaces cached JSON with the HTML fallback', async () => {
+    const w = worker()
+    const path = '/exercise-demos/index.json'
+    w.net.answer = () => new Response('{"v":1}', { headers: { 'content-type': 'application/json' } })
+    await w.get(path)
+    w.net.answer = () => new Response('{"v":2}', { headers: { 'content-type': 'application/json; charset=utf-8' } })
+    expect(await (await w.get(path)).text()).toBe('{"v":2}')
+    w.net.answer = () => new Response('<html>', { headers: { 'content-type': 'text/html' } })
+    await w.get(path)
+    expect(w.media()).toBeUndefined()
+    w.net.up = false
+    expect(await (await w.get(path)).text()).toBe('{"v":2}')
   })
 
   it('names the same cache as the page-side prefetch', () => {

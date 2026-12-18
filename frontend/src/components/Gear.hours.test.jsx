@@ -21,6 +21,7 @@ vi.mock('../store/useUI.js', () => {
 import { GearSheet, gearLine } from './Gear.jsx'
 import { gearOf } from '../lib/gear.js'
 import { todayISO } from '../lib/format.js'
+import { withActivity } from '../lib/activities.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host
@@ -91,5 +92,45 @@ describe('the editor', () => {
     expect(stepper('Expected life in hours (optional)').value).toBe('100')
     click(button('Save'))
     expect(mocks.S.gear.belt).toMatchObject({ startMin: 600, lifeMin: 6000 })
+  })
+})
+
+describe('nothing used yet, and a life used up', () => {
+  it('shows zero against each life that is set, and just the distance for a piece with none', () => {
+    expect(gearLine({ unit: 'kg' }, { km: 0, lifeKm: 700, min: 0, lifeMin: 6000 })).toBe('0 of 700 km · 0 min of 100 h')
+    expect(gearLine({ unit: 'kg' }, { km: 0, min: 0, lifeMin: 6000 })).toBe('0 km · 0 min of 100 h')
+    expect(gearLine({ unit: 'kg' }, { km: 0, min: 0 })).toBe('0 km')
+  })
+  it('past its life it shows the numbers and nothing else, in distance and in hours', () => {
+    expect(gearLine({ unit: 'kg' }, { km: 812, lifeKm: 700, min: 7500, lifeMin: 6000 })).toBe('812 of 700 km · 125 h of 100 h')
+    expect(gearLine({ unit: 'lb' }, { km: 804.672, lifeKm: 804.672, min: 6000, lifeMin: 6000 })).toBe('500 of 500 mi · 100 h of 100 h')
+  })
+  it('the list shows a new piece and a worn one without a verdict, colour or label', () => {
+    mocks.S = {
+      unit: 'kg',
+      gear: {
+        fresh: { name: 'New shoes', kind: 'shoes', startKm: 12.5, lifeKm: 700, startMin: 90, lifeMin: 3000, _ts: 1 },
+        worn: { name: 'Worn shoes', kind: 'shoes', startKm: 800, lifeKm: 700, startMin: 7500, lifeMin: 6000, _ts: 1 },
+      },
+      activities: {}, workouts: [],
+    }
+    render(<GearSheet />)
+    const rows = [...host.querySelectorAll('.lrow')]
+    expect(rows.map(r => r.querySelector('.lrow-t').textContent)).toEqual(['Worn shoes', 'New shoes'])
+    expect(rows.map(r => r.querySelector('.lrow-s').textContent)).toEqual(['800 of 700 km · 125 h of 100 h', '12.5 of 700 km · 1 h 30 min of 50 h'])
+    expect(host.querySelector('.red, .green, .met, .over')).toBeNull()
+  })
+  it('the list follows an activity that is edited or removed', () => {
+    const road = { name: 'Road shoes', kind: 'shoes', startKm: 100, lifeKm: 700, _ts: 1 }
+    mocks.S = { unit: 'kg', gear: { road }, activities: { a: { d: today, sport: 'run', min: 50, km: 12, gear: 'road', src: 'import', _ts: 1 } }, workouts: [] }
+    render(<GearSheet />)
+    const line = () => host.querySelector('.lrow-s').textContent
+    expect(line()).toBe('112 of 700 km · 50 min')
+    mocks.S = { ...mocks.S, activities: withActivity(mocks.S.activities, 'a', { ...mocks.S.activities.a, km: 20, min: 90 }, 5) }
+    act(() => root.render(<GearSheet />))
+    expect(line()).toBe('120 of 700 km · 1 h 30 min')
+    mocks.S = { ...mocks.S, activities: withActivity(mocks.S.activities, 'a', null, 6) }
+    act(() => root.render(<GearSheet />))
+    expect(line()).toBe('100 of 700 km')
   })
 })

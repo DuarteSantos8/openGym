@@ -30,6 +30,11 @@ export function lazyAssets(bundle) {
   for (const [file, item] of Object.entries(bundle)) {
     if (!/\.(?:js|css)$/.test(file)) continue
     const ids = item.type === 'chunk' ? (item.moduleIds?.length ? item.moduleIds : Object.keys(item.modules || {})) : []
+    // The independent Motion studio is cached on first visit. Keep its renderer
+    // and replay tools out of the tracker install even when they share vendors.
+    if (file.includes('/recovery-worker-') || item.originalFileNames?.some(id => /[\\/]?kinelab[\\/]/.test(id))) continue
+    if (ids.some(id => /[\\/]kinelab[\\/]/.test(id)) &&
+        !ids.some(id => appCode(id) && !/[\\/]kinelab[\\/]/.test(id) && id.includes('/src/'))) continue
     if (ids.length && ids.every(id => PACK.test(id) && !KEEP.test(id))) continue
     if (ids.some(id => OPTIONAL.test(id)) && !ids.some(appCode)) continue
     out.push('./' + file)

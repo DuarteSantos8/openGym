@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.js'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
+import TechniquePlayer from './TechniquePlayer.jsx'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
 import { youtubeId, youtubeLinks } from '../lib/youtube.js'
@@ -45,43 +46,74 @@ export default function Media(p) {
 // future workouts (issue #12). Settings can also turn workout media off entirely
 // (gifSize 'off') — then nothing renders here and the exercise card closes up, exactly like
 // an exercise without media. Any other/legacy value behaves as 'full'.
-function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
-  const [playing, setPlaying] = useState(true)
+const prefersStill = () => !!(document.documentElement.classList.contains('reduce-motion') ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || navigator.connection?.saveData)
+
+function BuiltinMedia({ ex, id, compact, minimizable, sayAs, detail }) {
+  const [playing, setPlaying] = useState(() => !prefersStill())
   // 'gif' → the animation failed, the still is showing; 'all' → the still failed too. Media is
   // fetched from wherever the build points (a mount, a CDN): a dropped connection, an expired
   // session on a gated instance or a CDN hiccup used to leave the browser's broken-image glyph
   // on a white block. Now the still stands in for the animation, a neutral tile stands in for
   // both, and a tap tries again — no text, so nothing new to translate.
-  const [failed, setFailed] = useState(null)
+  const [clipFailed, setClipFailed] = useState(false)
+  const [stillFailed, setStillFailed] = useState(false)
   const gifSize = useStore(s => s.S.gifSize)
   const body = useStore(s => figureOf(s.S))
   const update = useStore(s => s.update)
   const gif = gifSrc(ex, body)
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
-  const clipSrc = clip
+  const tile = useRef(null)
+  const [near, setNear] = useState(() => !minimizable || typeof IntersectionObserver !== 'function')
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const connection = navigator.connection
+    const pauseIfStill = () => { if (prefersStill()) setPlaying(false) }
+    media?.addEventListener?.('change', pauseIfStill)
+    connection?.addEventListener?.('change', pauseIfStill)
+    // The app's own reduce-motion toggle flips a class without firing matchMedia.
+    const root = document.documentElement
+    const mo = typeof MutationObserver === 'function' && new MutationObserver(pauseIfStill)
+    mo?.observe(root, { attributes: true, attributeFilter: ['class'] })
+    return () => {
+      media?.removeEventListener?.('change', pauseIfStill)
+      connection?.removeEventListener?.('change', pauseIfStill)
+      mo?.disconnect()
+    }
+  }, [])
+  useEffect(() => {
+    const target = tile.current
+    if (!target || !minimizable || typeof IntersectionObserver !== 'function') return
+    const io = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: '100px 0px' })
+    io.observe(target)
+    return () => io.disconnect()
+  }, [minimizable, gifSize, ex.id])
   if (!ex.gif) return null
   if (minimizable && gifSize === 'off') return null
   const mini = minimizable && gifSize === 'mini'
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const showGif = playing && failed == null
-  const onError = () => setFailed(showGif ? 'gif' : 'all')
+  const showGif = near && playing && !clipFailed
+  const failed = !showGif && stillFailed ? 'all' : clipFailed ? 'gif' : null
+  const onError = () => showGif ? setClipFailed(true) : setStillFailed(true)
   const onTap = () => {
-    if (failed) { setFailed(null); setPlaying(true); return }
+    if (failed) { setClipFailed(false); setStillFailed(false); setNear(true); setPlaying(true); return }
+    if (!near) { setNear(true); setPlaying(true); return }
     setPlaying(p => !p)
   }
+  if (detail && clip && !failed) return <TechniquePlayer key={clip} ex={ex} stock src={clip}
+    poster={imgSrc(ex, body)} w={180} h={180} onError={() => setClipFailed(true)} />
   return (
-    <div className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '')} id={id} onClick={onTap}>
+    <div ref={tile} className={'exmedia iv-stock' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '')} id={id}>
       {failed === 'all'
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
-        : showGif && clip && clipSrc
+        : showGif && clip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
           // still above stands in while the clip loads, so nothing is lost without it).
-          ? <video ref={autoplayClip} className="catvid" src={clipSrc} autoPlay muted loop playsInline disablePictureInPicture
+          ? <video ref={autoplayClip} className="catvid" src={clip} autoPlay muted loop playsInline disablePictureInPicture
               aria-label={exerciseNameFor(ex)} onError={onError} />
-          : showGif && clip
-            // the phone app is still reading the clip into memory: the still holds its place
-            ? <img decoding="async" draggable={false} src={imgSrc(ex, body)} alt={exerciseNameFor(ex)} />
-          : <img decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
+          : <img loading="lazy" decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
+      <button type="button" className="iv-stock-hit" onClick={onTap}
+        aria-label={nameIn(sayAs || exerciseNameText(ex), failed ? t('Retry') : near && playing ? t('Pause') : t('Play'))} />
       {minimizable && (
         // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
         // own, and a superset or a list view has one of these per exercise (P4).
@@ -89,8 +121,9 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
-      {!mini && !failed && (
-        <span className="gifhint">
+      {failed && <span className="gifhint" aria-hidden="true"><Icon name="reset" />{t('Retry')}</span>}
+      {!mini && !failed && near && (
+        <span className="gifhint" aria-hidden="true">
           <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
         </span>
       )}

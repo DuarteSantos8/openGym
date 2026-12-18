@@ -48,6 +48,7 @@ insert into public.content_items (id, kind, tier, published, body) values
 
 -- ───────────────────────────── signed in as A ─────────────────────────────
 set local role authenticated;
+select pg_temp.denied($$select public.apply_stripe_snapshot(null,null,null,'[]')$$, 'members cannot apply Stripe snapshots');
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}';
 
 select pg_temp.expect((select count(*) = 1 from public.profiles), 'A sees one profile');
@@ -89,6 +90,7 @@ select pg_temp.expect((select array_agg(id order by id) = array['free-1'] from p
 -- ───────────────────────────── not signed in ─────────────────────────────
 reset role;
 set local role anon;
+select pg_temp.denied($$select public.apply_stripe_snapshot(null,null,null,'[]')$$, 'guests cannot apply Stripe snapshots');
 set local request.jwt.claims = '{"role":"anon"}';
 
 select pg_temp.denied($$select * from public.profiles$$, 'a visitor cannot read profiles');
@@ -111,6 +113,34 @@ update public.profiles set node_uid = 'api-user-1' where id = 'aaaaaaaa-aaaa-4aa
 select pg_temp.expect((select count(*) = 1 from public.profiles where node_uid = 'api-user-1'), 'the service links a profile to an API user');
 
 -- ───────────────────────────── account deletion ─────────────────────────────
+insert into public.billing_operations values
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',now() + interval '5 minutes');
+do $$
+declare
+  uid uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  owner_id uuid := '11111111-1111-4111-8111-111111111111';
+  item jsonb := jsonb_build_object('id','sub_B','status','active','price_id','price_test',
+    'current_period_end',now() + interval '2 days','payment_pending',true);
+begin
+  perform public.apply_stripe_snapshot(uid, owner_id, 'cus_B', jsonb_build_array(item));
+  perform pg_temp.expect(not exists(select from public.entitlements where user_id = uid and source = 'stripe'), 'processing invoice grants nothing');
+  item := item || '{"payment_pending":false}'::jsonb;
+  perform public.apply_stripe_snapshot(uid, owner_id, 'cus_B', jsonb_build_array(item));
+  perform pg_temp.expect((select count(*) = 2 from public.entitlements where user_id = uid), 'paid grant coexists with promo');
+  begin
+    perform public.apply_stripe_snapshot(uid, owner_id, 'cus_B', jsonb_build_array(
+      item || '{"status":"canceled"}'::jsonb, item || '{"id":"sub_A"}'::jsonb));
+    raise exception 'accepted another account subscription';
+  exception when check_violation then null; end;
+  perform pg_temp.expect((select status = 'active' from public.subscriptions where id = 'sub_B'), 'failed batch rolled back');
+  begin
+    perform public.apply_stripe_snapshot(uid, gen_random_uuid(), 'cus_B', jsonb_build_array(item));
+    raise exception 'accepted another operation';
+  exception when check_violation then null; end;
+  perform public.apply_stripe_snapshot(uid, owner_id, 'cus_B', jsonb_build_array(item || '{"status":"canceled"}'::jsonb));
+  perform pg_temp.expect((select count(*) = 1 and bool_and(source = 'promo') from public.entitlements where user_id = uid), 'cancellation preserves promo');
+end $$;
+
 reset role;
 delete from auth.users where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select pg_temp.expect((select count(*) = 0 from public.profiles where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 'deleting the user deletes the profile');

@@ -220,6 +220,101 @@ describe('explicit decisions for sessions the core reports', () => {
 })
 
 describe('replace decisions', () => {
+  it('asks again if a same-day target changes while the choice is open', () => {
+    const target = { id: 'old', name: 'Original', d: '2020-01-02', entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, workouts: [target] } }))
+    const { sheet } = openLogAll('2020-01-02', '2020-01-02\n\nSquat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const prompt = mountTopSheet()
+    const edited = { ...target, name: 'Updated' }
+    act(() => { useStore.setState(s => ({ S: { ...s.S, workouts: [edited] } })) })
+    act(() => { button(prompt, 'Replace').click() })
+    expect(saved()).toEqual([edited])
+    logAll(sheet)
+    expect(mountTopSheet().textContent).toContain('Updated')
+  })
+
+  it('shows differing set values and requires a new review after the target is edited in another tab', () => {
+    const record = (id, w) => ({ id, d: '2020-01-01', entries: [{ id: '0043', sets: [{ w, r: 5, done: true }] }] })
+    const original = [record('light', 60), record('heavy', 100)]
+    useStore.setState(s => ({ S: { ...s.S, workouts: original } }))
+    const { sheet } = openLogAll('2020-01-02', 'Squat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const review = mountTopSheet()
+    const [row] = decisionsOf(review)
+    decide(row, 'replace')
+    replacePick(row, 'heavy')
+    const preview = row.querySelector('[data-log-replace-compare]').firstElementChild.textContent
+    const edited = [original[0], record('heavy', 110)]
+    act(() => { useStore.setState(s => ({ S: { ...s.S, workouts: edited } })) })
+    act(() => { importButton(review).click() })
+    expect(saved()).toEqual(edited)
+    expect(preview).toContain('100')
+    logAll(sheet)
+    const next = mountTopSheet()
+    expect(importButton(next).disabled).toBe(true)
+    expect(next.querySelector('[data-log-replace-pick]')).toBeNull()
+  })
+
+  it('discards the review if the account changed even when a target id still exists', () => {
+    const user = useStore.getState().user
+    const target = { id: 'target', d: '2020-01-01', entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, workouts: [target] } }))
+    const { sheet } = openLogAll('2020-01-02', 'Squat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const review = mountTopSheet()
+    const [row] = decisionsOf(review)
+    decide(row, 'replace')
+    replacePick(row, 'target')
+    try {
+      act(() => { useStore.setState({ user: { id: 'other' } }) })
+      act(() => { importButton(review).click() })
+      expect(saved()).toEqual([target])
+      expect(useUI.getState().sheets).toHaveLength(0)
+    } finally {
+      act(() => { useStore.setState({ user }) })
+    }
+  })
+
+  it('identifies unnamed twins by date, exercise, completed sets, local time and a stable tie-breaker', () => {
+    const entries = [{ id: '0043', sets: [{ done: true }, { done: false }] }]
+    const records = [undefined, '  ', null, 42, '  My session  '].map((name, i) => ({
+      id: 'target-' + i, name, d: '2020-01-01', entries, start: +new Date(2020, 0, 1, i === 2 ? 14 : 9, 15),
+    }))
+    useStore.setState(s => ({ S: { ...s.S, workouts: records } }))
+    const before = JSON.stringify(saved())
+    const { sheet } = openLogAll('2020-01-02', 'Squat 100x5\n\n2020-01-03\n\nBench 80x8')
+    logAll(sheet)
+    const review = mountTopSheet()
+    const [row] = decisionsOf(review)
+    decide(row, 'replace')
+    const select = row.querySelector('[data-log-replace-pick]')
+    expect(select.value).toBe('')
+    const labels = [...select.options].slice(1).map(o => o.textContent)
+    expect(new Set(labels).size).toBe(records.length)
+    for (const label of labels.slice(0, 4)) {
+      expect(label).toContain('Freestyle')
+      expect(label).toContain('2020')
+      expect(label).toMatch(/squat/i)
+      expect(label).toContain('1 set')
+      expect(label).toContain(':15')
+    }
+    expect(labels[4]).toContain('My session')
+    expect(labels[4]).not.toContain('  My session  ')
+    replacePick(row, 'target-1')
+    expect(row.querySelector('[data-log-replace-compare]').textContent).toContain(labels[1])
+    act(() => { button(review, 'Cancel').click() })
+    expect(JSON.stringify(saved())).toBe(before)
+  })
+
+  it('explains why there is no replacement choice with empty history', () => {
+    const { sheet } = openLogAll('2020-01-02', '2020-01-02\n\nSquat 100x5\n\n2020-01-02\n\nSquat 100x5')
+    logAll(sheet)
+    const [row] = decisionsOf(mountTopSheet())
+    expect(row.querySelector('input[value="replace"]').disabled).toBe(true)
+    expect(row.textContent).toContain('No workouts yet.')
+  })
+
   it('lands on the chosen workout and touches nothing else', () => {
     useStore.setState(s => ({ S: { ...s.S, workouts: [
       { id: 'keep', d: '2020-01-02', start: 1, end: 2, name: 'Old legs', entries: [], prs: [] },

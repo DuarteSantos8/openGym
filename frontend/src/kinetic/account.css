@@ -1,0 +1,53 @@
+/* Keep filters visible on narrow screens and at increased text sizes. */
+.iv-kinetic .iv-integration-filter,
+.iv-kinetic .tr-list .tr-chips{
+  display:flex;flex-wrap:wrap;gap:6px;overflow:visible
+}
+.iv-kinetic .iv-integration-filter{margin-block:16px 12px}
+.iv-kinetic :is(.iv-integration-filter,.tr-list .tr-chips) .chip{
+  min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25
+}
+.iv-kinetic .tr-controls{align-items:flex-start}
+.iv-kinetic .tr-list .tr-empty{display:grid;gap:12px;justify-items:start}
+.iv-kinetic .tr-list .tr-empty p{margin:0}
+.iv-kinetic .intg-card .intg-act{
+  min-height:44px;max-width:40%;white-space:normal;overflow-wrap:anywhere
+}
+.iv-kinetic .intg-card :is(.intg-pill,.lrow-t,.lrow-s){
+  max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+
+/* A count is a shortcut to the matching directory. */
+.iv-kinetic .tiles.iv-user-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+.iv-kinetic .iv-user-groups .tile{
+  border:1px solid var(--sep);text-align:start;color:var(--label);overflow-wrap:anywhere
+}
+.iv-kinetic .iv-user-groups .tile[aria-pressed=true]{border-color:var(--acc-ink);background:var(--acc-soft)}
+.iv-kinetic .iv-user-groups .tile .l{justify-content:space-between;font-size:var(--fs-subhead)}
+.iv-kinetic .iv-user-groups .tile .v{
+  display:block;font:400 2rem/1.2 var(--iv-display);font-variant-numeric:tabular-nums
+}
+.iv-kinetic .iv-admin-directory{scroll-margin-block-start:5rem}
+.iv-kinetic .iv-admin-directory .searchf{margin-block:12px}
+.iv-kinetic .iv-admin-live{width:100%;min-height:44px;text-align:start;color:var(--label)}
+.iv-kinetic .iv-admin-live .dim,.iv-kinetic .iv-admin-directory .grow>span{
+  display:block;overflow-wrap:anywhere
+}
+
+.iv-kinetic .iv-help-pick{
+  margin-block:16px;padding:16px;background:var(--surface);border-inline-start:3px solid var(--acc-ink);
+  border-radius:var(--r-sm);overflow-wrap:anywhere
+}
+.iv-kinetic .iv-help-pick h2{margin:0;font-size:var(--fs-title3)}
+.iv-kinetic .iv-help-pick ol{padding-inline-start:1.5em;line-height:1.6}
+.iv-kinetic .iv-help-pick li::marker{font-weight:700;color:var(--acc-ink)}
+.iv-kinetic .iv-app-help .btn,.iv-kinetic .as-page .btn{
+  min-height:44px;white-space:normal;overflow-wrap:anywhere
+}
+.iv-kinetic .as-page .as-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+.iv-kinetic .as-page .as-card{min-width:0;overflow-wrap:anywhere}
+.iv-kinetic .as-page .as-card.on{border-color:var(--acc-ink)}
+@media(max-width:360px){
+  .iv-kinetic .as-page .as-cards{grid-template-columns:1fr}
+  .iv-kinetic .intg-card .intg-open{padding-inline:8px;gap:8px}
+}
