@@ -14,8 +14,8 @@
       "marker": "A group of reps done without stopping"
     },
     {
-      "what": "Coach routines-library validation (api/coach/core/routine-library.js)",
-      "source": "../api/coach/core/routine-library.js",
+      "what": "Routines-library validation (api/domain/routine-library.js)",
+      "source": "../api/domain/routine-library.js",
       "marker": "not an openGym routines index"
     },
     {
