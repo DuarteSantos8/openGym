@@ -1,0 +1,23 @@
+{
+  "id": "12034",
+  "name": "lever neutral grip chest supported t-bar kelso shrug",
+  "bodyPart": "back",
+  "equipment": "leverage machine",
+  "machineKind": "t-bar-row",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A straight-arm shrug on a chest-supported T-bar row machine. Trains the middle traps and rhomboids with the torso supported by the pad.",
+  "instructions": [
+    "Adjust the chest-supported T-bar row machine so you can reach the handles with your arms extended.",
+    "Plant your feet on the platform and keep your chest against the pad.",
+    "Hold the parallel handles with your palms facing each other.",
+    "Keep your elbows straight and draw your shoulder blades together to lift the lever slightly.",
+    "Pause without lifting your chest off the pad, then let your shoulder blades spread slowly.",
+    "Keep the movement at your shoulder blades rather than rowing with your arms."
+  ],
+  "textSource": "opengym"
+}

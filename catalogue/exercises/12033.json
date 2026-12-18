@@ -1,0 +1,22 @@
+{
+  "id": "12033",
+  "name": "lever single arm seated chest supported kelso shrug",
+  "bodyPart": "back",
+  "equipment": "leverage machine",
+  "machineKind": "seated-row",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A one-arm shrug on a chest-supported row machine with independent handles. Trains shoulder-blade retraction on each side separately.",
+  "instructions": [
+    "Use a seated row machine with independently moving arms and adjust the seat so your chest rests against the pad.",
+    "Hold one handle and extend that arm, allowing the shoulder blade to move forward.",
+    "Keep your chest on the pad and your elbow straight as you draw the shoulder blade toward your spine.",
+    "Pause without twisting your torso or lifting your shoulder toward your ear.",
+    "Return slowly, finish your repetitions and repeat with the other arm."
+  ],
+  "textSource": "opengym"
+}

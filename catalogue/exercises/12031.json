@@ -1,0 +1,21 @@
+{
+  "id": "12031",
+  "name": "cable seated single arm kelso shrug",
+  "bodyPart": "back",
+  "equipment": "cable",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A seated cable shrug performed one arm at a time. Trains the middle traps and rhomboids by moving the shoulder blade while the elbow stays straight.",
+  "instructions": [
+    "Sit facing a low cable station with your feet braced and hold a single handle.",
+    "Sit upright and extend the working arm, allowing that shoulder blade to move forward.",
+    "Keep your elbow straight and pull the shoulder blade toward your spine without rotating your torso.",
+    "Pause with your shoulder away from your ear.",
+    "Let the cable draw the shoulder blade forward slowly, then finish your repetitions and change arms."
+  ],
+  "textSource": "opengym"
+}

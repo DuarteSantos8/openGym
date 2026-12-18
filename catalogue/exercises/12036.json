@@ -1,0 +1,22 @@
+{
+  "id": "12036",
+  "name": "lever single arm chest supported t-bar kelso shrug",
+  "bodyPart": "back",
+  "equipment": "leverage machine",
+  "machineKind": "t-bar-row",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "trapezius",
+    "rhomboids"
+  ],
+  "category": "strength",
+  "description": "A one-arm shrug on a chest-supported T-bar row machine that permits independent arm movement. Works the middle traps and rhomboids one side at a time.",
+  "instructions": [
+    "Use a chest-supported T-bar row machine designed for single-arm work and adjust the pad to support your torso.",
+    "Plant your feet and hold one handle with your working arm extended.",
+    "Keep your chest against the pad and draw that shoulder blade toward your spine with your elbow straight.",
+    "Pause without rotating your torso or raising your shoulder toward your ear.",
+    "Let the shoulder blade move forward slowly, finish your repetitions and change arms."
+  ],
+  "textSource": "opengym"
+}
