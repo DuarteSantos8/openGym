@@ -120,6 +120,17 @@ describe('S.vitals in the sync', () => {
     // A day written before the numbers had their own stamps: every number at the day's.
     expect(mergeVitalsDay({ sleepMin: 1, steps: 1, _ts: 4 }, { steps: 2, _f: { steps: 6 }, _ts: 6 })).toEqual({ sleepMin: 1, steps: 2, _f: { sleepMin: 4, steps: 6 }, _ts: 6 })
   })
+  it('two different numbers with the same stamp: the same one wins in either order', () => {
+    const a = { steps: 1500, hrv: 40, hrvKind: 'rmssd', _f: { steps: 5, hrv: 5 }, _ts: 5 }
+    const b = { steps: 1200, hrv: 40, hrvKind: 'sdnn', _f: { steps: 5, hrv: 5 }, _ts: 5 }
+    const want = { steps: 1500, hrv: 40, hrvKind: 'sdnn', _f: { steps: 5, hrv: 5 }, _ts: 5 }
+    expect(mergeVitalsDay(a, b)).toEqual(want)
+    expect(mergeVitalsDay(b, a)).toEqual(want)
+    // Through a whole merge whose documents tie as well.
+    const S = { ...base(), _ts: 9 }
+    const x = { ...S, vitals: { [day]: a } }, y = { ...S, vitals: { [day]: b } }
+    expect(mergeStates(x, y).vitals).toEqual(mergeStates(y, x).vitals)
+  })
   it('an offline phone that changes one number after a removal does not bring the others back', () => {
     const { S, sent } = shared()
     const A = edit(S, s => { s.vitals = vitalsCleared(s.vitals, 3000) }, 3000)

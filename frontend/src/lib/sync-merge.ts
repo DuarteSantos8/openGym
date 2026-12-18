@@ -501,9 +501,13 @@ export function vitalsAfter(v: unknown, clearAt: number): Bag | null {
   out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)))
   return out
 }
+// A number of a day as two copies compare it on a stamp tie: hrv with its kind.
+const vitalsValue = (v: Bag, k: string): string => JSON.stringify(k === 'hrv' ? [v[k], v.hrvKind ?? null] : v[k])
 /**
- * Two copies of one vitals day, number by number: each from the copy that wrote it last (`a` on a
- * tie), hrvKind with its hrv. Whatever else a day holds comes from the copy stamped last.
+ * Two copies of one vitals day, number by number: each from the copy that wrote it last, hrvKind
+ * with its hrv. Two different numbers with the same stamp: the larger value (compared as JSON), so
+ * the merge comes out the same whichever copy is `a`. Whatever else a day holds comes from the copy
+ * stamped last.
  */
 export function mergeVitalsDay(a: unknown, b: unknown): unknown {
   if (!isMap(a) || !isMap(b)) return isMap(a) ? a : b
@@ -512,7 +516,7 @@ export function mergeVitalsDay(a: unknown, b: unknown): unknown {
   for (const k of VITALS_FIELDS) {
     const ta = k in a ? vitalsFieldStamp(a, k) : -1, tb = k in b ? vitalsFieldStamp(b, k) : -1
     if (ta < 0 && tb < 0) { delete out[k]; continue }
-    const src = ta >= tb ? a : b
+    const src = ta > tb || (ta === tb && vitalsValue(a, k) >= vitalsValue(b, k)) ? a : b
     out[k] = src[k]
     f[k] = Math.max(ta, tb)
     if (k === 'hrv') { if (src.hrvKind != null) out.hrvKind = src.hrvKind; else delete out.hrvKind }
