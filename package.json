@@ -1,5 +1,9 @@
 {
+  "scripts": {
+    "review:locales": "throng-review --base origin/main -- node frontend/scripts/check-locales.mjs"
+  },
   "devDependencies": {
+    "@mattbusel/throng-review": "https://github.com/Mattbusel/throng/releases/download/review-npm-v0.1.0/mattbusel-throng-review-0.1.0.tgz",
     "js-yaml": "^4.1.0"
   }
 }
