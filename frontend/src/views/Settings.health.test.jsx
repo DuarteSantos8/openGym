@@ -332,4 +332,15 @@ describe('Settings — daily vitals on the server', () => {
     expect(mocks.setKeepVitals).toHaveBeenCalledWith(false, expect.objectContaining({ clear: true }))
     expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
   })
+
+  it('an off that could not be saved says so and stays on', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
+    mocks.setKeepVitals.mockImplementationOnce(async () => { throw Object.assign(new Error('not saved'), { code: 'save' }) })
+    await mount()
+    act(() => { keepSwitch().click() })
+    await act(async () => { await mocks.menuSheet.mock.calls[0][0].items[0].onClick() })
+    expect(mocks.toast).toHaveBeenCalled()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('true')
+  })
 })

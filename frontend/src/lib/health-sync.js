@@ -69,6 +69,30 @@ export async function loadHealth() {
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
 
+// What the user chose in Settings, as opposed to what a pass keeps track of. A sync or read pass
+// starts from the file as it was and saves it back when done; a switch flipped meanwhile (a read or
+// the server copy of the vitals turned off) is the newer word, so a pass takes these from the
+// latest copy instead of writing its own stale ones back. `vSent` (what this phone last put in
+// S.vitals, lib/vitals.js) goes with the server copy's switch: off clears it.
+const CHOICES = ['on', 'readHr', 'readWeight', 'readBody', 'readVitals', 'keepVitals', 'readSport', 'vSent']
+async function savePass(h, own = []) {
+  const latest = cached
+  const out = { ...h }
+  if (latest && latest !== h) for (const k of CHOICES) if (!own.includes(k)) out[k] = latest[k]
+  await saveHealth(out)
+  return out
+}
+// A choice to stop (the vitals read, their server copy) must reach the file: left only in memory, it
+// would come back on at the next launch. Tried twice; when it still did not go through, the copy in
+// memory goes back to what the file holds and the caller is told, so the switch stays as it was.
+async function saveChoice(out) {
+  const prev = cached
+  cached = out
+  for (let i = 0; i < 2; i++) if ((await writeJsonFile(HEALTH_FILE, out)) !== false) return out
+  if (prev) cached = { ...cached, ...Object.fromEntries(CHOICES.map(k => [k, prev[k]])) }
+  else cached = null
+  throw Object.assign(new Error('The health file could not be saved'), { code: 'save' })
+}
 
 /** { status: 'available' | 'update' | 'missing' | 'unsupported', granted, platform } */
 export async function healthStatus() {
@@ -157,8 +181,7 @@ async function kcalAllowed(p, h) {
   const onScreen = typeof document === 'undefined' || document.visibilityState !== 'hidden'
   if (st?.calories !== false || !st.granted || h.kcalAsked || !onScreen) return { kcal: false, h }
   const res = await p.HC.requestPermissions({ read: [], write: ['calories'] }).catch(() => null)
-  const out = { ...h, kcalAsked: true }
-  await saveHealth(out)
+  const out = await savePass({ ...h, kcalAsked: true })
   return { kcal: res?.calories === true, h: out }
 }
 
@@ -175,8 +198,7 @@ async function syncOnce(S, h) {
     // Nothing to write, but the last attempt failed: clear it once Health Connect says yes again.
     const st = await p.HC.status().catch(() => null)
     if (!(st?.status === 'available' && st.granted)) return h
-    const out = { ...h, error: null }
-    await saveHealth(out)
+    const out = await savePass({ ...h, error: null })
     told(out)
     return out
   }
@@ -216,7 +238,7 @@ async function syncOnce(S, h) {
   } catch (e) {
     out.error = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
   }
-  await saveHealth(out)
+  out = await savePass(out)
   told(out)
   return out
 }
@@ -367,7 +389,10 @@ export async function disableRead(kind) {
   const out = kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
   if (kind === 'vitals') { out.keepVitals = false; out.vSent = null }
   if (!anyRead(out)) out.readError = null
-  await saveHealth(out)
+  // The vitals read takes the server copy with it: that off must hold (saveChoice), and rejects when
+  // it could not be saved. The other reads keep their old way.
+  if (kind === 'vitals') await saveChoice(out)
+  else await saveHealth(out)
   told(out)
   return out
 }
@@ -376,7 +401,8 @@ export async function disableRead(kind) {
  * The second vitals switch: keep the per-day summary on the profile's server as well (S.vitals,
  * lib/vitals.js), off by default. On puts the days this phone has into the log at once; off stops
  * that, and with `clear` also takes what was written off the server, every phone's days included
- * (a stamped removal marker, so the removal syncs). Resolves with the file's new content.
+ * (a stamped removal marker, so the removal syncs). The choice is saved to the file before anything
+ * else happens; when that fails it rejects and nothing changed. Resolves with the file's new content.
  */
 export async function setKeepVitals(on, { clear = false, getState = null, apply = null, now = Date.now() } = {}) {
   if (readRunning) await readRunning.catch(() => {})
@@ -389,7 +415,7 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   // Without a store to put them in, the next read makes that first copy instead.
   const first = keep && fn && S ? vitalsForServer(S.vitals, h.vitals, opts) : null
   const out = { ...h, keepVitals: keep, vSent: first ? first.sent : null }
-  await saveHealth(out)
+  await saveChoice(out)
   told(out)
   if (first?.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
   else if (!keep && clear && fn) fn(s => { s.vitals = vitalsCleared(s.vitals, now) })
@@ -500,8 +526,9 @@ async function readOnce(getState, force, now, applyFn) {
   }
   // The opt-in copy on the server (keepVitals, lib/vitals.js vitalsForServer): what moved since this
   // phone last put it in goes into the log, so it syncs like any other change. Nothing moved, nothing
-  // is written: an unchanged read never goes back over another phone's day or over a removal.
-  if (h.readVitals && h.keepVitals && vitalsReadable(await healthCaps())) {
+  // is written: an unchanged read never goes back over another phone's day or over a removal. The
+  // switch is taken from the latest copy, which a turn-off made while this pass ran has already set.
+  if (h.readVitals && (cached || h).keepVitals && vitalsReadable(await healthCaps())) {
     const opts = { now, today: isoOf(new Date(now)), sent: h.vSent }
     let sent = null
     apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
@@ -528,7 +555,7 @@ async function readOnce(getState, force, now, applyFn) {
   h.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   if (Object.keys(h).some(k => h[k] !== was[k] && JSON.stringify(h[k]) !== JSON.stringify(was[k]))) {
-    await saveHealth(h)
+    h = await savePass(h, (cached || h).keepVitals ? ['vSent'] : [])
     told(h)
   }
   return h

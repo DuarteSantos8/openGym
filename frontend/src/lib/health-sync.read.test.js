@@ -361,6 +361,40 @@ describe('vitals (v1.4.5)', () => {
     await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply })
     expect(S.vitals).toEqual({ _clear: { _ts: NOW + 7 * 60e3 } })
   })
+  for (const how of ['the server copy off', 'the vitals read off']) {
+    it(`a health write still running when ${how} cannot switch the copy back on`, async () => {
+      h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, readVitals: true, keepVitals: true, vitals: { days: {} }, vSent: {} }))
+      await hs.loadHealth()
+      let release
+      h.gate = new Promise(r => { release = r })
+      const sync = hs.syncHealth(S)
+      await vi.waitFor(() => expect(reads('write')).toHaveLength(1))
+      if (how === 'the server copy off') await hs.setKeepVitals(false, { getState, apply, now: NOW })
+      else await hs.disableRead('vitals')
+      release()
+      await sync
+      expect(file().keepVitals).toBe(false)
+      expect(file().written).not.toEqual({})               // the write itself was kept
+      expect((await hs.loadHealth()).keepVitals).toBe(false)
+    })
+  }
+  it('an off that could not be saved says so and changes nothing, the removal included', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 6400 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const had = S.vitals
+    h.failWrite = true
+    await expect(hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 60e3 })).rejects.toThrow()
+    await expect(hs.disableRead('vitals')).rejects.toThrow()
+    expect(S.vitals).toEqual(had)
+    expect((await hs.loadHealth()).keepVitals).toBe(true)
+    h.failWrite = false
+    expect(file().keepVitals).toBe(true)
+    // Once the file can be written again, the same choice goes through.
+    expect((await hs.setKeepVitals(false, { getState, apply, now: NOW + 2 * 60e3 })).keepVitals).toBe(false)
+    expect(file().keepVitals).toBe(false)
+  })
   it('the vitals read off takes the server copy\'s switch with it, and it cannot go on without the read', async () => {
     h.granted = { heartRate: false, weight: false, vitals: true }
     h.vitals = { steps: [{ d: '2026-10-15', n: 6400 }] }
