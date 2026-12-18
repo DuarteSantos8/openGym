@@ -587,7 +587,10 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   // the logout answer arrives), so seed the device workout only after the tab is signed out too.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_owner'))).toBeNull()
   const deviceWorkout = workout(17, 'bench-press', 1)
-  await page.evaluate(w => {
+  await page.goto('about:blank')
+  // Seed before the new tab state is read. A live store still holds the signed-out
+  // snapshot and can persist it over an out-of-band localStorage edit.
+  await seedOnNextLoad(page, w => {
     localStorage.setItem('gym_guest', '1')
     const current = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...current, workouts: [w] }))
