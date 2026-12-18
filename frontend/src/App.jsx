@@ -430,7 +430,7 @@ function Shell() {
       <Route path="/plan/programmes" element={<Programmes />} />
       <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
       <Route path="/workout" element={<Workout />} />
-      <Route path="/stats" element={<Stats sectionRequest={l.state?.section} entryKey={l.key} />} />
+      <Route path="/stats" element={<Stats entryKey={l.key} />} />
       <Route path="/history" element={<History />} />
       <Route path="/replacements" element={<Replacements />} />
       <Route path="/library" element={<Library searchRequest={l.state?.librarySearch} />} />

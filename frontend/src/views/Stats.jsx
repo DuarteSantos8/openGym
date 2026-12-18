@@ -657,8 +657,8 @@ function jumpToStatsSection(section, behavior) {
   } catch { /* a sandboxed frame: the scroll is what matters */ }
 }
 
-export function StatsIndex({ sections, sectionRequest, entryKey }) {
-  const asked = sectionRequest === 'body' ? sectionRequest : sectionOfHash()
+export function StatsIndex({ sections, entryKey }) {
+  const asked = sectionOfHash()
   const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
@@ -672,8 +672,9 @@ export function StatsIndex({ sections, sectionRequest, entryKey }) {
     // jump alone landed a screen short. Not again if the reader has started scrolling by then.
     let moved = false
     const mark = () => { moved = true }
-    const adjust = () => { if (!moved) go(asked, false) }
-    const frame = window.requestAnimationFrame(() => go(asked, false))
+    const jump = () => { if (sectionOfHash() === asked) go(asked, false) }
+    const adjust = () => { if (!moved) jump() }
+    const frame = window.requestAnimationFrame(jump)
     const byKey = event => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab'].includes(event.key)) mark()
     }
@@ -690,7 +691,7 @@ export function StatsIndex({ sections, sectionRequest, entryKey }) {
     const settle = window.setTimeout(() => { done(); adjust() }, 450)
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(settle); done() }
   // A shortcut can target Progress again without remounting the route.
-  }, [sectionRequest, entryKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entryKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let raf = 0
     const spy = () => {
@@ -777,7 +778,7 @@ function WeightSection({ S, now }) {
   </section>
 }
 
-export default function Stats({ sectionRequest, entryKey }) {
+export default function Stats({ entryKey }) {
   const nav = useNavigate()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js), and
   // so are the ones left out of statistics (R10, lib/stats-exclude.js), except from fatigue.
@@ -1276,7 +1277,7 @@ export default function Stats({ sectionRequest, entryKey }) {
     {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
         that jumps to them and follows the scroll. It is still one page: every card is where a
         scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
-    <StatsIndex sections={sections} sectionRequest={sectionRequest} entryKey={entryKey} />
+    <StatsIndex sections={sections} entryKey={entryKey} />
 
     {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} training={training} planFocus={planFocus} />}
     {/* Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in. */}

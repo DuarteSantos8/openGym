@@ -80,7 +80,8 @@ describe('Stats sections (P5)', () => {
     host.querySelector('#stats-body').scrollIntoView = into
     for (const entryKey of ['one', 'two']) {
       into.mockClear()
-      act(() => root.render(<Stats sectionRequest="body" entryKey={entryKey} />))
+      window.history.replaceState({ usr: { section: 'body' } }, '', '#/stats?section=body')
+      act(() => root.render(<Stats entryKey={entryKey} />))
       await vi.waitFor(async () => {
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)) })
         expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
@@ -94,6 +95,16 @@ describe('Stats sections (P5)', () => {
     act(() => index()[2].click())
     expect(window.location.hash).toBe('#/stats?section=lifts')
     expect(window.history.state).toEqual({ idx: 2, usr: { from: '/home' } })
+  })
+  it('keeps the chosen section across a remount despite an earlier Body request', async () => {
+    window.history.replaceState({ usr: { section: 'body' } }, '', '#/stats?section=body')
+    mount()
+    act(() => index()[2].click())
+    act(() => root.render(null))
+    act(() => root.render(<Stats entryKey="original-entry" />))
+    expect(index()[2].getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)) })
+    expect(window.location.hash).toBe('#/stats?section=lifts')
   })
   it('lets keyboard scrolling cancel the delayed shortcut adjustment', async () => {
     window.history.replaceState(null, '', '#/stats?section=body')
