@@ -31,13 +31,12 @@
 .iv-lib-select.btn{width:auto;flex:0 0 auto;min-width:96px;min-height:48px;font-size:var(--fs-body)}
 .iv-lib-row .mk-not{width:auto;flex:0 1 auto;min-width:48px;min-height:48px;margin:0;padding:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--label-2);font-size:var(--fs-body)}
 .iv-lib-row .mk-not span{max-width:180px;text-align:start}
-.iv-lib-primary{position:fixed;z-index:45;left:50%;bottom:calc(5rem + var(--sab));transform:translateX(-50%);width:min(calc(100% - 32px),640px);pointer-events:none}
-/* A rest timer (index.css #timer, z-index 60) stays up on this screen at 88px + --sab: the Add
-   action rises above it, by its stacked height when the auto-advance row is showing. */
-body.resting .iv-lib-primary{bottom:calc(88px + 5.5rem + var(--sab))}
-body.resting:has(#timer.auto) .iv-lib-primary{bottom:calc(142px + 5.5rem + var(--sab))}
-body.resting .iv-library{padding-bottom:calc(264px + var(--sab))}
-body.resting:has(#timer.auto) .iv-library{padding-bottom:calc(318px + var(--sab))}
+.iv-lib-primary{position:fixed;z-index:45;left:50%;bottom:calc(var(--tabbar-height) + 12px);transform:translateX(-50%);width:min(calc(100% - 32px),640px);pointer-events:none}
+/* TabBar and RestTimer measure their own wrapped controls, including Resume and auto-advance. */
+body.resting .iv-lib-primary{bottom:calc(var(--tabbar-height) + var(--rest-bar-height) + 12px)}
+body.resting .iv-library{padding-bottom:calc(180px + var(--rest-bar-height) + var(--sab))}
+/* Undo and the selection actions must both stay tappable while the timer runs. */
+body.iv-kinetic:has(.page:not(.under) .iv-lib-primary) #toast{top:calc(var(--sat) + 8px);bottom:auto}
 .iv-lib-primary{display:flex;gap:8px;align-items:stretch}
 .iv-lib-primary .btn.primary{flex:1 1 auto}
 .iv-lib-primary .iv-lib-unpick{flex:0 0 auto;width:auto;min-width:88px;background:var(--surface-raised);box-shadow:0 8px 30px rgba(0,0,0,.3)}
@@ -55,9 +54,6 @@ body.resting:has(#timer.auto) .iv-library{padding-bottom:calc(318px + var(--sab)
   .iv-lib-row .mk-not span{max-width:none}
 }
 @media (min-width:1000px){
-  .iv-lib-primary{bottom:6.25rem}
-  body.resting .iv-lib-primary{bottom:calc(112px + 5.5rem)}
-  body.resting:has(#timer.auto) .iv-lib-primary{bottom:calc(166px + 5.5rem)}
   .iv-library .list{gap:12px}
 }
 @media (prefers-reduced-motion:reduce){.iv-library *,.iv-library *::before,.iv-library *::after{transition:none!important;animation:none!important}}
