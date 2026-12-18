@@ -150,7 +150,7 @@ export async function createAnatomyScene(container, { url, colors, onPick, studi
       if (!o.isMesh) return
       for (const m of materialsOf(o)) if (m) originals.add(m)
       o.material = new THREE.MeshStandardMaterial({ roughness: studio ? 0.46 : 0.62, metalness: studio ? 0.14 : 0, color: new THREE.Color(...colors[0]),
-        ...(o.name === NEUTRAL ? { transparent: true, opacity: studio ? 0.9 : 0.55, depthWrite: studio } : {}) })
+        ...(o.name === NEUTRAL ? { transparent: true, opacity: studio ? 0.22 : 0.55, depthWrite: false } : {}) })
       if (o.name === NEUTRAL) o.renderOrder = 1
       meshes.set(o.name, o)
     })
@@ -160,7 +160,7 @@ export async function createAnatomyScene(container, { url, colors, onPick, studi
     if (studio) {
       // Keep the soft key and edge highlights consistent as the camera orbits.
       scene.add(camera)
-      camera.add(new THREE.HemisphereLight(0xe4edff, 0x737fa2, 1.05))
+      scene.add(new THREE.AmbientLight(0xb7c7e5, 1.05))
       for (const [hex, intensity, x, y, z] of [
         [0xfffaff, 2.65, -3, 4, 4], [0x99c9ff, 3.8, 4, 2, -3], [0x73f6dd, 2.6, -4, 0, -3],
       ]) {
