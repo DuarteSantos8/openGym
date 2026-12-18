@@ -35,3 +35,24 @@ it('counts a continuously observed slow rep', () => {
   for (let i=1; i<80; i++) track(i<40 ? 120 : 65, i*250)
   expect(track(165,20000)).toMatchObject({range:100})
 })
+
+it('starts a freestyle workout at the first tracked frame, including across midnight', () => {
+  const state = {}
+  const start = new Date(2026, 11, 18, 23, 59, 55).valueOf()
+  const at = start + 10_000
+  expect(appendLiveSet(state,'0861',8,20,'g',undefined,at,start)).toBe(true)
+  expect(state.active).toMatchObject({start,d:'2026-12-18'})
+  expect(state.active.entries[0].sets[0].at).toBe(at)
+})
+it('resumes a paused workout at the start of its live set and preserves later pauses', () => {
+  const active = {id:'a',start:100,pausedAt:200,entries:[]}
+  const state = {active}
+  expect(appendLiveSet(state,'0861',8,20,'one','a',600,500)).toBe(true)
+  expect(active.start).toBe(400)
+  expect(active.pauses).toEqual([{from:200,to:500}])
+  expect(active.pausedAt).toBeUndefined()
+  active.pausedAt = 700
+  expect(appendLiveSet(state,'0861',8,20,'two','a',800,650)).toBe(false)
+  expect(active.pausedAt).toBe(700)
+  expect(active.entries[0].sets).toHaveLength(1)
+})

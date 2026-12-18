@@ -1,5 +1,6 @@
 import { jointAngle } from './pose-core.js'
-import { todayISO, uid } from './format.js'
+import { resumeWorkout } from './workout-pause.js'
+import { isoOf, uid } from './format.js'
 
 // Lock to the selected arm. Switching sides midway could manufacture a rep.
 export function armFrame(points, width, height, side) {
@@ -32,11 +33,15 @@ export function liveCounter(mode) {
 }
 
 // Append a completed row without overwriting any prescribed sets or targets.
-export function appendLiveSet(s, id, r, w, group, expected, at = Date.now()) {
+export function appendLiveSet(s, id, r, w, group, expected, at = Date.now(), start = at) {
   const a = s.active
   if (a?.id !== expected || a?.editingWorkoutId || a?.backfill || a?.learnSession ||
       !Number.isInteger(r) || r < 1 || r > 999 || !Number.isFinite(w) || w < 0 || w > 9999) return false
-  if (!a) s.active = { id:uid(), d:todayISO(), start:at, routineIds:[], name:'Rep Buddy',
+  if (!Number.isFinite(start) || !Number.isFinite(at) || start > at) return false
+  // A pause requested while the set was underway belongs to the other tab. Leave it
+  // intact and let the user review the set before making another change.
+  if (a?.pausedAt > start && a.pausedAt < at) return false
+  if (!a) s.active = { id:uid(), d:isoOf(new Date(start)), start, routineIds:[], name:'Rep Buddy',
     bw:null, cur:0, entries:[], workoutView:s.workoutView || 'cards' }
   const entries = s.active.entries
   let entry = entries.find(e => e.id === id)
@@ -45,6 +50,7 @@ export function appendLiveSet(s, id, r, w, group, expected, at = Date.now()) {
     entries.push(entry)
   }
   if (entry.sets.some(set => set.liveSetId === group)) return false
+  if (a?.pausedAt && a.pausedAt <= start) resumeWorkout(a, start)
   entry.sets.push({ r, w, at, liveSetId:group, done:true })
   if (entry.liveGroup) entry.target.sets = entry.sets.length
   entry.topW = Math.max(entry.topW || 0, w) || null

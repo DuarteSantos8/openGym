@@ -49,6 +49,7 @@ export default function LiveSet({ mode, id, name }) {
   const video = useRef(null)
   const run = useRef(null)
   const saving = useRef(false)
+  const startedAt = useRef(null)
   const completedAt = useRef(0)
   const restEnd = useRef(0)
   const group = useRef(null)
@@ -85,13 +86,14 @@ export default function LiveSet({ mode, id, name }) {
     saving.current = true
     const key = group.current
     const { workout, owner } = expected.current
+    const start = startedAt.current
     const at = completedAt.current
     const guard = ({ S, user }) => user?.id === owner && S.active?.id === workout &&
       exUnitOf(S,id) === unit && !S.active?.editingWorkoutId && !S.active?.backfill && !S.active?.learnSession
     try {
       const saved = await useStore.getState().withWorkoutLock(() => {
         useStore.getState().update(s => {
-          appendLiveSet(s,id,reps,storedWeight(s,id,+weight),key,workout,at)
+          appendLiveSet(s,id,reps,storedWeight(s,id,+weight),key,workout,at,start)
         }, true, { guard, checkSyncLimit:true })
         return useStore.getState().S.active?.entries.some(entry =>
           entry.id === id && entry.sets.some(set => set.liveSetId === key))
@@ -111,6 +113,7 @@ export default function LiveSet({ mode, id, name }) {
     const { S, user } = useStore.getState()
     expected.current = { workout:S.active?.id, owner:user?.id }
     group.current = uid()
+    startedAt.current = null
     const controller = new AbortController()
     run.current = { abort:() => controller.abort(), finish:() => finish('') }
     const { signal } = controller
@@ -151,6 +154,7 @@ export default function LiveSet({ mode, id, name }) {
           const sample = armFrame(landmarks,player.videoWidth,player.videoHeight,Number(right))
           setFrame(sample)
           if (!sample) return
+          startedAt.current ??= Date.now()
           const hit = track(sample.angle,now)
           if (!hit) return
           completedAt.current = Date.now()
