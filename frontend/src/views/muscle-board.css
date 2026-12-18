@@ -76,6 +76,7 @@
 .muscles-card .mus-ctl .menu-btn,.muscles-card .mus-key .btn { color:var(--board-accent) }
 .muscles-card .mus-week .iconbtn { background:var(--panel) }
 .muscle-board .anatomy-stage {
+  --label:#f3f7ff;
   background:radial-gradient(ellipse 24% 3% at 50% 95%,#77ffde36,transparent),
     radial-gradient(ellipse at 50% 38%,#264342 0%,#15242e 39%,#0a1018 78%);
   border:1px solid #819cb34d;
@@ -104,7 +105,9 @@
 .muscle-board .hm-sets .bm-m.l2 { fill:#23aa90 }
 .muscle-board .hm-sets .bm-m.l3 { fill:#42dba6 }
 .muscle-board .hm-sets .bm-m.l4 { fill:#88ffbd }
-.muscle-board .hm-fatigue .hm-c.l1 { background:#927c39 }
+.muscle-board .hm-fatigue { --fatigue-low:#927c39 }
+.muscle-board .hm-fatigue .hm-c.l1 { background:var(--fatigue-low) }
+.muscle-board .hm-fatigue .bm-m.l1 { fill:var(--fatigue-low) }
 .muscle-board .hm-legend { margin:12px auto 0; color:var(--sub) }
 .muscle-board .model-info { order:2; color:var(--sub); font-size:.78rem; line-height:1.5 }
 .muscle-board .model-info summary { text-align:center; padding:12px; cursor:pointer }
