@@ -342,8 +342,9 @@ const srcOf = platform => (platform === 'ios' ? 'ah' : 'hc')
 let applyRef = null
 let saveNowRef = null
 // True while the store shows the tour's practice copy (useStore's sandbox): a change put in then is
-// thrown away with that copy, and saveNow saves the real one. Nothing is read in meanwhile, so no
-// cursor moves and nothing is recorded as sent; the next pass after the tour reads it all.
+// thrown away with that copy, and saveNow saves the real one. Nothing is read in meanwhile, a pass
+// already waiting on the hub when it began is dropped, so no cursor moves and nothing is recorded as
+// sent; the next pass after the tour reads it all.
 let pausedRef = null
 const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).then(ok => ok === true, () => false)
 let readRunning = null
@@ -429,7 +430,8 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   const out = { ...h, keepVitals: keep, vSent: null }
   await saveChoice(out)
   told(out)
-  if (first) {
+  // The tour may have begun while the choice was saved: the copy would go with its practice copy.
+  if (first && !pausedRef?.()) {
     if (first.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
     // Not on disk: `sent` stays empty, and the next read makes the first copy again. Saved also when
     // no day moved: the log may hold them in memory only, from an earlier copy whose save failed.
@@ -467,8 +469,15 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
   const was = await loadHealth()
   let h = { ...was }
   let error = null
+  // The tour may begin while a read waits on the hub: from then on nothing goes into the store (it
+  // would go with the practice copy) and the pass is dropped whole, its cursors, memos and `sent`
+  // with it, so the next pass after the tour reads the same again into the real log.
+  const readAt = [lastWeightRead, lastBodyRead, lastVitalsRead, lastSportRead]
+  let stopped = false
+  const halted = () => stopped || (stopped = !!pausedRef?.())
   // `decide` runs on a copy first: an update that changes nothing would still stamp and push.
   const apply = (decide, fn = decide) => {
+    if (halted()) return false
     const probe = JSON.parse(JSON.stringify(getState() || {}))
     if (!decide(probe)) return false
     if (applyFn) applyFn(s => { fn(s) })
@@ -485,6 +494,7 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
       if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) continue
       if (!lacksHeartRate(w) && w.hr?.src !== src) continue
       if (tried[w.id] && now - Number(tried[w.id]) < every) continue
+      if (halted()) break
       try {
         const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
         tried[w.id] = now
@@ -558,7 +568,7 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
       s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
     // Recorded only once the log holds it on disk (see setKeepVitals), also when an earlier pass put
     // it in and that save failed: the log already holds it then, and `put` is false.
-    if (sent && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow))) h.vSent = sent
+    if (sent && !halted() && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow))) h.vSent = sent
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
@@ -577,6 +587,10 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
     } catch (e) { if (!error) fail(e) }
   }
 
+  if (halted()) {
+    [lastWeightRead, lastBodyRead, lastVitalsRead, lastSportRead] = readAt
+    return cached
+  }
   h.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   if (Object.keys(h).some(k => h[k] !== was[k] && JSON.stringify(h[k]) !== JSON.stringify(was[k]))) {
