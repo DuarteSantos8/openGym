@@ -33,10 +33,14 @@ test('a fast starter choice leaves the optional weigh-in unobscured', async ({ p
   await skip.click()
   await expect(page.locator('.whdr-name')).toHaveText('5×5 A')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active.bw)).toBeNull()
-  // Let the intercepted starter thumbnail finish loading before the media guard runs.
+  // WebKit can abort decode while the starter view hands off to the workout.
+  // Resolve the current image on each attempt and require a completed, decodable thumbnail.
   const thumbnail = page.locator('.wthumb img').first()
   await expect(thumbnail).toBeVisible()
-  await thumbnail.evaluate(img => img.decode())
+  await expect(async () => {
+    await thumbnail.evaluate(img => img.decode())
+    expect(await thumbnail.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true)
+  }).toPass({ timeout: 5000 })
 })
 
 test('fresh guest completes full first-workout lifecycle with AI off', async ({ page }) => {
