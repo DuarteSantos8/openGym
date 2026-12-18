@@ -647,35 +647,84 @@ test('a webhook can claim a lease that expires after its first conflict', async 
   assert.equal(w.table('entitlements').length, 1)
 })
 
-test('the webhook lock deadline cancels a stalled insert and leaves the event retryable', async t => {
+test('a late insert after the webhook deadline cannot leave a long-lived lock', { timeout: 10_000 }, async t => {
   const w = world()
   w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
   const event = subEvent('evt_stalled', 'customer.subscription.updated', 'sub_1')
-  const controller = new AbortController()
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
   t.mock.method(AbortSignal, 'timeout', ms => {
-    assert.equal(ms, 4500)
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(), ms)
     return controller.signal
-  }, { times: 1 })
+  })
+  const pending = Promise.withResolvers()
   const provider = w.fetchImpl
   w.fetchImpl = async (url, init) => {
-    const response = await provider(url, init)
     if (String(url).endsWith('/billing_operations') && init.method === 'POST') {
-      // PostgREST committed the insert but its reply never reached the caller.
-      assert.equal(init.signal, controller.signal)
-      controller.abort()
-      init.signal.throwIfAborted()
+      pending.resolve({ signal: init.signal, commit: () => provider(url, { ...init, signal: undefined }) })
+      return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true }))
     }
-    return response
+    return provider(url, init)
   }
-  const busy = await hook(w, event)
+  const delivery = hook(w, event)
+  const { signal, commit } = await pending.promise
+  t.mock.timers.tick(4499)
+  assert.equal(signal.aborted, false)
+  t.mock.timers.tick(1)
+  assert.equal(signal.aborted, true)
+  const busy = await delivery
   assert.equal(busy.status, 503)
   assert.deepEqual(await busy.json(), { error: 'billing_in_progress' })
   assert.equal(w.table('webhook_events')[0].processed_at, null)
   assert.equal(w.table('subscriptions').length, 0)
   assert.equal(w.table('billing_operations').length, 0)
+  // The server accepts the abandoned write only after cleanup has returned.
+  await commit()
+  assert.ok(Date.parse(w.table('billing_operations')[0].expires_at) <= Date.now())
+  t.mock.timers.tick(1)
   w.fetchImpl = provider
   assert.equal((await hook(w, event)).status, 200)
   assert.equal(w.table('entitlements').length, 1)
+})
+
+test('lost lock replies release only this attempt and preserve the transport error', async () => {
+  for (const method of ['POST', 'PATCH']) {
+    const w = world()
+    w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+    const provider = w.fetchImpl
+    w.fetchImpl = async (url, init) => {
+      const res = await provider(url, init)
+      if (String(url).includes('/billing_operations') && init.method === method) throw new Error('lost reply')
+      return res
+    }
+    await assert.rejects(hook(w, subEvent('evt_lost', 'customer.subscription.updated', 'sub_1')), /lost reply/)
+    assert.equal(w.table('billing_operations').length, 0)
+    assert.equal(w.table('webhook_events')[0].processed_at, null)
+    assert.equal(w.table('entitlements').length, 0)
+  }
+})
+
+test('a webhook cannot confirm or release a replacement lease', async () => {
+  const w = world()
+  w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  const provider = w.fetchImpl
+  const other = { user_id: A, operation_id: 'next-owner', expires_at: iso(Date.now() / 1000 + 60) }
+  w.fetchImpl = async (url, init) => {
+    if (String(url).includes('/billing_operations') && init.method === 'PATCH') {
+      const [reservation] = w.table('billing_operations')
+      assert.ok(reservation, 'the POST acquired a reservation before confirmation')
+      assert.equal(reservation.user_id, A)
+      assert.equal(new URL(url).searchParams.get('operation_id'), 'eq.' + reservation.operation_id)
+      assert.notEqual(reservation.operation_id, other.operation_id)
+      w.table('billing_operations')[0] = { ...other }
+    }
+    return provider(url, init)
+  }
+  const res = await hook(w, subEvent('evt_replaced', 'customer.subscription.updated', 'sub_1'))
+  assert.equal(res.status, 503)
+  assert.deepEqual(w.table('billing_operations'), [other])
+  assert.equal(w.table('webhook_events')[0].processed_at, null)
+  assert.equal(w.table('subscriptions').length, 0)
 })
 
 test('a persistent lock remains retryable and cannot apply a stale snapshot', async () => {
