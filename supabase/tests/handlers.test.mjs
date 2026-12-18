@@ -666,6 +666,19 @@ test('portal plan changes use the single eligible subscription from Stripe', asy
   w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
   const sub = w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
   const change = () => createPortalSession(post('p', { token: 'tok-a', body: { action: 'subscription_update', subscription: 'sub_b' } }), w.env, w.fetchImpl)
+  const prices = w.stripe.prices
+  prices.price_month = { id: 'price_month', active: true, recurring: { interval: 'month', interval_count: 1 }, currency: 'usd', unit_amount: 500, billing_scheme: 'per_unit' }
+  // A missing or archived alternative must leave the regular Portal available.
+  assert.equal((await change()).status, 409)
+  prices.price_year = { ...prices.price_month, id: 'price_year', recurring: { interval: 'year', interval_count: 1 }, active: false }
+  const archived = await change()
+  assert.equal(archived.status, 409)
+  assert.deepEqual(await archived.json(), { error: 'select-in-portal' })
+  prices.price_year.active = true
+  sub.items.data[0].price.id = 'price_retired'
+  assert.equal((await change()).status, 409)
+  assert.equal(w.stripe.portals.length, 0)
+  sub.items.data[0].price.id = 'price_month'
   assert.equal((await change()).status, 200)
   assert.equal(w.stripe.portals[0].params['flow_data[subscription_update][subscription]'], sub.id)
   sub.customer = 'cus_other'

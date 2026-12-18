@@ -128,7 +128,12 @@ export async function createPortalSession(req, env, fetchImpl = fetch, sdk = nul
         if (result !== 'synced') return fail(env, 503, 'billing_unavailable')
         return fail(env, 409, 'cancellation_synced')
       }
-      if (action === 'subscription_update' && !['active', 'trialing'].includes(current.status)) return fail(env, 409, 'select-in-portal')
+      if (action === 'subscription_update') {
+        if (!['active', 'trialing'].includes(current.status)) return fail(env, 409, 'select-in-portal')
+        const price = current.items?.data?.[0]?.price?.id
+        const { plans } = await configuredPlans(env, fetchImpl)
+        if (!plans.some(p => p.id === price) || !plans.some(p => p.id !== price)) return fail(env, 409, 'select-in-portal')
+      }
       params.flow_data[action] = { subscription: rows[0].id }
     }
   }
@@ -173,11 +178,11 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   }
 
   const filter = 'user_id=eq.' + q(user.id)
-  const [rows, subscriptions, customer, prices] = await Promise.all([
+  const [rows, subscriptions, customer, catalog] = await Promise.all([
     db.select('entitlements', 'select=feature,expires_at&' + filter),
     billing && db.select('subscriptions', 'select=status,price_id,current_period_end,paid_through,payment_pending,cancel_at_period_end,cancel_at&' + filter + '&order=current_period_end.desc.nullslast'),
     billing && db.select('customers', 'select=user_id&' + filter + '&limit=1'),
-    billing && Promise.allSettled(priceIds(env).map(id => configuredPrice(id, env, fetchImpl))),
+    billing && configuredPlans(env, fetchImpl),
   ])
   const features = liveFeatures(rows, nowSec)
   // Each feature may have more than one source. Refresh when the first
@@ -192,11 +197,17 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   if (!billing) return json(env, 200, result)
   subscriptions.sort((a, b) => Number(rowIsLive(b, nowSec)) - Number(rowIsLive(a, nowSec)) ||
     (endSecOf(b) ?? 0) - (endSecOf(a) ?? 0))
-  const pricingUnavailable = prices.some(p => p.status === 'rejected')
-  const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
+  const { plans, pricingUnavailable } = catalog
   result.billing = { subscriptions, plans, pricingUnavailable, hasCustomer: customer.length > 0,
     paymentPending: subscriptions.some(s => s.payment_pending || s.status === 'incomplete'), reconciliation }
   return json(env, 200, result)
+}
+
+async function configuredPlans(env, fetchImpl) {
+  const prices = await Promise.allSettled(priceIds(env).map(id => configuredPrice(id, env, fetchImpl)))
+  const pricingUnavailable = prices.some(p => p.status === 'rejected')
+  const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
+  return { plans, pricingUnavailable }
 }
 
 const priceCache = new Map()

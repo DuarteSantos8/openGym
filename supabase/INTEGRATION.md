@@ -50,7 +50,7 @@ The JSON error field carries a stable category. Keep retryable errors distinct f
 | 401 | Reauthenticate the current account. |
 | 403 | Account required or verified subject mismatch. Stop the action. |
 | 404 | No customer for this caller. Hide Portal until a customer exists. |
-| 409 | For already-subscribed use Portal. For checkout_pending resume the open attempt. For billing_in_progress wait before retry. For select-in-portal open general Portal. For cancellation_synced refresh. For no-open-invoice refresh without retrying payment. Respect deletion_pending and subscription_active. |
+| 409 | For already-subscribed use Portal. For checkout_pending resume the open attempt. For billing_in_progress wait before retry. For select-in-portal keep the member in the app and offer the general Portal through “Manage or cancel in Stripe”. For cancellation_synced refresh. For no-open-invoice refresh without retrying payment. Respect deletion_pending and subscription_active. |
 | 429, 502, 503 or offline | Preserve verified state. Back off on auth_unavailable, billing_unavailable and account_unavailable. Never clear the training draft or infer free access from a transient failure. |
 
 ### Source of access
