@@ -489,3 +489,18 @@ test('a write never stores an expired vitals day or one the removal marker took'
   stampPut(cur, next, { overRead: true, stamped: false, now });
   assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } });
 });
+
+// A day's numbers carry their own stamps (`_f`): the removal marker takes the ones stamped up to
+// it, hrvKind with its hrv, and the day keeps a number a phone wrote after it.
+test('a write keeps only the numbers of a vitals day written after the removal marker', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = {
+    _clear: { _ts: NOW - 50 },
+    '2026-12-14': { sleepMin: 400, hrv: 40, hrvKind: 'sdnn', steps: 1500, _f: { sleepMin: NOW - 60, hrv: NOW - 70, steps: NOW - 10 }, _ts: NOW - 10 },
+  };
+  stampPut(cur, next, { overRead: true, stamped: true, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 1500, _f: { steps: NOW - 10 }, _ts: NOW - 10 } });
+});

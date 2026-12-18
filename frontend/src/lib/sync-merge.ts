@@ -473,8 +473,54 @@ export function mergeEntry<T extends SyncEntry>(a: T, b: T): T {
 // VITALS_KEEP_DAYS goes, and a removal ("Stop and remove what it wrote") is one stamped marker,
 // VITALS_CLEAR, that takes every day stamped up to it with it. A marker, not an empty entry per
 // day: a day another phone wrote that this one never saw goes too, once the two copies meet.
+//
+// A day's numbers come from different phones (one tracks the sleep, another counts the steps), so
+// each carries its own stamp in the day's `_f` ({ sleepMin: t, … }; `_ts` is the latest of them),
+// and two copies of a day merge number by number (mergeVitalsDay): one phone's new sleep and
+// another's new steps both stay. hrvKind goes with hrv. A day without `_f` (an older write) has
+// every number at its `_ts`. The removal marker takes a number stamped up to it, the rest stay.
 export const VITALS_KEEP_DAYS = 120
 export const VITALS_CLEAR = '_clear'
+export const VITALS_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps']
+/** When number `k` of vitals day `v` was written: its own stamp, else the day's. */
+export const vitalsFieldStamp = (v: unknown, k: string): number =>
+  (isMap(v) && isMap(v._f) && Number(v._f[k])) || stampOf(v)
+/** Day `v` with only the numbers written after `clearAt` (all of it without one), or null when none is left. */
+export function vitalsAfter(v: unknown, clearAt: number): Bag | null {
+  if (!isMap(v)) return null
+  if (!clearAt) return v
+  if (stampOf(v) <= clearAt) return null
+  if (!isMap(v._f)) return v
+  const gone = VITALS_FIELDS.filter(k => k in v && vitalsFieldStamp(v, k) <= clearAt)
+  if (!gone.length) return v
+  const out: Bag = { ...v }
+  const f: Bag = { ...v._f }
+  for (const k of gone) { delete out[k]; delete f[k]; if (k === 'hrv') delete out.hrvKind }
+  if (!VITALS_FIELDS.some(k => k in out)) return null
+  out._f = f
+  out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)))
+  return out
+}
+/**
+ * Two copies of one vitals day, number by number: each from the copy that wrote it last (`a` on a
+ * tie), hrvKind with its hrv. Whatever else a day holds comes from the copy stamped last.
+ */
+export function mergeVitalsDay(a: unknown, b: unknown): unknown {
+  if (!isMap(a) || !isMap(b)) return isMap(a) ? a : b
+  const out: Bag = { ...(stampOf(b) > stampOf(a) ? b : a) }
+  const f: Bag = {}
+  for (const k of VITALS_FIELDS) {
+    const ta = k in a ? vitalsFieldStamp(a, k) : -1, tb = k in b ? vitalsFieldStamp(b, k) : -1
+    if (ta < 0 && tb < 0) { delete out[k]; continue }
+    const src = ta >= tb ? a : b
+    out[k] = src[k]
+    f[k] = Math.max(ta, tb)
+    if (k === 'hrv') { if (src.hrvKind != null) out.hrvKind = src.hrvKind; else delete out.hrvKind }
+  }
+  out._f = f
+  out._ts = Math.max(stampOf(a), stampOf(b))
+  return out
+}
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 /** The day `n` days before the ISO day `today`, as an ISO day. */
 export const isoDaysBefore = (today: string, n: number): string =>
@@ -493,8 +539,9 @@ export function settleVitals(map: unknown, today: string): Bag {
   const out: Bag = {}
   let changed = false
   for (const [k, v] of Object.entries(map)) {
-    if (k === VITALS_CLEAR ? isMap(v) : ISO_DAY.test(k) && k >= keepFrom && !(clearAt && stampOf(v) <= clearAt)) out[k] = v
-    else changed = true
+    const kept = k === VITALS_CLEAR ? (isMap(v) ? v : null) : ISO_DAY.test(k) && k >= keepFrom ? vitalsAfter(v, clearAt) : null
+    if (kept) out[k] = kept
+    if (kept !== v) changed = true
   }
   return changed ? out : map
 }
@@ -1008,6 +1055,11 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   // the other must not undo.
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
+  }
+  // A vitals day both copies hold: number by number (mergeVitalsDay), unless one side is preferred.
+  if (!prefer && isMap(n.vitals) && isMap(o.vitals) && isMap(out.vitals)) {
+    const v = out.vitals
+    for (const d of Object.keys(n.vitals)) if (ISO_DAY.test(d) && d in o.vitals) v[d] = clone(mergeVitalsDay(n.vitals[d], o.vitals[d]))
   }
   // An expired day, or one a removal took off, that the other copy still had stays gone.
   if (isMap(out.vitals)) out.vitals = settleVitals(out.vitals, localDay(Date.now()))

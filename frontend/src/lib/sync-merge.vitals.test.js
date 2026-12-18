@@ -1,8 +1,9 @@
 // The opt-in server copy of the vitals (lib/vitals.js, S.vitals): a phone keeps its days there while
 // a laptop edits something else, and a phone that clears them is not undone by a stale copy.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { stampChange, mergeStates, settleVitals, STAMPED_MAPS } from './sync-merge.ts'
-import { STAMPED_MAPS as API_STAMPED_MAPS, settleVitals as apiSettleVitals, stampPut } from '../../../api/sync-stamps.js'
+import { stampChange, mergeStates, settleVitals, mergeVitalsDay, STAMPED_MAPS } from './sync-merge.ts'
+import { STAMPED_MAPS as API_STAMPED_MAPS, VITALS_FIELDS as API_VITALS_FIELDS, settleVitals as apiSettleVitals, stampPut } from '../../../api/sync-stamps.js'
+import { VITALS_FIELDS } from './sync-merge.ts'
 import { vitalsForServer, vitalsCleared, serverVitalsDays } from './vitals.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -75,8 +76,54 @@ describe('S.vitals in the sync', () => {
       { '2026-08-17': { steps: 1, _ts: 5 }, '2026-08-16': { steps: 1, _ts: 5 }, '2026-12-15': { _ts: 9 } },
       { '2026-12-01': { steps: 1, _ts: 5 }, '2026-12-02': { steps: 1, _ts: 6 }, _clear: { _ts: 5 } },
       { '2026-12-01': { steps: 1 }, _clear: 'x' },
+      { '2026-12-01': { sleepMin: 400, steps: 1500, hrv: 40, hrvKind: 'sdnn', _f: { sleepMin: 2, steps: 8, hrv: 3 }, _ts: 8 }, '2026-12-02': { steps: 2, _f: { steps: 4 }, _ts: 4 }, _clear: { _ts: 5 } },
+      { '2026-12-01': { sleepMin: 400, _f: { sleepMin: 9 }, _ts: 9 }, _clear: { _ts: 5 } },
     ]
     for (const m of maps) for (const d of ['2026-12-15', '2027-01-01', 'bad']) expect(apiSettleVitals(clone(m), d)).toEqual(settleVitals(clone(m), d))
     expect(Object.keys(settleVitals(maps[3], '2026-12-15'))).toEqual(['2026-08-17', '2026-12-15'])
+    expect(API_VITALS_FIELDS).toEqual(VITALS_FIELDS)
+    // The numbers stamped up to the marker go, hrvKind with its hrv; the day keeps the later ones.
+    expect(settleVitals(clone(maps[6]), '2026-12-15')).toEqual({ '2026-12-01': { steps: 1500, _f: { steps: 8 }, _ts: 8 }, _clear: { _ts: 5 } })
+    expect(settleVitals(maps[7], '2026-12-15')).toBe(maps[7])
+  })
+
+  // Two phones read the same day: A tracks the sleep, B counts the steps. Each puts in only what
+  // moved (vitalsForServer, `sent`), and a merge keeps both, in either order and either timing.
+  const day = '2026-12-14'
+  const both = { days: { [day]: { sleepMin: 400, steps: 1000 } } }
+  const shared = () => {
+    const r = vitalsForServer({}, both, { now: 2000, today })
+    return { S: edit(base(), s => { s.vitals = r.map }, 2000), sent: r.sent }
+  }
+  for (const [ta, tb] of [[3000, 4000], [4000, 3000]]) {
+    it(`two phones' changes to different numbers of one day both stay (A at ${ta}, B at ${tb})`, () => {
+      const { S, sent } = shared()
+      const A = edit(S, s => { s.vitals = vitalsForServer(s.vitals, { days: { [day]: { sleepMin: 420, steps: 1000 } } }, { now: ta, today, sent }).map }, ta)
+      const B = edit(S, s => { s.vitals = vitalsForServer(s.vitals, { days: { [day]: { sleepMin: 400, steps: 1500 } } }, { now: tb, today, sent }).map }, tb)
+      // The number a phone did not change keeps the stamp it had, not the new one.
+      expect(A.vitals[day]._f).toEqual({ sleepMin: ta, steps: 2000 })
+      expect(B.vitals[day]._f).toEqual({ sleepMin: 2000, steps: tb })
+      for (const [a, b] of [[A, B], [B, A]]) {
+        const m = mergeStates(a, b)
+        expect(serverVitalsDays(m.vitals)).toEqual([{ d: day, sleepMin: 420, steps: 1500 }])
+        expect(m.vitals[day]._ts).toBe(Math.max(ta, tb))
+        // What the merge sends is what the server keeps.
+        const stored = stampPut(clone(S), clone(m), { stamped: true, now: Date.parse('2026-12-15T12:00:00Z') })
+        expect(serverVitalsDays(stored.vitals)).toEqual([{ d: day, sleepMin: 420, steps: 1500 }])
+      }
+    })
+  }
+  it('the same number changed on both phones: the later one wins, hrvKind with its hrv', () => {
+    const a = { hrv: 40, hrvKind: 'rmssd', steps: 10, _f: { hrv: 5, steps: 1 }, _ts: 5 }
+    const b = { hrv: 60, steps: 20, _f: { hrv: 3, steps: 7 }, _ts: 7 }
+    for (const [x, y] of [[a, b], [b, a]]) expect(mergeVitalsDay(x, y)).toEqual({ hrv: 40, hrvKind: 'rmssd', steps: 20, _f: { hrv: 5, steps: 7 }, _ts: 7 })
+    // A day written before the numbers had their own stamps: every number at the day's.
+    expect(mergeVitalsDay({ sleepMin: 1, steps: 1, _ts: 4 }, { steps: 2, _f: { steps: 6 }, _ts: 6 })).toEqual({ sleepMin: 1, steps: 2, _f: { sleepMin: 4, steps: 6 }, _ts: 6 })
+  })
+  it('an offline phone that changes one number after a removal does not bring the others back', () => {
+    const { S, sent } = shared()
+    const A = edit(S, s => { s.vitals = vitalsCleared(s.vitals, 3000) }, 3000)
+    const B = edit(S, s => { s.vitals = vitalsForServer(s.vitals, { days: { [day]: { sleepMin: 400, steps: 1500 } } }, { now: 4000, today, sent }).map }, 4000)
+    for (const [a, b] of [[A, B], [B, A]]) expect(serverVitalsDays(mergeStates(a, b).vitals)).toEqual([{ d: day, steps: 1500 }])
   })
 })

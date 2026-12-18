@@ -324,14 +324,14 @@ describe('vitals (v1.4.5)', () => {
     // On: what this phone has goes into the log at once.
     const on = await hs.setKeepVitals(true, { getState, apply, now: NOW })
     expect(on.keepVitals).toBe(true)
-    expect(S.vitals).toEqual({ '2026-10-15': { rhr: 54, steps: 6400, _ts: NOW } })
+    expect(S.vitals).toEqual({ '2026-10-15': { rhr: 54, steps: 6400, _f: { rhr: NOW, steps: NOW }, _ts: NOW } })
     // A read that brings nothing new changes nothing; a new step count restamps that day only.
     const before = applied
     await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
     expect(applied).toBe(before)
     h.vitals = { steps: [{ d: '2026-10-15', n: 8000 }] }
     await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
-    expect(S.vitals['2026-10-15']).toEqual({ rhr: 54, steps: 8000, _ts: NOW + 6 * 60e3 })
+    expect(S.vitals['2026-10-15']).toEqual({ rhr: 54, steps: 8000, _f: { rhr: NOW, steps: NOW + 6 * 60e3 }, _ts: NOW + 6 * 60e3 })
     // Off, keeping what is there: the log keeps the days, no further ones arrive.
     await hs.setKeepVitals(false, { getState, apply, now: NOW + 7 * 60e3 })
     h.vitals = { steps: [{ d: '2026-10-15', n: 9000 }] }
@@ -355,7 +355,7 @@ describe('vitals (v1.4.5)', () => {
     // This phone's own count moves: only that goes in, the other phone's sleep stays.
     h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
     await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
-    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 1500, _ts: NOW + 6 * 60e3 })
+    expect(S.vitals['2026-10-15']).toEqual({ sleepMin: 420, steps: 1500, _f: { sleepMin: NOW + 60e3, steps: NOW + 6 * 60e3 }, _ts: NOW + 6 * 60e3 })
     // A removal another phone made stays: the unchanged read does not fill the day back in.
     S = { ...S, vitals: { _clear: { _ts: NOW + 7 * 60e3 } } }
     await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3, apply })

@@ -87,6 +87,25 @@ export const VITALS_CLEAR = '_clear';
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const stampOf = v => (isMap(v) ? Number(v._ts) || 0 : 0);
 export const isoDaysBefore = (today, n) => new Date(Date.parse(today + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
+// Each number of a day carries its own stamp in the day's `_f` (sync-merge.js vitalsAfter): the
+// removal marker takes the numbers stamped up to it, a day keeps the ones written after.
+export const VITALS_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps'];
+const vitalsFieldStamp = (v, k) => (isMap(v) && isMap(v._f) && Number(v._f[k])) || stampOf(v);
+export function vitalsAfter(v, clearAt) {
+  if (!isMap(v)) return null;
+  if (!clearAt) return v;
+  if (stampOf(v) <= clearAt) return null;
+  if (!isMap(v._f)) return v;
+  const gone = VITALS_FIELDS.filter(k => k in v && vitalsFieldStamp(v, k) <= clearAt);
+  if (!gone.length) return v;
+  const out = { ...v };
+  const f = { ...v._f };
+  for (const k of gone) { delete out[k]; delete f[k]; if (k === 'hrv') delete out.hrvKind; }
+  if (!VITALS_FIELDS.some(k => k in out)) return null;
+  out._f = f;
+  out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)));
+  return out;
+}
 export function settleVitals(map, today) {
   if (!isMap(map)) return {};
   if (!ISO_DAY.test(String(today))) return map;
@@ -95,8 +114,9 @@ export function settleVitals(map, today) {
   const out = {};
   let changed = false;
   for (const [k, v] of Object.entries(map)) {
-    if (k === VITALS_CLEAR ? isMap(v) : ISO_DAY.test(k) && k >= keepFrom && !(clearAt && stampOf(v) <= clearAt)) out[k] = v;
-    else changed = true;
+    const kept = k === VITALS_CLEAR ? (isMap(v) ? v : null) : ISO_DAY.test(k) && k >= keepFrom ? vitalsAfter(v, clearAt) : null;
+    if (kept) out[k] = kept;
+    if (kept !== v) changed = true;
   }
   return changed ? out : map;
 }

@@ -88,8 +88,8 @@ describe('the server copy (opt-in)', () => {
   it('puts each day with numbers in, stamped, with the HRV kind next to an HRV, and says what it sent', () => {
     const out = first()
     expect(out.map).toEqual({
-      '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120, _ts: 100 },
-      '2026-12-15': { steps: 2300, _ts: 100 },
+      '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120, _f: { sleepMin: 100, rhr: 100, hrv: 100, steps: 100 }, _ts: 100 },
+      '2026-12-15': { steps: 2300, _f: { steps: 100 }, _ts: 100 },
     })
     expect(out.sent).toEqual({
       '2026-12-14': { sleepMin: 431, rhr: 54, hrv: 48, hrvKind: 'sdnn', steps: 9120 },
@@ -102,7 +102,7 @@ describe('the server copy (opt-in)', () => {
     const later = { ...store, days: { ...store.days, '2026-12-15': { steps: 5400 } } }
     const out = vitalsForServer(a.map, later, { now: 300, today, sent: a.sent })
     expect(out.map['2026-12-14']._ts).toBe(100)
-    expect(out.map['2026-12-15']).toEqual({ steps: 5400, _ts: 300 })
+    expect(out.map['2026-12-15']).toEqual({ steps: 5400, _f: { steps: 300 }, _ts: 300 })
     expect(out.sent['2026-12-15']).toEqual({ steps: 5400 })
   })
   it('never puts a phone’s unchanged, older copy of a day back over another phone’s', () => {
@@ -113,15 +113,16 @@ describe('the server copy (opt-in)', () => {
     expect(vitalsForServer(fromA, { days: { '2026-12-15': { steps: 1200 } } }, { now: 300, today, sent: b.sent }).map).toBeNull()
     // B's steps did move: only the steps go in, A's sleep stays.
     const out = vitalsForServer(fromA, { days: { '2026-12-15': { steps: 1500 } } }, { now: 300, today, sent: b.sent })
-    expect(out.map['2026-12-15']).toEqual({ sleepMin: 420, steps: 1500, _ts: 300 })
+    // A's sleep keeps A's stamp: only B's steps are B's edit.
+    expect(out.map['2026-12-15']).toEqual({ sleepMin: 420, steps: 1500, _f: { sleepMin: 200, steps: 300 }, _ts: 300 })
   })
   it('merges the first copy into a day field by field', () => {
     const held = { '2026-12-14': { sleepMin: 400, hrv: 60, hrvKind: 'rmssd', _ts: 50 } }
     const out = vitalsForServer(held, { days: { '2026-12-14': { steps: 7000 } } }, { now: 100, today })
-    expect(out.map['2026-12-14']).toEqual({ sleepMin: 400, hrv: 60, hrvKind: 'rmssd', steps: 7000, _ts: 100 })
+    expect(out.map['2026-12-14']).toEqual({ sleepMin: 400, hrv: 60, hrvKind: 'rmssd', steps: 7000, _f: { sleepMin: 50, hrv: 50, steps: 100 }, _ts: 100 })
     // An HRV of the other kind replaces it with its own kind, never one number under the other's name.
     const hrv = vitalsForServer(held, { days: { '2026-12-14': { hrv: 40 } }, hrvKind: 'sdnn' }, { now: 100, today })
-    expect(hrv.map['2026-12-14']).toMatchObject({ hrv: 40, hrvKind: 'sdnn' })
+    expect(hrv.map['2026-12-14']).toMatchObject({ hrv: 40, hrvKind: 'sdnn', _f: { sleepMin: 50, hrv: 100 } })
   })
   it('drops days, removals included, once they are older than the window', () => {
     const old = '2026-08-01'
