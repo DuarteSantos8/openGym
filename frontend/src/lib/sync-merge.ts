@@ -466,6 +466,43 @@ export function mergeEntry<T extends SyncEntry>(a: T, b: T): T {
   return out as T
 }
 
+// ---- The daily vitals a phone keeps on the server (S.vitals, lib/vitals.js) -------------------
+//
+// A stamped map like the others, with two rules of its own, kept here and in api/sync-stamps.js
+// (settleVitals) so a merge and the server's write both hold them: a day older than
+// VITALS_KEEP_DAYS goes, and a removal ("Stop and remove what it wrote") is one stamped marker,
+// VITALS_CLEAR, that takes every day stamped up to it with it. A marker, not an empty entry per
+// day: a day another phone wrote that this one never saw goes too, once the two copies meet.
+export const VITALS_KEEP_DAYS = 120
+export const VITALS_CLEAR = '_clear'
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+/** The day `n` days before the ISO day `today`, as an ISO day. */
+export const isoDaysBefore = (today: string, n: number): string =>
+  new Date(Date.parse(today + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10)
+
+/**
+ * S.vitals without what it may no longer hold: days before the retention window of `today` (an
+ * ISO day), days stamped at or before the removal marker, and keys that are not a day. Returns
+ * `map` itself when nothing goes.
+ */
+export function settleVitals(map: unknown, today: string): Bag {
+  if (!isMap(map)) return {}
+  if (!ISO_DAY.test(String(today))) return map
+  const keepFrom = isoDaysBefore(today, VITALS_KEEP_DAYS)
+  const clearAt = stampOf(map[VITALS_CLEAR])
+  const out: Bag = {}
+  let changed = false
+  for (const [k, v] of Object.entries(map)) {
+    if (k === VITALS_CLEAR ? isMap(v) : ISO_DAY.test(k) && k >= keepFrom && !(clearAt && stampOf(v) <= clearAt)) out[k] = v
+    else changed = true
+  }
+  return changed ? out : map
+}
+const localDay = (t: number): string => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /**
  * A settings map whose entries carry their own edit time (`{ …, _ts }`), such as the Structural
  * Balance overrides or the plate-loading choices: every key of either side, and of a key both have, the entry set last — the
@@ -972,6 +1009,8 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
+  // An expired day, or one a removal took off, that the other copy still had stays gone.
+  if (isMap(out.vitals)) out.vitals = settleVitals(out.vitals, localDay(Date.now()))
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {

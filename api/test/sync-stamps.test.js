@@ -476,3 +476,16 @@ test('vitals is a stamped map: its days carry their own stamps and are never a s
   assert.equal(next.edited?.vitals, undefined);
   assert.deepEqual(next.vitals, { '2026-10-01': { _ts: NOW - 100 } });
 });
+
+// The stored copy holds the vitals' own two rules (sync-merge.js settleVitals) whoever writes it: an
+// older app's or a planner's copy cannot keep a day past the 120 days, or one a removal took.
+test('a write never stores an expired vitals day or one the removal marker took', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = { ...next.vitals, '2026-08-01': { steps: 9, _ts: NOW - 5 }, '2026-12-10': { steps: 3, _ts: NOW - 60 } };
+  stampPut(cur, next, { overRead: true, stamped: false, now });
+  assert.deepEqual(next.vitals, { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } });
+});
