@@ -1885,16 +1885,16 @@ export const useStore = create((set, get) => {
 
     isGuest: () => localStorage.getItem('gym_guest') === '1',
     // Choosing to go on without a server ends whatever was said about the last one.
-    setGuest(v) {
-      // Initialize a new guest profile once. A returning guest's saved copy,
-      // including one from before age bands existed, keeps its own settings.
+    setGuest(v, { answeredBand } = {}) {
+      // A fresh answer to Continue without account belongs to this guest entry.
+      // A cached device answer may initialize only a brand-new guest.
       const { user, S, ageDevice } = get()
       const newWrite = v && localStorage.getItem(NEW_GUEST_WRITE)
       const newGuest = !localStorage.getItem(KEY) || (newWrite && newWrite === readWid())
-      if (v && !DEMO && !user && !isBand(S.ageBand) && isBand(ageDevice) &&
-          !readOwner() && newGuest && !localStorage.getItem(GUEST_KEY) &&
-          !S.active && !hasData(S)) {
-        get().setAgeBand(ageDevice, { device: false })
+      const canInherit = newGuest && !localStorage.getItem(GUEST_KEY) && !S.active && !hasData(S)
+      const guestBand = isBand(answeredBand) ? answeredBand : canInherit ? ageDevice : null
+      if (v && !DEMO && !user && !readOwner() && !isBand(S.ageBand) && isBand(guestBand)) {
+        get().setAgeBand(guestBand, { device: false })
         localStorage.removeItem(NEW_GUEST_WRITE)
       }
       if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest')
