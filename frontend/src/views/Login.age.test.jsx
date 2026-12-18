@@ -78,7 +78,7 @@ describe('the age question on the sign-in screen', () => {
     expect(page.querySelector('[role="group"]').getAttribute('aria-labelledby')).toBe('age-q-t')
     tap(page, '13 to 15')
     expect(mocks.setAgeBand).toHaveBeenCalledWith('young', { profile: false })
-    expect(mocks.setGuest).toHaveBeenCalledWith(true)
+    expect(mocks.setGuest).toHaveBeenCalledWith(true, { answeredBand: 'young' })
   })
 
   it('under 13 stops, stores nothing, and Back goes back to the question', () => {
