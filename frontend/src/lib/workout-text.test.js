@@ -46,6 +46,14 @@ describe('workoutText', () => {
     ].join('\n'))
   })
 
+  it('prints notes as plain text, without markers', () => {
+    const marked = { ...w, note: '**left** side\n- a', entries: w.entries.map((e, i) => (i === 0 ? { ...e, note: '*narrower* grip' } : e)) }
+    const out = workoutText(marked, { unit: 'kg', nameOf })
+    expect(out).toContain('narrower grip')
+    expect(out.endsWith('left side\n- a')).toBe(true)
+    expect(out).not.toContain('*')
+  })
+
   it('leaves out what was not trained and what was never recorded', () => {
     const bare = { d: '2026-09-03', start: 5, end: 5, name: 'Legs', entries: [
       { id: 'bench', target: { mode: 'reps' }, sets: [{ w: 40, r: 8, done: true, phase: 'warmup' }] },

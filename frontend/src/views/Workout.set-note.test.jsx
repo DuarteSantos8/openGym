@@ -59,6 +59,14 @@ describe('a note on one set', () => {
     expect(useStore.getState().S.active.entries[0].sets[1].note).toBe('grip slipped')
     expect(container.querySelector('.setnote-line').textContent).toBe('grip slipped')
   })
+  it('shows bold and a bullet on the line, and plain text for screen readers', () => {
+    mount([{ w: 80, r: 8, done: true, note: '**x** went\n- a' }])
+    const line = container.querySelector('.setnote-line')
+    expect(line.querySelector('strong').textContent).toBe('x')
+    expect(line.textContent).toContain('• a')
+    expect(line.getAttribute('aria-label')).toContain('x went')
+    expect(line.getAttribute('aria-label')).not.toContain('*')
+  })
   it('an empty note removes it', () => {
     mount([{ w: 80, r: 8, done: true, note: 'old' }])
     act(() => container.querySelector('.setnote-line').click())

@@ -439,3 +439,18 @@ test('the plan the Coach reads carries each exercise note and its backups (#1003
   assert.equal('note' in p.routines[0].ex[1], false);
   assert.equal('subs' in p.routines[0].ex[1], false);
 });
+
+test('session, set and plan notes reach the Coach as plain text, without markers', () => {
+  const S = sampleState();
+  S.workouts = [{
+    id: 'wn', d: D('2026-07-19'), name: 'A', start: 0, end: 60000, prs: [], note: '**left** side\n- a',
+    entries: [{ id: '0001', target: { sets: 3, reps: 10, weight: 20 }, sets: [{ w: 20, r: 10, done: true, note: '*x*' }] }]
+  }];
+  S.routines = [{ id: 'r1', name: 'R', ex: [{ id: '0001', sets: 3, reps: 10, note: '**plan** note' }] }];
+  const p = payload.build(S, { handle: handleFor('u1'), kind: 'review' });
+  const w = p.window.workouts[0];
+  assert.equal(w.note, 'left side\n- a');
+  assert.equal(w.entries[0].sets[0].note, 'x');
+  const json = JSON.stringify(p);
+  assert.ok(json.includes('plan note') && !json.includes('**'), 'the plan note too');
+});

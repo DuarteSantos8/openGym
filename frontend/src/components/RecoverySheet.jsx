@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -11,6 +11,7 @@ import {
 } from '../lib/recovery-sessions.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import NoteText from './NoteText.jsx'
 import { Button, Stepper } from './ui.jsx'
 
 // Recovery sessions (lib/recovery-sessions.js): the sauna, the ice bath, the massage. Two taps:
@@ -79,7 +80,7 @@ export function RecoveryRow({ r, showDate = true }) {
   return <div className="item rec-row" {...tappable(() => recoverySheet({ id: r.id }))}>
     <span className="lrow-i rec-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={RECOVERY_ICON[r.kind]} /></span>
     <div className="grow"><div className="tt">{t(RECOVERY_LABEL[r.kind])}</div>
-      <div className="ss">{[showDate ? fmtDate(r.d, true) : null, t('{0} min', r.min), r.note].filter(Boolean).join(' · ')}</div></div>
+      <div className="ss">{[showDate ? fmtDate(r.d, true) : null, t('{0} min', r.min), r.note?.trim() && <NoteText inline text={r.note} />].filter(Boolean).map((p, k) => <Fragment key={k}>{k ? ' · ' : ''}{p}</Fragment>)}</div></div>
     <Icon name="chevronRight" className="chev" />
   </div>
 }

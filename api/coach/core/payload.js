@@ -11,6 +11,7 @@
  * and appearance settings, and every other profile's everything.
  */
 import { glyphStr } from './glyphs.js';
+import { plainNote } from './note-format.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
@@ -245,7 +246,7 @@ function cleanEx(e, custom) {
   if (e.sg) o.sg = ident(e.sg);
   // The plan's own note on the exercise and its backups (#1003), so a review or a revision
   // keeps what the person (or an earlier plan) wrote instead of starting it over.
-  if (typeof e.note === 'string' && e.note.trim()) o.note = text(e.note.trim(), EX_NOTE_MAX);
+  if (typeof e.note === 'string' && e.note.trim()) o.note = text(plainNote(e.note).trim(), EX_NOTE_MAX);
   if (Array.isArray(e.subs)) { const subs = e.subs.filter(x => typeof x === 'string' && x).slice(0, 5).map(ident); if (subs.length) o.subs = subs; }
   // How the slot warms up (frontend/src/lib/warmup-ramp.js), so the Coach can explain it or
   // suggest another: its own choice, a block of its own as shares of the work weight, or the
@@ -532,7 +533,7 @@ function cleanWorkout(w, custom) {
     name: word(w.name, NAME_MAX),
     minutes: w.end && w.start ? Math.round((w.end - w.start) / 60000) : null,
     ...(w.rating ? { rating: typeof w.rating === 'number' ? w.rating : text(String(w.rating), 20) } : {}),
-    ...(w.note ? { note: String(w.note).slice(0, NOTE_MAX) } : {}),
+    ...(w.note ? { note: plainNote(String(w.note)).slice(0, NOTE_MAX) } : {}),
     prs: list(w.prs).length,
     entries: entriesOf(w).map(en => ({
       id: ident(en.id),
@@ -541,7 +542,7 @@ function cleanWorkout(w, custom) {
       // A set's own note rides along like the workout's note above (the app's set menu → Note).
       sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
         const o = cleanSet(s);
-        if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
+        if (typeof s.note === 'string' && s.note.trim()) o.note = plainNote(s.note).trim().slice(0, SET_NOTE_MAX);
         return o;
       })
     }))

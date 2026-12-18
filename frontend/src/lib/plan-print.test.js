@@ -308,3 +308,14 @@ describe('planPrintHTML in rotation mode', () => {
     expect(body).toMatch(/Monday Push day/)
   })
 })
+
+describe('plan notes on paper carry no markers', () => {
+  it('the exercise note and the routine note print as plain text, in the list and the grid', () => {
+    const marked = { ...S, routines: S.routines.map(r => (r.id === 'push' ? { ...r, note: '**strict** rests', ex: r.ex.map((e, i) => (i === 0 ? { ...e, note: '*pause* on the chest' } : e)) } : r)) }
+    for (const html of [planPrintHTML(marked, 'Ana'), planPrintHTML(marked, 'Ana', { routineId: 'push', pictures: {} })]) {
+      expect(html).toContain('<div class="r-note">strict rests</div>')
+      expect(html).toContain('<div class="ex-note">pause on the chest</div>')
+      expect(html).not.toContain('**')
+    }
+  })
+})

@@ -254,6 +254,21 @@ describe('Focus workout view', () => {
 
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,
 // stepped and typed in mph, stored in km/h. It used to say km/h whatever the setting.
+describe('Focus view notes show their formatting', () => {
+  it('plan, pinned and session notes', () => {
+    const pin = { id: 'p', d: '2026-09-01', start: 1, entries: [{ id: SQUAT, note: 'Grip **narrow**\n- brace', notePin: true, sets: [] }] }
+    mount({ id: SQUAT, note: 'Slow *down*', target: { sets: 1, reps: 10, note: 'Pause **1s**' }, sets: [{ w: 0, r: 10, done: false }] }, { workouts: [pin] })
+    const notes = [...container.querySelectorAll('.focus-note')]
+    expect(notes.map(n => n.innerHTML.replace(/<svg.*?<\/svg>/g, ''))).toEqual([
+      'Pause <strong class="note-b">1s</strong>',
+      expect.stringMatching(/Grip <strong class="note-b">narrow<\/strong><ul class="note-ul"><li>brace<\/li><\/ul>/),
+      'Slow <em>down</em>',
+    ])
+    // the flag icon and the text stay two flex items: label and note share one span
+    expect(notes[1].children.length).toBe(2)
+  })
+})
+
 describe('Focus view cardio speed', () => {
   const BIKE = '2138'   // stationary bike, cardio
   const bike = () => ({ id: BIKE, target: { sets: 1, min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] })

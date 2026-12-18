@@ -194,3 +194,9 @@ test('the start is the wall clock of the device that finished it, without an off
   const old = activityFor(workoutPayload(w, doc)).start_date_local;
   assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
 });
+
+test('the Strava description carries the session note as plain text, without markers', () => {
+  const act = activityFor(workoutPayload({ ...lifting, note: '**left** side\n- a' }, doc), { strength: true });
+  assert.ok(act.description.includes('left side\n- a'));
+  assert.ok(!act.description.includes('*'));
+});
