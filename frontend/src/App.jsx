@@ -51,7 +51,7 @@ import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
 import { AgeQuestion, AgePage, YoungAccountNotice } from './components/AgeQuestion.jsx'
-import { effectiveBand, isBand, isUnder18 } from './lib/age-policy.js'
+import { effectiveBand, isBand } from './lib/age-policy.js'
 import { persistStorage } from './lib/backup-nudge.js'
 import FirstRep from './first-rep/FirstRep.jsx'
 import Home from './views/Home.jsx'
@@ -406,12 +406,11 @@ function Shell() {
   // screen's "Not you, or picked the wrong age?" leaves the profile alone, see views/Login.jsx.)
   const ageAnswer = band => { setAgeAgain(false); useStore.getState().setAgeBand(band, { device: !user }) }
   const stopAnswer = band => { useUI.getState().setAgeStop(false); ageAnswer(band) }
-  // A guest profile with no band takes this device's under-18 answer, and the teen defaults with
-  // it the first time. An adult first-screen answer is not copied in by this, so a profile is not
-  // written to only to say so (an answer to the question here or in Settings is, see ageAnswer).
-  // Never into an account (see above).
+  // Remember the initial answer on the guest profile, including an adult answer.
+  // Later device answers still restrict this session via effectiveBand, but never
+  // replace a previous guest's band or reapply defaults to their profile.
   useEffect(() => {
-    if (!ready || !authed || user || DEMO || isBand(S.ageBand) || !isUnder18(ageDevice)) return
+    if (!ready || !authed || user || DEMO || isBand(S.ageBand) || !isBand(ageDevice)) return
     useStore.getState().setAgeBand(ageDevice, { device: false })
   }, [ready, !!authed, user?.id, S.ageBand, ageDevice])
   // Ask the browser once to keep this site's storage, so the training on this device is not the

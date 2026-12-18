@@ -165,3 +165,24 @@ it('"Under 13" picked again in Settings stops the app, and no swipe, Escape, Bac
   expect(sessionStorage.getItem(STOP_KEY)).toBeNull()
   expect(useStore.getState().S.ageBand).toBe('teen')
 })
+
+it('keeps an adult guest profile intact when the device answer later changes', async () => {
+  useStore.setState({ S: profile(), user: null, ready: true, boot: vi.fn(), ageDevice: 'adult' })
+  useStore.getState().setGuest(true)
+  await open('/settings')
+  expect(useStore.getState().S.ageBand).toBe('adult')
+  const { weighIn, experience, modules } = useStore.getState().S
+  await act(async () => {
+    const store = useStore.getState()
+    store.setGuest(false)
+    store.setAgeBand('young', { profile: false })
+    store.setGuest(true)
+  })
+  await open('/settings')
+  expect(useStore.getState().ageDevice).toBe('young')
+  const current = useStore.getState().S
+  expect(current.ageBand).toBe('adult')
+  expect(current.weighIn).toBe(weighIn)
+  expect(current.experience).toBe(experience)
+  expect(current.modules).toEqual(modules)
+})
