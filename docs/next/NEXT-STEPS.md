@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-17 · Exercise load preview and rep goals
+
+Implemented on `next/ironvane-load-and-rep-tools`. Exercise detail → Est. 1RM now previews the selected percentage alongside the loadable total and per-side or single-stack plates. Exercise history → Set a goal → Rep records drafts an editable target one step beyond the selected record. Existing goals retain their own settings. Both use local data and the current exercise unit. No migration or external assets. Inspired by [GymMane](https://github.com/InlitX/GymMane).
+
 ### 2026-12-16 (UTC) · Assistant sign-in shortcuts
 
 Implemented on `next/ironvane-assistants`, based on the exercise visual engine. The Assistants screen opens ChatGPT, Claude and Grok sign-in pages separately. Only the existing connector consent flow grants access to IronVane training data. Grok is an external link only. The network model and server setup rows are gone from this screen. Account sign-in, OpenRouter and the API key option remain separate.

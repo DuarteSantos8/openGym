@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { exerciseHistorySheet } from './sheets.jsx'
+import { exerciseDetailSheet, exerciseHistorySheet } from './sheets.jsx'
 import { EXDB } from './lib/exercises-data.js'
 import { withExGoal } from './lib/ex-goals.js'
 import { withExUnit } from './lib/ex-unit.js'
@@ -42,6 +42,52 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('a goal in the exercise history sheet (N3)', () => {
+  it('drafts a goal from a chosen rep record without saving on selection', () => {
+    exerciseHistorySheet(lift)
+    const host = mountTopSheet()
+    act(() => button(host, 'Set a goal').click())
+    const editor = mountTopSheet()
+    act(() => editor.querySelector('summary').click())
+    act(() => editor.querySelector('[data-goal-reps="3"]').click())
+    expect(useStore.getState().S.exGoals?.[lift]).toBeUndefined()
+    act(() => button(editor, 'Save goal').click())
+    expect(useStore.getState().S.exGoals[lift]).toMatchObject({ w: 92.5, r: 3 })
+  })
+
+  it('shows the plate breakdown for the chosen percentage inside a lift', () => {
+    exerciseDetailSheet(EXDB.find(ex => ex.id === lift))
+    const host = mountTopSheet()
+    act(() => host.querySelector('.ex-num[aria-expanded]').click())
+    const calc = host.querySelector('[data-percent-load]')
+    expect(calc.textContent).toContain('Per side')
+    act(() => button(calc, '80%').click())
+    expect(button(calc, '80%').getAttribute('aria-pressed')).toBe('true')
+    expect(calc.textContent).toContain('84 kg')
+    expect(useStore.getState().S.workouts[0].entries[0].sets[0].w).toBe(90)
+  })
+
+  it('uses the pinned unit’s bar and inventory, leaving the kg rack alone', () => {
+    setState({ exUnit: withExUnit({}, lift, 'lb', 1), plates: { kg: { 20: 2 }, lb: { 45: 1 } } })
+    exerciseDetailSheet(EXDB.find(ex => ex.id === lift))
+    const host = mountTopSheet()
+    act(() => host.querySelector('.ex-num[aria-expanded]').click())
+    const calc = host.querySelector('[data-percent-load]')
+    expect(calc.textContent).toContain('135 lb')
+    expect(calc.textContent).toContain('45 lb')
+    expect(calc.textContent).not.toContain('kg')
+  })
+
+  it('accounts for the starting weight of a single-stack machine', () => {
+    setState({ loadKind: { [lift]: 'single' }, barWeights: { [lift]: 20 }, plates: { kg: { 15: 1 } } })
+    exerciseDetailSheet(EXDB.find(ex => ex.id === lift))
+    const host = mountTopSheet()
+    act(() => host.querySelector('.ex-num[aria-expanded]').click())
+    const calc = host.querySelector('[data-percent-load]')
+    expect(calc.textContent).toContain('50 kg')
+    expect(calc.textContent).toContain('Single stack · 15 + 15 kg')
+    expect(calc.textContent).toContain('Base weight (kg) · 20')
+  })
+
   it('offers to set one, and saves what the editor shows', () => {
     exerciseHistorySheet(lift)
     const host = mountTopSheet()
