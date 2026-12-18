@@ -96,7 +96,7 @@ export default function Login() {
   // opened without one unless this device has answered it already. `ask` holds what was tapped:
   // 'guest', 'create' (with what creating means here), 'sso' (the provider's sign-in, ssoStart),
   // or 'again' from "Not you, or picked the
-  // wrong age?". Every answer here goes to this device only, never into a profile: whoever is at
+  // wrong age?". Only the guest-entry question can initialize that guest's unanswered profile. Someone at
   // the first screen may not be the person whose guest profile is loaded, so a parent answering
   // 18 or older does not lift a 13 to 15 year old's limits there (the app goes by the younger of
   // the two for a guest, effectiveBand). An account made from here takes the answer given for it
@@ -115,7 +115,7 @@ export default function Login() {
     setAsk(null)
     setAgeBand(band, { profile: false })
     if (!was || was.path === 'again') return
-    if (was.path === 'guest') { setGuest(true); return }
+    if (was.path === 'guest') { setGuest(true, { answeredBand: band }); return }
     // 13 to 15: no account. The app on this device, with a word about why.
     if (band === 'young') { setYoungNote(true); return }
     // The provider's sign-in leaves the page, and the server makes a profile on the way back for
