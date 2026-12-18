@@ -92,7 +92,7 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
       const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
       const user = readSession(req);
       try {
-        const out = await hub.oauthFinish(q, user?.id || null);
+        const out = await hub.oauthFinish(q, user?.id || null, refuse);
         audit(req, 'integration.connect', { user: user || { id: out.uid }, msg: `${out.connection.provider}: ${out.connection.label}` });
         back(res, { intg: out.connection.provider, connected: '1' });
       } catch (e) {
