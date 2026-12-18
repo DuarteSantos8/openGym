@@ -35,11 +35,13 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
     const target = host.current
     const release = () => { const current = scene.current; scene.current = null; current?.dispose() }
     const fail = message => {
+      clearTimeout(deadline)
       failed = true
       if (cameraTools.current?.contains(document.activeElement)) toggle.current?.focus()
       abort.abort(); release()
       setStatus('error'); setProblem(message)
     }
+    const deadline = setTimeout(() => fail(t('The 3D body could not load. The list below has the same information.')), 20000)
     setStatus('loading'); setProblem('')
     const reduceMotion = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     Promise.resolve().then(() => {
@@ -55,16 +57,23 @@ export function AnatomyMap({ reading, fallback, palette, body, levels, selected,
     }).then(s => {
       if (!s) return
       if (!alive || failed) { s.dispose(); return }
+      clearTimeout(deadline)
       scene.current = s; setStatus('ready')
     }).catch(e => {
       if (!alive || failed || abort.signal.aborted) return
       fail(e?.code === 'webgl' ? t('This device or browser cannot show 3D. The list below has the same information.') : t('The 3D body could not load. The list below has the same information.'))
     })
-    return () => { alive = false; abort.abort(); release() }
+    return () => { alive = false; clearTimeout(deadline); abort.abort(); release() }
   }, [open, createScene])
 
   useEffect(() => {
-    if (ready && palette) scene.current?.setColors(levelColors(document, host.current))
+    if (!ready || !palette) return
+    // App applies CSS variables after child effects, including OS and seasonal changes.
+    const refresh = () => scene.current?.setColors(levelColors(document, host.current))
+    refresh()
+    const observer = new MutationObserver(refresh)
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-accent', 'style'], attributes: true })
+    return () => observer.disconnect()
   }, [ready, palette])
   useEffect(() => { if (ready) scene.current?.setLevels(levels) }, [levels, ready])
   useEffect(() => { if (ready) scene.current?.highlight(picker ? null : selected) }, [selected, picker, ready])
