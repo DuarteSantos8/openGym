@@ -226,7 +226,7 @@ body.iv-kinetic.no-tabbar.resting #toast .toast-act { margin-inline-start:auto; 
 }
 .iv-kinetic .iv-logged-session>div:first-child::before {
   content:""; position:absolute; z-index:-1; inset:0;
-  background:url("/station/plates.webp") center / contain no-repeat;
+  background:var(--completion-art) center / contain no-repeat;
 }
 .iv-kinetic .iv-logged-session>div:first-child .icn {
   background:var(--surface-raised); border-radius:50%; padding:4px;

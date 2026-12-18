@@ -426,7 +426,7 @@ function Shell() {
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
       <Route path="/plan" element={<Plan entryState={l.state} />} />
-      <Route path="/plan/r/:id" element={<RoutineEdit />} />
+      <Route path="/plan/r/:id" element={<RoutineEdit planView={l.state?.planView} />} />
       <Route path="/plan/programmes" element={<Programmes />} />
       <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
       <Route path="/workout" element={<Workout />} />

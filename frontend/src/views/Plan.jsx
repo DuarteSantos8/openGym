@@ -155,6 +155,11 @@ export default function Plan({ entryState }) {
   const requested = ['schedule', 'routines'].includes(viewRequest?.view) ? viewRequest.view : null
   const handoff = useRef(viewRequest?.id)
   const [view, setViewState] = useState(() => requested || readView())
+  const openRoutine = id => {
+    const path = '/plan/r/' + id
+    if (requested) nav(path, { state: { planView: { ...viewRequest, view } } })
+    else nav(path)
+  }
   const originalView = useRef(view)
   useEffect(() => {
     if (handoff.current === viewRequest?.id) return
@@ -201,7 +206,7 @@ export default function Plan({ entryState }) {
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
         { icon: 'clipboard', label: t('Load starter plan'), onClick: starterPlanSheet },
-        { icon: 'history', label: t('Routine from a past workout'), disabled: !routineSources(S.workouts, 1).length, onClick: () => routineFromWorkoutSheet(id => nav('/plan/r/' + id)) },
+        { icon: 'history', label: t('Routine from a past workout'), disabled: !routineSources(S.workouts, 1).length, onClick: () => routineFromWorkoutSheet(openRoutine) },
         { icon: 'calendar', label: t('Programmes'), sub: t('Your routines as a block of weeks, with starter programmes to try.'), onClick: () => nav('/plan/programmes') },
       ],
     })
@@ -211,7 +216,7 @@ export default function Plan({ entryState }) {
   const mode = scheduleModeOf(S)
   // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
   const progChip = programmeChip(S)
-  const schedule = <div className="iv-plan-schedule"><Schedule S={S} update={update} nav={nav} mode={mode} /></div>
+  const schedule = <div className="iv-plan-schedule"><Schedule S={S} update={update} nav={nav} mode={mode} openRoutine={openRoutine} /></div>
 
   return <div className="narrow plan iv-plan">
     <div className="hdr">
@@ -237,10 +242,10 @@ export default function Plan({ entryState }) {
       <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc nocap">{progChip}</span>
     </button>}
     {view === 'routines'
-      ? <Routines S={S} update={update} nav={nav} />
+      ? <Routines S={S} update={update} openRoutine={openRoutine} />
       : <div className="iv-plan-workspace">
         {requested === 'schedule' && schedule}
-        <TodayExercises S={S} nav={nav} start={(S.active || canStart) && <div className="iv-plan-start">
+        <TodayExercises S={S} openRoutine={openRoutine} start={(S.active || canStart) && <div className="iv-plan-start">
           {/* In the page, under the session it starts: the tab bar's Start stays the one floating
               action, and nothing here can sit under a rest timer. */}
           <Button variant="tinted" icon="play" aria-label={S.active ? t('Resume workout') : t('Start today’s workout')} onClick={startToday}>
@@ -253,10 +258,10 @@ export default function Plan({ entryState }) {
 
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
-function newRoutine(update, nav) {
+function newRoutine(update, openRoutine) {
   const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
   update(s => { s.routines.push(r) })
-  nav('/plan/r/' + r.id)
+  openRoutine(r.id)
 }
 
 function todayStartIds(S, iso = todayISO()) {
@@ -267,7 +272,7 @@ function todayStartIds(S, iso = todayISO()) {
 // The approved Plan puts the session you can start next to the week that contains it. This is a
 // summary of the same effective plan Home and Start use, not another editable exercise list;
 // Edit opens the existing routine editor and preserves combined days and rotation behavior.
-function TodayExercises({ S, nav, start }) {
+function TodayExercises({ S, openRoutine, start }) {
   const routines = effectiveRoutines(S, todayISO())
   const byId = new Map(allExercises(S).map(e => [e.id, e]))
   // On a day trained separately, a session already logged says so, since Start moves past it.
@@ -280,12 +285,12 @@ function TodayExercises({ S, nav, start }) {
         {/* What today asks of you, roughly: work sets and minutes (lib/session-builder estimateMinutes). */}
         {entries.length > 0 && <div className="ss iv-plan-today-sum">{t('{0} sets', sets)} · {t('{0} min', estimateMinutes(entries))}</div>}</div>
       {routines.length === 1 && <Button size="sm" variant="plain" icon="edit"
-        onClick={() => nav('/plan/r/' + routines[0].id)}>{t('Edit')} · {routines[0].name}</Button>}
+        onClick={() => openRoutine(routines[0].id)}>{t('Edit')} · {routines[0].name}</Button>}
     </div>
     {routines.length ? <div className="list iv-plan-today-list">{routines.map(r => <div key={r.id} className="iv-plan-today-routine">
       {routines.length > 1 && <div className="iv-plan-today-group"><div className="tt">{r.name}{done.has(r.id) && <span className="tag iv-plan-done">{t('Done')}</span>}</div>
         <Button size="sm" variant="plain" icon="edit"
-          onClick={() => nav('/plan/r/' + r.id)}>{t('Edit')} · {r.name}</Button></div>}
+          onClick={() => openRoutine(r.id)}>{t('Edit')} · {r.name}</Button></div>}
       {r.ex.map((e, i) => {
         const ex = byId.get(e.id)
         const body = <>
@@ -316,7 +321,7 @@ function MoveButtons({ index, count, name, onMove }) {
   </div>
 }
 
-function Schedule({ S, update, nav, mode }) {
+function Schedule({ S, update, nav, mode, openRoutine }) {
   const [editLoop, setEditLoop] = useState(false)
   const advancedOpen = useUI(s => !!s.planAdvancedOpen)
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
@@ -454,9 +459,9 @@ function Schedule({ S, update, nav, mode }) {
 
     {!S.routines.length && <EmptyState className="plan-empty" icon="clipboard" title={t('No routines yet.')} text={t('Make one, or grab the starter plan to get going.')}>
       <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
-      <Button variant="plain" icon="plus" onClick={() => newRoutine(update, nav)}>{t('New routine')}</Button>
+      <Button variant="plain" icon="plus" onClick={() => newRoutine(update, openRoutine)}>{t('New routine')}</Button>
       {/* Workouts but no routines, an imported history mostly (#1010): start from those. */}
-      {routineSources(S.workouts, 1).length > 0 && <Button variant="plain" icon="history" onClick={() => routineFromWorkoutSheet(id => nav('/plan/r/' + id))}>{t('From a past workout')}</Button>}
+      {routineSources(S.workouts, 1).length > 0 && <Button variant="plain" icon="history" onClick={() => routineFromWorkoutSheet(openRoutine)}>{t('From a past workout')}</Button>}
     </EmptyState>}
 
     {/* A queue payload that arrived unusable: a fix-up, shown whichever way you train. Giving it
@@ -544,7 +549,7 @@ function Schedule({ S, update, nav, mode }) {
 
 /* ================================ Routines ================================ */
 
-function Routines({ S, update, nav }) {
+function Routines({ S, update, openRoutine }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState(null)
   // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
@@ -562,7 +567,7 @@ function Routines({ S, update, nav }) {
   })
   const reorder = useListReorder(routines.length, moveRoutine)
 
-  const addRoutine = () => newRoutine(update, nav)
+  const addRoutine = () => newRoutine(update, openRoutine)
   // The same delete as RoutineEdit's "Delete routine" button (lib/routines.js), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
   const remove = r => deleteRoutineWithUndo(r.id)
@@ -612,7 +617,7 @@ function Routines({ S, update, nav }) {
           if (!g.routines.length) return null
           const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
           const list = open && <div key={'l' + (g.fav ? '*' : g.folder)} className="list routine-list plan-routines" data-folder={g.folder || undefined} data-favs={g.fav || undefined}>{g.routines.map(r => {
-          const row = <div key={r.id} className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
+          const row = <div key={r.id} className="item plan-routine" {...tappable(() => openRoutine(r.id))}>
             <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
             <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
             <MiniBodyMap routines={[r]} body={S.body} />

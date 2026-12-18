@@ -100,8 +100,8 @@ describe('Stats sections (P5)', () => {
     mount()
     const into = vi.fn()
     host.querySelector('#stats-body').scrollIntoView = into
-    await vi.waitFor(() => expect(into).toHaveBeenCalled())
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }))
+    await vi.waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' }))
     into.mockClear()
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
     expect(into).not.toHaveBeenCalled()

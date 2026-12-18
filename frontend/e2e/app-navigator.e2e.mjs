@@ -83,6 +83,17 @@ test('Back restores the original Train view and desktop shortcuts work without s
   await expect(page).toHaveURL(/#\/history$/)
 })
 
+test('returning from a routine editor restores the Overview shortcut selection', async ({ page }) => {
+  await seed(page, { routines: [{ id: 'return-routine', name: 'Session A', ex: [] }] })
+  await page.locator('[data-app-overview]').click()
+  await sheet(page).getByRole('button', { name: 'Routines', exact: true }).click()
+  await closed(page)
+  await page.locator('.plan-routine').filter({ hasText: 'Session A' }).click()
+  await expect(page).toHaveURL(/#\/plan\/r\/return-routine$/)
+  await page.locator('[data-tour="routine-back"]').click()
+  await expect(page.locator('.plan-views button.on')).toHaveText('Routines')
+})
+
 test('plain questions open the exact section without editing the plan or starting a workout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await seed(page)

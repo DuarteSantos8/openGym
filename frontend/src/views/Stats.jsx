@@ -673,7 +673,7 @@ export function StatsIndex({ sections, sectionRequest, entryKey }) {
     let moved = false
     const mark = () => { moved = true }
     const adjust = () => { if (!moved) go(asked, false) }
-    const frame = window.requestAnimationFrame(adjust)
+    const frame = window.requestAnimationFrame(() => go(asked, false))
     const byKey = event => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab'].includes(event.key)) mark()
     }
