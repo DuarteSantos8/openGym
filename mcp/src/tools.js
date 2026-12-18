@@ -666,10 +666,23 @@ export const getVitals = {
       if (x.hrvKind) e.hrv_kind = x.hrvKind
       return e
     })
+    const mean = xs => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
     const averages = {}
     for (const k of Object.values(VITAL_OUT)) {
+      if (k === 'hrv') continue
       const xs = entries.filter(e => e[k] != null).map(e => e[k])
-      if (xs.length) averages[k] = Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
+      if (xs.length) averages[k] = mean(xs)
+    }
+    // RMSSD (Health Connect) and SDNN (Apple Health) are different numbers: averaged per kind, and
+    // one `hrv` only when the window holds a single kind.
+    const byKind = {}
+    for (const e of entries) if (e.hrv != null) (byKind[e.hrv_kind || 'unknown'] = byKind[e.hrv_kind || 'unknown'] || []).push(e.hrv)
+    const kinds = Object.keys(byKind)
+    if (kinds.length === 1) {
+      averages.hrv = mean(byKind[kinds[0]])
+      if (kinds[0] !== 'unknown') averages.hrv_kind = kinds[0]
+    } else if (kinds.length > 1) {
+      averages.hrv_by_kind = Object.fromEntries(kinds.sort().map(k => [k, mean(byKind[k])]))
     }
     return {
       count: entries.length,

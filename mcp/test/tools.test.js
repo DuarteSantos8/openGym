@@ -1872,7 +1872,7 @@ describe('get_vitals', () => {
       { date: '2026-07-23', sleep_minutes: 380, resting_hr: 57 },
     ])
     expect(r.units).toEqual({ sleep_minutes: 'min', resting_hr: 'bpm', hrv: 'ms', steps: 'steps' })
-    expect(r.averages).toEqual({ sleep_minutes: 400, resting_hr: 56, hrv: 48, steps: 6000 })
+    expect(r.averages).toEqual({ sleep_minutes: 400, resting_hr: 56, hrv: 48, hrv_kind: 'rmssd', steps: 6000 })
     expect(r.latest.date).toBe('2026-07-23')
   })
   test('a window; nothing there says how to turn it on; from after to is refused', () => {
@@ -1882,6 +1882,19 @@ describe('get_vitals', () => {
     _seedStateForTests(S)
     expect(call('get_vitals')).toMatchObject({ count: 0, entries: [], latest: null, note: expect.stringContaining('Keep my daily vitals on my server') })
     expect(() => call('get_vitals', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
+  })
+  test('never averages RMSSD and SDNN together: per kind when the window holds both', () => {
+    S.vitals = {
+      '2026-07-20': { hrv: 40, hrvKind: 'sdnn', steps: 1000, _ts: 1 },
+      '2026-07-21': { hrv: 60, hrvKind: 'rmssd', _ts: 1 },
+      '2026-07-22': { hrv: 70, hrvKind: 'rmssd', _ts: 1 },
+    }
+    _seedStateForTests(S)
+    const r = call('get_vitals')
+    expect(r.averages).toEqual({ steps: 1000, hrv_by_kind: { rmssd: 65, sdnn: 40 } })
+    expect(r.entries.map(e => [e.hrv, e.hrv_kind])).toEqual([[40, 'sdnn'], [60, 'rmssd'], [70, 'rmssd']])
+    // One kind in the window: one average, with its kind.
+    expect(call('get_vitals', { from: '2026-07-21' }).averages).toEqual({ hrv: 65, hrv_kind: 'rmssd' })
   })
   test('never reads back a day older than the 120 days, whatever from asks, nor one a removal took', () => {
     // 2026-07-27 is today here: 2026-03-29 is the oldest day kept.
