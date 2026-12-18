@@ -645,6 +645,21 @@ test('billing refresh repairs missed events only for the verified customer and c
   assert.deepEqual(await failed.json(), { error: 'billing_unavailable' })
 })
 
+test('a stale plan-change shortcut cannot start a single-price Portal update or block cancellation', async () => {
+  const w = world({ STRIPE_PRICE_IDS: 'price_month, price_month' })
+  w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })
+  w.table('subscriptions').push({ user_id: A, id: 'sub_a', status: 'active', cancel_at_period_end: false })
+  w.stripe.subscriptions.sub_a = stripeSub('sub_a', 'active')
+  const open = action => createPortalSession(post('p', { token: 'tok-a', body: { action } }), w.env, w.fetchImpl)
+  const change = await open('subscription_update')
+  assert.equal(change.status, 409)
+  assert.deepEqual(await change.json(), { error: 'select-in-portal' })
+  assert.equal(w.stripe.portals.length, 0)
+  assert.equal((await open('subscription_cancel')).status, 200)
+  assert.equal((await open('payment_method_update')).status, 200)
+  assert.equal((await open()).status, 200)
+})
+
 test('portal plan changes use the single eligible subscription from Stripe', async () => {
   const w = world()
   w.table('customers').push({ user_id: A, stripe_customer_id: 'cus_1' })

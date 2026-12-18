@@ -114,6 +114,8 @@ export async function createPortalSession(req, env, fetchImpl = fetch, sdk = nul
   if (action === 'pay_open_invoice') return recoveryInvoice(env, fetchImpl, db, user.id, customerId)
   if (action != null) {
     if (action !== 'subscription_cancel' && action !== 'subscription_update' && action !== 'payment_method_update') return fail(env, 400, 'invalid_portal_action')
+    // Older clients can still request a plan switch when the catalog has no alternative.
+    if (action === 'subscription_update' && priceIds(env).length < 2) return fail(env, 409, 'select-in-portal')
     params.flow_data = { type: action, after_completion: { type: 'redirect', redirect: { return_url: returnUrl } } }
     if (action === 'subscription_cancel' || action === 'subscription_update') {
       const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(user.id)}&source=eq.stripe&status=in.(active,trialing,past_due)&cancel_at_period_end=eq.false`)
